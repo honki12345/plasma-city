@@ -8,7 +8,7 @@ import (
 
 // BeadsRoleCheck verifies that beads.role is set in global git config.
 // bd exits non-zero with "beads.role not configured" (gastownhall/beads#2950)
-// when this key is absent, causing the config-set calls in gc-beads-bd's
+// when this key is absent, causing the config-set calls in pc-beads-bd's
 // op_init to fail silently (they use || true). The silent failures leave
 // issue_prefix and types.custom unset in the Dolt database, making every
 // subsequent bd-create call fail with "database not initialized".

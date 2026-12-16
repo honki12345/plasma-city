@@ -7,8 +7,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // LegacySuspendedFieldCheck warns when city.toml carries the
@@ -16,7 +16,7 @@ import (
 // entry. The field is honored as an alias for `suspended_on_start`
 // by the read sites (so existing cities keep their behavior on
 // upgrade), but the new spelling is `suspended_on_start` and live
-// suspend/resume state moved to .gc/runtime/suspension-state.json.
+// suspend/resume state moved to .pc/runtime/suspension-state.json.
 // Surfacing the legacy field, and offering `--fix` to rename it,
 // lets users migrate cleanly.
 //
@@ -48,7 +48,7 @@ func (c *LegacySuspendedFieldCheck) Run(_ *CheckContext) *CheckResult {
 	var issues []string
 	if c.cfg.Workspace.Suspended {
 		issues = append(issues,
-			`[workspace] suspended is deprecated; it is honored as an alias for suspended_on_start so existing configs keep working, but new spelling is suspended_on_start. Live suspend/resume now lives in .gc/runtime/suspension-state.json.`)
+			`[workspace] suspended is deprecated; it is honored as an alias for suspended_on_start so existing configs keep working, but new spelling is suspended_on_start. Live suspend/resume now lives in .pc/runtime/suspension-state.json.`)
 	}
 	for i := range c.cfg.Rigs {
 		rig := &c.cfg.Rigs[i]
@@ -56,7 +56,7 @@ func (c *LegacySuspendedFieldCheck) Run(_ *CheckContext) *CheckResult {
 			continue
 		}
 		issues = append(issues, fmt.Sprintf(
-			`[[rig]] %q suspended is deprecated; honored as alias for suspended_on_start. New spelling is suspended_on_start; live suspend/resume now lives in .gc/runtime/suspension-state.json.`,
+			`[[rig]] %q suspended is deprecated; honored as alias for suspended_on_start. New spelling is suspended_on_start; live suspend/resume now lives in .pc/runtime/suspension-state.json.`,
 			rig.Name,
 		))
 	}
@@ -69,7 +69,7 @@ func (c *LegacySuspendedFieldCheck) Run(_ *CheckContext) *CheckResult {
 	r.Status = StatusWarning
 	r.Message = fmt.Sprintf("%d deprecated suspended field(s) found in city.toml", len(issues))
 	r.Details = issues
-	r.FixHint = `run "gc doctor --fix" to rename "suspended" → "suspended_on_start" in city.toml (preserves comments and formatting)`
+	r.FixHint = `run "pc doctor --fix" to rename "suspended" → "suspended_on_start" in city.toml (preserves comments and formatting)`
 	return r
 }
 
@@ -98,7 +98,7 @@ func (c *LegacySuspendedFieldCheck) Fix(ctx *CheckContext) error {
 	return err
 }
 
-// WarmupEligible reports whether this check runs during `gc start`'s
+// WarmupEligible reports whether this check runs during `pc start`'s
 // warm-up scan. It does — the warning is most useful right when the
 // user is about to act on a stale-config view.
 func (c *LegacySuspendedFieldCheck) WarmupEligible() bool { return true }

@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 type revisionSnapshot struct {
@@ -84,7 +84,7 @@ func Revision(fs fsys.FS, prov *Provenance, cfg *City, cityRoot string) string {
 	// Hash v2-resolved pack directories (populated by ExpandPacks from
 	// [imports.X] and [rigs.imports.X]). Without this, editing a file in
 	// an imported pack does not change the revision, so the reconciler
-	// never notices. Regression guard: gastownhall/gascity#779.
+	// never notices. Regression guard: honki12345/plasma-city#779.
 	for _, dir := range cfg.PackDirs {
 		if strings.TrimSpace(dir) == "" {
 			continue

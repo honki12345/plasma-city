@@ -3,8 +3,8 @@ package runproj
 import (
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // CanonicalRunStatus is the closed lifecycle vocabulary shared by the typed

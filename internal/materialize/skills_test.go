@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bootstrap"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/bootstrap"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 func overrideBootstrapPacks(t *testing.T, names ...string) {
@@ -174,8 +174,8 @@ func TestReadSkillDirMissingReturnsNil(t *testing.T) {
 }
 
 func TestLoadCityCatalogEmptyAndIsolated(t *testing.T) {
-	// Hermetic: clear GC_HOME so bootstrap discovery is a no-op.
-	t.Setenv("GC_HOME", "")
+	// Hermetic: clear PC_HOME so bootstrap discovery is a no-op.
+	t.Setenv("PC_HOME", "")
 	cat, err := LoadCityCatalog("")
 	if err != nil {
 		t.Fatal(err)
@@ -186,7 +186,7 @@ func TestLoadCityCatalogEmptyAndIsolated(t *testing.T) {
 }
 
 func TestLoadCityCatalogCityOnly(t *testing.T) {
-	t.Setenv("GC_HOME", "")
+	t.Setenv("PC_HOME", "")
 	pack := t.TempDir()
 	skillsDir := filepath.Join(pack, "skills")
 	mkSkill(t, skillsDir, "alpha")
@@ -215,7 +215,7 @@ func TestLoadCityCatalogBootstrapMerge(t *testing.T) {
 		"core":     {"alpha", "shared"},
 		"registry": {"reg-only"},
 	})
-	t.Setenv("GC_HOME", gcHome)
+	t.Setenv("PC_HOME", gcHome)
 
 	pack := t.TempDir()
 	cityDir := filepath.Join(pack, "skills")
@@ -263,7 +263,7 @@ func TestLoadCityCatalogLogsDebugLineOnShadow(t *testing.T) {
 		"core":     {"alpha", "shared"},
 		"registry": {"reg-only"},
 	})
-	t.Setenv("GC_HOME", gcHome)
+	t.Setenv("PC_HOME", gcHome)
 
 	pack := t.TempDir()
 	cityDir := filepath.Join(pack, "skills")
@@ -311,7 +311,7 @@ func TestLoadCityCatalogLogsDebugLineOnShadow(t *testing.T) {
 }
 
 func TestLoadCityCatalogImportedPackSkills(t *testing.T) {
-	t.Setenv("GC_HOME", "")
+	t.Setenv("PC_HOME", "")
 	cityPack := t.TempDir()
 	importedPack := t.TempDir()
 
@@ -348,7 +348,7 @@ func TestLoadCityCatalogImportedPackSkills(t *testing.T) {
 }
 
 func TestLoadCityCatalogPreservesOwnedRootsOnReadError(t *testing.T) {
-	t.Setenv("GC_HOME", "")
+	t.Setenv("PC_HOME", "")
 	pack := t.TempDir()
 	skillsDir := filepath.Join(pack, "skills")
 	mkSkill(t, skillsDir, "alpha")
@@ -378,7 +378,7 @@ func TestLoadCityCatalogPreservesOwnedRootsOnReadError(t *testing.T) {
 }
 
 func TestLoadCityCatalogPreservesLaterImportedOwnedRootsOnEarlyReadError(t *testing.T) {
-	t.Setenv("GC_HOME", "")
+	t.Setenv("PC_HOME", "")
 	laterDir := filepath.Join(t.TempDir(), "later", "skills")
 	mkSkill(t, laterDir, "beta")
 
@@ -424,7 +424,7 @@ func TestLoadCityCatalogIgnoresUnknownImplicitImport(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	t.Setenv("GC_HOME", gcHome)
+	t.Setenv("PC_HOME", gcHome)
 	cat, err := LoadCityCatalog("")
 	if err != nil {
 		t.Fatal(err)
@@ -564,16 +564,16 @@ func TestMaterializeAgentDecisionMatrix(t *testing.T) {
 
 	// Pre-existing entries representing each row of the matrix.
 
-	// Row 1: symlink, gc-managed, desired, target matches → Keep.
+	// Row 1: symlink, pc-managed, desired, target matches → Keep.
 	mustSymlink(t, filepath.Join(src, "keep"), filepath.Join(sink, "keep"))
 
-	// Row 2: symlink, gc-managed, desired, target drifted → atomic replace.
+	// Row 2: symlink, pc-managed, desired, target drifted → atomic replace.
 	mustSymlink(t, filepath.Join(src, "drift-from"), filepath.Join(sink, "drift"))
 
-	// Row 3: symlink, gc-managed, NOT desired → delete.
+	// Row 3: symlink, pc-managed, NOT desired → delete.
 	mustSymlink(t, filepath.Join(src, "drift-from"), filepath.Join(sink, "orphan"))
 
-	// Row 4: symlink, gc-managed, dangling → delete. Use a path that
+	// Row 4: symlink, pc-managed, dangling → delete. Use a path that
 	// IS under the owned root but does not exist on disk.
 	mustSymlink(t, filepath.Join(src, "this-skill-was-removed"), filepath.Join(sink, "dangling"))
 
@@ -665,53 +665,53 @@ func TestMaterializeAgentDecisionMatrix(t *testing.T) {
 func TestMaterializeAgentLegacyStubMigratedThenSymlinked(t *testing.T) {
 	t.Parallel()
 	src := t.TempDir()
-	mkSkill(t, src, "gc-work")
+	mkSkill(t, src, "pc-work")
 	sink := filepath.Join(t.TempDir(), "claude", "skills")
-	if err := os.MkdirAll(filepath.Join(sink, "gc-work"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(sink, "pc-work"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(
-		filepath.Join(sink, "gc-work", "SKILL.md"),
-		[]byte(legacyStubBodies["gc-work"]), 0o644); err != nil {
+		filepath.Join(sink, "pc-work", "SKILL.md"),
+		[]byte(legacyStubBodies["pc-work"]), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	res, err := Run(Request{
 		SinkDir:     sink,
-		Desired:     []SkillEntry{{Name: "gc-work", Source: filepath.Join(src, "gc-work"), Origin: "core"}},
+		Desired:     []SkillEntry{{Name: "pc-work", Source: filepath.Join(src, "pc-work"), Origin: "core"}},
 		OwnedRoots:  []string{src},
 		LegacyNames: LegacyStubNames(),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(res.LegacyMigrated, []string{"gc-work"}) {
+	if !reflect.DeepEqual(res.LegacyMigrated, []string{"pc-work"}) {
 		t.Fatalf("LegacyMigrated = %v", res.LegacyMigrated)
 	}
-	if !reflect.DeepEqual(res.Materialized, []string{"gc-work"}) {
+	if !reflect.DeepEqual(res.Materialized, []string{"pc-work"}) {
 		t.Fatalf("Materialized = %v", res.Materialized)
 	}
-	checkSymlink(t, filepath.Join(sink, "gc-work"), filepath.Join(src, "gc-work"))
+	checkSymlink(t, filepath.Join(sink, "pc-work"), filepath.Join(src, "pc-work"))
 }
 
 func TestMaterializeAgentLegacyStubPreservesUserContent(t *testing.T) {
 	t.Parallel()
 	src := t.TempDir()
-	mkSkill(t, src, "gc-work")
+	mkSkill(t, src, "pc-work")
 	sink := filepath.Join(t.TempDir(), "skills")
-	if err := os.MkdirAll(filepath.Join(sink, "gc-work"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(sink, "pc-work"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	customBody := "---\nname: gc-work\ndescription: my custom skill\n---\n\nUser-defined content.\n"
+	customBody := "---\nname: pc-work\ndescription: my custom skill\n---\n\nUser-defined content.\n"
 	if err := os.WriteFile(
-		filepath.Join(sink, "gc-work", "SKILL.md"),
+		filepath.Join(sink, "pc-work", "SKILL.md"),
 		[]byte(customBody), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	res, err := Run(Request{
 		SinkDir:     sink,
-		Desired:     []SkillEntry{{Name: "gc-work", Source: filepath.Join(src, "gc-work"), Origin: "core"}},
+		Desired:     []SkillEntry{{Name: "pc-work", Source: filepath.Join(src, "pc-work"), Origin: "core"}},
 		OwnedRoots:  []string{src},
 		LegacyNames: LegacyStubNames(),
 	})
@@ -724,10 +724,10 @@ func TestMaterializeAgentLegacyStubPreservesUserContent(t *testing.T) {
 	if len(res.Materialized) != 0 {
 		t.Fatalf("Materialized should be empty; got %v", res.Materialized)
 	}
-	if len(res.Skipped) != 1 || res.Skipped[0].Name != "gc-work" {
+	if len(res.Skipped) != 1 || res.Skipped[0].Name != "pc-work" {
 		t.Fatalf("Skipped = %+v", res.Skipped)
 	}
-	body, err := os.ReadFile(filepath.Join(sink, "gc-work", "SKILL.md"))
+	body, err := os.ReadFile(filepath.Join(sink, "pc-work", "SKILL.md"))
 	if err != nil || string(body) != customBody {
 		t.Errorf("user content modified: body=%q err=%v", string(body), err)
 	}
@@ -736,13 +736,13 @@ func TestMaterializeAgentLegacyStubPreservesUserContent(t *testing.T) {
 func TestMaterializeAgentLegacyStubExtraFilesPreserved(t *testing.T) {
 	t.Parallel()
 	src := t.TempDir()
-	mkSkill(t, src, "gc-work")
+	mkSkill(t, src, "pc-work")
 	sink := filepath.Join(t.TempDir(), "skills")
-	stubDir := filepath.Join(sink, "gc-work")
+	stubDir := filepath.Join(sink, "pc-work")
 	if err := os.MkdirAll(stubDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(stubDir, "SKILL.md"), []byte(legacyStubBodies["gc-work"]), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(stubDir, "SKILL.md"), []byte(legacyStubBodies["pc-work"]), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	// User added a sibling file — directory no longer matches stub shape.
@@ -752,7 +752,7 @@ func TestMaterializeAgentLegacyStubExtraFilesPreserved(t *testing.T) {
 
 	res, err := Run(Request{
 		SinkDir:     sink,
-		Desired:     []SkillEntry{{Name: "gc-work", Source: filepath.Join(src, "gc-work"), Origin: "core"}},
+		Desired:     []SkillEntry{{Name: "pc-work", Source: filepath.Join(src, "pc-work"), Origin: "core"}},
 		OwnedRoots:  []string{src},
 		LegacyNames: LegacyStubNames(),
 	})
@@ -775,7 +775,7 @@ func TestMaterializeAgentSinkDirRequired(t *testing.T) {
 }
 
 // legacyRootTarget builds a symlink at sink/<name> pointing into a
-// retired root (e.g. the pre-#3344 .gc/system/packs projection) that no
+// retired root (e.g. the pre-#3344 .pc/system/packs projection) that no
 // longer exists on disk — the orphaned shape hq-38je root-caused.
 func mustDanglingLegacyLink(t *testing.T, sink, name, legacyRoot string) string {
 	t.Helper()
@@ -787,14 +787,14 @@ func mustDanglingLegacyLink(t *testing.T, sink, name, legacyRoot string) string 
 func TestRunDeletesDanglingLegacyRootLink(t *testing.T) {
 	t.Parallel()
 	src := t.TempDir()
-	mkSkill(t, src, "gc-work")
+	mkSkill(t, src, "pc-work")
 	sink := t.TempDir()
-	legacyRoot := filepath.Join(t.TempDir(), ".gc", "system", "packs") // never created — retired
+	legacyRoot := filepath.Join(t.TempDir(), ".pc", "system", "packs") // never created — retired
 	mustDanglingLegacyLink(t, sink, "qlandia-crew.prep-convoy", legacyRoot)
 
 	_, err := Run(Request{
 		SinkDir:          sink,
-		Desired:          []SkillEntry{{Name: "gc-work", Source: filepath.Join(src, "gc-work"), Origin: "core"}},
+		Desired:          []SkillEntry{{Name: "pc-work", Source: filepath.Join(src, "pc-work"), Origin: "core"}},
 		OwnedRoots:       []string{src},
 		LegacyOwnedRoots: []string{legacyRoot},
 	})
@@ -804,30 +804,30 @@ func TestRunDeletesDanglingLegacyRootLink(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(sink, "qlandia-crew.prep-convoy")); !os.IsNotExist(err) {
 		t.Errorf("dangling legacy link survived: lstat err=%v", err)
 	}
-	checkSymlink(t, filepath.Join(sink, "gc-work"), filepath.Join(src, "gc-work"))
+	checkSymlink(t, filepath.Join(sink, "pc-work"), filepath.Join(src, "pc-work"))
 }
 
 func TestRunRepointsDesiredLegacyRootLink(t *testing.T) {
 	t.Parallel()
 	src := t.TempDir()
-	mkSkill(t, src, "gc-mail")
+	mkSkill(t, src, "pc-mail")
 	sink := t.TempDir()
-	legacyRoot := filepath.Join(t.TempDir(), ".gc", "system", "packs")
-	mustDanglingLegacyLink(t, sink, "gc-mail", legacyRoot)
+	legacyRoot := filepath.Join(t.TempDir(), ".pc", "system", "packs")
+	mustDanglingLegacyLink(t, sink, "pc-mail", legacyRoot)
 
 	res, err := Run(Request{
 		SinkDir:          sink,
-		Desired:          []SkillEntry{{Name: "gc-mail", Source: filepath.Join(src, "gc-mail"), Origin: "core"}},
+		Desired:          []SkillEntry{{Name: "pc-mail", Source: filepath.Join(src, "pc-mail"), Origin: "core"}},
 		OwnedRoots:       []string{src},
 		LegacyOwnedRoots: []string{legacyRoot},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(res.Materialized, []string{"gc-mail"}) {
+	if !reflect.DeepEqual(res.Materialized, []string{"pc-mail"}) {
 		t.Fatalf("Materialized = %v", res.Materialized)
 	}
-	checkSymlink(t, filepath.Join(sink, "gc-mail"), filepath.Join(src, "gc-mail"))
+	checkSymlink(t, filepath.Join(sink, "pc-mail"), filepath.Join(src, "pc-mail"))
 	if len(res.Skipped) != 0 {
 		t.Errorf("legacy-target link misreported as user-owned: %+v", res.Skipped)
 	}
@@ -836,31 +836,31 @@ func TestRunRepointsDesiredLegacyRootLink(t *testing.T) {
 func TestRunRepointsLiveDesiredLegacyRootLink(t *testing.T) {
 	t.Parallel()
 	src := t.TempDir()
-	mkSkill(t, src, "gc-mail")
+	mkSkill(t, src, "pc-mail")
 	sink := t.TempDir()
 	// Legacy target still exists on disk (e.g. an old cache checkout not
 	// yet pruned): a desired name must still re-point at the current
 	// source — the pre-manifest #4130 case.
 	legacyRoot := t.TempDir()
-	legacyTarget := filepath.Join(legacyRoot, "oldsha", "skills", "gc-mail")
+	legacyTarget := filepath.Join(legacyRoot, "oldsha", "skills", "pc-mail")
 	if err := os.MkdirAll(legacyTarget, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	mustSymlink(t, legacyTarget, filepath.Join(sink, "gc-mail"))
+	mustSymlink(t, legacyTarget, filepath.Join(sink, "pc-mail"))
 
 	res, err := Run(Request{
 		SinkDir:          sink,
-		Desired:          []SkillEntry{{Name: "gc-mail", Source: filepath.Join(src, "gc-mail"), Origin: "core"}},
+		Desired:          []SkillEntry{{Name: "pc-mail", Source: filepath.Join(src, "pc-mail"), Origin: "core"}},
 		OwnedRoots:       []string{src},
 		LegacyOwnedRoots: []string{legacyRoot},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(res.Materialized, []string{"gc-mail"}) {
+	if !reflect.DeepEqual(res.Materialized, []string{"pc-mail"}) {
 		t.Fatalf("Materialized = %v", res.Materialized)
 	}
-	checkSymlink(t, filepath.Join(sink, "gc-mail"), filepath.Join(src, "gc-mail"))
+	checkSymlink(t, filepath.Join(sink, "pc-mail"), filepath.Join(src, "pc-mail"))
 }
 
 func TestRunKeepsLiveUndesiredLegacyRootLink(t *testing.T) {
@@ -893,8 +893,8 @@ func TestRunKeepsDanglingLegacyRootLinkWithoutOptIn(t *testing.T) {
 	t.Parallel()
 	src := t.TempDir()
 	sink := t.TempDir()
-	legacyRoot := filepath.Join(t.TempDir(), ".gc", "system", "packs")
-	target := mustDanglingLegacyLink(t, sink, "core.gc-mail", legacyRoot)
+	legacyRoot := filepath.Join(t.TempDir(), ".pc", "system", "packs")
+	target := mustDanglingLegacyLink(t, sink, "core.pc-mail", legacyRoot)
 
 	// No LegacyOwnedRoots: the historical behavior — orphaned pre-manifest
 	// links classify as user-owned and survive forever.
@@ -905,7 +905,7 @@ func TestRunKeepsDanglingLegacyRootLinkWithoutOptIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkSymlink(t, filepath.Join(sink, "core.gc-mail"), target)
+	checkSymlink(t, filepath.Join(sink, "core.pc-mail"), target)
 }
 
 func TestRunDeletesDanglingCacheRepoLink(t *testing.T) {
@@ -913,9 +913,9 @@ func TestRunDeletesDanglingCacheRepoLink(t *testing.T) {
 	src := t.TempDir()
 	sink := t.TempDir()
 	// Cache checkout pruned out from under a pre-manifest link.
-	cacheRoot := filepath.Join(t.TempDir(), ".gc", "cache", "repos")
-	target := filepath.Join(cacheRoot, "be555e483c79", "internal", "bootstrap", "packs", "core", "skills", "gc-mail")
-	mustSymlink(t, target, filepath.Join(sink, "core.gc-mail"))
+	cacheRoot := filepath.Join(t.TempDir(), ".pc", "cache", "repos")
+	target := filepath.Join(cacheRoot, "be555e483c79", "internal", "bootstrap", "packs", "core", "skills", "pc-mail")
+	mustSymlink(t, target, filepath.Join(sink, "core.pc-mail"))
 
 	_, err := Run(Request{
 		SinkDir:          sink,
@@ -925,7 +925,7 @@ func TestRunDeletesDanglingCacheRepoLink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Lstat(filepath.Join(sink, "core.gc-mail")); !os.IsNotExist(err) {
+	if _, err := os.Lstat(filepath.Join(sink, "core.pc-mail")); !os.IsNotExist(err) {
 		t.Errorf("dangling cache-target link survived: lstat err=%v", err)
 	}
 }
@@ -1025,7 +1025,7 @@ func TestMaterializeAgentAliasedOwnedRoot(t *testing.T) {
 }
 
 // TestMaterializeAgentSelfHealsAfterOwnedRootMoves pins
-// gastownhall/gascity#4130: a pinned pack sha bump moves an imported
+// honki12345/plasma-city#4130: a pinned pack sha bump moves an imported
 // catalog's OwnedRoots entry to a brand-new content-addressed cache
 // checkout (unrelated path — cache keys are sha256(source+commit), no
 // stable parent to widen ownership to). The symlink materialize wrote
@@ -1089,10 +1089,10 @@ func TestMaterializeAgentSelfHealsAfterOwnedRootMoves(t *testing.T) {
 
 // TestMaterializeAgentSelfHealDoesNotAdoptGenuineUserSymlink guards the
 // safety property #4130's fix must preserve: the ownership manifest only
-// recognizes a symlink as gc's own when its CURRENT on-disk target
+// recognizes a symlink as pc's own when its CURRENT on-disk target
 // matches what THIS materializer previously wrote for that exact name.
-// A symlink a user placed themselves at a name gc also wants to manage —
-// pointing at a path gc never wrote — must still be left alone as
+// A symlink a user placed themselves at a name pc also wants to manage —
+// pointing at a path pc never wrote — must still be left alone as
 // user-owned, manifest or no manifest.
 func TestMaterializeAgentSelfHealDoesNotAdoptGenuineUserSymlink(t *testing.T) {
 	t.Parallel()
@@ -1102,8 +1102,8 @@ func TestMaterializeAgentSelfHealDoesNotAdoptGenuineUserSymlink(t *testing.T) {
 	mkSkill(t, userTarget, "override")
 	sink := filepath.Join(t.TempDir(), "skills")
 
-	// User places their own override symlink at the sink path gc also
-	// wants to manage, pointing at a location gc never wrote.
+	// User places their own override symlink at the sink path pc also
+	// wants to manage, pointing at a location pc never wrote.
 	mustSymlink(t, filepath.Join(userTarget, "override"), filepath.Join(sink, "alpha"))
 
 	res, err := Run(Request{
@@ -1135,7 +1135,7 @@ func TestMaterializeAgentSelfHealDoesNotAdoptGenuineUserSymlink(t *testing.T) {
 // absolute targets) must be treated as user-placed and left alone.
 // Without the IsAbs short-circuit, filepath.Abs would resolve the
 // relative path against the process cwd and may falsely classify
-// the link as gc-owned, leading to incorrect cleanup.
+// the link as pc-owned, leading to incorrect cleanup.
 func TestMaterializeAgentRelativeSymlinkLeftAlone(t *testing.T) {
 	t.Parallel()
 	src := t.TempDir()
@@ -1289,8 +1289,8 @@ func TestLegacyStubNamesCoverSevenTopics(t *testing.T) {
 	t.Parallel()
 	got := LegacyStubNames()
 	want := []string{
-		"gc-agents", "gc-city", "gc-dashboard", "gc-dispatch",
-		"gc-mail", "gc-rigs", "gc-work",
+		"pc-agents", "pc-city", "pc-dashboard", "pc-dispatch",
+		"pc-mail", "pc-rigs", "pc-work",
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
@@ -1348,11 +1348,11 @@ func skippedToNames(skipped []SkippedConflict) []string {
 	return out
 }
 
-// setupBootstrapHome creates a fake GC_HOME with bootstrap pack caches
+// setupBootstrapHome creates a fake PC_HOME with bootstrap pack caches
 // and an implicit-import.toml that points each named pack at its cache.
 // Each pack receives a skills/ directory with the listed skill names.
 //
-// The returned path can be set as GC_HOME via t.Setenv.
+// The returned path can be set as PC_HOME via t.Setenv.
 func setupBootstrapHome(t *testing.T, packs map[string][]string) string {
 	t.Helper()
 	gcHome := t.TempDir()

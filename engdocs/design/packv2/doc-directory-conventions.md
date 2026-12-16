@@ -74,10 +74,10 @@ A city directory has three layers:
   - definition
 - `city.toml`
   - deployment
-- `.gc/`
+- `.pc/`
   - site binding and runtime state
 
-Delete `city.toml` and `.gc/`, and what remains should still be a valid pack.
+Delete `city.toml` and `.pc/`, and what remains should still be a valid pack.
 
 ### 3. The root of a pack is controlled surface area
 
@@ -116,7 +116,7 @@ The root should not get a separate filesystem model just because it is the root 
 A city pack and an imported pack should share the same pack-owned directory structure. The city merely adds:
 
 - `city.toml`
-- `.gc/`
+- `.pc/`
 
 Everything else should mean the same thing.
 
@@ -137,7 +137,7 @@ Imports are the only intended mechanism for crossing pack boundaries.
 
 ### 7. Opaque assets need one home
 
-We need one directory where pack authors can place arbitrary files that Gas City does not interpret by convention.
+We need one directory where pack authors can place arbitrary files that Plasma City does not interpret by convention.
 
 That directory should be:
 
@@ -184,7 +184,7 @@ Not every directory is required. If a standard directory exists, the loader unde
 my-city/
 ├── pack.toml
 ├── city.toml
-├── .gc/
+├── .pc/
 ├── agents/
 ├── formulas/
 ├── orders/
@@ -282,7 +282,7 @@ Expected to hold team-shared deployment policy such as:
 
 It should not exist inside ordinary imported packs.
 
-### `.gc/`
+### `.pc/`
 
 Machine-local site binding and runtime state for the root city only.
 
@@ -401,8 +401,8 @@ Doctor and commands should be designed in tandem. They are structurally sibling 
 
 The difference is in exposure:
 
-- commands contribute to the `gc` command surface
-- doctor checks contribute to `gc doctor`
+- commands contribute to the `pc` command surface
+- doctor checks contribute to `pc doctor`
 
 As with commands:
 
@@ -440,7 +440,7 @@ Per-agent template fragments belong under `agents/<name>/template-fragments/`.
 
 ### `assets/`
 
-Holds opaque pack-owned assets that Gas City does not interpret by convention.
+Holds opaque pack-owned assets that Plasma City does not interpret by convention.
 
 This is the escape hatch that lets us keep the pack root tightly controlled while still allowing arbitrary files.
 
@@ -452,7 +452,7 @@ Examples:
 - fixtures and test data
 - embedded packs referenced explicitly by relative import path
 
-Gas City should treat `assets/` as opaque. It may validate that references stay inside the pack boundary, but it should not assign special meaning to the internal layout.
+Plasma City should treat `assets/` as opaque. It may validate that references stay inside the pack boundary, but it should not assign special meaning to the internal layout.
 
 This is also the natural place to allow embedded packs while keeping the root directory model simple. For example:
 
@@ -603,7 +603,7 @@ Examples:
 The current direction is:
 
 1. a pack is the unit of portable definition
-2. a city is a pack plus `city.toml` plus `.gc/`
+2. a city is a pack plus `city.toml` plus `.pc/`
 3. the top-level pack surface should be intentionally controlled
 4. convention should replace path wiring where it actually helps
 5. the root city pack and imported packs should use the same pack-owned structure

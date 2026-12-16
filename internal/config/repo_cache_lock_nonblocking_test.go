@@ -78,7 +78,7 @@ func TestTryWithRepoCacheReadLockRunsWhenLockIsFree(t *testing.T) {
 // A shared holder must not lock out a shared try-acquisition. This is the
 // control that distinguishes a correct LOCK_SH|LOCK_NB from a LOCK_EX|LOCK_NB
 // that would refuse every concurrent reader and quietly disable pack
-// discovery whenever any other gc process is reading the cache.
+// discovery whenever any other pc process is reading the cache.
 func TestTryWithRepoCacheReadLockSharesWithOtherReaders(t *testing.T) {
 	root := holdRepoCacheLock(t, syscall.LOCK_SH)
 

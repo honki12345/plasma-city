@@ -1,7 +1,7 @@
 import type { IsoTimestamp } from './dashboard-sessions.js';
-import type { StatusBody } from './generated/gc-supervisor-client/index.js';
+import type { StatusBody } from './generated/pc-supervisor-client/index.js';
 
-// gascity-dashboard-4bol: the supervisor /status read turns slow on a bloated
+// plasmacity-dashboard-4bol: the supervisor /status read turns slow on a bloated
 // city store (~247K beads / 21 rigs) and trips the interactive 2.5s budget the
 // Health page used for its store-thresholds / dolt-usage / beads-usage widgets,
 // surfacing "supervisor status unavailable" even while the 30s background

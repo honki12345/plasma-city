@@ -12,7 +12,7 @@ go_library(
         "retry.go",
         "runtime.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/dispatch",
+    importpath = "github.com/honki12345/plasma-city/internal/dispatch",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beadmeta",

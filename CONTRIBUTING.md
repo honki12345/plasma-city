@@ -1,6 +1,6 @@
-# Contributing to Gas City
+# Contributing to Plasma City
 
-Gas City is experimental software, but the repo is now structured for external
+Plasma City is experimental software, but the repo is now structured for external
 contributors. Before making changes, read:
 
 - [docs/index.mdx](docs/index.mdx)
@@ -30,7 +30,7 @@ Markdown/docs/spec changes.
 **Dashboard SPA.** The dashboard at `internal/api/dashboardspa/web/` is a
 TypeScript SPA that talks directly to the supervisor's OpenAPI-typed
 endpoints. When `internal/api/openapi.json` changes, the hook regenerates
-`internal/api/dashboardspa/web/shared/src/generated/gc-supervisor-client/`
+`internal/api/dashboardspa/web/shared/src/generated/pc-supervisor-client/`
 (the typed API client) and, when that or the SPA source changes, rebuilds
 `internal/api/dashboardspa/dist/` (the compiled bundle that the Go static
 server embeds via `go:embed`). The hook needs Node / npm on your PATH; if
@@ -84,7 +84,7 @@ Suggested prefixes:
 
 ## Design Philosophy
 
-Gas City follows two project-level principles that should shape changes:
+Plasma City follows two project-level principles that should shape changes:
 
 ### Zero Framework Cognition
 
@@ -153,14 +153,14 @@ Run `make help` for the full list. The most useful targets are:
 | Command | What it does |
 |---|---|
 | `make setup` | Install local tools and git hooks |
-| `make build` | Build `gc` with version metadata |
-| `make install` | Install `gc` into `$(go env GOPATH)/bin` |
+| `make build` | Build `pc` with version metadata |
+| `make install` | Install `pc` into `$(go env GOPATH)/bin` |
 | `make check` | Fast Go quality gates |
 | `make check-docs` | Docs sync tests (on-disk link checker; does not run `mint broken-links`) |
 | `make check-all` | Extended quality gates including integration tests |
 | `make test` | Unit and repo-level Go tests |
 | `make test-integration` | Integration tests |
-| `make test-integration-huma` | Supervisor binary smoke test (builds `gc`, boots the supervisor, asserts `/openapi.json` + `gc cities` work) |
+| `make test-integration-huma` | Supervisor binary smoke test (builds `pc`, boots the supervisor, asserts `/openapi.json` + `pc cities` work) |
 | `make dashboard-build` | Compile the dashboard bundle and sync it into the embedded `dist/` |
 | `make dashboard-dev` | Vite dev server for SPA iteration |
 | `make dashboard-check` | Typecheck + build + test the dashboard |
@@ -168,27 +168,27 @@ Run `make help` for the full list. The most useful targets are:
 | `make cover` | Coverage run |
 
 > **`make install` writes to the shared `$(go env GOPATH)/bin`.** It (and
-> `go install ./cmd/gc`) install `gc` there, and `make install` also re-points
-> an existing `~/.local/bin/gc` at the result — so when that path is the binary
-> a running deployment uses (commonly `~/.local/bin/gc` → `~/go/bin/gc`),
-> installing from any checkout silently replaces the live `gc`, and every later
-> `gc` exec runs the just-installed build. To redirect when that isn't
+> `go install ./cmd/pc`) install `pc` there, and `make install` also re-points
+> an existing `~/.local/bin/pc` at the result — so when that path is the binary
+> a running deployment uses (commonly `~/.local/bin/pc` → `~/go/bin/pc`),
+> installing from any checkout silently replaces the live `pc`, and every later
+> `pc` exec runs the just-installed build. To redirect when that isn't
 > intended, run `make install INSTALL_DIR=<dir>` (the `install` target writes
 > `$(go env GOPATH)/bin` and ignores `GOBIN`), or for a plain
-> `go install ./cmd/gc` set `GOBIN=<dir>`. `make build` (→ `./bin/gc`) is
+> `go install ./cmd/pc` set `GOBIN=<dir>`. `make build` (→ `./bin/pc`) is
 > unaffected.
 
 ## macOS Local Development
 
-On macOS, `make build` signs `gc` with a stable local codesigning identity
+On macOS, `make build` signs `pc` with a stable local codesigning identity
 when one is available. Stable signing helps macOS TCC remember local
 permission grants, such as App Management and Apple Events, across rebuilds.
 
 The build auto-detects the first valid certificate in your keychain, in this
-order: `Apple Development:`, `Developer ID Application:`, then `GasCity Dev`.
-Override the selection with `GC_SIGN_IDENTITY=<certificate name>`.
-The signing identifier defaults to `com.gascity.gc`; override it with
-`GC_SIGN_IDENTIFIER=<identifier>` only when you intentionally want a separate
+order: `Apple Development:`, `Developer ID Application:`, then `PlasmaCity Dev`.
+Override the selection with `PC_SIGN_IDENTITY=<certificate name>`.
+The signing identifier defaults to `com.plasmacity.gc`; override it with
+`PC_SIGN_IDENTIFIER=<identifier>` only when you intentionally want a separate
 local TCC identity. After a successful stable or opt-in ad-hoc signing pass,
 the script removes the `com.apple.provenance` extended attribute when present
 so macOS does not retain stale local-build provenance metadata.
@@ -197,7 +197,7 @@ If no stable identity is available, the build leaves Go's linker-produced
 macOS signature unchanged. It does not automatically ad-hoc re-sign the
 binary, because ad-hoc signing creates a fresh identity and can cause repeated
 TCC prompts. If you need the old behavior for a local experiment, opt in with
-`GC_ADHOC_SIGN=1`.
+`PC_ADHOC_SIGN=1`.
 
 Getting a free local certificate does not require paid Apple Developer Program
 membership:
@@ -206,8 +206,8 @@ membership:
   Apple ID -> Manage Certificates -> `+` -> Apple Development.
 - **Self-signed**: Keychain Access -> Certificate Assistant -> Create a
   Certificate. Use Identity Type **Self Signed Root** and Certificate Type
-  **Code Signing**. Name it `GasCity Dev` for auto-detection, or set
-  `GC_SIGN_IDENTITY` to its name.
+  **Code Signing**. Name it `PlasmaCity Dev` for auto-detection, or set
+  `PC_SIGN_IDENTITY` to its name.
 
 For official distribution, local development signing is not enough; release
 artifacts need a Developer ID certificate and notarization.
@@ -218,11 +218,11 @@ Before tagging a release, run the macOS smoke test on a Mac:
 
 ```bash
 ./scripts/smoke-macos.sh                     # latest release, arm64
-GC_VERSION=v0.13.4 ./scripts/smoke-macos.sh  # specific version
-GC_ARCH=amd64 ./scripts/smoke-macos.sh       # Intel binary
+PC_VERSION=v0.13.4 ./scripts/smoke-macos.sh  # specific version
+PC_ARCH=amd64 ./scripts/smoke-macos.sh       # Intel binary
 ```
 
-The script downloads the release archive, extracts the `gc` binary, and runs it
+The script downloads the release archive, extracts the `pc` binary, and runs it
 inside a `sandbox-exec` jail that denies network access and restricts filesystem
 writes to a temp directory. Tests: `version`, `help`, `doctor`, `init`.
 

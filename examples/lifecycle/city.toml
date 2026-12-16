@@ -4,20 +4,20 @@
 # they hand off to the refinery which merges to main. Same lifecycle as
 # Gas Town's polecat/refinery, but with scripted agents for reproducible demos.
 #
-# All agents use start_command (gc agent-script, driven by YAML
+# All agents use start_command (pc agent-script, driven by YAML
 # agent-scripts) for deterministic, reproducible demo recordings.
 #
 # To use:
-#   gc init --from examples/lifecycle ~/demo-city
+#   pc init --from examples/lifecycle ~/demo-city
 #   cd ~/demo-city
-#   gc start
+#   pc start
 #
 #   # Add a rig (lifecycle pack is included automatically):
-#   gc rig add ~/demo-repo
+#   pc rig add ~/demo-repo
 #
 #   # Route work to the polecat pool:
-#   gc sling demo-repo/polecat "Write hello world"
-#   gc bd show <bead-id> --watch
+#   pc sling demo-repo/polecat "Write hello world"
+#   pc bd show <bead-id> --watch
 
 [workspace]
 name = "lifecycle-demo"
@@ -33,14 +33,14 @@ max_restarts = 3
 restart_window = "5m"
 shutdown_timeout = "5s"
 
-# Builtin packs compose through explicit imports; the gc binary pre-seeds
+# Builtin packs compose through explicit imports; the pc binary pre-seeds
 # these pinned versions offline from its embedded content. Pinning a
 # different commit fetches that commit from git like any remote import.
 # The builtin-pack-imports doctor check repairs missing entries.
 [imports.core]
-source = "https://github.com/gastownhall/gascity.git//internal/bootstrap/packs/core"
+source = "https://github.com/honki12345/plasma-city.git//internal/bootstrap/packs/core"
 version = "sha:5618ef7125124542c1765d6cfe50dfcd975b126a"
 
 [imports.bd]
-source = "https://github.com/gastownhall/gascity.git//examples/bd"
+source = "https://github.com/honki12345/plasma-city.git//examples/bd"
 version = "sha:5618ef7125124542c1765d6cfe50dfcd975b126a"

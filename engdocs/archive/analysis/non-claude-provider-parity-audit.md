@@ -5,7 +5,7 @@ status: findings
 wasteland: w-7ed35a727f
 ---
 
-Audit of hook/runtime parity for non-Claude providers in Gas City. Claude
+Audit of hook/runtime parity for non-Claude providers in Plasma City. Claude
 is the reference (all features wired end-to-end); this catalogs where each
 other built-in provider diverges, with concrete file pointers so maintainers
 can convert items into bugs or patches quickly.
@@ -26,7 +26,7 @@ Providers reviewed: `claude`, `codex`, `gemini`, `cursor`, `copilot`, `amp`,
 
 ## Gap 1: Session resume is a silent no-op for every non-Claude provider
 
-**Files:** `internal/config/provider.go:225-456`, `cmd/gc/session_reconciler.go:980-1008`
+**Files:** `internal/config/provider.go:225-456`, `cmd/pc/session_reconciler.go:980-1008`
 
 **Severity:** Show-stopper
 
@@ -34,7 +34,7 @@ Only `claude` defines `ResumeFlag` / `ResumeStyle` / `SessionIDFlag`. Every
 other builtin (`codex`, `gemini`, `cursor`, `copilot`, `amp`, `opencode`,
 `auggie`, `pi`, `omp`) leaves them empty.
 
-`resolveResumeCommand` at `cmd/gc/session_reconciler.go:989-1007` does this
+`resolveResumeCommand` at `cmd/pc/session_reconciler.go:989-1007` does this
 when `ResumeFlag == ""`:
 
 ```go
@@ -56,7 +56,7 @@ capability.
 
 ## Gap 2: `SessionIDFlag` only defined for Claude — breaks "Generate & Pass" strategy for all others
 
-**Files:** `internal/config/provider.go:243` (claude has `SessionIDFlag: "--session-id"`), all other providers omit it. `cmd/gc/session_reconciler.go:980-982`:
+**Files:** `internal/config/provider.go:243` (claude has `SessionIDFlag: "--session-id"`), all other providers omit it. `cmd/pc/session_reconciler.go:980-982`:
 
 ```go
 if (firstStart || forceFresh) && rp.SessionIDFlag != "" {
@@ -67,7 +67,7 @@ if (firstStart || forceFresh) && rp.SessionIDFlag != "" {
 **Severity:** Show-stopper for providers that _do_ have a session-id CLI
 (Codex does: `codex --session-id <uuid>`), friction for those that don't.
 
-Without `SessionIDFlag`, Gas City can't pre-assign a session key and has to
+Without `SessionIDFlag`, Plasma City can't pre-assign a session key and has to
 discover it after the fact. This matters whenever the reconciler or external
 client (real-world app) needs to address a session by a key it minted.
 
@@ -79,14 +79,14 @@ strategy for them.
 
 ## Gap 3: Missing PreCompact equivalent on Codex and Copilot
 
-**Files:** `internal/hooks/config/claude.json` (has `PreCompact` → `gc handoff
+**Files:** `internal/hooks/config/claude.json` (has `PreCompact` → `pc handoff
 "context cycle"`), `codex.json` (no equivalent), `copilot.json` (no
 equivalent), `gemini.json` (has `PreCompress` — probably equivalent), `cursor.json`
 (has `preCompact`), `opencode.js` (handles via `session.compacted` event).
 
 **Severity:** Friction / show-stopper depending on runtime
 
-The PreCompact hook is how Gas City cycles a session's context before the
+The PreCompact hook is how Plasma City cycles a session's context before the
 provider auto-compacts (preserving handoff notes, flushing state). Claude,
 Gemini, Cursor, and OpenCode all have equivalents wired; **Codex and
 Copilot do not**. Long-running Codex/Copilot sessions will silently lose
@@ -95,7 +95,7 @@ handoff state on auto-compaction.
 **To fix:** audit Codex and Copilot hook APIs for a pre-compaction event
 (Codex has `--hooks` docs; Copilot's hook API is still evolving). If the
 event exists, wire it. If it doesn't, document the limitation and add a
-`gc doctor` warning for long-running sessions on these providers.
+`pc doctor` warning for long-running sessions on these providers.
 
 ---
 
@@ -107,13 +107,13 @@ event exists, wire it. If it doesn't, document the limitation and add a
 **Severity:** Show-stopper for inter-agent coordination
 
 Amp and Auggie are `SupportsHooks: false` (implicit default). That means
-none of the Gas City coordination primitives fire for them:
+none of the Plasma City coordination primitives fire for them:
 
-- No `SessionStart` → no `gc prime --hook` → agents start with no context
+- No `SessionStart` → no `pc prime --hook` → agents start with no context
   or assigned work.
-- No `UserPromptSubmit` → `gc mail check` and `gc nudge drain` never run →
+- No `UserPromptSubmit` → `pc mail check` and `pc nudge drain` never run →
   mail and nudges queue forever.
-- No `Stop` → `gc hook --inject` never runs → agents sit idle after
+- No `Stop` → `pc hook --inject` never runs → agents sit idle after
   completing work instead of picking up the next item.
 
 Claude's compiled-in assumption (hooks do the work) means Amp/Auggie users
@@ -125,10 +125,10 @@ silently get a much worse product.
    scripts, startup commands) we can piggy-back on.
 2. Add a runtime-side fallback that periodically polls for queued work
    when `!SupportsHooks`. Pi/OMP already use plugin-file mechanisms
-   (`.pi/extensions/gc-hooks.js`, `.omp/hooks/gc-hook.ts`); consider a
+   (`.pi/extensions/pc-hooks.js`, `.omp/hooks/pc-hook.ts`); consider a
    similar pattern for Amp/Auggie if their CLIs accept init scripts.
-3. If neither is possible, make the limitation visible in `gc doctor` and
-   `gc rig add --provider=amp|auggie`.
+3. If neither is possible, make the limitation visible in `pc doctor` and
+   `pc rig add --provider=amp|auggie`.
 
 Copilot is marked `SupportsHooks: true` but ships a fallback `copilot.md`
 (manual prompt-level instructions) alongside `copilot.json` — acknowledging
@@ -161,7 +161,7 @@ missing PreCompact equivalent).
 
 **To fix:** add a maintainer-facing mapping table in
 `internal/hooks/config/README.md` (doesn't exist yet) that lists each
-logical Gas City event and the per-provider binding, so omissions are
+logical Plasma City event and the per-provider binding, so omissions are
 visible at review time.
 
 ---
@@ -169,13 +169,13 @@ visible at review time.
 ## Gap 6: `PrintArgs` is defined per-provider but has no consumer
 
 **Files:** `internal/config/provider.go:99-103` (field), set for claude, codex,
-gemini. No references anywhere under `cmd/gc/`.
+gemini. No references anywhere under `cmd/pc/`.
 
 **Severity:** Polish
 
 Comment on the field says "Examples: `[-p]` (claude, gemini), `[exec]`
 (codex)" — implying one-shot / print mode. Nothing consumes it. Either
-it's a planned feature (in which case wire it into a `gc session run
+it's a planned feature (in which case wire it into a `pc session run
 --one-shot` or similar) or dead code. The comment at
 `internal/config/provider.go:86-88` on `PermissionModes` has a similar
 problem ("no runtime code reads this field"), which suggests this is a
@@ -189,7 +189,7 @@ intended consumer so the next reader isn't confused.
 ## Gap 7: `InstructionsFile` is used for content lookup but never as a CLI flag or file copy
 
 **Files:** `internal/config/provider.go:62-64` (field), `resolve.go:181-183,
-303, 327-330` (set/defaulted), consumed at `cmd/gc/rig_beads.go` (one
+303, 327-330` (set/defaulted), consumed at `cmd/pc/rig_beads.go` (one
 reference) and in the `w-d4dba7b056` quality-gate fallback (PR #78).
 
 **Severity:** Friction
@@ -202,10 +202,10 @@ convention), non-Claude agents start with no project instructions.
 
 Workaround today: polecats and other agents symlink `AGENTS.md → CLAUDE.md`
 at rig setup (see `/home/rome/gt/CLAUDE.md` link target). That's a
-gastown-pack convention, not a Gas City primitive.
+gastown-pack convention, not a Plasma City primitive.
 
 **To fix:** either document the expected workspace convention (users must
-provide the right filename for their provider) or add a Gas City-level
+provide the right filename for their provider) or add a Plasma City-level
 mechanism that reads `InstructionsFile` and stages the content at session
 start.
 
@@ -213,11 +213,11 @@ start.
 
 ## Gap 8: No healthcheck or doctor coverage for per-provider capabilities
 
-**Files:** `cmd/gc/cmd_doctor.go` (doesn't currently surface provider gaps).
+**Files:** `cmd/pc/cmd_doctor.go` (doesn't currently surface provider gaps).
 
 **Severity:** Friction
 
-`gc doctor` and `gc doctor --verbose` today check that required binaries
+`pc doctor` and `pc doctor --verbose` today check that required binaries
 exist, runtime deps are present, and city config resolves. It does _not_
 flag:
 
@@ -229,7 +229,7 @@ flag:
   drift).
 
 **To fix:** add a `doctor/provider-parity` check that emits warnings for
-the above, gated behind `--verbose` or a dedicated `gc doctor providers`
+the above, gated behind `--verbose` or a dedicated `pc doctor providers`
 subcommand.
 
 ---
@@ -245,7 +245,7 @@ subcommand.
 | 7   | `InstructionsFile` not materialized in workdir | Friction                             | All non-Claude         |
 | 5   | Hook event vocabulary undocumented             | Polish                               | All non-Claude (maint) |
 | 6   | `PrintArgs` unused                             | Polish                               | codex, gemini (claude) |
-| 8   | `gc doctor` misses provider capability gaps    | Friction                             | All non-Claude         |
+| 8   | `pc doctor` misses provider capability gaps    | Friction                             | All non-Claude         |
 
 ## Not gaps (verified intentional)
 

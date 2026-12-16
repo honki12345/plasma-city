@@ -2,7 +2,7 @@
 
 // Handoff command acceptance tests.
 //
-// These exercise gc handoff error paths. Handoff is the context
+// These exercise pc handoff error paths. Handoff is the context
 // continuation mechanism — it sends mail and restarts a session.
 // Full lifecycle tests belong in Tier B (needs real sessions).
 // Tier A covers argument validation and missing-context errors.
@@ -11,7 +11,7 @@ package acceptance_test
 import (
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestHandoffCommands(t *testing.T) {
@@ -27,7 +27,7 @@ func TestHandoffCommands(t *testing.T) {
 	})
 
 	t.Run("NoSessionContext_ReturnsError", func(t *testing.T) {
-		// Self-handoff requires GC_ALIAS/GC_SESSION_ID which aren't set in tests.
+		// Self-handoff requires PC_ALIAS/PC_SESSION_ID which aren't set in tests.
 		_, err := c.GC("handoff", "test subject")
 		if err == nil {
 			t.Fatal("expected error for handoff without session context, got success")
@@ -58,7 +58,7 @@ func TestHandoffCommands(t *testing.T) {
 	})
 }
 
-// --- gc graph ---
+// --- pc graph ---
 
 func TestGraphCommands(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)

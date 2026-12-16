@@ -9,18 +9,18 @@ import (
 	"context"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/extmsg"
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/orderdispatch"
-	"github.com/gastownhall/gascity/internal/orders"
-	"github.com/gastownhall/gascity/internal/rollout"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/supervisor"
-	"github.com/gastownhall/gascity/internal/usage"
-	"github.com/gastownhall/gascity/internal/workspacesvc"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/orderdispatch"
+	"github.com/honki12345/plasma-city/internal/orders"
+	"github.com/honki12345/plasma-city/internal/rollout"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/supervisor"
+	"github.com/honki12345/plasma-city/internal/usage"
+	"github.com/honki12345/plasma-city/internal/workspacesvc"
 )
 
 // MaintenanceProvider is the subset of supervisor.StoreMaintenanceLoop that
@@ -121,12 +121,12 @@ type State interface {
 	// Read paths with their own short request budget (e.g. GET /status) use
 	// this instead of reading through the shared store so a slow bd command
 	// cannot pin a Dolt connection past the caller's own deadline
-	// (gascity ga-cdmx6x). Implementations must observe ctx during resolution
+	// (plasmacity ga-cdmx6x). Implementations must observe ctx during resolution
 	// and finish any work they start before returning after cancellation.
 	ScopedStoreLike(ctx context.Context, existing beads.Store) (beads.Store, error)
 
 	// NudgesBeadStore returns the store backing the nudge-queue shadow beads
-	// (gc:nudge). At the default backend this is the same store as
+	// (pc:nudge). At the default backend this is the same store as
 	// CityBeadStore; when [beads.classes.nudges] is relocated it is the
 	// per-class store, so nudge-shadow ops (e.g. withdrawing wait nudges on
 	// session close/wake) reach the relocated beads instead of orphaning them
@@ -151,7 +151,7 @@ type State interface {
 	// execution topology and control lane (molecules, wisps, convoys, control
 	// steps). At the default backend this is the same store as CityBeadStore;
 	// when [beads.classes.graph] is relocated it is the dedicated graph store at
-	// the legacy <cityPath>/.gc/beads.sqlite (SQLite) or the gcg Postgres schema,
+	// the legacy <cityPath>/.pc/beads.sqlite (SQLite) or the gcg Postgres schema,
 	// so graph reads and writes reach the relocated beads instead of the work
 	// store. This is the class-aware graph leg; cross-class WORK-bead reads stay
 	// on CityBeadStore. The strongly-typed beads.GraphStore return makes the graph
@@ -173,7 +173,7 @@ type State interface {
 
 	// ClassBindingHasLegacyResidents reports whether store — one of the
 	// per-class stores above — still holds a bead, open or closed, under an id
-	// outside the namespaces its classes declare: a row `gc storage migrate`
+	// outside the namespaces its classes declare: a row `pc storage migrate`
 	// carried across under its original work-shaped id, reachable only by
 	// probing the binding.
 	//
@@ -274,7 +274,7 @@ type RawConfigProvider interface {
 // WebhookDispatchProvider is optionally implemented by State to expose the live
 // order dispatcher the supervisor webhook receiver (E3) fires verified+matched
 // deliveries through. It is the H1/E0.5 dispatch seam: the dispatch machine lives
-// in cmd/gc (memoryOrderDispatcher.dispatchOne), which internal/api cannot import,
+// in cmd/pc (memoryOrderDispatcher.dispatchOne), which internal/api cannot import,
 // so the city runtime implements this accessor over the same dispatchOne core the
 // tick loop uses. A State that does not implement it disables webhook dispatch —
 // the receiver returns 503 rather than firing a stub, so the perimeter/verify/

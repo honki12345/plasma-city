@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 func TestResolveEvaluateStep_DefaultPath(t *testing.T) {
@@ -188,7 +188,7 @@ func TestResolveEvaluateStep_DarwinPrivateTempAliasWithExistingPrompt(t *testing
 	if runtime.GOOS != "darwin" {
 		t.Skip("darwin-only: the /private/{tmp,var} alias collapse is a no-op on other platforms")
 	}
-	city, err := os.MkdirTemp(os.TempDir(), "gc-eval-alias-")
+	city, err := os.MkdirTemp(os.TempDir(), "pc-eval-alias-")
 	if err != nil {
 		t.Fatal(err)
 	}

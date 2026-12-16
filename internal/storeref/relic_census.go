@@ -21,7 +21,7 @@ package storeref
 //
 // The verdict counts every resident, open or closed. Closing a relic does not
 // make it unreachable — it is still shown, reopened, claimed and written by id,
-// and `gc storage migrate` never deletes the work store's pre-migration copy —
+// and `pc storage migrate` never deletes the work store's pre-migration copy —
 // so a rule that retired the probe when the last relic CLOSED would send that
 // id back to a frozen copy that reads OPEN forever (ga-qdt5y.19). Because
 // nothing ever deletes a relic, the widened verdict is MONOTONE: a binding that
@@ -30,9 +30,9 @@ package storeref
 // process sound rather than merely cheap.
 //
 // The once-per-process part rests on one premise: no relic ARRIVES while the
-// process runs. That holds because the only thing that creates one is `gc
+// process runs. That holds because the only thing that creates one is `pc
 // storage migrate`, which refuses to run against a city with a live controller
-// (cmd/gc/infra_class_migrate.go, guarded by
+// (cmd/pc/infra_class_migrate.go, guarded by
 // TestEnsureInfraClassMigratedRefusesWhileAnotherControllerIsLive). If that
 // refusal is ever relaxed, this verdict has to be recomputed on migrate rather
 // than taken once at boot.
@@ -42,7 +42,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // OpenLegacyResidents returns the ids of the OPEN beads store holds whose
@@ -120,7 +120,7 @@ func HasLegacyResidents(b ClassBinding) bool {
 //
 // Discovery goes through beads.NamespaceCensusFor rather than a bare assertion
 // on beads.NamespaceCensus, because the binding this runs against is not always
-// a bare engine: cmd/gc's emitting class store is held to every engine method
+// a bare engine: cmd/pc's emitting class store is held to every engine method
 // by TestEmittingClassStoreKeepsEveryEngineCapability, so it carries
 // HasResidentOutside whatever it wraps, and a bare assertion would take that
 // method's word for a native-Dolt-served binding and lose the scan the binding
@@ -166,7 +166,7 @@ func legacyResidentVerdict(store beads.Store, prefixes []string) (bool, error) {
 // The DEFAULT is the whole of the difference: both forms read the same
 // closed-inclusive census, and they have to, because a closed relic is exactly
 // as reachable by id as an open one — it is still shown, reopened, claimed and
-// written by id, and `gc storage migrate` never deleted the work store's
+// written by id, and `pc storage migrate` never deleted the work store's
 // pre-migration copy. A proof that stopped at the last CLOSE would leave the
 // binding with a probe HasLegacyResidents keeps and nothing may enforce, and
 // that id's next read would be answered by the frozen copy, OPEN forever with

@@ -17,8 +17,8 @@ def issue(bead_id, title, status, assignee=None):
     return doc
 
 
-def step_log(command, issues, notice="gc bd: answering from the city store", rc=0):
-    """A run_step log: the command line, gc's notice, bd's JSON, the exit."""
+def step_log(command, issues, notice="pc bd: answering from the city store", rc=0):
+    """A run_step log: the command line, pc's notice, bd's JSON, the exit."""
     return f"$ {command}\n{notice}\n{json.dumps(issues, indent=2)}\n\n[exit {rc}]\n"
 
 
@@ -94,7 +94,7 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(bs.mismatches(bs.issues(log), bs.manifest_wants(m, "city")), [])
 
     def test_rig_item(self):
-        log = step_log("gcity bd --rig gaterig show ga-ub4 --json", [RIG], 'gc bd: answering from the rig "gaterig" store')
+        log = step_log("gcity bd --rig gaterig show ga-ub4 --json", [RIG], 'pc bd: answering from the rig "gaterig" store')
         self.assertEqual(bs.mismatches(bs.issues(log), bs.manifest_wants(self.MANIFEST, "rig")), [])
         self.assertEqual(len(bs.mismatches(bs.issues(LIST_LOG), bs.manifest_wants(self.MANIFEST, "rig"))), 1)
 

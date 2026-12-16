@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // sessionTxSpy separates the ways a write can reach the store: inside the one
@@ -101,7 +101,7 @@ func TestStoreTxRunsEveryWriteInsideOneStoreTransaction(t *testing.T) {
 	front, spy := newSpiedSessionStore(t)
 	bead := seedSessionBead(t, spy, map[string]string{"state": "creating", "last_woke_at": "then"})
 
-	if err := front.Tx("gc: spied session write", func(tx Tx) error {
+	if err := front.Tx("pc: spied session write", func(tx Tx) error {
 		if err := tx.ApplyPatch(bead.ID, MetadataPatch{"last_woke_at": ""}); err != nil {
 			return err
 		}
@@ -113,7 +113,7 @@ func TestStoreTxRunsEveryWriteInsideOneStoreTransaction(t *testing.T) {
 	if spy.txCalls != 1 {
 		t.Fatalf("the front door opened %d store transactions, want exactly 1", spy.txCalls)
 	}
-	if len(spy.txMessages) != 1 || spy.txMessages[0] != "gc: spied session write" {
+	if len(spy.txMessages) != 1 || spy.txMessages[0] != "pc: spied session write" {
 		t.Fatalf("store transaction messages = %v, want the caller's message verbatim", spy.txMessages)
 	}
 	if spy.directBatch != 0 || spy.directClose != 0 || spy.directUpdate != 0 {
@@ -146,7 +146,7 @@ func TestStoreTxReturnsTheCallbackFailureVerbatim(t *testing.T) {
 	bead := seedSessionBead(t, spy, map[string]string{"state": "creating"})
 	boom := errors.New("session tx callback failed")
 
-	err := front.Tx("gc: failing session write", func(tx Tx) error {
+	err := front.Tx("pc: failing session write", func(tx Tx) error {
 		if patchErr := tx.ApplyPatch(bead.ID, MetadataPatch{"state": "failed-create"}); patchErr != nil {
 			return patchErr
 		}
@@ -170,7 +170,7 @@ func TestStoreTxAppliesAnEmptyPatchWithoutWriting(t *testing.T) {
 	front, spy := newSpiedSessionStore(t)
 	bead := seedSessionBead(t, spy, map[string]string{"state": "creating"})
 
-	if err := front.Tx("gc: empty session patch", func(tx Tx) error {
+	if err := front.Tx("pc: empty session patch", func(tx Tx) error {
 		return tx.ApplyPatch(bead.ID, MetadataPatch{})
 	}); err != nil {
 		t.Fatalf("Tx: %v", err)
@@ -186,7 +186,7 @@ func TestStoreTxAppliesAnEmptyPatchWithoutWriting(t *testing.T) {
 // transaction that "succeeded".
 func TestStoreTxRejectsANilCallback(t *testing.T) {
 	front, spy := newSpiedSessionStore(t)
-	if err := front.Tx("gc: nil callback", nil); err == nil {
+	if err := front.Tx("pc: nil callback", nil); err == nil {
 		t.Fatal("Tx(nil) reported success; a transaction with no callback committed nothing and must say so")
 	}
 	if spy.txCalls != 1 {

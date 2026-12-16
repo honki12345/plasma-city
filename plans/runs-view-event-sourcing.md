@@ -15,7 +15,7 @@ exists *purely to surface historical run roots* that the view already caps at
 
 The hosted product is fast because it reads ClickHouse, which is fed by
 exported events. The OSS-local analog of that ClickHouse is the per-city
-append log `.gc/events.jsonl`. **Goal: source the Runs view from
+append log `.pc/events.jsonl`. **Goal: source the Runs view from
 events.jsonl, mirroring the hosted fold, so the expensive bead scans
 disappear.**
 
@@ -27,8 +27,8 @@ Add a **per-city background run-projection tailer** inside
 
 1. Resolves the city's on-disk root via `Deps.Resolver.CityPath(name)`
    (already available; this is how `resolveCityPath` works).
-2. Opens `<root>/.gc/events.jsonl` **read-only** using the
-   `transientCityEventProvider` pattern (`cmd/gc/city_registry.go`): reads go
+2. Opens `<root>/.pc/events.jsonl` **read-only** using the
+   `transientCityEventProvider` pattern (`cmd/pc/city_registry.go`): reads go
    through `events.ReadFiltered`, the watcher through
    `recorder.Watch(...)` then `recorder.Close()` — the watcher only needs the
    path and holds **no second writer**, so it never contends with the
@@ -45,7 +45,7 @@ Add a **per-city background run-projection tailer** inside
    SPA fetches today).
 
 ```
-.gc/events.jsonl ──(read-only Watch/ReadFiltered)──▶ runProjection (per city, warm)
+.pc/events.jsonl ──(read-only Watch/ReadFiltered)──▶ runProjection (per city, warm)
    bead.created/updated/closed/deleted               fold: map[beadID]Bead
                                                       └▶ buildRunSummary (Go)
                                                             │ cached snapshot
@@ -79,24 +79,24 @@ once** server-side (measured below). The fold belongs where the log is. Cost:
 ## 3. RunSummary field → event source mapping
 
 The fold keeps the latest `beads.Bead` snapshot per id. `buildRunSummary`'s
-inputs are bead fields + `gc.*` metadata, **all of which are in the bead.*
+inputs are bead fields + `pc.*` metadata, **all of which are in the bead.*
 payload** (`internal/api/event_payloads.go` `BeadEventPayload` =
 `json.Marshal(beads.Bead)`; the controller emits the full bead via
 `caching_store_events.go notifyChange`).
 
 | RunSummary field | Source | In events.jsonl? |
 |---|---|---|
-| Run grouping (`runRootId`) | `pr_review.*` / `bugflow.*` / `design_review.*` / `gc.root_bead_id` / `gc.kind` / `issue_type==molecule` / `molecule_id` metadata | **Yes** — bead.* payload metadata |
-| Run-group promotion (`isRunGroup`) | `gc.formula_contract==graph.v2` / `issue_type==molecule` / `gc.kind==run` / `gc.formula` | **Yes** |
-| `lanes` / `historicalLanes` / `blockedLanes` split | folded bead `status` + `gc.phase` (`mapRunPhase`) | **Yes** |
+| Run grouping (`runRootId`) | `pr_review.*` / `bugflow.*` / `design_review.*` / `pc.root_bead_id` / `pc.kind` / `issue_type==molecule` / `molecule_id` metadata | **Yes** — bead.* payload metadata |
+| Run-group promotion (`isRunGroup`) | `pc.formula_contract==graph.v2` / `issue_type==molecule` / `pc.kind==run` / `pc.formula` | **Yes** |
+| `lanes` / `historicalLanes` / `blockedLanes` split | folded bead `status` + `pc.phase` (`mapRunPhase`) | **Yes** |
 | `totalActive` / `totalHistorical` | counts over folded lanes | **Yes** |
 | lane `title` | `pr_review.github_title` / root `title` | **Yes** |
-| lane `formula` | `gc.formula` / `resolveRunFormulaIdentity` | **Yes** |
-| lane `scope` | `gc.root_store_ref` / `gc.scope_ref` | **Yes** (replaces the `formulaFeed` discovery read) |
+| lane `formula` | `pc.formula` / `resolveRunFormulaIdentity` | **Yes** |
+| lane `scope` | `pc.root_store_ref` / `pc.scope_ref` | **Yes** (replaces the `formulaFeed` discovery read) |
 | lane `external` | `pr_review.pr_url` / `bugflow.github_issue_url` | **Yes** |
 | `statusCounts` / `activeAssignees` | folded bead `status` / `assignee` | **Yes** |
 | `updatedAt` / `recentChanges` | bead `updated_at` (present in payload) | **Yes** |
-| `stages` / `progress` / `formulaStageResolved` | `gc.step_id` / `gc.step_ref` / `gc.phase` / `gc.attempt` + formula stage tables | **Yes** for the metadata; stage tables are static code |
+| `stages` / `progress` / `formulaStageResolved` | `pc.step_id` / `pc.step_ref` / `pc.phase` / `pc.attempt` + formula stage tables | **Yes** for the metadata; stage tables are static code |
 | `runCounts` | derived from lanes | **Yes** |
 | **lane `health`** (phaseConfidence, needsOperator, stuckNode, thrashingDetected, session) | `deriveRunHealth` over the **live sessions list** | **NO — genuine gap** (see below) |
 | **`census`** | `buildCensus` over enriched lanes | **NO — depends on health** |
@@ -127,7 +127,7 @@ as today.
 - **Cursor:** the `uint64` Seq. No persistence needed for v1 (replay is
   sub-second); a future compacted checkpoint is an open question.
 - **Memory/startup cost (measured):** folding the 70MB / **59,165-event**
-  `my-city/.gc/events.jsonl` took **0.9s wall, 27MB RSS** in Python; Go will
+  `my-city/.pc/events.jsonl` took **0.9s wall, 27MB RSS** in Python; Go will
   be faster. Distinct beads after fold: 3,546 (a ~16x event→bead ratio). This
   is paid **once per city at first view**, then the tail is incremental. The
   warm snapshot is the in-memory fold (a few MB of beads) plus the built
@@ -146,9 +146,9 @@ one caveat.**
   transparently. The log retains run roots indefinitely — *more* than the
   SPA's `MAX_HISTORICAL_LANES=50` wire cap.
 - **Reconstruction proven on real data:** folding
-  `/data/projects/daytona-trial-city/.gc/events.jsonl` produced **10 run
+  `/data/projects/daytona-trial-city/.pc/events.jsonl` produced **10 run
   lanes** (mol-dog-compactor, mol-dog-backup, …) with correct formula names —
-  the `gc.root_bead_id`/`gc.kind`/`gc.step_ref` keys are present in real
+  the `pc.root_bead_id`/`pc.kind`/`pc.step_ref` keys are present in real
   bead.created metadata.
 - **The caveat:** the projection reconstructs exactly the runs whose
   lifecycle events are in the log. A city running current code records them
@@ -226,7 +226,7 @@ Files: `runprojection_tailer.go` (new: lazy per-city loop, cold replay +
 `Watch`, snapshot publish under brief lock, mirroring `citySampler`),
 `runprojection_tailer_test.go` (new), small edit to `plane.go` (add the
 tailer manager to `Plane`, enable in `Start`, drain in `Stop`).
-Verify: test writes a temp `.gc/events.jsonl`, starts the tailer, asserts the
+Verify: test writes a temp `.pc/events.jsonl`, starts the tailer, asserts the
 snapshot reflects appended bead events after a tick; asserts no second writer
 (file still appendable by a separate recorder).
 

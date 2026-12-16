@@ -8,21 +8,21 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 func TestWaitInfoFromBead_ProjectsAllFields(t *testing.T) {
 	created := time.Date(2026, 5, 15, 9, 30, 0, 0, time.UTC)
 	b := beads.Bead{
-		ID:          "gc-wait-1",
+		ID:          "pc-wait-1",
 		Type:        WaitBeadType,
 		Status:      "closed",
 		Title:       "wait:worker",
 		Description: "Continue after review closes.",
 		CreatedAt:   created,
-		Labels:      []string{WaitBeadLabel, "session:gc-session"},
+		Labels:      []string{WaitBeadLabel, "session:pc-session"},
 		Metadata: map[string]string{
-			"session_id":       "gc-session",
+			"session_id":       "pc-session",
 			"session_name":     "worker",
 			"kind":             "deps",
 			"state":            "ready",
@@ -36,8 +36,8 @@ func TestWaitInfoFromBead_ProjectsAllFields(t *testing.T) {
 	}
 	got := WaitInfoFromBead(b)
 	want := WaitInfo{
-		ID:              "gc-wait-1",
-		SessionID:       "gc-session",
+		ID:              "pc-wait-1",
+		SessionID:       "pc-session",
 		SessionName:     "worker",
 		Kind:            "deps",
 		State:           "ready",
@@ -50,7 +50,7 @@ func TestWaitInfoFromBead_ProjectsAllFields(t *testing.T) {
 		Note:            "Continue after review closes.",
 		Status:          "closed",
 		CreatedAt:       created,
-		Labels:          []string{WaitBeadLabel, "session:gc-session"},
+		Labels:          []string{WaitBeadLabel, "session:pc-session"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("WaitInfoFromBead = %#v, want %#v", got, want)
@@ -84,9 +84,9 @@ func TestListSessionWaits_ReturnsProjectedWaitInfo(t *testing.T) {
 	store := beads.NewMemStore()
 	created, err := store.Create(beads.Bead{
 		Type:   WaitBeadType,
-		Labels: []string{WaitBeadLabel, "session:gc-session"},
+		Labels: []string{WaitBeadLabel, "session:pc-session"},
 		Metadata: map[string]string{
-			"session_id": "gc-session",
+			"session_id": "pc-session",
 			"state":      "ready",
 			"nudge_id":   "wait-nudge",
 		},
@@ -94,15 +94,15 @@ func TestListSessionWaits_ReturnsProjectedWaitInfo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create wait: %v", err)
 	}
-	waits, err := waitStoreOver(store).WaitsForSession("gc-session")
+	waits, err := waitStoreOver(store).WaitsForSession("pc-session")
 	if err != nil {
 		t.Fatalf("ListSessionWaits: %v", err)
 	}
 	if len(waits) != 1 {
 		t.Fatalf("wait count = %d, want 1", len(waits))
 	}
-	if w := waits[0]; w.ID != created.ID || w.SessionID != "gc-session" || w.State != "ready" || w.NudgeID != "wait-nudge" {
-		t.Fatalf("WaitInfo = %#v, want id=%s session=gc-session state=ready nudge=wait-nudge", w, created.ID)
+	if w := waits[0]; w.ID != created.ID || w.SessionID != "pc-session" || w.State != "ready" || w.NudgeID != "wait-nudge" {
+		t.Fatalf("WaitInfo = %#v, want id=%s session=pc-session state=ready nudge=wait-nudge", w, created.ID)
 	}
 }
 
@@ -185,9 +185,9 @@ func TestWaitNudgeIDs_AcceptsLegacyWaitBeadsWithoutLegacyTypeQuery(t *testing.T)
 	store := rejectLegacyWaitTypeQueryStore{MemStore: beads.NewMemStore()}
 	if _, err := store.Create(beads.Bead{
 		Type:   LegacyWaitBeadType,
-		Labels: []string{WaitBeadLabel, "session:gc-session"},
+		Labels: []string{WaitBeadLabel, "session:pc-session"},
 		Metadata: map[string]string{
-			"session_id": "gc-session",
+			"session_id": "pc-session",
 			"state":      "pending",
 			"nudge_id":   "wait-nudge",
 		},
@@ -195,7 +195,7 @@ func TestWaitNudgeIDs_AcceptsLegacyWaitBeadsWithoutLegacyTypeQuery(t *testing.T)
 		t.Fatalf("create legacy wait: %v", err)
 	}
 
-	got, err := waitStoreOver(store).WaitNudgeIDs("gc-session")
+	got, err := waitStoreOver(store).WaitNudgeIDs("pc-session")
 	if err != nil {
 		t.Fatalf("WaitNudgeIDs: %v", err)
 	}
@@ -208,9 +208,9 @@ func TestWaitNudgeIDs_UsesBoundedDeterministicSessionLookup(t *testing.T) {
 	mem := beads.NewMemStore()
 	if _, err := mem.Create(beads.Bead{
 		Type:   WaitBeadType,
-		Labels: []string{WaitBeadLabel, "session:gc-session"},
+		Labels: []string{WaitBeadLabel, "session:pc-session"},
 		Metadata: map[string]string{
-			"session_id": "gc-session",
+			"session_id": "pc-session",
 			"state":      "pending",
 			"nudge_id":   "wait-nudge",
 		},
@@ -219,7 +219,7 @@ func TestWaitNudgeIDs_UsesBoundedDeterministicSessionLookup(t *testing.T) {
 	}
 	store := &sessionWaitListQueryCaptureStore{Store: mem}
 
-	got, err := waitStoreOver(store).WaitNudgeIDs("gc-session")
+	got, err := waitStoreOver(store).WaitNudgeIDs("pc-session")
 	if err != nil {
 		t.Fatalf("WaitNudgeIDs: %v", err)
 	}
@@ -243,7 +243,7 @@ func TestWaitNudgeIDs_UsesBoundedDeterministicSessionLookup(t *testing.T) {
 func TestListSessionWaits_AllowsExactLookupLimit(t *testing.T) {
 	store := &sessionWaitExactLimitStore{Store: beads.NewMemStore()}
 
-	waits, err := waitStoreOver(store).WaitsForSession("gc-session")
+	waits, err := waitStoreOver(store).WaitsForSession("pc-session")
 	if err != nil {
 		t.Fatalf("ListSessionWaits: %v", err)
 	}
@@ -253,7 +253,7 @@ func TestListSessionWaits_AllowsExactLookupLimit(t *testing.T) {
 }
 
 func TestListSessionWaits_ReportsLimitWithFilteredPartial(t *testing.T) {
-	waits, err := waitStoreOver(sessionWaitLimitStore{Store: beads.NewMemStore()}).WaitsForSession("gc-session")
+	waits, err := waitStoreOver(sessionWaitLimitStore{Store: beads.NewMemStore()}).WaitsForSession("pc-session")
 	if !beads.IsLookupLimitError(err) {
 		t.Fatalf("ListSessionWaits error = %v, want lookup limit", err)
 	}
@@ -263,7 +263,7 @@ func TestListSessionWaits_ReportsLimitWithFilteredPartial(t *testing.T) {
 }
 
 func TestWaitNudgeIDs_ReportsSessionWaitLookupLimit(t *testing.T) {
-	_, err := waitStoreOver(sessionWaitLimitStore{Store: beads.NewMemStore()}).WaitNudgeIDs("gc-session")
+	_, err := waitStoreOver(sessionWaitLimitStore{Store: beads.NewMemStore()}).WaitNudgeIDs("pc-session")
 	if !beads.IsLookupLimitError(err) || !strings.Contains(err.Error(), "wait lookup hit limit") {
 		t.Fatalf("WaitNudgeIDs error = %v, want wait lookup limit", err)
 	}
@@ -344,7 +344,7 @@ func TestWakeSessionContinuesAfterWaitLookupLimit(t *testing.T) {
 func TestCancelWaitsAndCollectNudgeIDsReturnsAllNudgesAfterLookupLimit(t *testing.T) {
 	store := beads.NewMemStore()
 	now := time.Date(2026, 5, 15, 10, 0, 0, 0, time.UTC)
-	sessionID := "gc-session"
+	sessionID := "pc-session"
 	for i := 0; i < SessionWaitLookupLimit+1; i++ {
 		if _, err := store.Create(beads.Bead{
 			Title:  fmt.Sprintf("wait-%d", i),
@@ -398,9 +398,9 @@ func TestCancelWaitsAndCollectNudgeIDsReturnsObservedNudgesOnCancelError(t *test
 	wait, err := mem.Create(beads.Bead{
 		Title:  "wait",
 		Type:   WaitBeadType,
-		Labels: []string{WaitBeadLabel, "session:gc-session"},
+		Labels: []string{WaitBeadLabel, "session:pc-session"},
 		Metadata: map[string]string{
-			"session_id": "gc-session",
+			"session_id": "pc-session",
 			"state":      "pending",
 			"nudge_id":   "wait-nudge",
 		},
@@ -410,7 +410,7 @@ func TestCancelWaitsAndCollectNudgeIDsReturnsObservedNudgesOnCancelError(t *test
 	}
 	store := cancelWaitMetadataFailStore{MemStore: mem, failID: wait.ID}
 
-	nudgeIDs, capped, err := waitStoreOver(store).CancelWaits("gc-session", time.Now().UTC())
+	nudgeIDs, capped, err := waitStoreOver(store).CancelWaits("pc-session", time.Now().UTC())
 	if err == nil || !strings.Contains(err.Error(), "cancel wait metadata failed") {
 		t.Fatalf("CancelWaitsAndCollectNudgeIDs error = %v, want cancel wait metadata failed", err)
 	}
@@ -535,9 +535,9 @@ func TestCancelWaits_CancelsLegacyWaitBeadsWithoutLegacyTypeQuery(t *testing.T) 
 	store := rejectLegacyWaitTypeQueryStore{MemStore: beads.NewMemStore()}
 	wait, err := store.Create(beads.Bead{
 		Type:   LegacyWaitBeadType,
-		Labels: []string{WaitBeadLabel, "session:gc-session"},
+		Labels: []string{WaitBeadLabel, "session:pc-session"},
 		Metadata: map[string]string{
-			"session_id": "gc-session",
+			"session_id": "pc-session",
 			"state":      "pending",
 		},
 	})
@@ -545,7 +545,7 @@ func TestCancelWaits_CancelsLegacyWaitBeadsWithoutLegacyTypeQuery(t *testing.T) 
 		t.Fatalf("create legacy wait: %v", err)
 	}
 
-	if _, _, err := waitStoreOver(store).CancelWaits("gc-session", time.Now().UTC()); err != nil {
+	if _, _, err := waitStoreOver(store).CancelWaits("pc-session", time.Now().UTC()); err != nil {
 		t.Fatalf("CancelWaits: %v", err)
 	}
 	updated, err := store.Get(wait.ID)

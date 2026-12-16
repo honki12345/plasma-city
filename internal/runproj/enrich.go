@@ -159,7 +159,7 @@ func deriveRunHealthLanes(lanes []RunLane, sessions []DashboardSession, sessions
 	for _, lane := range lanes {
 		enriched := lane
 
-		// Without the session list, health cannot be derived (gascity-dashboard
+		// Without the session list, health cannot be derived (plasmacity-dashboard
 		// 0gww): report the lane's health as genuinely unavailable rather than a
 		// degraded-but-available shell.
 		if !sessionsAvailable {

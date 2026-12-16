@@ -3,16 +3,16 @@ package beadmail
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // TestSendHandoffConfinesBeadSerialization proves the handoff domain seam:
 // SendHandoff speaks mail.Message in/out while the type=message bead, the
 // caller-supplied thread label, and the extra labels are confined inside the
 // beadmail implementation. The resulting bead must be identical to what the
-// former direct store.Create at the cmd/gc call site produced.
+// former direct store.Create at the cmd/pc call site produced.
 func TestSendHandoffConfinesBeadSerialization(t *testing.T) {
 	store := beads.NewMemStore()
 	p := New(store)
@@ -94,7 +94,7 @@ func TestSendHandoffResolvesSenderRoute(t *testing.T) {
 		Labels: []string{session.LabelSession},
 		Metadata: map[string]string{
 			"alias":        "sky",
-			"session_name": "gc-sky",
+			"session_name": "pc-sky",
 		},
 	})
 	if err != nil {

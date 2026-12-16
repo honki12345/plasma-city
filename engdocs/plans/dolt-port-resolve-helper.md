@@ -2,7 +2,7 @@
 
 > **Status:** decomposing — 2026-05-11
 > **Parent architecture:** `ga-lsois` (closed) — *Dog/maintenance
-> scripts default `GC_DOLT_PORT=3307` → CRITICAL alarm fatigue.*
+> scripts default `PC_DOLT_PORT=3307` → CRITICAL alarm fatigue.*
 > **Designer spec:** `ga-u0lx9p` — full design body (684 lines, 3
 > graphviz visuals); pins function body, stderr template, exit
 > code, source-line edits, lint test, and the 8 builder tests.
@@ -17,17 +17,17 @@ Slice 1 of architect ga-lsois deleted the silent `:=3307` /
 `dolt-target.sh` (now a Core maintenance script) and replaced it with a shared
 `resolve_dolt_port_or_die` helper that emits a structured stderr
 error and exits **78** (`EX_CONFIG`). Operator overrides via
-`GC_DOLT_PORT` still take precedence.
+`PC_DOLT_PORT` still take precedence.
 
 The designer (ga-u0lx9p) pinned every byte the builder needs:
 
-- Helper file path: `.gc/system/packs/bd/dolt/assets/scripts/port_resolve.sh`.
+- Helper file path: `.pc/system/packs/bd/dolt/assets/scripts/port_resolve.sh`.
 - Function signature + body (POSIX `/bin/sh`, ~80 LOC).
 - Stderr template: 6 lines, plain ASCII, no ANSI, ≤79 cols.
 - Source-line edits at `runtime.sh:200-205` (-6/+5) and
   `dolt-target.sh:145-150` (-6/+3).
 - CI lint at `test/packlint/no_dolt_3307_fallback_test.go` with
-  the verbatim test body and regex `GC_DOLT_PORT.*3307`.
+  the verbatim test body and regex `PC_DOLT_PORT.*3307`.
 - Builder-test cases (env override, discovery success, missing
   state, present-but-not-running, runtime sources helper,
   dolt-target sources helper, exit 78 on empty state, lint
@@ -48,26 +48,26 @@ ga-a75ro.1, ga-vt6q), this is one bead's worth of work.
 
 | ID            | Title                                                                                       | Routing label    | Routes to         | Depends on |
 |---------------|---------------------------------------------------------------------------------------------|------------------|-------------------|------------|
-| `ga-rq2e5a`   | feat(packs/dolt): port_resolve.sh helper kills :=3307 fallback (ga-lsois slice 1/3)         | `ready-to-build` | `gascity/builder` | (none; design closed) |
+| `ga-rq2e5a`   | feat(packs/dolt): port_resolve.sh helper kills :=3307 fallback (ga-lsois slice 1/3)         | `ready-to-build` | `plasmacity/builder` | (none; design closed) |
 
 ## Acceptance for the parent (ga-u0lx9p)
 
 Met when `ga-rq2e5a` closes and all of the following hold (these
 mirror the designer's §8 acceptance checklist):
 
-- [ ] New file `.gc/system/packs/bd/dolt/assets/scripts/port_resolve.sh`
+- [ ] New file `.pc/system/packs/bd/dolt/assets/scripts/port_resolve.sh`
       with `resolve_dolt_port_or_die` body verbatim from ga-u0lx9p §1.
 - [ ] `runtime.sh:200-205` replaced per ga-u0lx9p §5.1 (-6/+5 lines).
 - [ ] `dolt-target.sh:145-150` replaced per ga-u0lx9p §5.2 (-6/+3 lines).
 - [ ] `test/packlint/no_dolt_3307_fallback_test.go::TestNoDolt3307FallbackInScripts`
-      passes, walks `.gc/system/packs/`, matches regex
-      `GC_DOLT_PORT.*3307`.
+      passes, walks `.pc/system/packs/`, matches regex
+      `PC_DOLT_PORT.*3307`.
 - [ ] All 8 tests from ga-u0lx9p §10 implemented and passing.
 - [ ] `go test ./...` green; `go vet ./...` clean.
 - [ ] No new env vars introduced. POSIX `/bin/sh` only in the
       helper (no `[[ ]]`, no `local`, no arrays).
 - [ ] Stderr template byte-for-byte matches ga-u0lx9p §3; downstream
-      substring match points (`gc dolt: cannot resolve runtime port`,
+      substring match points (`pc dolt: cannot resolve runtime port`,
       `(missing)`, `(present but not running)`, `remediation:`)
       preserved for ga-kylssb's classifier.
 - [ ] The duplicated inline `managed_runtime_port` in
@@ -87,7 +87,7 @@ mirror the designer's §8 acceptance checklist):
   command-substitution failure leaves `$?` non-zero but the
   caller continues with an empty port. This is the standard
   POSIX guard.
-- **Lint regex is intentionally broad.** `GC_DOLT_PORT.*3307`
+- **Lint regex is intentionally broad.** `PC_DOLT_PORT.*3307`
   catches every variant the operator might re-introduce. False
   positives are easier to allowlist than false negatives are to
   catch.
@@ -102,8 +102,8 @@ this slice:
 - Deduplicating `managed_runtime_port` between `runtime.sh:165`
   and `dolt-target.sh:114` → P3 follow-on bead (designer noted
   the skeleton in ga-u0lx9p §11).
-- Supervisor-side env injection (`gc start` exports
-  `GC_DOLT_PORT` into agent envs) → architect explicit deferral.
+- Supervisor-side env injection (`pc start` exports
+  `PC_DOLT_PORT` into agent envs) → architect explicit deferral.
 - Migrating runtime state to a one-int-per-line format → architect
   explicit deferral.
 - Localizing the stderr message → project-wide concern.
@@ -114,7 +114,7 @@ this slice:
 - The 8 builder tests from ga-u0lx9p §10 all green; shell tests
   use `t.TempDir()` for state-file fixtures; stderr asserted
   byte-stable.
-- `git diff` confined to: `.gc/system/packs/bd/dolt/assets/scripts/port_resolve.sh`
+- `git diff` confined to: `.pc/system/packs/bd/dolt/assets/scripts/port_resolve.sh`
   (new), `runtime.sh`, `dolt-target.sh`, `test/packlint/no_dolt_3307_fallback_test.go`
   (new), and the new helper test driver. No other files modified.
 - No judgment logic in Go: no role names in the diff.
@@ -126,7 +126,7 @@ this slice:
 - **Cross-pack source path.** `dolt-target.sh` (Core pack)
   sources from `bd/dolt/assets/scripts/port_resolve.sh`. This is
   unusual but acceptable — the dolt pack owns the runtime
-  concept; maintenance is a consumer. The `${GC_SYSTEM_PACKS_DIR:-...}`
+  concept; maintenance is a consumer. The `${PC_SYSTEM_PACKS_DIR:-...}`
   pattern matches the existing path-discipline at the top of
   `runtime.sh`.
 - **Re-sourcing the helper.** `port_resolve.sh` may be sourced

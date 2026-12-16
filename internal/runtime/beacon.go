@@ -10,8 +10,8 @@ import "time"
 // Format: [city-name] agent-name • timestamp
 //
 // If includePrimeInstruction is true, the beacon also tells the agent
-// to run "gc prime" manually. This is needed for non-hook agents that
-// won't auto-run gc prime on session restart.
+// to run "pc prime" manually. This is needed for non-hook agents that
+// won't auto-run pc prime on session restart.
 func FormatBeacon(cityName, agentName string, includePrimeInstruction bool) string {
 	return FormatBeaconAt(cityName, agentName, includePrimeInstruction, time.Now())
 }
@@ -21,7 +21,7 @@ func FormatBeacon(cityName, agentName string, includePrimeInstruction bool) stri
 func FormatBeaconAt(cityName, agentName string, includePrimeInstruction bool, t time.Time) string {
 	beacon := "[" + cityName + "] " + agentName + " \u2022 " + t.Format("2006-01-02T15:04:05")
 	if includePrimeInstruction {
-		beacon += "\n\nRun `gc prime` to initialize your context."
+		beacon += "\n\nRun `pc prime` to initialize your context."
 	}
 	return beacon
 }

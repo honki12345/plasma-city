@@ -3,7 +3,7 @@ package api
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 func TestBuildStructuredStreamUpdateStartsWithSnapshot(t *testing.T) {

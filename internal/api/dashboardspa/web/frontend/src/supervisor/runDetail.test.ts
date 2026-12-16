@@ -76,7 +76,7 @@ describe('loadSupervisorFormulaRunDetail', () => {
   });
 
   it('keeps polling a warming 503 at the capped cadence until the run appears (deep-link grace)', async () => {
-    // A dashboard deep link printed right after `gc sling` lands before the
+    // A dashboard deep link printed right after `pc sling` lands before the
     // run's bead events exist (30-120s later). The loader must NOT surface
     // failure after the fast delays (~4s) — it polls at the capped cadence
     // (the server's pinned Retry-After: 5) until the run appears.

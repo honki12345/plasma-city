@@ -3,7 +3,7 @@ package chartest_test
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/chartest"
+	"github.com/honki12345/plasma-city/internal/chartest"
 )
 
 func TestJSONShapeDiff_IdenticalMatches(t *testing.T) {
@@ -13,7 +13,7 @@ func TestJSONShapeDiff_IdenticalMatches(t *testing.T) {
 }
 
 func TestJSONShapeDiff_ArrayOrderInsensitive(t *testing.T) {
-	// The pilot's finding: gc list --json order is non-deterministic. List order
+	// The pilot's finding: pc list --json order is non-deterministic. List order
 	// is not a behavioral contract → arrays compare as multisets.
 	want := []byte(`{"convoys":[{"id":"BEAD-1"},{"id":"BEAD-2"}]}`)
 	got := []byte(`{"convoys":[{"id":"BEAD-2"},{"id":"BEAD-1"}]}`)

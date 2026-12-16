@@ -4,20 +4,20 @@
 
 **Goal:** Stop managed Claude agents from crash-looping at the session-create handshake on Claude Code's "New MCP server found in this project" trust modal (`aborted before creation_complete`).
 
-**Architecture:** Defense in depth. **Layer B (preventive):** add `enableAllProjectMcpServers: true` to the embedded Claude settings template so the projected `.gc/settings.json` pre-trusts project MCP servers and the modal never renders. **Layer A (reactive):** add a new dialog class to gc's startup-dialog auto-dismisser that detects the MCP-trust modal and selects option 2 ("Use this and all future MCP servers in this project"). The layers are independent and land as separate commits.
+**Architecture:** Defense in depth. **Layer B (preventive):** add `enableAllProjectMcpServers: true` to the embedded Claude settings template so the projected `.pc/settings.json` pre-trusts project MCP servers and the modal never renders. **Layer A (reactive):** add a new dialog class to pc's startup-dialog auto-dismisser that detects the MCP-trust modal and selects option 2 ("Use this and all future MCP servers in this project"). The layers are independent and land as separate commits.
 
-**Tech Stack:** Go 1.x, standard `testing`; gc build via `make build`/`make install`; provider Claude Code 2.1.177; tmux transport.
+**Tech Stack:** Go 1.x, standard `testing`; pc build via `make build`/`make install`; provider Claude Code 2.1.177; tmux transport.
 
 **Spec:** `engdocs/specs/fix/2026-06-14-mcp-trust-modal-design.md`
 
-**Branch:** `fix/ga-nan-mcp-trust-prompt` (already created on `remuscazacu/gascity`, synced to upstream `main`).
+**Branch:** `fix/ga-nan-mcp-trust-prompt` (already created on `remuscazacu/plasmacity`, synced to upstream `main`).
 
 ---
 
 ## File Structure
 
 - `internal/hooks/config/claude.json` — embedded Claude settings template (Layer B: add one key).
-- `internal/hooks/hooks_test.go` — `TestInstallClaude` asserts the projected `/city/.gc/settings.json` contents (Layer B: add one assertion; this also proves #3406's projection conformance guard does not strip the key).
+- `internal/hooks/hooks_test.go` — `TestInstallClaude` asserts the projected `/city/.pc/settings.json` contents (Layer B: add one assertion; this also proves #3406's projection conformance guard does not strip the key).
 - `internal/runtime/dialog.go` — startup-dialog auto-dismisser (Layer A: new matcher + peek handler + stream handler + chain wiring).
 - `internal/runtime/dialog_test.go` — dialog unit tests + fixtures (Layer A: new fixture + tests).
 
@@ -39,7 +39,7 @@ In `internal/hooks/hooks_test.go`, find the existing `skipDangerousModePermissio
 	}
 ```
 
-(`s` is `string(runtimeData)` where `runtimeData = fs.Files["/city/.gc/settings.json"]`, so this asserts the key reaches the *projected* runtime settings, not just the template.)
+(`s` is `string(runtimeData)` where `runtimeData = fs.Files["/city/.pc/settings.json"]`, so this asserts the key reaches the *projected* runtime settings, not just the template.)
 
 - [ ] **Step 2: Run the test to verify it fails**
 
@@ -79,13 +79,13 @@ git commit -m "fix(hooks): pre-approve project MCP servers in projected Claude s
 
 Managed Claude agents launch headless via tmux. When their work_dir loads a
 project-scoped MCP server (.mcp.json), Claude Code 2.1.177 renders a 'New MCP
-server found in this project' trust modal that nothing answers, so gc aborts
+server found in this project' trust modal that nothing answers, so pc aborts
 the session-create handshake (aborted before creation_complete) and, for
 mode=always agents, crash-loops.
 
 Add enableAllProjectMcpServers:true to the embedded settings template, next to
 the existing skipDangerousModePermissionPrompt, so the projected
-.gc/settings.json pre-trusts project MCP servers and the modal never renders.
+.pc/settings.json pre-trusts project MCP servers and the modal never renders.
 Verified live (claude 2.1.177): the key is honored from a --settings file and
 suppresses the modal.
 
@@ -225,10 +225,10 @@ In `internal/runtime/dialog.go`, add (place near `acceptWorkspaceTrustDialog`):
 ```go
 // acceptMCPTrustDialog dismisses Claude Code's project-MCP trust modal
 // ("New MCP server found in this project"). A headless managed agent cannot
-// answer it, so gc selects option 2, "Use this and all future MCP servers in
+// answer it, so pc selects option 2, "Use this and all future MCP servers in
 // this project" (Down, Enter). Option 2 persists trust to ~/.claude.json so
 // the modal does not recur. The modal appears after workspace trust, so this
-// runs after acceptWorkspaceTrustDialog. See gascity#3466.
+// runs after acceptWorkspaceTrustDialog. See plasmacity#3466.
 func acceptMCPTrustDialog(
 	ctx context.Context,
 	timeout time.Duration,
@@ -368,17 +368,17 @@ Expected: PASS (all 33+ existing dialog tests, plus the 4 new ones — confirms 
 git add internal/runtime/dialog.go internal/runtime/dialog_test.go
 git commit -m "fix(runtime): answer Claude's project-MCP trust modal in startup-dialog auto-dismissal (#3466)
 
-gc's startup-dialog auto-dismisser handled workspace-trust, bypass-perms,
+pc's startup-dialog auto-dismisser handled workspace-trust, bypass-perms,
 resume, custom-API-key, Codex update/hook, and rate-limit dialogs, but not
 Claude Code's 'New MCP server found in this project' trust modal. A headless
-tmux agent could not answer it, so gc aborted the session-create handshake.
+tmux agent could not answer it, so pc aborted the session-create handshake.
 
 Add an MCP-trust dialog class (matcher + peek and stream handlers) following
 the existing pattern, inserted after workspace-trust in both dispatch chains.
 It selects option 2, 'Use this and all future MCP servers in this project'
 (Down, Enter), which persists trust so the modal does not recur. This is the
 narrow, still-open piece of #534 and a reactive safety net complementing the
-settings-projection fix for agents gc does not project settings for.
+settings-projection fix for agents pc does not project settings for.
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
@@ -392,7 +392,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - [ ] **Step 1: Build the binary**
 
 Run: `make build`
-Expected: compiles, no errors; binary at `build/gc` (or the configured `BUILD_DIR`).
+Expected: compiles, no errors; binary at `build/pc` (or the configured `BUILD_DIR`).
 
 - [ ] **Step 2: Run the fast CI-equivalent gates**
 
@@ -403,30 +403,30 @@ Expected: PASS — `fmt-check`, `lint`, `vet`, `check-routed-test-rows`, `test` 
 
 ## Task 4: Local install and live acceptance against the suspended city
 
-**Files:** none (live validation). **Caution:** this resumes the intentionally-suspended `gascity` city briefly. Do not touch the DEV city (`~/dev/city`, prefix `ci`) or its `mayor` tmux process. Confirm `call-control` (not `mayor`) is the configured always-on session before resuming (per ga-psn.2.2/2.3). Re-suspend when done.
+**Files:** none (live validation). **Caution:** this resumes the intentionally-suspended `plasmacity` city briefly. Do not touch the DEV city (`~/dev/city`, prefix `ci`) or its `mayor` tmux process. Confirm `call-control` (not `mayor`) is the configured always-on session before resuming (per ga-psn.2.2/2.3). Re-suspend when done.
 
 - [ ] **Step 1: Install the fork's gc**
 
 Run: `make install`
 Then verify the installed binary is the fork build:
-Run: `which gc && gc cities 2>/dev/null | head`
-Expected: `gc` resolves to the freshly installed binary (GOPATH/bin, with `~/.local/bin/gc` migrated to a symlink). Ensure `~/go/bin` is on PATH.
+Run: `which pc && pc cities 2>/dev/null | head`
+Expected: `pc` resolves to the freshly installed binary (GOPATH/bin, with `~/.local/bin/pc` migrated to a symlink). Ensure `~/go/bin` is on PATH.
 
 - [ ] **Step 2: Confirm the projected settings now carry the key (belt-and-suspenders)**
 
-After the next projection (init/resume writes `<city>/.gc/settings.json`), run:
-Run: `grep -n enableAllProjectMcpServers <gascity-city-dir>/.gc/settings.json`
+After the next projection (init/resume writes `<city>/.pc/settings.json`), run:
+Run: `grep -n enableAllProjectMcpServers <plasmacity-city-dir>/.pc/settings.json`
 Expected: one match, `"enableAllProjectMcpServers": true`.
 
 - [ ] **Step 3: Resume briefly and watch call-control**
 
 Resume the city, then watch the call-control session reach and hold `running`:
-Run: `gc resume` then `gc agents` (or `gc rigs status`) a few times over ~3–4 minutes.
+Run: `pc resume` then `pc agents` (or `pc rigs status`) a few times over ~3–4 minutes.
 Expected: `call-control` reaches `running` and stays up — no `creating → reserved-unmaterialized → creating` cycle; a session bead reaches a started/awake state with `startup_dialog_verified` set (no `failed-create` / `aborted before creation_complete`).
 
 - [ ] **Step 4: Re-suspend to restore the intended state**
 
-Run: `gc suspend`
+Run: `pc suspend`
 Expected: city returns to the intentional-suspended state.
 
 ---
@@ -438,13 +438,13 @@ Expected: city returns to the intentional-suspended state.
 - [ ] **Step 1: Push the branch**
 
 Run: `git push -u origin fix/ga-nan-mcp-trust-prompt`
-Expected: branch pushed to `remuscazacu/gascity`.
+Expected: branch pushed to `remuscazacu/plasmacity`.
 
 - [ ] **Step 2: Open the PR to upstream**
 
 Run:
 ```bash
-gh pr create --repo gastownhall/gascity \
+gh pr create --repo honki12345/plasma-city \
   --base main --head remuscazacu:fix/ga-nan-mcp-trust-prompt \
   --title "fix: managed Claude agents crash-loop on project-MCP trust modal (aborted before creation_complete) (#3466)" \
   --body "$(cat <<'BODY'
@@ -463,7 +463,7 @@ Defense in depth, two independent commits:
    `--settings` file. (Issue ask #2.)
 2. **Reactive** — a new MCP-trust dialog class in
    `internal/runtime/dialog.go` that selects option 2 ("Use this and all future
-   MCP servers in this project"), covering agents gc does not project settings
+   MCP servers in this project"), covering agents pc does not project settings
    for. (The narrow, still-open piece of #534 / issue ask #1.)
 
 Tests: extended `TestInstallClaude`; added matcher + peek + stream tests in
@@ -473,7 +473,7 @@ Tests: extended `TestInstallClaude`; added matcher + peek + stream tests in
 BODY
 )"
 ```
-Expected: PR opened against `gastownhall/gascity`.
+Expected: PR opened against `honki12345/plasma-city`.
 
 - [ ] **Step 3: Record the PR and resolve the bead**
 
@@ -483,6 +483,6 @@ Note the PR URL on the `ga-nan` bead (`bd update ga-nan --notes=...`) and, once 
 
 ## Self-Review
 
-- **Spec coverage:** Layer B → Task 1; Layer A → Task 2; build/check → Task 3; local install + live acceptance + re-suspend → Task 4; upstream PR with two separate commits + cross-links → Task 5. Out-of-scope items (ACP, workspace-trust, mcp_project.go) are untouched. The #3406 conformance-guard concern is covered by Task 1 Step 1 asserting the key in the *projected* `.gc/settings.json`. All spec requirements map to a task.
-- **Placeholder scan:** none — every code/JSON/command step shows the actual content; `<gascity-city-dir>` and `<name>` are genuine runtime values the operator substitutes, not unspecified plan content.
+- **Spec coverage:** Layer B → Task 1; Layer A → Task 2; build/check → Task 3; local install + live acceptance + re-suspend → Task 4; upstream PR with two separate commits + cross-links → Task 5. Out-of-scope items (ACP, workspace-trust, mcp_project.go) are untouched. The #3406 conformance-guard concern is covered by Task 1 Step 1 asserting the key in the *projected* `.pc/settings.json`. All spec requirements map to a task.
+- **Placeholder scan:** none — every code/JSON/command step shows the actual content; `<plasmacity-city-dir>` and `<name>` are genuine runtime values the operator substitutes, not unspecified plan content.
 - **Type consistency:** `containsMCPTrustDialog`, `acceptMCPTrustDialog`, `acceptMCPTrustDialogFromStream`, `containsPostMCPTrustStartupDialog`, and `mcpTrustDialogFixture` are named identically across the test (Task 2 Step 1), the implementation (Steps 3–5), and the wiring; keystrokes `Down, Enter` are consistent between handler, tests, and PR text.

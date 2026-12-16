@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/formulatest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/formulatest"
 )
 
 func TestFormulaListReturnsCatalogSummaries(t *testing.T) {
@@ -173,12 +173,12 @@ title = "Review PR"
 		Title: "Adopt PR",
 		Ref:   "mol-adopt-pr-v2",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf-healthy",
-			"gc.routed_to":        "mayor",
-			"gc.scope_kind":       "city",
-			"gc.scope_ref":        "test-city",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf-healthy",
+			"pc.routed_to":        "mayor",
+			"pc.scope_kind":       "city",
+			"pc.scope_ref":        "test-city",
 		},
 	})
 	if err != nil {
@@ -241,12 +241,12 @@ title = "Review PR"
 		Title: "Rig override run",
 		Ref:   "mol-adopt-pr-v2",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf-rig-only",
-			"gc.routed_to":        "myrig/claude",
-			"gc.scope_kind":       "rig",
-			"gc.scope_ref":        "myrig",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf-rig-only",
+			"pc.routed_to":        "myrig/claude",
+			"pc.scope_kind":       "rig",
+			"pc.scope_ref":        "myrig",
 		},
 	})
 	if err != nil {
@@ -316,12 +316,12 @@ func TestFormulaFeedReturnsWorkflowRunsOnly(t *testing.T) {
 		Title: "Rig workflow run",
 		Ref:   "mol-adopt-pr-v2",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf-rig-monitor",
-			"gc.routed_to":        "myrig/claude",
-			"gc.scope_kind":       "rig",
-			"gc.scope_ref":        "myrig",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf-rig-monitor",
+			"pc.routed_to":        "myrig/claude",
+			"pc.scope_kind":       "rig",
+			"pc.scope_ref":        "myrig",
 		},
 	})
 	if err != nil {
@@ -383,12 +383,12 @@ title = "Review PR"
 			Title: "Workflow root",
 			Ref:   "mol-adopt-pr-v2",
 			Metadata: map[string]string{
-				"gc.kind":             "workflow",
-				"gc.formula_contract": "graph.v2",
-				"gc.workflow_id":      fmt.Sprintf("wf-%02d", i),
-				"gc.routed_to":        "mayor",
-				"gc.scope_kind":       "city",
-				"gc.scope_ref":        "test-city",
+				"pc.kind":             "workflow",
+				"pc.formula_contract": "graph.v2",
+				"pc.workflow_id":      fmt.Sprintf("wf-%02d", i),
+				"pc.routed_to":        "mayor",
+				"pc.scope_kind":       "city",
+				"pc.scope_ref":        "test-city",
 			},
 		})
 		if err != nil {
@@ -439,12 +439,12 @@ title = "Review PR"
 		Title: "Open workflow root",
 		Ref:   "mol-adopt-pr-v2",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf-open-root",
-			"gc.routed_to":        "mayor",
-			"gc.scope_kind":       "city",
-			"gc.scope_ref":        "test-city",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf-open-root",
+			"pc.routed_to":        "mayor",
+			"pc.scope_kind":       "city",
+			"pc.scope_ref":        "test-city",
 		},
 	})
 	if err != nil {
@@ -483,7 +483,7 @@ func TestFormulaFeedUsesRootOnlyProjectionWithoutChildLookup(t *testing.T) {
 	state := newFakeState(t)
 	baseStore := beads.NewMemStore()
 	// failPerRootChildLookupStore fails on per-root child List calls
-	// (queries with gc.root_bead_id metadata).  The feed endpoint uses
+	// (queries with pc.root_bead_id metadata).  The feed endpoint uses
 	// buildWorkflowRunProjectionsRootOnly which never issues those
 	// queries, so this test verifies the fast path is in use.
 	state.cityBeadStore = failPerRootChildLookupStore{Store: baseStore}
@@ -492,12 +492,12 @@ func TestFormulaFeedUsesRootOnlyProjectionWithoutChildLookup(t *testing.T) {
 		Title: "Open workflow root",
 		Ref:   "mol-adopt-pr-v2",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf-fast-path",
-			"gc.routed_to":        "mayor",
-			"gc.scope_kind":       "city",
-			"gc.scope_ref":        "test-city",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf-fast-path",
+			"pc.routed_to":        "mayor",
+			"pc.scope_kind":       "city",
+			"pc.scope_ref":        "test-city",
 		},
 	})
 	if err != nil {
@@ -536,7 +536,7 @@ type failWorkflowRootLookupStore struct {
 }
 
 func (s failWorkflowRootLookupStore) List(query beads.ListQuery) ([]beads.Bead, error) {
-	if query.Metadata["gc.kind"] == "workflow" && query.Metadata["gc.formula_contract"] == "graph.v2" {
+	if query.Metadata["pc.kind"] == "workflow" && query.Metadata["pc.formula_contract"] == "graph.v2" {
 		return nil, errors.New("workflow root lookup failed")
 	}
 	return s.Store.List(query)
@@ -547,7 +547,7 @@ type failPerRootChildLookupStore struct {
 }
 
 func (s failPerRootChildLookupStore) List(query beads.ListQuery) ([]beads.Bead, error) {
-	if query.Metadata["gc.root_bead_id"] != "" {
+	if query.Metadata["pc.root_bead_id"] != "" {
 		return nil, errors.New("per-root child lookup should not be called on the fast path")
 	}
 	return s.Store.List(query)
@@ -838,7 +838,7 @@ id = "inspect"
 title = "Inspect {{convoy_id}}"
 `
 
-// Workflow roots persist the routed agent identity as gc.routed_to
+// Workflow roots persist the routed agent identity as pc.routed_to
 // (ga-eld2x / #2763); run-detail clients echo that identity back as the
 // preview target. A configured agent identity has no bead-store entry, so
 // the detail endpoint must resolve it against config instead of failing the

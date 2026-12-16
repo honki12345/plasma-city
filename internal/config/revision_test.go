@@ -6,7 +6,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestRevision_Deterministic(t *testing.T) {
@@ -134,12 +134,12 @@ name = "builder-renamed"
 		{
 			name: "implicit imports file",
 			setup: func(t *testing.T, dir string) {
-				gcHome := filepath.Join(dir, "gc-home")
-				t.Setenv("GC_HOME", gcHome)
+				gcHome := filepath.Join(dir, "pc-home")
+				t.Setenv("PC_HOME", gcHome)
 				writeFile(t, gcHome, "implicit-import.toml", `schema = 1
 
 [imports.core]
-source = "github.com/gastownhall/gc-core"
+source = "github.com/gastownhall/pc-core"
 version = "0.1.0"
 `)
 				writeFile(t, dir, "city.toml", `[workspace]
@@ -147,10 +147,10 @@ name = "test"
 `)
 			},
 			mutate: func(t *testing.T, dir string) {
-				writeFile(t, filepath.Join(dir, "gc-home"), "implicit-import.toml", `schema = 1
+				writeFile(t, filepath.Join(dir, "pc-home"), "implicit-import.toml", `schema = 1
 
 [imports.core]
-source = "github.com/gastownhall/gc-core"
+source = "github.com/gastownhall/pc-core"
 version = "0.1.1"
 `)
 			},
@@ -558,7 +558,7 @@ func TestWatchDirs_WithPackV2Imports(t *testing.T) {
 	prov := &Provenance{
 		Sources: []string{filepath.Join(dir, "city.toml")},
 	}
-	importDir := filepath.Join(dir, ".gc", "cache", "repos", "abc123", "packs", "base")
+	importDir := filepath.Join(dir, ".pc", "cache", "repos", "abc123", "packs", "base")
 	cfg := &City{
 		PackDirs: []string{importDir},
 	}
@@ -582,7 +582,7 @@ func TestWatchDirs_WithRigPackV2Imports(t *testing.T) {
 	prov := &Provenance{
 		Sources: []string{filepath.Join(dir, "city.toml")},
 	}
-	rigImportDir := filepath.Join(dir, ".gc", "cache", "repos", "abc123", "packs", "rig")
+	rigImportDir := filepath.Join(dir, ".pc", "cache", "repos", "abc123", "packs", "rig")
 	cfg := &City{
 		RigPackDirs: map[string][]string{
 			"alpha": {rigImportDir},
@@ -652,7 +652,7 @@ func TestWatchDirs_Deduplicates(t *testing.T) {
 // The revision snapshot is captured at load time so a later Revision() call can
 // compare against the config as it was loaded rather than as it is now. Building
 // it content-hashes every pack directory, which is pure cost for a caller that
-// never computes a Revision — and cmd/gc's city-config loaders do not even
+// never computes a Revision — and cmd/pc's city-config loaders do not even
 // return the Provenance. LoadOptions.SkipRevisionSnapshot lets those callers
 // decline it.
 //
@@ -716,7 +716,7 @@ func TestSkipRevisionSnapshot_PreservesRevisionValue(t *testing.T) {
 // TestSkipRevisionSnapshot_StillDetectsPackContentChange pins that declining the
 // prefetch does not blind revision comparison: editing a file inside a pack must
 // still change the revision, which is the property the reconciler depends on
-// (regression guard gastownhall/gascity#779). The default arm is a control — it
+// (regression guard honki12345/plasma-city#779). The default arm is a control — it
 // proves the edited file participates in the revision at all, so a passing
 // skipped arm means something.
 func TestSkipRevisionSnapshot_StillDetectsPackContentChange(t *testing.T) {
@@ -744,7 +744,7 @@ func TestSkipRevisionSnapshot_StillDetectsPackContentChange(t *testing.T) {
 			// the same length (19 bytes each), leaving mtime as the only
 			// discriminator; on a runner whose timestamp granularity is coarser
 			// than this subtest's runtime both writes share an mtime and the
-			// revision does not move. That is the flake in gastownhall/gascity
+			// revision does not move. That is the flake in honki12345/plasma-city
 			// ga-b675vk, which failed unrelated PRs #5357/#5358.
 			//
 			// Keep the replacement a different length so the fingerprint moves

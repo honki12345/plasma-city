@@ -1,7 +1,7 @@
 // Package cityinit owns the typed city scaffolding/finalization service
 // used by the CLI and HTTP API projections.
 //
-// The scaffold + finalize bodies are still being split out of cmd/gc,
+// The scaffold + finalize bodies are still being split out of cmd/pc,
 // so Service receives those side-effecting operations as dependencies.
 // The orchestration, validation, rollback, and lifecycle event emission
 // now live here instead of in the transport layers.
@@ -22,7 +22,7 @@ import (
 // etc.). Error strings are suitable for display in either surface.
 var (
 	// ErrAlreadyInitialized indicates the target directory already
-	// contains a Gas City scaffold. The HTTP API maps this to 409
+	// contains a Plasma City scaffold. The HTTP API maps this to 409
 	// Conflict. The CLI can either ignore (idempotent reinit) or
 	// surface, depending on flags.
 	ErrAlreadyInitialized = errors.New("city already initialized")
@@ -119,7 +119,7 @@ type InitRequest struct {
 	SkipProviderReadiness bool
 
 	// ConfigName selects the scaffold template: one of "minimal",
-	// "gastown", "gascity", "custom", or "empty" (a bare, providerless
+	// "custom", or "empty" (a bare, providerless
 	// city a controller boots with only the core infra pack, for the
 	// front-door pack API to populate later). An empty value is
 	// normalized to "tutorial". The CLI wizard resolves this; the HTTP

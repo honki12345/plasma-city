@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
 )
 
 // newRecordingNudgeStore wires a RecordingStore over a fresh MemStore behind the
@@ -72,7 +72,7 @@ func TestSaveEmitsByteIdenticalCreate(t *testing.T) {
 	if !reflect.DeepEqual(got.Metadata, wantMeta) {
 		t.Errorf("metadata mismatch:\n got=%#v\nwant=%#v", got.Metadata, wantMeta)
 	}
-	wantLabels := []string{"gc:nudge", "agent:polecat-3", "nudge:nudge-xyz", "source:controller"}
+	wantLabels := []string{"pc:nudge", "agent:polecat-3", "nudge:nudge-xyz", "source:controller"}
 	if !reflect.DeepEqual(got.Labels, wantLabels) {
 		t.Errorf("labels = %#v, want %#v", got.Labels, wantLabels)
 	}
@@ -214,8 +214,8 @@ func TestRollbackEnqueueEmitsByteIdenticalWrites(t *testing.T) {
 }
 
 // TestSweepStaleEmitsByteIdenticalWrites proves SweepStale stamps the exact
-// five-key gc-swept terminal map and then closes the bead — the byte-identical
-// contract for the prior inline stamp+close block in cmd/gc/nudge_mail_sweep.go.
+// five-key pc-swept terminal map and then closes the bead — the byte-identical
+// contract for the prior inline stamp+close block in cmd/pc/nudge_mail_sweep.go.
 func TestSweepStaleEmitsByteIdenticalWrites(t *testing.T) {
 	st, rec := newRecordingNudgeStore(t)
 	beadID, _, err := st.Save(sampleNudgeItem())
@@ -225,7 +225,7 @@ func TestSweepStaleEmitsByteIdenticalWrites(t *testing.T) {
 	rec.Reset()
 
 	now := time.Date(2026, 6, 2, 9, 30, 0, 0, time.UTC)
-	const closeReason = "nudge gc-swept: stale nudge bead past gc retention window"
+	const closeReason = "nudge pc-swept: stale nudge bead past pc retention window"
 	if err := st.SweepStale(beadID, closeReason, now); err != nil {
 		t.Fatalf("SweepStale err = %v", err)
 	}
@@ -235,9 +235,9 @@ func TestSweepStaleEmitsByteIdenticalWrites(t *testing.T) {
 		t.Fatalf("SetMetadataBatch calls = %d, want 1", len(batches))
 	}
 	wantUpdate := map[string]string{
-		"state":           "gc-swept",
-		"terminal_reason": "gc-swept-stale",
-		"commit_boundary": "gc-swept",
+		"state":           "pc-swept",
+		"terminal_reason": "pc-swept-stale",
+		"commit_boundary": "pc-swept",
 		"terminal_at":     "2026-06-02T09:30:00Z",
 		"close_reason":    closeReason,
 	}
@@ -273,7 +273,7 @@ func TestSweepStaleSetMetadataFailureSkipsClose(t *testing.T) {
 	failing := failingSetMetadataBatchStore{Store: rec, err: errors.New("batch boom")}
 	st := NewStore(beads.NudgesStore{Store: failing})
 
-	err := st.SweepStale("nb-fail", "nudge gc-swept: stale nudge bead past gc retention window", time.Now().UTC())
+	err := st.SweepStale("nb-fail", "nudge pc-swept: stale nudge bead past pc retention window", time.Now().UTC())
 	if err == nil {
 		t.Fatalf("SweepStale err = nil, want non-nil on SetMetadataBatch failure")
 	}
@@ -288,7 +288,7 @@ func TestSweepStaleSetMetadataFailureSkipsClose(t *testing.T) {
 // TestSweepStaleNilStoreIsNoOp pins the nil-safety contract shared by every Store
 // method: a nil *Store and a Store over a nil embedded store both no-op.
 func TestSweepStaleNilStoreIsNoOp(t *testing.T) {
-	const reason = "nudge gc-swept: stale nudge bead past gc retention window"
+	const reason = "nudge pc-swept: stale nudge bead past pc retention window"
 	now := time.Now().UTC()
 
 	var s *Store // nil receiver: shadow bead store unavailable
@@ -353,7 +353,7 @@ func TestNudgeShadowCloseReasonDecode(t *testing.T) {
 }
 
 // TestStaleShadowsBeforeQueryShape pins the byte-identical retention-sweep query
-// StaleShadowsBefore emits — the same gc:nudge label, CreatedBefore cutoff,
+// StaleShadowsBefore emits — the same pc:nudge label, CreatedBefore cutoff,
 // oldest-first sort, and both-tier read the prior StaleCandidatesBefore used.
 // The negative limit is normalized to 0 (unbounded) before it reaches the store.
 func TestStaleShadowsBeforeQueryShape(t *testing.T) {
@@ -382,7 +382,7 @@ func TestStaleShadowsBeforeQueryShape(t *testing.T) {
 // TestStaleShadowsBeforeDecodesAndExcludesLive proves StaleShadowsBefore returns
 // typed shadows in candidate order (oldest-first), carries the open/terminal
 // status via NudgeShadow.Open, and drops any candidate whose durable nudge id is
-// in the live flock-queue exclusion set — the behavior the cmd/gc sweep loop used
+// in the live flock-queue exclusion set — the behavior the cmd/pc sweep loop used
 // to inline as DecodeShadow + b.Status + the liveIDs check.
 func TestStaleShadowsBeforeDecodesAndExcludesLive(t *testing.T) {
 	capture := &listCaptureNudgeStore{
@@ -474,7 +474,7 @@ func TestFindReturnsTypedShadow(t *testing.T) {
 }
 
 // nudgeShadowBeadFromItem builds a nudge shadow bead the way
-// cmd/gc/nudge_beads.go ensureQueuedNudgeBead does, so the decoder test asserts
+// cmd/pc/nudge_beads.go ensureQueuedNudgeBead does, so the decoder test asserts
 // a true round-trip against the real write codec's output shape.
 func nudgeShadowBeadFromItem(item Item, state, terminalReason, commitBoundary string) beads.Bead {
 	refJSON := ""
@@ -572,7 +572,7 @@ func TestNewStoreHoldsTypedStore(t *testing.T) {
 }
 
 // TestNilStoreIsNoOp pins the nil-receiver contract: a nil *Store is the front
-// door cmd/gc passes when the shadow bead store fails to open (openNudgeBeadStore
+// door cmd/pc passes when the shadow bead store fails to open (openNudgeBeadStore
 // returns a zero NudgesStore). The flock'd state.json — not the shadow bead — is
 // the queue authority, so a missing shadow store must degrade every method to a
 // no-op instead of panicking the command. A nil-receiver dereference here used to

@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionauto "github.com/gastownhall/gascity/internal/runtime/auto"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionauto "github.com/honki12345/plasma-city/internal/runtime/auto"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 func TestShellJoinArgs(t *testing.T) {
@@ -58,7 +58,7 @@ func TestBuildSessionResumeUsesResolvedProviderCommand(t *testing.T) {
 				PathCheck:         "true", // use /usr/bin/true so LookPath succeeds in CI
 				ReadyPromptPrefix: "> ",
 				Env: map[string]string{
-					"GC_HOME": "/tmp/gc-accept-home",
+					"PC_HOME": "/tmp/pc-accept-home",
 				},
 			},
 		},
@@ -86,8 +86,8 @@ func TestBuildSessionResumeUsesResolvedProviderCommand(t *testing.T) {
 	if got, want := hints.ReadyPromptPrefix, "> "; got != want {
 		t.Fatalf("hints.ReadyPromptPrefix = %q, want %q", got, want)
 	}
-	if got, want := hints.Env["GC_HOME"], "/tmp/gc-accept-home"; got != want {
-		t.Fatalf("hints.Env[GC_HOME] = %q, want %q", got, want)
+	if got, want := hints.Env["PC_HOME"], "/tmp/pc-accept-home"; got != want {
+		t.Fatalf("hints.Env[PC_HOME] = %q, want %q", got, want)
 	}
 }
 
@@ -173,7 +173,7 @@ func TestBuildSessionResumePreservesStoredResolvedCommand(t *testing.T) {
 }
 
 // TestBuildSessionResumeRebuildsBareStoredCommandForPoolClaudeAgent is a
-// regression test for gastownhall/gascity#799: when a pool-agent session
+// regression test for honki12345/plasma-city#799: when a pool-agent session
 // resumed through the control-dispatcher path has only the bare
 // provider binary ("claude") as its stored command, the API must
 // re-inject schema defaults (--dangerously-skip-permissions) and the
@@ -185,7 +185,7 @@ func TestBuildSessionResumeRebuildsBareStoredCommandForPoolClaudeAgent(t *testin
 	claude := config.BuiltinProviders()["claude"]
 	claude.PathCheck = "true" // use /usr/bin/true so LookPath succeeds in CI
 	maxActive := 3
-	gcDir := filepath.Join(fs.cityPath, ".gc")
+	gcDir := filepath.Join(fs.cityPath, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -755,7 +755,7 @@ func TestBuildSessionResumeUsesStoredAgentNameForResumeMCPMaterialization(t *tes
 			Dir:               "myrig",
 			Provider:          "opencode",
 			Session:           "acp",
-			WorkDir:           ".gc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
+			WorkDir:           ".pc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
 			MinActiveSessions: intPtr(0),
 			MaxActiveSessions: intPtr(4),
 		}},
@@ -782,7 +782,7 @@ args = ["{{.AgentName}}", "{{.WorkDir}}", "{{.TemplateName}}"]
 		t.Fatalf("WriteFile(mcp): %v", err)
 	}
 
-	workDir := filepath.Join(fs.cityPath, ".gc", "worktrees", "myrig", "ants", "ant")
+	workDir := filepath.Join(fs.cityPath, ".pc", "worktrees", "myrig", "ants", "ant")
 	srv := New(fs)
 	info := session.Info{
 		ID:        "gc-1",

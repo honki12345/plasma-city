@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TestSnapshotForRunMissingRootIsErrRunNotFound proves the missing-root failure

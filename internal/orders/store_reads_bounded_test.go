@@ -3,7 +3,7 @@ package orders
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TestLastRunIsBoundedToNewestRun is the regression guard for the read the
@@ -34,7 +34,7 @@ func TestLastRunIsBoundedToNewestRun(t *testing.T) {
 	}
 }
 
-// TestRecentRunsPushesLimitToBacking guards the `gc order history` read. A
+// TestRecentRunsPushesLimitToBacking guards the `pc order history` read. A
 // positive limit must reach the backing: cutting client-side still fetches and
 // serializes the full retained corpus, which is what made the command take 22s
 // interactively on a city with 11k+ order-run rows (ga-klv).

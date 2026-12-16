@@ -1,7 +1,7 @@
 // Package apierr is the registry of machine-readable problem types for the Gas
 // City HTTP API. Every error the API can return has a stable code registered
 // here; the code is surfaced on the RFC 9457 problem+json body as the canonical
-// `type` URN (urn:gascity:error:<code>) plus a convenience `code` member, so an
+// `type` URN (urn:plasmacity:error:<code>) plus a convenience `code` member, so an
 // autonomous consumer branches on a stable identifier instead of parsing the
 // human-readable detail prose.
 //
@@ -18,9 +18,9 @@ import (
 	"sync"
 )
 
-// URNPrefix is the namespace for every Gas City error type URN. The canonical
+// URNPrefix is the namespace for every Plasma City error type URN. The canonical
 // machine code is the segment that follows it: type == URNPrefix + code.
-const URNPrefix = "urn:gascity:error:"
+const URNPrefix = "urn:plasmacity:error:"
 
 // codePattern constrains a machine code to lowercase kebab-case so URNs stay
 // stable, greppable, and safe as a wire identifier. A subsystem prefix
@@ -37,7 +37,7 @@ type ProblemType struct {
 	Doc    string
 }
 
-// URN returns the canonical type URN for this problem, urn:gascity:error:<code>.
+// URN returns the canonical type URN for this problem, urn:plasmacity:error:<code>.
 func (pt ProblemType) URN() string { return URNPrefix + pt.Code }
 
 var (
@@ -83,7 +83,7 @@ func Lookup(code string) (ProblemType, bool) {
 }
 
 // LookupURN returns the problem type for a full type URN
-// (urn:gascity:error:<code>), or false if the string is not such a URN or the
+// (urn:plasmacity:error:<code>), or false if the string is not such a URN or the
 // code is unregistered.
 func LookupURN(urn string) (ProblemType, bool) {
 	if len(urn) <= len(URNPrefix) || urn[:len(URNPrefix)] != URNPrefix {

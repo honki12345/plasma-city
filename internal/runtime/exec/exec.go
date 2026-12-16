@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/execgrace"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/execgrace"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // Provider implements [runtime.Provider] by delegating each operation to
@@ -234,7 +234,7 @@ func (p *Provider) Start(ctx context.Context, name string, cfg runtime.Config) e
 // cleanupAfterStartFailure tears down the box the adapter may already have
 // created before startErr, and returns the error Start should report. By the
 // time the `start` op fails the box usually exists — the adapter provisions it
-// and then blocks polling for readiness, so the common failure is gc hitting
+// and then blocks polling for readiness, so the common failure is pc hitting
 // its own startTimeout with the box already up. Without this teardown that box
 // is orphaned, and because a fresh session name is minted per attempt the retry
 // leaks another one.
@@ -604,7 +604,7 @@ func (p *Provider) carrier() runtime.Carrier {
 // exec op first and fall back to these when the runtime does not implement exec
 // (ErrExecUnsupported): a pack that ships exec + tmux-in-box is
 // driven over the carrier, while a pack that only implements the older dedicated
-// driving ops (the gc-session-k8s reference) keeps working unchanged. The
+// driving ops (the pc-session-k8s reference) keeps working unchanged. The
 // startup readiness + dialog-dismissal subsystem calls the same public methods,
 // so it inherits the same carrier-then-fallback behavior. (watch-startup, a
 // streaming op the request/response exec connection cannot carry, remains a

@@ -37,7 +37,7 @@ exceeds the measured effect. This record preserves that distinction.
 | 4 | No high-severity review findings open | PASS | The re-review records no unresolved HIGH finding. Unresolved HIGH count: 0. |
 | 5 | Final branch is clean | PASS | `git status --porcelain` was empty at the reviewed source before this checklist was written. The checklist is committed separately on the isolated deploy branch. |
 | 6 | Branch diverges cleanly from main | PASS | After fetching current `origin/main`, `git merge-tree --write-tree --messages origin/main b678255acc85f92ae4ace9d45e0464a3ac983ee7` exited 0 and produced tree `91ab6a4b4c8b5984819aa6fad4c04e9337c08d18`. `assert_deploy_ancestry_scope` passed for `ga-soa96t`, `ga-e7cxrg`, `ga-lw4rph`, and `ga-7i08d1`. No self-rebase was needed. |
-| 7 | Single feature theme | PASS | The reviewed diff changes only `cmd/gc/order_gate_budget_test.go` for one condition-check concurrency-fixture reliability issue. It changes no production behavior and introduces no second subsystem. |
+| 7 | Single feature theme | PASS | The reviewed diff changes only `cmd/pc/order_gate_budget_test.go` for one condition-check concurrency-fixture reliability issue. It changes no production behavior and introduces no second subsystem. |
 
 ## Pre-flight
 
@@ -52,7 +52,7 @@ deploy branch uses `fork`; `origin` remains the base/fetch remote.
 
 ## Acceptance Evidence
 
-- The diff is limited to `cmd/gc/order_gate_budget_test.go`: 29 insertions and
+- The diff is limited to `cmd/pc/order_gate_budget_test.go`: 29 insertions and
   9 deletions relative to the merge base.
 - The full-wave threshold uses the declared `wave` value rather than a
   hardcoded two-check overlap.
@@ -75,7 +75,7 @@ nor relocated.
 ### Diff-owned tests
 
 ```text
-test_cmd: GC_FAST_UNIT=0 go test -json -count=1 -timeout 15m ./cmd/gc -run '^(TestOrderGateReadsScaleWithStoresNotOrders|TestOrderGateIssuesZeroLedgerReadsOnASplitCity|TestOrderGateStillReadsTheLedgerOnASingleStoreCity|TestConditionChecksRunConcurrentlyWithinTheirCap|TestConditionCheckOverlapSurvivesAStragglerStart|TestConditionCheckRunsExactlyOncePerOrderPerTick|TestGateIndexSuppressesDispatchExactlyAsTheLiveGateDid|TestOrderTrackingSweepStillReadsEveryLegTheGateNoLongerDoes)$'
+test_cmd: PC_FAST_UNIT=0 go test -json -count=1 -timeout 15m ./cmd/pc -run '^(TestOrderGateReadsScaleWithStoresNotOrders|TestOrderGateIssuesZeroLedgerReadsOnASplitCity|TestOrderGateStillReadsTheLedgerOnASingleStoreCity|TestConditionChecksRunConcurrentlyWithinTheirCap|TestConditionCheckOverlapSurvivesAStragglerStart|TestConditionCheckRunsExactlyOncePerOrderPerTick|TestGateIndexSuppressesDispatchExactlyAsTheLiveGateDid|TestOrderTrackingSweepStillReadsEveryLegTheGateNoLongerDoes)$'
 test_counts: 8 PASS, 0 FAIL, 0 SKIP
 focused_log: /var/tmp/ga-soa96t-focused-retry.json
 skip_justification: none required; zero focused tests skipped
@@ -97,7 +97,7 @@ skip_justification: none required; zero focused tests skipped
 ```text
 test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel
 test_counts: 33 PASS jobs, 7 FAIL jobs, 0 job-level SKIP (40 total)
-full_logs: /var/tmp/gc-local-tests.zOHH1F
+full_logs: /var/tmp/pc-local-tests.zOHH1F
 
 policy_lane: make test-ci-policy — PASS
 build_lane: go build ./... — PASS
@@ -116,7 +116,7 @@ diff_check: git diff --check — PASS
 | `TestProviderLiveClaudeKindPath` | `unit-core`, `integration-packages-core-3-of-4` | **FAIL-WAIVED** — tracked by `ga-fh1flg` / `ga-cqq3hs.1` and covered by `waiver_ref=mayor-2026-08-20-herdr-pane-standing`. The candidate has no `internal/runtime/herdr` path or pane-allocation mechanism. |
 | `TestGetKeyBinding_CapturesDefaultBinding` | `integration-packages-runtime-tmux-2-of-3` | FAIL — attributed to `ga-afqddr`; exact empty-default-binding signature reproduced in the exact-base control. No candidate path overlaps `internal/runtime/tmux`. |
 | `TestGetKeyBinding_CapturesDefaultBindingWithArgs` | `integration-packages-runtime-tmux-3-of-3` | FAIL — attributed to `ga-afqddr` / `ga-k3fxvj`; exact empty-default-binding signature reproduced in the exact-base control. No candidate path overlaps `internal/runtime/tmux`. |
-| `TestE2E_SuspendResume_City` | `integration-rest-full-1-of-8` | FAIL — attributed to `ga-yc0e3a`; the same missing-`citysus.report` signature has exact candidate/base A/B evidence. The candidate is a package-local `cmd/gc` test file and cannot compile into or affect the integration binary. |
+| `TestE2E_SuspendResume_City` | `integration-rest-full-1-of-8` | FAIL — attributed to `ga-yc0e3a`; the same missing-`citysus.report` signature has exact candidate/base A/B evidence. The candidate is a package-local `cmd/pc` test file and cannot compile into or affect the integration binary. |
 
 ```text
 failure_attribution: TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix -> ga-qyh9cb + ga-lpfjhc + exact-base full-union reproduction + waiver_ref ga-soa96t-mayor-waiver-20260821
@@ -138,7 +138,7 @@ retry or an isolated proxy run.
 base_ref: cdb5328a2f2e570fd56d017b98171cfa7b58f522
 base_test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GO_TEST_TIMEOUT=30m make test-local-full-parallel
 base_test_counts: 31 PASS jobs, 9 FAIL jobs, 0 job-level SKIP (40 total)
-base_logs: /var/tmp/gc-ga-soa96t-base.HSoWu7
+base_logs: /var/tmp/pc-ga-soa96t-base.HSoWu7
 ```
 
 The decisive test failed on the candidate in 2/2 comparable full-union runs
@@ -161,17 +161,17 @@ update:
 candidate_cmd: LOCAL_TEST_JOBS=15 CMD_GC_PROCESS_TOTAL=6 make test-fast-parallel
 candidate_counts: 9 PASS jobs, 1 FAIL job, 0 job-level SKIP (10 total)
 candidate_failure: TestCmdStopSupervisorManagedInvalidCityTomlFailsWhenShutdownFails — FAIL in unit-cmd-gc-5-of-6 after 8.38s
-candidate_log: /var/tmp/gc-local-tests.D474gF/unit-cmd-gc-5-of-6.log
+candidate_log: /var/tmp/pc-local-tests.D474gF/unit-cmd-gc-5-of-6.log
 
 base_ref: origin/main@187e53828754894096fc295cea4baca909fe9a96
 base_cmd: LOCAL_TEST_JOBS=15 CMD_GC_PROCESS_TOTAL=6 make test-fast-parallel
 base_counts: 9 PASS jobs, 1 FAIL job, 0 job-level SKIP (10 total)
 base_target_result: TestCmdStopSupervisorManagedInvalidCityTomlFailsWhenShutdownFails — PASS in unit-cmd-gc-5-of-6
 base_failure: TestProviderLiveClaudeKindPath — FAIL-WAIVED under mayor-2026-08-20-herdr-pane-standing
-base_logs: /var/tmp/gc-local-tests.6CJgLy
+base_logs: /var/tmp/pc-local-tests.6CJgLy
 ```
 
-The new target is not diff-owned (`cmd/gc/cmd_stop_test.go` is unchanged), and
+The new target is not diff-owned (`cmd/pc/cmd_stop_test.go` is unchanged), and
 tracker `ga-tvgyen` was filed and verified. Mayor correction
 `gm-wisp-giaqmv` distinguished this wall-clock timeout from a deterministic
 assertion failure and required repetition under the same topology.
@@ -186,13 +186,13 @@ base_run_3: 10 PASS jobs / 0 FAIL jobs
 base_run_4: 10 PASS jobs / 0 FAIL jobs
 base_run_5: target PASS; 9 PASS jobs / 1 unrelated FAIL job (TestCompactScriptRetriesPendingPushWithRefspecRemoteBranch)
 base_transcripts: /var/tmp/ga-soa96t-base5.Mpet1q/results/run-{1,2,3,4,5}.out
-base_failure_logs: /var/tmp/gc-local-tests.1AlBK7; /var/tmp/gc-local-tests.iS60Eq
+base_failure_logs: /var/tmp/pc-local-tests.1AlBK7; /var/tmp/pc-local-tests.iS60Eq
 
 candidate_repeat_ref: 01514e68fbf9daf3646451b297d4467ee807d638
 candidate_repeat_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=15 make test-fast-parallel
 candidate_target_tally_across_attempts: 1 PASS / 1 FAIL
 candidate_repeat_result: target PASS; shard failed on TestSessionReconcilerTraceGH1654WorkRequestedStartCandidates
-candidate_repeat_log: /var/tmp/gc-local-tests.LmGARG
+candidate_repeat_log: /var/tmp/pc-local-tests.LmGARG
 candidate_repeat_transcript: /var/tmp/ga-soa96t-base5.Mpet1q/results/candidate-repeat.out
 ```
 
@@ -207,7 +207,7 @@ eighth run.
 ## Mayor adjudication and push-hook disposition
 
 `gm-wisp-ufytun` is a system-of-record message from `mayor` to
-`gascity/deployer` and was peek-verified before this record was changed. Its
+`plasmacity/deployer` and was peek-verified before this record was changed. Its
 direction is exact: record criterion 3 as PASS-with-attribution-cleared,
 proceed, and do not run an eighth 10-job sweep.
 

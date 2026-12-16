@@ -15,7 +15,7 @@ import { DEFAULT_MAIL_HISTORY_LIMIT, listSupervisorMail } from '../supervisor/ma
 import type { AttentionContributor } from './compose';
 import {
   createAttentionContributors,
-  GC_ESCALATION_LABEL,
+  PC_ESCALATION_LABEL,
   type ActivityAttentionFacts,
   type AgentsAttentionFacts,
   type AttentionContributorFacts,
@@ -43,11 +43,11 @@ export function useLiveAttentionContributors(
   const cityName = getActiveCity();
   const cacheSuffix = cityName ?? 'no-city';
   // The decision label + operator wire alias come from /config
-  // (gascity-dashboard-bhvn). Encode them into the relevant cache keys so a
+  // (plasmacity-dashboard-bhvn). Encode them into the relevant cache keys so a
   // pre-config fallback → real-config transition refetches with the resolved
   // identity (useCachedData only refetches on key change).
   const { decisionLabel, operatorWireAlias } = operator;
-  // gascity-dashboard-2j8e.7: the Runs badge reads the SAME shared run-summary
+  // plasmacity-dashboard-2j8e.7: the Runs badge reads the SAME shared run-summary
   // subscription the /runs page renders (passed in as runsSource), not its own
   // fan-out — one fetch, by-construction parity, and SSE refresh reach the badge.
   const runs = useMemo(() => runsFactsFromSource(runsSource), [runsSource]);
@@ -100,7 +100,7 @@ export function useLiveAttentionContributors(
  * facts. The badge counts genuinely-blocked runs from `summary.blockedLanes` —
  * the same selectBlockedRuns the /runs page renders — so reading the page's exact
  * source object makes the badge and the page agree by construction, not merely by
- * shared selector (gascity-dashboard-2j8e.7). The source's own status flows
+ * shared selector (plasmacity-dashboard-2j8e.7). The source's own status flows
  * through as provenance and is carried onto `unavailable`-tier items so a
  * degraded read can be aged rather than rendered as current truth; `fetchedAt`
  * carries the exact read time for any age comparison.
@@ -147,10 +147,10 @@ export async function fetchBeadsAttention(
   // Four independent reads: the general bead list (capped), two dedicated
   // label+status-filtered queues — the mayor-decision queue and the escalation
   // queue — and the session list for the stalled-in-progress check (gp-6xd).
-  // The queues bypass the general list's gc:-label filter and are always
+  // The queues bypass the general list's pc:-label filter and are always
   // complete. Settled separately so one failing does not blank the others — the
   // decision queue, the escalation queue, and generic bead alerts are distinct
-  // signals (gascity-dashboard-2j8e.3).
+  // signals (plasmacity-dashboard-2j8e.3).
   const read = () =>
     Promise.allSettled([
       listSupervisorBeads({
@@ -259,7 +259,7 @@ async function listEscalationBeads(cityName: string, signal?: AbortSignal) {
   return supervisorApi().listBeads(
     cityName,
     {
-      label: GC_ESCALATION_LABEL,
+      label: PC_ESCALATION_LABEL,
       status: 'open',
     },
     signal,
@@ -282,7 +282,7 @@ async function fetchMailAttention(
   try {
     // The operator inbox (to:operator). selectOperatorActionableUnread then
     // folds the pool-worker firehose, so the badge counts only needs-you mail
-    // (gascity-dashboard-2j8e.5).
+    // (plasmacity-dashboard-2j8e.5).
     const list = await listSupervisorMail(
       'inbox',
       operator.operatorAlias,

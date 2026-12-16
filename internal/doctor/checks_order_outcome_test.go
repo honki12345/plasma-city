@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 // outcomeEvent builds one order.completed / order.failed event. seq is what the
@@ -95,13 +95,13 @@ func TestConsecutiveOrderFailuresReportsNoOutcomes(t *testing.T) {
 }
 
 func TestConsecutiveOrderFailuresSkipsPostStartBurst(t *testing.T) {
-	// gastownhall/gascity#3898: for ~5 min after supervisor start, exec orders
+	// honki12345/plasma-city#3898: for ~5 min after supervisor start, exec orders
 	// fail spuriously. A 30s-cooldown order logs ~10 consecutive such failures.
 	start := time.Date(2026, 8, 4, 23, 23, 0, 0, time.UTC)
 	outcomes := []events.Event{}
 	for i := 0; i < 10; i++ {
 		outcomes = append(outcomes, outcomeEvent(uint64(i+1), "dolt-health", events.OrderFailed,
-			start.Add(time.Duration(i+1)*30*time.Second), "gc: unknown command \"dolt\""))
+			start.Add(time.Duration(i+1)*30*time.Second), "pc: unknown command \"dolt\""))
 	}
 
 	streak, _, sawOutcome, skipped := consecutiveOrderFailures(outcomes, "dolt-health", []time.Time{start}, 10*time.Minute)
@@ -331,7 +331,7 @@ func TestClassifyOrderOutcomeOmitsEmptyMessage(t *testing.T) {
 }
 
 func TestClassifyOrderOutcomeReportsGraceWindowSkipsInsteadOfSuccess(t *testing.T) {
-	// gastownhall/gascity FIX 4: when every trailing failure sits inside the
+	// honki12345/plasma-city FIX 4: when every trailing failure sits inside the
 	// controller-start grace window, streak == 0 but the order did NOT
 	// succeed. Claiming "last run succeeded" would be a false statement in
 	// the diagnostic tool at exactly the moment an operator reads it — just
@@ -410,7 +410,7 @@ func TestOrderOutcomeHealthyReportsCleanCity(t *testing.T) {
 }
 
 // TestOrderOutcomeHealthy_FlagsRigScopedOrderFailureStreak is an end-to-end
-// Run test using a RIG-SCOPED order and a real .gc/events.jsonl. FIX 2:
+// Run test using a RIG-SCOPED order and a real .pc/events.jsonl. FIX 2:
 // neither pre-existing Run test used a rig-scoped order or wrote outcome
 // events, so nothing exercised the event read, the Seq merge, the
 // order.ScopedName() subject match, the failing-order message, or FixHint.
@@ -457,9 +457,9 @@ func TestOrderOutcomeHealthy_FlagsRigScopedOrderFailureStreak(t *testing.T) {
 	if !strings.Contains(joined, "3 consecutive failures") {
 		t.Fatalf("details = %v, want them to carry the streak count", result.Details)
 	}
-	wantHint := "Inspect with: gc order check && gc order history refresh-family-clones --rig st"
+	wantHint := "Inspect with: pc order check && pc order history refresh-family-clones --rig st"
 	if result.FixHint != wantHint {
-		t.Fatalf("FixHint = %q, want %q — gc order history takes a bare name positionally", result.FixHint, wantHint)
+		t.Fatalf("FixHint = %q, want %q — pc order history takes a bare name positionally", result.FixHint, wantHint)
 	}
 }
 

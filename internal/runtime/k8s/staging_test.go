@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 	corev1 "k8s.io/api/core/v1"
 )
 
@@ -86,11 +86,11 @@ func TestStageFilesStagesKiroPackOverlayAtWorkspaceRoot(t *testing.T) {
 	}
 
 	packOverlay := t.TempDir()
-	agentConfig := filepath.Join(packOverlay, "per-provider", "kiro", ".kiro", "agents", "gascity.json")
+	agentConfig := filepath.Join(packOverlay, "per-provider", "kiro", ".kiro", "agents", "plasmacity.json")
 	if err := os.MkdirAll(filepath.Dir(agentConfig), 0o755); err != nil {
 		t.Fatalf("MkdirAll(%q): %v", filepath.Dir(agentConfig), err)
 	}
-	if err := os.WriteFile(agentConfig, []byte(`{"name":"gascity"}`), 0o644); err != nil {
+	if err := os.WriteFile(agentConfig, []byte(`{"name":"plasmacity"}`), 0o644); err != nil {
 		t.Fatalf("WriteFile(%q): %v", agentConfig, err)
 	}
 	fallbackInstructions := filepath.Join(packOverlay, "per-provider", "kiro", "AGENTS.md")
@@ -99,7 +99,7 @@ func TestStageFilesStagesKiroPackOverlayAtWorkspaceRoot(t *testing.T) {
 	}
 
 	ops := newCapturingStageOps()
-	err := stageFiles(context.Background(), ops, "gc-kiro", runtime.Config{
+	err := stageFiles(context.Background(), ops, "pc-kiro", runtime.Config{
 		WorkDir:         workDir,
 		ProviderName:    "kiro",
 		PackOverlayDirs: []string{packOverlay},
@@ -108,10 +108,10 @@ func TestStageFilesStagesKiroPackOverlayAtWorkspaceRoot(t *testing.T) {
 		t.Fatalf("stageFiles: %v", err)
 	}
 
-	if got := ops.files["/workspace/.kiro/agents/gascity.json"]; got != `{"name":"gascity"}` {
-		t.Fatalf("staged Kiro agent config = %q, want root gascity config", got)
+	if got := ops.files["/workspace/.kiro/agents/plasmacity.json"]; got != `{"name":"plasmacity"}` {
+		t.Fatalf("staged Kiro agent config = %q, want root plasmacity config", got)
 	}
-	if _, ok := ops.files["/workspace/per-provider/kiro/.kiro/agents/gascity.json"]; ok {
+	if _, ok := ops.files["/workspace/per-provider/kiro/.kiro/agents/plasmacity.json"]; ok {
 		t.Fatal("Kiro provider overlay should be flattened, not staged under per-provider/kiro")
 	}
 	if got := ops.files["/workspace/AGENTS.md"]; got != "project instructions" {
@@ -135,11 +135,11 @@ func TestStageFilesStagesKiroPackOverlayAtPodWorkDirForRigWorkDir(t *testing.T) 
 	}
 
 	packOverlay := t.TempDir()
-	agentConfig := filepath.Join(packOverlay, "per-provider", "kiro", ".kiro", "agents", "gascity.json")
+	agentConfig := filepath.Join(packOverlay, "per-provider", "kiro", ".kiro", "agents", "plasmacity.json")
 	if err := os.MkdirAll(filepath.Dir(agentConfig), 0o755); err != nil {
 		t.Fatalf("MkdirAll(%q): %v", filepath.Dir(agentConfig), err)
 	}
-	if err := os.WriteFile(agentConfig, []byte(`{"name":"gascity"}`), 0o644); err != nil {
+	if err := os.WriteFile(agentConfig, []byte(`{"name":"plasmacity"}`), 0o644); err != nil {
 		t.Fatalf("WriteFile(%q): %v", agentConfig, err)
 	}
 	fallbackInstructions := filepath.Join(packOverlay, "per-provider", "kiro", "AGENTS.md")
@@ -148,7 +148,7 @@ func TestStageFilesStagesKiroPackOverlayAtPodWorkDirForRigWorkDir(t *testing.T) 
 	}
 
 	ops := newCapturingStageOps()
-	err := stageFiles(context.Background(), ops, "gc-kiro", runtime.Config{
+	err := stageFiles(context.Background(), ops, "pc-kiro", runtime.Config{
 		WorkDir:         workDir,
 		ProviderName:    "kiro",
 		PackOverlayDirs: []string{packOverlay},
@@ -157,13 +157,13 @@ func TestStageFilesStagesKiroPackOverlayAtPodWorkDirForRigWorkDir(t *testing.T) 
 		t.Fatalf("stageFiles: %v", err)
 	}
 
-	if got := ops.files["/workspace/rigs/team/.kiro/agents/gascity.json"]; got != `{"name":"gascity"}` {
-		t.Fatalf("staged Kiro agent config = %q, want rig workdir gascity config", got)
+	if got := ops.files["/workspace/rigs/team/.kiro/agents/plasmacity.json"]; got != `{"name":"plasmacity"}` {
+		t.Fatalf("staged Kiro agent config = %q, want rig workdir plasmacity config", got)
 	}
-	if _, ok := ops.files["/workspace/.kiro/agents/gascity.json"]; ok {
+	if _, ok := ops.files["/workspace/.kiro/agents/plasmacity.json"]; ok {
 		t.Fatal("rig-mode Kiro agent config should be staged under pod workdir, not workspace root")
 	}
-	if _, ok := ops.files["/workspace/per-provider/kiro/.kiro/agents/gascity.json"]; ok {
+	if _, ok := ops.files["/workspace/per-provider/kiro/.kiro/agents/plasmacity.json"]; ok {
 		t.Fatal("Kiro provider overlay should be flattened, not staged under per-provider/kiro")
 	}
 	if got := ops.files["/workspace/rigs/team/AGENTS.md"]; got != "rig instructions" {
@@ -178,11 +178,11 @@ func TestStageFilesUsesConcreteProviderOverlayName(t *testing.T) {
 	workDir := t.TempDir()
 	packOverlay := t.TempDir()
 
-	kiroConfig := filepath.Join(packOverlay, "per-provider", "kiro", ".kiro", "agents", "gascity.json")
+	kiroConfig := filepath.Join(packOverlay, "per-provider", "kiro", ".kiro", "agents", "plasmacity.json")
 	if err := os.MkdirAll(filepath.Dir(kiroConfig), 0o755); err != nil {
 		t.Fatalf("MkdirAll(%q): %v", filepath.Dir(kiroConfig), err)
 	}
-	if err := os.WriteFile(kiroConfig, []byte(`{"name":"gascity"}`), 0o644); err != nil {
+	if err := os.WriteFile(kiroConfig, []byte(`{"name":"plasmacity"}`), 0o644); err != nil {
 		t.Fatalf("WriteFile(%q): %v", kiroConfig, err)
 	}
 	claudeInstructions := filepath.Join(packOverlay, "per-provider", "claude", "CLAUDE.md")
@@ -194,7 +194,7 @@ func TestStageFilesUsesConcreteProviderOverlayName(t *testing.T) {
 	}
 
 	ops := newCapturingStageOps()
-	err := stageFiles(context.Background(), ops, "gc-kiro", runtime.Config{
+	err := stageFiles(context.Background(), ops, "pc-kiro", runtime.Config{
 		WorkDir:             workDir,
 		ProviderName:        "claude",
 		ProviderOverlayName: "kiro",
@@ -204,8 +204,8 @@ func TestStageFilesUsesConcreteProviderOverlayName(t *testing.T) {
 		t.Fatalf("stageFiles: %v", err)
 	}
 
-	if got := ops.files["/workspace/.kiro/agents/gascity.json"]; got != `{"name":"gascity"}` {
-		t.Fatalf("staged Kiro agent config = %q, want root gascity config", got)
+	if got := ops.files["/workspace/.kiro/agents/plasmacity.json"]; got != `{"name":"plasmacity"}` {
+		t.Fatalf("staged Kiro agent config = %q, want root plasmacity config", got)
 	}
 	if _, ok := ops.files["/workspace/CLAUDE.md"]; ok {
 		t.Fatal("staged Claude overlay for Kiro provider inheriting Claude launch behavior")
@@ -229,7 +229,7 @@ func TestStageFilesSurfacesKiroPreservationWarning(t *testing.T) {
 
 	var warnings bytes.Buffer
 	ops := newCapturingStageOps()
-	err := stageFiles(context.Background(), ops, "gc-kiro", runtime.Config{
+	err := stageFiles(context.Background(), ops, "pc-kiro", runtime.Config{
 		WorkDir:         workDir,
 		ProviderName:    "kiro",
 		PackOverlayDirs: []string{packOverlay},
@@ -262,7 +262,7 @@ func TestStageFilesPropagatesFatalProviderOverlayError(t *testing.T) {
 
 	var warnings bytes.Buffer
 	ops := newCapturingStageOps()
-	err := stageFiles(context.Background(), ops, "gc-kiro", runtime.Config{
+	err := stageFiles(context.Background(), ops, "pc-kiro", runtime.Config{
 		WorkDir:         workDir,
 		ProviderName:    "kiro",
 		PackOverlayDirs: []string{packOverlay},

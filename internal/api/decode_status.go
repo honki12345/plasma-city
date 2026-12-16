@@ -1,8 +1,8 @@
 package api
 
 import (
-	"github.com/gastownhall/gascity/internal/api/genclient"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // statusViewFromGen translates the generated StatusBody (served by GET

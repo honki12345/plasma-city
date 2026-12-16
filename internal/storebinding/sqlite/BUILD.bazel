@@ -25,7 +25,7 @@ go_library(
         "sqlite_writer_reservation_linux.go",
         "sqlite_writer_reservation_other.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/storebinding/sqlite",
+    importpath = "github.com/honki12345/plasma-city/internal/storebinding/sqlite",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beads",

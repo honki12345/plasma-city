@@ -287,7 +287,7 @@ func TestSQLiteStoreWriteTxTakesWriteLockAtBegin(t *testing.T) {
 // math.MaxInt64, wrapped, and walked the occupied block (with a full-table
 // reseed per node) inside a deferred transaction, and failed with
 // "clearing claim fence ...: database is locked (517)" on every retry.
-// The store is repaired first, as "gc storage repair-sequence" does: an
+// The store is repaired first, as "pc storage repair-sequence" does: an
 // unrepaired wrapped store refuses to mint rather than walk (see
 // TestSQLiteStoreSequenceNeverWalksNearMaxAndWrappedIDs).
 func TestSQLiteStoreGraphCookUnderConcurrentWriter(t *testing.T) {
@@ -379,13 +379,13 @@ func TestSQLiteStoreGraphCookUnderConcurrentWriter(t *testing.T) {
 }
 
 // TestSQLiteListMetadataQueriesDriveOffMetadataIndex pins the plan behind
-// `gc workflow delete-source` and every ListByMetadata caller. Without stats
+// `pc workflow delete-source` and every ListByMetadata caller. Without stats
 // SQLite preferred idx_beads_tier_status (tier='main') and walked every
 // main-tier row of the graph to test id IN (metadata subquery); on the 1.4 GB
 // maintainer-city graph a dry-run delete-source took 189 s.
 func TestSQLiteListMetadataQueriesDriveOffMetadataIndex(t *testing.T) {
 	s := newSQLiteGraphApplyStore(t, t.TempDir(), WithSQLiteStoreIDPrefix(sqliteGraphPrefix))
-	source := map[string]string{"gc.source_bead_id": "mc-5495l"}
+	source := map[string]string{"pc.source_bead_id": "mc-5495l"}
 	cases := map[string]ListQuery{
 		"live":             {Metadata: source},
 		"include closed":   {Metadata: source, IncludeClosed: true},
@@ -393,7 +393,7 @@ func TestSQLiteListMetadataQueriesDriveOffMetadataIndex(t *testing.T) {
 		"type":             {Metadata: source, Type: "task"},
 		"assignee":         {Metadata: source, Assignee: "worker"},
 		"list by metadata": {Metadata: source, Limit: 10, Sort: SortCreatedDesc},
-		"two keys":         {Metadata: map[string]string{"gc.source_bead_id": "mc-5495l", "gc.kind": "workflow"}},
+		"two keys":         {Metadata: map[string]string{"pc.source_bead_id": "mc-5495l", "pc.kind": "workflow"}},
 	}
 	for name, q := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -445,7 +445,7 @@ func TestSQLiteListMetadataQueriesDriveOffMetadataIndex(t *testing.T) {
 }
 
 func TestSQLiteStoreWriterDSNBeginsImmediate(t *testing.T) {
-	const path = "/city/.gc/store/graph/beads.sqlite"
+	const path = "/city/.pc/store/graph/beads.sqlite"
 	writer, err := url.Parse(sqliteStoreWriterDSN(path))
 	if err != nil {
 		t.Fatalf("parse writer DSN: %v", err)

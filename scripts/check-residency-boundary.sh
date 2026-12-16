@@ -11,7 +11,7 @@
 # that contract; this guard is what stops a ninety-first site from being
 # written.
 #
-# WHAT IT SCANS: non-test .go under cmd/gc, internal/api, internal/sling and
+# WHAT IT SCANS: non-test .go under cmd/pc, internal/api, internal/sling and
 # internal/dispatch, for the store-enumeration vocabulary declared in
 # scripts/residency-boundary-patterns.txt — four families:
 #
@@ -39,7 +39,7 @@
 #       scripts/residency-boundary-patterns.txt beside the row.
 #   (d) bespoke residence probes — IDInNamespace(, bdIDIsClassReserved(,
 #       ReservedClassPrefix(. The namespace gate is the resolver's, and a site
-#       that re-derives it is one `gc storage migrate` away from ga-axin6.
+#       that re-derives it is one `pc storage migrate` away from ga-axin6.
 #
 # THE RATCHET: scripts/residency-boundary-baseline.txt pins today's census as
 # `path <TAB> enclosing function <TAB> pattern <TAB> count`. The check fails on any hit ABOVE the pinned
@@ -113,7 +113,7 @@ fi
 baseline_file="$repo_root/scripts/residency-boundary-baseline.txt"
 
 # Directories the lookup contract governs.
-scan_dirs=(cmd/gc internal/api internal/sling internal/dispatch)
+scan_dirs=(cmd/pc internal/api internal/sling internal/dispatch)
 
 # EXEMPTION IS SCOPED TO THE CALL SITE, NOT THE FILE. This list holds one entry,
 # and the four it used to hold are now ordinary baseline rows.
@@ -152,7 +152,7 @@ scan_dirs=(cmd/gc internal/api internal/sling internal/dispatch)
 #                        have no baseline row to be pinned by, and dropping the
 #                        exemption would break the fork the day it overlays.
 allowlist=(
-	cmd/gc/cmd_bd_topology.go
+	cmd/pc/cmd_bd_topology.go
 )
 
 # The forbidden vocabulary is DATA, read from residency-boundary-patterns.txt.
@@ -191,9 +191,9 @@ run_self_test() {
 	trap 'rm -rf "$tmp"' RETURN
 
 	fixture() { # fixture <dir> <baseline-body>
-		mkdir -p "$1"/{cmd/gc,internal/api,internal/sling,internal/dispatch,scripts}
+		mkdir -p "$1"/{cmd/pc,internal/api,internal/sling,internal/dispatch,scripts}
 		cp "$patterns_file" "$1/scripts/residency-boundary-patterns.txt"
-		printf 'package main\n\nfunc a() { _ = BeadStores() }\n' >"$1/cmd/gc/existing.go"
+		printf 'package main\n\nfunc a() { _ = BeadStores() }\n' >"$1/cmd/pc/existing.go"
 		printf '%s' "$2" >"$1/scripts/residency-boundary-baseline.txt"
 	}
 	expect() { # expect <want-rc> <label> <root>
@@ -206,40 +206,40 @@ run_self_test() {
 		fi
 	}
 
-	fixture "$tmp/clean" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\n'
+	fixture "$tmp/clean" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\n'
 	expect 0 "a tree matching its baseline must pass (the ratchet is not fail-always)" "$tmp/clean"
 
-	fixture "$tmp/new" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\n'
-	printf 'package main\n\nfunc b() { _ = rigBeadStores() }\n' >"$tmp/new/cmd/gc/eleventh.go"
+	fixture "$tmp/new" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\n'
+	printf 'package main\n\nfunc b() { _ = rigBeadStores() }\n' >"$tmp/new/cmd/pc/eleventh.go"
 	expect 1 "a NEW enumeration site must fail" "$tmp/new"
 
 	# The mask a file-keyed baseline let through: delete one call and add a
 	# different one in ANOTHER function of the SAME file. Per-file counts stay
 	# level, and family (a) is consumption-shaped so no signature changes —
 	# nothing but the enclosing-function key can see this.
-	fixture "$tmp/swap" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\ncmd/gc/swap.go\tkeeper\ta:BeadStores\t1\n'
-	printf 'package main\n\nfunc keeper() { _ = BeadStores() }\n\nfunc other() {}\n' >"$tmp/swap/cmd/gc/swap.go"
+	fixture "$tmp/swap" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\ncmd/pc/swap.go\tkeeper\ta:BeadStores\t1\n'
+	printf 'package main\n\nfunc keeper() { _ = BeadStores() }\n\nfunc other() {}\n' >"$tmp/swap/cmd/pc/swap.go"
 	expect 0 "the pre-swap tree must be clean" "$tmp/swap"
-	printf 'package main\n\nfunc keeper() {}\n\nfunc other() { _ = BeadStores() }\n' >"$tmp/swap/cmd/gc/swap.go"
+	printf 'package main\n\nfunc keeper() {}\n\nfunc other() { _ = BeadStores() }\n' >"$tmp/swap/cmd/pc/swap.go"
 	expect 1 "a new consumption site paired with a removal in the SAME file must fail" "$tmp/swap"
 
-	fixture "$tmp/marked" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\n'
-	printf 'package main\n\nfunc b() { _ = rigBeadStores() } // residency:allow tested escape hatch\n' >"$tmp/marked/cmd/gc/marked.go"
+	fixture "$tmp/marked" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\n'
+	printf 'package main\n\nfunc b() { _ = rigBeadStores() } // residency:allow tested escape hatch\n' >"$tmp/marked/cmd/pc/marked.go"
 	expect 0 "the residency:allow marker must suppress a hit" "$tmp/marked"
 
-	fixture "$tmp/stale" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\ncmd/gc/gone.go\tgone\ta:BeadStores\t1\n'
+	fixture "$tmp/stale" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\ncmd/pc/gone.go\tgone\ta:BeadStores\t1\n'
 	expect 1 "a baseline entry the tree no longer reaches must force a shrink" "$tmp/stale"
 
-	fixture "$tmp/nobase" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\n'
+	fixture "$tmp/nobase" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\n'
 	rm -f "$tmp/nobase/scripts/residency-boundary-baseline.txt"
 	expect 1 "a missing baseline must fail closed" "$tmp/nobase"
 
-	fixture "$tmp/nodir" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\n'
+	fixture "$tmp/nodir" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\n'
 	rm -rf "$tmp/nodir/internal/api"
 	expect 1 "a missing scan directory must fail closed" "$tmp/nodir"
 
-	fixture "$tmp/comment" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\n'
-	printf 'package main\n\n// b would call rigBeadStores() but only in prose.\nfunc b() {}\n' >"$tmp/comment/cmd/gc/prose.go"
+	fixture "$tmp/comment" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\n'
+	printf 'package main\n\n// b would call rigBeadStores() but only in prose.\nfunc b() {}\n' >"$tmp/comment/cmd/pc/prose.go"
 	expect 0 "a comment naming the vocabulary is not a site" "$tmp/comment"
 
 	# THE ROGUE CONSUMER. storeref.EachLeg is the sanctioned enumeration seam, so
@@ -248,25 +248,25 @@ run_self_test() {
 	# no .Leg.Store, no base enumerator. It passed both halves of this guard
 	# before c:storeref.EachLeg was ratcheted. A third consumer must be a
 	# reviewed baseline change, not a silent one.
-	fixture "$tmp/rogue" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\n'
-	printf 'package main\n\nfunc rogue(p storeref.ResolvedPlan) {\n\tstoreref.EachLeg(p, func(leg storeref.Leg, _ storeref.Role, _ storeref.ErrPolicy) {\n\t\t_, _ = leg.Store.Get("ga-1")\n\t})\n}\n' >"$tmp/rogue/cmd/gc/rogue.go"
+	fixture "$tmp/rogue" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\n'
+	printf 'package main\n\nfunc rogue(p storeref.ResolvedPlan) {\n\tstoreref.EachLeg(p, func(leg storeref.Leg, _ storeref.Role, _ storeref.ErrPolicy) {\n\t\t_, _ = leg.Store.Get("ga-1")\n\t})\n}\n' >"$tmp/rogue/cmd/pc/rogue.go"
 	expect 1 "a NEW storeref.EachLeg consumer must fail" "$tmp/rogue"
 
 	# And its control: the same consumer, baselined, passes — so the row above
 	# ratchets growth rather than banning the seam the two real consumers need.
-	fixture "$tmp/rogue-baselined" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\ncmd/gc/rogue.go\trogue\tc:storeref.EachLeg\t1\n'
-	printf 'package main\n\nfunc rogue(p storeref.ResolvedPlan) {\n\tstoreref.EachLeg(p, func(leg storeref.Leg, _ storeref.Role, _ storeref.ErrPolicy) {\n\t\t_, _ = leg.Store.Get("ga-1")\n\t})\n}\n' >"$tmp/rogue-baselined/cmd/gc/rogue.go"
+	fixture "$tmp/rogue-baselined" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\ncmd/pc/rogue.go\trogue\tc:storeref.EachLeg\t1\n'
+	printf 'package main\n\nfunc rogue(p storeref.ResolvedPlan) {\n\tstoreref.EachLeg(p, func(leg storeref.Leg, _ storeref.Role, _ storeref.ErrPolicy) {\n\t\t_, _ = leg.Store.Get("ga-1")\n\t})\n}\n' >"$tmp/rogue-baselined/cmd/pc/rogue.go"
 	expect 0 "a BASELINED storeref.EachLeg consumer must pass" "$tmp/rogue-baselined"
 
 	# THE SECOND WORK AXIS. A plane that implements storeref.WorkAxisRouter
 	# replaces the resolver's own by-id work rule with its own leg order. One
 	# such plane exists; a second written silently is two answers to one
 	# question, which is this guard's whole subject wearing the resolver's API.
-	fixture "$tmp/axis" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\n'
+	fixture "$tmp/axis" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\n'
 	printf 'package main\n\ntype rogueAxis struct{}\n\nfunc (rogueAxis) WorkLegsForID(id string) []storeref.Leg { return nil }\n' >"$tmp/axis/internal/api/axis.go"
 	expect 1 "a SECOND WorkAxisRouter implementation must fail" "$tmp/axis"
 
-	fixture "$tmp/axis-baselined" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\ninternal/api/axis.go\tWorkLegsForID\tc:WorkAxisRouter\t1\n'
+	fixture "$tmp/axis-baselined" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\ninternal/api/axis.go\tWorkLegsForID\tc:WorkAxisRouter\t1\n'
 	printf 'package main\n\ntype rogueAxis struct{}\n\nfunc (rogueAxis) WorkLegsForID(id string) []storeref.Leg { return nil }\n' >"$tmp/axis-baselined/internal/api/axis.go"
 	expect 0 "a BASELINED WorkAxisRouter must pass" "$tmp/axis-baselined"
 
@@ -276,21 +276,21 @@ run_self_test() {
 	# of the guard seeing it — not the body (not censused), not the name (not
 	# vocabulary), not even the store-list result type (the AST half skipped the
 	# same files). This case exits 0 against the pre-fix script.
-	fixture "$tmp/launder" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\n'
-	printf 'package main\n\nfunc launder() map[string]beads.Store { return BeadStores() }\n' >"$tmp/launder/cmd/gc/cmd_storage.go"
+	fixture "$tmp/launder" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\n'
+	printf 'package main\n\nfunc launder() map[string]beads.Store { return BeadStores() }\n' >"$tmp/launder/cmd/pc/cmd_storage.go"
 	expect 1 "a wrapper in a formerly-allowlisted file must be censused" "$tmp/launder"
 
 	# Its control: the same site, pinned, passes — so retiring the exemption
 	# ratchets the calls that must enumerate rather than banning them.
-	fixture "$tmp/launder-baselined" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\ncmd/gc/cmd_storage.go\tlaunder\ta:BeadStores\t1\n'
-	printf 'package main\n\nfunc launder() map[string]beads.Store { return BeadStores() }\n' >"$tmp/launder-baselined/cmd/gc/cmd_storage.go"
+	fixture "$tmp/launder-baselined" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\ncmd/pc/cmd_storage.go\tlaunder\ta:BeadStores\t1\n'
+	printf 'package main\n\nfunc launder() map[string]beads.Store { return BeadStores() }\n' >"$tmp/launder-baselined/cmd/pc/cmd_storage.go"
 	expect 0 "a BASELINED call in a formerly-allowlisted file must pass" "$tmp/launder-baselined"
 
 	# And the one exemption that survives: cmd_bd_topology.go is overlaid by the
 	# fork and exists in no upstream tree, so it can have no baseline row to be
 	# pinned by. Un-allowlisting it would break the fork the day it overlays.
-	fixture "$tmp/fork" $'cmd/gc/existing.go\ta\ta:BeadStores\t1\n'
-	printf 'package main\n\nfunc workAxis() { _ = BeadStores() }\n' >"$tmp/fork/cmd/gc/cmd_bd_topology.go"
+	fixture "$tmp/fork" $'cmd/pc/existing.go\ta\ta:BeadStores\t1\n'
+	printf 'package main\n\nfunc workAxis() { _ = BeadStores() }\n' >"$tmp/fork/cmd/pc/cmd_bd_topology.go"
 	expect 0 "the fork-only work-axis router must stay exempt" "$tmp/fork"
 
 	return $rc

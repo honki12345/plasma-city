@@ -16,32 +16,32 @@ import (
 // each check; only the mail is gated.
 func TestCompactScriptStalePendingPushMarkerDoesNotRemailEveryCycle(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "remote_push_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_push_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("first compact should succeed locally despite remote push failure: %v\n%s", err, firstOut)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	replaceCompactMarkerCreatedAt(t, pendingPush, "1970-01-01T00:00:00Z")
 	resetCompactGCLog(t, fixture)
 
-	secondOut, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("stale pending-push retry succeeded without manual review:\n%s", secondOut)
 	}
-	thirdOut, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	thirdOut, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("stale pending-push retry succeeded without manual review:\n%s", thirdOut)
 	}
 
 	log := readCompactGCLog(t, fixture)
-	mailLines := compactGCLogLinesWithPrefix(log, "gc mail send ")
+	mailLines := compactGCLogLinesWithPrefix(log, "pc mail send ")
 	if len(mailLines) != 1 {
 		t.Fatalf("two stale-pending-push retry cycles over an unresolved marker should send exactly one operator mail, got %d\nlog:\n%s", len(mailLines), log)
 	}
 	if !strings.Contains(mailLines[0], "seen=") {
 		t.Fatalf("stale-marker alert should carry dynamic context (e.g. seen count) so operators can gauge how long it has persisted\nline:\n%s\nlog:\n%s", mailLines[0], log)
 	}
-	eventLines := compactGCLogLinesWithPrefix(log, "gc event emit dolt.compact.quarantine")
+	eventLines := compactGCLogLinesWithPrefix(log, "pc event emit dolt.compact.quarantine")
 	if len(eventLines) != 2 {
 		t.Fatalf("each stale-pending-push retry cycle should still emit an event even when the mail is suppressed, got %d\nlog:\n%s", len(eventLines), log)
 	}
@@ -53,14 +53,14 @@ func TestCompactScriptStalePendingPushMarkerDoesNotRemailEveryCycle(t *testing.T
 // Previously quarantine_should_notify deduped on exact reason match with no
 // time backstop, so a real, still-unresolved integrity failure was reported
 // exactly once and then silently ignored forever (observed in production:
-// gascity notify sidecar seen_count=26, notify_count=1). This must not regress
+// plasmacity notify sidecar seen_count=26, notify_count=1). This must not regress
 // TestCompactScriptQuarantineReasonChangeReMails (a changed reason still
 // re-mails immediately, independent of the backstop) or
 // TestCompactScriptExistingQuarantineMarkerAlertsOnceAcrossRepeatedCycles
 // (an unchanged reason within the backstop window still dedups).
 func TestCompactScriptQuarantineRenotifiesAfterBackstopElapses(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("first compact succeeded despite row-count decrease:\n%s", firstOut)
 	}
@@ -70,7 +70,7 @@ func TestCompactScriptQuarantineRenotifiesAfterBackstopElapses(t *testing.T) {
 	}
 
 	log := readCompactGCLog(t, fixture)
-	if mailLines := compactGCLogLinesWithPrefix(log, "gc mail send "); len(mailLines) != 1 {
+	if mailLines := compactGCLogLinesWithPrefix(log, "pc mail send "); len(mailLines) != 1 {
 		t.Fatalf("dedup should be established after two cycles, want 1 mail, got %d\nlog:\n%s", len(mailLines), log)
 	}
 
@@ -86,7 +86,7 @@ func TestCompactScriptQuarantineRenotifiesAfterBackstopElapses(t *testing.T) {
 	}
 
 	log = readCompactGCLog(t, fixture)
-	mailLines := compactGCLogLinesWithPrefix(log, "gc mail send ")
+	mailLines := compactGCLogLinesWithPrefix(log, "pc mail send ")
 	if len(mailLines) != 2 {
 		t.Fatalf("quarantine must re-notify once the renotify backstop elapses, want 2 mails, got %d\nlog:\n%s", len(mailLines), log)
 	}
@@ -96,7 +96,7 @@ func TestCompactScriptQuarantineRenotifiesAfterBackstopElapses(t *testing.T) {
 	if !strings.Contains(mailLines[1], "seen=") {
 		t.Fatalf("repeat notification should carry dynamic context (e.g. seen count) distinguishing it from the first alert\nline:\n%s\nlog:\n%s", mailLines[1], log)
 	}
-	eventLines := compactGCLogLinesWithPrefix(log, "gc event emit dolt.compact.quarantine")
+	eventLines := compactGCLogLinesWithPrefix(log, "pc event emit dolt.compact.quarantine")
 	if len(eventLines) != 3 {
 		t.Fatalf("each compact cycle should still emit a dolt.compact.quarantine event even when the mail is suppressed, got %d\nlog:\n%s", len(eventLines), log)
 	}

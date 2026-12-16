@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 func TestConvoyCreateAndGet(t *testing.T) {
@@ -314,7 +314,7 @@ func TestConvoyCheckDanglingTracksAreIncomplete(t *testing.T) {
 	if err := store.DepAdd(convoy.ID, item.ID, "tracks"); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.DepAdd(convoy.ID, "gc-missing", "tracks"); err != nil {
+	if err := store.DepAdd(convoy.ID, "pc-missing", "tracks"); err != nil {
 		t.Fatal(err)
 	}
 	store.Close(item.ID) //nolint:errcheck

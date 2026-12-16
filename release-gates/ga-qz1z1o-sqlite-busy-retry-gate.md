@@ -3,10 +3,10 @@
 Bead: ga-qz1z1o
 Source review bead: ga-8hiqq8
 Original bug bead: ga-8fxkvd
-PR: https://github.com/gastownhall/gascity/pull/3098
+PR: https://github.com/honki12345/plasma-city/pull/3098
 Branch: fix/ga-8fxkvd-sqlite-busy-retry
 Reviewed commit: 6d4eb8fe23f8406d5426ba328503eef74e3c934b
-Gate worktree: /tmp/gascity-deploy-ga-qz1z1o.k1YWk0
+Gate worktree: /tmp/plasmacity-deploy-ga-qz1z1o.k1YWk0
 Gate date: 2026-06-04
 
 Note: docs/PROJECT_MANIFEST.md is not present in this checkout. This gate uses

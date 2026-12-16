@@ -24,20 +24,20 @@ import (
 // it, probed live before it is trusted (pane ids recycle).
 
 // Sidecar keys for the placement herdr assigned at Start. Namespaced away from
-// the GC_* env keys seedMetaFromEnv mirrors into the same store.
+// the PC_* env keys seedMetaFromEnv mirrors into the same store.
 const (
-	metaBoundPane      = "GC_HERDR_PANE_ID"
-	metaBoundTab       = "GC_HERDR_TAB_ID"
-	metaBoundWorkspace = "GC_HERDR_WORKSPACE_ID"
-	metaBoundMode      = "GC_HERDR_LAUNCH_MODE"
+	metaBoundPane      = "PC_HERDR_PANE_ID"
+	metaBoundTab       = "PC_HERDR_TAB_ID"
+	metaBoundWorkspace = "PC_HERDR_WORKSPACE_ID"
+	metaBoundMode      = "PC_HERDR_LAUNCH_MODE"
 	// metaBoundName holds the exact session name (sidecar directories use the
 	// sanitized form, which is lossy), so ListRunning can enumerate bound
 	// sessions that herdr's registry does not know about.
-	metaBoundName = "GC_HERDR_SESSION_NAME"
+	metaBoundName = "PC_HERDR_SESSION_NAME"
 	// metaBoundAt holds the unix-seconds timestamp of the binding, so the
 	// exited-agent reap can distinguish a pane whose agent is still being
 	// launched (fresh binding) from one whose agent exited (old binding).
-	metaBoundAt = "GC_HERDR_BOUND_AT"
+	metaBoundAt = "PC_HERDR_BOUND_AT"
 )
 
 // bindingLaunchGrace is how long after binding a pane may sit at a bare

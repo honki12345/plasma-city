@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // This file is the confined session-class assignee-identity vocabulary: the
@@ -15,7 +15,7 @@ import (
 // session answers to) and the API assignee list filter and assign stamper
 // (which enumerate the same set and pick the durable stamp form). Confining it
 // here keeps the session-bead metadata keys (session_name / alias /
-// configured_named_identity / alias_history) out of cmd/gc and internal/api, so
+// configured_named_identity / alias_history) out of cmd/pc and internal/api, so
 // those callers speak session identities via session.Info instead of cracking
 // beads.Bead.Metadata directly.
 //
@@ -90,7 +90,7 @@ func HasRecordAnsweringTo(store beads.Store, identity string) (bool, error) {
 // RecordAnsweringTo returns the ID of a session bead in store, open or closed,
 // that answers to identity under any AssigneeIdentities source, or "" when none
 // was found. It is HasRecordAnsweringTo for callers that meet claims of every
-// shape (the core orphan-sweep order through `gc agent is-foreign`): for an
+// shape (the core orphan-sweep order through `pc agent is-foreign`): for an
 // identity containing "/" it issues exactly HasRecordAnsweringTo's lookups,
 // since a bead ID and a session_name never contain "/". For any other identity
 // it first reads the bead whose ID is the identity (an unaliased pool or
@@ -161,13 +161,13 @@ func recordAnsweringTo(store beads.Store, identity string, keys []string) (strin
 
 // isPoolManagedIdentity reports whether i carries one of the reconciler's
 // pool_managed / pool_slot / session_origin=="ephemeral" markers. It is the
-// session.Info-only subset of cmd/gc's isPoolManagedSessionInfo (which
+// session.Info-only subset of cmd/pc's isPoolManagedSessionInfo (which
 // additionally resolves a cfg-driven template fallback); AssigneeIdentifier
 // has no config to resolve that fallback against. Every pool-managed bead the
 // controller creates stamps one of these markers directly, so all pool
 // workers are covered. The check is intentionally broader than "pool": a
 // non-pool session stamped session_origin=ephemeral also matches, which is
-// correct because gc hook --claim records any unaliased session's claims
+// correct because pc hook --claim records any unaliased session's claims
 // under its session bead ID. Unaliased manual sessions still fall through to
 // session_name.
 func isPoolManagedIdentity(i Info) bool {
@@ -184,7 +184,7 @@ func isPoolManagedIdentity(i Info) bool {
 // session: its current public alias or configured named identity always win.
 // Otherwise, an unaliased pool-managed or ephemeral session claims under its
 // session bead ID. The bead ID is the stable per-session identity that the
-// claim (gc hook --claim records it), the bd actor (BEADS_ACTOR) and the stored
+// claim (pc hook --claim records it), the bd actor (BEADS_ACTOR) and the stored
 // assignee all share, independent of how the runtime is named: a runtime
 // session_name is a provider-facing name whose shape has changed across
 // releases (slot-derived chair names on rc builds, <template>-<beadID> again
@@ -192,7 +192,7 @@ func isPoolManagedIdentity(i Info) bool {
 // sessions keep the runtime session name, falling back to the bead ID when no
 // name metadata is present.
 // This is the same alias-first identity RuntimeEnvWithSessionContext exposes
-// through GC_ALIAS and BEADS_ACTOR; GC_AGENT mirrors it only for compatibility.
+// through PC_ALIAS and BEADS_ACTOR; PC_AGENT mirrors it only for compatibility.
 // Keeping API assignment normalization on this rule prevents one session from
 // owning work under a different exact string than it presents to bd.
 func AssigneeIdentifier(i Info) string {

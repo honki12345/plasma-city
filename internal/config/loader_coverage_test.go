@@ -2,7 +2,7 @@ package config
 
 // Loader characterization tests — filling coverage gaps in the V1 composition
 // pipeline before the V2 rewrite. These are pure additions that document
-// current behavior as assertions. See gastownhall/gascity#360.
+// current behavior as assertions. See honki12345/plasma-city#360.
 
 import (
 	"os"
@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // --- Tier A: fragment merge rules (gap coverage) ---

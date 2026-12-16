@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 type partialAgentSessionLister struct {
@@ -514,7 +514,7 @@ func TestAgentListPrefersBatchSessionRosterAndEnvironment(t *testing.T) {
 			"myrig--worker": {Attached: true, LastActivity: lastActivity},
 		},
 		env: map[string]map[string]string{
-			"myrig--worker": {"suspended": "true", "GC_SESSION_ID": "sess-xyz"},
+			"myrig--worker": {"suspended": "true", "PC_SESSION_ID": "sess-xyz"},
 		},
 	}
 	// Liveness still comes from IsRunning, so the session must actually be
@@ -642,8 +642,8 @@ func TestAgentGetActiveBeadUsesSessionIDOwnership(t *testing.T) {
 	if err := state.sp.Start(context.Background(), sessionName, runtime.Config{}); err != nil {
 		t.Fatalf("Start(%s): %v", sessionName, err)
 	}
-	if err := state.sp.SetMeta(sessionName, "GC_SESSION_ID", sessionID); err != nil {
-		t.Fatalf("SetMeta(GC_SESSION_ID): %v", err)
+	if err := state.sp.SetMeta(sessionName, "PC_SESSION_ID", sessionID); err != nil {
+		t.Fatalf("SetMeta(PC_SESSION_ID): %v", err)
 	}
 	work, err := state.stores["myrig"].Create(beads.Bead{
 		Title: "active work",
@@ -682,8 +682,8 @@ func TestAgentListActiveBeadUsesCachedLookup(t *testing.T) {
 	if err := state.sp.Start(context.Background(), sessionName, runtime.Config{}); err != nil {
 		t.Fatalf("Start(%s): %v", sessionName, err)
 	}
-	if err := state.sp.SetMeta(sessionName, "GC_SESSION_ID", sessionID); err != nil {
-		t.Fatalf("SetMeta(GC_SESSION_ID): %v", err)
+	if err := state.sp.SetMeta(sessionName, "PC_SESSION_ID", sessionID); err != nil {
+		t.Fatalf("SetMeta(PC_SESSION_ID): %v", err)
 	}
 
 	store := &activeBeadQueryStore{Store: beads.NewMemStore()}
@@ -735,8 +735,8 @@ func TestAgentGetActiveBeadUsesLiveLookup(t *testing.T) {
 	if err := state.sp.Start(context.Background(), sessionName, runtime.Config{}); err != nil {
 		t.Fatalf("Start(%s): %v", sessionName, err)
 	}
-	if err := state.sp.SetMeta(sessionName, "GC_SESSION_ID", sessionID); err != nil {
-		t.Fatalf("SetMeta(GC_SESSION_ID): %v", err)
+	if err := state.sp.SetMeta(sessionName, "PC_SESSION_ID", sessionID); err != nil {
+		t.Fatalf("SetMeta(PC_SESSION_ID): %v", err)
 	}
 
 	backing := beads.NewMemStore()

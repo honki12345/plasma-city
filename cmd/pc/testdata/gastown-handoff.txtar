@@ -1,0 +1,67 @@
+# Gas Town handoff — self and remote handoff tests.
+#
+# Tests pc handoff CLI surface. Self-handoff blocks forever
+# (so we test error paths). Remote handoff is non-blocking.
+
+env PC_BEADS=file
+env PC_DOLT=skip
+env PC_SESSION=fake
+
+# Initialize city
+exec pc init --file $WORK/handoff-city.toml $WORK/handofftown
+cd $WORK/handofftown
+
+# --- 1. Self-handoff requires session context ---
+
+! exec pc handoff 'Context refresh'
+stderr 'not in session context'
+
+# --- 2. Remote handoff to existing on-demand named agent ---
+
+exec pc handoff --target mayor 'Context refresh' 'Please review inbox for latest status'
+stdout 'Handoff.*sent mail.*to mayor'
+stdout 'named session; kill skipped'
+
+# --- 3. Remote handoff creates mail ---
+
+exec pc mail inbox mayor
+stdout 'Context refresh'
+
+# --- 4. Remote handoff to nonexistent agent ---
+
+! exec pc handoff --target nonexistent 'hello'
+stderr 'not found'
+
+# --- 5. Handoff requires at least one arg ---
+
+! exec pc handoff
+# Missing args
+
+# --- 6. Remote handoff from agent context ---
+
+env PC_AGENT=deacon
+exec pc handoff --target mayor 'Patrol complete'
+stdout 'Handoff.*sent mail.*to mayor'
+
+# Verify deacon's mail is in mayor's inbox
+env PC_AGENT=
+exec pc mail inbox mayor
+stdout 'Patrol complete'
+
+-- handoff-city.toml --
+[workspace]
+name = "handofftown"
+
+[[agent]]
+name = "mayor"
+start_command = "echo hello"
+
+[[named_session]]
+template = "mayor"
+
+[[agent]]
+name = "deacon"
+start_command = "echo hello"
+
+[[named_session]]
+template = "deacon"

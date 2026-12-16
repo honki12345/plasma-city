@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // Category classifies why a gate exists. It is a CLOSED enum with no
@@ -56,7 +56,7 @@ type Spec struct {
 	Key            string       // canonical dotted name, unique, non-empty
 	Category       Category     // member of the closed enum
 	ConfigPath     string       // toml path on config.City; reflection-verified
-	EnvOverride    string       // "" or exactly one GC_*-prefixed var, unique
+	EnvOverride    string       // "" or exactly one PC_*-prefixed var, unique
 	EnvSemantics   EnvSemantics // meaningful only when EnvOverride != ""
 	Default        Default
 	Owner          Owner
@@ -109,8 +109,8 @@ func ValidateSpecs(specs []Spec) []error {
 
 		// Env override hygiene.
 		if s.EnvOverride != "" {
-			if !strings.HasPrefix(s.EnvOverride, "GC_") {
-				errs = append(errs, fmt.Errorf("%s: EnvOverride %q must be GC_-prefixed", id, s.EnvOverride))
+			if !strings.HasPrefix(s.EnvOverride, "PC_") {
+				errs = append(errs, fmt.Errorf("%s: EnvOverride %q must be PC_-prefixed", id, s.EnvOverride))
 			}
 			if seenEnv[s.EnvOverride] {
 				errs = append(errs, fmt.Errorf("%s: duplicate EnvOverride %q", id, s.EnvOverride))

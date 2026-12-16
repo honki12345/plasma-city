@@ -23,7 +23,7 @@ const eventSources: FakeEventSource[] = [];
 const mockReportClientError = reportClientError as Mock;
 
 const transcript: SessionTranscriptView = {
-  id: 'gc-session-1',
+  id: 'pc-session-1',
   template: 'mayor',
   provider: 'claude',
   format: 'conversation',
@@ -58,7 +58,7 @@ describe('useSessionStream', () => {
   it('loads the snapshot, opens the stream, and appends turn frames', async () => {
     mockFetchSupervisorSessionTranscript.mockResolvedValue(transcript);
 
-    const { result } = renderHook(() => useSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useSessionStream('pc-session-1', true));
 
     expect(result.current).toEqual({
       status: 'loading',
@@ -72,7 +72,7 @@ describe('useSessionStream', () => {
       stream: { status: 'connecting' },
     });
     expect(eventSources[0]?.url).toBe(
-      `${window.location.origin}/v0/city/test-city/session/gc-session-1/stream`,
+      `${window.location.origin}/v0/city/test-city/session/pc-session-1/stream`,
     );
 
     act(() => eventSources[0]?.open());
@@ -103,7 +103,7 @@ describe('useSessionStream', () => {
   it('keeps the transcript visible while surfacing malformed stream frames', async () => {
     mockFetchSupervisorSessionTranscript.mockResolvedValue(transcript);
 
-    const { result } = renderHook(() => useSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useSessionStream('pc-session-1', true));
     await flush();
     act(() => eventSources[0]?.open());
     act(() => eventSources[0]?.emit('message', 'not json'));
@@ -118,14 +118,14 @@ describe('useSessionStream', () => {
     expect(mockReportClientError).toHaveBeenCalledWith({
       component: 'session-stream',
       operation: 'parse stream event',
-      message: 'gc-session-1: Malformed session stream event.',
+      message: 'pc-session-1: Malformed session stream event.',
     });
   });
 
   it('reports initial transcript load failure without nullable result fields', async () => {
     mockFetchSupervisorSessionTranscript.mockRejectedValue(new Error('peek failed'));
 
-    const { result } = renderHook(() => useSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useSessionStream('pc-session-1', true));
     await flush();
 
     expect(result.current).toEqual({
@@ -136,7 +136,7 @@ describe('useSessionStream', () => {
     expect(mockReportClientError).toHaveBeenCalledWith({
       component: 'session-stream',
       operation: 'load transcript',
-      message: 'gc-session-1: peek failed',
+      message: 'pc-session-1: peek failed',
     });
   });
 });

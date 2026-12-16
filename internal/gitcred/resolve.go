@@ -16,7 +16,7 @@ const DefaultUsername = "x-access-token"
 
 // Credential is a resolved username/password pair handed to git over the
 // credential-helper wire. The password is a token; it lives only in this value
-// and the helper→git pipe, never in a file gc writes or an env gc exports.
+// and the helper→git pipe, never in a file pc writes or an env pc exports.
 type Credential struct {
 	Username string
 	Password string
@@ -65,7 +65,7 @@ func Resolve(rule Rule) (Credential, error) {
 	}
 }
 
-// RunCredentialCommand runs the $GC_GIT_CREDENTIAL_COMMAND helper for req. The
+// RunCredentialCommand runs the $PC_GIT_CREDENTIAL_COMMAND helper for req. The
 // command runs via "sh -c" with the git-credential request piped to its stdin.
 // Empty stdout means the helper declines (ok=false, no error), matching git's
 // own credential-helper convention.

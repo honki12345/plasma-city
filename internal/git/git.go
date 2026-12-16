@@ -64,8 +64,8 @@ func (g *Git) CurrentBranchCtx(ctx context.Context) (string, error) {
 //
 // The candidate-ref pass at step 2-3 prevents master-default rigs from
 // silently inheriting "main" when origin/HEAD has not been wired by the
-// clone (e.g., rigs added before gc rig add auto-detected the default
-// branch). See gc-8cowk / gc-ao9t.
+// clone (e.g., rigs added before pc rig add auto-detected the default
+// branch). See pc-8cowk / pc-ao9t.
 func (g *Git) DefaultBranch() (string, error) {
 	if out, err := g.run("symbolic-ref", "refs/remotes/origin/HEAD"); err == nil {
 		ref := strings.TrimSpace(out)
@@ -101,7 +101,7 @@ func (g *Git) ProbeDefaultBranch() string {
 //     callers can say the mainline was inferred rather than read
 //  4. empty branch and remote (caller decides)
 //
-// Use this at registration time (gc rig add) where we want to record the
+// Use this at registration time (pc rig add) where we want to record the
 // repo's actual mainline rather than a generic "main" placeholder.
 func (g *Git) ProbeDefaultBranchFrom() (branch, remote string) {
 	for _, name := range g.remoteNamesOriginFirst() {
@@ -409,7 +409,7 @@ var hermeticGitEnvExtra = map[string]bool{
 // git-specific variables removed. Subprocess git invocations should run with
 // this environment so they operate on their own working directory instead of a
 // parent repository leaked through GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, and
-// related variables (for example when gc runs inside a pre-commit hook or
+// related variables (for example when pc runs inside a pre-commit hook or
 // nested worktree tooling). Callers outside this package that shell out to git
 // directly should assign this to cmd.Env.
 func SanitizedEnv() []string {

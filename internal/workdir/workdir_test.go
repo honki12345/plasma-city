@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 func intPtr(n int) *int { return &n }
@@ -22,11 +22,11 @@ func TestResolveWorkDirPathUsesWorkDirTemplate(t *testing.T) {
 	agent := config.Agent{
 		Name:    "refinery",
 		Dir:     "demo",
-		WorkDir: ".gc/worktrees/{{.Rig}}/{{.AgentBase}}",
+		WorkDir: ".pc/worktrees/{{.Rig}}/{{.AgentBase}}",
 	}
 
 	got := ResolveWorkDirPath(cityPath, cityName, "demo/refinery", agent, cfg.Rigs)
-	want := filepath.Join(cityPath, ".gc", "worktrees", "demo", "refinery")
+	want := filepath.Join(cityPath, ".pc", "worktrees", "demo", "refinery")
 	if got != want {
 		t.Fatalf("ResolveWorkDirPath() = %q, want %q", got, want)
 	}
@@ -35,19 +35,19 @@ func TestResolveWorkDirPathUsesWorkDirTemplate(t *testing.T) {
 func TestResolveWorkDirPathUsesWorktreesRootTemplate(t *testing.T) {
 	cityPath := t.TempDir()
 	worktreesRoot := filepath.Join(t.TempDir(), "worktrees")
-	t.Setenv("GC_WORKTREES_DIR", worktreesRoot)
+	t.Setenv("PC_WORKTREES_DIR", worktreesRoot)
 	t.Setenv("T3CODE_WORKTREES_DIR", filepath.Join(t.TempDir(), "ignored"))
 	t.Setenv("T3CODE_HOME", filepath.Join(t.TempDir(), "ignored-home"))
 
 	agent := config.Agent{
 		Name:    "worker",
 		Dir:     "demo",
-		WorkDir: "{{.WorktreesRoot}}/gascity/{{.CityName}}/{{.Rig}}/jj/agents/{{.AgentBase}}",
+		WorkDir: "{{.WorktreesRoot}}/plasmacity/{{.CityName}}/{{.Rig}}/jj/agents/{{.AgentBase}}",
 	}
 	rigs := []config.Rig{{Name: "demo", Path: filepath.Join(cityPath, "repos", "demo")}}
 
 	got := ResolveWorkDirPath(cityPath, "gastown", "demo/worker-1", agent, rigs)
-	want := filepath.Join(worktreesRoot, "gascity", "gastown", "demo", "jj", "agents", "worker-1")
+	want := filepath.Join(worktreesRoot, "plasmacity", "gastown", "demo", "jj", "agents", "worker-1")
 	if got != want {
 		t.Fatalf("ResolveWorkDirPath() = %q, want %q", got, want)
 	}
@@ -70,10 +70,10 @@ func TestResolveWorkDirPathUsesPoolInstanceBase(t *testing.T) {
 	got := ResolveWorkDirPath(cityPath, "gastown", "demo/polecat-2", config.Agent{
 		Name:              "polecat",
 		Dir:               "demo",
-		WorkDir:           ".gc/worktrees/{{.Rig}}/polecats/{{.AgentBase}}",
+		WorkDir:           ".pc/worktrees/{{.Rig}}/polecats/{{.AgentBase}}",
 		MinActiveSessions: intPtr(0), MaxActiveSessions: intPtr(3),
 	}, []config.Rig{{Name: "demo", Path: filepath.Join(cityPath, "repos", "demo")}})
-	want := filepath.Join(cityPath, ".gc", "worktrees", "demo", "polecats", "polecat-2")
+	want := filepath.Join(cityPath, ".pc", "worktrees", "demo", "polecats", "polecat-2")
 	if got != want {
 		t.Fatalf("ResolveWorkDirPath() = %q, want %q", got, want)
 	}
@@ -88,7 +88,7 @@ func TestResolveWorkDirPathGivesEachPoolSlotUniqueWorktree(t *testing.T) {
 	agent := config.Agent{
 		Name:              "ant",
 		Dir:               "demo",
-		WorkDir:           ".gc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
+		WorkDir:           ".pc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
 		MinActiveSessions: intPtr(0),
 		MaxActiveSessions: intPtr(4),
 	}
@@ -97,10 +97,10 @@ func TestResolveWorkDirPathGivesEachPoolSlotUniqueWorktree(t *testing.T) {
 		slot string
 		want string
 	}{
-		{slot: "demo/ant-fenrir", want: filepath.Join(cityPath, ".gc", "worktrees", "demo", "ants", "ant-fenrir")},
-		{slot: "demo/ant-grendel", want: filepath.Join(cityPath, ".gc", "worktrees", "demo", "ants", "ant-grendel")},
-		{slot: "demo/ant-hati", want: filepath.Join(cityPath, ".gc", "worktrees", "demo", "ants", "ant-hati")},
-		{slot: "demo/ant-skoll", want: filepath.Join(cityPath, ".gc", "worktrees", "demo", "ants", "ant-skoll")},
+		{slot: "demo/ant-fenrir", want: filepath.Join(cityPath, ".pc", "worktrees", "demo", "ants", "ant-fenrir")},
+		{slot: "demo/ant-grendel", want: filepath.Join(cityPath, ".pc", "worktrees", "demo", "ants", "ant-grendel")},
+		{slot: "demo/ant-hati", want: filepath.Join(cityPath, ".pc", "worktrees", "demo", "ants", "ant-hati")},
+		{slot: "demo/ant-skoll", want: filepath.Join(cityPath, ".pc", "worktrees", "demo", "ants", "ant-skoll")},
 	}
 
 	seen := make(map[string]string, len(cases))
@@ -193,7 +193,7 @@ func TestResolveWorkDirPathStrictRejectsInvalidTemplate(t *testing.T) {
 	_, err := ResolveWorkDirPathStrict(cityPath, "gastown", "demo/refinery", config.Agent{
 		Name:    "refinery",
 		Dir:     "demo",
-		WorkDir: ".gc/worktrees/{{.RigName}}/refinery",
+		WorkDir: ".pc/worktrees/{{.RigName}}/refinery",
 	}, []config.Rig{{Name: "demo", Path: filepath.Join(cityPath, "repos", "demo")}})
 	if err == nil {
 		t.Fatal("ResolveWorkDirPathStrict() error = nil, want invalid template error")
@@ -293,8 +293,8 @@ func TestConfiguredRigNameMatchesSymlinkAliasPath(t *testing.T) {
 }
 
 func TestSamePathUsesSharedPathNormalization(t *testing.T) {
-	a := "/private/tmp/gc-home"
-	b := "/tmp/gc-home"
+	a := "/private/tmp/pc-home"
+	b := "/tmp/pc-home"
 	got := samePath(a, b)
 	want := runtime.GOOS == "darwin"
 	if got != want {
@@ -304,7 +304,7 @@ func TestSamePathUsesSharedPathNormalization(t *testing.T) {
 
 // writeStaleGitPointer creates a stale worktree marker file at parent/.git
 // whose gitdir target does not exist on disk. Mirrors the bug shape from
-// gascity#1556.
+// plasmacity#1556.
 func writeStaleGitPointer(t *testing.T, parent, missingTarget string) {
 	t.Helper()
 	if err := os.MkdirAll(parent, 0o755); err != nil {
@@ -346,7 +346,7 @@ func TestValidateAncestorWorktreesNotStale_AncestorHasRealGitDir(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(repo, ".git"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	target := filepath.Join(repo, ".gc", "worktrees", "demo", "polecats", "polecat-1")
+	target := filepath.Join(repo, ".pc", "worktrees", "demo", "polecats", "polecat-1")
 	if err := ValidateAncestorWorktreesNotStale(target); err != nil {
 		t.Fatalf("ValidateAncestorWorktreesNotStale() = %v, want nil (ancestor has real .git directory)", err)
 	}
@@ -354,7 +354,7 @@ func TestValidateAncestorWorktreesNotStale_AncestorHasRealGitDir(t *testing.T) {
 
 func TestValidateAncestorWorktreesNotStale_AncestorHasValidWorktreePointer(t *testing.T) {
 	root := t.TempDir()
-	wtParent := filepath.Join(root, "repo", ".gc", "worktrees", "demo", "polecats", "furiosa")
+	wtParent := filepath.Join(root, "repo", ".pc", "worktrees", "demo", "polecats", "furiosa")
 	gitdirTarget := filepath.Join(root, "repo", ".git", "worktrees", "furiosa")
 	writeValidGitPointer(t, wtParent, gitdirTarget)
 	target := filepath.Join(wtParent, "child-spawn")
@@ -365,7 +365,7 @@ func TestValidateAncestorWorktreesNotStale_AncestorHasValidWorktreePointer(t *te
 
 func TestValidateAncestorWorktreesNotStale_AncestorHasStalePointer(t *testing.T) {
 	root := t.TempDir()
-	staleParent := filepath.Join(root, "repo", ".gc", "worktrees", "demo", "polecats", "furiosa")
+	staleParent := filepath.Join(root, "repo", ".pc", "worktrees", "demo", "polecats", "furiosa")
 	missingTarget := filepath.Join(root, "repo", ".git", "worktrees", "furiosa-was-removed")
 	writeStaleGitPointer(t, staleParent, missingTarget)
 	target := filepath.Join(staleParent, "worktrees", "ta-2j4p")
@@ -429,7 +429,7 @@ func TestValidateAncestorWorktreesNotStale_WalkTerminatesAtFilesystemRoot(t *tes
 // format), not against the process working directory.
 func TestValidateAncestorWorktreesNotStale_RelativeGitdirTarget(t *testing.T) {
 	root := t.TempDir()
-	wtParent := filepath.Join(root, "repo", ".gc", "worktrees", "demo", "polecats", "furiosa")
+	wtParent := filepath.Join(root, "repo", ".pc", "worktrees", "demo", "polecats", "furiosa")
 	// Absolute target on disk lives alongside the pointer parent, so a
 	// relative pointer "../../../.git/worktrees/furiosa" resolves to it.
 	absTarget := filepath.Join(root, "repo", ".git", "worktrees", "furiosa")
@@ -459,7 +459,7 @@ func TestValidateAncestorWorktreesNotStale_RelativeGitdirTarget(t *testing.T) {
 // capable and spawning into a descendant produces dangling content.
 func TestValidateAncestorWorktreesNotStale_GitdirTargetNotDirectory(t *testing.T) {
 	root := t.TempDir()
-	staleParent := filepath.Join(root, "repo", ".gc", "worktrees", "demo", "polecats", "furiosa")
+	staleParent := filepath.Join(root, "repo", ".pc", "worktrees", "demo", "polecats", "furiosa")
 	if err := os.MkdirAll(staleParent, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -541,16 +541,16 @@ func TestResolveTmuxAlias_ReturnsErrorOnBadTemplate(t *testing.T) {
 }
 
 // TestPathContextRigScopedAgentResolvesRigFromQualifiedNamePrefix covers
-// gascity#2070: a scope="rig" agent whose Dir is not stamped (or points
+// plasmacity#2070: a scope="rig" agent whose Dir is not stamped (or points
 // outside any configured rig path) must still resolve its rig — and thus
-// GC_RIG/GC_RIG_ROOT — from the qualified-name prefix. Without this, the
+// PC_RIG/PC_RIG_ROOT — from the qualified-name prefix. Without this, the
 // rig keys leak through as empty values.
 func TestPathContextRigScopedAgentResolvesRigFromQualifiedNamePrefix(t *testing.T) {
 	cityPath := t.TempDir()
 	rigPath := filepath.Join(cityPath, "rigs", "thriva")
 	rigs := []config.Rig{{Name: "thriva", Path: rigPath}}
 	// No Dir stamp; the rig association lives only in the qualified name.
-	a := config.Agent{Name: "my_impl", Scope: "rig", WorkDir: ".gc/worktrees/my_impl"}
+	a := config.Agent{Name: "my_impl", Scope: "rig", WorkDir: ".pc/worktrees/my_impl"}
 
 	ctx := PathContextForQualifiedName(cityPath, "city", "thriva/my_impl", a, rigs)
 	if ctx.Rig != "thriva" {

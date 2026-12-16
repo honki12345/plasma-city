@@ -19,8 +19,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // nudgePostWriteDrainTimeout caps the wait for sc.done after a Nudge stdin
@@ -88,7 +88,7 @@ func NewProvider(cfg Config) *Provider {
 // ownership — but it keeps two legitimate users off one path so that validation
 // is a real check rather than a permanent outage for whoever logs in second.
 func defaultProviderDir() string {
-	return filepath.Join(os.TempDir(), fmt.Sprintf("gc-acp-%d", os.Geteuid()))
+	return filepath.Join(os.TempDir(), fmt.Sprintf("pc-acp-%d", os.Geteuid()))
 }
 
 // NewProviderWithDir returns an ACP [Provider] that stores socket files
@@ -782,7 +782,7 @@ func (p *Provider) RemoveMeta(name, key string) error {
 // lastActivityMetaKey names the sidecar holding the durable last-activity
 // stamp. Keeping it in the meta namespace means Stop's cleanupMeta already
 // removes it along with the rest of the session's sidecar state.
-const lastActivityMetaKey = "gc_last_activity"
+const lastActivityMetaKey = "pc_last_activity"
 
 // publishActivity atomically replaces the durable last-activity stamp. Atomic
 // replacement prevents cross-process readers from observing a truncated or

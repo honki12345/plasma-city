@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
-	"github.com/gastownhall/gascity/internal/citywriteauth"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/citywriteauth"
 )
 
 // Remote-client transport budgets. A remote city is reached over a WAN, so the

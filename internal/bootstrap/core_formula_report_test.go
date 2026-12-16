@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/formula"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/formula"
 )
 
 func coreFormulaSearchPaths(t *testing.T) []string {
@@ -32,7 +32,7 @@ func compileCorePolecatReport(t *testing.T) *formula.Recipe {
 	t.Cleanup(func() { formula.SetFormulaV2Enabled(prev) })
 
 	recipe, err := formula.Compile(context.Background(), "mol-polecat-report", coreFormulaSearchPaths(t), map[string]string{
-		"convoy_id":   "gc-convoy",
+		"convoy_id":   "pc-convoy",
 		"base_branch": "main",
 	})
 	if err != nil {
@@ -48,8 +48,8 @@ func TestCoreMolPolecatReportCompilesWriteReportTerminalStep(t *testing.T) {
 	if root == nil {
 		t.Fatal("root step missing")
 	}
-	if got := root.Metadata["gc.formula_contract"]; got != "graph.v2" {
-		t.Fatalf("root gc.formula_contract = %q, want graph.v2", got)
+	if got := root.Metadata["pc.formula_contract"]; got != "graph.v2" {
+		t.Fatalf("root pc.formula_contract = %q, want graph.v2", got)
 	}
 
 	writeReport := recipe.StepByID("mol-polecat-report.write-report")
@@ -79,7 +79,7 @@ func TestCoreMolPolecatReportWriteReportStepRecordsNoteAndAvoidsPRFlow(t *testin
 
 	description := writeReport.Description
 	for _, want := range []string{
-		"gc convoy status {{convoy_id}}",
+		"pc convoy status {{convoy_id}}",
 		"WORK_BEAD_ID",
 		"bd update",
 		"--append-notes",

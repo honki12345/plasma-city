@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // runIssue is the phase classifier's input shape, a faithful port of the TS
@@ -37,7 +37,7 @@ type phaseMapping struct {
 // is history, even when a member's status or text mentions "blocked" (the old
 // order pinned aborted runs into the blocked lane with a claim-a-worker remedy
 // that could do nothing). rootID names the group root so a terminal run whose
-// ROOT closed with gc.outcome=fail keeps the honest "failed" label — the phase
+// ROOT closed with pc.outcome=fail keeps the honest "failed" label — the phase
 // stays "complete" (the RunPhase union has no failed member, and complete is
 // what routes the lane to history).
 func mapRunPhase(rootID string, issues []runIssue) phaseMapping {
@@ -81,7 +81,7 @@ func mapRunPhase(rootID string, issues []runIssue) phaseMapping {
 		}
 	}
 
-	// gascity-dashboard-q3p1: structured-first phase derivation.
+	// plasmacity-dashboard-q3p1: structured-first phase derivation.
 	if structured, ok := structuredPhase(issues); ok {
 		return structured
 	}
@@ -192,7 +192,7 @@ var reviewPrepImplementationSteps = map[string]bool{
 	"prepare-review-context": true,
 }
 
-// stepIDPhase classifies a single gc.step_id into a generic RunPhase.
+// stepIDPhase classifies a single pc.step_id into a generic RunPhase.
 // Port of TS stepIdPhase.
 func stepIDPhase(stepID string) string {
 	tokens := tokenizeStepID(stepID)
@@ -248,7 +248,7 @@ func hasStageToken(tokens []string, stageTokens map[string]bool, rejectWithLeadU
 }
 
 // fallbackPhase is the keyword fallback used only when no step carries a
-// gc.step_id. Port of TS fallbackPhase.
+// pc.step_id. Port of TS fallbackPhase.
 func fallbackPhase(issues []runIssue) phaseMapping {
 	if stepSignalContainsAny(issues, []string{"approval", "approved", "finalize-scope"}) {
 		return phaseMapping{phase: "approval", label: "approval"}
@@ -281,7 +281,7 @@ func fallbackPhase(issues []runIssue) phaseMapping {
 }
 
 // stepSignalText is the step-identity text for fallback scanning: title plus any
-// gc.step_id. Port of TS stepSignalText.
+// pc.step_id. Port of TS stepSignalText.
 func stepSignalText(issue runIssue) string {
 	stepID := stringValue(issue.metadata[beadmeta.StepIDMetadataKey])
 	parts := make([]string, 0, 2)
@@ -376,12 +376,12 @@ func fallbackReviewRound(issues []runIssue) int {
 	return count
 }
 
-// textForIssue concatenates issue fields for keyword scanning, skipping gc.var.*
+// textForIssue concatenates issue fields for keyword scanning, skipping pc.var.*
 // keys. Port of TS textForIssue.
 func textForIssue(issue runIssue) string {
 	metaKeys := make([]string, 0, len(issue.metadata))
 	for k := range issue.metadata {
-		if strings.HasPrefix(k, "gc.var.") {
+		if strings.HasPrefix(k, "pc.var.") {
 			continue
 		}
 		metaKeys = append(metaKeys, k)
@@ -769,7 +769,7 @@ func furthestClosedStageIndex(stages []formulaStage, issues []runIssue) int {
 	return furthest
 }
 
-// latestStepID returns the gc.step_id of the most-recent-then-furthest issue.
+// latestStepID returns the pc.step_id of the most-recent-then-furthest issue.
 // Port of TS latestStepId. The bool mirrors TS's `null`.
 func latestStepID(issues []runIssue) (string, bool) {
 	sorted := make([]runIssue, len(issues))
@@ -851,7 +851,7 @@ func byMostRecentThenStage(a, b runIssue) int {
 	return 0
 }
 
-// stepIssues returns the issues whose gc.step_id equals step, treating an
+// stepIssues returns the issues whose pc.step_id equals step, treating an
 // attempt-suffixed id (step.attempt.N) as its authored base id on BOTH sides.
 // The authored stage tables query with base ids, but a live retry's active step
 // id (runStepAttempt) still carries the suffix; stripping the query too keeps

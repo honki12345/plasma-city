@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 	"gopkg.in/yaml.v3"
 )
 
@@ -80,7 +80,7 @@ func sharedServerPinFromRoot(root *yaml.Node) SharedServerPin {
 //
 // A scope's config.yaml outranks bd's user-level config files, so the pin keeps
 // the scope on its own Dolt root for every bd process that resolves this scope
-// — including ones gc does not spawn and therefore cannot hand an env override
+// — including ones pc does not spawn and therefore cannot hand an env override
 // (an agent running `bd` in its shell). It must be written AFTER bd init: init
 // rewrites config.yaml from its template, and under a user-level shared-server
 // mode it would write `dolt.shared-server: true` into it itself.

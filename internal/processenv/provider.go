@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/telemetry"
+	"github.com/honki12345/plasma-city/internal/telemetry"
 )
 
 // providerCredentialEnvPrefixes lists provider-specific env-var name prefixes
@@ -102,10 +102,10 @@ var providerCredentialEnvKeys = map[string]bool{
 // turns it into an `env -u KEY` prefix on the pane command
 // (tmux.NewSessionWithCommandAndEnv).
 //
-// Exact names, never a prefix: a GC_ prefix match would swallow the identity
+// Exact names, never a prefix: a PC_ prefix match would swallow the identity
 // anchors and the Dolt vars that agents legitimately need.
 var ControllerOnlyEnvKeys = []string{
-	"GC_CONTROLLER_TOKEN",
+	"PC_CONTROLLER_TOKEN",
 }
 
 // ControllerOnlyEnvOverlay returns ControllerOnlyEnvKeys pinned to the empty
@@ -137,7 +137,7 @@ func IsControllerOnlyEnv(key string) bool {
 // ExpandSessionEnvValue expands $VAR references in a config-authored env value
 // against the controller process, with ControllerOnlyEnvKeys masked to empty.
 // Pinning the keys themselves is not enough: a value such as
-// `FOO = "$GC_CONTROLLER_TOKEN"` copies the controller's value into a
+// `FOO = "$PC_CONTROLLER_TOKEN"` copies the controller's value into a
 // differently-named session variable, which no key-level guard can catch.
 func ExpandSessionEnvValue(value string) string {
 	return os.Expand(value, func(key string) string {
@@ -181,7 +181,7 @@ func ProviderProcessPassthroughEnv() map[string]string {
 		"USER",
 		"LOGNAME",
 		// TZ keeps spawned sessions on the host wall clock so any in-session
-		// time reasoning (e.g. `gc order check`, date math in scripts) agrees
+		// time reasoning (e.g. `pc order check`, date math in scripts) agrees
 		// with the supervisor instead of defaulting to UTC.
 		"TZ",
 		"CLAUDE_CONFIG_DIR",

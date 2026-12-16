@@ -4,7 +4,7 @@ go_library(
     name = "zcode",
     srcs = ["adapter.go"],
     embedsrcs = ["zcode-repl"],
-    importpath = "github.com/gastownhall/gascity/internal/worker/adapters/zcode",
+    importpath = "github.com/honki12345/plasma-city/internal/worker/adapters/zcode",
     visibility = ["//:__subpackages__"],
 )
 

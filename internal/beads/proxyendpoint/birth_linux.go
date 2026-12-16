@@ -20,7 +20,7 @@ var (
 //
 // A missing or unreadable boot id is ErrBirthUnavailable, not a mismatch: it is
 // a fact about this host's /proc, and treating it as evidence that the proxy
-// died would make gc refuse a perfectly live endpoint on a hardened kernel.
+// died would make pc refuse a perfectly live endpoint on a hardened kernel.
 func capturePlatformBirth(pid int) (string, error) {
 	bootID, err := os.ReadFile(bootIDPath) // #nosec G304 -- a fixed kernel path, or a test fixture
 	if err != nil {

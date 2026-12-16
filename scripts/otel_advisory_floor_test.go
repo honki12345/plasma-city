@@ -27,7 +27,7 @@ var otelAdvisoryFloors = map[string]string{
 // main fixed the first in #8920 and the second through its later pins.
 // go-jose v4.1.6 fixes CVE-2026-116587 (denial of service via crafted RSA
 // parameters in a JWK), which the Image vulnerabilities (trivy) job reports
-// HIGH against the gc binary; gc imports go-jose from internal/webhookverify.
+// HIGH against the pc binary; pc imports go-jose from internal/webhookverify.
 var hotfixAdvisoryFloors = map[string]string{
 	"github.com/go-jose/go-jose/v4": "v4.1.6",
 	"github.com/klauspost/compress": "v1.20.2",

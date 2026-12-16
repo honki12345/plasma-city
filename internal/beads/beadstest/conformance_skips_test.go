@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/testpolicy/waiverclock"
+	"github.com/honki12345/plasma-city/internal/testpolicy/waiverclock"
 )
 
 // TestLedgeredSkipsAreValidAndUnexpired is the guard that keeps every

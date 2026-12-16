@@ -14,11 +14,11 @@ import (
 	jose "github.com/go-jose/go-jose/v4"
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 const (
-	testIssuer   = "https://issuer.gascity.example"
+	testIssuer   = "https://issuer.plasmacity.example"
 	testAudience = "supervisor-webhook"
 	testKID      = "key-1"
 )

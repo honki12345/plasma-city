@@ -285,7 +285,7 @@ func residencyUnparen(expr ast.Expr) ast.Expr {
 // `l := pl.Leg; use(l.Store)`, or `r := routes; r.storeFor(c)` — is invisible
 // to an untyped AST, the same class of residual as the grep half's
 // swap-within-one-function. Closing it needs go/types, and full type-checking
-// cmd/gc on every commit costs more than the hole is worth.
+// cmd/pc on every commit costs more than the hole is worth.
 func scanResidencyASTExpressions(root string, dirs []string, allowlist map[string]bool, names residencyGuardedNames) (map[string]int, error) {
 	tree, err := residencyParseTree(root, dirs)
 	if err != nil {
@@ -314,7 +314,7 @@ func countResidencyASTExpressions(tree residencyTree, allowlist map[string]bool,
 // guarded accessor is counted wherever it is read. That is deliberate rather
 // than tolerated: a variable named rigBeadStores reads at its use sites exactly
 // like a call to the enumerator it shadows, which is the confusion this whole
-// vocabulary exists to make visible. The two such parameters in cmd/gc — six
+// vocabulary exists to make visible. The two such parameters in cmd/pc — six
 // occurrences across the reaper and the agent-home sweep — were renamed rather
 // than marked. Resolving them properly needs go/types on a
 // package that does not compile in isolation here, and the cost of the name
@@ -463,12 +463,12 @@ func TestResidencyUncountedCallControls(t *testing.T) {
 	count := func(t *testing.T, body string) int {
 		t.Helper()
 		root := t.TempDir()
-		writeResidencyFixture(t, root, "cmd/gc/calls.go", body)
+		writeResidencyFixture(t, root, "cmd/pc/calls.go", body)
 		found, err := scanResidencyASTExpressions(root, residencyScanDirs, nil, names)
 		if err != nil {
 			t.Fatalf("scan: %v", err)
 		}
-		return found["cmd/gc/calls.go\tuse\t"+residencyUncountedCall]
+		return found["cmd/pc/calls.go\tuse\t"+residencyUncountedCall]
 	}
 
 	fires := []struct{ label, body string }{
@@ -531,7 +531,7 @@ func TestResidencyUncountedCallControls(t *testing.T) {
 func TestResidencyMarkerIsLineScoped(t *testing.T) {
 	names := residencyDeriveGuardedNames(loadResidencyPatterns(t, residencyScriptsDir(t)))
 	root := t.TempDir()
-	writeResidencyFixture(t, root, "cmd/gc/scope.go",
+	writeResidencyFixture(t, root, "cmd/pc/scope.go",
 		"package main\n\nfunc use(pl storeref.PlanLeg, other storeref.PlanLeg) {\n"+
 			"\t_ = pl.Leg.Store // "+residencyAllowMarker+" reviewed\n"+
 			"\t_ = other.Leg.Store\n}\n")
@@ -539,7 +539,7 @@ func TestResidencyMarkerIsLineScoped(t *testing.T) {
 	if err != nil {
 		t.Fatalf("scan: %v", err)
 	}
-	if got := found["cmd/gc/scope.go\tuse\t"+residencyLegChainPattern]; got != 1 {
+	if got := found["cmd/pc/scope.go\tuse\t"+residencyLegChainPattern]; got != 1 {
 		t.Fatalf("counted %d chains, want 1: the marked line must be exempt and the unmarked one beside it must not", got)
 	}
 }
@@ -601,15 +601,15 @@ func TestResidencyVocabularyAliasControls(t *testing.T) {
 	fires := func(t *testing.T, label, body string) {
 		t.Helper()
 		root := t.TempDir()
-		writeResidencyFixture(t, root, "cmd/gc/alias.go", body)
-		if found := scan(t, root); found["cmd/gc/alias.go\tevade\t"+residencyAliasPattern] == 0 {
+		writeResidencyFixture(t, root, "cmd/pc/alias.go", body)
+		if found := scan(t, root); found["cmd/pc/alias.go\tevade\t"+residencyAliasPattern] == 0 {
 			t.Errorf("%s: the alias rule did not fire; the vocabulary was fetched under one name and called under another", label)
 		}
 	}
 	silent := func(t *testing.T, label, body string) {
 		t.Helper()
 		root := t.TempDir()
-		writeResidencyFixture(t, root, "cmd/gc/quiet.go", body)
+		writeResidencyFixture(t, root, "cmd/pc/quiet.go", body)
 		for key, n := range scan(t, root) {
 			if strings.Contains(key, residencyAliasPattern) && n > 0 {
 				t.Errorf("%s: the alias rule fired on a shape that is not an alias (%s)", label, strings.ReplaceAll(key, "\t", " "))
@@ -630,7 +630,7 @@ func TestResidencyVocabularyAliasControls(t *testing.T) {
 
 	t.Run("a new alias is a ratchet violation", func(t *testing.T) {
 		root := t.TempDir()
-		writeResidencyFixture(t, root, "cmd/gc/alias.go", "package main\n\nfunc evade() {\n\tg := BeadStores\n\t_ = g()\n}\n")
+		writeResidencyFixture(t, root, "cmd/pc/alias.go", "package main\n\nfunc evade() {\n\tg := BeadStores\n\t_ = g()\n}\n")
 		v := ratchetViolations(scan(t, root), map[string]int{})
 		if len(v) == 0 || !strings.Contains(strings.Join(v, " "), residencyAliasPattern) {
 			t.Fatalf("an unpinned alias was not reported as growth: %v", v)
@@ -646,12 +646,12 @@ func TestResidencyPlanLegChainControls(t *testing.T) {
 	scan := func(t *testing.T, body string) int {
 		t.Helper()
 		root := t.TempDir()
-		writeResidencyFixture(t, root, "cmd/gc/legs.go", body)
+		writeResidencyFixture(t, root, "cmd/pc/legs.go", body)
 		found, err := scanResidencyASTExpressions(root, residencyScanDirs, nil, names)
 		if err != nil {
 			t.Fatalf("scan: %v", err)
 		}
-		return found["cmd/gc/legs.go\tuse\t"+residencyLegChainPattern]
+		return found["cmd/pc/legs.go\tuse\t"+residencyLegChainPattern]
 	}
 
 	if got := scan(t, "package main\n\nfunc use(pl storeref.PlanLeg) {\n\ts := pl.\n\t\tLeg.\n\t\tStore\n\t_ = s\n}\n"); got != 1 {

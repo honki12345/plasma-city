@@ -154,15 +154,15 @@ func TestCompiledBackendBundleIsWellFormed(t *testing.T) {
 //
 // E0 kept postgres registered deliberately, because removing it before an
 // assembly could add it back would have left OSS unable to read a city whose
-// metadata named it. That reason is gone: a city served by a backend gc does
+// metadata named it. That reason is gone: a city served by a backend pc does
 // not implement now names an opaque storage binding, which is recognized
 // before metadata parsing and served by withholding the projected environment
-// whole. A name belongs in this bundle only when gc reads its metadata shape,
+// whole. A name belongs in this bundle only when pc reads its metadata shape,
 // projects its environment and manages its runtime — and postgres is now an
 // assembly's registration, not OSS's.
 //
 // The exact-equality assertion is the point. A registry that quietly grew a
-// name would make every refusal message in gc describe a binary nobody built.
+// name would make every refusal message in pc describe a binary nobody built.
 func TestCompiledBackendBundleCarriesOnlyTheBackendsGCImplements(t *testing.T) {
 	names, err := RegisteredBackends()
 	if err != nil {

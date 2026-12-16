@@ -16,7 +16,7 @@ go_library(
         "preflight_schema_gate.go",
         "shared_server.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/beads/contract",
+    importpath = "github.com/honki12345/plasma-city/internal/beads/contract",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beadmeta",

@@ -6,16 +6,16 @@
 > and `docs/guides/shareable-packs.md`. When this note disagrees with shipped
 > behavior, prefer the current docs, generated reference, code, and tests.
 
-**GitHub Issue:** [gastownhall/gascity#356](https://github.com/gastownhall/gascity/issues/356)
+**GitHub Issue:** [honki12345/plasma-city#356](https://github.com/honki12345/plasma-city/issues/356)
 
 Title: `feat: Agent Definition v.next — agents as directories`
 
 This is a companion to [doc-pack-v2.md](doc-pack-v2.md), which covers the pack/city model redesign.
 
-> **Keeping in sync:** This file is the source of truth. When updating, edit here, then update the issue body with `gh issue edit 356 --repo gastownhall/gascity --body-file <(sed -n '/^---BEGIN ISSUE---$/,/^---END ISSUE---$/{ /^---/d; p; }' issues/doc-agent-v2.md)`.
+> **Keeping in sync:** This file is the source of truth. When updating, edit here, then update the issue body with `gh issue edit 356 --repo honki12345/plasma-city --body-file <(sed -n '/^---BEGIN ISSUE---$/,/^---END ISSUE---$/{ /^---/d; p; }' issues/doc-agent-v2.md)`.
 
 > [!IMPORTANT]
-> This document describes the pre-release Gas City v0.15.0 rollout.
+> This document describes the pre-release Plasma City v0.15.0 rollout.
 > Some PackV2 surfaces are still under active development; release-gated
 > caveats below use the form "As of release v0.15.0, ...".
 
@@ -31,7 +31,7 @@ v
 
 3. **Provider files leak across providers.** Overlay files (`.claude/settings.json`, `CLAUDE.md`) get copied into every agent's working directory regardless of which provider the agent uses. A Codex agent gets Claude's settings.
 
-4. **No home for skills or MCP servers.** The [Agent Skills](https://agentskills.io) standard is adopted by 30+ tools (Claude Code, Codex, Gemini, Cursor, Copilot, etc.), but Gas City has no convention for shipping skills with a pack. MCP server config is provider-specific JSON baked into overlay files with no abstraction. For the first slice, both surfaces are current-city-pack only: imported-pack catalogs are later.
+4. **No home for skills or MCP servers.** The [Agent Skills](https://agentskills.io) standard is adopted by 30+ tools (Claude Code, Codex, Gemini, Cursor, Copilot, etc.), but Plasma City has no convention for shipping skills with a pack. MCP server config is provider-specific JSON baked into overlay files with no abstraction. For the first slice, both surfaces are current-city-pack only: imported-pack catalogs are later.
 
 5. **Definition vs. modification conflated.** There's no separation between "I'm defining my own agent" and "I'm tweaking an imported agent." Both use `[[agent]]` tables, and collision resolution depends on load order and `fallback` flags.
 
@@ -160,7 +160,7 @@ Layering order (later wins on file collision):
 3. Agent-specific `agents/<name>/overlay/` — universal files
 4. Agent-specific `agents/<name>/overlay/per-provider/<provider>/` — provider-matched
 
-The `<provider>` name matches the Gas City provider name (`claude`, `codex`, `cursor`, etc.). Switching an agent's provider changes which overlay files apply — no manual cleanup.
+The `<provider>` name matches the Plasma City provider name (`claude`, `codex`, `cursor`, etc.). Switching an agent's provider changes which overlay files apply — no manual cleanup.
 
 This means a city can ship distinct `CLAUDE.md` and `AGENTS.md` files for different providers, and each agent only sees the one for its provider.
 
@@ -171,13 +171,13 @@ overlay warning naming the skipped fallback. Other Kiro overlay files continue
 to follow the normal provider-aware layering rules.
 
 The built-in Kiro provider launches `kiro-cli` with `chat`,
-`--no-interactive`, `--agent gascity`, and `--trust-all-tools` by default. To
+`--no-interactive`, `--agent plasmacity`, and `--trust-all-tools` by default. To
 remove or replace the unrestricted tool-trust flag, define the complete
 replacement argv in `city.toml`:
 
 ```toml
 [providers.kiro]
-args = ["chat", "--no-interactive", "--agent", "gascity"]
+args = ["chat", "--no-interactive", "--agent", "plasmacity"]
 ```
 
 ### Skills
@@ -202,7 +202,7 @@ description: Reviews code changes for bugs, security issues, and style. Use when
 ---
 ```
 
-Skills are **portable across providers**. The same SKILL.md works with Claude Code, Codex, Gemini, and any other compliant agent. In a later slice, Gas City materializes skills into the provider-expected location in the agent's working directory at startup (e.g., `.claude/skills/` for Claude Code, `.agents/skills/` for Codex).
+Skills are **portable across providers**. The same SKILL.md works with Claude Code, Codex, Gemini, and any other compliant agent. In a later slice, Plasma City materializes skills into the provider-expected location in the agent's working directory at startup (e.g., `.claude/skills/` for Claude Code, `.agents/skills/` for Codex).
 
 Skills can be city-wide or per-agent in the current city pack:
 
@@ -229,9 +229,9 @@ An agent gets city-wide skills + its own skills. Agent-specific wins on name col
 The first skills CLI slice is list-only:
 
 ```sh
-gc skill list
-gc skill list --agent polecat
-gc skill list --session <id>
+pc skill list
+pc skill list --agent polecat
+pc skill list --session <id>
 ```
 
 #### Skill promotion
@@ -241,44 +241,44 @@ gc skill list --session <id>
 When an agent creates a skill during a session (in the rig's working directory), it stays local to that rig. To bring it into the city definition:
 
 ```
-gc skill promote code-review --to city        # copies to city's skills/
-gc skill promote code-review --to agent mayor  # copies to agents/mayor/skills/
+pc skill promote code-review --to city        # copies to city's skills/
+pc skill promote code-review --to agent mayor  # copies to agents/mayor/skills/
 ```
 
 Promoting is an explicit human decision — skills don't automatically flow from rigs back to the city.
 
 ### MCP servers
 
-MCP (Model Context Protocol) servers provide tools, resources, and prompts to agents over a runtime protocol. Unlike skills (which have a portable file standard), MCP server configuration is provider-specific — each provider embeds it in its own settings file. Gas City abstracts this with a provider-agnostic TOML format.
+MCP (Model Context Protocol) servers provide tools, resources, and prompts to agents over a runtime protocol. Unlike skills (which have a portable file standard), MCP server configuration is provider-specific — each provider embeds it in its own settings file. Plasma City abstracts this with a provider-agnostic TOML format.
 
-`gc mcp list` is projected-only and target-specific:
+`pc mcp list` is projected-only and target-specific:
 
 ```sh
-gc mcp list --agent polecat
-gc mcp list --session <id>
+pc mcp list --agent polecat
+pc mcp list --session <id>
 ```
 
-> **Breaking change:** bare `gc mcp list` with no target flag now
+> **Breaking change:** bare `pc mcp list` with no target flag now
 > errors. Projected MCP depends on a concrete agent or session target,
 > so the un-targeted form has no well-defined meaning. Automation that
-> previously ran `gc mcp list` as a pack-inventory check must switch
+> previously ran `pc mcp list` as a pack-inventory check must switch
 > to `--agent` or `--session`.
 
-When a target has effective MCP, Gas City adopts the provider-native MCP
+When a target has effective MCP, Plasma City adopts the provider-native MCP
 surface as GC-managed runtime state. On first adoption the existing
 provider-native content is snapshotted to
-`.gc/mcp-adopted/<provider>/<timestamp>.<ext>` and a one-line warning
+`.pc/mcp-adopted/<provider>/<timestamp>.<ext>` and a one-line warning
 is emitted to stderr, so hand-authored `.mcp.json`/`settings.json`/
 `config.toml` entries can be recovered. Symlinked targets are rejected
 unconditionally — managed targets must be regular files.
 
-Cleanup on each stage-1 reconcile walks `.gc/mcp-managed/` under the
+Cleanup on each stage-1 reconcile walks `.pc/mcp-managed/` under the
 city root and every **still-attached** rig and removes managed
 markers/targets that no longer have a claimant (agent removed from
 `city.toml`, provider changed, MCP dir deleted). Rigs detached from
 `city.toml` are no longer reachable from the configured roots, so their
 managed markers persist and must be cleaned up manually or via explicit
-`gc rig detach` tooling. GC also adds managed runtime artifacts to the
+`pc rig detach` tooling. GC also adds managed runtime artifacts to the
 local `.gitignore` best-effort, and effective MCP changes participate
 in session fingerprints so affected sessions restart on drift.
 
@@ -346,7 +346,7 @@ Authorization = "Bearer {{.SENTRY_TOKEN}}"
 
 *One of `command` or `url` is required.
 
-#### What Gas City does at agent startup (later slice)
+#### What Plasma City does at agent startup (later slice)
 
 1. Collects all MCP server definitions for this agent (city-wide + agent-specific)
 2. Template-expands any `.template.toml` files
@@ -363,7 +363,7 @@ Each MCP server is a separate file, so multiple packs' MCP servers merge cleanly
 
 ### Prompts and templates
 
-**`.template.` infix required for template processing ([#582](https://github.com/gastownhall/gascity/issues/582)).** `prompt.md` is plain markdown — no template engine runs. `prompt.template.md` goes through Go `text/template`. No more "everything is secretly a template."
+**`.template.` infix required for template processing ([#582](https://github.com/honki12345/plasma-city/issues/582)).** `prompt.md` is plain markdown — no template engine runs. `prompt.template.md` goes through Go `text/template`. No more "everything is secretly a template."
 
 This applies to all file types, not just prompts. If a file needs template expansion, it has `.template.` in its name (e.g., `prompt.template.md`, `beads-health.template.toml`). If it doesn't, it doesn't.
 
@@ -373,8 +373,8 @@ Fragments are reusable chunks of prompt content. They are named Go templates def
 
 ```markdown
 {{ define "command-glossary" }}
-Use `/gc-work`, `/gc-dispatch`, `/gc-agents`, `/gc-rigs`, `/gc-mail`,
-or `/gc-city` to load command reference for any topic.
+Use `/pc-work`, `/pc-dispatch`, `/pc-agents`, `/pc-rigs`, `/pc-mail`,
+or `/pc-city` to load command reference for any topic.
 {{ end }}
 ```
 
@@ -454,12 +454,12 @@ migration.
 
 ### Implicit agents
 
-Gas City provides a built-in agent for each configured provider (claude, codex, gemini, etc.) so that `gc sling claude "do something"` works immediately after `gc init` with no agent configuration.
+Plasma City provides a built-in agent for each configured provider (claude, codex, gemini, etc.) so that `pc sling claude "do something"` works immediately after `pc init` with no agent configuration.
 
-Implicit agents follow the same directory convention. They are materialized from the `gc` binary into `.gc/system/agents/`:
+Implicit agents follow the same directory convention. They are materialized from the `pc` binary into `.pc/system/agents/`:
 
 ```
-.gc/system/agents/
+.pc/system/agents/
 ├── claude/
 │   └── prompt.md
 ├── codex/
@@ -470,7 +470,7 @@ Implicit agents follow the same directory convention. They are materialized from
 
 **Shadowing:** A user-defined agent with the same name wins over the system implicit. Priority chain (lowest to highest):
 
-1. **System implicit** (`.gc/system/agents/`) — bare minimum, always exists
+1. **System implicit** (`.pc/system/agents/`) — bare minimum, always exists
 2. **Pack-defined** (`agents/claude/` in a pack) — overrides system
 3. **City-defined** (`agents/claude/` in the city) — overrides packs
 
@@ -561,7 +561,7 @@ A rig patch can undo a city-level patch for that one rig.
 
 ## Open questions
 
-- **Skill lifecycle:** Should agent-created skills auto-promote, stay local to the rig, or require explicit `gc skill promote`? Current design says explicit.
+- **Skill lifecycle:** Should agent-created skills auto-promote, stay local to the rig, or require explicit `pc skill promote`? Current design says explicit.
 - **Provider-named agents:** Must `agents/claude/` use `provider = "claude"`, or is naming just convention?
 - **Suppressing implicit agents:** How does a city say "I configure claude as a provider but don't want an implicit `claude` agent"?
 - **Patch directory structure:** Flat `patches/` or namespaced by target pack?

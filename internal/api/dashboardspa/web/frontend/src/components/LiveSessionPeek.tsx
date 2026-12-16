@@ -1,5 +1,5 @@
 import type { DashboardSession } from 'gas-city-dashboard-shared';
-import type { AgentResponse } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { AgentResponse } from 'gas-city-dashboard-shared/pc-supervisor';
 import { formatRelative } from '../hooks/time';
 import {
   useSessionStream,
@@ -102,7 +102,7 @@ export function streamBadge(stream: SessionStreamProgress | SessionStreamConnSta
  * perpetual "connecting" badge, so gate on the running signal. Mirrors the
  * "running" predicate (isRunningAgent) in routes/Agents.tsx so a
  * session the rest of the UI shows as running also streams: process
- * `running`, gc state `active`, OR gc state `running`.
+ * `running`, pc state `active`, OR pc state `running`.
  */
 export function isSessionStreamable(session: DashboardSession | null): boolean {
   if (session === null) return false;
@@ -110,9 +110,9 @@ export function isSessionStreamable(session: DashboardSession | null): boolean {
 }
 
 /**
- * Agent-shaped equivalent of `isSessionStreamable` (gascity-dashboard-ay6).
+ * Agent-shaped equivalent of `isSessionStreamable` (plasmacity-dashboard-ay6).
  * An agent is streamable ONLY WHEN it has a bound session AND the running
- * signal is present (process `running` === true, gc state `active`, or gc
+ * signal is present (process `running` === true, pc state `active`, or pc
  * state `running`). The session check is a hard prerequisite — `running`
  * on an orphan agent does NOT make it streamable because there's nothing
  * to stream from. Mirrors the isRunningAgent `running` predicate on the

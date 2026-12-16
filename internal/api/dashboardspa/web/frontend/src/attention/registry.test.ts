@@ -13,13 +13,13 @@ import type {
   HealthOutputBody,
   Message,
   TypedEventStreamEnvelope,
-} from 'gas-city-dashboard-shared/gc-supervisor';
+} from 'gas-city-dashboard-shared/pc-supervisor';
 import { selectAgentsNeedingYou, selectBlockedRuns } from 'gas-city-dashboard-shared';
 import { ATTENTION_DOMAINS, composeAttention } from './compose';
 import { createAttentionContributors, type AgentsAttentionFacts } from './registry';
 
 // The mayor-decision marker label now flows through BeadsAttentionFacts from
-// runtime config (gascity-dashboard-bhvn) instead of a shared constant.
+// runtime config (plasmacity-dashboard-bhvn) instead of a shared constant.
 const NEEDS_STEPHANIE_LABEL = 'needs/stephanie';
 
 describe('createAttentionContributors', () => {
@@ -152,7 +152,7 @@ describe('createAttentionContributors', () => {
               id: 'B-1',
               title: 'Fix broken formula',
               status: 'blocked',
-              labels: ['gc:escalation'],
+              labels: ['pc:escalation'],
             }),
           ],
         },
@@ -222,7 +222,7 @@ describe('createAttentionContributors', () => {
     expect(model.byDomain.health.items.map((item) => item.id)).not.toContain('health:load-high');
   });
 
-  it('counts genuinely-blocked runs only — a needs-operator active lane does not count (gascity-dashboard-2j8e.2)', () => {
+  it('counts genuinely-blocked runs only — a needs-operator active lane does not count (plasmacity-dashboard-2j8e.2)', () => {
     const model = composeAttention(
       createAttentionContributors({
         runs: {
@@ -251,7 +251,7 @@ describe('createAttentionContributors', () => {
     expect(model.byDomain.runs.items[0]?.href).toBe('/runs/blocked-1');
   });
 
-  it('nav badge count equals the page Blocked count for a mixed summary (gascity-dashboard-2j8e.6)', () => {
+  it('nav badge count equals the page Blocked count for a mixed summary (plasmacity-dashboard-2j8e.6)', () => {
     // #95 (2j8e.2) claimed the badge and the /runs page "cannot disagree by
     // construction" but never asserted it. This pins the invariant over ONE
     // summary with a non-trivial mix of phases: the nav badge number
@@ -300,7 +300,7 @@ describe('createAttentionContributors', () => {
     expect(pageBlockedSection).toBe(navBadgeCount);
   });
 
-  it('counts operator needs-you mail only — folds the pool-worker firehose (gascity-dashboard-2j8e.5)', () => {
+  it('counts operator needs-you mail only — folds the pool-worker firehose (plasmacity-dashboard-2j8e.5)', () => {
     const model = composeAttention(
       createAttentionContributors({
         mail: {
@@ -321,8 +321,8 @@ describe('createAttentionContributors', () => {
               created_at: '2026-06-07T10:00:00.000Z',
             }),
             // The worker firehose (the ~93 inflation) — folded out of the badge.
-            message({ id: 'M-pc1', from: '/home/ds/gascity/polecat-1', read: false }),
-            message({ id: 'M-pc2', from: '/home/ds/gascity/polecat-2', read: false }),
+            message({ id: 'M-pc1', from: '/home/ds/plasmacity/polecat-1', read: false }),
+            message({ id: 'M-pc2', from: '/home/ds/plasmacity/polecat-2', read: false }),
           ],
         },
       }),
@@ -340,10 +340,10 @@ describe('createAttentionContributors', () => {
     ]);
   });
 
-  it('Mail badge count equals the Mail page selector count — one selectOperatorActionableUnread (gascity-dashboard-2j8e.5)', () => {
+  it('Mail badge count equals the Mail page selector count — one selectOperatorActionableUnread (plasmacity-dashboard-2j8e.5)', () => {
     const items = [
       message({ id: 'A', from: 'mayor', read: false, created_at: '2026-06-07T11:00:00.000Z' }),
-      message({ id: 'B', from: '/home/ds/gascity/polecat-1', read: false }),
+      message({ id: 'B', from: '/home/ds/plasmacity/polecat-1', read: false }),
       message({ id: 'C', from: 'clerk', read: false, created_at: '2026-06-07T11:30:00.000Z' }),
       message({ id: 'D', from: 'mayor', read: true }),
     ];
@@ -360,7 +360,7 @@ describe('createAttentionContributors', () => {
     expect(badge.attention + badge.watch).toBe(pageCount);
   });
 
-  it('never counts a supervisor partial read as a run (gascity-dashboard-2j8e.2)', () => {
+  it('never counts a supervisor partial read as a run (plasmacity-dashboard-2j8e.2)', () => {
     const summary = runSummary([
       runLane({
         id: 'blocked-1',
@@ -385,7 +385,7 @@ describe('createAttentionContributors', () => {
     expect(ids).toContain('runs:partial');
   });
 
-  it('surfaces a single unavailable item when run data errors (gascity-dashboard-2j8e.2)', () => {
+  it('surfaces a single unavailable item when run data errors (plasmacity-dashboard-2j8e.2)', () => {
     const model = composeAttention(
       createAttentionContributors({ runs: { error: 'supervisor unreachable' } }),
     );
@@ -411,7 +411,7 @@ describe('createAttentionContributors', () => {
 
     // The summary-derived data-unavailability emitters (list-partial,
     // health-unavailable) must never inflate the badge counts… (the formula feed
-    // is no longer a runs-attention source — gascity-dashboard-2j8e.2 — so its
+    // is no longer a runs-attention source — plasmacity-dashboard-2j8e.2 — so its
     // feed-partial / detail-unavailable emitters are gone with it.)
     expect(model.byDomain.runs.attention).toBe(0);
     expect(model.byDomain.runs.watch).toBe(0);
@@ -453,7 +453,7 @@ describe('createAttentionContributors', () => {
           pendingInteractions: [
             {
               agentName: 'mayor',
-              sessionId: 'gc-2568',
+              sessionId: 'pc-2568',
               sessionName: 'mayor',
               pending: {
                 kind: 'tool_approval',
@@ -483,7 +483,7 @@ describe('createAttentionContributors', () => {
             supervisorEvent({
               message: 'session crashed while applying patch',
               seq: 42,
-              subject: 'gc-session-1',
+              subject: 'pc-session-1',
               type: 'session.crashed',
             }),
             supervisorEvent({
@@ -550,7 +550,7 @@ describe('createAttentionContributors', () => {
       }),
     );
 
-    // gascity-dashboard-2j8e.3: a long-stale ready-unclaimed open bead surfaces
+    // plasmacity-dashboard-2j8e.3: a long-stale ready-unclaimed open bead surfaces
     // (attention tier); an assigned in-progress bead is working-as-intended and
     // no longer counts (the stale-assigned emitter was removed with the badge
     // redefinition).
@@ -598,7 +598,7 @@ describe('createAttentionContributors', () => {
     const pendingInteractions = [
       {
         agentName: 'mayor',
-        sessionId: 'gc-1',
+        sessionId: 'pc-1',
         sessionName: 'mayor',
         pending: { kind: 'tool_approval', prompt: 'Approve?', request_id: 'req-1' },
       },
@@ -658,7 +658,7 @@ describe('createAttentionContributors', () => {
     ]);
   });
 
-  it('counts ready-unclaimed + escalated beads and excludes plain dependency-blocked (gascity-dashboard-2j8e.3)', () => {
+  it('counts ready-unclaimed + escalated beads and excludes plain dependency-blocked (plasmacity-dashboard-2j8e.3)', () => {
     const nowMs = Date.parse('2026-06-01T12:00:00.000Z');
     const model = composeAttention(
       createAttentionContributors({
@@ -687,13 +687,13 @@ describe('createAttentionContributors', () => {
             }),
           ],
           // abnormally-blocked: an escalation marker — counted immediately, from
-          // the dedicated gc:escalation queue (the general list drops gc: labels).
+          // the dedicated pc:escalation queue (the general list drops pc: labels).
           escalations: [
             bead({
               created_at: '2026-06-01T11:55:00.000Z',
               id: 'B-esc',
               status: 'blocked',
-              labels: ['gc:escalation'],
+              labels: ['pc:escalation'],
             }),
           ],
         },
@@ -802,7 +802,7 @@ describe('createAttentionContributors', () => {
               id: 'B-1',
               title: 'Fix broken formula',
               status: 'blocked',
-              labels: ['gc:escalation'],
+              labels: ['pc:escalation'],
             }),
           ],
         },
@@ -867,11 +867,11 @@ function supervisorEvent(overrides: Partial<TypedEventStreamEnvelope>): TypedEve
     message: 'event message',
     payload: {
       reason: 'panic',
-      session_id: 'gc-session-1',
+      session_id: 'pc-session-1',
       template: 'mayor',
     },
     seq: 1,
-    subject: 'gc-session-1',
+    subject: 'pc-session-1',
     ts: '2026-06-01T10:10:00.000Z',
     type: 'session.crashed',
     ...overrides,

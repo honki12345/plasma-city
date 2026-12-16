@@ -3,7 +3,7 @@
 Bead: ga-it5y — Review: per-entry CopyFiles drift diff (ga-s760.2 / MF-A)
 Source bead: ga-s760.2 — Diagnostic enrichment: per-entry CopyFiles diff in drift dump (MF-A)
 Feature branch: builder/ga-s760-2
-Evaluated by: gascity/deployer
+Evaluated by: plasmacity/deployer
 Date: 2026-05-16
 
 ## Gate Result
@@ -46,7 +46,7 @@ release criteria supplied by the deployer role prompt.
   Config/Core/Live fingerprints with the version.
 - `runtime.IsLegacyOrMismatchedVersion` and `runtime.IsVersionMismatchedHash`
   distinguish legacy hashes from version mismatches.
-- `cmd/gc/session_reconciler.go` calls `silentRebaselineSessionHashes` in core
+- `cmd/pc/session_reconciler.go` calls `silentRebaselineSessionHashes` in core
   drift, live drift, and asleep named-session drift paths before the normal
   drain path.
 - `silentRebaselineSessionHashes` writes `started_config_hash`,

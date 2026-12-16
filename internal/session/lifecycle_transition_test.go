@@ -920,7 +920,7 @@ func TestCanonicalCloseReasonMeetsValidatorThreshold(t *testing.T) {
 	// reason >=20 chars; this guards against future additions falling back
 	// to a too-short literal and reintroducing the reconciler-flap bug.
 	stateCodes := []string{
-		"gc_swept",
+		"pc_swept",
 		"orphaned",
 		"drained",
 		"failed-create",

@@ -24,7 +24,7 @@ func TestExecEnvForBd_InjectsAutoBackupOptOut(t *testing.T) {
 	// auto-backup opt-out (ga-yfbs28): bd's PersistentPostRun backup_export
 	// sync has no retention and stuck-loops on broken remote state (the
 	// 2026-06-08 town-wide wedge, ga-0eq). The projected-env opt-out only
-	// covers gc env projections; this is the choke point for everything
+	// covers pc env projections; this is the choke point for everything
 	// else (hook claim, store bridge, t3bridge, libstore, provider
 	// lifecycle).
 	base := []string{"PATH=/usr/bin"}
@@ -36,7 +36,7 @@ func TestExecEnvForBd_InjectsAutoBackupOptOut(t *testing.T) {
 
 func TestExecEnvForBd_OverridesInheritedEnable(t *testing.T) {
 	// A BD_BACKUP_ENABLED=true inherited from the parent process must not
-	// leak through: gc policy forces the opt-out on gc-managed bd calls,
+	// leak through: pc policy forces the opt-out on gc-managed bd calls,
 	// matching applyBdAutoBackupOptOut's unconditional projection.
 	base := []string{"PATH=/usr/bin", "BD_BACKUP_ENABLED=true"}
 	got := execEnvFor("bd", base, nil)
@@ -86,7 +86,7 @@ func TestExecCommandRunnerWithoutAmbientBeadsWithholdsNamespaceBeforeOverrides(t
 
 	runner := ExecCommandRunnerWithEnvWithoutAmbientBeads(map[string]string{
 		"BEADS_DIR":                     "/selected/.beads",
-		"BEADS_DOLT_CREDENTIAL_COMMAND": "/selected/gc internal beads-credential",
+		"BEADS_DOLT_CREDENTIAL_COMMAND": "/selected/pc internal beads-credential",
 	})
 	out, err := runner(t.TempDir(), "sh", "-c", `env | sort`)
 	if err != nil {
@@ -104,7 +104,7 @@ func TestExecCommandRunnerWithoutAmbientBeadsWithholdsNamespaceBeforeOverrides(t
 	}
 	for _, want := range []string{
 		"BEADS_DIR=/selected/.beads",
-		"BEADS_DOLT_CREDENTIAL_COMMAND=/selected/gc internal beads-credential",
+		"BEADS_DOLT_CREDENTIAL_COMMAND=/selected/pc internal beads-credential",
 	} {
 		if !strings.Contains(got, want+"\n") {
 			t.Errorf("child environment does not contain explicit override %q", want)

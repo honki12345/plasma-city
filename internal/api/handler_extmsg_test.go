@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/extmsg"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 type testExtMsgAdapter struct {
@@ -494,7 +494,7 @@ func TestTitleCaseProvider(t *testing.T) {
 }
 
 // TestFormatExtmsgNotifyReminderStripsSystemReminderBreakoutSequence is the
-// regression test for gastownhall/gascity#2195 at the external-messaging
+// regression test for honki12345/plasma-city#2195 at the external-messaging
 // notify path: an external sender (Slack, Discord, etc.) whose display
 // name or message text contains literal </system-reminder> sequences must
 // not be able to break out of the legitimate reminder block.
@@ -526,7 +526,7 @@ func TestFormatExtmsgNotifyReminderStripsSystemReminderBreakoutSequence(t *testi
 }
 
 // TestFormatExtmsgNotifyReminderExplicitTargetDiscriminator covers
-// gastownhall/gascity#2484: when a member-broadcast carries an
+// honki12345/plasma-city#2484: when a member-broadcast carries an
 // ExplicitTarget that does not match the receiving member's own handle, the
 // reminder must include a "do not reply" discriminator so peer sessions can
 // self-silence on off-target messages.

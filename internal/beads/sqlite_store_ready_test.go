@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 func newReadySQLiteStore(t *testing.T) *SQLiteStore {

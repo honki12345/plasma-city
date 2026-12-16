@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime/proctable"
+	"github.com/honki12345/plasma-city/internal/runtime/proctable"
 )
 
 type fakeProcessStartTime struct {
@@ -494,7 +494,7 @@ func TestProviderEnvSkipsEscapeForCopilot(t *testing.T) {
 }
 
 // TestComputeExcludingKillSet_SelfCloseExcludesCallerKeepsAgent locks in the
-// fix for the self-close wedge: when `gc session close` runs from inside the
+// fix for the self-close wedge: when `pc session close` runs from inside the
 // pane it is tearing down, the caller is a descendant of the pane leader (the
 // agent). The caller must be excluded from the TERM list so it survives long
 // enough to finish cleanup, while the pane leader (agent) is still reached.
@@ -502,7 +502,7 @@ func TestComputeExcludingKillSet_SelfCloseExcludesCallerKeepsAgent(t *testing.T)
 	const (
 		agentPID  = 100 // pane leader (e.g. the coding agent) — must be killed
 		shellPID  = 101 // intermediate shell spawned by the agent
-		callerPID = 102 // gc session close — the excluded caller
+		callerPID = 102 // pc session close — the excluded caller
 	)
 	records := []proctable.ProcessRecord{
 		{PID: agentPID, PPID: 1, PGID: agentPID, StartTime: "agent-start"},

@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "promptsafe",
     srcs = ["promptsafe.go"],
-    importpath = "github.com/gastownhall/gascity/internal/promptsafe",
+    importpath = "github.com/honki12345/plasma-city/internal/promptsafe",
     visibility = ["//:__subpackages__"],
 )
 

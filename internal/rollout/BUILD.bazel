@@ -16,7 +16,7 @@ go_library(
         "resolve.go",
         "spec.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/rollout",
+    importpath = "github.com/honki12345/plasma-city/internal/rollout",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/config",

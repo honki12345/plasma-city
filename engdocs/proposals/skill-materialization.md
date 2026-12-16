@@ -6,7 +6,7 @@ title: "Skill Materialization (v0.15.1 hotfix)"
 
 PackV2's first skills slice (shipped in v0.15.0) added the directory convention
 (`<pack>/skills/<name>/SKILL.md`, `agents/<name>/skills/`) and a list-only CLI
-(`gc skill list`). Pack-defined skills are catalogued and visible, but they
+(`pc skill list`). Pack-defined skills are catalogued and visible, but they
 **never reach the agent**: no symlinks are materialized into the agent's
 provider-expected skill directory, and changes to skill content don't drain
 the agent. This ships the remaining mechanism so skills actually work
@@ -20,19 +20,19 @@ activation is **out of scope for v0.15.1** and lands on main afterwards.
 
 - `Agent.SkillsDir`, `Agent.MCPDir`, `City.PackSkillsDir`, `City.PackMCPDir`
   runtime fields on the loaded config (`internal/config/config.go`).
-- `gc skill list` and `gc mcp list` visibility commands (`cmd/gc/cmd_skill.go`,
-  `cmd/gc/cmd_mcp.go`).
+- `pc skill list` and `pc mcp list` visibility commands (`cmd/pc/cmd_skill.go`,
+  `cmd/pc/cmd_mcp.go`).
 - `materializeSkillStubs` writes 7 `gc-<topic>` stub directories containing
-  `SKILL.md` files with a `!` `gc skills <topic>` `` shell-escape
-  (`cmd/gc/skill_stubs.go:16-31`). Call sites:
-  `cmd/gc/cmd_start.go:491`, `cmd/gc/cmd_supervisor.go:1443-1444`, both
+  `SKILL.md` files with a `!` `pc skills <topic>` `` shell-escape
+  (`cmd/pc/skill_stubs.go:16-31`). Call sites:
+  `cmd/pc/cmd_start.go:491`, `cmd/pc/cmd_supervisor.go:1443-1444`, both
   gated on `cfg.Workspace.Provider == "claude"`.
 - `runtime.CopyEntry{Probed, ContentHash}` content-based fingerprinting
   (`internal/runtime/runtime.go:211-233`, `internal/runtime/fingerprint.go`).
 - `runtime.Config.FingerprintExtra map[string]string` already participates
   in `CoreFingerprint` (`internal/runtime/fingerprint.go:132-136`) and is
   the right carrier for "participates in fingerprint but isn't staged."
-- `envFingerprintAllow` already includes `GC_SKILLS_DIR`
+- `envFingerprintAllow` already includes `PC_SKILLS_DIR`
   (`internal/runtime/fingerprint.go:102`).
 - `internal/hooks/hooks.go:80-96` enumerates **eight** provider cases:
   `claude`, `codex`, `gemini`, `opencode`, `copilot`, `cursor`, `pi`, `omp`.
@@ -72,19 +72,19 @@ activation is **out of scope for v0.15.1** and lands on main afterwards.
 ## Non-goals (v0.15.1)
 
 - **MCP activation.** Provider-config JSON projection for MCP servers stays
-  deferred. `gc mcp list` remains list-only.
+  deferred. `pc mcp list` remains list-only.
 - **User-declared third-party imported-pack skill catalogs.** Only the
   current city pack's `skills/` and any **bootstrap implicit-import pack's**
-  `skills/` (shipped with the `gc` binary, e.g., `core`) contribute. A
+  `skills/` (shipped with the `pc` binary, e.g., `core`) contribute. A
   user's `[imports.foo]` pointing at a third-party pack does **not** have
   its `skills/` walked in v0.15.1 (tracked in
   `engdocs/design/packv2/doc-pack-v2.md:59-60`). The materializer's source set is
   the union of these two categories; see "Skill source discovery" below
   for the enumeration rule.
-- **Skill promotion workflows** (`gc skill promote …`) — design-noted in
+- **Skill promotion workflows** (`pc skill promote …`) — design-noted in
   `engdocs/design/packv2/doc-agent-v2.md:207` as a later slice.
 - **Fold-in of `maintenance` and `dolt` into `core`.** v0.15.1 ships the
-  `core` bootstrap pack initially containing only the gc-topic stubs. Folding
+  `core` bootstrap pack initially containing only the pc-topic stubs. Folding
   the other builtin packs into `core` lands on main after v0.15.1.
 - **K8s / ACP runtime skill delivery.** Stage-2 is gated by runtime provider
   (see "Stage 2 runtime gate" below). K8s and ACP runtimes receive no skill
@@ -101,7 +101,7 @@ activation is **out of scope for v0.15.1** and lands on main afterwards.
 
 ### Two-stage materialization
 
-**Stage 1 — scope root.** At `gc start` and every supervisor tick, the
+**Stage 1 — scope root.** At `pc start` and every supervisor tick, the
 materializer walks every agent in the loaded config and, for each agent
 whose provider has a registered skill directory (see "Vendor mapping"
 below), creates symlinks under the agent's scope root:
@@ -128,7 +128,7 @@ this to the **union** of:
    `registry`; v0.15.1 adds `core`). Resolution is a two-step call:
    `config.ReadImplicitImports()` (`internal/config/implicit.go:26-52`)
    returns the map of `ImplicitImport{Source, Version, Commit}` entries
-   from `~/.gc/implicit-import.toml`, and for each entry the unexported
+   from `~/.pc/implicit-import.toml`, and for each entry the unexported
    `resolveImplicitImport` helper (`internal/config/implicit.go:77-88`)
    returns an `Import` whose `Source` field is the resolved filesystem
    path via `config.GlobalRepoCachePath(gcHome, source, commit)`
@@ -167,7 +167,7 @@ resolved `WorkDir` differs from the scope root), each session receives a
 `PreStart` entry injected by `BuildDesiredState`:
 
 ```
-gc internal materialize-skills --agent <qualified-name> --workdir <path>
+pc internal materialize-skills --agent <qualified-name> --workdir <path>
 ```
 
 The entry is **appended** to the existing `PreStart` list so any
@@ -178,7 +178,7 @@ invocation time, so it must run after worktree creation.
 #### Stage 2 runtime gate
 
 Stage 2 PreStart injection runs only for runtimes that execute PreStart on
-the host filesystem with access to the host's `gc` binary and the host's
+the host filesystem with access to the host's `pc` binary and the host's
 skill source tree. The current runtimes and their gating:
 
 | Runtime      | Stage 2 eligible? | Reason                                           |
@@ -186,7 +186,7 @@ skill source tree. The current runtimes and their gating:
 | `subprocess` | yes               | PreStart runs locally before the subprocess spawn |
 | `tmux`       | yes               | PreStart runs on the host                        |
 | `acp`        | no                | Out of scope for v0.15.1                         |
-| `k8s`        | no                | PreStart runs inside the pod; `gc` binary and host skill paths are not available there |
+| `k8s`        | no                | PreStart runs inside the pod; `pc` binary and host skill paths are not available there |
 
 `BuildDesiredState` checks the agent's resolved runtime provider and skips
 the PreStart injection when the runtime is ineligible. When skipped, the
@@ -258,16 +258,16 @@ are removed outright. The full deletion surface:
 | `internal/migrate/migrate.go:83-85`        | Migrate-struct `Skills` / `MCP` fields                      |
 | `internal/migrate/migrate.go:658-706`      | Migrate read + zero-value check for `Skills` / `MCP`        |
 | `internal/config/field_sync_test.go:39-41, 66-68, 196-199` | Test expectations for `SharedSkills`, `SkillsAppend`, `MCPAppend` parity |
-| `cmd/gc/pool.go:264-279` (deep-copy)       | Pool deep-copy entries for the four fields                  |
-| `cmd/gc/cmd_skill.go:97-107`               | `attachmentSet` / `filterEntriesByName` filter path         |
-| `cmd/gc/cmd_mcp.go` (equivalent filter)    | MCP filter path                                             |
+| `cmd/pc/pool.go:264-279` (deep-copy)       | Pool deep-copy entries for the four fields                  |
+| `cmd/pc/cmd_skill.go:97-107`               | `attachmentSet` / `filterEntriesByName` filter path         |
+| `cmd/pc/cmd_mcp.go` (equivalent filter)    | MCP filter path                                             |
 | `docs/reference/schema/city-schema.json`             | Schema entries for `skills`, `mcp`, `skills_append`, `mcp_append` |
 | `docs/reference/config.md:162-200`         | Reference-doc entries for the removed fields                |
 | `internal/config/compose_test.go:242-246`  | Attachment-defaults compose test                            |
 | `internal/config/config_test.go:118-139`   | `TestParseAgentSkillsAndMCP` — delete test entirely         |
 | `internal/config/config_test.go:172-234`   | `AgentDefaults.Skills`/`MCP` parsing tests — delete         |
 | `internal/config/config_test.go:4104-4128` | Attachment-inheritance integration assertions               |
-| `cmd/gc/pool_test.go:577-581`              | Pool-copy test uses `Skills`/`SharedSkills`/`SkillsDir` — delete entries |
+| `cmd/pc/pool_test.go:577-581`              | Pool-copy test uses `Skills`/`SharedSkills`/`SkillsDir` — delete entries |
 | `internal/migrate/migrate_test.go:366, 395, 397` | Migrate fixture + allow-list entries for `Skills`/`SharedSkills`/`SkillsDir` |
 
 **Backwards compatibility for v0.15.1.** The TOML parser in v0.15.1 retains
@@ -275,7 +275,7 @@ the field definitions as **tombstones** — accepted but unused — and emits a
 one-time deprecation warning on load when any of the removed fields appear
 in user TOML. The warning points at the file and field and states: "This
 field was removed in v0.15.1. It is ignored in v0.15.1 and will be a parse
-error in v0.16." A `gc doctor --fix` rule strips the fields from user TOML
+error in v0.16." A `pc doctor --fix` rule strips the fields from user TOML
 on request. In v0.16 the tombstones are deleted and the parser rejects the
 fields. This softens the upgrade for v0.15.0 adopters who wired these
 fields into their configs based on the published JSON schema.
@@ -345,7 +345,7 @@ desired set:
    symlink) and the link target via `os.Readlink` (succeeds on dangling
    symlinks).
 3. If the entry is a symlink **and** its target path has a prefix matching
-   a known gc-managed skills root (the city pack's `<city>/skills/` or
+   a known pc-managed skills root (the city pack's `<city>/skills/` or
    any agent's `<pack-dir>/agents/<name>/skills/`):
    - If it is not in the new desired set → delete.
    - If in the desired set but target has drifted → replace via atomic
@@ -371,14 +371,14 @@ symlink during cleanup+recreate.
 #### Safety and decision matrix
 
 Cleanup only deletes when (entry is a symlink) AND (target begins with a
-gc-managed skills root). Regular files and dirs are always left alone.
+pc-managed skills root). Regular files and dirs are always left alone.
 
 | Entry type         | Target                   | In desired? | Action                     |
 |--------------------|--------------------------|-------------|----------------------------|
-| Symlink            | gc-managed root          | Yes, match  | Keep                       |
-| Symlink            | gc-managed root          | Yes, drift  | Atomic replace             |
-| Symlink            | gc-managed root          | No          | Delete                     |
-| Symlink            | gc-managed root          | Dangling    | Delete                     |
+| Symlink            | pc-managed root          | Yes, match  | Keep                       |
+| Symlink            | pc-managed root          | Yes, drift  | Atomic replace             |
+| Symlink            | pc-managed root          | No          | Delete                     |
+| Symlink            | pc-managed root          | Dangling    | Delete                     |
 | Symlink            | External path            | N/A         | Leave alone                |
 | Regular file       | —                        | N/A         | Leave alone (legacy stub or user content) |
 | Regular directory  | —                        | N/A         | Leave alone (legacy stub dir or user content) |
@@ -390,9 +390,9 @@ A unit test enumerates this matrix directly.
 v0.15.0 cities have **regular directories** at
 `<workdir>/.claude/skills/gc-<topic>/` written by the old
 `materializeSkillStubs`, each containing a `SKILL.md` with the
-`!` `gc skills <topic>` `` shell-escape. The new `core` pack delivers
-skills at the same names (`gc-agents`, `gc-city`, `gc-dashboard`,
-`gc-dispatch`, `gc-mail`, `gc-rigs`, `gc-work`), so the materializer
+`!` `pc skills <topic>` `` shell-escape. The new `core` pack delivers
+skills at the same names (`pc-agents`, `pc-city`, `pc-dashboard`,
+`pc-dispatch`, `pc-mail`, `pc-rigs`, `pc-work`), so the materializer
 must clear the legacy path before creating the new symlinks.
 
 **Migration step** (runs once per sink on first materialization pass after
@@ -401,7 +401,7 @@ upgrade):
 1. For each legacy stub name, inspect `<sink>/gc-<topic>/`.
 2. If the entry is a regular directory AND contains exactly one file
    `SKILL.md` AND that file's contents match the v0.15.0 stub shape
-   (YAML frontmatter + the specific `!` `gc skills <topic>` `` command line),
+   (YAML frontmatter + the specific `!` `pc skills <topic>` `` command line),
    delete the directory recursively.
 3. If the entry exists but doesn't match the stub shape, **leave it alone**
    and log a warning — this is user content the operator has placed at a
@@ -427,7 +427,7 @@ the same `<scope-root>/.<vendor>/skills/<name>` symlink with different
 targets.
 
 This is a **startup validator** — a new check function in the config/doctor
-layer that runs at `gc start` and at every supervisor tick before
+layer that runs at `pc start` and at every supervisor tick before
 materialization. The validator:
 
 - For each `(scope-root, vendor)` pair, groups agents that materialize
@@ -437,17 +437,17 @@ materialization. The validator:
 - Emits a hard error for any key with more than one agent in its value
   list.
 
-The same validator is also exposed as a `gc doctor` check
+The same validator is also exposed as a `pc doctor` check
 (`internal/doctor/skill_checks.go`), so operators can catch collisions
 outside a startup gate. The doctor check and the startup gate call the
-same function; the validator is the single source of truth. `gc doctor`
+same function; the validator is the single source of truth. `pc doctor`
 surfacing does **not** introduce a new "doctor runs at start" gate — the
 supervisor invokes the validator directly and blocks on its error.
 
 Example error text:
 
 ```
-gc start: agent-local skill collision at scope root /path/to/rig (claude):
+pc start: agent-local skill collision at scope root /path/to/rig (claude):
   "plan" is provided by both "mayor" and "supervisor"
   rename one of the colliding skills to resolve
 ```
@@ -462,10 +462,10 @@ scope root:
 ```
 <city>/
   .claude/skills/           # materialized for claude agents
-    gc-work/ -> ...
+    pc-work/ -> ...
     plan/ -> ...
   .agents/skills/           # materialized for codex agents
-    gc-work/ -> ...
+    pc-work/ -> ...
     plan/ -> ...
 ```
 
@@ -505,13 +505,13 @@ first, materialize-skills runs last (immediately before the agent command).
 **Concurrency note.** Stage-1 materialization writes to scope-root sinks
 (`<city>/.claude/skills/`, `<rig>/.claude/skills/`). Stage-2 materialization
 writes to per-session-worktree sinks
-(`<rig>/.gc/worktrees/<rig>/polecat-N/.claude/skills/`). These paths are
+(`<rig>/.pc/worktrees/<rig>/polecat-N/.claude/skills/`). These paths are
 disjoint by construction, so the supervisor-tick materializer and a
 per-session PreStart never target the same sink. No cross-stage lock is
 required.
 
 **Pool scale-up cost.** A pool scaling from 0 to N spawns N sessions, each
-running its own `gc internal materialize-skills` invocation in PreStart —
+running its own `pc internal materialize-skills` invocation in PreStart —
 N separate walks of the skill catalog. For realistic pool sizes
 (single-digit to low tens) and realistic skill catalog sizes (dozens),
 this is well under a second per spawn. Not optimized for this release;
@@ -521,30 +521,30 @@ follow-up work can introduce per-pool caching if it becomes a concern.
 
 **Added:**
 
-- `gc internal materialize-skills --agent <qualified-name> --workdir <path>` —
+- `pc internal materialize-skills --agent <qualified-name> --workdir <path>` —
   not user-facing. Creates symlinks (with cleanup) for one agent at one
   workdir. Used by per-session `PreStart` and by the supervisor tick via a
   direct Go call (same function, two callers).
-- `gc doctor` skill-collision check — new check file under `internal/doctor/`
+- `pc doctor` skill-collision check — new check file under `internal/doctor/`
   calling the shared validator function.
-- `gc doctor --fix` rule — strips the removed attachment-list fields from
+- `pc doctor --fix` rule — strips the removed attachment-list fields from
   user TOML on request.
 
 **Changed:**
 
-- `gc skill list` — removes the `Agent.Skills` / `SharedSkills` filter
-  (`cmd/gc/cmd_skill.go:97-107`). Output is the union of city catalog and
+- `pc skill list` — removes the `Agent.Skills` / `SharedSkills` filter
+  (`cmd/pc/cmd_skill.go:97-107`). Output is the union of city catalog and
   the target agent's own `agents/<name>/skills/`, matching what is
   materialized. `--agent <name>` narrows to one agent's effective view;
   agent-local wins on name collision in the output.
 
 **Removed:**
 
-- `gc skills <topic>` command (`cmd/gc/cmd_skills.go`) — obsoleted by moving
+- `pc skills <topic>` command (`cmd/pc/cmd_skills.go`) — obsoleted by moving
   content into the `core` pack.
-- `cmd/gc/skill_stubs.go` + call sites at `cmd/gc/cmd_start.go:491` and
-  `cmd/gc/cmd_supervisor.go:1443-1444`.
-- `cmd/gc/skills/*.md` embedded content (moves into `core/skills/`).
+- `cmd/pc/skill_stubs.go` + call sites at `cmd/pc/cmd_start.go:491` and
+  `cmd/pc/cmd_supervisor.go:1443-1444`.
+- `cmd/pc/skills/*.md` embedded content (moves into `core/skills/`).
 
 ### New `core` bootstrap pack
 
@@ -556,17 +556,17 @@ Contents in v0.15.1:
 core/
 ├── pack.toml
 └── skills/
-    ├── gc-agents/SKILL.md
-    ├── gc-city/SKILL.md
-    ├── gc-dashboard/SKILL.md
-    ├── gc-dispatch/SKILL.md
-    ├── gc-mail/SKILL.md
-    ├── gc-rigs/SKILL.md
-    └── gc-work/SKILL.md
+    ├── pc-agents/SKILL.md
+    ├── pc-city/SKILL.md
+    ├── pc-dashboard/SKILL.md
+    ├── pc-dispatch/SKILL.md
+    ├── pc-mail/SKILL.md
+    ├── pc-rigs/SKILL.md
+    └── pc-work/SKILL.md
 ```
 
 Each `SKILL.md` has real YAML frontmatter followed by the static content
-migrated from `cmd/gc/skills/<topic>.md`. No shell-escape — content is
+migrated from `cmd/pc/skills/<topic>.md`. No shell-escape — content is
 first-class.
 
 Added to `BootstrapPacks` in `internal/bootstrap/bootstrap.go:34-38`:
@@ -576,20 +576,20 @@ Added to `BootstrapPacks` in `internal/bootstrap/bootstrap.go:34-38`:
 ```
 
 Becomes an implicit import for every city alongside `import` and `registry`.
-`gc init` resolves it into the user-global cache via
+`pc init` resolves it into the user-global cache via
 `config.GlobalRepoCachePath` — same mechanism used for other implicit
 bootstrap packs. The resolved root is
 `<gcHome>/cache/repos/<GlobalRepoCacheDirName(source, commit)>/` (a
 single directory component keyed on combined source+commit hash, not by
-pack name). `gc init` also adds an entry to `~/.gc/implicit-import.toml`.
+pack name). `pc init` also adds an entry to `~/.pc/implicit-import.toml`.
 The materializer reaches the `core` pack's `skills/` via
 `ReadImplicitImports` as described in "Skill source discovery" above.
 
 **Name-collision with a user-declared `[imports.core]`.** Today's
 behavior is silent shadowing:
 `internal/bootstrap/bootstrap.go:91-94` unconditionally writes the
-bootstrap entry into `~/.gc/implicit-import.toml`, and
-`internal/bootstrap/packs/import/lib/implicit.py:154` (the `gc import`
+bootstrap entry into `~/.pc/implicit-import.toml`, and
+`internal/bootstrap/packs/import/lib/implicit.py:154` (the `pc import`
 splice logic) plus the packman semantics
 (`engdocs/design/packv2/doc-packman.md:169`) treat explicit `[imports.X]` as
 taking precedence over the implicit splice. A user with `[imports.core]`
@@ -601,7 +601,7 @@ v0.15.1 **adds** explicit collision-detection on top of the existing
 behavior. Two new checks, both calling into the shared
 `internal/bootstrap/collision.go` predicate:
 
-1. `gc init` / `gc import install` refuses to write the implicit-import
+1. `pc init` / `pc import install` refuses to write the implicit-import
    entry for `core` if the loading city already declares
    `[imports.core]`. It prints a message directing the operator to
    rename one side and exits non-zero.
@@ -623,19 +623,19 @@ That is not part of this release.
 - Users with `skills = [...]`, `shared_skills = [...]`, or the MCP
   equivalents on an agent or under `[agent_defaults]` see a **one-time
   deprecation warning** on config load pointing at the file and field.
-  The fields are parsed and ignored. `gc doctor --fix` offers to strip
+  The fields are parsed and ignored. `pc doctor --fix` offers to strip
   them. Hard parse error lands in v0.16.
-- Users who relied on `gc skills <topic>` as a CLI reference must switch
+- Users who relied on `pc skills <topic>` as a CLI reference must switch
   to reading the skill content directly. Files are real markdown now,
   living at the resolved cache path for the `core` bootstrap pack
   (`<gcHome>/cache/repos/<key>/skills/gc-<topic>/SKILL.md`, where
   `<key>` is `GlobalRepoCacheDirName(source, commit)`). Operators who
-  need the exact path can read `~/.gc/implicit-import.toml` to find
+  need the exact path can read `~/.pc/implicit-import.toml` to find
   `core`'s source+commit and compute the key. The command is removed
-  outright; a follow-up could add `gc skill path <name>` as a
+  outright; a follow-up could add `pc skill path <name>` as a
   convenience if this becomes painful.
-- Existing `~/.gc/implicit-import.toml` files gain a `core` entry on next
-  `gc init` or `gc import install`. No user action required unless a
+- Existing `~/.pc/implicit-import.toml` files gain a `core` entry on next
+  `pc init` or `pc import install`. No user action required unless a
   collision is detected (see above).
 - Existing `<workdir>/.claude/skills/gc-<topic>/` regular directories
   written by the old stub materializer are detected by the legacy-stub
@@ -654,7 +654,7 @@ That is not part of this release.
 **Unit:**
 - `internal/runtime/fingerprint_test.go` — extend with `FingerprintExtra`
   `skills:*` key coverage and per-key drift assertion.
-- New `cmd/gc/materialize_skills_test.go` — vendor-map lookup (8 providers,
+- New `cmd/pc/materialize_skills_test.go` — vendor-map lookup (8 providers,
   4 active), per-skill entry creation, cleanup decision matrix
   (table-driven across the seven rows above), legacy-stub migration
   (match vs user-content-preserve), atomic-replace under drift, collision
@@ -670,7 +670,7 @@ That is not part of this release.
   - "removing a skill cleans up the symlink on next tick."
   - "renaming a skill (delete + add) cleans up old and creates new."
   - "user-placed `.claude/skills/my-skill/` directory is preserved."
-  - "user-placed `.claude/skills/gc-work/` with non-stub content is
+  - "user-placed `.claude/skills/pc-work/` with non-stub content is
     preserved and the core skill is skipped for that sink with a warning."
   - "collision between two agents at the same scope root blocks start."
   - "mixed-provider city produces one sink per provider at the scope root."
@@ -693,7 +693,7 @@ That is not part of this release.
    a content-copy into the pod's workdir via a new runtime hook, not
    symlinks.
 4. **MCP activation.** Lands on main post-v0.15.1.
-5. **Skill promotion (`gc skill promote`).** Not in this hotfix. Tracked
+5. **Skill promotion (`pc skill promote`).** Not in this hotfix. Tracked
    in `engdocs/design/packv2/doc-agent-v2.md:207`.
 6. **Imported-pack skill catalogs.** Still current-city-pack-only. Tracked
    in `engdocs/design/packv2/doc-pack-v2.md:59`.

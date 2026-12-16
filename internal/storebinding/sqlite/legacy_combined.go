@@ -14,9 +14,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 var (
@@ -35,14 +35,14 @@ var (
 
 const (
 	legacyCombinedDatabaseFilename = "beads.sqlite"
-	legacyCombinedSnapshotPrefix   = "gascity-legacy-combined-"
+	legacyCombinedSnapshotPrefix   = "plasmacity-legacy-combined-"
 	legacyCombinedComponentID      = storebinding.ComponentID("legacy-combined-source")
 	legacyCombinedFenceProjection  = storebinding.FenceProjection("sqlite.legacy-combined.snapshot")
 )
 
 // LegacyCombinedSourceDir returns the only recognized historical combined
-// source directory: <city>/.gc/infra/.beads. It deliberately does not fall
-// back to older generic .gc/beads.sqlite paths.
+// source directory: <city>/.pc/infra/.beads. It deliberately does not fall
+// back to older generic .pc/beads.sqlite paths.
 func LegacyCombinedSourceDir(cityRoot string) (string, error) {
 	if cityRoot == "" {
 		return "", fmt.Errorf("resolving legacy combined source: empty city root")
@@ -51,7 +51,7 @@ func LegacyCombinedSourceDir(cityRoot string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("resolving legacy combined source: %w", err)
 	}
-	return filepath.Join(filepath.Clean(absCity), ".gc", "infra", ".beads"), nil
+	return filepath.Join(filepath.Clean(absCity), ".pc", "infra", ".beads"), nil
 }
 
 // LegacyCombinedRecord is one retained historical bead paired with its
@@ -138,7 +138,7 @@ func newLegacyCombinedFenceRequest(ctx context.Context, cityRoot string, generat
 	if err != nil {
 		return storebinding.FenceRequest{}, err
 	}
-	cityGCDir := filepath.Join(filepath.Dir(filepath.Dir(filepath.Dir(sourceDir))), ".gc")
+	cityGCDir := filepath.Join(filepath.Dir(filepath.Dir(filepath.Dir(sourceDir))), ".pc")
 	scope, err := storebinding.NewMigrationGuardScope(cityGCDir)
 	if err != nil {
 		return storebinding.FenceRequest{}, fmt.Errorf("opening legacy combined source: %w", err)
@@ -270,7 +270,7 @@ func legacyCombinedComponentIdentity(path string, state legacyCombinedState) sto
 	}
 	directory := legacyCombinedFileIdentity(state.directory)
 	floor := legacyCombinedFileIdentity(state.files[graphSequenceFloorFilename]) + "\x00" + state.sequenceFloor.identity()
-	sum := sha256.Sum256([]byte("gascity.sqlite.legacy-combined.v3\x00" + string(database) + "\x00" + directory + "\x00" + floor))
+	sum := sha256.Sum256([]byte("plasmacity.sqlite.legacy-combined.v3\x00" + string(database) + "\x00" + directory + "\x00" + floor))
 	return storebinding.PhysicalIdentity("sha256:" + hex.EncodeToString(sum[:]))
 }
 
@@ -308,7 +308,7 @@ func legacyCombinedTargetPath(target storebinding.FenceTarget) (string, storebin
 		return "", storebinding.FenceComponentTarget{}, fmt.Errorf("opening legacy combined source: invalid fence target")
 	}
 	path := filepath.Clean(parsed.Path)
-	if !filepath.IsAbs(path) || filepath.Base(path) != legacyCombinedDatabaseFilename || filepath.Base(filepath.Dir(path)) != ".beads" || filepath.Base(filepath.Dir(filepath.Dir(path))) != "infra" || filepath.Base(filepath.Dir(filepath.Dir(filepath.Dir(path)))) != ".gc" {
+	if !filepath.IsAbs(path) || filepath.Base(path) != legacyCombinedDatabaseFilename || filepath.Base(filepath.Dir(path)) != ".beads" || filepath.Base(filepath.Dir(filepath.Dir(path))) != "infra" || filepath.Base(filepath.Dir(filepath.Dir(filepath.Dir(path)))) != ".pc" {
 		return "", storebinding.FenceComponentTarget{}, fmt.Errorf("opening legacy combined source: invalid fence target")
 	}
 	canonicalPath, err := canonicalPath(path)

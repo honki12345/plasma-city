@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // fakeDoltBackupRunner is a scripted DoltBackupRunner for runSnapshot
@@ -436,7 +436,7 @@ func TestRunSnapshot_Integration_RealDoltRoundTrip(t *testing.T) {
 		t.Skip("dolt not installed; skipping")
 	}
 
-	cityPath := tempDirWithRetryCleanup(t, "gc-snapshot-city-*")
+	cityPath := tempDirWithRetryCleanup(t, "pc-snapshot-city-*")
 	dbDir := filepath.Join(cityPath, ".beads", "dolt")
 	if err := os.MkdirAll(dbDir, 0o755); err != nil {
 		t.Fatalf("mkdir dbDir: %v", err)
@@ -444,12 +444,12 @@ func TestRunSnapshot_Integration_RealDoltRoundTrip(t *testing.T) {
 
 	// Isolate dolt's global config under a temp DOLT_ROOT_PATH so the
 	// test does not depend on or pollute the developer's identity.
-	doltRoot := tempDirWithRetryCleanup(t, "gc-snapshot-dolt-root-*")
+	doltRoot := tempDirWithRetryCleanup(t, "pc-snapshot-dolt-root-*")
 	if err := os.MkdirAll(filepath.Join(doltRoot, ".dolt"), 0o755); err != nil {
 		t.Fatalf("mkdir dolt root: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(doltRoot, ".dolt", "config_global.json"),
-		[]byte(`{"user.name":"gc-test","user.email":"gc-test@test.local"}`), 0o644); err != nil {
+		[]byte(`{"user.name":"pc-test","user.email":"gc-test@test.local"}`), 0o644); err != nil {
 		t.Fatalf("seed dolt identity: %v", err)
 	}
 	// t.Setenv so exec.CommandContext inside runSnapshot inherits the
@@ -497,7 +497,7 @@ func TestRunSnapshot_Integration_RealDoltRoundTrip(t *testing.T) {
 
 	// Restore the snapshot to a second throwaway directory and verify
 	// the table survived the round trip.
-	restoreRoot := tempDirWithRetryCleanup(t, "gc-snapshot-restore-*")
+	restoreRoot := tempDirWithRetryCleanup(t, "pc-snapshot-restore-*")
 	restoredDB := filepath.Join(restoreRoot, "restored")
 	restoreCtx, cancelRestore := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancelRestore()

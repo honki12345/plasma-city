@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 func TestParseOrdersFeedLimitCapsLargeValues(t *testing.T) {
@@ -57,10 +57,10 @@ func TestOrderTrackingExecEnvFailedClassifiesAsFailedExec(t *testing.T) {
 
 func TestWorkflowProjectionTargetKeepsRunTargetMigrationFallback(t *testing.T) {
 	root := beads.Bead{Metadata: map[string]string{
-		"gc.run_target": "gascity/reviewer",
+		"pc.run_target": "plasmacity/reviewer",
 	}}
-	if got := workflowProjectionTarget(root); got != "gascity/reviewer" {
-		t.Fatalf("workflowProjectionTarget = %q, want gc.run_target fallback", got)
+	if got := workflowProjectionTarget(root); got != "plasmacity/reviewer" {
+		t.Fatalf("workflowProjectionTarget = %q, want pc.run_target fallback", got)
 	}
 }
 
@@ -116,10 +116,10 @@ func TestBuildWorkflowRunProjectionsScopesRigRootedRootByRootStoreRef(t *testing
 		Title: "Sling-launched workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_rig_rooted",
-			"gc.root_store_ref":   "rig:beads",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_rig_rooted",
+			"pc.root_store_ref":   "rig:beads",
 		},
 	})
 	if err != nil {
@@ -153,8 +153,8 @@ func TestBuildWorkflowRunProjectionsKeepsInProgressChildrenOnHistoryFailure(t *t
 		Title: "Deploy",
 		Type:  "workflow",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	if err != nil {
@@ -166,7 +166,7 @@ func TestBuildWorkflowRunProjectionsKeepsInProgressChildrenOnHistoryFailure(t *t
 		Type:     "task",
 		Assignee: "agent/alice",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
+			"pc.root_bead_id": root.ID,
 		},
 	})
 	if err != nil {
@@ -269,7 +269,7 @@ func (s labelFailListStore) List(query beads.ListQuery) ([]beads.Bead, error) {
 }
 
 func (s *workflowProjectionStore) List(query beads.ListQuery) ([]beads.Bead, error) {
-	if query.IncludeClosed && query.Metadata["gc.root_bead_id"] != "" {
+	if query.IncludeClosed && query.Metadata["pc.root_bead_id"] != "" {
 		return nil, errors.New("history unavailable")
 	}
 	return s.MemStore.List(query)
@@ -278,7 +278,7 @@ func (s *workflowProjectionStore) List(query beads.ListQuery) ([]beads.Bead, err
 // collapsedStatusProjectionStore models the production read path for the
 // workflow projection. A non-Live read (the raw scan, or any cached read)
 // returns blocked and deferred beads indistinguishable from ready work:
-// mapBdStatus folds bd's blocked/deferred/review/testing into Gas City's
+// mapBdStatus folds bd's blocked/deferred/review/testing into Plasma City's
 // "open", and CachingStore.List matches on that already-collapsed status. Only
 // the backing store filters on the raw status, by passing --status to bd, and
 // only a Live query reaches it.
@@ -298,16 +298,16 @@ func (s *collapsedStatusProjectionStore) List(q beads.ListQuery) ([]beads.Bead, 
 }
 
 // TestListActiveWorkflowProjectionBeadsExcludesBlocked covers the read side of
-// gc-4zb. The workflow-root spawn path selects on gc.routed_to without
+// pc-4zb. The workflow-root spawn path selects on pc.routed_to without
 // re-checking status, so a blocked root that reaches this projection while
 // still carrying a route is spawned against and burns a polecat slot on a no-op
 // drain.
 //
-// Live reproduction (gc-nz5i, root gc-27xf, step mol-do-work.do-work):
-// dolt_history_issues shows status=blocked while gc.routed_to stayed
-// /home/ds/gascity/polecat from 04:00:21 to 04:08:17, and the bead's own
+// Live reproduction (pc-nz5i, root pc-27xf, step mol-do-work.do-work):
+// dolt_history_issues shows status=blocked while pc.routed_to stayed
+// /home/ds/plasmacity/polecat from 04:00:21 to 04:08:17, and the bead's own
 // reroute_observed records a second slot burned against it while blocked. It
-// carries no gc.run_target, so the writer-side restore cannot re-stamp it —
+// carries no pc.run_target, so the writer-side restore cannot re-stamp it —
 // this is the reader, not the writer.
 //
 // Filtering the scan on b.Status cannot fix it: the blocked bead's Status is
@@ -315,26 +315,26 @@ func (s *collapsedStatusProjectionStore) List(q beads.ListQuery) ([]beads.Bead, 
 // allowlist. The gate has to be a status-scoped Live read that lets bd filter
 // on the raw status.
 func TestListActiveWorkflowProjectionBeadsExcludesBlocked(t *testing.T) {
-	const route = "/home/ds/gascity/polecat"
+	const route = "/home/ds/plasmacity/polecat"
 	// Blocked in bd, but every non-Live read decodes it as "open".
 	blocked := beads.Bead{
-		ID: "gc-nz5i", Title: "do-work", Type: "task", Status: "open",
-		Metadata: map[string]string{"gc.routed_to": route},
+		ID: "pc-nz5i", Title: "do-work", Type: "task", Status: "open",
+		Metadata: map[string]string{"pc.routed_to": route},
 	}
 	ready := beads.Bead{
-		ID: "gc-ready", Title: "ready", Type: "task", Status: "open",
-		Metadata: map[string]string{"gc.routed_to": route},
+		ID: "pc-ready", Title: "ready", Type: "task", Status: "open",
+		Metadata: map[string]string{"pc.routed_to": route},
 	}
 	claimed := beads.Bead{
-		ID: "gc-claimed", Title: "claimed", Type: "task", Status: "in_progress",
-		Assignee: route + "/th-abc", Metadata: map[string]string{"gc.run_target": route},
+		ID: "pc-claimed", Title: "claimed", Type: "task", Status: "in_progress",
+		Assignee: route + "/th-abc", Metadata: map[string]string{"pc.run_target": route},
 	}
 
 	store := &collapsedStatusProjectionStore{
 		Store:   beads.NewMemStoreFrom(0, nil, nil),
 		rawScan: []beads.Bead{blocked, ready, claimed},
 		liveByStatus: map[string][]beads.Bead{
-			// bd's --status filter sees the raw status; gc-nz5i is blocked and absent.
+			// bd's --status filter sees the raw status; pc-nz5i is blocked and absent.
 			"open":        {ready},
 			"in_progress": {claimed},
 		},
@@ -348,19 +348,19 @@ func TestListActiveWorkflowProjectionBeadsExcludesBlocked(t *testing.T) {
 	for _, b := range got {
 		ids[b.ID] = true
 	}
-	if ids["gc-nz5i"] {
-		t.Errorf("blocked bead gc-nz5i reached the workflow projection; the spawn path routes on its gc.routed_to and burns a slot")
+	if ids["pc-nz5i"] {
+		t.Errorf("blocked bead pc-nz5i reached the workflow projection; the spawn path routes on its pc.routed_to and burns a slot")
 	}
 	// The gate must not shrink the projection to open-only: in_progress work is
 	// active and drives the running-run view.
-	if !ids["gc-ready"] {
-		t.Errorf("open routed bead gc-ready missing from projection")
+	if !ids["pc-ready"] {
+		t.Errorf("open routed bead pc-ready missing from projection")
 	}
-	if !ids["gc-claimed"] {
-		t.Errorf("in_progress bead gc-claimed missing from projection")
+	if !ids["pc-claimed"] {
+		t.Errorf("in_progress bead pc-claimed missing from projection")
 	}
 	if len(got) != 2 {
-		t.Errorf("projection size = %d, want 2 (gc-ready, gc-claimed); got %v", len(got), ids)
+		t.Errorf("projection size = %d, want 2 (pc-ready, pc-claimed); got %v", len(got), ids)
 	}
 	// Every read must be Live and status-scoped, and in_progress must be read
 	// before open: the two reads are not one snapshot, so this order confines

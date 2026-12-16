@@ -57,7 +57,7 @@ const (
 type SessionEvent struct {
 	// Kind classifies the event.
 	Kind SessionEventKind
-	// Session is the gc session name the event concerns. Empty when the
+	// Session is the pc session name the event concerns. Empty when the
 	// provider cannot attribute the event to a session it knows (e.g. a pane
 	// with no agent mapping); consumers should treat unattributed lifecycle
 	// events as a hint to reconcile broadly rather than ignore them.

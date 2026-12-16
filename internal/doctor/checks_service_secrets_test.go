@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 func writeSecretFile(t *testing.T, path string, mode os.FileMode) {
@@ -26,17 +26,17 @@ func writeSecretFile(t *testing.T, path string, mode os.FileMode) {
 func serviceSecretsTestConfig() *config.City {
 	return &config.City{
 		Services: []config.Service{
-			{Name: "bridge", Kind: "proxy_process", StateRoot: ".gc/services/bridge"},
+			{Name: "bridge", Kind: "proxy_process", StateRoot: ".pc/services/bridge"},
 			// Same state root as bridge: the shared dir must be checked once.
-			{Name: "bridge-admin", Kind: "proxy_process", StateRoot: ".gc/services/bridge"},
-			{Name: "intake", Kind: "proxy_process", StateRoot: ".gc/services/intake"},
+			{Name: "bridge-admin", Kind: "proxy_process", StateRoot: ".pc/services/bridge"},
+			{Name: "intake", Kind: "proxy_process", StateRoot: ".pc/services/intake"},
 		},
 	}
 }
 
 func TestServiceSecretsPermsCheckOKWhenTight(t *testing.T) {
 	cityPath := t.TempDir()
-	writeSecretFile(t, filepath.Join(cityPath, ".gc", "services", "bridge", "secrets", "bot-token.txt"), 0o600)
+	writeSecretFile(t, filepath.Join(cityPath, ".pc", "services", "bridge", "secrets", "bot-token.txt"), 0o600)
 
 	check := NewServiceSecretsPermsCheck(serviceSecretsTestConfig(), cityPath)
 	r := check.Run(&CheckContext{CityPath: cityPath})
@@ -56,9 +56,9 @@ func TestServiceSecretsPermsCheckOKWhenNoSecretsDir(t *testing.T) {
 
 func TestServiceSecretsPermsCheckFlagsLooseFilesAndDirs(t *testing.T) {
 	cityPath := t.TempDir()
-	loose := filepath.Join(cityPath, ".gc", "services", "bridge", "secrets", "bot-token.txt")
+	loose := filepath.Join(cityPath, ".pc", "services", "bridge", "secrets", "bot-token.txt")
 	writeSecretFile(t, loose, 0o644)
-	nested := filepath.Join(cityPath, ".gc", "services", "intake", "secrets", "nested")
+	nested := filepath.Join(cityPath, ".pc", "services", "intake", "secrets", "nested")
 	writeSecretFile(t, filepath.Join(nested, "key.pem"), 0o600)
 	if err := os.Chmod(nested, 0o750); err != nil {
 		t.Fatalf("chmod nested: %v", err)
@@ -92,9 +92,9 @@ func TestServiceSecretsPermsCheckFlagsLooseFilesAndDirs(t *testing.T) {
 
 func TestServiceSecretsPermsCheckFixTightensPerms(t *testing.T) {
 	cityPath := t.TempDir()
-	loose := filepath.Join(cityPath, ".gc", "services", "bridge", "secrets", "bot-token.txt")
+	loose := filepath.Join(cityPath, ".pc", "services", "bridge", "secrets", "bot-token.txt")
 	writeSecretFile(t, loose, 0o644)
-	nested := filepath.Join(cityPath, ".gc", "services", "bridge", "secrets", "nested")
+	nested := filepath.Join(cityPath, ".pc", "services", "bridge", "secrets", "nested")
 	writeSecretFile(t, filepath.Join(nested, "key.pem"), 0o640)
 	if err := os.Chmod(nested, 0o755); err != nil {
 		t.Fatalf("chmod nested: %v", err)
@@ -143,8 +143,8 @@ func TestServiceSecretsPermsCheckWalkErrorStaysAdvisory(t *testing.T) {
 	// An unreadable subdir surfaces a permission error (not fs.ErrNotExist)
 	// during the walk. The audit must report StatusError but keep advisory
 	// severity so an infrastructure error in a hygiene check never flips
-	// `gc doctor` to a blocking, non-zero exit.
-	locked := filepath.Join(cityPath, ".gc", "services", "bridge", "secrets", "locked")
+	// `pc doctor` to a blocking, non-zero exit.
+	locked := filepath.Join(cityPath, ".pc", "services", "bridge", "secrets", "locked")
 	if err := os.MkdirAll(locked, 0o700); err != nil {
 		t.Fatalf("mkdir %s: %v", locked, err)
 	}
@@ -174,7 +174,7 @@ func TestServiceSecretsPermsCheckFollowsSymlinkedSecretsDir(t *testing.T) {
 	loose := filepath.Join(realDir, "bot-token.txt")
 	writeSecretFile(t, loose, 0o644)
 
-	link := filepath.Join(cityPath, ".gc", "services", "bridge", "secrets")
+	link := filepath.Join(cityPath, ".pc", "services", "bridge", "secrets")
 	if err := os.MkdirAll(filepath.Dir(link), 0o700); err != nil {
 		t.Fatalf("mkdir %s: %v", filepath.Dir(link), err)
 	}
@@ -190,7 +190,7 @@ func TestServiceSecretsPermsCheckFollowsSymlinkedSecretsDir(t *testing.T) {
 	// Findings are reported against the configured `<state_root>/secrets`
 	// path, not the resolved symlink target, so an operator can map them back
 	// to service config; the symlink resolution stays an implementation detail.
-	wantReport := filepath.Join(cityPath, ".gc", "services", "bridge", "secrets", "bot-token.txt")
+	wantReport := filepath.Join(cityPath, ".pc", "services", "bridge", "secrets", "bot-token.txt")
 	joined := strings.Join(r.Details, "\n")
 	if !strings.Contains(joined, wantReport) {
 		t.Fatalf("details should report the configured secrets path %s:\n%s", wantReport, joined)
@@ -216,7 +216,7 @@ func TestServiceSecretsPermsCheckSkipsOutOfCitySymlinkRoot(t *testing.T) {
 	cityPath := t.TempDir()
 	// A real secrets tree OUTSIDE the city holding a loose token, reachable
 	// only through a symlink at the service's in-city `secrets` path. Because
-	// `gc doctor --fix` recursively chmods everything it walks, following such
+	// `pc doctor --fix` recursively chmods everything it walks, following such
 	// a link would let a stray symlink turn --fix into a recursive chmod of an
 	// arbitrary out-of-city tree. The check must instead skip the escaping
 	// root: report it, but neither audit its entries nor repair them.
@@ -224,7 +224,7 @@ func TestServiceSecretsPermsCheckSkipsOutOfCitySymlinkRoot(t *testing.T) {
 	loose := filepath.Join(outside, "bot-token.txt")
 	writeSecretFile(t, loose, 0o644)
 
-	link := filepath.Join(cityPath, ".gc", "services", "bridge", "secrets")
+	link := filepath.Join(cityPath, ".pc", "services", "bridge", "secrets")
 	if err := os.MkdirAll(filepath.Dir(link), 0o700); err != nil {
 		t.Fatalf("mkdir %s: %v", filepath.Dir(link), err)
 	}
@@ -268,7 +268,7 @@ func TestServiceSecretsPermsCheckSurfacesUnresolvableSymlinkRoot(t *testing.T) {
 	// filepath.EvalSymlinks fails. The check must surface it rather than
 	// silently treat the secrets dir as clean, and must not walk or chmod
 	// through a link it cannot resolve.
-	link := filepath.Join(cityPath, ".gc", "services", "bridge", "secrets")
+	link := filepath.Join(cityPath, ".pc", "services", "bridge", "secrets")
 	if err := os.MkdirAll(filepath.Dir(link), 0o700); err != nil {
 		t.Fatalf("mkdir %s: %v", filepath.Dir(link), err)
 	}
@@ -373,7 +373,7 @@ func TestServiceSecretsPermsCheckSkipsDotDotStateRootEscape(t *testing.T) {
 func TestServiceSecretsPermsCheckSkipsAncestorSymlinkEscape(t *testing.T) {
 	cityPath := t.TempDir()
 	// The configured secrets path is lexically inside the city, but an ancestor
-	// directory (`.gc/services`) is a symlink pointing outside the city. The
+	// directory (`.pc/services`) is a symlink pointing outside the city. The
 	// final `secrets` component is a real directory, not itself a symlink, so a
 	// guard that only resolves the final component (os.Lstat on `secrets`) sees
 	// a plain dir and misses the escape — letting --fix chmod the out-of-city
@@ -382,7 +382,7 @@ func TestServiceSecretsPermsCheckSkipsAncestorSymlinkEscape(t *testing.T) {
 	loose := filepath.Join(outside, "bridge", "secrets", "bot-token.txt")
 	writeSecretFile(t, loose, 0o644)
 
-	servicesLink := filepath.Join(cityPath, ".gc", "services")
+	servicesLink := filepath.Join(cityPath, ".pc", "services")
 	if err := os.MkdirAll(filepath.Dir(servicesLink), 0o700); err != nil {
 		t.Fatalf("mkdir %s: %v", filepath.Dir(servicesLink), err)
 	}
@@ -390,11 +390,11 @@ func TestServiceSecretsPermsCheckSkipsAncestorSymlinkEscape(t *testing.T) {
 		t.Fatalf("symlink %s -> %s: %v", servicesLink, outside, err)
 	}
 
-	// .gc/services -> outside, so .gc/services/bridge/secrets resolves to
+	// .pc/services -> outside, so .pc/services/bridge/secrets resolves to
 	// outside/bridge/secrets even though the configured path looks in-city.
 	cfg := &config.City{Services: []config.Service{
-		{Name: "bridge", Kind: "proxy_process", StateRoot: ".gc/services/bridge"},
+		{Name: "bridge", Kind: "proxy_process", StateRoot: ".pc/services/bridge"},
 	}}
-	configured := filepath.Join(cityPath, ".gc", "services", "bridge", "secrets")
+	configured := filepath.Join(cityPath, ".pc", "services", "bridge", "secrets")
 	assertSkippedOutOfCityRoot(t, cfg, cityPath, configured, loose)
 }

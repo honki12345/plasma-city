@@ -14,10 +14,10 @@ import (
 	"sync"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/orders"
-	"github.com/gastownhall/gascity/internal/pricing"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/orders"
+	"github.com/honki12345/plasma-city/internal/pricing"
 )
 
 // packFile is the expected filename inside a pack directory.
@@ -1879,7 +1879,7 @@ func applyInheritedPackAgentDefaults(agents []Agent, defaults AgentDefaults) {
 // [imports.*] agents. applyInheritedPackAgentDefaults deliberately skips
 // any agent with a non-empty BindingName -- imports keep binding-scoped
 // identity rather than inheriting a pack's local defaults -- but that
-// scoping was silent (gastownhall/gascity#4524): a pack author configuring
+// scoping was silent (honki12345/plasma-city#4524): a pack author configuring
 // agent_defaults.provider expecting it to cover imported roles got no
 // error, and every imported agent quietly ran on whatever provider it
 // would have used anyway. An imported agent that already sets its own
@@ -2892,7 +2892,7 @@ func PackContentHash(fs fsys.FS, topoDir string) string {
 // rigs sharing the same packs this re-reads and re-SHA256s the same trees many
 // times per tick and again every patrol, even though packs almost never change
 // between ticks. This was the dominant supervisor CPU cost once the dolt
-// connection churn was eliminated (gastownhall/gascity#1978 follow-up).
+// connection churn was eliminated (honki12345/plasma-city#1978 follow-up).
 //
 // The cache keys the content hash by absolute pack dir plus a cheap stat
 // fingerprint (per-file size+mtime+ctime, no content reads). An unchanged
@@ -3018,13 +3018,13 @@ func isIgnoredPackRuntimePath(path string) bool {
 		return false
 	}
 	switch parts[0] {
-	case ".beads", ".cache", ".gc", ".git", "state", "tmp":
+	case ".beads", ".cache", ".pc", ".git", "state", "tmp":
 		return true
 	}
 	// Language-ecosystem dependency dirs are skipped at ANY depth. Pack
 	// hashing previously walked into node_modules for packs anchored at
 	// monorepo roots, opening tens of thousands of files into the
-	// supervisor every dirty reload (gastownhall/gascity#2954). Matches
+	// supervisor every dirty reload (honki12345/plasma-city#2954). Matches
 	// the existing __pycache__ precedent for Python ecosystems.
 	for _, part := range parts {
 		if part == "__pycache__" || part == "node_modules" {

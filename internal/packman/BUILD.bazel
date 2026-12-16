@@ -13,7 +13,7 @@ go_library(
         "registry_release.go",
         "resolve.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/packman",
+    importpath = "github.com/honki12345/plasma-city/internal/packman",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/builtinpacks",

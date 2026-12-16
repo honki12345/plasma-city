@@ -1,7 +1,7 @@
 //go:build acceptance_a
 
 // Static analysis test: every `exit` in example prompts and formulas
-// must have a preceding `gc runtime drain-ack`.
+// must have a preceding `pc runtime drain-ack`.
 //
 // This is a regression test for the drain-ack audit performed on
 // 2026-03-18, where bare `exit` calls were found in 14 files across
@@ -19,7 +19,7 @@ import (
 
 // TestDrainAckBeforeExit scans all .md.tmpl and formula .toml files
 // (canonical .toml or legacy .formula.toml) in examples/ for exit lines
-// inside code blocks, and verifies each has `gc runtime drain-ack` on
+// inside code blocks, and verifies each has `pc runtime drain-ack` on
 // the preceding line.
 //
 // Matches: exit, exit 0, exit 1, exit $? — any line starting with

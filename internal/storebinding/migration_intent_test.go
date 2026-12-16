@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 func migrationIntentInputs(t *testing.T, plan *StoragePlan, active *ActiveManifest, discovered ...DiscoveredBinding) StartupInputs {
@@ -88,7 +88,7 @@ func TestDeriveStartupIntentAdoptsPopulatedComponentsInPlace(t *testing.T) {
 
 func TestDeriveStartupIntentIsANoOpWhenEveryIdentityMatches(t *testing.T) {
 	plan, factories := migrationPlanWithFactories(t, planAllClassesOn("infra"), map[string]config.StorageBindingConfig{
-		"infra": {Provider: "infra-provider", Path: ".gc/infra"},
+		"infra": {Provider: "infra-provider", Path: ".pc/infra"},
 	})
 	descriptor := migrationDescriptor(t, "infra", "infra-provider", migrationAllClasses(t))
 	active := migrationActiveManifest(t, plan, 5, descriptor)

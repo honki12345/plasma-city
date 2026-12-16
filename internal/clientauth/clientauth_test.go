@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 func fixedClock(t time.Time) func() time.Time { return func() time.Time { return t } }
@@ -35,7 +35,7 @@ func (r *stubRunner) run(_ context.Context, _ string, info ExecInfo) (ExecResult
 
 func newTestSource(t *testing.T, r *stubRunner, clock func() time.Time) *CredentialSource {
 	t.Helper()
-	s, err := NewCredentialSource("cred-helper --aud gc", "https://box:9443", "mc", false)
+	s, err := NewCredentialSource("cred-helper --aud pc", "https://box:9443", "mc", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,20 +146,20 @@ func TestNewCredentialSource_Validation(t *testing.T) {
 	}
 }
 
-// Real exec path: the helper receives the request via GC_EXEC_INFO (env only,
-// never argv) and its stdout JSON is parsed. Inherited GC_*_INFO is stripped.
+// Real exec path: the helper receives the request via PC_EXEC_INFO (env only,
+// never argv) and its stdout JSON is parsed. Inherited PC_*_INFO is stripped.
 func TestRunCredentialCommand_RealExec(t *testing.T) {
-	t.Setenv("GC_GRANT_INFO", "stale-should-be-stripped")
+	t.Setenv("PC_GRANT_INFO", "stale-should-be-stripped")
 	exp := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
-	// The command echoes a token built from GC_EXEC_INFO to prove env delivery,
-	// and asserts GC_GRANT_INFO was stripped.
-	script := `test -z "$GC_GRANT_INFO" && printf '{"token":"t-%s","expiration_timestamp":"` + exp + `"}' "$(echo "$GC_EXEC_INFO" | grep -o mc)"`
+	// The command echoes a token built from PC_EXEC_INFO to prove env delivery,
+	// and asserts PC_GRANT_INFO was stripped.
+	script := `test -z "$PC_GRANT_INFO" && printf '{"token":"t-%s","expiration_timestamp":"` + exp + `"}' "$(echo "$PC_EXEC_INFO" | grep -o mc)"`
 	res, err := runCredentialCommand(context.Background(), script, ExecInfo{Version: Version, Spec: ExecSpec{ServerURL: "https://box:9443", City: "mc"}})
 	if err != nil {
 		t.Fatalf("exec: %v", err)
 	}
 	if res.Token != "t-mc" {
-		t.Errorf("token = %q, want t-mc (GC_EXEC_INFO not delivered or GC_GRANT_INFO not stripped)", res.Token)
+		t.Errorf("token = %q, want t-mc (PC_EXEC_INFO not delivered or PC_GRANT_INFO not stripped)", res.Token)
 	}
 	if res.ExpirationTimestamp != exp {
 		t.Errorf("expiration = %q", res.ExpirationTimestamp)

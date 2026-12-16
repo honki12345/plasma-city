@@ -7,20 +7,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/test/tmuxtest"
+	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 // TestMail_BashAgent validates the full mail round-trip using a bash script
 // as the agent implementation. The bash script (test/agents/loop-mail.sh)
-// runs the same gc commands that a real agent would execute from
+// runs the same pc commands that a real agent would execute from
 // prompts/loop-mail.md:
 //
 //  1. Human sends a message to the agent
 //  2. Agent checks inbox, reads message, sends reply
 //  3. Human receives the reply
 //
-// Everything goes through the front door: gc init, gc start (with a real
-// city.toml config), gc mail send/inbox, gc stop.
+// Everything goes through the front door: pc init, pc start (with a real
+// city.toml config), pc mail send/inbox, pc stop.
 func TestMail_BashAgent(t *testing.T) {
 	agents := []agentConfig{
 		{Name: "mayor", StartCommand: "bash " + agentScript("loop-mail.sh")},
@@ -33,14 +33,14 @@ func TestMail_BashAgent(t *testing.T) {
 		guard := tmuxtest.NewGuard(t)
 		cityDir = setupCity(t, guard, agents)
 		if !guard.HasSession(guard.SessionName("mayor")) {
-			t.Fatal("expected mayor tmux session after gc start")
+			t.Fatal("expected mayor tmux session after pc start")
 		}
 	}
 
 	// Human sends a message to the mayor.
 	out, err := gc(cityDir, "mail", "send", "mayor", "hey, are you there?")
 	if err != nil {
-		t.Fatalf("gc mail send failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail send failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "Sent message") {
 		t.Fatalf("unexpected send output: %s", out)

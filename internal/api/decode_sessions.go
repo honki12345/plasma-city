@@ -1,10 +1,10 @@
 package api
 
-import "github.com/gastownhall/gascity/internal/api/genclient"
+import "github.com/honki12345/plasma-city/internal/api/genclient"
 
-// SessionView is the CLI-facing shape for `gc session list` rows and
-// `gc session peek` output. It mirrors the subset of server-side
-// sessionResponse fields that the CLI formatter reads so cmd/gc/ never
+// SessionView is the CLI-facing shape for `pc session list` rows and
+// `pc session peek` output. It mirrors the subset of server-side
+// sessionResponse fields that the CLI formatter reads so cmd/pc/ never
 // imports genclient directly.
 type SessionView struct {
 	ID          string `json:"id"`

@@ -3,7 +3,7 @@ package acceptancehelpers
 import "testing"
 
 func TestRequireSwitchOnReadsTheEnvironment(t *testing.T) {
-	const name = "GC_TEST_REQUIRE_SWITCH"
+	const name = "PC_TEST_REQUIRE_SWITCH"
 	for _, tc := range []struct {
 		value string
 		want  bool

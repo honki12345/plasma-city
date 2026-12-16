@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // livenessObserverStub is a Fake that also reports a fixed LivenessObserver

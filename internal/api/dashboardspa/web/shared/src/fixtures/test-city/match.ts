@@ -1,5 +1,5 @@
 // Pure request → response matcher for the test-city supervisor fixture. Given a
-// prebuilt snapshot and an inbound `/gc-supervisor/v0/city/<city>/...` request,
+// prebuilt snapshot and an inbound `/pc-supervisor/v0/city/<city>/...` request,
 // it returns the JSON the dashboard's supervisor reads expect, or `null` when
 // the path isn't part of the fixture (the caller decides how to surface that —
 // the Playwright installer answers `null` with an explicit 501 so an unseeded
@@ -17,7 +17,7 @@ import type {
   FormulaFeedBody,
   SupervisorCitiesOutputBody,
   Bead,
-} from '../../generated/gc-supervisor-client/index.js';
+} from '../../generated/pc-supervisor-client/index.js';
 import type { TestCitySupervisorData } from './data.js';
 
 export interface FixtureResponse {

@@ -18,7 +18,7 @@
       "const": true
     },
     "schema": {
-      "const": "gc.dolt.cleanup.v1"
+      "const": "pc.dolt.cleanup.v1"
     },
     "port": {
       "type": "object",

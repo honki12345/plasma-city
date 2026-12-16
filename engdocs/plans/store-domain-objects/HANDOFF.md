@@ -26,7 +26,7 @@ as their domain object (not a leak). Typed classes return typed objects via thei
 door: Sessions→`session.Info`, Messaging→`mail.Message`, Orders→`orders.OrderRun`,
 Nudges→`nudgequeue.NudgeShadow`, Waits→`session.WaitInfo`. Write model =
 `Store.ApplyPatchInfo(info, patch)` (persist + LOCAL fold, **no re-Get**). Enforced by the
-CI census ratchet `cmd/gc/typedclass_edge_guard_test.go`.
+CI census ratchet `cmd/pc/typedclass_edge_guard_test.go`.
 
 ## What is DONE (all integrated + verified on the branch)
 - **WI-0..WI-6** — the entire interior: API read-model, worker boundary, start-execution
@@ -47,7 +47,7 @@ W-pool→W-unexport plan — AUTHORITATIVE), `remainder-design.md` (R1–R5), `r
 ✅ DONE: **W-pool** (`507f7bf4a`, `build_desired_state` IFP 2→0 + skew-reload fix) · **W-delete**
 (`e0c186205`, raw-half deleted; `session_bead_snapshot`/`session_hash`/`session_logs_resolve`/`cmd_stop`/
 `doctor` census zeros; edge-side fingerprint; `Info.AwakeStartedAt`+`Info.UsageComputeEmittedAt`).
-1. **W-flip** (§5b, §4 residual table) — front-door flip: `cmd/gc/class_store.go` + `internal/api` State
+1. **W-flip** (§5b, §4 residual table) — front-door flip: `cmd/pc/class_store.go` + `internal/api` State
    accessors flip from `beads.XStore` wrappers to domain-store front doors, built from the `resolve*Store`
    outputs (preserve the #4017 capability assertions). Zeros the **last two interior `InfoFromPersistedBead`
    sites**: `cmd_session.go:cmdSessionKill` (raw `sessStore.Get`+codec → session front-door Get→Info; its
@@ -87,8 +87,8 @@ unexport this endgame — pinned at ~1, stated plainly. Orders codecs stay (WI-3
   grounds against the head COMMIT via `git show/git grep` (checkout-independent). Verdict:
   approve / approve-with-nits / changes-needed. Address blockers by SendMessage-resuming the impl agent.
 - **Integrate:** `git checkout refactor/store-domain-objects; git merge --no-ff <fix-tip>`. The ONLY
-  cross-wave conflict is the census guard `cmd/gc/typedclass_edge_guard_test.go` — resolve by
-  `git checkout --ours` it, then run `go test ./cmd/gc/ -run TestTypedClassCodecCensus` and paste the
+  cross-wave conflict is the census guard `cmd/pc/typedclass_edge_guard_test.go` — resolve by
+  `git checkout --ours` it, then run `go test ./cmd/pc/ -run TestTypedClassCodecCensus` and paste the
   **regenerated literal** it prints on fail (preserve the WI-6 annotation comments). Verify build+vet+census;
   the shard suite was already green per-branch on a clean merge.
 
@@ -122,9 +122,9 @@ unexport this endgame — pinned at ~1, stated plainly. Orders codecs stay (WI-3
 
 ## Verify commands
 ```
-gofmt -l cmd/gc/ internal/session/ ; go build ./... ; go vet ./...
+gofmt -l cmd/pc/ internal/session/ ; go build ./... ; go vet ./...
 go test ./internal/session/ -count=1
-go test ./cmd/gc/ -run TestTypedClassCodecCensus -count=1     # the census ratchet
+go test ./cmd/pc/ -run TestTypedClassCodecCensus -count=1     # the census ratchet
 make test-cmd-gc-process-parallel                              # 6 shards (sequential if thread-capped)
 make test-local-full-parallel                                 # ONCE before the final merge to main
 ```

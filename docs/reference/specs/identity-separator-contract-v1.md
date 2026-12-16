@@ -1,6 +1,6 @@
 ---
-title: Gas City Identity Separator Contract — v1
-description: Authoritative specification for the qualified-identity encoding shared by gascity and beads.
+title: Plasma City Identity Separator Contract — v1
+description: Authoritative specification for the qualified-identity encoding shared by plasmacity and beads.
 ---
 
 | Field | Value |
@@ -8,19 +8,19 @@ description: Authoritative specification for the qualified-identity encoding sha
 | Status | Authoritative specification |
 | Last verified | 2026-08-25 |
 | Primary implementation | `internal/agent/session_name.go` |
-| Mints identities | gascity |
+| Mints identities | plasmacity |
 | Compares identities | beads |
-| Concept model | [How Gas City Works](/getting-started/how-gas-city-works) — the Agent (WHO) primitive |
+| Concept model | [How Plasma City Works](/getting-started/how-gas-city-works) — the Agent (WHO) primitive |
 
 ## What this is
 
-gascity mints **qualified agent identities** — `rig/agent` and `city.agent`
+plasmacity mints **qualified agent identities** — `rig/agent` and `city.agent`
 combinations — and renders them into tmux-safe session name strings. beads
 stores and compares those same strings in its own records (session-name
 metadata, routing fields) without minting them itself. Two independent
 codebases have to agree, byte for byte, on how the structural separators `/`
 and `.` get encoded, or a qualified identity that round-trips through beads
-and back can silently turn into a different identity than the one gascity
+and back can silently turn into a different identity than the one plasmacity
 minted.
 
 This contract exists so that agreement is written down once, instead of
@@ -38,7 +38,7 @@ in a raw (unencoded) qualified identity:
 
 These two characters are always positional, never part of a name segment. A
 literal `-` or `_`, by contrast, is an ordinary character a name segment MAY
-contain: gascity's own agent-name validation permits both
+contain: plasmacity's own agent-name validation permits both
 (`internal/config/config.go:27`, enforced at `:4015` — a name must match
 `[a-zA-Z0-9][a-zA-Z0-9_-]*`, so `hello-world` and `builder-1` are valid agent
 names in their own right, not `/`-delimited pairs).
@@ -77,7 +77,7 @@ qualified identity alongside it wherever you need to recover it exactly.
 
 ## 3. Who mints, who compares
 
-**gascity** is the only side that **mints** qualified identities. It
+**plasmacity** is the only side that **mints** qualified identities. It
 composes `rig/agent` and `city.agent` strings when constructing an agent's
 qualified name, and it is the only codebase that calls the encode direction
 (§4) to produce a tmux-safe session name from one.
@@ -101,19 +101,19 @@ function (see the architecture ruling this contract implements,
 `ga-qv1d2d`, which measures exactly this: beads' matcher never reconciles
 the `/` axis). What it *does* do is collapse `--` and `__` to that same
 generic `_` — the widening this contract exists to prevent, since two
-structurally distinct gascity identities (a rig/agent pair and a
+structurally distinct plasmacity identities (a rig/agent pair and a
 city/agent pair built from the same segment names) can be driven to
 compare equal on the beads side.
 
 **Superseded upstream as of beads v1.3.0-rc.1** (carried unchanged into
-`v1.3.0-rc.2`, gascity's `go.mod` pin since 2026-09-10 —
+`v1.3.0-rc.2`, plasmacity's `go.mod` pin since 2026-09-10 —
 `internal/storage/issueops/identity.go` is byte-identical between the two
 RCs; the description above held at the previous pin
 `v1.1.1-0.20260805093327-bf97b73749ac`, where that file did not exist at
 all). Two of the claims above are no longer true of the pinned beads:
 
 - `--` no longer collapses to the generic `_`. An exact two-byte `--` run
-  now decodes to a literal `/`, citing gascity's `session_name.go` by name.
+  now decodes to a literal `/`, citing plasmacity's `session_name.go` by name.
   `__` and every other run still collapses to `_`, so `gastown--mayor` and
   `gastown__mayor` are now correctly **distinct** — the widening this
   contract was written to prevent is fixed upstream.
@@ -122,7 +122,7 @@ all). Two of the claims above are no longer true of the pinned beads:
   identity *does* compare equal to its `--`-spelled encoding.
 
 That second point is a real behavior change, not just a doc correction:
-two gascity identities differing only in `--` versus `/` now compare equal
+two plasmacity identities differing only in `--` versus `/` now compare equal
 on beads' assignee/actor path. Audit live actor names for such a pair
 before relying on a claim guard to keep them apart.
 

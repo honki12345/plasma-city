@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/extmsg"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 type noBroadAPISessionRetireStore struct {

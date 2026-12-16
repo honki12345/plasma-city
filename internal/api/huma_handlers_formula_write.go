@@ -8,10 +8,10 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/configedit"
-	"github.com/gastownhall/gascity/internal/formula"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/configedit"
+	"github.com/honki12345/plasma-city/internal/formula"
 )
 
 // Formula write plane: read source, validate a draft, upsert, delete. Writes go
@@ -188,7 +188,7 @@ func validateResolvedFormulaSource(name string, content []byte, layers []string)
 		// so extends resolution cannot bind to the process working directory's
 		// default formula paths; a relative description_file has no real save
 		// anchor here and keeps its prior best-effort handling.
-		tempDir, err := os.MkdirTemp("", "gascity-formula-validate-*")
+		tempDir, err := os.MkdirTemp("", "plasmacity-formula-validate-*")
 		if err != nil {
 			return fmt.Errorf("creating temp formula source: %w", err)
 		}

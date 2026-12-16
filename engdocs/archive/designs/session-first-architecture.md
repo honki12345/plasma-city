@@ -8,14 +8,14 @@ title: "Session-First Architecture"
 
 ## Problem Statement
 
-Gas City has two parallel session management models that don't interoperate:
+Plasma City has two parallel session management models that don't interoperate:
 
 1. **Agent-centric (controller path):** `config.Agent` → `buildOneAgent()` →
    `agent.Agent` → `runtime.Provider.Start()`. The controller rebuilds the
    full agent list from config on every tick. Sessions are an implementation
    detail — tmux session names derived from agent names.
 
-2. **Session-centric (`gc session` path):** `session.Manager.Create()` →
+2. **Session-centric (`pc session` path):** `session.Manager.Create()` →
    bead (type="session") → `runtime.Provider.Start()`. Sessions are
    persistent, resumable, bead-backed. But the controller doesn't know
    about them.
@@ -79,14 +79,14 @@ A session can override a strict allowlist of template defaults (model, name,
 title, prompt) and per-template-allowed env vars at creation time. The
 overlay is stored on the session bead so resume uses the same overrides.
 Overlays are a second config source — the session bead records the effective
-configuration, and `gc session inspect` shows both template defaults and
+configuration, and `pc session inspect` shows both template defaults and
 overlay overrides for full transparency.
 
 **INV-5: Single controller exclusivity and single source of truth.**
 Only one controller process manages session lifecycle at a time. Enforced by
 `controller.lock` (flock). The reconciliation loop is single-threaded —
 no concurrent tick execution. **All lifecycle mutations** (including CLI
-commands like `gc session close`) go through the controller socket. The
+commands like `pc session close`) go through the controller socket. The
 CLI sends mutation requests via `controller.sock`; the controller applies
 them within the event loop and updates the in-memory index synchronously.
 No out-of-band bead store writes for lifecycle state.
@@ -101,7 +101,7 @@ needed to start, resume, suspend, and query the session.
 ```
 type:       "session"
 status:     "open" | "closed"
-labels:     ["gc:session", "template:{name}"]  # pool sessions also get "member:{name}"
+labels:     ["pc:session", "template:{name}"]  # pool sessions also get "member:{name}"
 title:      "{user-provided or auto-generated}"
 
 metadata:
@@ -197,8 +197,8 @@ negligible. On collision (detected at creation), a 7th character is appended.
 This preserves operator ergonomics (tab-completable, human-readable) while
 maintaining stable identity via the bead ID internally. Pool sessions also
 store a `pool_slot` metadata field with a sequential number, visible in
-default `gc session list` output and usable as a CLI selector via
-`gc session attach worker~3` syntax.
+default `pc session list` output and usable as a CLI selector via
+`pc session attach worker~3` syntax.
 
 #### Generation and Instance Token
 
@@ -256,7 +256,7 @@ reconciler treats it as stale: checks `IsRunning()` — if alive, completes
 the transition to `active`; if dead, closes the bead with
 `state_reason=stale_creating`. **`creating` beads count against pool `max`**
 to prevent creation bursts during slow provider starts. Visible in
-`gc session list` default output with state `creating`.
+`pc session list` default output with state `creating`.
 
 **active:** Has a live runtime session. Receives work (for pool sessions).
 Crash bookkeeping: `crash_count` incremented on unexpected exit, reset on
@@ -319,8 +319,8 @@ claimed work. This applies to:
 |---|---|
 | drain timeout | Mark claimed beads `blocked` (`reason=session_archived`) |
 | crash during drain | Mark claimed beads `blocked` (`reason=session_crash_drain`) |
-| `gc session close` | Mark claimed beads `blocked` (`reason=session_closed`) |
-| `gc session suspend` | Mark claimed beads `blocked` (`reason=session_suspended`) |
+| `pc session close` | Mark claimed beads `blocked` (`reason=session_closed`) |
+| `pc session suspend` | Mark claimed beads `blocked` (`reason=session_suspended`) |
 | active → quarantined | Mark claimed beads `blocked` (`reason=session_quarantined`) |
 
 The cleanup uses the session's `session_name` or bead ID to identify
@@ -588,7 +588,7 @@ Pool sessions are the most complex case. Here's the complete lifecycle:
 2. Controller creates 3 session beads from "worker" template
    - Each gets fresh context (wake_mode=fresh)
    - Names: auto-generated (e.g., "worker-a3f2", "worker-b7c1", "worker-d9e4")
-   - Labels: ["gc:session", "template:worker", "member:worker"]
+   - Labels: ["pc:session", "template:worker", "member:worker"]
    - state=creating (NO pool: label yet), creating_at set
 3. Runtime started for each session
 4. Controller confirms liveness (IsRunning())
@@ -689,7 +689,7 @@ Templates can disable prompt overlay entirely by omitting `prompt` from
 — prompt overlay requires explicit opt-in via `allow_overlay = ["model",
 "name", "title", "prompt"]`). A size cap of 16KB is enforced. Logged as
 `session.overlay.prompt` event. Scrubbed on close. Redacted in all
-`gc session inspect` output (shows `[16KB appended]` not content).
+`pc session inspect` output (shows `[16KB appended]` not content).
 
 #### Environment Variable Override Security
 
@@ -733,7 +733,7 @@ The config hash is recomputed after stripping — if this changes the hash,
 a drift event is also emitted.
 
 Template resolution at start time merges: template defaults ← overlay fields.
-`gc session inspect {session}` shows the effective configuration with both
+`pc session inspect {session}` shows the effective configuration with both
 layers visible for debugging.
 
 ### Session Key Lifecycle
@@ -745,7 +745,7 @@ The `session_key` is a provider-specific resume handle (e.g., Claude's
 2. **Preserved on suspend/archive:** Enables resume with warm context.
 3. **Rotated on reactivate (if `wake_mode=fresh`):** New key, fresh context.
 4. **Scrubbed on close:** Set to empty string when bead status → `closed`.
-5. **Redacted in CLI output:** `gc session list` and `gc session inspect`
+5. **Redacted in CLI output:** `pc session list` and `pc session inspect`
    show `[redacted]` instead of the raw key value.
 6. **No TTL (by design):** The key's lifetime matches the session's lifetime.
    Archived sessions may hold keys for extended periods — the retention
@@ -793,7 +793,7 @@ Its operations map directly to `session.Manager` + `runtime.Provider`:
 | `SessionConfig()` | Template resolution (pure function) |
 
 The `managed` struct (internal/agent/agent.go:246-258) is replaced by the
-session bead + template resolution. `buildOneAgent` (cmd/gc/build_agent.go)
+session bead + template resolution. `buildOneAgent` (cmd/pc/build_agent.go)
 becomes `resolveTemplate()` — a pure function that produces
 `session.CreateParams` from config without creating in-memory objects.
 
@@ -805,7 +805,7 @@ lifecycle and a rollback procedure.
 
 #### Phase 0: Bead Schema Migration (no risk)
 Existing session beads use `type: "agent_session"` with label
-`gc:agent_session` and states `active/stopped/orphaned/suspended`. This
+`pc:agent_session` and states `active/stopped/orphaned/suspended`. This
 phase adds forward-compatible handling: the controller recognizes both
 `agent_session` and `session` bead types. New beads are created with
 `type: "session"`. Existing beads are NOT migrated — they continue to work
@@ -871,13 +871,13 @@ A `TestPhase3Downgrade_HashNamedSessions` integration test validates this.
 **Single writer:** `session.Manager` (lifecycle, including new drain/archive).
 **Rollback:** Revert to immediate destroy on scale-down. Rollback runbook:
 1. While the new controller is still running, execute cleanup via socket:
-   `gc session drain-all --template=X` (drains active sessions)
-   `gc session close --state=archived,quarantined,creating` (closes beads)
+   `pc session drain-all --template=X` (drains active sessions)
+   `pc session close --state=archived,quarantined,creating` (closes beads)
 2. Stop the new controller
 3. Start the old binary (Phase 2)
 4. Old binary skips unknown state values with warning (forward-compat)
 If the new controller has already crashed (can't use socket), use
-`gc session admin-close --offline` which: (a) acquires `controller.lock`
+`pc session admin-close --offline` which: (a) acquires `controller.lock`
 (non-blocking — fails if another controller is running), (b) kills
 runtimes by `session_name` via `runtime.Provider.Stop()`, (c) marks
 orphaned beads as `blocked`, and (d) writes state changes directly to
@@ -902,8 +902,8 @@ lifecycle.
 
 #### Phase 5: Multi-Instance Consolidation
 Remove `multiRegistry`. Multi-instance agents are just templates with
-unlimited sessions — `gc session new {template}` creates a new session
-from the template. `gc session suspend {session}` suspends or closes it.
+unlimited sessions — `pc session new {template}` creates a new session
+from the template. `pc session suspend {session}` suspends or closes it.
 The multi-instance bead tracking is subsumed by session beads.
 
 **Single writer:** `session.Manager` (unchanged).
@@ -923,7 +923,7 @@ waking any session of the depending template.
 
 ## CLI Changes
 
-### `gc session list` Default Output
+### `pc session list` Default Output
 
 ```
 NAME              TEMPLATE   SLOT  STATE       AGE    REASON
@@ -934,7 +934,7 @@ worker-e5f6a7     worker     -     archived    1h     drain_complete
 ```
 
 The SLOT column shows `pool_slot` for pool sessions (dash for non-pool).
-`gc session inspect` redacts `session_key` and `overlay.env.*` values,
+`pc session inspect` redacts `session_key` and `overlay.env.*` values,
 showing `[redacted]` instead.
 
 **Default filter:** Shows `creating`, `active`, `suspended`, `draining`,
@@ -947,7 +947,7 @@ showing `[redacted]` instead.
 
 ### Ambiguity Resolution
 
-When `gc session peek {name}` matches multiple sessions (e.g., multiple
+When `pc session peek {name}` matches multiple sessions (e.g., multiple
 `polecat` sessions), the CLI returns an error:
 
 ```
@@ -958,7 +958,7 @@ Error: "polecat" matches 3 active sessions. Specify a session name:
 ```
 
 For templates with exactly one active session, the template name works as
-a shorthand (backward compatible with current `gc agent` commands).
+a shorthand (backward compatible with current `pc agent` commands).
 
 ## Test Strategy
 
@@ -1037,7 +1037,7 @@ directly. Mechanical update to `session.Manager` equivalents.
 
 | Test | Type | What It Verifies |
 |---|---|---|
-| `TestMultiInstance_ViaSessionBeads` | Integration | gc session new creates session, gc session suspend closes |
+| `TestMultiInstance_ViaSessionBeads` | Integration | pc session new creates session, pc session suspend closes |
 | `TestNoMultiRegistry` | Build | multi_registry.go removed, no references |
 
 **Existing tests that break:** Multi-instance tests. Rewritten to use
@@ -1067,15 +1067,15 @@ The session conformance suite (`internal/session/conformance_test.go`) gains:
 | File | Phase | Change |
 |---|---|---|
 | `internal/session/manager.go` | 1-2 | Extend Create to accept template resolution |
-| `cmd/gc/build_agent.go` | 1 | Extract resolveTemplate() |
-| `cmd/gc/build_agents.go` | 2-4 | Rewrite to produce desired template counts |
-| `cmd/gc/session_reconciler.go` | 2-3 | Reconcile against templates, not agents |
-| `cmd/gc/session_beads.go` | 2-3 | Simplify (beads are now canonical) |
-| `cmd/gc/session_wake.go` | 3 | Add drain/archived/quarantine state transitions |
-| `cmd/gc/pool.go` | 3-4 | Pool scaling creates/drains/archives sessions |
-| `cmd/gc/multi_registry.go` | 5 | Remove entirely |
+| `cmd/pc/build_agent.go` | 1 | Extract resolveTemplate() |
+| `cmd/pc/build_agents.go` | 2-4 | Rewrite to produce desired template counts |
+| `cmd/pc/session_reconciler.go` | 2-3 | Reconcile against templates, not agents |
+| `cmd/pc/session_beads.go` | 2-3 | Simplify (beads are now canonical) |
+| `cmd/pc/session_wake.go` | 3 | Add drain/archived/quarantine state transitions |
+| `cmd/pc/pool.go` | 3-4 | Pool scaling creates/drains/archives sessions |
+| `cmd/pc/multi_registry.go` | 5 | Remove entirely |
 | `internal/agent/agent.go` | 4 | Remove entirely |
-| `cmd/gc/city_runtime.go` | 2-4 | Remove agent.Agent fields |
+| `cmd/pc/city_runtime.go` | 2-4 | Remove agent.Agent fields |
 | `internal/config/config.go` | 1 | Add defaults section to Agent |
 
 ### Backward Compatibility
@@ -1083,12 +1083,12 @@ The session conformance suite (`internal/session/conformance_test.go`) gains:
 - **city.toml format:** No breaking changes. `[[agent]]` syntax is
   unchanged. Pool config is unchanged. The `[agent.defaults]` section
   and new pool fields (`drain_timeout`, `archive_order`, etc.) are additive.
-- **CLI commands:** `gc session new/suspend/peek/attach` are the primary
-  interface. `gc agent` is config-only (add/suspend/resume).
+- **CLI commands:** `pc session new/suspend/peek/attach` are the primary
+  interface. `pc agent` is config-only (add/suspend/resume).
 - **Bead schema:** New metadata fields are additive. Existing session
   beads are compatible (missing fields use defaults).
-- **Environment variables:** `GC_SESSION_NAME` and `GC_TEMPLATE` (already
-  emitted) become canonical. Legacy `GC_AGENT` continues during migration.
+- **Environment variables:** `PC_SESSION_NAME` and `PC_TEMPLATE` (already
+  emitted) become canonical. Legacy `PC_AGENT` continues during migration.
 
 ### Risks
 
@@ -1146,7 +1146,7 @@ The session conformance suite (`internal/session/conformance_test.go`) gains:
 
 ## Open Questions
 
-1. **Should `draining` sessions be visible to `gc session peek`?** They're
+1. **Should `draining` sessions be visible to `pc session peek`?** They're
    still running but about to be archived. Current recommendation: yes,
    peek works on any running session regardless of state.
 
@@ -1187,5 +1187,5 @@ The session conformance suite (`internal/session/conformance_test.go`) gains:
 2. `session.Manager.Drain()` → state=draining, pool label removed
 3. Wait for in-flight work (or timeout)
 4. `session.Manager.Archive()` → state=archived, runtime killed
-5. Queryable via `gc session list --state=archived --template=worker`
+5. Queryable via `pc session list --state=archived --template=worker`
 6. Reactivatable if pool grows again

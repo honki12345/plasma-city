@@ -15,7 +15,7 @@ Gate result: **PASS**
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
 | 1 | Reviewer PASS present | **PASS** | Closed review bead `ga-04pd5t` records `verdict: pass` and the corrected exact `deploy_commit: 1450b1be6d9bbba8d61399b8fae30614ed037dfa`. |
-| 2 | Acceptance criteria met | **PASS** | The exact reviewed source preserves claims when session evidence is empty or unverifiable, recognizes a live pool seat through `gc.session_name`, and records a cause on every reset. All four added acceptance tests pass by name. |
+| 2 | Acceptance criteria met | **PASS** | The exact reviewed source preserves claims when session evidence is empty or unverifiable, recognizes a live pool seat through `pc.session_name`, and records a cause on every reset. All four added acceptance tests pass by name. |
 | 3 | Tests pass | **PASS with attribution** | The documented `make test-local-full-parallel` union completed 35/40 jobs PASS and 5/40 FAIL with 0 observed test SKIP. No failure is candidate-owned: one is installed-`bd` manifest drift (`ga-f0uceo`), three are the beads#4566 dirty-schema fixture failure (`ga-esyijp`), and one is the whole-suite city-report timeout (`ga-vkhfnj`). All trackers predate this run. The candidate-specific tests and census assertion pass independently. |
 | 3b | Policy/lint lane | **PASS** | `make test-ci-policy`, clean-cache merge-base-scoped `make lint-affected` (full reverse-dependent selection, 0 issues), `make fmt-check-changed`, `make vet`, `bash -n` on the script, and `git diff --check` all pass. |
 | 3c | CI-config lane run | **PASS / n/a** | No workflow, matrix, timeout, required-check list, build-policy file, or CI configuration changed. |
@@ -30,7 +30,7 @@ Gate result: **PASS**
 - `test_cmd_scope`: `full-suite` (the documented 40-job local union; fan-out reduced to four concurrent jobs)
 - `test_counts`: 35 PASS jobs, 5 FAIL jobs, 0 observed test SKIP
 - `full_log`: `/var/tmp/ga-sqv77i-gate-full-suite-r2.out`
-- `shard_logs`: `/var/tmp/gc-local-tests.trjiSW`
+- `shard_logs`: `/var/tmp/pc-local-tests.trjiSW`
 - `diff_tests_executed`:
   - `TestOrphanSweepSkipsRigWhenSessionListSucceedsButReportsZeroSessions`: PASS
   - `TestOrphanSweepPreservesPoolSeatWithOnlySessionNameMetadataWhenLive`: PASS
@@ -39,7 +39,7 @@ Gate result: **PASS**
   - `TestRepositoryLedgerMatchesCensusAndDocumentation`: PASS
 - `failure_attribution`:
   - `TestBdFlagManifestCurrent`: `ga-f0uceo`; the installed `bd` exposes flags absent from the repository manifest. The tracker was created 2026-08-15, and the candidate changes neither `internal/bdflags` nor the installed binary.
-  - `TestAdoptPRFormulaRetriesTransientReviewerStep`, `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash`, and `TestGraphWorkflowSuccessPath`: `ga-esyijp`; each failed in fixture `gc init` before its scenario because beads#4566 rejected pre-existing dirty schema tables. The canonical tracker was created 2026-08-29. Candidate paths do not alter beads schema migration or integration fixture initialization.
+  - `TestAdoptPRFormulaRetriesTransientReviewerStep`, `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash`, and `TestGraphWorkflowSuccessPath`: `ga-esyijp`; each failed in fixture `pc init` before its scenario because beads#4566 rejected pre-existing dirty schema tables. The canonical tracker was created 2026-08-29. Candidate paths do not alter beads schema migration or integration fixture initialization.
   - `TestE2E_SuspendResume_City`: `ga-vkhfnj`; the resumed `citysus` session did not produce its report within the test budget under whole-suite load. The canonical tracker was created 2026-08-29 and consolidates earlier exact candidate/base reproductions. Candidate paths do not alter suspend/resume or session-report behavior.
 - `skip_justification`: none; no test SKIP was observed
 - `waiver_ref`: none; all red results satisfy the documented non-diff-owned failure attribution protocol

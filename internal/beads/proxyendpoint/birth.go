@@ -9,7 +9,7 @@ import (
 
 // BirthTokenPrefix is the scheme bd stamps on a Linux process-birth token
 // (beads internal/procid/procid_linux.go). A token with any other prefix was
-// produced by a different platform's recipe and gc cannot recompute it.
+// produced by a different platform's recipe and pc cannot recompute it.
 const BirthTokenPrefix = "linux-v1:"
 
 // ErrBirthUnavailable reports that this host cannot recompute a birth token —
@@ -31,7 +31,7 @@ func BirthToken(bootID, startTime string) string {
 }
 
 // ParseProcStatStartTime extracts field 22 (starttime) from a /proc/<pid>/stat
-// row, mirroring bd's parse so the token gc computes is byte-identical to the
+// row, mirroring bd's parse so the token pc computes is byte-identical to the
 // one bd wrote.
 //
 // The comm field is parenthesised and may itself contain spaces and

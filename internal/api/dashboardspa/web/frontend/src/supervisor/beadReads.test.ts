@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setActiveCity } from '../api/cityBase';
-import type { Bead } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { Bead } from 'gas-city-dashboard-shared/pc-supervisor';
 import {
-  GC_MUTATION_HEADERS,
+  PC_MUTATION_HEADERS,
   resetSupervisorApiForTests,
   setSupervisorApiForTests,
   SupervisorApiError,
@@ -11,7 +11,7 @@ import {
 import { fetchSupervisorBead, listSupervisorBeads } from './beadReads';
 
 const baseApi: SupervisorApi = {
-  baseUrl: '/gc-supervisor',
+  baseUrl: '/pc-supervisor',
   health: vi.fn(),
   cityHealth: vi.fn(),
   cityStatus: vi.fn(),
@@ -43,7 +43,7 @@ const baseApi: SupervisorApi = {
   sessionTranscript: vi.fn(),
   workflowRun: vi.fn(),
   formulaDetail: vi.fn(),
-  mutationHeaders: () => ({ ...GC_MUTATION_HEADERS }),
+  mutationHeaders: () => ({ ...PC_MUTATION_HEADERS }),
 };
 
 describe('supervisor bead reads', () => {
@@ -61,7 +61,7 @@ describe('supervisor bead reads', () => {
         bead({ id: 'rc-decision', issue_type: 'decision' }),
         bead({ id: 'td-task', issue_type: 'task' }),
         bead({ id: 'sys-session', issue_type: 'session' }),
-        bead({ id: 'gc-task', issue_type: 'task', labels: ['gc:internal'] }),
+        bead({ id: 'pc-task', issue_type: 'task', labels: ['pc:internal'] }),
       ],
       total: 4,
     }));
@@ -160,8 +160,8 @@ describe('supervisor bead reads', () => {
     expect(result.items.map((item) => item.id)).toEqual(['recent-open']);
   });
 
-  // gascity-dashboard-sg9o: a "needs you" decision alert can deep-link to a
-  // bead the supervisor has since pruned (e.g. gc-316879). fetchSupervisorBead
+  // plasmacity-dashboard-sg9o: a "needs you" decision alert can deep-link to a
+  // bead the supervisor has since pruned (e.g. pc-316879). fetchSupervisorBead
   // is the data edge the deep-link modal sits on: it must surface a true 404 as
   // a SupervisorApiError(404) so useBeadDetail can render the calm "resolved or
   // removed" state instead of a hard error.
@@ -172,11 +172,11 @@ describe('supervisor bead reads', () => {
     const listBeads = vi.fn(async () => ({ items: [bead({ id: 'td-other' })], total: 1 }));
     setSupervisorApiForTests({ ...baseApi, getBead, listBeads });
 
-    await expect(fetchSupervisorBead('gc-316879')).rejects.toMatchObject({
+    await expect(fetchSupervisorBead('pc-316879')).rejects.toMatchObject({
       name: 'SupervisorApiError',
       status: 404,
     });
-    expect(getBead).toHaveBeenCalledWith('test-city', 'gc-316879');
+    expect(getBead).toHaveBeenCalledWith('test-city', 'pc-316879');
   });
 
   it('recovers a deep-linked bead from the fallback list when getBead 404s but it still lists', async () => {

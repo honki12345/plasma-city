@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 var (

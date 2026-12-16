@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 var (
@@ -154,7 +154,7 @@ func TestIsReadyCandidate(t *testing.T) {
 // must satisfy before its dependent can be considered ready: a dependency
 // that is still open never satisfies (regardless of any work_outcome value
 // left over from a prior close/reopen cycle), and a closed dependency
-// satisfies unless it was explicitly closed as gc.work_outcome=blocked. A
+// satisfies unless it was explicitly closed as pc.work_outcome=blocked. A
 // closed dependency carrying no work_outcome at all (the legacy/pre-ADR-0009
 // case) must still satisfy — that's the backward-compat guarantee.
 func TestReadinessWorkOutcomeDefersToAPassedStep(t *testing.T) {
@@ -169,9 +169,9 @@ func TestReadinessWorkOutcomeDefersToAPassedStep(t *testing.T) {
 		{"failed step keeps blocked work outcome", map[string]string{beadmeta.StepRefMetadataKey: "review", beadmeta.OutcomeMetadataKey: beadmeta.OutcomeFail, beadmeta.WorkOutcomeMetadataKey: beadmeta.WorkOutcomeBlocked}, beadmeta.WorkOutcomeBlocked},
 		{"skipped step keeps blocked work outcome", map[string]string{beadmeta.StepRefMetadataKey: "review", beadmeta.OutcomeMetadataKey: beadmeta.OutcomeSkipped, beadmeta.WorkOutcomeMetadataKey: beadmeta.WorkOutcomeBlocked}, beadmeta.WorkOutcomeBlocked},
 		{"passed step with shipped outcome", map[string]string{beadmeta.StepRefMetadataKey: "review", beadmeta.OutcomeMetadataKey: beadmeta.OutcomePass, beadmeta.WorkOutcomeMetadataKey: beadmeta.WorkOutcomeShipped}, ""},
-		// A plain work bead (no gc.step_ref) is not a control-plane step: the
-		// core mol-do-work formula stamps gc.outcome=pass on the work bead
-		// itself, including blocked/abandoned closes, so gc.outcome must not
+		// A plain work bead (no pc.step_ref) is not a control-plane step: the
+		// core mol-do-work formula stamps pc.outcome=pass on the work bead
+		// itself, including blocked/abandoned closes, so pc.outcome must not
 		// mask its blocked work outcome.
 		{"work bead with pass keeps blocked work outcome", map[string]string{beadmeta.OutcomeMetadataKey: beadmeta.OutcomePass, beadmeta.WorkOutcomeMetadataKey: beadmeta.WorkOutcomeBlocked}, beadmeta.WorkOutcomeBlocked},
 	}
@@ -404,7 +404,7 @@ func TestListQueryMatchesIgnoresUpdatedAtWhenUpdatedBeforeZero(t *testing.T) {
 // failure (the caller lost the race) — the C6 self-win contract depends on it.
 func TestConditionalWriterErrorIdentity(t *testing.T) {
 	pfe := &PreconditionFailedError{ID: "gc-1", Expected: 4, Current: 7, Raw: `{"code":"precondition_failed"}`}
-	cas := &CASRetriesExhaustedError{ID: "gc-1", Key: "gc.exclusive_drain_reservation", Attempts: 4, LastRevision: 12}
+	cas := &CASRetriesExhaustedError{ID: "gc-1", Key: "pc.exclusive_drain_reservation", Attempts: 4, LastRevision: 12}
 	gre := &GateRefusalError{ID: "gc-1", Verb: "close", Code: "close-authority", Raw: `{"code":"close-authority"}`}
 
 	var asPFE *PreconditionFailedError

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# lib.sh: shared helpers for the bd bridge RC gate cells (gc v1.5.2).
+# lib.sh: shared helpers for the bd bridge RC gate cells (pc v1.5.2).
 #
 # The bridge release keeps linking beads 1.3.x but has to run under the bd CLI
-# 1.3.x AND 1.4.x. Each cell is a black-box drill over real binaries: a gc
+# 1.3.x AND 1.4.x. Each cell is a black-box drill over real binaries: a pc
 # build, a bd release tarball and a Dolt release tarball, every one pinned by
 # SHA-256 and installed under the cell's own root. Nothing here touches the
-# host's ~/.gc, a user supervisor, systemd or launchd: the isolation env is the
+# host's ~/.pc, a user supervisor, systemd or launchd: the isolation env is the
 # one test/acceptance/helpers/env.go builds for the Tier A harness.
 #
 # A cell records one JSON line per step in $GATE_OUT/steps.jsonl and a cell
@@ -33,35 +33,35 @@ GATE_REPO_ROOT="$(cd "$GATE_LIB_DIR/../.." && pwd)"
 GATE_DOLT_PINNED="${GATE_DOLT_PINNED:-$(sed -n 's/^DOLT_VERSION=//p' "$GATE_REPO_ROOT/deps.env")}"
 # The Dolt v1.5.1 users run today (deps.env before the bridge bumped it to
 # 2.6.0): the a-control-dolt22 cell proves bd 1.3 on it still works under the
-# gc build. Pinned by SHA-256 in .github/scripts/install-dolt-archive.sh.
+# pc build. Pinned by SHA-256 in .github/scripts/install-dolt-archive.sh.
 : "${GATE_DOLT_FLOOR:=2.2.0}"
 : "${GATE_DOLT_CONTROL:=$GATE_DOLT_PINNED}"
-# The released gc the upgrade drill starts from, and its tarball SHA-256s
+# The released pc the upgrade drill starts from, and its tarball SHA-256s
 # (gascity_1.5.1_checksums.txt on the v1.5.1 release).
 : "${GATE_GC_BASE_VERSION:=v1.5.1}"
-# A pre-journal gc (before #6273 made proxied the default), the only kind that
-# still creates the gc-managed Dolt topology the c-upgrade-managed cell starts
+# A pre-journal pc (before #6273 made proxied the default), the only kind that
+# still creates the pc-managed Dolt topology the c-upgrade-managed cell starts
 # from (test/acceptance/helpers/beads_topology.go M5).
 : "${GATE_GC_LEGACY_VERSION:=v1.3.1}"
 
 # What the bridge release is expected to say: WI-1's exact refusal, and its
-# warn-mode line under GC_BD_VERSION_GUARD=warn.
-: "${GATE_GUARD_REGEX:=this gc supports bd >= 1\.3\.0 and < 1\.5\.0}"
-: "${GATE_GUARD_WARN_REGEX:=gc: warning: bd v[0-9][^ ]* is outside the supported range.*continuing because GC_BD_VERSION_GUARD=warn}"
-: "${GATE_MIGRATION_GUIDANCE_REGEX:=(bd migrate schema|gc beads migrate)}"
-# WI-4's gc start refusal line (#9899 wording; migration_guidance.py REFUSAL,
+# warn-mode line under PC_BD_VERSION_GUARD=warn.
+: "${GATE_GUARD_REGEX:=this pc supports bd >= 1\.3\.0 and < 1\.5\.0}"
+: "${GATE_GUARD_WARN_REGEX:=pc: warning: bd v[0-9][^ ]* is outside the supported range.*continuing because PC_BD_VERSION_GUARD=warn}"
+: "${GATE_MIGRATION_GUIDANCE_REGEX:=(bd migrate schema|pc beads migrate)}"
+# WI-4's pc start refusal line (#9899 wording; migration_guidance.py REFUSAL,
 # held equal by test_migration_guidance.py).
-: "${GATE_START_REFUSAL:=gc start: refusing to start: the beads stores listed above need the operator first}"
+: "${GATE_START_REFUSAL:=pc start: refusing to start: the beads stores listed above need the operator first}"
 # D4: a store migrated to bd 1.4's schema, with bd 1.3 back on PATH, makes
-# gc start refuse with this remedy (cmd/gc/beads_schema_migration.go
+# pc start refuse with this remedy (cmd/pc/beads_schema_migration.go
 # storeAheadRemedy).
 : "${GATE_STORE_AHEAD_REGEX:=store needs bd >= 1\.4}"
 
-# guard_names_bd VERSION LOG: gc init's and gc start's refusal names the bd it
+# guard_names_bd VERSION LOG: pc init's and pc start's refusal names the bd it
 # found, on WI-1's missing-dependency line
-#   "  - bd (found v1.5.0; this gc supports bd >= 1.3.0 and < 1.5.0)"
-# (cmd/gc/bd_version_range_test.go wantBd150RefusalLine; test_lib_guard.py
-# holds this check to it). `bd v<version> is not supported` is gc doctor's
+#   "  - bd (found v1.5.0; this pc supports bd >= 1.3.0 and < 1.5.0)"
+# (cmd/pc/bd_version_range_test.go wantBd150RefusalLine; test_lib_guard.py
+# holds this check to it). `bd v<version> is not supported` is pc doctor's
 # sentence, not theirs. A fixed string, so a bare version cannot pass for it:
 # the log's command line holds the cell id ("neg-bd-fake-1.5.0") and the range
 # reads "< 1.5.0", but neither says "(found v".
@@ -177,10 +177,10 @@ check() {
   fi
 }
 
-# doctor_with_order_retry NAME KIND CMD... : run a `gc doctor --json` CMD and
-# judge it like expect_ok, except for gc doctor's cold-start false positive:
+# doctor_with_order_retry NAME KIND CMD... : run a `pc doctor --json` CMD and
+# judge it like expect_ok, except for pc doctor's cold-start false positive:
 # order-firing-current goes blocking when an order that never fired is 1.5x
-# its interval overdue, and right after gc start (slow ticks in direct mode)
+# its interval overdue, and right after pc start (slow ticks in direct mode)
 # it is red in short windows that clear on their own (identical in v1.5.1).
 # When CMD exits 1 and that check is the ONLY blocking failure
 # (doctor_retry.py classify), the attempt is recorded as info (its log is
@@ -230,7 +230,7 @@ tail_excerpt() {
 
 # ---------------------------------------------------------------------------
 # Binaries. Every artifact is verified against a pinned SHA-256 by the repo's
-# own installers (.github/scripts/install-{bd,dolt}-archive.sh); the gc base
+# own installers (.github/scripts/install-{bd,dolt}-archive.sh); the pc base
 # releases are verified here against their gascity_<v>_checksums.txt.
 
 install_bd() { # VERSION -> prints the bd path
@@ -249,7 +249,7 @@ install_dolt() { # VERSION -> prints the dolt path
   printf '%s\n' "$dir/dolt"
 }
 
-gc_release_sha() { # VERSION TUPLE
+pc_release_sha() { # VERSION TUPLE
   case "$1:$2" in
     v1.5.1:linux_amd64) echo 3a405a5455eb6216f7f65d4516a614e4913d83bc8964df8800e0533ab2d40044 ;;
     v1.5.1:linux_arm64) echo e75083c01562b1a66cb1931c336139693f51effa0e48dc91c402556bddf50e72 ;;
@@ -264,40 +264,40 @@ gc_release_sha() { # VERSION TUPLE
   esac
 }
 
-install_gc_release() { # VERSION -> prints the gc path
+install_gc_release() { # VERSION -> prints the pc path
   local version="$1" dir="$GATE_TOOLS/gc-$1/bin"
-  if [[ -x "$dir/gc" ]]; then
-    printf '%s\n' "$dir/gc"
+  if [[ -x "$dir/pc" ]]; then
+    printf '%s\n' "$dir/pc"
     return
   fi
   local os arch tuple sha archive tmp
   os="$(uname -s | tr '[:upper:]' '[:lower:]')"
   case "$(uname -m)" in x86_64 | amd64) arch=amd64 ;; aarch64 | arm64) arch=arm64 ;; *) arch="$(uname -m)" ;; esac
   tuple="${os}_${arch}"
-  sha="$(gc_release_sha "$version" "$tuple")" || {
-    echo "no pinned gc ${version} checksum for ${tuple}" >&2
+  sha="$(pc_release_sha "$version" "$tuple")" || {
+    echo "no pinned pc ${version} checksum for ${tuple}" >&2
     return 1
   }
   archive="gascity_${version#v}_${tuple}.tar.gz"
   tmp="$(mktemp -d)"
   curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors -o "$tmp/$archive" \
-    "https://github.com/gastownhall/gascity/releases/download/${version}/${archive}"
+    "https://github.com/honki12345/plasma-city/releases/download/${version}/${archive}"
   local got
   got="$(sha256sum "$tmp/$archive" | cut -d' ' -f1)"
   if [[ "$got" != "$sha" ]]; then
-    echo "gc ${version} checksum mismatch: expected ${sha}, got ${got}" >&2
+    echo "pc ${version} checksum mismatch: expected ${sha}, got ${got}" >&2
     return 1
   fi
   tar -xzf "$tmp/$archive" -C "$tmp"
   mkdir -p "$dir"
-  cp "$(find "$tmp" -type f -name gc -perm -u+x | head -1)" "$dir/gc"
-  chmod 0755 "$dir/gc"
+  cp "$(find "$tmp" -type f -name pc -perm -u+x | head -1)" "$dir/pc"
+  chmod 0755 "$dir/pc"
   rm -rf "$tmp"
-  printf '%s\n' "$dir/gc"
+  printf '%s\n' "$dir/pc"
 }
 
 # make_fake_bd REAL_BD VERSION -> prints a bd that claims VERSION and forwards
-# every other command to REAL_BD. It stands in for a bd release gc has never
+# every other command to REAL_BD. It stands in for a bd release pc has never
 # seen (the upper bound of the guard); nothing it forwards is changed except
 # the version it reports through `bd version` and `bd context --json`.
 make_fake_bd() {
@@ -313,23 +313,23 @@ make_fake_bd() {
 # Isolation env: mirrors test/acceptance/helpers/env.go (NewEnv + TopologyEnv).
 
 setup_env() {
-  export GC_HOME="$GATE_ROOT/gchome-$GATE_CELL"
+  export PC_HOME="$GATE_ROOT/gchome-$GATE_CELL"
   export XDG_RUNTIME_DIR="$GATE_ROOT/xdg-$GATE_CELL"
   export TMUX_TMPDIR="$XDG_RUNTIME_DIR/tmux"
-  export DOLT_ROOT_PATH="$GC_HOME"
-  export GIT_CONFIG_GLOBAL="$GC_HOME/gitconfig"
+  export DOLT_ROOT_PATH="$PC_HOME"
+  export GIT_CONFIG_GLOBAL="$PC_HOME/gitconfig"
   export GIT_CONFIG_NOSYSTEM=1
-  export GC_SESSION=subprocess
-  export GC_BEADS=bd
+  export PC_SESSION=subprocess
+  export PC_BEADS=bd
   export BD_NON_INTERACTIVE=1
-  unset GC_DOLT GC_BEADS_BACKEND BEADS_DIR BD_ALLOW_MIGRATE || true
-  mkdir -p "$GC_HOME/bin" "$GC_HOME/.dolt" "$TMUX_TMPDIR" "$GATE_ROOT/active/bin"
+  unset PC_DOLT PC_BEADS_BACKEND BEADS_DIR BD_ALLOW_MIGRATE || true
+  mkdir -p "$PC_HOME/bin" "$PC_HOME/.dolt" "$TMUX_TMPDIR" "$GATE_ROOT/active/bin"
   chmod 0700 "$XDG_RUNTIME_DIR" "$TMUX_TMPDIR"
-  printf '{"user.name":"gc-test","user.email":"gc-test@test.local"}' >"$GC_HOME/.dolt/config_global.json"
+  printf '{"user.name":"pc-test","user.email":"pc-test@test.local"}' >"$PC_HOME/.dolt/config_global.json"
   cat >"$GIT_CONFIG_GLOBAL" <<'EOF'
 [user]
-	name = gc-test
-	email = gc-test@test.local
+	name = pc-test
+	email = pc-test@test.local
 [beads]
 	role = maintainer
 [safe]
@@ -337,33 +337,33 @@ setup_env() {
 [init]
 	defaultBranch = main
 EOF
-  # Service-manager shims: gc must fork its supervisor, never hand it to the
+  # Service-manager shims: pc must fork its supervisor, never hand it to the
   # host's systemd/launchd (helpers/env.go installServiceManagerShims).
   local shim
   for shim in systemctl launchctl; do
-    printf '#!/bin/sh\nexit 1\n' >"$GC_HOME/bin/$shim"
-    chmod 0755 "$GC_HOME/bin/$shim"
+    printf '#!/bin/sh\nexit 1\n' >"$PC_HOME/bin/$shim"
+    chmod 0755 "$PC_HOME/bin/$shim"
   done
   # Hermetic provider double: an agent that never calls a model
   # (helpers/provider_shim.go).
-  printf '#!/bin/sh\nexec sleep 3600\n' >"$GC_HOME/bin/claude"
-  chmod 0755 "$GC_HOME/bin/claude"
+  printf '#!/bin/sh\nexec sleep 3600\n' >"$PC_HOME/bin/claude"
+  chmod 0755 "$PC_HOME/bin/claude"
   local port
   port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
-  printf '[supervisor]\nport = %d\nbind = "127.0.0.1"\n' "$port" >"$GC_HOME/supervisor.toml"
-  # $GC_HOME/bin (shims) first, then the active toolset the drill swaps.
-  export PATH="$GC_HOME/bin:$GATE_ROOT/active/bin:$PATH"
+  printf '[supervisor]\nport = %d\nbind = "127.0.0.1"\n' "$port" >"$PC_HOME/supervisor.toml"
+  # $PC_HOME/bin (shims) first, then the active toolset the drill swaps.
+  export PATH="$PC_HOME/bin:$GATE_ROOT/active/bin:$PATH"
 }
 
 # use_tools GC BD DOLT : point the active toolset at these binaries. Swapping a
 # binary under a live city is exactly what a `brew upgrade` does.
 use_tools() {
-  ln -sfn "$1" "$GATE_ROOT/active/bin/gc"
+  ln -sfn "$1" "$GATE_ROOT/active/bin/pc"
   ln -sfn "$2" "$GATE_ROOT/active/bin/bd"
   ln -sfn "$3" "$GATE_ROOT/active/bin/dolt"
   hash -r
   {
-    echo "gc:   $(readlink "$GATE_ROOT/active/bin/gc") -> $("$GATE_ROOT/active/bin/gc" version 2>&1 | head -1)"
+    echo "pc:   $(readlink "$GATE_ROOT/active/bin/pc") -> $("$GATE_ROOT/active/bin/pc" version 2>&1 | head -1)"
     echo "bd:   $(readlink "$GATE_ROOT/active/bin/bd") -> $("$GATE_ROOT/active/bin/bd" version 2>&1 | head -1)"
     echo "dolt: $(readlink "$GATE_ROOT/active/bin/dolt") -> $("$GATE_ROOT/active/bin/dolt" version 2>&1 | head -1)"
   } | tee -a "$GATE_OUT/toolsets.txt" >&2
@@ -376,10 +376,10 @@ make_git_rig() { # PATH
   git -C "$1" commit -q --allow-empty -m "rig root"
 }
 
-gc_stop_all() { # CITY: the re-runnable stop order of helpers/beads_topology.go Stop.
-  gc stop "$1" >/dev/null 2>&1 || true
-  gc supervisor stop --wait >/dev/null 2>&1 || true
-  gc stop "$1" >/dev/null 2>&1 || true
+pc_stop_all() { # CITY: the re-runnable stop order of helpers/beads_topology.go Stop.
+  pc stop "$1" >/dev/null 2>&1 || true
+  pc supervisor stop --wait >/dev/null 2>&1 || true
+  pc stop "$1" >/dev/null 2>&1 || true
 }
 
 # ---------------------------------------------------------------------------
@@ -387,7 +387,7 @@ gc_stop_all() { # CITY: the re-runnable stop order of helpers/beads_topology.go 
 # that speaks first with "BDPROXY1 <token> <nonce>\n"; a plain MySQL client
 # waits for a server greeting that never comes and is closed after 5s
 # (beads internal/storage/dbproxy/proxy/data_auth.go). The proxy logs that only
-# under BD_DEBUG, which would change bd's output under gc, so the sentinel
+# under BD_DEBUG, which would change bd's output under pc, so the sentinel
 # watches the wire instead: a loopback capture plus a poll of every proxy.pid,
 # judged by handshake_sentinel.py after the cell.
 
@@ -468,7 +468,7 @@ p = os.path.join(out, "toolsets.txt")
 if os.path.exists(p):
     tools = open(p).read()
 json.dump({"cell": cell, "title": title, "verdict": verdict, "toolsets": tools,
-           "gc_ref": os.environ.get("GITHUB_SHA", ""), "steps": steps},
+           "pc_ref": os.environ.get("GITHUB_SHA", ""), "steps": steps},
           open(os.path.join(out, "cell.json"), "w"), indent=2)
 PY
   log "cell $GATE_CELL: $verdict"

@@ -1,11 +1,11 @@
 ---
-title: gc events Output Formats
-description: Exact output formats emitted by `gc events`.
+title: pc events Output Formats
+description: Exact output formats emitted by `pc events`.
 ---
 
-`gc events` is a CLI reflection of the supervisor event APIs. The API is the
+`pc events` is a CLI reflection of the supervisor event APIs. The API is the
 source of truth, but this page documents the CLI output contract explicitly so
-users can consume `gc events` without reverse-engineering it from the OpenAPI
+users can consume `pc events` without reverse-engineering it from the OpenAPI
 document.
 
 ## Source of Truth
@@ -27,24 +27,24 @@ The underlying DTOs come from the published OpenAPI document:
 - `TaggedEventStreamEnvelope`
 - `HeartbeatEvent`
 
-Download the canonical supervisor spec and the `gc events` JSONL line schema
+Download the canonical supervisor spec and the `pc events` JSONL line schema
 from [Schemas](/reference/schema), or read the broader event-bus notes in the
 [Supervisor REST API](/reference/api).
 
 ## Output Modes
 
-`gc events` has two output families:
+`pc events` has two output families:
 
-- List mode: `gc events`
-- Stream mode: `gc events --watch` and `gc events --follow`
+- List mode: `pc events`
+- Stream mode: `pc events --watch` and `pc events --follow`
 
 There is one exception:
 
-- Cursor mode: `gc events --seq`
+- Cursor mode: `pc events --seq`
 
 ### List Mode
 
-`gc events` writes **JSON Lines** to stdout.
+`pc events` writes **JSON Lines** to stdout.
 
 - Each line is exactly one JSON object.
 - There is no outer array or wrapper object.
@@ -77,7 +77,7 @@ cities.
 
 ### Stream Mode
 
-`gc events --watch` and `gc events --follow` also write **JSON Lines** to
+`pc events --watch` and `pc events --follow` also write **JSON Lines** to
 stdout, but the line schema is different from list mode.
 
 - Each line is exactly one SSE event envelope serialized as JSON.
@@ -114,7 +114,7 @@ Example:
 
 ### Cursor Mode
 
-`gc events --seq` does **not** emit JSONL. It prints a single plain-text cursor
+`pc events --seq` does **not** emit JSONL. It prints a single plain-text cursor
 to stdout.
 
 #### City Scope
@@ -154,11 +154,11 @@ The same rule applies to both list mode and stream mode.
 payload objects. Which form matches depends on the payload's shape on the
 path you are reading, and the two paths differ for `bead.*` events:
 
-- Against a running city, `gc events` reads through the API, which re-projects
+- Against a running city, `pc events` reads through the API, which re-projects
   a registered payload into its typed variant. `bead.*` decodes to
   `BeadEventPayload`, whose single field is `bead`, so use
   `--payload-match bead.issue_type=task` there.
-- Against a stopped city, `gc events` falls back to reading the local event
+- Against a stopped city, `pc events` falls back to reading the local event
   journal and passes each stored payload through verbatim. `bead.*` payloads
   are stored as a raw bead snapshot, so their fields are top level: use
   `--payload-match issue_type=task` there.
@@ -169,7 +169,7 @@ a problem.
 
 ## Machine-Readable Schema
 
-The <a href="https://raw.githubusercontent.com/gastownhall/gascity/main/docs/reference/schema/events.json" target="_blank" rel="noopener">events.json</a>
+The <a href="https://raw.githubusercontent.com/honki12345/plasma-city/main/docs/reference/schema/events.json" target="_blank" rel="noopener">events.json</a>
 schema validates one JSON object line from list, watch, or follow mode. It
 contains only framing metadata and `$ref`s into `openapi.json`:
 
@@ -178,7 +178,7 @@ contains only framing metadata and `$ref`s into `openapi.json`:
 - City stream lines use `EventStreamEnvelope`.
 - Supervisor stream lines use `TaggedEventStreamEnvelope`.
 
-`gc events --seq` is not covered by the JSON Schema because it writes plain
+`pc events --seq` is not covered by the JSON Schema because it writes plain
 text, not JSON.
 
 ## Transport vs Semantic Type
@@ -190,7 +190,7 @@ For stream mode, keep these separate:
 - The JSON object's `type` field is the semantic event type:
   `bead.created`, `mail.sent`, `session.woke`, and so on.
 
-`gc events` outputs the JSON payloads and envelopes, not the raw SSE frame text.
+`pc events` outputs the JSON payloads and envelopes, not the raw SSE frame text.
 
 ## The `actor` Field
 

@@ -13,19 +13,19 @@
 
 ```text
 202a64eb0 fix(config): collapse PoolName in DefaultSlingQuery (ga-7fqxay)
-57991b77c fix(routing): centralize gc.routed_to derivation, make doctor --fix reconcile drift
+57991b77c fix(routing): centralize pc.routed_to derivation, make doctor --fix reconcile drift
 ```
 
 `git diff --stat origin/main..HEAD` before this gate:
 
 ```text
- cmd/gc/agent_build_params.go           |   6 +-
- cmd/gc/cmd_convoy_dispatch.go          |   3 +-
- cmd/gc/cmd_hook.go                     |   9 +-
- cmd/gc/cmd_sling.go                    |   2 +-
- cmd/gc/doctor_routed_to_checks.go      | 163 +++++++++++++++++++++++----------
- cmd/gc/doctor_routed_to_checks_test.go | 145 +++++++++++++++++++++++++++++
- cmd/gc/work_query_probe.go             |   3 +-
+ cmd/pc/agent_build_params.go           |   6 +-
+ cmd/pc/cmd_convoy_dispatch.go          |   3 +-
+ cmd/pc/cmd_hook.go                     |   9 +-
+ cmd/pc/cmd_sling.go                    |   2 +-
+ cmd/pc/doctor_routed_to_checks.go      | 163 +++++++++++++++++++++++----------
+ cmd/pc/doctor_routed_to_checks_test.go | 145 +++++++++++++++++++++++++++++
+ cmd/pc/work_query_probe.go             |   3 +-
  internal/agentutil/resolve.go          |  25 ++++-
  internal/agentutil/resolve_test.go     |  41 +++++++++
  internal/config/config.go              |   6 +-
@@ -48,7 +48,7 @@
 | 4 | No high-severity review findings open | PASS | `ga-7fqxay` had one medium finding in the first review; the fix was applied in `c93d9a7bf` and the re-review verdict is PASS. No unresolved HIGH findings are present in the review notes. |
 | 5 | Final branch is clean | PASS | `git status --short --branch` before writing this gate reported only `## HEAD (no branch)` in the detached gate worktree. The only deployer-authored change is this release gate file. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-base --is-ancestor origin/main HEAD` passed, `git merge-tree $(git merge-base HEAD origin/main) HEAD origin/main` produced no conflicts, and `git diff --check origin/main..HEAD` passed. |
-| 7 | Single feature theme | PASS | The diff is one release theme: centralizing `gc.routed_to` derivation via `agentutil.RoutedToIdentity`, making `doctor --fix` reconcile v2 routed_to namespace drift, and the directly related `DefaultSlingQuery` PoolName-collapse regression fix. The unrelated pool-resume readiness commits `3ed3a448b` and `b9f3c4239` are not ancestors of this branch (`git merge-base --is-ancestor` returned non-zero for both). |
+| 7 | Single feature theme | PASS | The diff is one release theme: centralizing `pc.routed_to` derivation via `agentutil.RoutedToIdentity`, making `doctor --fix` reconcile v2 routed_to namespace drift, and the directly related `DefaultSlingQuery` PoolName-collapse regression fix. The unrelated pool-resume readiness commits `3ed3a448b` and `b9f3c4239` are not ancestors of this branch (`git merge-base --is-ancestor` returned non-zero for both). |
 
 ## Bead Acceptance
 

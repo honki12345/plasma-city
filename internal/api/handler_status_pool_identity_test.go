@@ -5,15 +5,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // These tests pin the liveness contract of GET /v0/status: an agent whose
 // runtime session is alive must not be reported as not running, and must not
-// disappear from the agent list entirely. `gc status` is the fleet's liveness
+// disappear from the agent list entirely. `pc status` is the fleet's liveness
 // probe, so a live seat read as dead escalates as an outage — on 2026-09-16 one
 // reached the mayor as a P0 against a deployer that was working normally.
 //
@@ -38,7 +38,7 @@ func poolSessionBead(template, sessionName string) beads.Bead {
 
 // poolIdentityState builds a one-rig city whose single agent carries the
 // capacity shape that flips a singleton onto pool identity
-// (min_active_sessions = 0 with max_active_sessions = 1 — the live gascity
+// (min_active_sessions = 0 with max_active_sessions = 1 — the live plasmacity
 // deployer/architect shape), plus a healthy session-class store.
 func poolIdentityState(t *testing.T, agent config.Agent) (*fakeState, *beads.MemStore) {
 	t.Helper()
@@ -73,13 +73,13 @@ func agentRow(t *testing.T, body StatusBody, qualifiedName string) StatusAgentDe
 // session; the session is genuinely running under that name. Status must say so.
 func TestStatusReportsPoolSuffixedSessionAsRunning(t *testing.T) {
 	st, sessions := poolIdentityState(t, config.Agent{
-		Name: "deployer", Dir: "gascity", Provider: "test-agent",
+		Name: "deployer", Dir: "plasmacity", Provider: "test-agent",
 		MinActiveSessions: intPtr(0), MaxActiveSessions: intPtr(1),
 	})
-	if _, err := sessions.Create(poolSessionBead("gascity/deployer", "gascity--deployer-pool")); err != nil {
+	if _, err := sessions.Create(poolSessionBead("plasmacity/deployer", "plasmacity--deployer-pool")); err != nil {
 		t.Fatalf("create session bead: %v", err)
 	}
-	if err := st.sp.Start(context.Background(), "gascity--deployer-pool", runtime.Config{}); err != nil {
+	if err := st.sp.Start(context.Background(), "plasmacity--deployer-pool", runtime.Config{}); err != nil {
 		t.Fatalf("start runtime session: %v", err)
 	}
 
@@ -93,10 +93,10 @@ func TestStatusReportsPoolSuffixedSessionAsRunning(t *testing.T) {
 		}
 	}
 
-	row := agentRow(t, body, "gascity/deployer")
+	row := agentRow(t, body, "plasmacity/deployer")
 	if !row.Running {
-		t.Fatalf("gascity/deployer running = false, want true: its session %q is live and the session bead records that name (row=%+v)",
-			"gascity--deployer-pool", row)
+		t.Fatalf("plasmacity/deployer running = false, want true: its session %q is live and the session bead records that name (row=%+v)",
+			"plasmacity--deployer-pool", row)
 	}
 }
 
@@ -152,7 +152,7 @@ func TestStatusKeepsUnlimitedPoolAgentVisible(t *testing.T) {
 
 // poolSessionBeadWithAgentName is the production shape of a pool session bead.
 // createPoolSessionBeadWithGuardedAliasUsingLock
-// (cmd/gc/build_desired_state.go:4836) records agent_name as the qualified
+// (cmd/pc/build_desired_state.go:4836) records agent_name as the qualified
 // INSTANCE name, falling back to the template when the pool collapses onto a
 // single canonical identity. The tests above deliberately omit agent_name to
 // pin the degraded path; these pin the path production actually writes.
@@ -166,24 +166,24 @@ func poolSessionBeadWithAgentName(template, agentName, sessionName string) beads
 // incident's deployer in the shape the create path really persists.
 func TestStatusReportsPoolSuffixedSessionAsRunningWithRecordedAgentName(t *testing.T) {
 	st, sessions := poolIdentityState(t, config.Agent{
-		Name: "deployer", Dir: "gascity", Provider: "test-agent",
+		Name: "deployer", Dir: "plasmacity", Provider: "test-agent",
 		MinActiveSessions: intPtr(0), MaxActiveSessions: intPtr(1),
 	})
 	if _, err := sessions.Create(poolSessionBeadWithAgentName(
-		"gascity/deployer", "gascity/deployer", "gascity--deployer-pool")); err != nil {
+		"plasmacity/deployer", "plasmacity/deployer", "plasmacity--deployer-pool")); err != nil {
 		t.Fatalf("create session bead: %v", err)
 	}
-	if err := st.sp.Start(context.Background(), "gascity--deployer-pool", runtime.Config{}); err != nil {
+	if err := st.sp.Start(context.Background(), "plasmacity--deployer-pool", runtime.Config{}); err != nil {
 		t.Fatalf("start runtime session: %v", err)
 	}
 
-	row := agentRow(t, New(st).buildStatusBody(context.Background(), false), "gascity/deployer")
+	row := agentRow(t, New(st).buildStatusBody(context.Background(), false), "plasmacity/deployer")
 	if !row.Running {
-		t.Fatalf("gascity/deployer running = false, want true (row=%+v)", row)
+		t.Fatalf("plasmacity/deployer running = false, want true (row=%+v)", row)
 	}
-	if row.SessionName != "gascity--deployer-pool" {
+	if row.SessionName != "plasmacity--deployer-pool" {
 		t.Fatalf("SessionName = %q, want %q — the row must name the session it measured",
-			row.SessionName, "gascity--deployer-pool")
+			row.SessionName, "plasmacity--deployer-pool")
 	}
 }
 
@@ -193,15 +193,15 @@ func TestStatusReportsPoolSuffixedSessionAsRunningWithRecordedAgentName(t *testi
 // coincidence, not a fix.
 func TestStatusMapsEachPoolInstanceToItsOwnSession(t *testing.T) {
 	st, sessions := poolIdentityState(t, config.Agent{
-		Name: "deployer", Dir: "gascity", Provider: "test-agent",
+		Name: "deployer", Dir: "plasmacity", Provider: "test-agent",
 		MinActiveSessions: intPtr(0), MaxActiveSessions: intPtr(2),
 	})
 	want := map[string]string{
-		"gascity/deployer-1": "gascity--deployer-1-pool",
-		"gascity/deployer-2": "gascity--deployer-2-pool",
+		"plasmacity/deployer-1": "plasmacity--deployer-1-pool",
+		"plasmacity/deployer-2": "plasmacity--deployer-2-pool",
 	}
 	for qn, sn := range want {
-		if _, err := sessions.Create(poolSessionBeadWithAgentName("gascity/deployer", qn, sn)); err != nil {
+		if _, err := sessions.Create(poolSessionBeadWithAgentName("plasmacity/deployer", qn, sn)); err != nil {
 			t.Fatalf("create session bead %s: %v", qn, err)
 		}
 		if err := st.sp.Start(context.Background(), sn, runtime.Config{}); err != nil {

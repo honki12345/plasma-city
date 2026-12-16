@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 // structuredTranscriptWireAllowedKeys is the allowlist of JSON keys the typed
@@ -329,7 +329,7 @@ func TestStructuredLeakageGateCatchesInjectedNativeKey(t *testing.T) {
 func TestStructuredHistoryWireHidesServerPathAndGeneration(t *testing.T) {
 	rawPath := "/home/ubuntu/.claude/projects/-data-projects-secret/9f1c2d3e-uuid.jsonl"
 	snapshot := &worker.HistorySnapshot{
-		GCSessionID:           "gc-session-1",
+		GCSessionID:           "pc-session-1",
 		LogicalConversationID: "logical-1",
 		ProviderSessionID:     "provider-uuid-1",
 		TranscriptStreamID:    rawPath,

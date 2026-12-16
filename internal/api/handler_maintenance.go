@@ -6,8 +6,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/supervisor"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/supervisor"
 )
 
 // maintenanceDisabled is the 503 response returned when

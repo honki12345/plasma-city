@@ -25,8 +25,8 @@ describe('run event identity helpers', () => {
       payload: {
         bead: {
           metadata: {
-            'gc.run_id': 'wf-2',
-            'gc.root_bead_id': 'root-2',
+            'pc.run_id': 'wf-2',
+            'pc.root_bead_id': 'root-2',
           },
         },
       },
@@ -48,8 +48,8 @@ describe('run event identity helpers', () => {
       payload: {
         bead: {
           metadata: {
-            'gc.workflow_id': 'wf-legacy-edge',
-            'gc.root_bead_id': 'root-edge',
+            'pc.workflow_id': 'wf-legacy-edge',
+            'pc.root_bead_id': 'root-edge',
           },
         },
       },

@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // formulaNameRE constrains a city-local formula name to a flat, traversal-safe

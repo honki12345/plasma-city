@@ -9,9 +9,9 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pricing"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pricing"
 )
 
 // mergePricingByKey merges base and override pricing slices keyed by
@@ -180,7 +180,7 @@ func LoadWithIncludesOptions(fs fsys.FS, path string, opts LoadOptions, extraInc
 	// defaultBindings names the [defaults.rig.imports] bindings declared
 	// by city.toml. After expansion, agents whose BindingName
 	// matches one of these names are auto-imports (the user did not
-	// write the [imports.<name>] entry; gc init auto-added it). See
+	// write the [imports.<name>] entry; pc init auto-added it). See
 	// ga-tpfc and the source enum.
 	var defaultBindings map[string]bool
 	if len(root.Defaults.Rig.Imports) > 0 {
@@ -512,7 +512,7 @@ func LoadWithIncludesOptions(fs fsys.FS, path string, opts LoadOptions, extraInc
 		if collisions := collidesWithImplicitImports(root.Imports, bootstrapNames); len(collisions) > 0 {
 			names := strings.Join(collisions, ", ")
 			return nil, nil, fmt.Errorf(
-				"gc: city pack declares [imports.%s] which shadows the bootstrap implicit import(s) with the same name; rename one side",
+				"pc: city pack declares [imports.%s] which shadows the bootstrap implicit import(s) with the same name; rename one side",
 				names,
 			)
 		}
@@ -995,7 +995,7 @@ func collidesWithImplicitImports(userImports map[string]Import, implicitNames []
 }
 
 // bootstrapManagedImportNames lists the implicit-import binding names
-// that are managed by the gc binary's bootstrap pack mechanism (see
+// that are managed by the pc binary's bootstrap pack mechanism (see
 // internal/bootstrap/bootstrap.go:BootstrapPacks). This list must stay
 // in sync with that slice — a Go unit test
 // (TestBootstrapManagedNames_MatchesBootstrapPacks in
@@ -1004,7 +1004,7 @@ func collidesWithImplicitImports(userImports map[string]Import, implicitNames []
 //
 // Only these names participate in the v0.15.1 hard-stop collision gate.
 // User-added implicit imports (e.g. custom entries that a user wrote
-// into ~/.gc/implicit-import.toml by hand) retain the pre-v0.15.1
+// into ~/.pc/implicit-import.toml by hand) retain the pre-v0.15.1
 // "explicit wins over implicit" contract and are shadowed silently.
 var bootstrapManagedImportNames = []string{"registry", "core"}
 
@@ -1030,7 +1030,7 @@ func resolveImplicitImport(imp ImplicitImport) Import {
 
 // bootstrapImportNames filters the caller-supplied implicit-import map
 // down to the subset of names that are bootstrap-managed. Used by the
-// compose-time collision gate so we only hard-stop on names the gc
+// compose-time collision gate so we only hard-stop on names the pc
 // binary owns.
 func bootstrapImportNames(implicit map[string]ImplicitImport) []string {
 	if len(implicit) == 0 {
@@ -1970,7 +1970,7 @@ func (c *City) PackDirByName(name string) string {
 
 // ReachablePackNames reports every pack name reachable from the config's
 // explicit includes, imports, rig pack graphs, and default-rig pack graphs.
-// The gc binary uses it after composition to verify that required builtin
+// The pc binary uses it after composition to verify that required builtin
 // packs (core, and bd for bd-provider cities) are explicitly included.
 // A blocking walk waits out any contention, so the error can only be a busy
 // cache and only a non-blocking caller can see one.

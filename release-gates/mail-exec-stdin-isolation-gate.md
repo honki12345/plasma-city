@@ -31,7 +31,7 @@ use the same `bytes.NewReader(stdinData)` behavior as before.
 
 ```text
 go test ./internal/mail/exec/...
-ok  	github.com/gastownhall/gascity/internal/mail/exec	20.574s
+ok  	github.com/honki12345/plasma-city/internal/mail/exec	20.574s
 
 go vet ./internal/mail/exec/...
 PASS

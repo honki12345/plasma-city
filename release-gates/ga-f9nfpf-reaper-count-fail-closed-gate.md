@@ -111,12 +111,12 @@ API, OpenAPI schemas, dashboard, or generated dashboard types.
 
 ## Deployment safety note
 
-The gc-management city override
-`GC_REAPER_SESSION_PURGE_AGE="876000h"` remains required until this fix is
+The pc-management city override
+`PC_REAPER_SESSION_PURGE_AGE="876000h"` remains required until this fix is
 merged **and deployed**. This gate and PR do not authorize removing it.
 
 ## Disposition
 
 Commit this record on isolated branch `deploy/ga-f9nfpf-gate`, push that branch,
-open a Gas City PR, publish exact-head deploy clearance, and route the merge
+open a Plasma City PR, publish exact-head deploy clearance, and route the merge
 request to mayor/mpr. The deployer does not merge.

@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // commandableWaiterState is a fakeState whose session creates are deferred to a
@@ -162,7 +162,7 @@ func createDemandOnlyPoolSession(t *testing.T, fs *fakeState) string {
 
 // assertWakeRecordedHoldCleared pins SESSION-RECON-019's wake contract: the
 // wake is recorded and its hold cleared even though the session will not
-// start, exactly as `gc session wake` does, so a held or quarantined
+// start, exactly as `pc session wake` does, so a held or quarantined
 // demand-only session can still be un-held over the API.
 func assertWakeRecordedHoldCleared(t *testing.T, fs *fakeState, id string) {
 	t.Helper()
@@ -187,7 +187,7 @@ func assertCompatDemandOnlyCode(t *testing.T, detail string) {
 	}
 }
 
-// #6858: `gc session wake` records the wake and then reports that a
+// #6858: `pc session wake` records the wake and then reports that a
 // demand-only singleton's pool session will not start; the API wake must do
 // the same, with a dedicated code clients can tell apart from a malformed
 // request.

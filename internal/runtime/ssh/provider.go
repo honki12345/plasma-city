@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // validTmuxName mirrors the local tmux provider's guard: a session name must be
@@ -91,7 +91,7 @@ const defaultRemoteShell = "/bin/sh"
 //     reaches a command line on either end (see [stagedEnv]).
 //   - SessionSetup, SessionSetupScript (piped to a remote sh), and SessionLive
 //     run on the box after creation, best-effort. Every setup step runs with the
-//     session WorkDir as cwd and the session env (cfg.Env + GC_SESSION) exported,
+//     session WorkDir as cwd and the session env (cfg.Env + PC_SESSION) exported,
 //     matching the local tmux adapter and the k8s in-pod environment.
 //   - When the config carries managed startup hints and is not one-shot, a
 //     bounded settle + has-session recheck detects an agent that dies
@@ -134,7 +134,7 @@ func (p *Provider) Start(ctx context.Context, name string, cfg runtime.Config) e
 	defer p.cleanupStagedEnv(ctx, name, staged)
 
 	// Setup steps run on the box with the session WorkDir as cwd and the session
-	// env (cfg.Env + GC_SESSION) exported — matching the local tmux adapter's
+	// env (cfg.Env + PC_SESSION) exported — matching the local tmux adapter's
 	// runSetupCommand and the k8s in-pod environment.
 	prelude := setupPrelude(cfg, name, staged.envPath)
 
@@ -544,7 +544,7 @@ func attachArgs(ep Endpoint, name string) []string {
 }
 
 // setupPrelude builds a sh prefix that cd's into the session WorkDir and
-// exports the session env (cfg.Env plus GC_SESSION), so PreStart / SessionSetup
+// exports the session env (cfg.Env plus PC_SESSION), so PreStart / SessionSetup
 // / SessionLive commands and the setup script run with the same cwd and
 // environment the local tmux adapter (runSetupCommand) and the k8s in-pod path
 // provide. The remote command or script body is appended after this prefix; a
@@ -570,7 +570,7 @@ func setupPrelude(cfg runtime.Config, name, envPath string) string {
 		}
 		b.WriteString("export " + k + "=" + shellQuote([]string{cfg.Env[k]}) + "\n")
 	}
-	b.WriteString("export GC_SESSION=" + shellQuote([]string{name}) + "\n")
+	b.WriteString("export PC_SESSION=" + shellQuote([]string{name}) + "\n")
 	return b.String()
 }
 

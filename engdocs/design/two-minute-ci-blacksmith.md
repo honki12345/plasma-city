@@ -13,12 +13,12 @@ title: "Two-Minute CI With Blacksmith"
 
 ## Summary
 
-Gas City's pull request CI currently returns its main signal in roughly
+Plasma City's pull request CI currently returns its main signal in roughly
 22-24 minutes for production PR runs. The dominant bottleneck is not runner
 startup or dependency installation; it is coarse serial test grouping. The
 longest PR lanes are `Integration / review-formulas` and
 `Integration / rest`, each taking roughly 23 minutes in recent runs. `Check`,
-`cmd/gc process suite`, and `Integration / packages` are secondary lanes in
+`cmd/pc process suite`, and `Integration / packages` are secondary lanes in
 the 8-10 minute range.
 
 The Blacksmith partnership should be used to redesign CI around critical-path
@@ -34,7 +34,7 @@ This design proposes:
    timing into a matrix of small, independently scheduled jobs.
 2. A trusted control-plane workflow for planner, manifest, and summary-gate
    logic, sourced from protected branch state rather than PR-modifiable code.
-3. A prebuilt Gas City CI image so required jobs verify tool versions instead
+3. A prebuilt Plasma City CI image so required jobs verify tool versions instead
    of installing Go, Node, Dolt, bd, tmux, jq, Claude CLI, and lint tools on
    every job.
 4. Test-level sharding for integration, process-backed, and unit coverage
@@ -56,12 +56,12 @@ Recent production PR CI runs show a stable critical path:
 | `Integration / review-formulas` | ~23.1m |
 | `Integration / rest` | ~22.6m |
 | `Integration / packages` | ~9.8m |
-| `cmd/gc process suite` | ~8.8m |
+| `cmd/pc process suite` | ~8.8m |
 | `Check` | ~8.4m |
 
 The last sampled real `ci.yml` PR runs clustered around a 23-24 minute wall
 clock. A representative run was
-<https://github.com/gastownhall/gascity/actions/runs/25097289892>.
+<https://github.com/honki12345/plasma-city/actions/runs/25097289892>.
 
 The `Check` job serializes several independent gates:
 
@@ -82,7 +82,7 @@ The repository already has useful shard boundaries:
 - `.github/workflows/review-formulas.yml` already splits review-formulas into
   three parallel matrix jobs, but `.github/workflows/ci.yml` still runs the
   older sequential `make test-integration-review-formulas` lane.
-- `Makefile` separates fast unit tests, `cmd/gc` process-backed tests,
+- `Makefile` separates fast unit tests, `cmd/pc` process-backed tests,
   acceptance tiers, dashboard checks, OpenAPI generation, Docker, K8s, and
   provider-specific gates.
 
@@ -114,7 +114,7 @@ lane. This is the starting classification:
 | `Check` | `ci.yml` | Required PR preflight, split into stable sublanes |
 | `Release config` | `ci.yml` | Required PR preflight |
 | `Dashboard SPA` | `ci.yml` | Required PR preflight |
-| `cmd/gc process suite` | `ci.yml` | Required PR integration when path-gated today; full on infra changes, main, and RC |
+| `cmd/pc process suite` | `ci.yml` | Required PR integration when path-gated today; full on infra changes, main, and RC |
 | `Integration / packages` | `ci.yml` | Legacy lane may remain best-effort during overlap; replacement `CI / integration` lane is blocking with no `continue-on-error` |
 | `Integration / rest` | `ci.yml` | Legacy lane may remain best-effort during overlap; replacement `CI / integration` lane is blocking with no `continue-on-error` |
 | `Integration / bdstore` | `ci.yml` | Required provider integration when beads/Dolt paths change; full on main and RC |
@@ -269,7 +269,7 @@ The target layout is:
 
 - `ci-control.yml`: reusable workflow invoked through `workflow_call` using
   the cross-repository form
-  `gastownhall/gascity/.github/workflows/ci-control.yml@<protected-sha>`.
+  `honki12345/plasma-city/.github/workflows/ci-control.yml@<protected-sha>`.
   PR workflows must not call `./.github/workflows/ci-control.yml`, because that
   resolves to the PR head version of the workflow.
 - `ci-required-lanes.yaml`: minimum required-lane manifest protected by
@@ -304,7 +304,7 @@ database.
 
 `ci-control.yml` generates the planner nonce and records it in
 `expected_artifacts.json`. The same manifest records the verified
-`gascity-ci@sha256:...` image digest. Workers echo these values into their
+`plasmacity-ci@sha256:...` image digest. Workers echo these values into their
 artifacts; the summary fails the run if they do not match.
 
 If `ci-required-lanes.yaml` cannot be loaded, cannot be parsed, or contains
@@ -333,7 +333,7 @@ Initial matrix partition:
 |---|---:|---|
 | `matrix-preflight` | 64 | lint, fmt, vet, docs, spec, dashboard, unit shards |
 | `matrix-acceptance-a` | 32 | Tier A deterministic acceptance |
-| `matrix-cmd-gc` | 64 | process-backed `cmd/gc` tests |
+| `matrix-cmd-pc` | 64 | process-backed `cmd/pc` tests |
 | `matrix-integration-packages` | 64 | package/test shards outside `test/integration` |
 | `matrix-integration-rest` | 128 | `test/integration` rest shards |
 | `matrix-review-formulas` | 64 | formula scenario shards |
@@ -381,7 +381,7 @@ Each matrix row has this shape:
   "expected_seconds_p95": 84,
   "skip_reason": "",
   "planner_nonce": "generated-by-trusted-workflow",
-  "reason": "changed internal/session and cmd/gc paths"
+  "reason": "changed internal/session and cmd/pc paths"
 }
 ```
 
@@ -440,7 +440,7 @@ Timing records include a stable identity:
 {
   "schema": 1,
   "unit_id": "test/integration:TestGraphWorkflowSuccessPath",
-  "package": "github.com/gastownhall/gascity/test/integration",
+  "package": "github.com/honki12345/plasma-city/test/integration",
   "test": "TestGraphWorkflowSuccessPath",
   "subtest": "",
   "variant": "default",
@@ -523,7 +523,7 @@ Runner choice is part of the matrix row:
 | ARM parity lanes | `blacksmith-8vcpu-ubuntu-2404-arm` |
 | macOS parity lanes | `blacksmith-12vcpu-macos-15`, outside the two-minute gate |
 
-The gascity proof starts aggressively: tiny summaries can use 2-4 vCPU
+The plasmacity proof starts aggressively: tiny summaries can use 2-4 vCPU
 runners, while heavyweight Linux lanes can move directly to 16 or 32 vCPU
 runners. Later planner phases should record the speedup ratio in
 `planner_decisions.json` so runner sizing can be tuned from measured data.
@@ -537,7 +537,7 @@ larger. Implementation may tune this threshold only with a recorded
 
 ### Warm CI Image
 
-Create a `gascity-ci` image or equivalent runner bootstrap layer containing:
+Create a `plasmacity-ci` image or equivalent runner bootstrap layer containing:
 
 - Go version from `go.mod` / workflow pin.
 - Node 22.
@@ -560,7 +560,7 @@ The image supply chain is part of the required-path contract:
 - Published to a registry whose write permissions are restricted to that
   workflow.
 - Signed with cosign keyless signing.
-- Consumed by digest (`gascity-ci@sha256:...`), never by mutable tag.
+- Consumed by digest (`plasmacity-ci@sha256:...`), never by mutable tag.
 - Shipped with an SBOM generated by syft or an equivalent tool.
 - Verified by signature and digest before required jobs run.
 - Rebuilt on changes to `deps.env`, the image Dockerfile, workflow pins, or
@@ -653,7 +653,7 @@ First failure: integration-rest-07 / TestGraphWorkflowSuccessPath
 Local rerun:
   scripts/ci-run-shard --from-plan .ci/plan.json --id integration-rest-07
 Container-parity rerun:
-  docker run --rm -v "$PWD:/work" gascity-ci@sha256:<digest> \
+  docker run --rm -v "$PWD:/work" plasmacity-ci@sha256:<digest> \
     scripts/ci-run-shard --from-plan .ci/plan.json --id integration-rest-07
 ```
 
@@ -697,7 +697,7 @@ on it:
 
 `scripts/ci-run-shard --from-plan` runs the same sanitize and isolation-lint
 preconditions as CI when possible. The Docker command using
-`gascity-ci@sha256:...` is the parity path; the host command is a convenience
+`plasmacity-ci@sha256:...` is the parity path; the host command is a convenience
 path and is labeled as such in the summary.
 
 ### Coverage Architecture
@@ -778,7 +778,7 @@ disables PR path gating and runs the full deterministic Linux suite:
 - `internal/api/openapi.json`
 - `docs/reference/schema/openapi.*`
 - `internal/api/genclient/**`
-- `cmd/gc/dashboard/**`
+- `cmd/pc/dashboard/**`
 - `internal/**`
 - `test/**`
 
@@ -818,7 +818,7 @@ deterministic lanes plus RC-only release checks:
 Before a suite can enter high-concurrency PR fanout, its tests must satisfy:
 
 - Unique temp directories via `t.TempDir()`.
-- Unique `GC_HOME`, `GC_CITY`, and city names.
+- Unique `PC_HOME`, `PC_CITY`, and city names.
 - Unique tmux sockets or guarded session prefixes.
 - Unique Dolt directories and ports.
 - No shared mutable global config without cleanup.
@@ -839,12 +839,12 @@ The gate fails on:
 - Hardcoded localhost ports outside an explicit allowlist.
 - Tests that bind ports without requesting `127.0.0.1:0` or using the shared
   test port helper.
-- `tmux` cleanup that does not specify an isolated `-L gc-test-<random>`
+- `tmux` cleanup that does not specify an isolated `-L pc-test-<random>`
   socket.
 - Any reference to the default tmux server in test cleanup.
-- Writes outside `t.TempDir()`, a test-specific `GC_HOME`, or a test-specific
+- Writes outside `t.TempDir()`, a test-specific `PC_HOME`, or a test-specific
   repo temp root.
-- References to `~/.dolt`, `~/.config/gc`, or host-global Gas City state in
+- References to `~/.dolt`, `~/.config/pc`, or host-global Plasma City state in
   tests.
 - Shared package globals mutated by tests without reset in `t.Cleanup`.
 
@@ -909,7 +909,7 @@ the same PRs for an overlap window.
 | 1 | `Check` | `CI / preflight` and `CI / required` | 10 successful PR runs | Continue emitting `Check` as an alias summary until ruleset edit lands |
 | 1 | `Integration / review-formulas` sequential lane | split review-formulas plus `CI / integration` | 10 successful path-matched PR runs | Re-enable old Make target under the same summary name |
 | 1 | `Integration / rest` | `Integration / rest-smoke`, `Integration / rest-full`, `CI / integration` | 10 successful path-matched PR runs | Collapse to old `make test-integration-rest` row |
-| 2 | `cmd/gc process suite` | `cmd-gc[N]` plus `CI / integration` | 20 successful path-matched PR runs | Force one static shard running old target |
+| 2 | `cmd/pc process suite` | `cmd-gc[N]` plus `CI / integration` | 20 successful path-matched PR runs | Force one static shard running old target |
 | 2 | `Integration / packages` | `packages[N]` plus `CI / integration` | 20 successful path-matched PR runs | Force one static shard running old target |
 | 3 | static matrices | planner-generated matrices plus `CI / required` | 20 successful same-repo PR runs | Set `CI_PLANNER_MODE=static` and keep summary names |
 | 4 | multiple visible summaries | `CI / required` as sole protected check | 20 successful non-draft PR runs after cache warmup | Keep `CI / required` but switch implementation to static fallback |
@@ -938,8 +938,8 @@ as the expected source.
 - Split `Integration / rest` into `rest-smoke` and `rest-full`.
 - Split `Check` into independent jobs with a stable `CI / preflight` summary.
 - Add `concurrency` cancellation for superseded PR runs where missing.
-- Switch gascity Linux and macOS workflow labels directly to Blacksmith for the
-  proof window. No Windows lanes are in scope for gascity.
+- Switch plasmacity Linux and macOS workflow labels directly to Blacksmith for the
+  proof window. No Windows lanes are in scope for plasmacity.
 - Add `scripts/ci-isolation-lint` in report-only mode and publish the
   unsafe-test inventory.
 - Add `ci-required-lanes.yaml` with the current lane inventory and protected
@@ -1187,8 +1187,8 @@ implementation.
 
 ## Settled Implementation Choices
 
-1. The initial gascity proof uses Blacksmith Linux labels from 2 to 32 vCPU.
+1. The initial plasmacity proof uses Blacksmith Linux labels from 2 to 32 vCPU.
 2. macOS parity moves to `blacksmith-12vcpu-macos-15` as part of the proof.
-3. gascity has no Windows CI scope for this proof.
+3. plasmacity has no Windows CI scope for this proof.
 4. There is no cost ceiling during the proof window; size right after timing
    data exists.

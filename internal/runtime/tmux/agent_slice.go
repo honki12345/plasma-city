@@ -11,11 +11,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 // AgentSliceEnv names the environment variable that, when set to a systemd
-// user slice (e.g. "gascity-agents.slice"), makes the tmux provider wrap
+// user slice (e.g. "plasmacity-agents.slice"), makes the tmux provider wrap
 // every pane's initial command in a transient systemd user scope:
 //
 //	systemd-run --user --scope --slice=<slice> --collect --quiet -- sh -c '<command>'
@@ -26,7 +26,7 @@ import (
 // the pane command re-parents the agent's process tree into a dedicated user
 // slice where resource weights can be applied. Default-off: when unset, pane
 // commands run unwrapped exactly as before.
-const AgentSliceEnv = "GC_AGENT_SLICE"
+const AgentSliceEnv = "PC_AGENT_SLICE"
 
 // agentSliceProbeTimeout bounds the one-time systemd-run availability probe.
 // Test-overridable.
@@ -52,9 +52,9 @@ func isWrapperCommand(cmd string) bool {
 
 // probeAgentSliceSupport verifies that systemd-run exists and the systemd
 // user manager responds by running a no-op command in a transient scope on
-// the target slice. The probe runs in the gc process's environment, while
-// pane commands execute with the tmux server's environment. gc normally
-// spawns the tmux server itself, so the server inherits gc's environment
+// the target slice. The probe runs in the pc process's environment, while
+// pane commands execute with the tmux server's environment. pc normally
+// spawns the tmux server itself, so the server inherits pc's environment
 // and the probe is representative — but a pre-existing server whose global
 // environment lacks a reachable user bus (XDG_RUNTIME_DIR,
 // DBUS_SESSION_BUS_ADDRESS) can still fail wrapped spawns after a
@@ -105,7 +105,7 @@ func (w *agentSliceWrapper) wrap(slice, command string) string {
 			msg := fmt.Sprintf("%s=%q set but transient user scopes are unavailable; pane commands run unwrapped: %v",
 				AgentSliceEnv, slice, err)
 			if w.warn != nil {
-				_, _ = fmt.Fprintln(w.warn, "gc: "+msg)
+				_, _ = fmt.Fprintln(w.warn, "pc: "+msg)
 			} else {
 				log.Printf("tmux agent slice: %s", msg)
 			}
@@ -122,7 +122,7 @@ func (w *agentSliceWrapper) wrap(slice, command string) string {
 	})
 }
 
-// wrapPaneCommand applies the GC_AGENT_SLICE systemd user-scope wrapper to a
+// wrapPaneCommand applies the PC_AGENT_SLICE systemd user-scope wrapper to a
 // pane's initial command. See [AgentSliceEnv]. The environment variable is
 // read per call but the availability probe result is cached, so the first
 // non-empty slice value decides whether wrapping is active for this Tmux.

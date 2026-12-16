@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "description": "Result payload for gc pack registry remove.",
+  "description": "Result payload for pc pack registry remove.",
   "required": ["schema_version", "ok", "name", "removed"],
   "properties": {
     "schema_version": {

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 const (
@@ -33,17 +33,17 @@ func NewInstanceToken() string {
 // runtime should receive from the controller/session manager.
 func RuntimeEnv(sessionID, sessionName string, generation, continuationEpoch int, instanceToken string) map[string]string {
 	env := map[string]string{
-		"GC_SESSION_ID":         sessionID,
-		"GC_SESSION_NAME":       sessionName,
-		"GC_RUNTIME_EPOCH":      strconv.Itoa(generation),
-		"GC_CONTINUATION_EPOCH": strconv.Itoa(continuationEpoch),
-		"GC_INSTANCE_TOKEN":     instanceToken,
+		"PC_SESSION_ID":         sessionID,
+		"PC_SESSION_NAME":       sessionName,
+		"PC_RUNTIME_EPOCH":      strconv.Itoa(generation),
+		"PC_CONTINUATION_EPOCH": strconv.Itoa(continuationEpoch),
+		"PC_INSTANCE_TOKEN":     instanceToken,
 		// BEADS_HOLDER_TOKEN is the incarnation credential bd records on a claim
 		// (ownership-fencing DESIGN §2.4). It IS the instance token — deriving it
 		// here, the single authoritative wiring point, keeps the token a session
 		// presents to bd identical to the one the controller persists, so a stale
 		// incarnation cannot pass as the current owner. Set unconditionally (even
-		// when empty, mirroring GC_INSTANCE_TOKEN) so a fresh incarnation never
+		// when empty, mirroring PC_INSTANCE_TOKEN) so a fresh incarnation never
 		// inherits a parent's stale holder token.
 		"BEADS_HOLDER_TOKEN": instanceToken,
 	}
@@ -51,11 +51,11 @@ func RuntimeEnv(sessionID, sessionName string, generation, continuationEpoch int
 }
 
 // RuntimeEnvWithAlias extends RuntimeEnv with the public session alias.
-// Alias-aware commands use GC_ALIAS as their canonical mailbox/target
+// Alias-aware commands use PC_ALIAS as their canonical mailbox/target
 // identity; an explicit empty value clears stale template defaults.
 func RuntimeEnvWithAlias(sessionID, sessionName, alias string, generation, continuationEpoch int, instanceToken string) map[string]string {
 	env := RuntimeEnv(sessionID, sessionName, generation, continuationEpoch, instanceToken)
-	env["GC_ALIAS"] = alias
+	env["PC_ALIAS"] = alias
 	return env
 }
 
@@ -68,13 +68,13 @@ func RuntimeEnvWithSessionContext(info Info, generation, continuationEpoch int, 
 	publicAlias := runtimePublicAlias(info)
 	env := RuntimeEnvWithAlias(info.ID, info.SessionName, publicAlias, generation, continuationEpoch, instanceToken)
 	if template := strings.TrimSpace(info.Template); template != "" {
-		env["GC_TEMPLATE"] = template
+		env["PC_TEMPLATE"] = template
 	}
 	if origin := strings.TrimSpace(info.SessionOrigin); origin != "" {
-		env["GC_SESSION_ORIGIN"] = origin
+		env["PC_SESSION_ORIGIN"] = origin
 	}
 	if identity := AssigneeIdentifier(info); identity != "" {
-		env["GC_AGENT"] = identity
+		env["PC_AGENT"] = identity
 		env["BEADS_ACTOR"] = identity
 	}
 	return env
@@ -103,8 +103,8 @@ func SyncRuntimeAlias(sp runtime.Provider, info Info) error {
 	publicAlias := runtimePublicAlias(info)
 	identity := AssigneeIdentifier(info)
 	updates := []metaUpdate{
-		{key: "GC_ALIAS", value: publicAlias, remove: publicAlias == ""},
-		{key: "GC_AGENT", value: identity, remove: identity == ""},
+		{key: "PC_ALIAS", value: publicAlias, remove: publicAlias == ""},
+		{key: "PC_AGENT", value: identity, remove: identity == ""},
 		{key: "BEADS_ACTOR", value: identity, remove: identity == ""},
 	}
 	previous := make(map[string]string, len(updates))

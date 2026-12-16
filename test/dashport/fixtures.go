@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/api"
-	"github.com/gastownhall/gascity/test/dashport/corpus"
+	"github.com/honki12345/plasma-city/internal/api"
+	"github.com/honki12345/plasma-city/test/dashport/corpus"
 )
 
 // The corpus package is the single source of truth for the seeded scenario;

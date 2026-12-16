@@ -13,8 +13,8 @@ Note: docs/PROJECT_MANIFEST.md is not present in this checkout, so this gate use
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | Bead notes contain `Reviewer Verdict: PASS` from `gascity/reviewer` for branch `builder/ga-zjxgr` at `be1bc7568`. |
-| 2 | Acceptance criteria met | PASS | `shouldSeedIsolatedSupervisorConfig` now requires a test binary or `GC_ISOLATED=1`, non-empty `GC_HOME`, and `path == ConfigPath()`. Tests cover non-test binary without `GC_ISOLATED`, non-test binary with `GC_ISOLATED=1`, canonical default under symlinked HOME, and isolated test loading. |
+| 1 | Review PASS present | PASS | Bead notes contain `Reviewer Verdict: PASS` from `plasmacity/reviewer` for branch `builder/ga-zjxgr` at `be1bc7568`. |
+| 2 | Acceptance criteria met | PASS | `shouldSeedIsolatedSupervisorConfig` now requires a test binary or `PC_ISOLATED=1`, non-empty `PC_HOME`, and `path == ConfigPath()`. Tests cover non-test binary without `PC_ISOLATED`, non-test binary with `PC_ISOLATED=1`, canonical default under symlinked HOME, and isolated test loading. |
 | 3 | Tests pass | PASS | `go test ./internal/supervisor -count=1` passed; `make test-fast-parallel` passed all fast jobs; `go vet ./...` completed cleanly. |
 | 4 | No high-severity review findings open | PASS | Reviewer notes list no blocking findings and no HIGH findings. Only non-blocking observation is about future parallelization of tests that mutate `os.Args`. |
 | 5 | Final branch is clean | PASS | `git status --short` was empty before adding this checklist; deployer will re-check after committing the checklist before push. |
@@ -22,9 +22,9 @@ Note: docs/PROJECT_MANIFEST.md is not present in this checkout, so this gate use
 
 ## Acceptance Evidence
 
-- Production `gc` binaries no longer seed private supervisor configs merely because `GC_HOME` differs from the ambient user home.
+- Production `pc` binaries no longer seed private supervisor configs merely because `PC_HOME` differs from the ambient user home.
 - Test binaries keep the existing isolated-seeding behavior, preserving the test isolation guard.
-- Non-test CI and development sandboxes can explicitly opt in with `GC_ISOLATED=1`.
+- Non-test CI and development sandboxes can explicitly opt in with `PC_ISOLATED=1`.
 - The seeded config path remains constrained to `ConfigPath()`.
 
 ## Commands Run

@@ -106,7 +106,7 @@ func formatV1V2MigrationError(v1, v2 Agent) error {
 			"  v1 source: %s\n"+
 			"  v2 source: %s\n"+
 			"A v1 [[agent]] block coexists with a v2 agents/<name>/agent.toml of the same name.\n"+
-			"Run gc doctor to inspect migration issues, then see: %s",
+			"Run pc doctor to inspect migration issues, then see: %s",
 		v1.QualifiedName(),
 		v1Source,
 		v2Source,

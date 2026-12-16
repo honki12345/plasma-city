@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Aggregate a GC_BD_TRACE_JSON trace into a bd-call-rate report.
+"""Aggregate a PC_BD_TRACE_JSON trace into a bd-call-rate report.
 
 Phase 0 of the `idle-controller-call-rate` design (engdocs/design/). The
-instrumentation is gc's own JSONL tracer (internal/beads/bdtrace.go, #2485),
-enabled by setting GC_BD_TRACE_JSON=<path> before `gc start`. This script turns
+instrumentation is pc's own JSONL tracer (internal/beads/bdtrace.go, #2485),
+enabled by setting PC_BD_TRACE_JSON=<path> before `pc start`. This script turns
 that JSONL into:
 
   1. by-subcommand  — calls, /sec, % (reproduces the #2463 table)
@@ -227,7 +227,7 @@ def _self_test() -> None:
 def main(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="aggregate.py",
-        description="Aggregate a GC_BD_TRACE_JSON trace into a bd-call-rate report.",
+        description="Aggregate a PC_BD_TRACE_JSON trace into a bd-call-rate report.",
     )
     parser.add_argument(
         "trace",

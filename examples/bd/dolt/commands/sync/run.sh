@@ -1,16 +1,16 @@
 #!/bin/sh
-# gc dolt sync — Push Dolt databases to their configured remotes.
+# pc dolt sync — Push Dolt databases to their configured remotes.
 #
 # Uses the live Dolt SQL server when reachable so sync does not restart
 # active databases. Falls back to CLI mode only when no server is running.
 # Pushes committed branch state only; it does not auto-commit working
 # changes before pushing.
-# Use --gc to purge closed ephemeral beads before syncing.
+# Use --pc to purge closed ephemeral beads before syncing.
 # Use --dry-run to preview without pushing.
 #
 # Refspec resolution (per database):
-#   1. GC_DOLT_REFSPEC_<DB_UPPER> env var override, in <local>:<remote> form
-#      (e.g. GC_DOLT_REFSPEC_GA=main:gascity-3). DB name is uppercased with
+#   1. PC_DOLT_REFSPEC_<DB_UPPER> env var override, in <local>:<remote> form
+#      (e.g. PC_DOLT_REFSPEC_GA=main:plasmacity-3). DB name is uppercased with
 #      '-' replaced by '_' to derive the env var key; database names that
 #      differ only by '-' vs '_' intentionally share the same env var key.
 #   2. Default: the database's active branch is pushed to a same-named branch
@@ -20,13 +20,13 @@
 #   3. Fallback when active_branch() cannot be resolved (or in CLI mode): 'main'.
 #
 # Remote resolution (per database):
-#   1. GC_DOLT_REMOTE_<DB_UPPER> env var override, naming a configured remote
-#      by name (same key derivation as GC_DOLT_REFSPEC_<DB_UPPER> above). This
+#   1. PC_DOLT_REMOTE_<DB_UPPER> env var override, naming a configured remote
+#      by name (same key derivation as PC_DOLT_REFSPEC_<DB_UPPER> above). This
 #      pins the remote regardless of scheme — an explicit override is by
 #      definition intentional, so it is honored even for a non-local remote.
 #   2. No override: the first file:// remote in name-sorted order wins,
 #      deterministically and independent of whatever order the database
-#      itself returns candidates in (gc-fqi7kq: an unordered SELECT made
+#      itself returns candidates in (pc-fqi7kq: an unordered SELECT made
 #      this pick 1-of-N at random, occasionally selecting a public network
 #      remote for private fleet data). Preferring file:// keeps local/backup
 #      remotes from losing to a network remote by accident.
@@ -37,14 +37,14 @@
 #      (case 1) to choose one deliberately.
 #
 # Environment:
-#   GC_CITY_PATH                          (required) — city root
-#   GC_DOLT_PORT                          (required) — managed dolt port
-#   GC_DOLT_USER                          (default: root)
-#   GC_DOLT_PASSWORD                      (optional)
-#   GC_DOLT_REMOTE_<DB>                   (optional) — select which remote to
+#   PC_CITY_PATH                          (required) — city root
+#   PC_DOLT_PORT                          (required) — managed dolt port
+#   PC_DOLT_USER                          (default: root)
+#   PC_DOLT_PASSWORD                      (optional)
+#   PC_DOLT_REMOTE_<DB>                   (optional) — select which remote to
 #                     push to when a database has several, or to permit
 #                     pushing to a non-file:// remote (see Remote resolution).
-#   GC_DOLT_SYNC_PUSH_TIMEOUT_SECS
+#   PC_DOLT_SYNC_PUSH_TIMEOUT_SECS
 #     (default: 1800) — wall-clock bound for SQL-mode remote push. Increase for
 #                     slow links or large first pushes (a multi-GB first push to
 #                     a fresh remote can exceed the prior fixed 120s ceiling).
@@ -61,10 +61,10 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) dry_run=true; shift ;;
     --force)   force=true; shift ;;
-    --gc)      do_gc=true; shift ;;
+    --pc)      do_gc=true; shift ;;
     --db)      db_filter="$2"; shift 2 ;;
     -h|--help)
-      echo "Usage: gc dolt sync [--dry-run] [--force] [--gc] [--db NAME]"
+      echo "Usage: pc dolt sync [--dry-run] [--force] [--pc] [--db NAME]"
       echo ""
       echo "Fast-forward-push Dolt databases to their configured remotes."
       echo "Each database is fetched and classified against its remote; only"
@@ -76,7 +76,7 @@ while [ $# -gt 0 ]; do
       echo "  --dry-run   Show the per-database classification without pushing"
       echo "              (fetches read-only to classify; makes no other change)"
       echo "  --force     Force-push to remotes (bypasses the fast-forward check)"
-      echo "  --gc        Purge closed ephemeral beads before sync"
+      echo "  --pc        Purge closed ephemeral beads before sync"
       echo "  --db NAME   Sync only the named database"
       echo ""
       echo "Policy:"
@@ -84,28 +84,28 @@ while [ $# -gt 0 ]; do
       echo "  exclude it from sync (reported as 'skipped (.no-sync)')."
       echo ""
       echo "Environment:"
-      echo "  GC_DOLT_REMOTE_<DB>              Select which remote to push to when a database has several"
+      echo "  PC_DOLT_REMOTE_<DB>              Select which remote to push to when a database has several"
       echo "                                   (also the only way to push to a non-file:// remote)"
-      echo "  GC_DOLT_SYNC_FETCH_TIMEOUT_SECS  pre-push fetch bound (default 60)"
-      echo "  GC_DOLT_SYNC_PUSH_TIMEOUT_SECS   push bound (default 1800)"
+      echo "  PC_DOLT_SYNC_FETCH_TIMEOUT_SECS  pre-push fetch bound (default 60)"
+      echo "  PC_DOLT_SYNC_PUSH_TIMEOUT_SECS   push bound (default 1800)"
       exit 0
       ;;
-    *) echo "gc dolt sync: unknown flag: $1" >&2; exit 1 ;;
+    *) echo "pc dolt sync: unknown flag: $1" >&2; exit 1 ;;
   esac
 done
 
 case "$(printf '%s' "$db_filter" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr '[:upper:]' '[:lower:]')" in
   information_schema|mysql|dolt_cluster|performance_schema|sys|__gc_probe)
-  echo "gc dolt sync: reserved Dolt database name: $(printf '%s' "$db_filter" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//') (used internally by Dolt or gc)" >&2
+  echo "pc dolt sync: reserved Dolt database name: $(printf '%s' "$db_filter" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//') (used internally by Dolt or pc)" >&2
   exit 1
   ;;
 esac
 
-: "${GC_DOLT_USER:=root}"
-PACK_DIR="${GC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)}"
+: "${PC_DOLT_USER:=root}"
+PACK_DIR="${PC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)}"
 . "$PACK_DIR/assets/scripts/runtime.sh"
 
-beads_bd="$GC_BEADS_BD_SCRIPT"
+beads_bd="$PC_BEADS_BD_SCRIPT"
 data_dir="$DOLT_DATA_DIR"
 
 # Wall-clock bound for SQL-mode remote push (seconds). Defaults to 1800s; the
@@ -123,14 +123,14 @@ data_dir="$DOLT_DATA_DIR"
 # to prevent. The first arm rejects empty/non-digit input; the second accepts
 # any all-digit string containing a non-zero digit; the default arm rejects the
 # remaining all-digit-but-all-zero forms.
-push_timeout="${GC_DOLT_SYNC_PUSH_TIMEOUT_SECS-1800}"
+push_timeout="${PC_DOLT_SYNC_PUSH_TIMEOUT_SECS-1800}"
 case "$push_timeout" in
   ''|*[!0-9]*) push_timeout_valid=false ;;
   *[1-9]*)     push_timeout_valid=true ;;
   *)           push_timeout_valid=false ;;
 esac
 if [ "$push_timeout_valid" != true ]; then
-  printf 'gc dolt sync: invalid GC_DOLT_SYNC_PUSH_TIMEOUT_SECS=%s (must be a positive integer)\n' \
+  printf 'pc dolt sync: invalid PC_DOLT_SYNC_PUSH_TIMEOUT_SECS=%s (must be a positive integer)\n' \
     "$push_timeout" >&2
   exit 2
 fi
@@ -140,31 +140,31 @@ fi
 # fetch is bounded and a timeout skips that database without pushing. Validated
 # with the same rules as the push timeout (reject empty / non-numeric /
 # all-zero — GNU `timeout 0` disables the timeout, i.e. unbounded).
-fetch_timeout="${GC_DOLT_SYNC_FETCH_TIMEOUT_SECS-60}"
+fetch_timeout="${PC_DOLT_SYNC_FETCH_TIMEOUT_SECS-60}"
 case "$fetch_timeout" in
   ''|*[!0-9]*) fetch_timeout_valid=false ;;
   *[1-9]*)     fetch_timeout_valid=true ;;
   *)           fetch_timeout_valid=false ;;
 esac
 if [ "$fetch_timeout_valid" != true ]; then
-  printf 'gc dolt sync: invalid GC_DOLT_SYNC_FETCH_TIMEOUT_SECS=%s (must be a positive integer)\n' \
+  printf 'pc dolt sync: invalid PC_DOLT_SYNC_FETCH_TIMEOUT_SECS=%s (must be a positive integer)\n' \
     "$fetch_timeout" >&2
   exit 2
 fi
 
 # Check if server is running.
 is_running() {
-  managed_runtime_tcp_reachable "$GC_DOLT_PORT"
+  managed_runtime_tcp_reachable "$PC_DOLT_PORT"
 }
 
 # routes_files — emit one routes.jsonl path per line.
-# Uses gc rig list --json when available so external rigs are included.
-# Falls back to a filesystem glob when gc is absent.
+# Uses pc rig list --json when available so external rigs are included.
+# Falls back to a filesystem glob when pc is absent.
 routes_files() {
-  printf '%s\n' "$GC_CITY_PATH/.beads/routes.jsonl"
+  printf '%s\n' "$PC_CITY_PATH/.beads/routes.jsonl"
 
-  if command -v gc >/dev/null 2>&1; then
-    rig_paths=$(gc rig list --json 2>/dev/null \
+  if command -v pc >/dev/null 2>&1; then
+    rig_paths=$(pc rig list --json 2>/dev/null \
       | if command -v jq >/dev/null 2>&1; then
           jq -r '.rigs[].path' 2>/dev/null
         else
@@ -179,8 +179,8 @@ routes_files() {
   fi
 
   # Fallback: scan local rigs/ directory only. Cannot discover external rigs
-  # when gc is unavailable — acceptable degradation.
-  find "$GC_CITY_PATH/rigs" -path '*/.beads/routes.jsonl' 2>/dev/null || true
+  # when pc is unavailable — acceptable degradation.
+  find "$PC_CITY_PATH/rigs" -path '*/.beads/routes.jsonl' 2>/dev/null || true
 }
 
 valid_database_name() {
@@ -212,8 +212,8 @@ valid_branch_name() {
 }
 
 # db_env_key <db> — uppercase a database name and replace '-' with '_' to form
-# an env-var key segment (shared by GC_DOLT_REFSPEC_<KEY> and
-# GC_DOLT_REMOTE_<KEY>). Returns 1 if the name itself is invalid. Empty stdout
+# an env-var key segment (shared by PC_DOLT_REFSPEC_<KEY> and
+# PC_DOLT_REMOTE_<KEY>). Returns 1 if the name itself is invalid. Empty stdout
 # with a 0 return means the name is valid but its uppercased form still
 # contains characters that cannot form a bare env var name (e.g. '.') — no
 # override is possible for it; callers treat that as "no override" rather
@@ -227,19 +227,19 @@ db_env_key() {
   printf '%s' "$key"
 }
 
-# refspec_env_value <db> — emit the GC_DOLT_REFSPEC_<DB_UPPER> override, if any.
+# refspec_env_value <db> — emit the PC_DOLT_REFSPEC_<DB_UPPER> override, if any.
 refspec_env_value() {
   key=$(db_env_key "$1") || return 1
   [ -z "$key" ] && return 0
-  eval "printf '%s' \"\${GC_DOLT_REFSPEC_$key:-}\""
+  eval "printf '%s' \"\${PC_DOLT_REFSPEC_$key:-}\""
 }
 
-# remote_env_value <db> — emit the GC_DOLT_REMOTE_<DB_UPPER> override, if any.
+# remote_env_value <db> — emit the PC_DOLT_REMOTE_<DB_UPPER> override, if any.
 # See select_remote for how this pins remote selection.
 remote_env_value() {
   key=$(db_env_key "$1") || return 1
   [ -z "$key" ] && return 0
-  eval "printf '%s' \"\${GC_DOLT_REMOTE_$key:-}\""
+  eval "printf '%s' \"\${PC_DOLT_REMOTE_$key:-}\""
 }
 
 warn_refspec_fallback() {
@@ -277,9 +277,9 @@ refspec_parts() {
 dolt_sql() {
   query="$1"
   tmo="${2:-120}"
-  host="${GC_DOLT_HOST:-127.0.0.1}"
-  export DOLT_CLI_PASSWORD="${GC_DOLT_PASSWORD:-}"
-  run_bounded "$tmo" dolt --host "$host" --port "$GC_DOLT_PORT" --user "$GC_DOLT_USER" --no-tls \
+  host="${PC_DOLT_HOST:-127.0.0.1}"
+  export DOLT_CLI_PASSWORD="${PC_DOLT_PASSWORD:-}"
+  run_bounded "$tmo" dolt --host "$host" --port "$PC_DOLT_PORT" --user "$PC_DOLT_USER" --no-tls \
     sql --result-format csv -q "$query"
 }
 
@@ -306,7 +306,7 @@ classify_count() {
 # on the input's row order: candidates are sorted by name (under LC_ALL=C, so
 # the winner is identical on every host, not merely stable per-locale) before
 # any policy rule is applied. Returns 1 (with its own stderr message) only when
-# GC_DOLT_REMOTE_<DB> is set but names a remote that is not among the
+# PC_DOLT_REMOTE_<DB> is set but names a remote that is not among the
 # candidates.
 select_remote() {
   sr_db="$1"
@@ -319,7 +319,7 @@ select_remote() {
   if [ -n "$sr_override" ]; then
     sr_match=$(printf '%s\n' "$sr_sorted" | awk -F'|' -v want="$sr_override" '$1 == want {print; exit}')
     if [ -z "$sr_match" ]; then
-      echo "  $sr_db: ERROR: GC_DOLT_REMOTE override '$sr_override' does not match any configured remote" >&2
+      echo "  $sr_db: ERROR: PC_DOLT_REMOTE override '$sr_override' does not match any configured remote" >&2
       return 1
     fi
     printf '%s\n' "$sr_match"
@@ -354,7 +354,7 @@ find_remote_sql() {
 }
 
 # resolve_refspec_sql <db> — emit two lines: local-branch and remote-branch.
-# Honors GC_DOLT_REFSPEC_<DB> first, then falls back to active_branch() over SQL,
+# Honors PC_DOLT_REFSPEC_<DB> first, then falls back to active_branch() over SQL,
 # then to 'main' if both fail.
 resolve_refspec_sql() {
   db="$1"
@@ -457,7 +457,7 @@ sync_database_sql() {
   }
   if [ -z "$remote_pair" ] || [ "$remote_pair" = "AMBIGUOUS" ]; then
     if [ "$remote_pair" = "AMBIGUOUS" ]; then
-      echo "  $name: skipped (no local remote; set GC_DOLT_REMOTE_$(db_env_key "$name" 2>/dev/null) to push to a non-local remote)"
+      echo "  $name: skipped (no local remote; set PC_DOLT_REMOTE_$(db_env_key "$name" 2>/dev/null) to push to a non-local remote)"
     else
       echo "  $name: skipped (no remote)"
     fi
@@ -475,7 +475,7 @@ sync_database_sql() {
   local_branch=$(printf '%s\n' "$refspec_pair" | sed -n '1p')
   remote_branch=$(printf '%s\n' "$refspec_pair" | sed -n '2p')
 
-  # gc-6ommo: fast-forward-only-or-refuse. Unless --force, fetch the remote and
+  # pc-6ommo: fast-forward-only-or-refuse. Unless --force, fetch the remote and
   # classify local vs remotes/<remote>/<remote_branch>. Push only on a
   # fast-forward (ahead-only, or a first push where the remote branch does not
   # exist yet). behind / diverged refuse with an actionable status; a fetch
@@ -556,7 +556,7 @@ sync_database_sql() {
   if [ "$ff_decision" = "skip" ]; then
     case "$ff_status" in
       up-to-date) echo "  $name: up-to-date with $remote_name:$remote_branch" ;;
-      behind*)    echo "  $name: $ff_status — pull needed (gc dolt pull)" ;;
+      behind*)    echo "  $name: $ff_status — pull needed (pc dolt pull)" ;;
       diverged*)  echo "  $name: $ff_status — manual reconcile" >&2 ;;
       *)          echo "  $name: skipped [$ff_status]" ;;
     esac
@@ -604,7 +604,7 @@ sync_database_sql() {
     # SIGKILLed client leaves no stderr; the no-mechanism path leaves the
     # "cannot run bounded command" marker, so the stderr replay below
     # disambiguates the two at zero extra mechanism.
-    echo "  $name: TIMEOUT after ${push_timeout}s — push manually or increase timeout (GC_DOLT_SYNC_PUSH_TIMEOUT_SECS)" >&2
+    echo "  $name: TIMEOUT after ${push_timeout}s — push manually or increase timeout (PC_DOLT_SYNC_PUSH_TIMEOUT_SECS)" >&2
     last_fail_reason="TIMEOUT after ${push_timeout}s"
   else
     echo "  $name: ERROR: push failed (exit $push_rc)" >&2
@@ -657,7 +657,7 @@ sync_database_cli() {
   }
   if [ -z "$remote_pair" ] || [ "$remote_pair" = "AMBIGUOUS" ]; then
     if [ "$remote_pair" = "AMBIGUOUS" ]; then
-      echo "  $name: skipped (no local remote; set GC_DOLT_REMOTE_$(db_env_key "$name" 2>/dev/null) to push to a non-local remote)"
+      echo "  $name: skipped (no local remote; set PC_DOLT_REMOTE_$(db_env_key "$name" 2>/dev/null) to push to a non-local remote)"
     else
       echo "  $name: skipped (no remote)"
     fi
@@ -770,7 +770,7 @@ if [ -d "$data_dir" ]; then
 fi
 
 # Positioned as the last line of output: an OrderFailed event built from this
-# script's output (tailForOrderFailureEvent, cmd/gc/order_dispatch.go) keeps
+# script's output (tailForOrderFailureEvent, cmd/pc/order_dispatch.go) keeps
 # only a bounded tail, so this summary must survive that truncation window.
 if [ "$exit_code" -ne 0 ]; then
   echo "sync: $fail_count/$total_count database(s) failed: $failed_summary" >&2

@@ -10,64 +10,64 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 func TestControllerScriptDeployProjectsOnlyExplicitCanonicalDoltTarget(t *testing.T) {
 	result := runControllerScriptDeploy(t, controllerScriptDeployOptions{
 		Env: map[string]string{
-			"GC_DOLT_HOST":     "canonical-dolt.example.com",
-			"GC_DOLT_PORT":     "4406",
-			"GC_K8S_DOLT_HOST": "legacy-dolt.example.com",
-			"GC_K8S_DOLT_PORT": "3308",
+			"PC_DOLT_HOST":     "canonical-dolt.example.com",
+			"PC_DOLT_PORT":     "4406",
+			"PC_K8S_DOLT_HOST": "legacy-dolt.example.com",
+			"PC_K8S_DOLT_PORT": "3308",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
 	}
-	if got := result.manifestEnv["GC_DOLT_HOST"]; got != "canonical-dolt.example.com" {
-		t.Fatalf("manifest GC_DOLT_HOST = %q, want canonical-dolt.example.com", got)
+	if got := result.manifestEnv["PC_DOLT_HOST"]; got != "canonical-dolt.example.com" {
+		t.Fatalf("manifest PC_DOLT_HOST = %q, want canonical-dolt.example.com", got)
 	}
-	if got := result.manifestEnv["GC_DOLT_PORT"]; got != "4406" {
-		t.Fatalf("manifest GC_DOLT_PORT = %q, want 4406", got)
+	if got := result.manifestEnv["PC_DOLT_PORT"]; got != "4406" {
+		t.Fatalf("manifest PC_DOLT_PORT = %q, want 4406", got)
 	}
 	if strings.Contains(result.callLog, "legacy-dolt.example.com") || strings.Contains(result.callLog, "3308") {
 		t.Fatalf("controller bootstrap leaked deprecated K8s Dolt target into bootstrap path:\n%s", result.callLog)
 	}
-	assertCallContains(t, result.callLog, "gc bd init -p 'gc' --skip-hooks")
-	assertCallContains(t, result.callLog, "gc bd --rig 'frontend' init -p 'fe' --skip-hooks")
+	assertCallContains(t, result.callLog, "pc bd init -p 'gc' --skip-hooks")
+	assertCallContains(t, result.callLog, "pc bd --rig 'frontend' init -p 'fe' --skip-hooks")
 }
 
 func TestControllerScriptDeployDoesNotProjectDeprecatedK8sDoltTarget(t *testing.T) {
 	clearDoltAndCityEnv(t)
 	result := runControllerScriptDeploy(t, controllerScriptDeployOptions{
 		Env: map[string]string{
-			"GC_K8S_DOLT_HOST": "legacy-dolt.example.com",
-			"GC_K8S_DOLT_PORT": "3308",
+			"PC_K8S_DOLT_HOST": "legacy-dolt.example.com",
+			"PC_K8S_DOLT_PORT": "3308",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
 	}
-	if _, ok := result.manifestEnv["GC_DOLT_HOST"]; ok {
-		t.Fatalf("manifest projected GC_DOLT_HOST from deprecated compatibility input: %#v", result.manifestEnv)
+	if _, ok := result.manifestEnv["PC_DOLT_HOST"]; ok {
+		t.Fatalf("manifest projected PC_DOLT_HOST from deprecated compatibility input: %#v", result.manifestEnv)
 	}
-	if _, ok := result.manifestEnv["GC_DOLT_PORT"]; ok {
-		t.Fatalf("manifest projected GC_DOLT_PORT from deprecated compatibility input: %#v", result.manifestEnv)
+	if _, ok := result.manifestEnv["PC_DOLT_PORT"]; ok {
+		t.Fatalf("manifest projected PC_DOLT_PORT from deprecated compatibility input: %#v", result.manifestEnv)
 	}
 	if strings.Contains(result.callLog, "legacy-dolt.example.com") || strings.Contains(result.callLog, "3308") {
 		t.Fatalf("controller bootstrap used deprecated K8s Dolt target directly:\n%s", result.callLog)
 	}
-	assertCallContains(t, result.callLog, "gc bd init -p 'gc' --skip-hooks")
-	assertCallContains(t, result.callLog, "gc bd --rig 'frontend' init -p 'fe' --skip-hooks")
+	assertCallContains(t, result.callLog, "pc bd init -p 'gc' --skip-hooks")
+	assertCallContains(t, result.callLog, "pc bd --rig 'frontend' init -p 'fe' --skip-hooks")
 }
 
 func TestControllerScriptDeployUsesResolvedConfigPrefixesForBootstrap(t *testing.T) {
 	clearDoltAndCityEnv(t)
 	result := runControllerScriptDeploy(t, controllerScriptDeployOptions{
 		Env: map[string]string{
-			"GC_DOLT_HOST": "canonical-dolt.example.com",
-			"GC_DOLT_PORT": "4406",
+			"PC_DOLT_HOST": "canonical-dolt.example.com",
+			"PC_DOLT_PORT": "4406",
 		},
 		CityToml: `[workspace]
 name = "sample-city"
@@ -88,12 +88,12 @@ path = "frontend"
 `,
 	})
 	if result.err != nil {
-		t.Fatalf("gc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
 	}
-	assertCallContains(t, result.callLog, "gc bd init -p 'hqx' --skip-hooks")
-	assertCallContains(t, result.callLog, "gc bd --rig 'frontend' init -p 'ui' --skip-hooks")
-	assertCallNotContains(t, result.callLog, "gc bd init -p 'sc' --skip-hooks")
-	assertCallNotContains(t, result.callLog, "gc bd --rig 'frontend' init -p 'fr' --skip-hooks")
+	assertCallContains(t, result.callLog, "pc bd init -p 'hqx' --skip-hooks")
+	assertCallContains(t, result.callLog, "pc bd --rig 'frontend' init -p 'ui' --skip-hooks")
+	assertCallNotContains(t, result.callLog, "pc bd init -p 'sc' --skip-hooks")
+	assertCallNotContains(t, result.callLog, "pc bd --rig 'frontend' init -p 'fr' --skip-hooks")
 }
 
 func TestControllerScriptDeployParsesWorkspaceSectionOnlyForBootstrapPrefix(t *testing.T) {
@@ -132,10 +132,10 @@ path = "frontend"
 		}, "\n") + "\n",
 	})
 	if result.err != nil {
-		t.Fatalf("gc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
 	}
-	assertCallContains(t, result.callLog, "gc bd init -p 'hqx' --skip-hooks")
-	assertCallContains(t, result.callLog, "gc bd --rig 'frontend' init -p 'ui' --skip-hooks")
+	assertCallContains(t, result.callLog, "pc bd init -p 'hqx' --skip-hooks")
+	assertCallContains(t, result.callLog, "pc bd --rig 'frontend' init -p 'ui' --skip-hooks")
 	assertCallNotContains(t, result.callLog, "bad-top-level")
 	assertCallNotContains(t, result.callLog, "bad-subtable")
 	assertCallNotContains(t, result.callLog, "duplicate-ignored")
@@ -147,11 +147,11 @@ func TestControllerScriptDeployBootstrapsAfterStartSignalAndLogProbe(t *testing.
 		LogOutputs: []string{"still starting", "City started."},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
 	}
-	startIdx := lineIndexContaining(result.callLog, "exec gc-controller -- touch /city/.gc-start")
-	logIdx := lineIndexContaining(result.callLog, "logs gc-controller --tail=50")
-	initIdx := lineIndexContaining(result.callLog, "exec gc-controller -- sh -c cd /city && gc bd init -p 'gc' --skip-hooks")
+	startIdx := lineIndexContaining(result.callLog, "exec pc-controller -- touch /city/.gc-start")
+	logIdx := lineIndexContaining(result.callLog, "logs pc-controller --tail=50")
+	initIdx := lineIndexContaining(result.callLog, "exec pc-controller -- sh -c cd /city && pc bd init -p 'gc' --skip-hooks")
 	if startIdx == -1 || logIdx == -1 || initIdx == -1 {
 		t.Fatalf("missing expected startup calls in log:\n%s", result.callLog)
 	}
@@ -165,22 +165,22 @@ func TestControllerScriptDeployBootstrapsWhenLogsNeverMatch(t *testing.T) {
 		LogOutputs: []string{"still starting"},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
 	}
 	if !strings.Contains(result.output, "Controller logs did not confirm startup; attempting bootstrap anyway.") {
 		t.Fatalf("deploy output did not report fallback bootstrap path:\n%s", result.output)
 	}
-	assertCallContains(t, result.callLog, "gc bd init -p 'gc' --skip-hooks")
-	assertCallContains(t, result.callLog, "gc bd --rig 'frontend' init -p 'fe' --skip-hooks")
+	assertCallContains(t, result.callLog, "pc bd init -p 'gc' --skip-hooks")
+	assertCallContains(t, result.callLog, "pc bd --rig 'frontend' init -p 'fe' --skip-hooks")
 }
 
 func TestControllerScriptDeployFailsWhenBootstrapFails(t *testing.T) {
 	result := runControllerScriptDeploy(t, controllerScriptDeployOptions{
-		FailExecSubstring: "gc bd init -p 'gc' --skip-hooks",
+		FailExecSubstring: "pc bd init -p 'gc' --skip-hooks",
 		FailExecCount:     -1,
 	})
 	if result.err == nil {
-		t.Fatalf("gc-controller-k8s deploy error = nil, want bootstrap failure\noutput:\n%s", result.output)
+		t.Fatalf("pc-controller-k8s deploy error = nil, want bootstrap failure\noutput:\n%s", result.output)
 	}
 	if !strings.Contains(result.output, "deploy: failed to bootstrap HQ on controller after 30 attempts") {
 		t.Fatalf("deploy output did not report bootstrap failure:\n%s", result.output)
@@ -191,14 +191,14 @@ func TestControllerScriptDeployRejectsPartialCanonicalDoltTarget(t *testing.T) {
 	clearDoltAndCityEnv(t)
 	result := runControllerScriptDeploy(t, controllerScriptDeployOptions{
 		Env: map[string]string{
-			"GC_DOLT_HOST": "canonical-dolt.example.com",
+			"PC_DOLT_HOST": "canonical-dolt.example.com",
 		},
 	})
 	if result.err == nil {
-		t.Fatalf("gc-controller-k8s deploy error = nil, want partial GC_DOLT_* rejection\noutput:\n%s", result.output)
+		t.Fatalf("pc-controller-k8s deploy error = nil, want partial PC_DOLT_* rejection\noutput:\n%s", result.output)
 	}
-	if !strings.Contains(result.output, "controller bootstrap requires both GC_DOLT_HOST and GC_DOLT_PORT when either is set") {
-		t.Fatalf("partial GC_DOLT_* rejection output = %q", result.output)
+	if !strings.Contains(result.output, "controller bootstrap requires both PC_DOLT_HOST and PC_DOLT_PORT when either is set") {
+		t.Fatalf("partial PC_DOLT_* rejection output = %q", result.output)
 	}
 }
 
@@ -221,7 +221,7 @@ func TestControllerScriptDeployRunsAsBakedGcagentUIDWithWritableHome(t *testing.
 	clearDoltAndCityEnv(t)
 	result := runControllerScriptDeploy(t, controllerScriptDeployOptions{})
 	if result.err != nil {
-		t.Fatalf("gc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-controller-k8s deploy error = %v\noutput:\n%s", result.err, result.output)
 	}
 
 	const wantUID = 1001
@@ -343,7 +343,7 @@ path = "frontend"
 		t.Fatalf("write fake sleep: %v", err)
 	}
 
-	fakeGC := filepath.Join(binDir, "gc")
+	fakeGC := filepath.Join(binDir, "pc")
 	gcScript := fmt.Sprintf(`#!/usr/bin/env bash
 set -euo pipefail
 resolved_config=%q
@@ -351,11 +351,11 @@ if [ "$#" -ge 3 ] && [ "$1" = "config" ] && [ "$2" = "show" ] && [ "$3" = "--cit
   cat "$resolved_config"
   exit 0
 fi
-printf 'unexpected gc call: %%s\n' "$*" >&2
+printf 'unexpected pc call: %%s\n' "$*" >&2
 exit 1
 `, resolvedConfigPath)
 	if err := os.WriteFile(fakeGC, []byte(gcScript), 0o755); err != nil {
-		t.Fatalf("write fake gc: %v", err)
+		t.Fatalf("write fake pc: %v", err)
 	}
 
 	fakeKubectl := filepath.Join(binDir, "kubectl")
@@ -369,10 +369,10 @@ fail_exec_substring=%q
 fail_exec_count_file=%q
 printf '%%s\n' "$*" >> "$call_log"
 joined=" $* "
-if [[ "$joined" == *" delete pod gc-controller "* ]]; then
+if [[ "$joined" == *" delete pod pc-controller "* ]]; then
   exit 0
 fi
-if [[ "$joined" == *" wait --for=delete pod/gc-controller "* ]]; then
+if [[ "$joined" == *" wait --for=delete pod/pc-controller "* ]]; then
   exit 0
 fi
 if [[ "$joined" == *" apply -f - "* ]]; then
@@ -380,20 +380,20 @@ if [[ "$joined" == *" apply -f - "* ]]; then
   printf '%%s' "$payload" > "$manifest_out"
   exit 0
 fi
-if [[ "$joined" == *" get pod gc-controller -o jsonpath={.status.containerStatuses[0].state.running} "* ]]; then
+if [[ "$joined" == *" get pod pc-controller -o jsonpath={.status.containerStatuses[0].state.running} "* ]]; then
   printf 'true'
   exit 0
 fi
 if [[ "$joined" == *" cp "* ]]; then
   exit 0
 fi
-if [[ "$joined" == *" exec gc-controller -- test -f /city/.gc-init-done "* ]]; then
+if [[ "$joined" == *" exec pc-controller -- test -f /city/.gc-init-done "* ]]; then
   exit 0
 fi
-if [[ "$joined" == *" exec gc-controller -- touch /city/.gc-start "* ]]; then
+if [[ "$joined" == *" exec pc-controller -- touch /city/.gc-start "* ]]; then
   exit 0
 fi
-if [[ "$joined" == *" logs gc-controller --tail=50 "* ]]; then
+if [[ "$joined" == *" logs pc-controller --tail=50 "* ]]; then
   idx=0
   if [ -f "$logs_index_file" ]; then
     idx=$(cat "$logs_index_file")
@@ -406,7 +406,7 @@ if [[ "$joined" == *" logs gc-controller --tail=50 "* ]]; then
   printf '%%s' "$((idx + 1))" > "$logs_index_file"
   exit 0
 fi
-if [[ "$joined" == *" exec gc-controller -- sh -c "* ]]; then
+if [[ "$joined" == *" exec pc-controller -- sh -c "* ]]; then
   if [ -n "$fail_exec_substring" ] && [[ "$*" == *"$fail_exec_substring"* ]]; then
     remaining=$(cat "$fail_exec_count_file")
     if [ "$remaining" = "-1" ] || [ "$remaining" -gt 0 ]; then
@@ -430,12 +430,12 @@ exit 1
 	cmd.Env = append(os.Environ(),
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"CLAUDE_DIR="+claudeDir,
-		"GC_BIN="+fakeGC,
-		"GC_DOLT_HOST=",
-		"GC_DOLT_PORT=",
-		"GC_K8S_DOLT_HOST=",
-		"GC_K8S_DOLT_PORT=",
-		"GC_CITY_PATH=",
+		"PC_BIN="+fakeGC,
+		"PC_DOLT_HOST=",
+		"PC_DOLT_PORT=",
+		"PC_K8S_DOLT_HOST=",
+		"PC_K8S_DOLT_PORT=",
+		"PC_CITY_PATH=",
 	)
 	for key, value := range opts.Env {
 		cmd.Env = append(cmd.Env, key+"="+value)
@@ -533,11 +533,11 @@ func lineIndexContaining(log, substring string) int {
 func controllerScriptPath(t *testing.T) string {
 	t.Helper()
 	if root := bazeltest.OverrideRoot(); root != "" {
-		return filepath.Join(root, "contrib", "session-scripts", "gc-controller-k8s")
+		return filepath.Join(root, "contrib", "session-scripts", "pc-controller-k8s")
 	}
 	_, file, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("runtime.Caller failed")
 	}
-	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", "contrib", "session-scripts", "gc-controller-k8s"))
+	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", "contrib", "session-scripts", "pc-controller-k8s"))
 }

@@ -48,7 +48,7 @@ grab an arbitrary rollout. Codex applies edits through `apply_patch`; only a
 whereas plain shell edits normalize as command results.
 
 (`gasworks-launch` is the per-session-proxy alternative; CI uses an
-Ollama-backed Anthropic endpoint — see the `gascity-real-provider-test-creds`
+Ollama-backed Anthropic endpoint — see the `plasmacity-real-provider-test-creds`
 note.)
 
 ## Sanitization (required before committing)

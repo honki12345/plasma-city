@@ -8,7 +8,7 @@ go_library(
         "jsondiff.go",
         "rules.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/chartest",
+    importpath = "github.com/honki12345/plasma-city/internal/chartest",
     visibility = ["//:__subpackages__"],
 )
 

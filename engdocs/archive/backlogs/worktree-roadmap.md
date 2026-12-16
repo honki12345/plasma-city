@@ -4,35 +4,35 @@ title: "Worktree Isolation Roadmap"
 
 ## Current state (what's implemented)
 
-Gas City has basic worktree isolation:
+Plasma City has basic worktree isolation:
 
 - `isolation = "worktree"` on agents creates per-agent git worktrees
 - Pool agents each get separate worktrees (worker-1, worker-2, etc.)
-- Worktrees live under `.gc/worktrees/<rig>/<agent>/`
+- Worktrees live under `.pc/worktrees/<rig>/<agent>/`
 - Branch naming: `gc/<agent>-<base36-nanos>`
 - `.beads/redirect` files point worktrees to shared bead stores
 - `createAgentWorktree` is idempotent (reuses existing worktrees)
-- `gc stop` preserves worktrees by default (like `gt down`)
-- `gc stop --clean` removes worktrees with safety checks (like `gt shutdown`)
+- `pc stop` preserves worktrees by default (like `gt down`)
+- `pc stop --clean` removes worktrees with safety checks (like `gt shutdown`)
 - `HasUncommittedWork()` safety check skips dirty worktrees during `--clean`
 
 ## The problem: worktrees must persist across restarts
 
 Gas Town distinguishes **pause** vs **permanent shutdown**:
 
-| Gas Town command | Sessions | Worktrees | Beads | Gas City equivalent |
+| Gas Town command | Sessions | Worktrees | Beads | Plasma City equivalent |
 |------------------|----------|-----------|-------|---------------------|
-| `gt down` (pause) | Killed | **Preserved** | Preserved | `gc stop` |
-| `gt up` (resume) | Re-created | **Auto-discovered** | Read | `gc start` |
-| `gt shutdown` | Killed | **Removed** | Preserved | `gc stop --clean` (future) |
+| `gt down` (pause) | Killed | **Preserved** | Preserved | `pc stop` |
+| `gt up` (resume) | Re-created | **Auto-discovered** | Read | `pc start` |
+| `gt shutdown` | Killed | **Removed** | Preserved | `pc stop --clean` (future) |
 
-**Fixed:** `gc stop` now preserves worktrees (pause). `gc stop --clean`
+**Fixed:** `pc stop` now preserves worktrees (pause). `pc stop --clean`
 removes them with safety checks (permanent shutdown).
 
 ### Why worktrees must persist
 
 1. **Crash recovery.** Agent crashes mid-task. Its worktree has uncommitted
-   changes representing hours of work. `gc stop && gc start` must not
+   changes representing hours of work. `pc stop && pc start` must not
    destroy that work.
 
 2. **Context continuity.** A restarted agent picks up where it left off.
@@ -62,11 +62,11 @@ Key code: `ReconcilePool()` in `gastown/internal/polecat/manager.go`
 
 ## What's already fixed
 
-- [x] `gc stop` preserves worktrees by default
-- [x] `gc stop --clean` flag for explicit cleanup
+- [x] `pc stop` preserves worktrees by default
+- [x] `pc stop --clean` flag for explicit cleanup
 - [x] `HasUncommittedWork()` safety check in `internal/git`
 - [x] `cleanupWorktrees` skips dirty worktrees with stderr warning
-- [x] `createAgentWorktree` idempotent (reuses on `gc start`)
+- [x] `createAgentWorktree` idempotent (reuses on `pc start`)
 
 ## Roadmap: what to build when
 
@@ -74,13 +74,13 @@ Key code: `ReconcilePool()` in `gastown/internal/polecat/manager.go`
 
 - [ ] Auto-respawn on crash (tmux pane-died hook)
 - [ ] Worktree persists across agent restarts within a running city
-- [ ] Agent discovers its worktree path from `GC_DIR` env var
+- [ ] Agent discovers its worktree path from `PC_DIR` env var
 
 ### Tutorial 04 (Agent Team)
 
 - [ ] Cross-rig worktrees (crew pattern)
 - [ ] Identity preservation across rigs (env vars + git config)
-- [ ] `gc worktree add/remove/list` commands for crew management
+- [ ] `pc worktree add/remove/list` commands for crew management
 
 ### Tutorial 05a (Formulas)
 
@@ -117,8 +117,8 @@ but the hook exists, something is wrong → flag for recovery.
 
 ### 3. Two-phase cleanup
 
-1. **Soft stop** (`gt down` / `gc stop`): kill sessions, keep worktrees
-2. **Hard stop** (`gt shutdown` / `gc stop --clean`): kill sessions,
+1. **Soft stop** (`gt down` / `pc stop`): kill sessions, keep worktrees
+2. **Hard stop** (`gt shutdown` / `pc stop --clean`): kill sessions,
    verify no partial work, remove worktrees, prune git
 
 ### 4. Stale hook = dead session + hooked bead
@@ -135,13 +135,13 @@ When a session restarts in an existing worktree, the startup command
 includes a "beacon" — context about what work was assigned. This lets
 the agent resume without losing track of its current task.
 
-In Gas City, this maps to prompt templates reading from beads:
+In Plasma City, this maps to prompt templates reading from beads:
 the agent's prompt includes its current hook status.
 
 ## Polecat lifecycle (Gas Town's ephemeral agent pattern)
 
 The polecat is Gas Town's ephemeral agent — a pool worker (min 0) that
-spawns on demand, does work, self-destructs. This is the pattern Gas City
+spawns on demand, does work, self-destructs. This is the pattern Plasma City
 agents with `pool.min = 0` will follow. It's also the most bug-prone
 lifecycle in Gas Town.
 
@@ -165,7 +165,7 @@ The hook is set at spawn time, not after. The agent is born knowing its
 assignment. This is critical for crash recovery: if the agent dies, the
 hook on the work bead tells the system who was working on it.
 
-**Gas City equivalent:** `createAgentWorktree` + `setupBeadsRedirect` +
+**Plasma City equivalent:** `createAgentWorktree` + `setupBeadsRedirect` +
 a future hook mechanism on beads. The atomic hook-at-spawn pattern must
 be preserved.
 
@@ -179,8 +179,8 @@ be preserved.
 4. Wait for Claude process to actually start (poll tmux pane PID)
 5. Return only after agent is confirmed running
 
-**Gas City equivalent:** Already partially done — `GC_DIR`, `GC_AGENT`,
-`GC_RIG`, `GC_BRANCH` env vars. Startup beacon maps to prompt templates
+**Plasma City equivalent:** Already partially done — `PC_DIR`, `PC_AGENT`,
+`PC_RIG`, `PC_BRANCH` env vars. Startup beacon maps to prompt templates
 that read from beads.
 
 #### Step 3: Agent doing work
@@ -189,7 +189,7 @@ Agent reads its hook via `gt prime --hook` and implements the work in its
 isolated worktree. The agent has full autonomy (GUPP: "If you find work
 on your hook, YOU RUN IT").
 
-**Gas City equivalent:** Prompt templates + bead queries. No Go code needed.
+**Plasma City equivalent:** Prompt templates + bead queries. No Go code needed.
 
 #### Step 4: Done flow (`gt done`) — the critical path
 
@@ -225,7 +225,7 @@ This is where most bugs live. The done flow has **6 sub-steps**:
 clean up worktrees. The witness only handles: (a) pending MRs that need
 post-merge verification, and (b) zombie/crash recovery.
 
-**Gas City equivalent:** This maps to a formula (Tutorial 05a). The done
+**Plasma City equivalent:** This maps to a formula (Tutorial 05a). The done
 flow is a multi-step sequence that the SDK must support but NOT hardcode.
 The self-nuke pattern is agent behavior (prompt-driven), not framework
 behavior.
@@ -242,7 +242,7 @@ The witness handles cleanup in these cases:
 - **Zombie recovery:** Session alive but agent process dead. Health patrol
   detects, kills session, witness unhooks bead.
 
-**Gas City equivalent:** Health patrol (Tutorial 05b) + formula steps
+**Plasma City equivalent:** Health patrol (Tutorial 05b) + formula steps
 (Tutorial 05a). The witness pattern maps to a "supervisor agent" that
 watches pool agents.
 
@@ -252,8 +252,8 @@ watches pool agents.
 scanning**, never persisted. On restart, the name pool scans `polecats/`
 directories to determine which names are in use. Pure ZFC.
 
-**Gas City equivalent:** When we add pool name management, derive state
-from `.gc/worktrees/<rig>/` directory contents.
+**Plasma City equivalent:** When we add pool name management, derive state
+from `.pc/worktrees/<rig>/` directory contents.
 
 #### Step 7: Error cases
 
@@ -267,7 +267,7 @@ from `.gc/worktrees/<rig>/` directory contents.
 | Uncommitted work + dead agent | Dirty worktree + session dead | **Manual recovery required** — warn operator |
 | Name stuck in .pending | .pending file age > 5 min | Reconciliation deletes stale .pending |
 
-### SDK implications for Gas City
+### SDK implications for Plasma City
 
 1. **Self-nuke is agent behavior, not framework behavior.** The SDK
    provides the primitives (`git worktree remove`, session kill) but the
@@ -292,10 +292,10 @@ from `.gc/worktrees/<rig>/` directory contents.
    - Crash mid-done → complete the cleanup (done-intent present)
    - Clean death → recycle name + worktree
 
-## Gas Town cleanup bugs: lessons for Gas City
+## Gas Town cleanup bugs: lessons for Plasma City
 
 Gas Town's cleanup sequence has been a major source of bugs. These are
-the hard-won patterns Gas City must adopt to avoid repeating them.
+the hard-won patterns Plasma City must adopt to avoid repeating them.
 
 ### Shutdown ordering (dependency order, not alphabetical)
 
@@ -311,8 +311,8 @@ Gas Town shuts down in strict dependency order:
 8. Verify shutdown (rescan for respawned processes)
 
 **Lesson:** Consumers stop before providers. If a witness dies while a
-refinery is still writing, the refinery reads stale state. Gas City's
-`gc stop` must stop agents in reverse dependency order when we add
+refinery is still writing, the refinery reads stale state. Plasma City's
+`pc stop` must stop agents in reverse dependency order when we add
 `depends_on` relationships.
 
 ### PID reuse kills unrelated processes
@@ -330,7 +330,7 @@ was reused — skip the kill.
 // Before SIGTERM: read /proc/PID/stat start time, compare
 ```
 
-**Gas City:** When we add PID tracking (Tutorial 05b), store start
+**Plasma City:** When we add PID tracking (Tutorial 05b), store start
 time. Never send signals based on PID alone.
 
 ### Permission-denied on worktree removal
@@ -353,7 +353,7 @@ func forceRemoveDir(dir string) error {
 }
 ```
 
-**Gas City:** Our `removeAgentWorktree` should adopt this pattern.
+**Plasma City:** Our `removeAgentWorktree` should adopt this pattern.
 Currently it falls back to `os.RemoveAll` but doesn't chmod first.
 
 ### Verify removal actually completed
@@ -365,7 +365,7 @@ FUSE, race with process writing to directory).
 path. If still exists, retry with `forceRemoveDir`. Return error
 if still present after retry.
 
-**Gas City:** Add verification to `removeAgentWorktree`.
+**Plasma City:** Add verification to `removeAgentWorktree`.
 
 ### Stale .pending markers from crashed allocations
 
@@ -376,7 +376,7 @@ but `.pending` blocks the name. Name is stuck forever.
 **Fix:** Reconciliation treats `.pending` files older than 5 minutes
 as orphaned and deletes them.
 
-**Gas City:** When we add pool name allocation, use age-based cleanup
+**Plasma City:** When we add pool name allocation, use age-based cleanup
 for any intermediate state markers.
 
 ### TOCTOU in orphan detection
@@ -398,7 +398,7 @@ func isProcessStillOrphaned(pid int) bool {
 }
 ```
 
-**Gas City:** Any "find X then kill X" pattern must re-verify X
+**Plasma City:** Any "find X then kill X" pattern must re-verify X
 between find and kill.
 
 ### Session alive but agent process dead
@@ -411,7 +411,7 @@ running but doing nothing. Hook stays attached forever.
 process is actually alive via `Signal(0)`. If process dead, kill the
 stale session and allow re-spawn.
 
-**Gas City:** `session.IsRunning()` currently only checks tmux session
+**Plasma City:** `session.IsRunning()` currently only checks tmux session
 existence. Needs a deeper "is the agent process alive" check for
 health patrol.
 
@@ -435,7 +435,7 @@ cleanupOnError := func() {
 if err != nil { cleanupOnError(); return err }
 ```
 
-**Gas City:** `createAgentWorktree` + `setupBeadsRedirect` is a
+**Plasma City:** `createAgentWorktree` + `setupBeadsRedirect` is a
 two-step operation. If redirect fails, the worktree is orphaned.
 Should add rollback.
 
@@ -449,7 +449,7 @@ hold the lock — different inodes, same path.
 **Fix:** Never delete lock files. Flock is released on close. The
 file stays on disk as a harmless empty sentinel.
 
-**Gas City:** If we add file-based locking (controller.lock exists
+**Plasma City:** If we add file-based locking (controller.lock exists
 already), never delete the lock file.
 
 ### Minimum orphan age prevents killing during startup
@@ -461,7 +461,7 @@ the brand-new agent.
 **Fix:** `minOrphanAge = 60s`. Don't consider a process orphaned
 unless it's been running for at least 60 seconds.
 
-**Gas City:** Any orphan detection must have an age threshold.
+**Plasma City:** Any orphan detection must have an age threshold.
 
 ### Don't assume CWD exists during cleanup
 
@@ -472,7 +472,7 @@ commands fail.
 **Fix:** Store worktree path in tmux environment (`GT_POLECAT_PATH`)
 at session start. `gt done` reads from env var, not from `os.Getwd()`.
 
-**Gas City:** Always store paths in env vars at startup time. Never
+**Plasma City:** Always store paths in env vars at startup time. Never
 rely on CWD surviving worktree operations.
 
 ## Gas Town reference files

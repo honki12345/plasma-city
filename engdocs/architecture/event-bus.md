@@ -7,7 +7,7 @@ title: "Event Bus"
 
 ## Summary
 
-The Event Bus is Gas City's Layer 0-1 primitive providing an append-only
+The Event Bus is Plasma City's Layer 0-1 primitive providing an append-only
 pub/sub log of all system activity -- the universal observation substrate.
 Every state change in the system (agent started, bead created, order
 fired, controller lifecycle) is recorded as an immutable event with a
@@ -54,7 +54,7 @@ tailing, and audit logging without coupling producers to consumers.
 ## Architecture
 
 The event bus is a single interface with three implementations, selected
-at startup by the `[events].provider` config key or `GC_EVENTS` env var.
+at startup by the `[events].provider` config key or `PC_EVENTS` env var.
 
 ```
                      events.Provider (interface)
@@ -68,11 +68,11 @@ at startup by the `[events].provider` config key or `GC_EVENTS` env var.
   Discard (no-op sentinel)
 ```
 
-**Provider resolution** (in `cmd/gc/providers.go:newEventsProvider`):
+**Provider resolution** (in `cmd/pc/providers.go:newEventsProvider`):
 
-1. `GC_EVENTS` env var (highest priority)
+1. `PC_EVENTS` env var (highest priority)
 2. `[events].provider` in `city.toml`
-3. Default: file-backed JSONL at `.gc/events.jsonl`
+3. Default: file-backed JSONL at `.pc/events.jsonl`
 
 Valid provider values: `""` (default FileRecorder), `"fake"` (in-memory),
 `"fail"` (broken test double), `"exec:<script-path>"` (user-supplied
@@ -86,11 +86,11 @@ The most common operation: recording an event and reading it back.
 Record(Event{Type, Actor, Subject, Message, Payload})
   --> provider assigns Seq (monotonically increasing)
   --> provider fills Ts if zero (time.Now())
-  --> provider writes one JSON line to .gc/events.jsonl (FileRecorder)
+  --> provider writes one JSON line to .pc/events.jsonl (FileRecorder)
   --> errors logged to stderr, never returned (best-effort)
 
 List(Filter{Type, Actor, Since, AfterSeq})
-  --> reads all events from .gc/events.jsonl
+  --> reads all events from .pc/events.jsonl
   --> applies filter predicates (AND semantics)
   --> returns matching events as []Event
 
@@ -152,7 +152,7 @@ Next() loop:
   ANDed.
 
 - **`FileRecorder`** (`internal/events/recorder.go`) -- Production
-  implementation. Appends JSONL to `.gc/events.jsonl` with `O_APPEND`
+  implementation. Appends JSONL to `.pc/events.jsonl` with `O_APPEND`
   for cross-process safety and a `sync.Mutex` for in-process
   serialization.
 
@@ -218,22 +218,22 @@ are enforced by the conformance suite in
 |---|---|
 | `encoding/json` | All serialization uses standard library JSON |
 | `context` | Watch and Watcher use contexts for cancellation |
-| (no internal Gas City dependencies) | Event Bus is a pure Layer 0-1 primitive with no upward dependencies |
+| (no internal Plasma City dependencies) | Event Bus is a pure Layer 0-1 primitive with no upward dependencies |
 
 | Depended on by | How |
 |---|---|
-| `cmd/gc/controller.go` | Records `controller.started` and `controller.stopped` events at lifecycle boundaries; passes `Recorder` to reconciliation and shutdown |
-| `cmd/gc/session_lifecycle_parallel.go` | Records `session.woke` and parallel lifecycle `session.stopped` events (renamed from `agent.*` by `be8debd8`) |
-| `cmd/gc/session_reconciler.go` | Records `session.crashed`, `session.draining`, `session.idle_killed`, `session.stopped`, and `session.updated` while reconciling session beads |
-| `cmd/gc/cmd_runtime_drain.go` | Records manual `session.draining` and `session.undrained` events |
-| `cmd/gc/cmd_handoff.go` | Records handoff-related `session.draining` and `session.stopped` events |
-| `cmd/gc/order_dispatch.go` | Records `order.fired`, `order.completed`, `order.failed` events during order dispatch |
-| `cmd/gc/cmd_events.go` | CLI `gc events` command: reads and displays events with filtering (`--type`, `--since`), watch mode (`--watch`), and sequence query (`--seq`) |
-| `cmd/gc/cmd_event_emit.go` | CLI `gc event emit` command: records custom events from scripts and bd hooks (best-effort, always exits 0) |
-| `cmd/gc/cmd_agent.go` | Records session lifecycle events during start/stop/restart operations |
-| `cmd/gc/cmd_suspend.go` | Records `city.suspended` and `city.resumed` events |
-| `cmd/gc/cmd_mail.go` | Records CLI `mail.*` events for send, read, archive, reply, mark-read/unread, and delete operations |
-| `cmd/gc/cmd_convoy.go` | Records `convoy.created` and `convoy.closed` events |
+| `cmd/pc/controller.go` | Records `controller.started` and `controller.stopped` events at lifecycle boundaries; passes `Recorder` to reconciliation and shutdown |
+| `cmd/pc/session_lifecycle_parallel.go` | Records `session.woke` and parallel lifecycle `session.stopped` events (renamed from `agent.*` by `be8debd8`) |
+| `cmd/pc/session_reconciler.go` | Records `session.crashed`, `session.draining`, `session.idle_killed`, `session.stopped`, and `session.updated` while reconciling session beads |
+| `cmd/pc/cmd_runtime_drain.go` | Records manual `session.draining` and `session.undrained` events |
+| `cmd/pc/cmd_handoff.go` | Records handoff-related `session.draining` and `session.stopped` events |
+| `cmd/pc/order_dispatch.go` | Records `order.fired`, `order.completed`, `order.failed` events during order dispatch |
+| `cmd/pc/cmd_events.go` | CLI `pc events` command: reads and displays events with filtering (`--type`, `--since`), watch mode (`--watch`), and sequence query (`--seq`) |
+| `cmd/pc/cmd_event_emit.go` | CLI `pc event emit` command: records custom events from scripts and bd hooks (best-effort, always exits 0) |
+| `cmd/pc/cmd_agent.go` | Records session lifecycle events during start/stop/restart operations |
+| `cmd/pc/cmd_suspend.go` | Records `city.suspended` and `city.resumed` events |
+| `cmd/pc/cmd_mail.go` | Records CLI `mail.*` events for send, read, archive, reply, mark-read/unread, and delete operations |
+| `cmd/pc/cmd_convoy.go` | Records `convoy.created` and `convoy.closed` events |
 | `internal/orders/triggers.go` | Event triggers query the Provider via `List(Filter{Type, AfterSeq})` to check if matching events exist since the last cursor position |
 
 ## Code Map
@@ -249,9 +249,9 @@ are enforced by the conformance suite in
 | `internal/events/eventstest/conformance.go` | RunProviderTests: 20+ subtests that any Provider must pass; RunConcurrencyTests: concurrent recording safety |
 | `internal/events/conformance_test.go` | Wires FileRecorder and Fake into the conformance suite |
 | `internal/events/events_test.go` | FileRecorder-specific tests: write, payload round-trip, monotonic seq, concurrent safety, seq resume, timestamp handling |
-| `cmd/gc/providers.go` | eventsProviderName: resolution logic (GC_EVENTS env -> city.toml -> default); newEventsProvider: factory function |
-| `cmd/gc/cmd_events.go` | `gc events` CLI: list, filter, watch, payload-match, seq query |
-| `cmd/gc/cmd_event_emit.go` | `gc event emit` CLI: best-effort custom event recording |
+| `cmd/pc/providers.go` | eventsProviderName: resolution logic (PC_EVENTS env -> city.toml -> default); newEventsProvider: factory function |
+| `cmd/pc/cmd_events.go` | `pc events` CLI: list, filter, watch, payload-match, seq query |
+| `cmd/pc/cmd_event_emit.go` | `pc event emit` CLI: best-effort custom event recording |
 
 ### Event Type Constants
 
@@ -261,15 +261,15 @@ API/SSE projection:
 
 | Constant | Value | Emitted by |
 |---|---|---|
-| `SessionWoke` | `session.woke` | `cmd/gc/session_lifecycle_parallel.go` when a reconciler start succeeds |
-| `SessionStopped` | `session.stopped` | `cmd/gc/session_lifecycle_parallel.go`, `cmd/gc/session_reconciler.go`, `cmd/gc/controller.go`, `cmd/gc/cmd_handoff.go`, `cmd/gc/cmd_session.go` |
-| `SessionCrashed` | `session.crashed` | `cmd/gc/session_reconciler.go` when a runtime exists but the expected child process is gone |
-| `SessionDraining` | `session.draining` | `cmd/gc/session_reconciler.go`, `cmd/gc/cmd_runtime_drain.go`, `cmd/gc/cmd_handoff.go` |
-| `SessionUndrained` | `session.undrained` | `cmd/gc/cmd_runtime_drain.go` |
+| `SessionWoke` | `session.woke` | `cmd/pc/session_lifecycle_parallel.go` when a reconciler start succeeds |
+| `SessionStopped` | `session.stopped` | `cmd/pc/session_lifecycle_parallel.go`, `cmd/pc/session_reconciler.go`, `cmd/pc/controller.go`, `cmd/pc/cmd_handoff.go`, `cmd/pc/cmd_session.go` |
+| `SessionCrashed` | `session.crashed` | `cmd/pc/session_reconciler.go` when a runtime exists but the expected child process is gone |
+| `SessionDraining` | `session.draining` | `cmd/pc/session_reconciler.go`, `cmd/pc/cmd_runtime_drain.go`, `cmd/pc/cmd_handoff.go` |
+| `SessionUndrained` | `session.undrained` | `cmd/pc/cmd_runtime_drain.go` |
 | `SessionQuarantined` | `session.quarantined` | Registered/reserved; no production emitter today |
-| `SessionIdleKilled` | `session.idle_killed` | `cmd/gc/session_reconciler.go` when idle timeout handling stops a session |
+| `SessionIdleKilled` | `session.idle_killed` | `cmd/pc/session_reconciler.go` when idle timeout handling stops a session |
 | `SessionSuspended` | `session.suspended` | Registered/reserved; no production emitter today |
-| `SessionUpdated` | `session.updated` | `cmd/gc/session_reconciler.go` on live-only config drift repair |
+| `SessionUpdated` | `session.updated` | `cmd/pc/session_reconciler.go` on live-only config drift repair |
 | `BeadCreated` | `bead.created` | Bead creation hooks |
 | `BeadClosed` | `bead.closed` | Bead close hooks |
 | `BeadUpdated` | `bead.updated` | Bead update hooks |
@@ -323,11 +323,11 @@ The event bus backend is selected via the `[events]` section in
 provider = ""   # "" (default: file JSONL), "fake", "fail", or "exec:/path/to/script"
 ```
 
-The `GC_EVENTS` environment variable overrides the config file. This is
-used primarily in tests (`GC_EVENTS=fake` for in-memory,
-`GC_EVENTS=fail` for error path testing).
+The `PC_EVENTS` environment variable overrides the config file. This is
+used primarily in tests (`PC_EVENTS=fake` for in-memory,
+`PC_EVENTS=fail` for error path testing).
 
-The default FileRecorder stores events at `.gc/events.jsonl` relative to
+The default FileRecorder stores events at `.pc/events.jsonl` relative to
 the city directory. The file is created automatically on first write.
 
 ### Storage Format
@@ -336,9 +336,9 @@ Events are stored as newline-delimited JSON (JSONL / NDJSON). Each line
 is a complete, self-contained JSON object:
 
 ```json
-{"seq":1,"type":"controller.started","ts":"2026-03-01T10:00:00Z","actor":"gc"}
-{"seq":2,"type":"session.woke","ts":"2026-03-01T10:00:01Z","actor":"gc","subject":"worker-1","message":"session woke successfully"}
-{"seq":3,"type":"bead.created","ts":"2026-03-01T10:00:05Z","actor":"human","subject":"gc-42","payload":{"title":"Fix bug","labels":["urgent"]}}
+{"seq":1,"type":"controller.started","ts":"2026-03-01T10:00:00Z","actor":"pc"}
+{"seq":2,"type":"session.woke","ts":"2026-03-01T10:00:01Z","actor":"pc","subject":"worker-1","message":"session woke successfully"}
+{"seq":3,"type":"bead.created","ts":"2026-03-01T10:00:05Z","actor":"human","subject":"pc-42","payload":{"title":"Fix bug","labels":["urgent"]}}
 ```
 
 The JSONL format provides:
@@ -372,7 +372,7 @@ lifetime via `sync.Once`.
 ## Testing
 
 The event bus has a layered testing strategy aligned with
-[TESTING.md](https://github.com/gastownhall/gascity/blob/main/TESTING.md):
+[TESTING.md](https://github.com/honki12345/plasma-city/blob/main/TESTING.md):
 
 **Conformance suite** (`internal/events/eventstest/conformance.go`):
 `RunProviderTests` runs 20+ subtests against any Provider
@@ -462,7 +462,7 @@ suite against a stateful jq-based mock script.
   events and beads together provide persistence + observation
 - [Config architecture](config.md) -- how `[events].provider` is
   resolved and how progressive activation works
-- [TESTING.md](https://github.com/gastownhall/gascity/blob/main/TESTING.md) -- testing philosophy and tier
+- [TESTING.md](https://github.com/honki12345/plasma-city/blob/main/TESTING.md) -- testing philosophy and tier
   boundaries for the conformance suite approach
-- [CLAUDE.md](https://github.com/gastownhall/gascity/blob/main/CLAUDE.md) -- design principles including "Event
+- [CLAUDE.md](https://github.com/honki12345/plasma-city/blob/main/CLAUDE.md) -- design principles including "Event
   Bus is the universal observation substrate" (layering invariant 3)

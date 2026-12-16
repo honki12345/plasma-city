@@ -22,8 +22,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/nudgequeue"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/nudgequeue"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 const (

@@ -1,13 +1,13 @@
 package api
 
 import (
-	"github.com/gastownhall/gascity/internal/api/genclient"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
-// ConvoyStatusView is the CLI-facing shape for `gc convoy status`. It mirrors
+// ConvoyStatusView is the CLI-facing shape for `pc convoy status`. It mirrors
 // the convoy detail payload (the convoy bead itself, its direct children, and
-// progress counts) so cmd/gc/ never imports genclient directly.
+// progress counts) so cmd/pc/ never imports genclient directly.
 type ConvoyStatusView struct {
 	Convoy   beads.Bead
 	Children []beads.Bead
@@ -21,7 +21,7 @@ type ConvoyProgressView struct {
 	Closed int
 }
 
-// ConvoyCheckView is the CLI-facing shape for `gc convoy check` per-convoy
+// ConvoyCheckView is the CLI-facing shape for `pc convoy check` per-convoy
 // completion evaluation.
 type ConvoyCheckView struct {
 	ConvoyID string

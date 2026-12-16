@@ -7,7 +7,7 @@ go_library(
         "defaults.go",
         "pricing.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/pricing",
+    importpath = "github.com/honki12345/plasma-city/internal/pricing",
     visibility = ["//:__subpackages__"],
 )
 

@@ -37,11 +37,11 @@ Deploy mode: `remote`
 - `waiver_ref: none`
 - `ci_lane_run: n/a (no CI configuration change in this diff)`
 - Raw runner log: `/var/tmp/ga-wkaxsf-full-suite.log`
-- Per-job logs: `/var/tmp/gc-local-tests.PvRudY`
+- Per-job logs: `/var/tmp/pc-local-tests.PvRudY`
 
 ### Failure attribution
 
-- `TestSessionReconcilerTraceGH1654WorkRequestedStartCandidates/pool_respawn_after_drain -> ga-rh76sz | clause 3(a): cross-PR proof landed.` The exact five-second `async starts did not finish` condition predates this run and is recorded across unrelated branches. The candidate changes no `cmd/gc` reconciler path, the failing test is not diff-owned, and no failing-test path overlaps the diff.
+- `TestSessionReconcilerTraceGH1654WorkRequestedStartCandidates/pool_respawn_after_drain -> ga-rh76sz | clause 3(a): cross-PR proof landed.` The exact five-second `async starts did not finish` condition predates this run and is recorded across unrelated branches. The candidate changes no `cmd/pc` reconciler path, the failing test is not diff-owned, and no failing-test path overlaps the diff.
 - `TestBdFlagManifestCurrent -> ga-f0uceo | clause 3(a): BASE_REF and cross-branch proof landed.` The installed `bd` exposes create/list/ready/show/update flags absent from the repository manifest. The tracker predates this run and records identical origin/main and unrelated-branch reproductions. The candidate cannot alter `internal/bdflags` or the installed binary, and no failing-test path overlaps the diff.
 - `TestE2E_SuspendResume_City -> ga-dc9utn | clause 3(a): mechanism proof landed.` The 95.14-second `citysus.report` timeout exactly matches the tracker's proven suspend/reconciler identity-loss condition. The candidate does not touch the reconciler suspend/wake path, the failing test is not diff-owned, and no failing-test path overlaps the diff.
 

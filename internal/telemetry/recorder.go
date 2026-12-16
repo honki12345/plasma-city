@@ -19,8 +19,8 @@ import (
 )
 
 const (
-	meterRecorderName = "github.com/gastownhall/gascity"
-	loggerName        = "gascity"
+	meterRecorderName = "github.com/honki12345/plasma-city"
+	loggerName        = "plasmacity"
 )
 
 // BDSlowThreshold is the fixed wall-clock point where an in-flight bd
@@ -99,82 +99,82 @@ func initInstruments() {
 		m := otel.GetMeterProvider().Meter(meterRecorderName)
 
 		// Counters
-		inst.agentStartTotal, _ = m.Int64Counter("gc.agent.starts.total",
+		inst.agentStartTotal, _ = m.Int64Counter("pc.agent.starts.total",
 			metric.WithDescription("Total agent session starts"),
 		)
-		inst.agentStopTotal, _ = m.Int64Counter("gc.agent.stops.total",
+		inst.agentStopTotal, _ = m.Int64Counter("pc.agent.stops.total",
 			metric.WithDescription("Total agent session stops"),
 		)
-		inst.agentCrashTotal, _ = m.Int64Counter("gc.agent.crashes.total",
+		inst.agentCrashTotal, _ = m.Int64Counter("pc.agent.crashes.total",
 			metric.WithDescription("Total agent crash detections"),
 		)
-		inst.agentQuarantineTotal, _ = m.Int64Counter("gc.agent.quarantines.total",
+		inst.agentQuarantineTotal, _ = m.Int64Counter("pc.agent.quarantines.total",
 			metric.WithDescription("Total agent crash loop quarantines"),
 		)
-		inst.agentIdleKillTotal, _ = m.Int64Counter("gc.agent.idle_kills.total",
+		inst.agentIdleKillTotal, _ = m.Int64Counter("pc.agent.idle_kills.total",
 			metric.WithDescription("Total agent idle timeout restarts"),
 		)
-		inst.agentMaxAgeKillTotal, _ = m.Int64Counter("gc.agent.max_age_kills.total",
+		inst.agentMaxAgeKillTotal, _ = m.Int64Counter("pc.agent.max_age_kills.total",
 			metric.WithDescription("Total agent preemptive max-session-age restarts"),
 		)
-		inst.reconcileCycleTotal, _ = m.Int64Counter("gc.reconcile.cycles.total",
+		inst.reconcileCycleTotal, _ = m.Int64Counter("pc.reconcile.cycles.total",
 			metric.WithDescription("Total reconciliation cycles"),
 		)
-		inst.nudgeTotal, _ = m.Int64Counter("gc.session.nudges.total",
+		inst.nudgeTotal, _ = m.Int64Counter("pc.session.nudges.total",
 			metric.WithDescription("Total session nudge sends"),
 		)
-		inst.configReloadTotal, _ = m.Int64Counter("gc.config.reloads.total",
+		inst.configReloadTotal, _ = m.Int64Counter("pc.config.reloads.total",
 			metric.WithDescription("Total config reload attempts"),
 		)
-		inst.controllerTotal, _ = m.Int64Counter("gc.controller.lifecycle.total",
+		inst.controllerTotal, _ = m.Int64Counter("pc.controller.lifecycle.total",
 			metric.WithDescription("Total controller lifecycle events"),
 		)
-		inst.supervisorTotal, _ = m.Int64Counter("gc.supervisor.lifecycle.total",
+		inst.supervisorTotal, _ = m.Int64Counter("pc.supervisor.lifecycle.total",
 			metric.WithDescription("Total supervisor lifecycle events"),
 		)
-		inst.bdTotal, _ = m.Int64Counter("gc.bd.calls.total",
+		inst.bdTotal, _ = m.Int64Counter("pc.bd.calls.total",
 			metric.WithDescription("Total bd CLI command invocations"),
 		)
-		inst.slingTotal, _ = m.Int64Counter("gc.sling.dispatches.total",
+		inst.slingTotal, _ = m.Int64Counter("pc.sling.dispatches.total",
 			metric.WithDescription("Total sling work dispatches"),
 		)
 
 		// Counters — Phase 2
-		inst.poolSpawnTotal, _ = m.Int64Counter("gc.pool.spawns.total",
+		inst.poolSpawnTotal, _ = m.Int64Counter("pc.pool.spawns.total",
 			metric.WithDescription("Total pool member instance spawns"),
 		)
-		inst.poolRemoveTotal, _ = m.Int64Counter("gc.pool.removes.total",
+		inst.poolRemoveTotal, _ = m.Int64Counter("pc.pool.removes.total",
 			metric.WithDescription("Total pool member instance removals"),
 		)
-		inst.mailOpsTotal, _ = m.Int64Counter("gc.mail.operations.total",
+		inst.mailOpsTotal, _ = m.Int64Counter("pc.mail.operations.total",
 			metric.WithDescription("Total mail operations"),
 		)
-		inst.drainTotal, _ = m.Int64Counter("gc.drain.transitions.total",
+		inst.drainTotal, _ = m.Int64Counter("pc.drain.transitions.total",
 			metric.WithDescription("Total agent drain lifecycle transitions"),
 		)
 
 		// Gauges
-		inst.beadStoreHealthy, _ = m.Int64Gauge("gc.bead_store.healthy",
+		inst.beadStoreHealthy, _ = m.Int64Gauge("pc.bead_store.healthy",
 			metric.WithDescription("Whether the bead store is healthy (1) or unavailable (0)"),
 		)
 
 		// Histograms
-		inst.bdDurationHist, _ = m.Float64Histogram("gc.bd.duration_ms",
+		inst.bdDurationHist, _ = m.Float64Histogram("pc.bd.duration_ms",
 			metric.WithDescription("bd CLI call round-trip latency in milliseconds"),
 			metric.WithUnit("ms"),
 		)
 
 		// Histograms — Phase 2
-		inst.poolCheckDurationHist, _ = m.Float64Histogram("gc.pool.check.duration_ms",
+		inst.poolCheckDurationHist, _ = m.Float64Histogram("pc.pool.check.duration_ms",
 			metric.WithDescription("Pool scale_check command latency in milliseconds"),
 			metric.WithUnit("ms"),
 		)
 
 		// HTTP API request instrumentation
-		inst.httpRequestTotal, _ = m.Int64Counter("gc.http.requests.total",
+		inst.httpRequestTotal, _ = m.Int64Counter("pc.http.requests.total",
 			metric.WithDescription("Total HTTP API requests"),
 		)
-		inst.httpRequestDuration, _ = m.Float64Histogram("gc.http.duration_ms",
+		inst.httpRequestDuration, _ = m.Float64Histogram("pc.http.duration_ms",
 			metric.WithDescription("HTTP API request latency in milliseconds"),
 			metric.WithUnit("ms"),
 		)
@@ -290,8 +290,8 @@ func RecordAgentStart(ctx context.Context, sessionName, agentName string, err er
 
 // RecordAgentStop records an agent session stop (metrics + log event).
 // agentName is the stable agent identity (the pool instance name or qualified
-// agent name) and is used for the agent metric label so gc.agent.stops.total
-// joins gc.agent.starts.total and the crash/idle-kill/max-age-kill siblings on
+// agent name) and is used for the agent metric label so pc.agent.stops.total
+// joins pc.agent.starts.total and the crash/idle-kill/max-age-kill siblings on
 // one value space. sessionName is the runtime session name; it stays a
 // log-only field because it lives in a sanitized value space (/ -> --, . -> __)
 // that cannot be joined against the agent identity.
@@ -299,7 +299,7 @@ func RecordAgentStop(ctx context.Context, sessionName, agentName, reason string,
 	initInstruments()
 	status := statusStr(err)
 	// A blank agent identity cannot be joined against the start/crash/kill
-	// counters and only pollutes gc.agent.stops.total with an unattributable
+	// counters and only pollutes pc.agent.stops.total with an unattributable
 	// series, so skip the metric when identity resolution failed. The log
 	// event below still records the stop (keyed by the session name) so the
 	// stop itself is never lost.
@@ -489,7 +489,7 @@ func RecordBeadStoreHealth(ctx context.Context, cityName string, healthy bool) {
 // durationMs is the wall-clock time of the subprocess in milliseconds.
 // stdout and stderr are the raw process outputs; both are truncated before logging.
 //
-// stdout and stderr are only included in the log event when GC_LOG_BD_OUTPUT=true.
+// stdout and stderr are only included in the log event when PC_LOG_BD_OUTPUT=true.
 func RecordBDCall(ctx context.Context, args []string, durationMs float64, err error, stdout []byte, stderr string) {
 	initInstruments()
 	subcommand := ""
@@ -512,7 +512,7 @@ func RecordBDCall(ctx context.Context, args []string, durationMs float64, err er
 		errKV(err),
 	}
 	// stdout/stderr are opt-in: they may contain tokens or PII returned by bd.
-	if os.Getenv("GC_LOG_BD_OUTPUT") == "true" {
+	if os.Getenv("PC_LOG_BD_OUTPUT") == "true" {
 		kvs = append(kvs,
 			attribute.String("stdout", truncateOutput(string(stdout), maxStdoutLog)),
 			attribute.String("stderr", truncateOutput(stderr, maxStderrLog)),

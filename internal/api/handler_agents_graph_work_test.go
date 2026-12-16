@@ -7,9 +7,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // bdDogState builds a city with a single city-scoped agent "bd.dog" (session
@@ -195,7 +195,7 @@ func TestSessionPrefixFromWispAssignee(t *testing.T) {
 		wantOK     bool
 	}{
 		{"bd__dog-gcg-session-917c4dd26bd772e2463919029a889e0e", "bd__dog", true},
-		{"gc__implementation-worker-gcg-session-abc123", "gc__implementation-worker", true},
+		{"pc__implementation-worker-gcg-session-abc123", "pc__implementation-worker", true},
 		{"bd__dog", "", false},                  // plain exact-assignee bead
 		{"", "", false},                         // empty assignee
 		{"-gcg-session-abc", "", false},         // empty prefix rejected

@@ -8,16 +8,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestCheckInstalledNoRemoteImportsMissingLockOK(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	localPack := writeLocalPack(t, `
 [pack]
 name = "local"
@@ -48,7 +48,7 @@ func TestCheckInstalledReportsMissingTransitiveLockEntryFromLocalPathSource(t *t
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	localPack := writeLocalPack(t, `
 [pack]
 name = "local"
@@ -79,7 +79,7 @@ func TestCheckInstalledReportsMissingTransitiveLockEntryFromRelativeLocalPathSou
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	// Run from a working directory different from the city so a cwd-relative
 	// read of the source would fail to find the pack.
 	t.Chdir(t.TempDir())
@@ -117,7 +117,7 @@ func TestCheckInstalledToleratesMissingLocalPathSourcePack(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	report, err := CheckInstalled(city, map[string]config.Import{
 		"local": {Source: filepath.Join(city, "does-not-exist")},
@@ -134,7 +134,7 @@ func TestCheckInstalledReportsMissingLockfile(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	report, err := CheckInstalled(city, map[string]config.Import{
 		"pack:tools": {Source: "https://example.com/tools.git", Version: "^1.0"},
@@ -145,11 +145,11 @@ func TestCheckInstalledReportsMissingLockfile(t *testing.T) {
 	assertSingleIssue(t, report, "missing-lockfile")
 }
 
-func TestSyncLockUsesBundledFallbackForPublicGastownWhenRemoteUnavailable(t *testing.T) {
+func TestSyncLockUsesBundledFallbackForBundledTreeSourceWhenRemoteUnavailable(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	oldRunGit := runGit
 	t.Cleanup(func() { runGit = oldRunGit })
@@ -162,22 +162,26 @@ func TestSyncLockUsesBundledFallbackForPublicGastownWhenRemoteUnavailable(t *tes
 		return "", fmt.Errorf("network unavailable for git %s", strings.Join(args, " "))
 	}
 
+	source, ok := builtinpacks.CanonicalImportSource("dolt")
+	if !ok {
+		t.Fatal("bundled dolt pack not registered")
+	}
 	imports := map[string]config.Import{
-		"gastown": {
-			Source:  config.PublicGastownPackSource,
-			Version: config.PublicGastownPackVersion,
+		"dolt": {
+			Source:  source,
+			Version: config.BundledPackImportVersion,
 		},
 	}
 	lock, err := SyncLock(city, imports, InstallResolveIfNeeded)
 	if err != nil {
 		t.Fatalf("SyncLock: %v", err)
 	}
-	pack, ok := lock.Packs[config.PublicGastownPackSource]
+	pack, ok := lock.Packs[source]
 	if !ok {
-		t.Fatalf("lock packs = %#v, want public gastown source", lock.Packs)
+		t.Fatalf("lock packs = %#v, want bundled dolt source", lock.Packs)
 	}
-	if pack.Commit != strings.TrimPrefix(config.PublicGastownPackVersion, "sha:") {
-		t.Fatalf("lock commit = %q, want pinned public gastown commit", pack.Commit)
+	if pack.Commit != strings.TrimPrefix(config.BundledPackImportVersion, "sha:") {
+		t.Fatalf("lock commit = %q, want pinned bundled commit", pack.Commit)
 	}
 	if err := WriteLockfile(fsys.OSFS{}, city, lock); err != nil {
 		t.Fatalf("WriteLockfile: %v", err)
@@ -193,67 +197,16 @@ func TestSyncLockUsesBundledFallbackForPublicGastownWhenRemoteUnavailable(t *tes
 		t.Fatalf("issues = %#v, want none", report.Issues)
 	}
 
-	cacheDir, err := RepoCachePath(config.PublicGastownPackSource, pack.Commit)
+	cacheDir, err := RepoCachePath(source, pack.Commit)
 	if err != nil {
 		t.Fatalf("RepoCachePath: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(cacheDir, "gastown", "pack.toml")); err != nil {
-		t.Fatalf("public gastown synthetic cache missing pack.toml: %v", err)
+	doltDir := filepath.Join(cacheDir, "examples", "bd", "dolt")
+	if _, err := os.Stat(filepath.Join(doltDir, "pack.toml")); err != nil {
+		t.Fatalf("bundled dolt synthetic cache missing pack.toml: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(cacheDir, "gastown", "agents", "dog", "agent.toml")); err != nil {
-		t.Fatalf("public gastown synthetic cache missing dog agent: %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(cacheDir, "gastown", "formulas", "mol-shutdown-dance.toml")); err != nil {
-		t.Fatalf("public gastown synthetic cache missing shutdown formula: %v", err)
-	}
-}
-
-func TestSyncLockUsesBundledFallbackForPublicGascityWhenRemoteUnavailable(t *testing.T) {
-	home := t.TempDir()
-	city := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
-
-	oldRunGit := runGit
-	t.Cleanup(func() { runGit = oldRunGit })
-	runGit = func(_ string, args ...string) (string, error) {
-		return "", fmt.Errorf("network unavailable for git %s", strings.Join(args, " "))
-	}
-	oldRunNetworkGit := runNetworkGit
-	t.Cleanup(func() { runNetworkGit = oldRunNetworkGit })
-	runNetworkGit = func(_, _, _ string, args ...string) (string, error) {
-		return "", fmt.Errorf("network unavailable for git %s", strings.Join(args, " "))
-	}
-
-	imports := map[string]config.Import{
-		"gascity": {
-			Source:  config.PublicGascityPackSource,
-			Version: config.PublicGascityPackVersion,
-		},
-	}
-	lock, err := SyncLock(city, imports, InstallResolveIfNeeded)
-	if err != nil {
-		t.Fatalf("SyncLock: %v", err)
-	}
-	pack, ok := lock.Packs[config.PublicGascityPackSource]
-	if !ok {
-		t.Fatalf("lock packs = %#v, want public gascity source", lock.Packs)
-	}
-	if err := WriteLockfile(fsys.OSFS{}, city, lock); err != nil {
-		t.Fatalf("WriteLockfile: %v", err)
-	}
-	if _, err := InstallLocked(city); err != nil {
-		t.Fatalf("InstallLocked: %v", err)
-	}
-	cacheDir, err := RepoCachePath(config.PublicGascityPackSource, pack.Commit)
-	if err != nil {
-		t.Fatalf("RepoCachePath: %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(cacheDir, "gascity", "pack.toml")); err != nil {
-		t.Fatalf("public gascity synthetic cache missing pack.toml: %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(cacheDir, "gascity", "skills", "mayor", "SKILL.md")); err != nil {
-		t.Fatalf("public gascity synthetic cache missing mayor skill: %v", err)
+	if _, err := os.Stat(filepath.Join(doltDir, "agents", "dog", "agent.toml")); err != nil {
+		t.Fatalf("bundled dolt synthetic cache missing dog agent: %v", err)
 	}
 }
 
@@ -261,7 +214,7 @@ func TestCheckInstalledReportsMissingCache(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	writeTestLockfile(t, city, map[string]LockedPack{
 		"https://example.com/tools.git": {Version: "1.0.0", Commit: "aaaa"},
 	})
@@ -279,8 +232,8 @@ func TestCheckInstalledAcceptsBundledSyntheticCache(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
-	source := builtinpacks.MustSource("gastown")
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 	writeTestLockfile(t, city, map[string]LockedPack{
 		source: {Version: "sha:" + commit, Commit: commit},
@@ -294,7 +247,7 @@ func TestCheckInstalledAcceptsBundledSyntheticCache(t *testing.T) {
 	}
 
 	report, err := CheckInstalled(city, map[string]config.Import{
-		"pack:gastown": {Source: source, Version: "sha:" + commit},
+		"pack:dolt": {Source: source, Version: "sha:" + commit},
 	})
 	if err != nil {
 		t.Fatalf("CheckInstalled: %v", err)
@@ -311,7 +264,7 @@ func TestCheckInstalledFallsBackToGitCheckoutForBundledSource(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 
 	source := builtinpacks.MustSource("core")
@@ -350,9 +303,9 @@ func TestCheckInstalledReportsInvalidSyntheticCache(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
-	source := builtinpacks.MustSource("gastown")
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 	writeTestLockfile(t, city, map[string]LockedPack{
 		source: {Version: "sha:" + commit, Commit: commit},
@@ -364,12 +317,12 @@ func TestCheckInstalledReportsInvalidSyntheticCache(t *testing.T) {
 	if err := builtinpacks.MaterializeSyntheticRepo(cachePath, builtinpacks.Repository, commit); err != nil {
 		t.Fatalf("MaterializeSyntheticRepo: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(cachePath, "examples", "gastown", "packs", "gastown", "pack.toml"), []byte("tampered"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cachePath, "examples", "bd", "dolt", "pack.toml"), []byte("tampered"), 0o644); err != nil {
 		t.Fatalf("WriteFile(tampered pack.toml): %v", err)
 	}
 
 	report, err := CheckInstalled(city, map[string]config.Import{
-		"pack:gastown": {Source: source, Version: "sha:" + commit},
+		"pack:dolt": {Source: source, Version: "sha:" + commit},
 	})
 	if err != nil {
 		t.Fatalf("CheckInstalled: %v", err)
@@ -381,9 +334,9 @@ func TestCheckInstalledTreatsBundledGitENOTDIRAsInvalidSyntheticCache(t *testing
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
-	source := builtinpacks.MustSource("gastown")
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 	writeTestLockfile(t, city, map[string]LockedPack{
 		source: {Version: "sha:" + commit, Commit: commit},
@@ -400,7 +353,7 @@ func TestCheckInstalledTreatsBundledGitENOTDIRAsInvalidSyntheticCache(t *testing
 	}
 
 	report, err := CheckInstalled(city, map[string]config.Import{
-		"pack:gastown": {Source: source, Version: "sha:" + commit},
+		"pack:dolt": {Source: source, Version: "sha:" + commit},
 	})
 	if err != nil {
 		t.Fatalf("CheckInstalled: %v", err)
@@ -415,9 +368,9 @@ func TestCheckInstalledFlagsMissingCacheForNonCanonicalBundledPin(t *testing.T) 
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
-	source := builtinpacks.MustSource("gastown")
+	source := builtinpacks.MustSource("dolt")
 	commit := "abc123def456"
 	if config.IsBundledSourceAtCanonicalPin(source, commit) {
 		t.Fatalf("commit %q is unexpectedly canonical for %q", commit, source)
@@ -433,14 +386,14 @@ func TestCheckInstalledFlagsMissingCacheForNonCanonicalBundledPin(t *testing.T) 
 	t.Cleanup(func() { runGit = prevGit })
 
 	report, err := CheckInstalled(city, map[string]config.Import{
-		"pack:gastown": {Source: source, Version: "sha:" + commit},
+		"pack:dolt": {Source: source, Version: "sha:" + commit},
 	})
 	if err != nil {
 		t.Fatalf("CheckInstalled: %v", err)
 	}
 	assertSingleIssue(t, report, "missing-cache")
-	if !strings.Contains(report.Issues[0].RepairHint, "gc import install") {
-		t.Fatalf("repair hint = %q, want gc import install", report.Issues[0].RepairHint)
+	if !strings.Contains(report.Issues[0].RepairHint, "pc import install") {
+		t.Fatalf("repair hint = %q, want pc import install", report.Issues[0].RepairHint)
 	}
 	cachePath, err := RepoCachePath(source, commit)
 	if err != nil {
@@ -455,7 +408,7 @@ func TestCheckInstalledMissingCacheDoesNotCreateCacheEntry(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	source := "https://example.com/tools.git"
 	commit := "aaaa"
 	writeTestLockfile(t, city, map[string]LockedPack{
@@ -482,7 +435,7 @@ func TestCheckInstalledDeduplicatesRepeatedSourceIssues(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	writeTestLockfile(t, city, map[string]LockedPack{
 		"https://example.com/tools.git": {Version: "1.0.0", Commit: "aaaa"},
 	})
@@ -504,7 +457,7 @@ func TestCheckInstalledSkipsStaleLockEntriesWhenClosureIncomplete(t *testing.T) 
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	writeTestLockfile(t, city, map[string]LockedPack{
 		"https://example.com/a.git": {Version: "1.0.0", Commit: "aaaa"},
 		"https://example.com/b.git": {Version: "1.0.0", Commit: "bbbb"},
@@ -523,7 +476,7 @@ func TestCheckInstalledReportsConstraintMismatch(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	writeTestLockfile(t, city, map[string]LockedPack{
 		"https://example.com/tools.git": {Version: "1.0.0", Commit: "aaaa"},
 	})
@@ -541,7 +494,7 @@ func TestCheckInstalledWalksTransitiveClosureAndReportsStaleLockEntry(t *testing
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 	writeTestLockfile(t, city, map[string]LockedPack{
 		"https://example.com/a.git":     {Version: "1.0.0", Commit: "aaaa"},
@@ -579,7 +532,7 @@ func TestCheckInstalledReportsMissingTransitiveLockEntry(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 	writeTestLockfile(t, city, map[string]LockedPack{
 		"https://example.com/a.git": {Version: "1.0.0", Commit: "aaaa"},
@@ -607,7 +560,7 @@ func TestCheckInstalledExpandsRepeatedSourceWhenAnyImportIsTransitive(t *testing
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 	writeTestLockfile(t, city, map[string]LockedPack{
 		"https://example.com/shared.git": {Version: "1.0.0", Commit: "aaaa"},
@@ -648,7 +601,7 @@ func TestCheckInstalledParsesNonTransitiveCachedPack(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 	writeTestLockfile(t, city, map[string]LockedPack{
 		"https://example.com/tools.git": {Version: "1.0.0", Commit: "aaaa"},
@@ -673,7 +626,7 @@ func TestCheckInstalledReportsCacheCheckoutMismatch(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 	writeTestLockfile(t, city, map[string]LockedPack{
 		"https://example.com/tools.git": {Version: "1.0.0", Commit: "aaaa"},
@@ -697,7 +650,7 @@ func TestCheckInstalledReportsDirtyCacheWorktree(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 	writeTestLockfile(t, city, map[string]LockedPack{
 		"https://example.com/tools.git": {Version: "1.0.0", Commit: "aaaa"},
@@ -722,7 +675,7 @@ func TestCheckInstalledUsesRemoteSubpath(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 	source := "file:///tmp/repo.git//packs/base"
 	writeTestLockfile(t, city, map[string]LockedPack{
@@ -767,8 +720,8 @@ func assertSingleIssue(t *testing.T, report *CheckReport, code string) {
 
 // writeLocalPack writes packToml to a fresh temp dir's pack.toml and
 // returns the dir's absolute path — standing in for the already-resolved
-// absolute path `gc import add` writes into city.toml for a local
-// path-source import (resolveImportAddPath in cmd/gc/cmd_import.go).
+// absolute path `pc import add` writes into city.toml for a local
+// path-source import (resolveImportAddPath in cmd/pc/cmd_import.go).
 func writeLocalPack(t *testing.T, packToml string) string {
 	t.Helper()
 	dir := t.TempDir()

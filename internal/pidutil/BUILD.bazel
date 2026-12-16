@@ -9,7 +9,7 @@ go_library(
         "procargs2.go",
         "subreaper.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/pidutil",
+    importpath = "github.com/honki12345/plasma-city/internal/pidutil",
     visibility = ["//:__subpackages__"],
     deps = select({
         "@rules_go//go/platform:darwin": [

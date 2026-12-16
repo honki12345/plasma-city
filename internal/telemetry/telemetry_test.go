@@ -216,10 +216,10 @@ func TestResolveEndpoints_GCVarsWinOverOTLPEndpoint(t *testing.T) {
 		t.Fatal("expected telemetry enabled")
 	}
 	if metricsURL != "http://vm:8428/opentelemetry/api/v1/push" {
-		t.Errorf("metricsURL = %q, want GC_OTEL_METRICS_URL value", metricsURL)
+		t.Errorf("metricsURL = %q, want PC_OTEL_METRICS_URL value", metricsURL)
 	}
 	if logsURL != "http://vl:9428/insert/opentelemetry/v1/logs" {
-		t.Errorf("logsURL = %q, want GC_OTEL_LOGS_URL value", logsURL)
+		t.Errorf("logsURL = %q, want PC_OTEL_LOGS_URL value", logsURL)
 	}
 }
 
@@ -258,7 +258,7 @@ func TestResolveEndpoints_OTLPEndpointTrailingSlash(t *testing.T) {
 }
 
 func TestResolveEndpoints_PartialGCVarsKeepDefaults(t *testing.T) {
-	// When at least one GC_OTEL_*_URL is set, the unset one falls back to the
+	// When at least one PC_OTEL_*_URL is set, the unset one falls back to the
 	// package default, not to OTEL_EXPORTER_OTLP_ENDPOINT — existing behavior
 	// is unchanged.
 	t.Setenv(EnvMetricsURL, "http://vm:8428/opentelemetry/api/v1/push")
@@ -270,7 +270,7 @@ func TestResolveEndpoints_PartialGCVarsKeepDefaults(t *testing.T) {
 		t.Fatal("expected telemetry enabled")
 	}
 	if metricsURL != "http://vm:8428/opentelemetry/api/v1/push" {
-		t.Errorf("metricsURL = %q, want GC_OTEL_METRICS_URL value", metricsURL)
+		t.Errorf("metricsURL = %q, want PC_OTEL_METRICS_URL value", metricsURL)
 	}
 	if logsURL != DefaultLogsURL {
 		t.Errorf("logsURL = %q, want DefaultLogsURL %q", logsURL, DefaultLogsURL)
@@ -315,13 +315,13 @@ func TestResolveEndpoints_SDKDisabledFalseKeepsTelemetryOn(t *testing.T) {
 }
 
 func TestNewResource_HonorsOTELResourceAttributes(t *testing.T) {
-	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "deployment.environment=prod,gc.city=testcity")
-	// No GC context vars: inherited gc.* labels flow through unchanged, as
+	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "deployment.environment=prod,pc.city=testcity")
+	// No GC context vars: inherited pc.* labels flow through unchanged, as
 	// in a process without an identity of its own (controller topology).
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 
 	res, err := newResource(context.Background(), "test-svc", "0.0.1")
 	if err != nil {
@@ -335,8 +335,8 @@ func TestNewResource_HonorsOTELResourceAttributes(t *testing.T) {
 	if got := attrs["deployment.environment"]; got != "prod" {
 		t.Errorf("deployment.environment = %q, want %q", got, "prod")
 	}
-	if got := attrs["gc.city"]; got != "testcity" {
-		t.Errorf("gc.city = %q, want %q", got, "testcity")
+	if got := attrs["pc.city"]; got != "testcity" {
+		t.Errorf("pc.city = %q, want %q", got, "testcity")
 	}
 	if got := attrs["service.name"]; got != "test-svc" {
 		t.Errorf("service.name = %q, want %q", got, "test-svc")
@@ -345,13 +345,13 @@ func TestNewResource_HonorsOTELResourceAttributes(t *testing.T) {
 
 func TestNewResource_OwnGCIdentityWinsOverInheritedEnv(t *testing.T) {
 	// A session env carries the spawning agent's identity labels via
-	// OTEL_RESOURCE_ATTRIBUTES; a gc process with its own GC context must
+	// OTEL_RESOURCE_ATTRIBUTES; a pc process with its own GC context must
 	// export its own identity, not the spawner's.
-	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "gc.agent=a,team=platform")
-	t.Setenv("GC_ALIAS", "b")
-	t.Setenv("GC_AGENT", "")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "pc.agent=a,team=platform")
+	t.Setenv("PC_ALIAS", "b")
+	t.Setenv("PC_AGENT", "")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 
 	res, err := newResource(context.Background(), "test-svc", "0.0.1")
 	if err != nil {
@@ -362,8 +362,8 @@ func TestNewResource_OwnGCIdentityWinsOverInheritedEnv(t *testing.T) {
 	for _, kv := range res.Attributes() {
 		attrs[string(kv.Key)] = kv.Value.String()
 	}
-	if got := attrs["gc.agent"]; got != "b" {
-		t.Errorf("gc.agent = %q, want own identity %q to win over inherited env", got, "b")
+	if got := attrs["pc.agent"]; got != "b" {
+		t.Errorf("pc.agent = %q, want own identity %q to win over inherited env", got, "b")
 	}
 	if got := attrs["team"]; got != "platform" {
 		t.Errorf("team = %q, want %q preserved", got, "platform")

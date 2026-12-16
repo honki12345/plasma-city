@@ -1,10 +1,10 @@
 // City-name grammar — single source of truth shared by the backend
-// (validates GC_CITY_NAME at boot + the `/api/city/:cityName` dispatch
+// (validates PC_CITY_NAME at boot + the `/api/city/:cityName` dispatch
 // segment) and the frontend (validates the `/city/:cityName` route segment
-// before splicing it into a request path). gascity-dashboard-ucc.
+// before splicing it into a request path). plasmacity-dashboard-ucc.
 //
 // A city name lands in security-sensitive positions on the backend: a path
-// segment under ~/.gascity-dashboard/cities/<cityName>/ and the request-plane
+// segment under ~/.plasmacity-dashboard/cities/<cityName>/ and the request-plane
 // dispatch key. The grammar mirrors the supervisor registry's own city-name
 // grammar (internal/supervisor/registry.go's validCityName): must start with
 // an alphanumeric character, followed by any number of alphanumerics,

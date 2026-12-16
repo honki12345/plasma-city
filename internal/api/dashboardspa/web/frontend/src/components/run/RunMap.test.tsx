@@ -73,7 +73,7 @@ function runsSource(
 }
 
 function makeLanes(count: number): RunLane[] {
-  return Array.from({ length: count }, (_, i) => historicalLane(`gc-hist-${i}`));
+  return Array.from({ length: count }, (_, i) => historicalLane(`pc-hist-${i}`));
 }
 
 function renderHistory(historicalLanes: RunLane[], totalHistorical?: number) {
@@ -88,7 +88,7 @@ function renderHistory(historicalLanes: RunLane[], totalHistorical?: number) {
   );
 }
 
-describe('RunMap historical expand-in-place (gascity-dashboard-l9q9)', () => {
+describe('RunMap historical expand-in-place (plasmacity-dashboard-l9q9)', () => {
   it('previews 5 lanes with a Show-more toggle instead of a static footnote', () => {
     const lanes = makeLanes(7);
     renderHistory(lanes);
@@ -151,7 +151,7 @@ function activeLane(id: string): RunLane {
 }
 
 function makeActiveLanes(count: number): RunLane[] {
-  return Array.from({ length: count }, (_, i) => activeLane(`gc-active-${i}`));
+  return Array.from({ length: count }, (_, i) => activeLane(`pc-active-${i}`));
 }
 
 function renderActive(lanes: RunLane[]) {
@@ -236,7 +236,7 @@ describe('RunMap active expand-in-place (lane-cap expander)', () => {
   });
 });
 
-describe('RunMap historical recency-cap disclosure (gascity-dashboard-9w3k)', () => {
+describe('RunMap historical recency-cap disclosure (plasmacity-dashboard-9w3k)', () => {
   it('discloses the cap when totalHistorical exceeds the rendered lane count', () => {
     // The wire caps historicalLanes at MAX_HISTORICAL_LANES but totalHistorical
     // reports the true completed count, so the section must say it is a window.

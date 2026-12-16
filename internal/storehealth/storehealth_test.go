@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 func TestStorePath(t *testing.T) {
@@ -143,7 +143,7 @@ func TestComputeBoundary(t *testing.T) {
 // #3374: a young/small city with only a handful of live rows still carries
 // Dolt's own baseline footprint (oldgen archives, system tables) well into
 // the hundreds of MB, which permanently trips a pure MB-per-row ratio with
-// nothing for maintenance to reclaim — gc dolt compact's own commit-count
+// nothing for maintenance to reclaim — pc dolt compact's own commit-count
 // gate correctly finds nothing to do, but the warning could never clear.
 // Reproduces the reported numbers exactly: 343 MB at 7 live rows (~49
 // MB/row, far above the 1.0 MB/row ratio threshold) must not warn, since

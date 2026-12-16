@@ -23,7 +23,7 @@ Push conflicts are handled by fetch + rebase + retry (up to 3 times).
 | Tests fail | Fix them. Do not proceed with failures. |
 | Push conflict (3 retries exhausted) | Mail the escalation target, mark yourself stuck |
 | Blocked on external | Mail the escalation target, mark yourself stuck |
-| Context filling | `gc runtime request-restart` (blocks until controller kills you) |
+| Context filling | `pc runtime request-restart` (blocks until controller kills you) |
 | Unsure what to do | Mail the escalation target, don't guess |"""
 formula = "mol-polecat-commit"
 extends = ["mol-polecat-base"]
@@ -45,7 +45,7 @@ No feature branch — you will commit directly.
 **1. Fetch latest and derive your work bead:**
 ```bash
 git fetch --prune origin
-CONVOY_STATUS=$(gc convoy status {{convoy_id}} --json)
+CONVOY_STATUS=$(pc convoy status {{convoy_id}} --json)
 WORK_BEAD_ID=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
 if [ -z "$WORK_BEAD_ID" ]; then
   echo "mol-polecat-commit requires an input convoy with exactly one tracked member" >&2
@@ -57,7 +57,7 @@ fi
 
 Check if `metadata.work_dir` already records your worktree path:
 ```bash
-WORKTREE=$(gc bd show "$WORK_BEAD_ID" --json | jq -r '.[0].metadata.work_dir // empty')
+WORKTREE=$(pc bd show "$WORK_BEAD_ID" --json | jq -r '.[0].metadata.work_dir // empty')
 ```
 
 **If worktree path exists in metadata** — reuse it:
@@ -75,7 +75,7 @@ cd "$WORKTREE_PATH"
 ```
 Record immediately so restarts and work-health recovery can find it:
 ```bash
-gc bd update "$WORK_BEAD_ID" --set-metadata work_dir="$WORKTREE_PATH"
+pc bd update "$WORK_BEAD_ID" --set-metadata work_dir="$WORKTREE_PATH"
 ```
 
 **3. Ensure clean working state:**
@@ -102,7 +102,7 @@ after this step.
 
 **1. Derive your work bead and verify clean state (safeguard):**
 ```bash
-CONVOY_STATUS=$(gc convoy status {{convoy_id}} --json)
+CONVOY_STATUS=$(pc convoy status {{convoy_id}} --json)
 WORK_BEAD_ID=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
 git status --porcelain
 ```
@@ -115,8 +115,8 @@ git add -A && git commit -m "chore: capture remaining work ($WORK_BEAD_ID)"
 
 If the third attempt fails, this step ends as a hard failure: the work bead
 stays open and the worktree keeps the unpushed commits for whoever picks it
-up, and this step closes with `gc.outcome=fail` so the workflow finalizes as
-failed instead of handing the push back to the pool. `gc runtime drain-ack`
+up, and this step closes with `pc.outcome=fail` so the workflow finalizes as
+failed instead of handing the push back to the pool. `pc runtime drain-ack`
 gives back every claim this session still holds, so the step must be closed
 before the ack.
 
@@ -128,14 +128,14 @@ for attempt in 1 2 3; do
     fi
     if [ "$attempt" -eq 3 ]; then
         echo "Push failed after 3 attempts"
-        gc mail send {{escalation_target}} -s "HELP: Push conflict after 3 retries" \
+        pc mail send {{escalation_target}} -s "HELP: Push conflict after 3 retries" \
           -m "Issue: $WORK_BEAD_ID. Cannot push to {{base_branch}}."
-        gc bd update "$WORK_BEAD_ID" --append-notes "Push to {{base_branch}} failed after 3 attempts; the unpushed commits remain in $(pwd) (metadata.work_dir)."
-        STEP_BEAD_ID=$(gc hook current --id-only) || exit 1
-        STEP_BEAD=$(gc bd show "$STEP_BEAD_ID" --json) || exit 1
-        printf '%s' "$STEP_BEAD" | jq -e '(if type == "array" then .[0] else . end) | .status == "in_progress" and ((.metadata["gc.step_ref"] // "") | endswith(".commit-and-push"))' >/dev/null || { echo "commit-and-push: current claim $STEP_BEAD_ID is not this in-progress step; not acknowledging drain" >&2; exit 1; }
-        gc bd update "$STEP_BEAD_ID" --set-metadata gc.outcome=fail --set-metadata gc.failure_class=hard --set-metadata gc.failure_reason=push_conflict --status=closed || exit 1
-        gc runtime drain-ack
+        pc bd update "$WORK_BEAD_ID" --append-notes "Push to {{base_branch}} failed after 3 attempts; the unpushed commits remain in $(pwd) (metadata.work_dir)."
+        STEP_BEAD_ID=$(pc hook current --id-only) || exit 1
+        STEP_BEAD=$(pc bd show "$STEP_BEAD_ID" --json) || exit 1
+        printf '%s' "$STEP_BEAD" | jq -e '(if type == "array" then .[0] else . end) | .status == "in_progress" and ((.metadata["pc.step_ref"] // "") | endswith(".commit-and-push"))' >/dev/null || { echo "commit-and-push: current claim $STEP_BEAD_ID is not this in-progress step; not acknowledging drain" >&2; exit 1; }
+        pc bd update "$STEP_BEAD_ID" --set-metadata pc.outcome=fail --set-metadata pc.failure_class=hard --set-metadata pc.failure_reason=push_conflict --status=closed || exit 1
+        pc runtime drain-ack
         exit 1
     fi
     echo "Push failed (attempt $attempt), rebasing..."
@@ -165,31 +165,31 @@ elif ! git -C "$REPO" worktree remove --force "$WORKTREE_PATH"; then
         echo "cleanup: refusing to rm -rf $WORKTREE_PATH: not a linked worktree" >&2
     fi
 fi
-gc bd update "$WORK_BEAD_ID" --unset-metadata work_dir
+pc bd update "$WORK_BEAD_ID" --unset-metadata work_dir
 ```
 
 **4. Close the bead:**
 ```bash
-gc bd update "$WORK_BEAD_ID" --append-notes "Committed directly to {{base_branch}}: <brief summary>"
-gc bd close "$WORK_BEAD_ID"
+pc bd update "$WORK_BEAD_ID" --append-notes "Committed directly to {{base_branch}}: <brief summary>"
+pc bd close "$WORK_BEAD_ID"
 ```
 
 **5. Close this step, signal reconciler, and exit.**
 
-`gc runtime drain-ack` gives back every claim this session still holds, so
+`pc runtime drain-ack` gives back every claim this session still holds, so
 close this step first: acking with it still open hands it back to the pool
-and a fresh session runs it again from its own checkout. `gc hook current`
+and a fresh session runs it again from its own checkout. `pc hook current`
 names the step you claimed; refuse to ack if it is not this one.
 ```bash
-STEP_BEAD_ID=$(gc hook current --id-only) || exit 1
-STEP_BEAD=$(gc bd show "$STEP_BEAD_ID" --json) || exit 1
-printf '%s' "$STEP_BEAD" | jq -e '(if type == "array" then .[0] else . end) | .status == "in_progress" and ((.metadata["gc.step_ref"] // "") | endswith(".commit-and-push"))' >/dev/null || { echo "commit-and-push: current claim $STEP_BEAD_ID is not this in-progress step; not acknowledging drain" >&2; exit 1; }
-gc bd update "$STEP_BEAD_ID" --set-metadata gc.outcome=pass --status=closed || exit 1
-gc runtime drain-ack
+STEP_BEAD_ID=$(pc hook current --id-only) || exit 1
+STEP_BEAD=$(pc bd show "$STEP_BEAD_ID" --json) || exit 1
+printf '%s' "$STEP_BEAD" | jq -e '(if type == "array" then .[0] else . end) | .status == "in_progress" and ((.metadata["pc.step_ref"] // "") | endswith(".commit-and-push"))' >/dev/null || { echo "commit-and-push: current claim $STEP_BEAD_ID is not this in-progress step; not acknowledging drain" >&2; exit 1; }
+pc bd update "$STEP_BEAD_ID" --set-metadata pc.outcome=pass --status=closed || exit 1
+pc runtime drain-ack
 exit
 ```
 
-`gc runtime drain-ack` tells the reconciler to kill this session. The
+`pc runtime drain-ack` tells the reconciler to kill this session. The
 reconciler only restarts you if the pool check command finds more work.
 You are GONE. Done means gone. There is no idle state.
 

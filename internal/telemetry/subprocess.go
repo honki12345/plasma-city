@@ -8,23 +8,23 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 )
 
-// gcIdentityAttrs returns the GC identity resource attributes (gc.agent,
-// gc.rig, gc.city) parsed from the GC context vars in the current process
+// gcIdentityAttrs returns the GC identity resource attributes (pc.agent,
+// pc.rig, pc.city) parsed from the GC context vars in the current process
 // environment. Empty when no GC context vars are set.
 func gcIdentityAttrs() []attribute.KeyValue {
 	var attrs []attribute.KeyValue
-	agent := os.Getenv("GC_ALIAS")
+	agent := os.Getenv("PC_ALIAS")
 	if agent == "" {
-		agent = os.Getenv("GC_AGENT")
+		agent = os.Getenv("PC_AGENT")
 	}
 	if agent != "" {
-		attrs = append(attrs, attribute.String("gc.agent", agent))
+		attrs = append(attrs, attribute.String("pc.agent", agent))
 	}
-	if v := os.Getenv("GC_RIG"); v != "" {
-		attrs = append(attrs, attribute.String("gc.rig", v))
+	if v := os.Getenv("PC_RIG"); v != "" {
+		attrs = append(attrs, attribute.String("pc.rig", v))
 	}
-	if v := os.Getenv("GC_CITY"); v != "" {
-		attrs = append(attrs, attribute.String("gc.city", v))
+	if v := os.Getenv("PC_CITY"); v != "" {
+		attrs = append(attrs, attribute.String("pc.city", v))
 	}
 	return attrs
 }
@@ -41,15 +41,15 @@ func buildGCResourceAttrs() string {
 	return strings.Join(pairs, ",")
 }
 
-// gcResourceAttrKeys are the identity keys gc injects into
+// gcResourceAttrKeys are the identity keys pc injects into
 // OTEL_RESOURCE_ATTRIBUTES for the processes it spawns.
 var gcResourceAttrKeys = map[string]bool{
-	"gc.agent": true,
-	"gc.rig":   true,
-	"gc.city":  true,
+	"pc.agent": true,
+	"pc.rig":   true,
+	"pc.city":  true,
 }
 
-// stripGCResourceAttrs removes gc identity pairs (gc.agent, gc.rig, gc.city)
+// stripGCResourceAttrs removes pc identity pairs (pc.agent, pc.rig, pc.city)
 // from a comma-separated OTEL_RESOURCE_ATTRIBUTES value. Other pairs pass
 // through untouched, including malformed segments, which the env detector
 // already tolerates downstream.
@@ -68,10 +68,10 @@ func stripGCResourceAttrs(attrs string) string {
 	return strings.Join(kept, ",")
 }
 
-// resourceAttrsForChildren returns the OTEL_RESOURCE_ATTRIBUTES value gc hands
+// resourceAttrsForChildren returns the OTEL_RESOURCE_ATTRIBUTES value pc hands
 // to spawned processes: any pre-existing value with previously injected GC
 // identity pairs stripped and the current process's GC context labels
-// appended. Stripping first keeps the merge idempotent when gc has already
+// appended. Stripping first keeps the merge idempotent when pc has already
 // rewritten its own environment (SetProcessOTELAttrs) and stops a spawning
 // agent's identity from surviving into the labels handed to other agents'
 // sessions. Returns "" when neither source has attributes.
@@ -90,10 +90,10 @@ func resourceAttrsForChildren() string {
 
 // setenvWarn sets an environment variable and reports failures to stderr.
 // Telemetry env propagation is best-effort: a failed write must not abort
-// gc, but staying silent would make a missing-telemetry diagnosis impossible.
+// pc, but staying silent would make a missing-telemetry diagnosis impossible.
 func setenvWarn(key, value string) {
 	if err := os.Setenv(key, value); err != nil {
-		fmt.Fprintf(os.Stderr, "gc: telemetry: setting %s: %v\n", key, err) //nolint:errcheck // best-effort stderr
+		fmt.Fprintf(os.Stderr, "pc: telemetry: setting %s: %v\n", key, err) //nolint:errcheck // best-effort stderr
 	}
 }
 
@@ -102,14 +102,14 @@ func setenvWarn(key, value string) {
 // them automatically — no per-call injection needed.
 //
 // Sets:
-//   - OTEL_RESOURCE_ATTRIBUTES — GC context labels (gc.agent, gc.rig, gc.city)
+//   - OTEL_RESOURCE_ATTRIBUTES — GC context labels (pc.agent, pc.rig, pc.city)
 //     merged into any pre-existing value; previously injected GC labels are
 //     replaced, not duplicated
 //   - BD_OTEL_METRICS_URL      — bd's own metrics var (resolved metrics endpoint)
 //   - BD_OTEL_LOGS_URL         — bd's own logs var   (resolved logs endpoint)
 //   - CLAUDE_CODE_ENABLE_TELEMETRY=1 — enables Claude Code's built-in telemetry
 //
-// Called once at gc startup when telemetry is active.
+// Called once at pc startup when telemetry is active.
 // No-op when telemetry is not active — the same activation rule as Init,
 // including the OTEL_EXPORTER_OTLP_ENDPOINT fallback.
 func SetProcessOTELAttrs() {
@@ -121,7 +121,7 @@ func SetProcessOTELAttrs() {
 		setenvWarn("OTEL_RESOURCE_ATTRIBUTES", resourceAttrsForChildren())
 	}
 	// Mirror the resolved endpoints into bd's own var names so bd
-	// subprocesses emit to the same collectors as gc itself.
+	// subprocesses emit to the same collectors as pc itself.
 	setenvWarn("BD_OTEL_METRICS_URL", metricsURL)
 	setenvWarn("BD_OTEL_LOGS_URL", logsURL)
 	// Enable Claude Code's built-in telemetry for agent sessions.
@@ -133,7 +133,7 @@ func SetProcessOTELAttrs() {
 //
 // Complements SetProcessOTELAttrs for callers that construct cmd.Env manually
 // so the vars aren't lost when the explicit env slice is built from scratch.
-// No gc code path builds cmd.Env from scratch today, so this helper has no
+// No pc code path builds cmd.Env from scratch today, so this helper has no
 // production caller; it is kept as SDK surface for embedders that do. The
 // active propagation paths are SetProcessOTELAttrs (inherited process env)
 // and OTELEnvMap (session env merging).
@@ -157,7 +157,7 @@ func OTELEnvForSubprocess() []string {
 	return env
 }
 
-// OTELEnvMap returns OTEL environment variables as a map for Gas City's
+// OTELEnvMap returns OTEL environment variables as a map for Plasma City's
 // mergeEnv() pattern. Returns nil when telemetry is not active — the same
 // activation rule as Init, including the OTEL_EXPORTER_OTLP_ENDPOINT fallback.
 func OTELEnvMap() map[string]string {

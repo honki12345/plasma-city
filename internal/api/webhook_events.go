@@ -1,6 +1,6 @@
 package api
 
-import "github.com/gastownhall/gascity/internal/events"
+import "github.com/honki12345/plasma-city/internal/events"
 
 // Webhook rejection reason enum. These are the stable strings carried on
 // WebhookRejectedPayload.Reason so operators can alert/aggregate on a rejection
@@ -58,7 +58,7 @@ type WebhookEventSink interface {
 }
 
 // cityEventWebhookSink is the production WebhookEventSink: it records the typed
-// payload onto the per-city event bus, where it flows to gc orders feed and the
+// payload onto the per-city event bus, where it flows to pc orders feed and the
 // typed /v0/city/{city}/events/stream projection alongside OrderFired. A nil
 // recorder (events disabled) makes both methods no-ops.
 type cityEventWebhookSink struct {

@@ -1,6 +1,6 @@
 package credentialprovider
 
-import "github.com/gastownhall/gascity/internal/testutil"
+import "github.com/honki12345/plasma-city/internal/testutil"
 
 // hangBudget is the single wall-clock ceiling shared by every test-side wait in
 // this package, covering both in-process goroutine waits (cache_test.go) and
@@ -22,7 +22,7 @@ import "github.com/gastownhall/gascity/internal/testutil"
 // RELATIONSHIP TO testutil.GoroutineRaceTimeout / testutil.ExecRaceTimeout —
 // these are not competing constants, which is why hangBudget is derived from
 // GoroutineRaceTimeout rather than declared independently, matching the
-// cmd/gc/hangbudget_test.go reference implementation and keeping one source of
+// cmd/pc/hangbudget_test.go reference implementation and keeping one source of
 // truth. TESTING.md's "Test deadline rule" makes GoroutineRaceTimeout /
 // ExecRaceTimeout the MINIMUM safe deadline for a timer racing a goroutine or
 // subprocess start ("must be >= 10s"). hangBudget is the point at which this

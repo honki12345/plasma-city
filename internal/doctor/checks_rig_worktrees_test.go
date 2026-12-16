@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // newRigWorktreesCheckWithMeasure builds the check with an injected
@@ -47,7 +47,7 @@ func TestRigWorktreesCheck_Name(t *testing.T) {
 
 // The regression this check exists for: a rig holding a large per-bead
 // worktree population must be reported, not reported as absent. Before
-// this check, every worktree check was scoped to $CITY/.gc/worktrees and
+// this check, every worktree check was scoped to $CITY/.pc/worktrees and
 // the board came back green over tens of gigabytes.
 func TestRigWorktreesCheck_PopulatedOverErrorThreshold_ReportsCountAndSize(t *testing.T) {
 	rigPath := makeWorktreeDirs(t, "tlp-aaa", "tlp-bbb", "tlp-ccc")
@@ -72,9 +72,9 @@ func TestRigWorktreesCheck_PopulatedOverErrorThreshold_ReportsCountAndSize(t *te
 		t.Error("FixHint empty; want a pointer at manual remediation")
 	}
 	// The hint must name a command that exists. An earlier draft pointed
-	// at `gc order run worktree-prune`, which is not a registered order —
+	// at `pc order run worktree-prune`, which is not a registered order —
 	// the operator would hit an error at the worst moment.
-	if strings.Contains(r.FixHint, "gc order run") {
+	if strings.Contains(r.FixHint, "pc order run") {
 		t.Errorf("FixHint = %q, must not point at a nonexistent order", r.FixHint)
 	}
 }
@@ -183,7 +183,7 @@ func TestRigWorktreesCheck_MeasureFails_WarnsAndKeepsTheCount(t *testing.T) {
 }
 
 // Nothing reclaims this population automatically — the bead-worktree
-// reaper is scoped to .gc/worktrees/<rig>/ — so these trees are removed
+// reaper is scoped to .pc/worktrees/<rig>/ — so these trees are removed
 // by hand. doctor --fix must not grow its own opinion about when a
 // worktree is disposable.
 func TestRigWorktreesCheck_IsObservationOnly(t *testing.T) {
@@ -209,14 +209,14 @@ func TestWorktreeCheck_AbsentCityDirMessageNamesGcWorktrees(t *testing.T) {
 	if r.Status != StatusOK {
 		t.Fatalf("status = %d (%s), want StatusOK", r.Status, r.Message)
 	}
-	if !strings.Contains(r.Message, ".gc/worktrees") {
-		t.Errorf("message = %q, want the .gc/worktrees scope named", r.Message)
+	if !strings.Contains(r.Message, ".pc/worktrees") {
+		t.Errorf("message = %q, want the .pc/worktrees scope named", r.Message)
 	}
 }
 
 func TestWorktreeCheck_EmptyCityDirMessageNamesGcWorktrees(t *testing.T) {
 	cityPath := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cityPath, ".gc", "worktrees"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityPath, ".pc", "worktrees"), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
 	c := &WorktreeCheck{}
@@ -226,7 +226,7 @@ func TestWorktreeCheck_EmptyCityDirMessageNamesGcWorktrees(t *testing.T) {
 	if r.Status != StatusOK {
 		t.Fatalf("status = %d (%s), want StatusOK", r.Status, r.Message)
 	}
-	if !strings.Contains(r.Message, ".gc/worktrees") {
-		t.Errorf("message = %q, want the .gc/worktrees scope named", r.Message)
+	if !strings.Contains(r.Message, ".pc/worktrees") {
+		t.Errorf("message = %q, want the .pc/worktrees scope named", r.Message)
 	}
 }

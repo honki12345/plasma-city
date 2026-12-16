@@ -1,4 +1,4 @@
-// Package rollout is gascity's rollout-gate (feature-flag) subsystem: a typed
+// Package rollout is plasmacity's rollout-gate (feature-flag) subsystem: a typed
 // registry of infrastructure rollout/migration gates plus a general
 // capability-resolution model that selects between two mechanical code paths.
 //

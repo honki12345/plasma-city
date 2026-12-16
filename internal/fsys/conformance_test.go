@@ -3,8 +3,8 @@ package fsys_test
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/fsys/fsystest"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys/fsystest"
 )
 
 func TestOSFSConformance(t *testing.T) {

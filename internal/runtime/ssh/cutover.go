@@ -3,7 +3,7 @@ package ssh
 import (
 	"context"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // seamBackedProvider serves the legacy [runtime.Provider] through the

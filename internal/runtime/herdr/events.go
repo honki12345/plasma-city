@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // This file implements runtime.SessionEventProvider over herdr's socket API.
@@ -125,7 +125,7 @@ func (p *Provider) runSessionEventStream(ctx context.Context, ch chan runtime.Se
 			continue
 		}
 		if err != nil && backoff == sessionEventMinBackoff {
-			fmt.Fprintf(os.Stderr, "gc: herdr session-event stream for %q: %v (reconnecting)\n", p.c.session, err)
+			fmt.Fprintf(os.Stderr, "pc: herdr session-event stream for %q: %v (reconnecting)\n", p.c.session, err)
 		}
 		select {
 		case <-ctx.Done():
@@ -148,7 +148,7 @@ type sessionEventStream struct {
 	c  *client
 	ch chan runtime.SessionEvent
 
-	// paneNames maps pane id → gc session name. Rebuilt at cycle start and
+	// paneNames maps pane id → pc session name. Rebuilt at cycle start and
 	// merge-only within a cycle: entries are never deleted mid-cycle, so a
 	// late pane_exited for an agent that already dropped out of the registry
 	// (herdr reaps the record before the pane dies) still attributes.
@@ -410,7 +410,7 @@ func dialUnix(ctx context.Context, path string) (net.Conn, error) {
 // rejects requests without a params field.
 func sockSend(conn net.Conn, method string, params any) error {
 	b, err := json.Marshal(sockRequest{
-		ID:     "gc-evt-" + strconv.FormatUint(sockRequestID.Add(1), 10),
+		ID:     "pc-evt-" + strconv.FormatUint(sockRequestID.Add(1), 10),
 		Method: method,
 		Params: params,
 	})

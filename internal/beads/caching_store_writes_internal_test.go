@@ -792,7 +792,7 @@ func TestCachingStoreSetMetadataBatchEmptyKVsIsNoop(t *testing.T) {
 // short-circuits before the backing call when every non-nil opts field
 // already matches the cached bead. Without this guard the reconciler's
 // per-tick Update calls fire bd subprocesses + post-Get refreshes even when
-// the payload is identical. See gastownhall/gascity#1978 Phase 1.
+// the payload is identical. See honki12345/plasma-city#1978 Phase 1.
 func TestCachingStoreUpdateSkipsBackingWhenAllFieldsMatch(t *testing.T) {
 	t.Parallel()
 
@@ -904,7 +904,7 @@ func TestCachingStoreUpdateFallsThroughOnLabelMismatch(t *testing.T) {
 // short-circuits before the backing call when the cached bead is already
 // closed. The cache only holds active beads after Prime, so the close has
 // to happen through CachingStore first to seed the closed status into the
-// cache. See gastownhall/gascity#1978 Phase 1.
+// cache. See honki12345/plasma-city#1978 Phase 1.
 func TestCachingStoreCloseSkipsBackingWhenAlreadyClosed(t *testing.T) {
 	t.Parallel()
 
@@ -993,7 +993,7 @@ func TestCachingStoreCloseFallsThroughOnCacheMiss(t *testing.T) {
 }
 
 // TestCachingStoreUpdateSkipsBackingPerFieldMatch is the per-field
-// short-circuit coverage requested in gastownhall/gascity#2199. The original
+// short-circuit coverage requested in honki12345/plasma-city#2199. The original
 // PR #2159 exercised Assignee + Labels-mismatch + cache-miss only; the
 // remaining 6 field branches in updateMatchesCached were asserted by
 // inspection. This table-driven test pins the short-circuit behavior for

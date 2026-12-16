@@ -10,7 +10,7 @@
 
 | # | Criterion | Result | Evidence |
 | --- | --- | --- | --- |
-| 1 | Review PASS present | **PASS** | `ga-47aqz6` records `REVIEW (gascity/reviewer): PASS` for the exact reviewed commit. |
+| 1 | Review PASS present | **PASS** | `ga-47aqz6` records `REVIEW (plasmacity/reviewer): PASS` for the exact reviewed commit. |
 | 2 | Acceptance criteria met | **PASS** | The existing delete-conflict classifier is generalized once as `isRetryableStoreConflict`; `humaStoreError` maps retry-exhausted `1213`/`40001`/serialization conflicts to the declared `apierr.StoreUnavailable` 503 response; the new unit test proves the suspension write is reached and rejects both 500 and any status other than 503; the Huma binary path tolerates only bounded 503 retries; the checked fixed-sleep ledger is updated by exactly one call. |
 | 3 | Tests pass | **PASS** | Diff-owned tests passed by name with 0 skips. The documented full union completed 35/40 jobs PASS, 5/40 jobs FAIL, 0 tests SKIP; every failure is independently attributed below, and the two beads#4566 failures are preserved as **FAIL — WAIVED** under the pre-existing mayor authorization. No candidate-owned failure remains. |
 | 4 | No unresolved HIGH findings | **PASS** | Reviewer recorded no security findings and no open HIGH finding. |
@@ -26,8 +26,8 @@
 - `make test-ci-policy` — PASS.
 - `go vet ./...` — PASS.
 - `make dashboard-ci` — PASS, including generated-client/OpenAPI consistency; the built frontend also served successfully through the frontend workspace's Vite preview.
-- `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel` — 35/40 jobs PASS, 5/40 jobs FAIL, 0 tests SKIP. Candidate logs: `/var/tmp/gc-local-tests.5RgrkX`.
-- Exact-base comparison used the same 40-job command at `origin/main@4f4a37b28c9cfaa1ebe1c587576b69663a47f078`; logs: `/var/tmp/gc-local-tests.9SMMVL`.
+- `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel` — 35/40 jobs PASS, 5/40 jobs FAIL, 0 tests SKIP. Candidate logs: `/var/tmp/pc-local-tests.5RgrkX`.
+- Exact-base comparison used the same 40-job command at `origin/main@4f4a37b28c9cfaa1ebe1c587576b69663a47f078`; logs: `/var/tmp/pc-local-tests.9SMMVL`.
 
 `diff_tests_executed`:
 

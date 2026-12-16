@@ -9,15 +9,15 @@ import (
 )
 
 const (
-	labelBindingBase          = "gc:extmsg-binding"
-	labelDeliveryBase         = "gc:extmsg-delivery"
-	labelGroupBase            = "gc:extmsg-group"
-	labelGroupParticipantBase = "gc:extmsg-group-participant"
-	labelTranscriptBase       = "gc:extmsg-transcript"
+	labelBindingBase          = "pc:extmsg-binding"
+	labelDeliveryBase         = "pc:extmsg-delivery"
+	labelGroupBase            = "pc:extmsg-group"
+	labelGroupParticipantBase = "pc:extmsg-group-participant"
+	labelTranscriptBase       = "pc:extmsg-transcript"
 
 	labelGroupParticipantSessionNamePrefix = "extmsg:group:participant:session-name:v1:"
-	labelMembershipBase                    = "gc:extmsg-membership"
-	labelTranscriptStateBase               = "gc:extmsg-transcript-state"
+	labelMembershipBase                    = "pc:extmsg-membership"
+	labelTranscriptStateBase               = "pc:extmsg-transcript-state"
 
 	labelBindingConversationPrefix = "extmsg:binding:conv:v1:"
 	labelBindingSessionPrefix      = "extmsg:binding:session:v1:"

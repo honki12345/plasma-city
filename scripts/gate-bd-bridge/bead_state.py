@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Judge the state bd reports for the gate's beads, field by field.
 
-A read-back step logs `gc bd show <id> --json` or `gc bd list --all --json`:
-the command line, a notice from gc, then bd's JSON array of issues. A grep of
+A read-back step logs `pc bd show <id> --json` or `pc bd list --all --json`:
+the command line, a notice from pc, then bd's JSON array of issues. A grep of
 that log cannot catch a lost close or claim, because the command line, a
 title such as "gate closed first" or any other bead can carry the word. This
 parses the issues and compares each wanted bead's own status and assignee.
@@ -23,7 +23,7 @@ import sys
 from dataclasses import dataclass
 
 # A JSON document starts at the head of a line; the command line run_step logs
-# first and gc's notices never do.
+# first and pc's notices never do.
 _DOC_START = re.compile(r"^[\[{]", re.M)
 
 

@@ -2,19 +2,19 @@
 // that closing a work bead must leave a typed, machine-checkable record of what
 // the work produced.
 //
-// The bead must carry a typed gc.work_outcome, and a "shipped" outcome must
-// point at a commit that is reachable on the stamped gc.work_branch. This turns
+// The bead must carry a typed pc.work_outcome, and a "shipped" outcome must
+// point at a commit that is reachable on the stamped pc.work_branch. This turns
 // the recurring "drain-without-commit" close (a close that leaves no artifact at
 // all) into a machine-checkable violation.
 //
 // The contract ships warn-only by default — violations are logged but the close
 // proceeds — so existing open beads migrate without breakage. Set
-// GC_WORK_RECORD_ENFORCE to a truthy value to make violations block the close.
+// PC_WORK_RECORD_ENFORCE to a truthy value to make violations block the close.
 //
 // # Why this is a package and not a CLI detail
 //
-// A bead closes through more than one per-bead door: `gc bd close` and
-// `gc bd update --status closed` on the CLI plane, POST /v0/bead/{id}/close and
+// A bead closes through more than one per-bead door: `pc bd close` and
+// `pc bd update --status closed` on the CLI plane, POST /v0/bead/{id}/close and
 // a closed-status POST /v0/bead/{id}/update (or its PATCH /v0/bead/{id} alias)
 // on the HTTP plane. Every such door has to ask the same question of the same
 // population, or the ungated door becomes the way closes get done. Bulk
@@ -23,7 +23,7 @@
 // either plane; see humaHandleBeadDelete in internal/api for the rationale that
 // covers it. This package owns the question — which beads the contract
 // covers, what a valid record looks like, whether enforcement is on — and each
-// plane owns only its own plumbing: argv projection and stderr in cmd/gc, the
+// plane owns only its own plumbing: argv projection and stderr in cmd/pc, the
 // resolved owner store and the 409 in internal/api.
 package workrecord
 
@@ -34,13 +34,13 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // EnforceEnvVar gates whether work-record violations block the close (enforce)
 // or are logged only (warn-only, the default).
-const EnforceEnvVar = "GC_WORK_RECORD_ENFORCE"
+const EnforceEnvVar = "PC_WORK_RECORD_ENFORCE"
 
 // EnforceEnabled reports whether the close gate should block closes that violate
 // the work-record contract, rather than only warning.
@@ -68,9 +68,9 @@ func ValidOutcome(v string) bool {
 
 // Gated reports whether the work-record close contract applies to bead. It
 // applies to worker-claimable work units — plain task beads — and deliberately
-// NOT to control/structural beads (anything carrying gc.kind: workflow roots,
+// NOT to control/structural beads (anything carrying pc.kind: workflow roots,
 // scope/run/check/drain steps, etc.) or non-task beads (convoy, message). Those
-// use the disjoint control-plane gc.outcome vocabulary and are closed by the
+// use the disjoint control-plane pc.outcome vocabulary and are closed by the
 // dispatch engine, not by a worker reporting a work outcome.
 func Gated(bead beads.Bead) bool {
 	if t := strings.TrimSpace(bead.Type); t != "" && t != "task" {
@@ -119,12 +119,12 @@ func ValidateOnClose(bead beads.Bead, commitReachable func(commit, branch string
 // check commit-reachability against: refs/remotes/origin/<branch> when it
 // resolves, otherwise the bare branch name. gitrevisions precedence puts a
 // local refs/heads/<branch> ahead of any remote-tracking ref, but the
-// worktree named by gc.work_dir is rarely the one whose local branch tip
+// worktree named by pc.work_dir is rarely the one whose local branch tip
 // actually moves — a refinery or polecat that merges/pushes from a different
 // worktree advances the remote-tracking ref, never the local one checked out
 // elsewhere. Resolving against the local ref alone reports a landed commit as
 // unreachable until something happens to fast-forward it, which in that
-// topology may be never (gastownhall/gascity#5037).
+// topology may be never (honki12345/plasma-city#5037).
 //
 // remoteRefResolves is injected so the decision is unit-testable without a
 // real git repository; the only production caller runs
@@ -143,10 +143,10 @@ func PreferredReachabilityRef(branch string, remoteRefResolves func(ref string) 
 // ref is probed first (see PreferredReachabilityRef) because it is the ref
 // that actually advances in a refinery/polecat topology; the bare branch name
 // is then still checked, because ADR-0009's contract is that the commit is
-// reachable on gc.work_branch — not that it has been pushed. Checking only the
+// reachable on pc.work_branch — not that it has been pushed. Checking only the
 // remote ref would reject a commit that is genuinely on the local branch but
 // sits ahead of (or was never pushed to) origin, a false negative in the exact
-// mirror image of gastownhall/gascity#5037.
+// mirror image of honki12345/plasma-city#5037.
 //
 // Both probes are injected so the decision is unit-testable without a real git
 // repository. The local ref is never probed twice.

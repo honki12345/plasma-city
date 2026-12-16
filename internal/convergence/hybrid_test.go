@@ -12,14 +12,14 @@ import (
 func TestEvaluateHybridWithCondition(t *testing.T) {
 	dir := t.TempDir()
 
-	// Create a script that passes only if GC_AGENT_VERDICT=approve.
+	// Create a script that passes only if PC_AGENT_VERDICT=approve.
 	script := filepath.Join(dir, "hybrid.sh")
 	content := `#!/bin/sh
-if [ "$GC_AGENT_VERDICT" = "approve" ]; then
+if [ "$PC_AGENT_VERDICT" = "approve" ]; then
   echo "approved"
   exit 0
 else
-  echo "rejected: $GC_AGENT_VERDICT" >&2
+  echo "rejected: $PC_AGENT_VERDICT" >&2
   exit 1
 fi
 `

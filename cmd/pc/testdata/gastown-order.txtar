@@ -1,0 +1,100 @@
+# Gas Town orders — list, show, check, history.
+#
+# Tests order CLI surface with Gas Town-style periodic formulas.
+
+env PC_BEADS=file
+env PC_DOLT=skip
+env PC_SESSION=fake
+
+# Initialize city with orders
+exec pc init --file $WORK/order-city.toml $WORK/ordertown
+cd $WORK/ordertown
+
+# --- 1. Order list shows available orders ---
+
+exec pc order list
+stdout 'digest-generate'
+stdout 'wisp-compact'
+
+# --- 2. Order show displays details ---
+
+exec pc order show digest-generate
+stdout 'digest-generate'
+stdout 'mol-digest-generate'
+stdout 'cooldown'
+stdout '24h'
+
+exec pc order show wisp-compact
+stdout 'wisp-compact'
+stdout 'mol-wisp-compact'
+
+# --- 3. Order show nonexistent ---
+
+! exec pc order show nonexistent
+stderr 'not found'
+
+# --- 4. Order check reports readiness ---
+
+exec pc order check
+# First run → all ready (no prior run)
+stdout 'digest-generate'
+stdout 'wisp-compact'
+
+# --- 5. Order history with no runs ---
+
+exec pc order history
+stdout 'No order history'
+
+# --- 6. Error: missing subcommand ---
+
+! exec pc order
+stderr 'missing subcommand'
+
+# --- 7. Error: unknown subcommand ---
+
+! exec pc order blorp
+stderr 'unknown subcommand "blorp"'
+
+-- order-city.toml --
+[workspace]
+name = "ordertown"
+
+[[agent]]
+name = "deacon"
+start_command = "echo hello"
+
+-- ordertown/formulas/mol-digest-generate.toml --
+formula = "mol-digest-generate"
+description = "Generate daily digest"
+
+[[steps]]
+id = "collect"
+title = "Collect activity data"
+
+[[steps]]
+id = "generate"
+title = "Generate digest"
+needs = ["collect"]
+
+-- ordertown/formulas/mol-wisp-compact.toml --
+formula = "mol-wisp-compact"
+description = "Compact expired wisps"
+
+[[steps]]
+id = "scan"
+title = "Scan for expired wisps"
+
+-- ordertown/orders/digest-generate.toml --
+[order]
+description = "Generate daily code digest"
+formula = "mol-digest-generate"
+trigger = "cooldown"
+interval = "24h"
+pool = "dog"
+
+-- ordertown/orders/wisp-compact.toml --
+[order]
+description = "TTL-based wisp cleanup"
+formula = "mol-wisp-compact"
+trigger = "cooldown"
+interval = "1h"

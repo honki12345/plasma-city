@@ -9,14 +9,14 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	convoycore "github.com/gastownhall/gascity/internal/convoy"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/graphv2"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
-	"github.com/gastownhall/gascity/internal/storeref"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	convoycore "github.com/honki12345/plasma-city/internal/convoy"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/graphv2"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
+	"github.com/honki12345/plasma-city/internal/storeref"
 )
 
 const (
@@ -54,7 +54,7 @@ func processDrain(store beads.Store, bead beads.Bead, opts ProcessOptions) (Cont
 	case beadmeta.DrainStateSucceeded, beadmeta.DrainStateFailed:
 		return ControlResult{}, nil
 	default:
-		return ControlResult{}, fmt.Errorf("%s: unsupported gc.drain_state %q", bead.ID, bead.Metadata[beadmeta.DrainStateMetadataKey])
+		return ControlResult{}, fmt.Errorf("%s: unsupported pc.drain_state %q", bead.ID, bead.Metadata[beadmeta.DrainStateMetadataKey])
 	}
 }
 
@@ -64,7 +64,7 @@ func expandDrain(store beads.Store, bead beads.Bead, opts ProcessOptions) (Contr
 	}
 	rootID := strings.TrimSpace(bead.Metadata[beadmeta.RootBeadIDMetadataKey])
 	if rootID == "" {
-		return ControlResult{}, fmt.Errorf("%s: missing gc.root_bead_id", bead.ID)
+		return ControlResult{}, fmt.Errorf("%s: missing pc.root_bead_id", bead.ID)
 	}
 	root, err := store.Get(rootID)
 	if err != nil {
@@ -72,7 +72,7 @@ func expandDrain(store beads.Store, bead beads.Bead, opts ProcessOptions) (Contr
 	}
 	parentConvoyID := strings.TrimSpace(root.Metadata[beadmeta.InputConvoyIDMetadataKey])
 	if parentConvoyID == "" {
-		return ControlResult{}, fmt.Errorf("%s: workflow root %s missing gc.input_convoy_id", bead.ID, rootID)
+		return ControlResult{}, fmt.Errorf("%s: workflow root %s missing pc.input_convoy_id", bead.ID, rootID)
 	}
 	parentVars, err := graphv2.ParseRuntimeVarsMetadata(root.Metadata[graphv2.RuntimeVarsMetadataKey])
 	if err != nil {
@@ -80,7 +80,7 @@ func expandDrain(store beads.Store, bead beads.Bead, opts ProcessOptions) (Contr
 	}
 	itemFormula := strings.TrimSpace(bead.Metadata[beadmeta.DrainFormulaMetadataKey])
 	if itemFormula == "" {
-		return ControlResult{}, fmt.Errorf("%s: missing gc.drain_formula", bead.ID)
+		return ControlResult{}, fmt.Errorf("%s: missing pc.drain_formula", bead.ID)
 	}
 	manifest, members, err := loadOrBuildDrainManifest(store, bead, parentConvoyID, itemFormula, opts)
 	if err != nil {
@@ -333,7 +333,7 @@ func drainMemberDepStore(store beads.Store, memberID string, opts ProcessOptions
 // ambient graph store is what silently loses a whole convoy: a store that has
 // never seen the convoy answers both reads EMPTY rather than erroring, and an
 // empty membership is indistinguishable from a genuinely empty input convoy, so
-// the drain expands to zero rows and closes gc.outcome=pass with every member
+// the drain expands to zero rows and closes pc.outcome=pass with every member
 // left open and undispatched.
 //
 // Which store SHOULD answer is settled: a convoy is a work bead, synthetic ones
@@ -444,7 +444,7 @@ func completeDrain(store beads.Store, bead beads.Bead, opts ProcessOptions) (Con
 	if manifest.Context == beadmeta.DrainContextShared {
 		rootID := strings.TrimSpace(bead.Metadata[beadmeta.RootBeadIDMetadataKey])
 		if rootID == "" {
-			return ControlResult{}, fmt.Errorf("%s: missing gc.root_bead_id", bead.ID)
+			return ControlResult{}, fmt.Errorf("%s: missing pc.root_bead_id", bead.ID)
 		}
 		root, err := store.Get(rootID)
 		if err != nil {
@@ -1167,9 +1167,9 @@ func orderDrainMembersByDependencies(store beads.Store, members []beads.Bead, op
 // graph binding is only a fallback for rows predating that ruling. Asking the
 // binding first gets the wrong answer on a real converged city: cities migrated
 // under the previous classification carry an EDGELESS copy of every synthetic
-// convoy in their binding (`gc storage migrate` copied the row;
+// convoy in their binding (`pc storage migrate` copied the row;
 // importInfraSnapshot re-added only the edges whose both endpoints were infra),
-// so the binding can answer gc.drain_unit_key with a convoy that has no tracks
+// so the binding can answer pc.drain_unit_key with a convoy that has no tracks
 // edge and cannot grow one. A drain MEMBER is the opposite case — foreign, class
 // unknown — which is why that one plans ByID and leads with the binding.
 //
@@ -1215,13 +1215,13 @@ func drainWorkClassStore(store beads.Store, opts ProcessOptions) beads.Store {
 // A member no store can resolve pins the convoy to the WORK class rather than
 // falling back to the ambient store. An unresolved member is a supported state,
 // not an error — loadDrainManifestMembers synthesizes a placeholder for a member
-// deleted mid-drain and trackDrainMember stamps gc.drain_member_unresolved
+// deleted mid-drain and trackDrainMember stamps pc.drain_member_unresolved
 // instead of writing an edge — so the mint still has to happen, and it still has
 // to happen in the class that owns synthetic convoys. Falling back to the ambient
 // graph binding would write a work-class bead into the infra ledger, which the
 // migration's own equality invariant says never happens.
 //
-// Only the mint is derived from the member. Lookup by gc.drain_unit_key and
+// Only the mint is derived from the member. Lookup by pc.drain_unit_key and
 // reload by id go through walkDrainUnitConvoyLegs, because a member's
 // resolvability can change between drain passes while the convoy it already
 // minted does not move.
@@ -1590,7 +1590,7 @@ func stampDrainItemRecipe(recipe *formula.Recipe, control, unit, member beads.Be
 
 // isSharedDrainExecutableStep reports whether a drain item recipe step is
 // worker-executable work that should carry shared-drain continuation
-// metadata (gc.continuation_group, gc.session_affinity). Control-dispatcher
+// metadata (pc.continuation_group, pc.session_affinity). Control-dispatcher
 // steps (beadmeta.ControlKinds) and workflow-topology anchors
 // (beadmeta.WorkflowTopologyKinds) are infrastructure the control dispatcher
 // or graph routing owns, never session-affine worker work, so they are
@@ -1977,7 +1977,7 @@ func drainMaxUnits(bead beads.Bead) (int, error) {
 	}
 	n, err := strconv.Atoi(raw)
 	if err != nil || n < 1 || n > defaultDrainMaxUnits {
-		return 0, fmt.Errorf("%s: invalid gc.drain_max_units %q", bead.ID, raw)
+		return 0, fmt.Errorf("%s: invalid pc.drain_max_units %q", bead.ID, raw)
 	}
 	return n, nil
 }

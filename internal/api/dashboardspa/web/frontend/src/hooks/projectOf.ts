@@ -1,6 +1,6 @@
 import type { DashboardSession } from 'gas-city-dashboard-shared';
 import { getActiveCity } from '../api/cityBase';
-import type { AgentResponse } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { AgentResponse } from 'gas-city-dashboard-shared/pc-supervisor';
 import type { SupervisorBead } from '../supervisor/beadReads';
 import type { SupervisorMailItem } from '../supervisor/mailReads';
 
@@ -9,7 +9,7 @@ import type { SupervisorMailItem } from '../supervisor/mailReads';
 // conventions in the data:
 //
 // - Beads: ID is `<project>-<suffix>` where suffix is alnum, optionally
-//   followed by `.N` (e.g. `gc-1920`, `codeprobe-4cl6.2`,
+//   followed by `.N` (e.g. `pc-1920`, `codeprobe-4cl6.2`,
 //   `code-intel-digest-mp5`). Strip the suffix to get the project.
 //
 // - Sessions: `rig` is a filesystem root path; basename = project.
@@ -53,7 +53,7 @@ export function orchestrationLabel(): string {
 // Residual bucket for a row with no rig association and no orchestration role.
 export const NO_RIG_PROJECT = '(no rig)';
 
-// Pinned bucket for gascity builtin MAINTENANCE pools (e.g. `dog`). These pools
+// Pinned bucket for plasmacity builtin MAINTENANCE pools (e.g. `dog`). These pools
 // run cross-rig housekeeping agents whose `rig` is empty, so without this
 // carve-out the pool name falls through to pool-as-rig and is mislabelled as a
 // rig in the Agents Rig column/filter. Distinct from Orchestration (mayor /
@@ -168,7 +168,7 @@ export function mailProject(mail: SupervisorMailItem): string {
   return NO_RIG_PROJECT;
 }
 
-// ── Agent grouping (gascity-dashboard-ay6) ───────────────────────────────
+// ── Agent grouping (plasmacity-dashboard-ay6) ───────────────────────────────
 //
 // Parallel to the session-derived helpers above. AgentResponse has no `template`
 // field (which sessionProject uses to detect cross-rig orchestration), so
@@ -186,8 +186,8 @@ const ORCHESTRATION_AGENT_NAMES: ReadonlySet<string> = new Set([
   'oversight-rig.chief-of-staff',
 ]);
 
-// gascity builtin maintenance pool templates (the `dog` housekeeping pool;
-// gascity internal/config defines these as cross-rig builtins). Their agents
+// plasmacity builtin maintenance pool templates (the `dog` housekeeping pool;
+// plasmacity internal/config defines these as cross-rig builtins). Their agents
 // carry an empty `rig`, so they must be lifted into the Maintenance bucket
 // rather than fall through to pool-as-rig. A small named constant set — not a
 // regex or substring match (ZFC / anti-slop): the maintenance pools are a
@@ -237,9 +237,9 @@ export function agentProject(agent: AgentResponse): ProjectBucket {
 
 /**
  * A pool/worker template path often points at a "-main" build tree or worktree
- * (e.g. `gascity-main` is the gc build tree, `gascity-packs-main` a packs
+ * (e.g. `plasmacity-main` is the pc build tree, `gascity-packs-main` a packs
  * worktree) rather than the registered rig. The agent's real rig is the base
- * name — strip the suffix so the UI shows `gascity`, not `gascity-main`.
+ * name — strip the suffix so the UI shows `plasmacity`, not `plasmacity-main`.
  */
 export function canonicalRigLabel(name: string): string {
   return name.endsWith('-main') ? name.slice(0, -'-main'.length) : name;
@@ -249,7 +249,7 @@ export function canonicalRigLabel(name: string): string {
 // leaks into a worker name when the supervisor labels a dynamically-spawned
 // slot by its session (e.g. `polecat-gc-335825`). Mirrors the session-id
 // alphabet; anchored to the END so only a real suffix is cut. The id body is
-// hyphen-free (`gc-335825`, not `gc-33-5825`) so the match binds to the minimal
+// hyphen-free (`pc-335825`, not `pc-33-5825`) so the match binds to the minimal
 // trailing handle. The body MUST contain a digit (mirroring BARE_SESSION_ID_RX
 // in shared/work-in-flight.ts): live session ids always carry a numeric handle,
 // so requiring a digit stops the `[a-z]{4}` prefix branch from false-stripping a

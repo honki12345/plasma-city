@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // storeGate admits a bounded number of bead-store reads and then blocks every
@@ -148,11 +148,11 @@ func TestCityEventStreamProjectsWorkflowEventsWhenKeepingUp(t *testing.T) {
 		Title: "Workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":           "workflow",
-			"gc.workflow_id":    "wf_stream",
-			"gc.scope_kind":     "rig",
-			"gc.scope_ref":      "alpha",
-			"gc.root_store_ref": "rig:alpha",
+			"pc.kind":           "workflow",
+			"pc.workflow_id":    "wf_stream",
+			"pc.scope_kind":     "rig",
+			"pc.scope_ref":      "alpha",
+			"pc.root_store_ref": "rig:alpha",
 		},
 	})
 	if err != nil {
@@ -162,9 +162,9 @@ func TestCityEventStreamProjectsWorkflowEventsWhenKeepingUp(t *testing.T) {
 		Title: "Step",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id":    root.ID,
-			"gc.root_store_ref":  "rig:alpha",
-			"gc.logical_bead_id": "node-1",
+			"pc.root_bead_id":    root.ID,
+			"pc.root_store_ref":  "rig:alpha",
+			"pc.logical_bead_id": "node-1",
 		},
 	})
 	if err != nil {

@@ -2,8 +2,8 @@
 title: "Image Dependency Versioning"
 ---
 
-The `gc-agent` Docker image (`contrib/k8s/Dockerfile.agent`) currently copies
-pre-built binaries (`gc`, `bd`, `br`) from the build context with no version
+The `pc-agent` Docker image (`contrib/k8s/Dockerfile.agent`) currently copies
+pre-built binaries (`pc`, `bd`, `br`) from the build context with no version
 pinning or provenance tracking. Binaries must be compiled separately and placed
 in the repo root before `docker build`. This is fragile: there is no record of
 which commit each binary came from, and adding new dependencies (e.g. `wl`)
@@ -14,8 +14,8 @@ This document evaluates three approaches and recommends one.
 ## Current state
 
 ```
-Makefile                    # "make build" compiles gc
-Dockerfile.agent            # COPY gc bd br from build context
+Makefile                    # "make build" compiles pc
+Dockerfile.agent            # COPY pc bd br from build context
 ```
 
 The operator runs `go build`, `cp $(which bd) .`, etc., then
@@ -26,7 +26,7 @@ Dependencies that need versioning:
 
 | Binary | Source repo | Notes |
 |--------|------------|-------|
-| `gc`   | gascity (this repo) | Built from `./cmd/gc` |
+| `pc`   | plasmacity (this repo) | Built from `./cmd/pc` |
 | `bd`   | beads | Bead store CLI |
 | `br`   | beads_rust | Rust bead store CLI |
 | `wl`   | wasteland | Wasteland CLI (not yet included) |
@@ -38,7 +38,7 @@ git ref. A `deps.env` file in the repo root records the refs.
 
 ```env
 # deps.env
-GC_REF=v0.14.0
+PC_REF=v0.14.0
 WL_REF=abc1234
 BD_REF=v0.9.0
 BR_REF=v0.2.1
@@ -46,11 +46,11 @@ BR_REF=v0.2.1
 
 ```dockerfile
 # Dockerfile.agent (sketch)
-FROM golang:1.23 AS build-gc
-ARG GC_REF=main
+FROM golang:1.23 AS build-pc
+ARG PC_REF=main
 COPY . /src
 WORKDIR /src
-RUN go build -ldflags "..." -o /out/gc ./cmd/gc
+RUN go build -ldflags "..." -o /out/pc ./cmd/pc
 
 FROM golang:1.23 AS build-wl
 ARG WL_REF=main
@@ -64,8 +64,8 @@ RUN git clone https://github.com/user/beads /src \
     && cd /src && git checkout ${BD_REF} \
     && go build -o /out/bd ./cmd/bd
 
-FROM gc-agent-base:latest
-COPY --from=build-gc /out/gc   /usr/local/bin/gc
+FROM pc-agent-base:latest
+COPY --from=build-pc /out/pc   /usr/local/bin/pc
 COPY --from=build-wl /out/wl   /usr/local/bin/wl
 COPY --from=build-bd /out/bd   /usr/local/bin/bd
 # br is a Rust binary — similar pattern with rust:1.x stage
@@ -77,10 +77,10 @@ The Makefile reads `deps.env` and passes `--build-arg` values:
 include deps.env
 docker-agent:
 	docker build -f contrib/k8s/Dockerfile.agent \
-	  --build-arg GC_REF=$(GC_REF) \
+	  --build-arg PC_REF=$(PC_REF) \
 	  --build-arg WL_REF=$(WL_REF) \
 	  --build-arg BD_REF=$(BD_REF) \
-	  -t gc-agent:latest .
+	  -t pc-agent:latest .
 ```
 
 **Pros:**
@@ -101,10 +101,10 @@ docker-agent:
 Each project publishes tagged release binaries. The Dockerfile downloads them.
 
 ```dockerfile
-ARG GC_VERSION=0.14.0
-ADD https://github.com/.../releases/download/v${GC_VERSION}/gc-linux-amd64 \
-    /usr/local/bin/gc
-RUN chmod +x /usr/local/bin/gc
+ARG PC_VERSION=0.14.0
+ADD https://github.com/.../releases/download/v${PC_VERSION}/pc-linux-amd64 \
+    /usr/local/bin/pc
+RUN chmod +x /usr/local/bin/pc
 ```
 
 **Pros:**
@@ -159,7 +159,7 @@ Rationale:
 ### Migration path
 
 1. Add `deps.env` to repo root with current git refs for each dependency.
-2. Rewrite `Dockerfile.agent` as multi-stage (gc built from local context,
+2. Rewrite `Dockerfile.agent` as multi-stage (pc built from local context,
    external deps cloned at pinned refs).
 3. Update Makefile `docker-agent` target to read `deps.env` and pass build args.
 4. Add `wl` as a new build stage and COPY target.

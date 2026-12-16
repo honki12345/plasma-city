@@ -410,8 +410,8 @@ func TestValidateDurationsBadMaintenanceDoltFields(t *testing.T) {
 	if !strings.Contains(joined, "interval") {
 		t.Errorf("warnings should mention interval field: %v", warnings)
 	}
-	if !strings.Contains(joined, "gc_timeout") {
-		t.Errorf("warnings should mention gc_timeout field: %v", warnings)
+	if !strings.Contains(joined, "pc_timeout") {
+		t.Errorf("warnings should mention pc_timeout field: %v", warnings)
 	}
 }
 

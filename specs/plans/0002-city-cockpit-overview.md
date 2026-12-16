@@ -12,7 +12,7 @@ meters, run rings, and system lamps.
 
 ## Correctness decisions
 
-- The work pipeline does **not** use `hooked` or `review`. Gas City's canonical
+- The work pipeline does **not** use `hooked` or `review`. Plasma City's canonical
   bead status is `open | in_progress | closed`; production stores normalize
   other upstream strings. The segmented instrument instead uses the closed
   `RunStatus` enum: pending (queued), active (running), waiting, and canceling

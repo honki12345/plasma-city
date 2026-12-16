@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: dolt
-  namespace: gc
+  namespace: pc
   labels:
     app: dolt
     app.kubernetes.io/part-of: gas-city

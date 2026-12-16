@@ -12,7 +12,7 @@
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | `ga-odujs9` is closed with reviewer PASS from `gascity/reviewer`; deploy bead records reviewed + PASSED evidence. |
+| 1 | Review PASS present | PASS | `ga-odujs9` is closed with reviewer PASS from `plasmacity/reviewer`; deploy bead records reviewed + PASSED evidence. |
 | 2 | Acceptance criteria met | PASS | Config comments now clarify that named sessions and pool minimums are independent session-production mechanisms, and generated schema/reference docs are synchronized. |
 | 3 | Tests pass | PASS | See "Test runs" below. The raw branch-head fast baseline hit an old FileStore failure because the branch is behind current main; the clean synthetic merge with `origin/main` passed on rerun. |
 | 4 | No high-severity review findings open | PASS | Review notes report no findings; unresolved HIGH count is 0. |
@@ -24,9 +24,9 @@
 
 ```
 $ go test ./internal/config ./internal/docgen ./test/docsync -count=1
-ok  	github.com/gastownhall/gascity/internal/config	1.601s
-ok  	github.com/gastownhall/gascity/internal/docgen	21.473s
-ok  	github.com/gastownhall/gascity/test/docsync	6.454s
+ok  	github.com/honki12345/plasma-city/internal/config	1.601s
+ok  	github.com/honki12345/plasma-city/internal/docgen	21.473s
+ok  	github.com/honki12345/plasma-city/test/docsync	6.454s
 
 $ go vet ./...
 (clean)

@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "auto",
     srcs = ["auto.go"],
-    importpath = "github.com/gastownhall/gascity/internal/runtime/auto",
+    importpath = "github.com/honki12345/plasma-city/internal/runtime/auto",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/runtime"],
 )

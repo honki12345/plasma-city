@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // buildRunDisplayNode projects one semantic group into a display node, including
@@ -200,7 +200,7 @@ func attemptSummaryFor(instances []RunExecutionInstance, beads []runSnapshotBead
 	return RunAttemptSummary{Kind: "tracked", Count: count, Badge: badge, Active: active}
 }
 
-// attemptBadgeFor derives the bounded attempt badge from gc.max_attempts. Port of
+// attemptBadgeFor derives the bounded attempt badge from pc.max_attempts. Port of
 // TS attemptBadgeFor.
 func attemptBadgeFor(beads []runSnapshotBead) (string, bool) {
 	maxAttempts, hasMax := 0, false

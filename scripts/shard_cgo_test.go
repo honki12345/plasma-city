@@ -17,7 +17,7 @@ func TestShardScriptsApplyLinuxCGOFallback(t *testing.T) {
 		{
 			name:   "go-test-shard",
 			script: "test-go-test-shard",
-			args:   []string{"./cmd/gc", "1", "1"},
+			args:   []string{"./cmd/pc", "1", "1"},
 		},
 		{
 			name:   "integration-shard",
@@ -65,7 +65,7 @@ func TestShardScriptsDisableLinuxCGOFallback(t *testing.T) {
 		{
 			name:   "go-test-shard",
 			script: "test-go-test-shard",
-			args:   []string{"./cmd/gc", "1", "1"},
+			args:   []string{"./cmd/pc", "1", "1"},
 		},
 		{
 			name:   "integration-shard",

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/orderdispatch"
-	"github.com/gastownhall/gascity/internal/orders"
-	"github.com/gastownhall/gascity/internal/webhookmatch"
+	"github.com/honki12345/plasma-city/internal/orderdispatch"
+	"github.com/honki12345/plasma-city/internal/orders"
+	"github.com/honki12345/plasma-city/internal/webhookmatch"
 )
 
 // fakeDispatcher records the last request it was handed so tests can assert what
@@ -74,8 +74,8 @@ func TestRouteOrderFiresSeamWithNamespacedVars(t *testing.T) {
 		t.Fatalf("raw Vars = %v, want repo/pr by declared name", disp.last.Vars)
 	}
 	// Namespaced vars for the exec-env overlay.
-	if disp.last.ExecEnv["GC_WEBHOOK_ARG_repo"] != "octo/demo" || disp.last.ExecEnv["GC_WEBHOOK_ARG_pr"] != "1347" {
-		t.Fatalf("ExecEnv = %v, want GC_WEBHOOK_ARG_-prefixed keys", disp.last.ExecEnv)
+	if disp.last.ExecEnv["PC_WEBHOOK_ARG_repo"] != "octo/demo" || disp.last.ExecEnv["PC_WEBHOOK_ARG_pr"] != "1347" {
+		t.Fatalf("ExecEnv = %v, want PC_WEBHOOK_ARG_-prefixed keys", disp.last.ExecEnv)
 	}
 	if _, bare := disp.last.ExecEnv["repo"]; bare {
 		t.Fatalf("ExecEnv leaked bare param key: %v", disp.last.ExecEnv)
@@ -197,7 +197,7 @@ func TestRouteOrderRigScopedInheritsOwnRig(t *testing.T) {
 	}
 }
 
-// (d) R4: payload-derived vars land only under GC_WEBHOOK_ARG_ and cannot shadow
+// (d) R4: payload-derived vars land only under PC_WEBHOOK_ARG_ and cannot shadow
 // a reserved controller key even if one slips through as an arg name. The raw
 // vars still carry the value for the formula/validation channel.
 func TestRouteOrderNamespacesReservedArgName(t *testing.T) {
@@ -210,12 +210,12 @@ func TestRouteOrderNamespacesReservedArgName(t *testing.T) {
 	disp := &fakeDispatcher{ret: orderdispatch.DispatchResult{Fired: true}}
 	deps := Deps{Dispatcher: disp, ResolveOrder: resolverFor(order)}
 
-	// A hostile payload arg literally named GC_CITY (E2/E5 would normally reject
+	// A hostile payload arg literally named PC_CITY (E2/E5 would normally reject
 	// or drop it; prove the sink neutralizes it end-to-end regardless).
 	match := webhookmatch.MatchResult{
 		Target: "order",
 		Order:  "pr-review",
-		Vars:   map[string]string{"repo": "octo/demo", "GC_CITY": "pwned"},
+		Vars:   map[string]string{"repo": "octo/demo", "PC_CITY": "pwned"},
 	}
 	res, err := Route(context.Background(), deps, WebhookScope{Name: "github", Scope: "city"}, match)
 	if err != nil {
@@ -224,13 +224,13 @@ func TestRouteOrderNamespacesReservedArgName(t *testing.T) {
 	if !res.Dispatched {
 		t.Fatalf("expected dispatch, got %+v", res)
 	}
-	// The exec-env overlay must NOT contain a bare GC_CITY that could shadow the
+	// The exec-env overlay must NOT contain a bare PC_CITY that could shadow the
 	// controller's own value; the arg is namespaced instead.
-	if _, bare := disp.last.ExecEnv["GC_CITY"]; bare {
-		t.Fatalf("ExecEnv leaked a bare reserved key GC_CITY: %v", disp.last.ExecEnv)
+	if _, bare := disp.last.ExecEnv["PC_CITY"]; bare {
+		t.Fatalf("ExecEnv leaked a bare reserved key PC_CITY: %v", disp.last.ExecEnv)
 	}
-	if disp.last.ExecEnv["GC_WEBHOOK_ARG_GC_CITY"] != "pwned" {
-		t.Fatalf("ExecEnv = %v, want the hostile arg namespaced under GC_WEBHOOK_ARG_GC_CITY", disp.last.ExecEnv)
+	if disp.last.ExecEnv["PC_WEBHOOK_ARG_PC_CITY"] != "pwned" {
+		t.Fatalf("ExecEnv = %v, want the hostile arg namespaced under PC_WEBHOOK_ARG_PC_CITY", disp.last.ExecEnv)
 	}
 }
 

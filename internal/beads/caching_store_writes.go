@@ -67,7 +67,7 @@ func (c *CachingStore) Update(id string, opts UpdateOpts) error {
 	// Skipping it avoids the bd subprocess invocation, the on_update
 	// hook, and the post-update Get refresh — same payoff as the
 	// SetMetadata short-circuit at metadataAlreadyMatchesCached.
-	// See gastownhall/gascity#1978 Phase 1.
+	// See honki12345/plasma-city#1978 Phase 1.
 	if c.updateMatchesCached(id, opts) {
 		return nil
 	}
@@ -150,7 +150,7 @@ func (c *CachingStore) Update(id string, opts UpdateOpts) error {
 // close, whatever spelling asked for it, so it is announced as bead.closed just
 // as Close announces it. Announcing it as bead.updated hid it from every
 // bead.closed consumer, and the reconcile pass later evicted the closed row
-// without an event (gastownhall/gascity#6860). With no cached row to compare,
+// without an event (honki12345/plasma-city#6860). With no cached row to compare,
 // the update's own status=closed is the evidence.
 func updateEventType(previous Bead, hadPrevious bool, installed Bead, opts UpdateOpts) string {
 	if installed.Status != "closed" {
@@ -223,7 +223,7 @@ func (c *CachingStore) Close(id string) error {
 	// Idempotence: if the cached bead status is already "closed" AND the
 	// cache is primed, the backing call is a no-op. Skipping it avoids
 	// the bd subprocess invocation, the on_update hook, and the
-	// post-close Get refresh. See gastownhall/gascity#1978 Phase 1.
+	// post-close Get refresh. See honki12345/plasma-city#1978 Phase 1.
 	if c.closeAlreadyMatchesCached(id) {
 		return nil
 	}
@@ -407,7 +407,7 @@ func (c *CachingStore) SetMetadata(id, key, value string) error {
 	// Idempotence: if the cached bead already has metadata[key] == value,
 	// the backing call is a no-op semantically. Skipping it avoids the
 	// bd subprocess invocation and — crucially — avoids firing bd's
-	// on_update hook, which calls "gc event emit bead.updated" and
+	// on_update hook, which calls "pc event emit bead.updated" and
 	// appends a line to the city's events.jsonl. Reconciler tick logic
 	// repeatedly writes the same heartbeat / deferral fields every ~2s,
 	// producing thousands of no-op events per hour. The cache is the
@@ -747,7 +747,7 @@ func (c *CachingStore) refreshTxTouchedBeads(ids []string, closed map[string]str
 // caller falls through to the backing write. Companion to
 // metadataAlreadyMatchesCached but covers the full UpdateOpts surface
 // (Title, Status, Type, Priority, Description, ParentID, Assignee, Metadata,
-// Labels, RemoveLabels). See gastownhall/gascity#1978 Phase 1.
+// Labels, RemoveLabels). See honki12345/plasma-city#1978 Phase 1.
 //
 // The short-circuit path skips the deduplication that
 // applyUpdateOptsToBead performs on the non-short-circuit pass. Cached
@@ -841,7 +841,7 @@ func (c *CachingStore) updateMatchesCached(id string, opts UpdateOpts) bool {
 
 // closeAlreadyMatchesCached returns true when the cached bead status is
 // already "closed" AND the cache is primed. Returns false on cache miss or
-// uninitialized cache. See gastownhall/gascity#1978 Phase 1.
+// uninitialized cache. See honki12345/plasma-city#1978 Phase 1.
 func (c *CachingStore) closeAlreadyMatchesCached(id string) bool {
 	if id == "" {
 		return false
@@ -1142,7 +1142,7 @@ func (c *CachingStore) reconcilePartialBatchDelete(err error, events []Bead) err
 // row, so DeleteBatch must clean the edge rows itself to honor the same
 // orphaning contract a BatchDeleter backing gets from the schema's ON DELETE
 // CASCADE. It performs the same edge-strip-then-delete as the per-bead workflow
-// delete (deleteWorkflowBead in cmd/gc), and the DepRemove/Delete methods it
+// delete (deleteWorkflowBead in cmd/pc), and the DepRemove/Delete methods it
 // calls keep the cache coherent. Unlike deleteWorkflowBead it intentionally does
 // not roll back already-stripped edges when a mid-strip DepRemove or the final
 // Delete fails: this fallback runs only against non-BatchDeleter backings
@@ -1223,7 +1223,7 @@ func (c *CachingStore) snapshotBeadBeforeDelete(id string) Bead {
 // is what a delete needs — the run projection and the caches drop the row by
 // it — and a delete announced by nothing is never repaired: the projection
 // replays the retained event log on every restart and keeps a row no
-// bead.deleted named (gastownhall/gascity#5934). Caller must hold c.mu.
+// bead.deleted named (honki12345/plasma-city#5934). Caller must hold c.mu.
 func (c *CachingStore) deleteSnapshotLocked(id string) Bead {
 	if b, ok := c.beads[id]; ok {
 		return cloneBead(b)

@@ -10,7 +10,7 @@ func TestParseEnvFileParsesCoreSyntax(t *testing.T) {
 ANTHROPIC_AUTH_TOKEN=sk-live-123
 
 export OPENAI_API_KEY=sk-openai-456
-GC_DOLT_PASSWORD = secret with spaces
+PC_DOLT_PASSWORD = secret with spaces
 QUOTED_DOUBLE="value with = and # inside"
 QUOTED_SINGLE='single value'
    # indented comment
@@ -24,7 +24,7 @@ TRAILING_INLINE=keep#notacomment
 	want := map[string]string{
 		"ANTHROPIC_AUTH_TOKEN": "sk-live-123",
 		"OPENAI_API_KEY":       "sk-openai-456",
-		"GC_DOLT_PASSWORD":     "secret with spaces",
+		"PC_DOLT_PASSWORD":     "secret with spaces",
 		"QUOTED_DOUBLE":        "value with = and # inside",
 		"QUOTED_SINGLE":        "single value",
 		"EMPTY_VALUE":          "",
@@ -131,7 +131,7 @@ func TestParseEnvFileMultipleMalformedLinesEachReported(t *testing.T) {
 // kept with a truncated value, and valid entries on either side survive.
 func TestParseEnvFileMultiLineQuotedValueSkipsWholeBlock(t *testing.T) {
 	content := "BEFORE=kept-before\n" +
-		"GC_NOMAD_AGENT_LAUNCH_SCRIPT=\"export PATH=/mnt/nomad/gc/bin/current:$PATH\n" +
+		"PC_NOMAD_AGENT_LAUNCH_SCRIPT=\"export PATH=/mnt/nomad/pc/bin/current:$PATH\n" +
 		"export CODEX_HOME=$NOMAD_SECRETS_DIR/codex-home\"\n" +
 		"AFTER=kept-after\n"
 	got, errs := ParseEnvFile(content)
@@ -151,8 +151,8 @@ func TestParseEnvFileMultiLineQuotedValueSkipsWholeBlock(t *testing.T) {
 		t.Fatalf("ParseEnvFile returned %d errors, want 1: %v", len(errs), errs)
 	}
 	msg := errs[0].Error()
-	if !strings.HasPrefix(msg, "lines 2-3:") || !strings.Contains(msg, "GC_NOMAD_AGENT_LAUNCH_SCRIPT") {
-		t.Errorf("error = %q, want it to name lines 2-3 and key GC_NOMAD_AGENT_LAUNCH_SCRIPT", msg)
+	if !strings.HasPrefix(msg, "lines 2-3:") || !strings.Contains(msg, "PC_NOMAD_AGENT_LAUNCH_SCRIPT") {
+		t.Errorf("error = %q, want it to name lines 2-3 and key PC_NOMAD_AGENT_LAUNCH_SCRIPT", msg)
 	}
 }
 

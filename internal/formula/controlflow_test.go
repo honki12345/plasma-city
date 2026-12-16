@@ -65,7 +65,7 @@ func TestApplyLoops_FixedCount(t *testing.T) {
 }
 
 // TestExpandLoopIterationPreservesOversizedDescriptionFileStubPath guards the
-// same failure class as gastownhall/gascity#4860 in the loop-body expansion
+// same failure class as honki12345/plasma-city#4860 in the loop-body expansion
 // path: a body step's Description generated from an oversized
 // description_file (DescriptionFileResolvedPath set) embeds an
 // already-resolved absolute path. Blind loop-var substitution over the full
@@ -96,7 +96,7 @@ func TestExpandLoopIterationPreservesOversizedDescriptionFileStubPath(t *testing
 		t.Fatalf("expected 1 step, got %d", len(result))
 	}
 	if result[0].Description != "iteration 42: stub referencing /assets/{i}.md" {
-		t.Errorf("Description = %q, want non-path text substituted and only the resolved path preserved (gastownhall/gascity#4860)", result[0].Description)
+		t.Errorf("Description = %q, want non-path text substituted and only the resolved path preserved (honki12345/plasma-city#4860)", result[0].Description)
 	}
 	if result[0].Title != "Process item 42" {
 		t.Errorf("Title = %q, want loop var substituted normally", result[0].Title)
@@ -160,7 +160,7 @@ func TestApplyLoopsPreservesBodyStepFields(t *testing.T) {
 						DescriptionFile: "docs/check.md",
 						Notes:           "operator note",
 						Metadata: map[string]string{
-							"gc.step_timeout": "10m",
+							"pc.step_timeout": "10m",
 							"custom":          "value",
 						},
 					},
@@ -182,8 +182,8 @@ func TestApplyLoopsPreservesBodyStepFields(t *testing.T) {
 	if got[0].Notes != "operator note" {
 		t.Fatalf("Notes = %q, want operator note", got[0].Notes)
 	}
-	if got[0].Metadata["gc.step_timeout"] != "10m" {
-		t.Fatalf("gc.step_timeout metadata = %q, want 10m", got[0].Metadata["gc.step_timeout"])
+	if got[0].Metadata["pc.step_timeout"] != "10m" {
+		t.Fatalf("pc.step_timeout metadata = %q, want 10m", got[0].Metadata["pc.step_timeout"])
 	}
 	if got[0].Metadata["custom"] != "value" {
 		t.Fatalf("custom metadata = %q, want value", got[0].Metadata["custom"])

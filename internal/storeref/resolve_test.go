@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // ---------------------------------------------------------------------------
@@ -136,7 +136,7 @@ func TestSingleStoreTopologyNeverRefuses(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// §6 T4 — the residence probe. `gc storage migrate` preserves ids, so a
+// §6 T4 — the residence probe. `pc storage migrate` preserves ids, so a
 // relocated bead keeps its work-era prefix; the namespace gate cannot decide
 // and a PROBE must.
 
@@ -201,7 +201,7 @@ func TestStandingRefusalIsToleratedOnlyOutsideTheReservedNamespace(t *testing.T)
 // Tolerating the refusal is justified by one sentence — "this leg was only ever
 // a residence probe for an id no relocated class could own" — and a durable
 // census that PROVED this binding holds ids outside its reserved namespaces has
-// falsified it. `gc storage migrate` preserved those ids and deleted nothing, so
+// falsified it. `pc storage migrate` preserved those ids and deleted nothing, so
 // the work store still holds a copy of every one of them. Skipping the refusing
 // binding here does not fall back to "no answer": it falls back to the frozen
 // pre-migration copy, successfully, and the write that follows lands on it.
@@ -297,7 +297,7 @@ func TestResidenceProbeRetirementFlip(t *testing.T) {
 
 // ---------------------------------------------------------------------------
 // The binding-only executor. A surface whose work axis is not a beads.Store —
-// `gc convoy`'s directory scan, `gc bd`'s subprocess fall-through — asks only
+// `pc convoy`'s directory scan, `pc bd`'s subprocess fall-through — asks only
 // the binding half of the by-id question and runs its own axis for the rest.
 
 // TestResolveBindingOwnerNeverProbesTheWorkLeg is the executor's whole contract:
@@ -306,7 +306,7 @@ func TestResidenceProbeRetirementFlip(t *testing.T) {
 // would otherwise be told its own retained pre-migration copy is the owner.
 func TestResolveBindingOwnerNeverProbesTheWorkLeg(t *testing.T) {
 	f := newT1()
-	f.work.seed(t, workShapedID) // the copy `gc storage migrate` retained
+	f.work.seed(t, workShapedID) // the copy `pc storage migrate` retained
 	plan := mustPlan(t, ByID{ID: workShapedID}, f.topo)
 	f.resetGets()
 

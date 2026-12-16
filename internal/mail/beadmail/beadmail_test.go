@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // noListScanStore errors when List is called without a filter, proving that
@@ -302,8 +302,8 @@ func TestInboxRecipientsEmptyReturnsAllUnreadMessages(t *testing.T) {
 func TestCheckDoesNotUseMessageLabelSupplement(t *testing.T) {
 	runner := func(_ string, name string, args ...string) ([]byte, error) {
 		cmd := name + " " + strings.Join(args, " ")
-		if strings.Contains(cmd, "--label=gc:message") {
-			t.Fatalf("mail check used gc:message label supplement: %s", cmd)
+		if strings.Contains(cmd, "--label=pc:message") {
+			t.Fatalf("mail check used pc:message label supplement: %s", cmd)
 		}
 		if strings.Contains(cmd, "bd show --json mayor") {
 			return nil, errors.New("not found")
@@ -315,7 +315,7 @@ func TestCheckDoesNotUseMessageLabelSupplement(t *testing.T) {
 			return []byte(`[]`), nil
 		}
 		if strings.Contains(cmd, "bd list --json") && strings.Contains(cmd, "--type=message") && strings.Contains(cmd, "--status=open") {
-			return []byte(`[{"id":"msg-1","title":"hello","description":"body","status":"open","issue_type":"message","assignee":"mayor","from":"human","created_at":"2026-01-02T03:04:05Z","ephemeral":true,"labels":["gc:message"]}]`), nil
+			return []byte(`[{"id":"msg-1","title":"hello","description":"body","status":"open","issue_type":"message","assignee":"mayor","from":"human","created_at":"2026-01-02T03:04:05Z","ephemeral":true,"labels":["pc:message"]}]`), nil
 		}
 		return nil, errors.New("unexpected command: " + cmd)
 	}
@@ -331,7 +331,7 @@ func TestCheckDoesNotUseMessageLabelSupplement(t *testing.T) {
 }
 
 func TestCheckUsesSingleAssigneeMessageScanForSlashRecipient(t *testing.T) {
-	recipient := "gascity/workflows.codex-max"
+	recipient := "plasmacity/workflows.codex-max"
 	var messageListCalls int
 	runner := func(_ string, name string, args ...string) ([]byte, error) {
 		cmd := name + " " + strings.Join(args, " ")
@@ -347,7 +347,7 @@ func TestCheckUsesSingleAssigneeMessageScanForSlashRecipient(t *testing.T) {
 				t.Fatalf("slash recipient message query = %s, want single --assignee filter", cmd)
 			}
 			messageListCalls++
-			return []byte(`[{"id":"msg-w","title":"hello","description":"body","status":"open","issue_type":"message","assignee":"gascity/workflows.codex-max","from":"human","created_at":"2026-01-02T03:04:05Z","ephemeral":true}]`), nil
+			return []byte(`[{"id":"msg-w","title":"hello","description":"body","status":"open","issue_type":"message","assignee":"plasmacity/workflows.codex-max","from":"human","created_at":"2026-01-02T03:04:05Z","ephemeral":true}]`), nil
 		case strings.Contains(cmd, "bd query --json"):
 			if strings.Contains(cmd, recipient) {
 				t.Fatalf("slash recipient leaked into supplemental wisp query: %s", cmd)
@@ -592,8 +592,8 @@ func TestSend(t *testing.T) {
 	if b.Status != "open" {
 		t.Errorf("bead Status = %q, want %q", b.Status, "open")
 	}
-	if hasLabel(b.Labels, "gc:message") {
-		t.Error("bead should no longer carry the legacy gc:message label")
+	if hasLabel(b.Labels, "pc:message") {
+		t.Error("bead should no longer carry the legacy pc:message label")
 	}
 }
 
@@ -605,7 +605,7 @@ func TestSendStoresStableSessionRouteWithoutChangingDisplaySender(t *testing.T) 
 		Type:   session.BeadType,
 		Labels: []string{session.LabelSession},
 		Metadata: map[string]string{
-			"alias":        "gascity/workflows.codex-min-9",
+			"alias":        "plasmacity/workflows.codex-min-9",
 			"session_name": "workflows__codex-min-mc-sender",
 		},
 	})
@@ -613,25 +613,25 @@ func TestSendStoresStableSessionRouteWithoutChangingDisplaySender(t *testing.T) 
 		t.Fatalf("Create session: %v", err)
 	}
 
-	msg, err := p.Send("gascity/workflows.codex-min-9", "human", "Approval", "please approve")
+	msg, err := p.Send("plasmacity/workflows.codex-min-9", "human", "Approval", "please approve")
 	if err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 
-	if msg.From != "gascity/workflows.codex-min-9" {
+	if msg.From != "plasmacity/workflows.codex-min-9" {
 		t.Fatalf("message From = %q, want display alias", msg.From)
 	}
 	b, err := store.Get(msg.ID)
 	if err != nil {
 		t.Fatalf("Get message: %v", err)
 	}
-	if b.From != "gascity/workflows.codex-min-9" {
+	if b.From != "plasmacity/workflows.codex-min-9" {
 		t.Fatalf("bead From = %q, want display alias", b.From)
 	}
 	if b.Metadata[fromSessionIDMetadataKey] != sender.ID {
 		t.Fatalf("%s = %q, want %q", fromSessionIDMetadataKey, b.Metadata[fromSessionIDMetadataKey], sender.ID)
 	}
-	if b.Metadata[fromDisplayMetadataKey] != "gascity/workflows.codex-min-9" {
+	if b.Metadata[fromDisplayMetadataKey] != "plasmacity/workflows.codex-min-9" {
 		t.Fatalf("%s = %q, want original display alias", fromDisplayMetadataKey, b.Metadata[fromDisplayMetadataKey])
 	}
 }
@@ -1729,7 +1729,7 @@ func TestReplyPrefersStoredSenderSessionID(t *testing.T) {
 		Type:   session.BeadType,
 		Labels: []string{session.LabelSession},
 		Metadata: map[string]string{
-			"alias":        "gascity/workflows.codex-min-9",
+			"alias":        "plasmacity/workflows.codex-min-9",
 			"session_name": "workflows__codex-min-mc-sender",
 		},
 	})
@@ -1740,7 +1740,7 @@ func TestReplyPrefersStoredSenderSessionID(t *testing.T) {
 		Type:   session.BeadType,
 		Labels: []string{session.LabelSession},
 		Metadata: map[string]string{
-			"alias":        "gascity/workflows.codex-min-10",
+			"alias":        "plasmacity/workflows.codex-min-10",
 			"session_name": "workflows__codex-min-mc-responder",
 		},
 	})
@@ -1752,26 +1752,26 @@ func TestReplyPrefersStoredSenderSessionID(t *testing.T) {
 		Description: "please approve",
 		Type:        "message",
 		Assignee:    "human",
-		From:        "gascity/workflows.codex-min-9",
+		From:        "plasmacity/workflows.codex-min-9",
 		Labels:      []string{"thread:stable-route"},
 		Metadata: map[string]string{
 			fromSessionIDMetadataKey: sender.ID,
-			fromDisplayMetadataKey:   "gascity/workflows.codex-min-9",
+			fromDisplayMetadataKey:   "plasmacity/workflows.codex-min-9",
 		},
 	})
 	if err != nil {
 		t.Fatalf("Create original message: %v", err)
 	}
 
-	reply, err := p.Reply(original.ID, "gascity/workflows.codex-min-10", "approved", "approved")
+	reply, err := p.Reply(original.ID, "plasmacity/workflows.codex-min-10", "approved", "approved")
 	if err != nil {
 		t.Fatalf("Reply: %v", err)
 	}
 
-	if reply.To != "gascity/workflows.codex-min-9" {
+	if reply.To != "plasmacity/workflows.codex-min-9" {
 		t.Fatalf("reply To = %q, want sender display alias", reply.To)
 	}
-	if reply.From != "gascity/workflows.codex-min-10" {
+	if reply.From != "plasmacity/workflows.codex-min-10" {
 		t.Fatalf("reply From = %q, want display alias", reply.From)
 	}
 	b, err := store.Get(reply.ID)
@@ -1781,7 +1781,7 @@ func TestReplyPrefersStoredSenderSessionID(t *testing.T) {
 	if b.Metadata[fromSessionIDMetadataKey] != responder.ID {
 		t.Fatalf("reply %s = %q, want %q", fromSessionIDMetadataKey, b.Metadata[fromSessionIDMetadataKey], responder.ID)
 	}
-	if b.Metadata[fromDisplayMetadataKey] != "gascity/workflows.codex-min-10" {
+	if b.Metadata[fromDisplayMetadataKey] != "plasmacity/workflows.codex-min-10" {
 		t.Fatalf("reply %s = %q, want responder display alias", fromDisplayMetadataKey, b.Metadata[fromDisplayMetadataKey])
 	}
 	if b.Assignee != sender.ID {
@@ -1790,7 +1790,7 @@ func TestReplyPrefersStoredSenderSessionID(t *testing.T) {
 	if b.Metadata[toSessionIDMetadataKey] != sender.ID {
 		t.Fatalf("reply %s = %q, want %q", toSessionIDMetadataKey, b.Metadata[toSessionIDMetadataKey], sender.ID)
 	}
-	if b.Metadata[toDisplayMetadataKey] != "gascity/workflows.codex-min-9" {
+	if b.Metadata[toDisplayMetadataKey] != "plasmacity/workflows.codex-min-9" {
 		t.Fatalf("reply %s = %q, want sender display alias", toDisplayMetadataKey, b.Metadata[toDisplayMetadataKey])
 	}
 }
@@ -1803,8 +1803,8 @@ func TestReplyToClosedSenderSessionIsDiscoverableByHistoricalAlias(t *testing.T)
 		Type:   session.BeadType,
 		Labels: []string{session.LabelSession},
 		Metadata: map[string]string{
-			"alias":         "gascity/workflows.codex-min-9",
-			"alias_history": "gascity/workflows.codex-min-8",
+			"alias":         "plasmacity/workflows.codex-min-9",
+			"alias_history": "plasmacity/workflows.codex-min-8",
 			"session_name":  "workflows__codex-min-mc-sender",
 		},
 	})
@@ -1815,7 +1815,7 @@ func TestReplyToClosedSenderSessionIsDiscoverableByHistoricalAlias(t *testing.T)
 		Type:   session.BeadType,
 		Labels: []string{session.LabelSession},
 		Metadata: map[string]string{
-			"alias":        "gascity/workflows.codex-min-10",
+			"alias":        "plasmacity/workflows.codex-min-10",
 			"session_name": "workflows__codex-min-mc-responder",
 		},
 	})
@@ -1827,11 +1827,11 @@ func TestReplyToClosedSenderSessionIsDiscoverableByHistoricalAlias(t *testing.T)
 		Description: "please approve",
 		Type:        "message",
 		Assignee:    "human",
-		From:        "gascity/workflows.codex-min-8",
+		From:        "plasmacity/workflows.codex-min-8",
 		Labels:      []string{"thread:closed-sender-route"},
 		Metadata: map[string]string{
 			fromSessionIDMetadataKey: sender.ID,
-			fromDisplayMetadataKey:   "gascity/workflows.codex-min-8",
+			fromDisplayMetadataKey:   "plasmacity/workflows.codex-min-8",
 		},
 	})
 	if err != nil {
@@ -1841,14 +1841,14 @@ func TestReplyToClosedSenderSessionIsDiscoverableByHistoricalAlias(t *testing.T)
 		t.Fatalf("Close sender session: %v", err)
 	}
 
-	reply, err := p.Reply(original.ID, "gascity/workflows.codex-min-10", "approved", "approved")
+	reply, err := p.Reply(original.ID, "plasmacity/workflows.codex-min-10", "approved", "approved")
 	if err != nil {
 		t.Fatalf("Reply: %v", err)
 	}
-	if reply.To != "gascity/workflows.codex-min-8" {
+	if reply.To != "plasmacity/workflows.codex-min-8" {
 		t.Fatalf("reply To = %q, want historical sender display alias", reply.To)
 	}
-	if reply.From != "gascity/workflows.codex-min-10" {
+	if reply.From != "plasmacity/workflows.codex-min-10" {
 		t.Fatalf("reply From = %q, want responder display alias", reply.From)
 	}
 	b, err := store.Get(reply.ID)
@@ -1862,7 +1862,7 @@ func TestReplyToClosedSenderSessionIsDiscoverableByHistoricalAlias(t *testing.T)
 		t.Fatalf("reply %s = %q, want %q", fromSessionIDMetadataKey, b.Metadata[fromSessionIDMetadataKey], responder.ID)
 	}
 
-	msgs, err := p.Inbox("gascity/workflows.codex-min-8")
+	msgs, err := p.Inbox("plasmacity/workflows.codex-min-8")
 	if err != nil {
 		t.Fatalf("Inbox by historical alias: %v", err)
 	}
@@ -2238,7 +2238,7 @@ func TestThreadEmpty(t *testing.T) {
 }
 
 // TestThreadAcceptsMessageIDOfOriginal locks in the fix for #1526. Callers
-// (notably `gc mail thread <id>` from cmd/gc/cmd_mail.go) pass a *message*
+// (notably `pc mail thread <id>` from cmd/pc/cmd_mail.go) pass a *message*
 // bead-ID, not the underlying thread-ID. Provider.Thread must resolve the
 // message-ID to its thread label and return the thread.
 func TestThreadAcceptsMessageIDOfOriginal(t *testing.T) {
@@ -2477,8 +2477,8 @@ func TestCheckAutoHandoffsReturnsOnlyUnreadDeliveryMarkedMail(t *testing.T) {
 
 // --- Provider session-list cache (ga-q6ct) ---
 
-// countingSessionListStore counts broad gc:session List calls and forwards
-// the rest. Used to pin that Provider memoizes the gc:session enumeration
+// countingSessionListStore counts broad pc:session List calls and forwards
+// the rest. Used to pin that Provider memoizes the pc:session enumeration
 // across multiple Inbox calls in a single command invocation.
 type countingSessionListStore struct {
 	*beads.MemStore
@@ -2552,7 +2552,7 @@ func TestProvider_DefaultProviderSeesNewHistoricalAliasSessionAcrossCalls(t *tes
 		t.Fatalf("Inbox(old-route) body = %q, want %q", msgs[0].Body, "for old route")
 	}
 	if got := store.sessionListCallCount(); got != 2 {
-		t.Errorf("broad gc:session List calls = %d, want 2 (default provider must refetch per call to avoid stale shared state)", got)
+		t.Errorf("broad pc:session List calls = %d, want 2 (default provider must refetch per call to avoid stale shared state)", got)
 	}
 }
 
@@ -2598,7 +2598,7 @@ func TestProviderCached_BroadSessionListCachedAcrossInboxCalls(t *testing.T) {
 	}
 
 	if got := store.sessionListCallCount(); got != 1 {
-		t.Errorf("broad gc:session List calls = %d, want 1 (Provider must cache the enumeration)", got)
+		t.Errorf("broad pc:session List calls = %d, want 1 (Provider must cache the enumeration)", got)
 	}
 }
 
@@ -2636,7 +2636,7 @@ func TestProviderCached_BroadSessionListCacheConcurrentAccess(t *testing.T) {
 		}
 	}
 	if got := store.sessionListCallCount(); got != 1 {
-		t.Errorf("broad gc:session List calls = %d, want 1 under concurrent access", got)
+		t.Errorf("broad pc:session List calls = %d, want 1 under concurrent access", got)
 	}
 }
 
@@ -2673,7 +2673,7 @@ func TestProviderCached_RefreshSeesNewHistoricalAliasSession(t *testing.T) {
 		t.Fatalf("Inbox(old-route) = %#v, want new session mail after refresh", msgs)
 	}
 	if got := store.sessionListCallCount(); got != 2 {
-		t.Errorf("broad gc:session List calls = %d, want initial scan plus refresh", got)
+		t.Errorf("broad pc:session List calls = %d, want initial scan plus refresh", got)
 	}
 }
 
@@ -2728,7 +2728,7 @@ func TestProviderCached_RefreshRemovesClosedSessionFromLiveHistoricalMatch(t *te
 		t.Fatalf("Inbox(old-route) = %#v, want refreshed live replacement only", msgs)
 	}
 	if got := store.sessionListCallCount(); got != 2 {
-		t.Errorf("broad gc:session List calls = %d, want initial scan plus refresh", got)
+		t.Errorf("broad pc:session List calls = %d, want initial scan plus refresh", got)
 	}
 }
 
@@ -2771,7 +2771,7 @@ func TestProviderCached_ExpiredRefreshConcurrentAccessScansOnce(t *testing.T) {
 		}
 	}
 	if got := store.sessionListCallCount(); got != 2 {
-		t.Errorf("broad gc:session List calls = %d, want initial scan plus one concurrent refresh", got)
+		t.Errorf("broad pc:session List calls = %d, want initial scan plus one concurrent refresh", got)
 	}
 }
 

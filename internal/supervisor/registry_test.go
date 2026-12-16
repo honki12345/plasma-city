@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 func TestRegistryEmptyFile(t *testing.T) {
@@ -428,9 +428,9 @@ func TestRigUnregisterNotFound(t *testing.T) {
 func TestRegistryMutatorsRefuseHostRegistryDuringTests(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
-	hostRegistry := filepath.Join(home, ".gc", "cities.toml")
+	hostRegistry := filepath.Join(home, ".pc", "cities.toml")
 	r := NewRegistry(hostRegistry)
 
 	tests := []struct {

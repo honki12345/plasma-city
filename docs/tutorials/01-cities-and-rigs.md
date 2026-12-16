@@ -6,32 +6,32 @@ description: Create a city, add a project as a rig, and sling your first work to
 
 ## Setup
 
-Install at least one CLI coding agent (Gas City calls these "providers") and
-put it on the PATH. Gas City supports many, including Claude Code (`claude`),
+Install at least one CLI coding agent (Plasma City calls these "providers") and
+put it on the PATH. Plasma City supports many, including Claude Code (`claude`),
 Codex (`codex`), Gemini (`gemini`), Grok Build (`grok`), OpenCode (`opencode`),
 Groq (`groq`), and Cerebras (`cerebras`). Configure each with its token or API
 key so it can run — the more the merrier.
 
-Then install the Gas City CLI and put it on the PATH:
+Then install the Plasma City CLI and put it on the PATH:
 
 ```shell
 ~
-$ brew install gascity
+$ brew install plasmacity
 ...
 
 ~
-$ gc version
+$ pc version
 1.1.1
 ```
 
-> NOTE: the gascity installation is a great way to get the right dependencies in
+> NOTE: the plasmacity installation is a great way to get the right dependencies in
 > place, but may not be enough to keep up with the changes we're making on the
-> way to 1.0. Best practice right now is to build your own `gc` binary from HEAD
-> on the `main` branch of [the gascity
-> repo](https://github.com/gastownhall/gascity) to get the latest and greatest
+> way to 1.0. Best practice right now is to build your own `pc` binary from HEAD
+> on the `main` branch of [the plasmacity
+> repo](https://github.com/honki12345/plasma-city) to get the latest and greatest
 > bits before running these tutorials.
 
-New to the vocabulary? Read [How Gas City Works](/getting-started/how-gas-city-works) first — the
+New to the vocabulary? Read [How Plasma City Works](/getting-started/how-gas-city-works) first — the
 canonical model for the six primitives (Agent, Bead, Formula, Rig, Pack, Event)
 this tutorial puts into practice. The city is the local (root) pack; it imports
 shared packs.
@@ -43,16 +43,16 @@ local settings the orchestrator needs to run multi-agent workflows on this
 machine. Inside it, a **pack** is the portable part — the definitions worth
 sharing with other cities. A city is a pack plus deployment details.
 
-Create one with `gc init`:
+Create one with `pc init`:
 
 ```shell
 
 ~
-$ gc init ~/my-city
-Welcome to Gas City SDK!
+$ pc init ~/my-city
+Welcome to Plasma City SDK!
 
 Choose a config template:
-  1. gascity   — planning & implementation skills pack (default)
+  1. plasmacity   — planning & implementation skills pack (default)
   2. minimal   — default coding agent
   3. gastown   — multi-agent orchestration pack
   4. custom    — empty workspace, configure it yourself
@@ -69,15 +69,15 @@ Agent: 1
 [3/8] Writing default prompts
 [4/8] Writing pack.toml
 [5/8] Writing city configuration
-Created gascity config (Level 1) in "my-city".
+Created plasmacity config (Level 1) in "my-city".
 [6/8] Checking provider readiness
 [7/8] Registering city with supervisor
 Registered city 'my-city' (/Users/csells/my-city)
-Installed launchd service: /Users/csells/Library/LaunchAgents/com.gascity.supervisor.plist
+Installed launchd service: /Users/csells/Library/LaunchAgents/com.plasmacity.supervisor.plist
 [8/8] Waiting for supervisor to start city
 
 ~
-$ gc cities
+$ pc cities
 NAME     PATH
 my-city  /Users/csells/my-city
 ```
@@ -91,10 +91,10 @@ To skip the prompts, supply the provider explicitly:
 
 ```shell
 ~
-$ gc init ~/my-city --default-provider claude
+$ pc init ~/my-city --default-provider claude
 ```
 
-Gas City created the city directory, registered it, and started it. Look
+Plasma City created the city directory, registered it, and started it. Look
 inside:
 
 ```shell
@@ -113,7 +113,7 @@ At the top level of the city directory:
 
 This city comes with a city-local `mayor` agent. The mayor's prompt lives at
 `agents/mayor/prompt.template.md`, and `pack.toml` defines the always-on mayor
-session that uses it. Assuming you chose the default `gascity` config template
+session that uses it. Assuming you chose the default `plasmacity` config template
 and Claude Code, `city.toml` keeps the shared runtime settings:
 
 ```shell
@@ -131,7 +131,7 @@ ready_delay_ms = 0
 [defaults.rig]
 [defaults.rig.imports]
 [defaults.rig.imports.gc]       # pack imported into every rig you add
-source = "https://github.com/gastownhall/gascity-packs/tree/main/gascity/roles"
+source = "https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/roles"
 version = "sha:<pinned commit>"
 
 # [mail]                        # commented-out mail retention settings follow
@@ -147,13 +147,13 @@ schema = 2
 
 [imports]
 [imports.bd]
-source = "https://github.com/gastownhall/gascity/tree/main/examples/bd"
+source = "https://github.com/honki12345/plasma-city/tree/main/examples/bd"
 version = "sha:<pinned commit>"
 [imports.core]
-source = "https://github.com/gastownhall/gascity/tree/main/internal/bootstrap/packs/core"
+source = "https://github.com/honki12345/plasma-city/tree/main/internal/bootstrap/packs/core"
 version = "sha:<pinned commit>"
 [imports.gc]
-source = "https://github.com/gastownhall/gascity-packs/tree/main/gascity"
+source = "https://github.com/gastownhall/gascity-packs/tree/main/plasmacity"
 version = "sha:<pinned commit>"
 
 [[named_session]]
@@ -171,21 +171,21 @@ in `pack.toml` are explicit pack composition, not hidden load-time behavior.
 `core` and, for cities on the default `bd` beads provider, `bd` are bundled
 system packs that resolve offline from the user-global pack cache. Their
 `sha:<pinned commit>` version names the copy of each pack bundled with your
-`gc` binary, not a commit you fetch or choose yourself. The `gc`
-import is the public Gas City planning and implementation skills pack pinned
-to the registry release embedded with this `gc` binary. If required builtin
-imports go missing, `gc doctor --fix` restores them. The machine-local
-workspace identity lives in `.gc/site.toml` instead, which is how `gc
-cities`, `gc status`, and other commands still know this city is named
+`pc` binary, not a commit you fetch or choose yourself. The `pc`
+import is the public Plasma City planning and implementation skills pack pinned
+to the registry release embedded with this `pc` binary. If required builtin
+imports go missing, `pc doctor --fix` restores them. The machine-local
+workspace identity lives in `.pc/site.toml` instead, which is how `pc
+cities`, `pc status`, and other commands still know this city is named
 `my-city`.
 
 The `mayor` session comes from the scaffolded `agents/mayor/` content and the
 explicit `[[named_session]]` entry, so you can talk to it at any time. When
-you add more agents later, Gas City creates `agents/<name>/`, with
+you add more agents later, Plasma City creates `agents/<name>/`, with
 `prompt.template.md` for the prompt and `agent.toml` for any per-agent
 overrides.
 
-Gas City also derives a worker template for each provider declared in
+Plasma City also derives a worker template for each provider declared in
 `city.toml`'s `[providers]` table — so `claude` is available as a template
 name (and, once you add a rig, `<rig>/claude`) even though it is not a
 hardcoded role. Provider-derived workers use the core pack's stock
@@ -193,14 +193,14 @@ pool-worker prompt and get `mol-do-work` as their default sling formula —
 more on that in a moment. (The `mol-` prefix is v1 naming carried by the
 formula's name; it doesn't change what the formula is — a reusable method.)
 
-To check on the status of your city, use `gc status`:
+To check on the status of your city, use `pc status`:
 
 ```shell
 ~/my-city
-$ gc status
+$ pc status
 my-city  /Users/csells/my-city
   Controller: supervisor-managed (PID 83621)
-  API:        http://127.0.0.1:8372
+  API:        http://127.0.0.1:8373
   Authority: supervisor process PID 83621
   Suspended:  no
 
@@ -230,18 +230,18 @@ need to interact with either — ignore them for now.
 ## Adding a rig
 
 <Note>
-If another Gas City workspace is already registered (check `gc cities`),
+If another Plasma City workspace is already registered (check `pc cities`),
 commands inside `~/my-city` may resolve to that city and fail. Pass `--city
 ~/my-city` explicitly when that happens. These examples assume a single
 registered city.
 </Note>
 
-In Gas City, a project directory registered with a city is called a "rig."
+In Plasma City, a project directory registered with a city is called a "rig."
 Rigging a project's directory lets agents work in it.
 
 ```shell
 ~/my-city
-$ gc rig add ~/my-project
+$ pc rig add ~/my-project
 Adding rig 'my-project'...
   Prefix: mp
   Initialized beads database
@@ -249,9 +249,9 @@ Adding rig 'my-project'...
 Rig added.
 ```
 
-Gas City derived the rig name from the directory basename (`my-project`) and
+Plasma City derived the rig name from the directory basename (`my-project`) and
 set up work tracking in it. The portable declaration lands in `city.toml`; the
-path binding stays machine-local in `.gc/site.toml`:
+path binding stays machine-local in `.pc/site.toml`:
 
 ```shell
 ~/my-city
@@ -266,17 +266,17 @@ name = "my-project"
 ```
 
 ```toml
-# .gc/site.toml — machine-local
+# .pc/site.toml — machine-local
 [[rig]]
 name = "my-project"
 path = "/Users/csells/my-project"
 ```
 
-You can also see your city's rigs with `gc rig list`:
+You can also see your city's rigs with `pc rig list`:
 
 ```shell
 ~/my-project
-$ gc rig list
+$ pc rig list
 
 Rigs in /Users/csells/my-city:
 
@@ -301,7 +301,7 @@ the results:
 $ cd ~/my-project
 
 ~/my-project
-$ gc sling my-project/claude "Write hello world in python to the file hello.py"
+$ pc sling my-project/claude "Write hello world in python to the file hello.py"
 Created mp-ff9 — "Write hello world in python to the file hello.py"
 Attached workflow mp-6yh (formula "mol-do-work") to mp-ff9
 ```
@@ -310,13 +310,13 @@ One command set the whole loop in motion: sling created a work bead, attached
 a workflow from the agent's default formula (`mol-do-work` — read the bead, do
 the work, close it), and the orchestrator spawned a session to run it.
 
-![Work lifecycle after a sling: you run gc sling, the beads store creates a work bead and route, the orchestrator's reconcile tick spawns a session, the agent receives a primed prompt and finds its hooked work, edits the rig and runs commands, then updates the bead's progress and closes it when done — while the event bus records every step and gc bd show --watch streams live status back to you.](/diagrams/excalidraw-rendered/work-lifecycle.svg)
+![Work lifecycle after a sling: you run pc sling, the beads store creates a work bead and route, the orchestrator's reconcile tick spawns a session, the agent receives a primed prompt and finds its hooked work, edits the rig and runs commands, then updates the bead's progress and closes it when done — while the event bus records every step and pc bd show --watch streams live status back to you.](/diagrams/excalidraw-rendered/work-lifecycle.svg)
 
 Watch the bead progress with `--watch`:
 
 ```shell
 ~/my-project
-$ gc bd show mp-ff9 --watch
+$ pc bd show mp-ff9 --watch
 ○ mp-ff9 · Write hello world in python to the file hello.py   [P2 · OPEN]
 Owner: Chris Sells · Type: task
 Created: 2026-04-07 · Updated: 2026-04-07
@@ -339,7 +339,7 @@ hello.py
 
 Success! You dispatched work to an AI agent and got results back.
 
-That was the simplest possible job: one agent, one task. The reason Gas City
+That was the simplest possible job: one agent, one task. The reason Plasma City
 exists is what happens when the job is bigger — you write a formula and the
 orchestrator runs it as a graph, fanning ready steps out to many agents at once
 and driving them to completion without you babysitting a session. You'll build

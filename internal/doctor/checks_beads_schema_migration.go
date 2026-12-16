@@ -9,7 +9,7 @@ import (
 // v1.4.0); a store past it needs a bd newer than 1.4.
 const bd14SchemaMain = 74
 
-// BeadsSchemaScope is one bd scope's schema verdict, as the gc command probed
+// BeadsSchemaScope is one bd scope's schema verdict, as the pc command probed
 // it.
 type BeadsSchemaScope struct {
 	// Label is "city" or the rig's name.
@@ -36,7 +36,7 @@ type BeadsSchemaScope struct {
 }
 
 // BeadsSchemaMigrationReport is the caller's probe of every bd scope. The
-// probe (which runs bd) and the operator text live in the gc command; doctor
+// probe (which runs bd) and the operator text live in the pc command; doctor
 // only renders them, so this package never executes bd itself.
 type BeadsSchemaMigrationReport struct {
 	// BDVersion is the city's bd (its workspace pin, else bd on PATH).
@@ -54,7 +54,7 @@ type BeadsSchemaMigrationReport struct {
 
 // BeadsSchemaMigrationCheck reports bd scopes whose store bd refuses until
 // the operator migrates it (bd 1.4 over a bd 1.3 schema), or whose store is
-// newer than the city's bd. gc never migrates a store, so it cannot fix.
+// newer than the city's bd. pc never migrates a store, so it cannot fix.
 type BeadsSchemaMigrationCheck struct {
 	read func() (BeadsSchemaMigrationReport, error)
 }
@@ -127,15 +127,15 @@ func (c *BeadsSchemaMigrationCheck) Run(_ *CheckContext) *CheckResult {
 		r.FixHint = strings.Join(guidanceLines(rep.Guidance), "\n      ")
 	case len(unverified) > 0:
 		// bd 1.3.x opens a proxied store a newer bd migrated, so the cursor
-		// read is the only evidence, and gc start refuses without it.
+		// read is the only evidence, and pc start refuses without it.
 		r.Status = StatusError
-		r.Message = fmt.Sprintf("bd %s: could not read the schema of %s; bd %s opens a proxied store that a newer bd has migrated without refusing it, so gc start refuses until the read succeeds",
+		r.Message = fmt.Sprintf("bd %s: could not read the schema of %s; bd %s opens a proxied store that a newer bd has migrated without refusing it, so pc start refuses until the read succeeds",
 			rep.BDVersion, scopeLabels(unverified), rep.BDVersion)
 		for _, s := range unverified {
 			r.Details = append(r.Details, fmt.Sprintf("%s: %s", s.Label, s.Detail))
 		}
 	case rep.AheadOnly && len(unknown) == 0:
-		// bd 1.3.x: only a store ahead of it matters, and gc start reads every
+		// bd 1.3.x: only a store ahead of it matters, and pc start reads every
 		// store (stopped ones included) before it starts the city, a proxied
 		// one through its schema cursor.
 		r.Status = StatusOK
@@ -145,7 +145,7 @@ func (c *BeadsSchemaMigrationCheck) Run(_ *CheckContext) *CheckResult {
 		}
 	case len(notChecked) > 0 && !rep.AheadOnly:
 		r.Status = StatusWarning
-		r.Message = fmt.Sprintf("bd %s: schema migration not checked for %s: %s; `gc start` checks every store and prints the migration steps if one is pending",
+		r.Message = fmt.Sprintf("bd %s: schema migration not checked for %s: %s; `pc start` checks every store and prints the migration steps if one is pending",
 			rep.BDVersion, scopeLabels(notChecked), notChecked[0].Detail)
 	case len(unknown) > 0:
 		r.Status = StatusWarning
@@ -155,12 +155,12 @@ func (c *BeadsSchemaMigrationCheck) Run(_ *CheckContext) *CheckResult {
 		}
 	default:
 		r.Status = StatusOK
-		r.Message = fmt.Sprintf("bd %s: all %d beads stores use the bd 1.4 schema (gc uses the bd CLI for them)", rep.BDVersion, len(current))
+		r.Message = fmt.Sprintf("bd %s: all %d beads stores use the bd 1.4 schema (pc uses the bd CLI for them)", rep.BDVersion, len(current))
 	}
 	return r
 }
 
-// CanFix returns false: gc never migrates a beads store.
+// CanFix returns false: pc never migrates a beads store.
 func (c *BeadsSchemaMigrationCheck) CanFix() bool { return false }
 
 // Fix is a no-op.

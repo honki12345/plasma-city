@@ -3,28 +3,28 @@
 // AC-X: a city initialised the OLD way, migrated to bd's proxied-server
 // topology on beads v1.3.0.
 //
-// The shape under test is the one real operators have: a gc-owned
+// The shape under test is the one real operators have: a pc-owned
 // `dolt sql-server` over `<city>/.beads/dolt`, metadata dolt_mode=server,
-// gc.endpoint_origin=managed_city, no ownership journal, and a rig whose
-// database lives inside the city's multi-database data dir. `gc stop` retires
-// that server, `gc beads city migrate-proxied` hands both scopes to bd, and
+// pc.endpoint_origin=managed_city, no ownership journal, and a rig whose
+// database lives inside the city's multi-database data dir. `pc stop` retires
+// that server, `pc beads city migrate-proxied` hands both scopes to bd, and
 // everything afterwards — doctor, bd reads, start, stop, restart — must work
 // against the bd-owned proxy with the issues, dependencies and project
 // identity intact.
 //
 // Two real binaries are required and the test skips typed without either:
-//   - GC_ACCEPTANCE_BD_BIN — a bd >= 1.3.0 with proxied-server support
+//   - PC_ACCEPTANCE_BD_BIN — a bd >= 1.3.0 with proxied-server support
 //     (plus a real dolt on PATH), same as TestBeadsProxiedDefault.
-//   - GC_ACCEPTANCE_LEGACY_GC_BIN — a gc built from a revision that still
+//   - PC_ACCEPTANCE_LEGACY_GC_BIN — a pc built from a revision that still
 //     initialises the legacy GC-managed direct topology. The migration cannot
 //     be proved against a fixture the current binary writes: the point is that
-//     a city gc wrote BEFORE this feature existed still comes up.
+//     a city pc wrote BEFORE this feature existed still comes up.
 //
-// Locally that second one is a gc built from main at the v1.3.0 bump, e.g.
+// Locally that second one is a pc built from main at the v1.3.0 bump, e.g.
 //
-//	go build -o /tmp/gc-main ./cmd/gc   # from a clean checkout of main
-//	GC_ACCEPTANCE_BD_BIN=/data/tmp/bd-v1.3.0/bd \
-//	GC_ACCEPTANCE_LEGACY_GC_BIN=/tmp/gc-main \
+//	go build -o /tmp/pc-main ./cmd/pc   # from a clean checkout of main
+//	PC_ACCEPTANCE_BD_BIN=/data/tmp/bd-v1.3.0/bd \
+//	PC_ACCEPTANCE_LEGACY_GC_BIN=/tmp/pc-main \
 //	  go test -tags acceptance_a -run TestBeadsMigrate ./test/acceptance
 //
 // This is the interim v1.3.0 path; the journaled ownership handoff (beads #6281)
@@ -38,30 +38,30 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
-// requireLegacyGCBinary resolves the old-way gc. It skips when there is none,
-// or fails under GC_REQUIRE_ACCEPTANCE_LEGACY_GC.
+// requireLegacyGCBinary resolves the old-way pc. It skips when there is none,
+// or fails under PC_REQUIRE_ACCEPTANCE_LEGACY_GC.
 func requireLegacyGCBinary(t *testing.T) string {
 	t.Helper()
-	raw := strings.TrimSpace(os.Getenv("GC_ACCEPTANCE_LEGACY_GC_BIN"))
+	raw := strings.TrimSpace(os.Getenv("PC_ACCEPTANCE_LEGACY_GC_BIN"))
 	if raw == "" {
-		helpers.MissingLegacyGC(t, "there is no legacy gc available; set GC_ACCEPTANCE_LEGACY_GC_BIN to a gc that still initialises the GC-managed direct topology")
+		helpers.MissingLegacyGC(t, "there is no legacy pc available; set PC_ACCEPTANCE_LEGACY_GC_BIN to a pc that still initialises the GC-managed direct topology")
 	}
 	bin, err := filepath.Abs(raw)
 	if err != nil {
-		t.Fatalf("resolving GC_ACCEPTANCE_LEGACY_GC_BIN: %v", err)
+		t.Fatalf("resolving PC_ACCEPTANCE_LEGACY_GC_BIN: %v", err)
 	}
 	info, err := os.Stat(bin)
 	if err != nil || info.IsDir() {
-		t.Fatalf("GC_ACCEPTANCE_LEGACY_GC_BIN %s is not an executable file: %v", bin, err)
+		t.Fatalf("PC_ACCEPTANCE_LEGACY_GC_BIN %s is not an executable file: %v", bin, err)
 	}
 	return bin
 }
 
-// legacyGCEnv points every gc invocation — the direct one and any gc re-exec a
+// legacyGCEnv points every pc invocation — the direct one and any pc re-exec a
 // provider script performs — at the old binary.
 func legacyGCEnv(t *testing.T, env *helpers.Env, legacyGC string) *helpers.Env {
 	t.Helper()
@@ -69,20 +69,20 @@ func legacyGCEnv(t *testing.T, env *helpers.Env, legacyGC string) *helpers.Env {
 	if err := os.MkdirAll(linkDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	link := filepath.Join(linkDir, "gc")
+	link := filepath.Join(linkDir, "pc")
 	if err := os.Symlink(legacyGC, link); err != nil {
 		t.Fatal(err)
 	}
 	entries := filepath.SplitList(env.Get("PATH"))
-	// Index 0 stays the hermetic provider doubles; the legacy gc goes directly
+	// Index 0 stays the hermetic provider doubles; the legacy pc goes directly
 	// behind them, ahead of the binary under test.
 	path := append([]string{entries[0], linkDir}, entries[1:]...)
-	// LegacyInitEnv carries the schema-migrate consent the old-way `gc init`
+	// LegacyInitEnv carries the schema-migrate consent the old-way `pc init`
 	// needs; see its doc comment for why. The matrix's M5 shape goes through the
 	// same helper, so both legacy fixtures initialise one way.
 	return helpers.LegacyInitEnv(env).
 		With("PATH", strings.Join(path, string(os.PathListSeparator))).
-		With("GC_ACCEPTANCE_GC_BIN", legacyGC)
+		With("PC_ACCEPTANCE_GC_BIN", legacyGC)
 }
 
 // assertLegacyManagedScope proves the fixture really is the old way before the
@@ -93,11 +93,11 @@ func assertLegacyManagedScope(t *testing.T, scopeRoot, label string) {
 	var metadata proxiedBeadsMetadata
 	readJSONFile(t, filepath.Join(scopeRoot, ".beads", "metadata.json"), &metadata)
 	if !strings.EqualFold(metadata.DoltMode, "server") {
-		t.Fatalf("%s dolt_mode = %q, want server — GC_ACCEPTANCE_LEGACY_GC_BIN is not an old-way gc", label, metadata.DoltMode)
+		t.Fatalf("%s dolt_mode = %q, want server — PC_ACCEPTANCE_LEGACY_GC_BIN is not an old-way pc", label, metadata.DoltMode)
 	}
 	config := readScopeConfig(t, scopeRoot)
-	if !strings.Contains(config, "gc.endpoint_origin:") {
-		t.Fatalf("%s config.yaml records no gc endpoint origin:\n%s", label, config)
+	if !strings.Contains(config, "pc.endpoint_origin:") {
+		t.Fatalf("%s config.yaml records no pc endpoint origin:\n%s", label, config)
 	}
 	if _, err := os.Stat(filepath.Join(scopeRoot, ".beads", "proxied_server_client_info.json")); err == nil {
 		t.Fatalf("%s already has a bd proxy sidecar; the fixture is not legacy", label)
@@ -167,9 +167,9 @@ func TestBeadsMigrateLegacyCityToProxied(t *testing.T) {
 	cityDatabase := readScopeDoltDatabase(t, cityRoot)
 	rigDatabase := readScopeDoltDatabase(t, rigDir)
 
-	// gc stop is mandatory and is the legacy binary's job: it owns the server.
+	// pc stop is mandatory and is the legacy binary's job: it owns the server.
 	if out, err := helpers.RunGC(oldEnv, cityRoot, "stop", cityRoot); err != nil {
-		t.Fatalf("legacy gc stop: %v\n%s", err, out)
+		t.Fatalf("legacy pc stop: %v\n%s", err, out)
 	}
 
 	// --- the migration ---------------------------------------------------
@@ -195,7 +195,7 @@ func TestBeadsMigrateLegacyCityToProxied(t *testing.T) {
 	t.Run("migrate", func(t *testing.T) {
 		out, err := city.GCStdout("beads", "city", "migrate-proxied", "--json")
 		if err != nil {
-			t.Fatalf("gc beads city migrate-proxied: %v\n%s", err, out)
+			t.Fatalf("pc beads city migrate-proxied: %v\n%s", err, out)
 		}
 		lastJSONLine(t, out, &report)
 		if report.Failed != 0 || len(report.Scopes) != 2 {
@@ -252,23 +252,23 @@ func TestBeadsMigrateLegacyCityToProxied(t *testing.T) {
 
 	t.Run("doctor-green", func(t *testing.T) {
 		// The legacy city's types.custom predates a required bead type, which
-		// is an old-init-on-new-gc gap rather than a migration one. The runbook
+		// is an old-init-on-new-pc gap rather than a migration one. The runbook
 		// tells operators to run this too.
 		if out, err := city.GC("doctor", "--fix"); err != nil {
-			t.Logf("gc doctor --fix reported work outstanding: %v\n%s", err, out)
+			t.Logf("pc doctor --fix reported work outstanding: %v\n%s", err, out)
 		}
 		assertDoctorGreen(t, city, "a migrated legacy city")
-		// migrate-proxied retires gc's dolt-config.yaml on purpose — gc will
+		// migrate-proxied retires pc's dolt-config.yaml on purpose — pc will
 		// never start a server for this city again — so the managed-Dolt checks
 		// must stop applying to it. If doctor still classifies the migrated city
 		// as managed-local, dolt-config warns that the retired file is "not
 		// found" and names two commands that are typed no-ops on a proxied scope:
-		// a line the runbook's own `gc doctor --fix && gc doctor` step surfaces
+		// a line the runbook's own `pc doctor --fix && pc doctor` step surfaces
 		// and nothing can clear. assertDoctorGreen counts it now that
 		// beadsTopologyCheck lists dolt-config; this states the expectation by
 		// name so a regression says which check regressed.
 		assertCheckOK(t, city, "dolt-config", "a migrated legacy city")
-		// Migration moves the city off gc's managed server and onto bd's proxy,
+		// Migration moves the city off pc's managed server and onto bd's proxy,
 		// which is also the moment its backup coverage goes to zero: the rig
 		// shares the city's proxy root, and nothing has registered a bd backup
 		// destination for it yet.
@@ -285,16 +285,16 @@ func TestBeadsMigrateLegacyCityToProxied(t *testing.T) {
 	t.Run("start-default-pack", func(t *testing.T) {
 		city.StartWithSupervisor()
 		if out, err := city.GC("status"); err != nil {
-			t.Fatalf("gc status after migration: %v\n%s", err, out)
+			t.Fatalf("pc status after migration: %v\n%s", err, out)
 		}
-		if _, err := os.Stat(filepath.Join(cityRoot, ".gc", "runtime", "packs", "dolt", "dolt-state.json")); err == nil {
-			t.Error("gc start republished managed Dolt runtime state for a bd-owned city")
+		if _, err := os.Stat(filepath.Join(cityRoot, ".pc", "runtime", "packs", "dolt", "dolt-state.json")); err == nil {
+			t.Error("pc start republished managed Dolt runtime state for a bd-owned city")
 		} else if !os.IsNotExist(err) {
 			t.Fatalf("probe managed dolt state: %v", err)
 		}
 		for _, proc := range doltProcessesUnder(t, cityRoot) {
-			if strings.Contains(proc, filepath.Join(".gc", "runtime", "packs", "dolt")) {
-				t.Errorf("a gc-managed Dolt server is running after migration:\n%s", proc)
+			if strings.Contains(proc, filepath.Join(".pc", "runtime", "packs", "dolt")) {
+				t.Errorf("a pc-managed Dolt server is running after migration:\n%s", proc)
 			}
 		}
 		// One shared proxy root, one proxy, one Dolt child — the old topology's
@@ -305,18 +305,18 @@ func TestBeadsMigrateLegacyCityToProxied(t *testing.T) {
 
 	t.Run("stop-and-restart", func(t *testing.T) {
 		if out, err := city.GC("supervisor", "stop", "--wait"); err != nil {
-			t.Fatalf("gc supervisor stop: %v\n%s", err, out)
+			t.Fatalf("pc supervisor stop: %v\n%s", err, out)
 		}
 		if out, err := city.GC("stop", cityRoot); err != nil {
-			t.Fatalf("gc stop: %v\n%s", err, out)
+			t.Fatalf("pc stop: %v\n%s", err, out)
 		}
 		for _, root := range []string{cityRoot, rigDir} {
 			if leaked := waitForNoDoltProcesses(t, root, 20*time.Second); len(leaked) > 0 {
-				t.Fatalf("gc stop left processes under %s:\n%s", root, strings.Join(leaked, "\n"))
+				t.Fatalf("pc stop left processes under %s:\n%s", root, strings.Join(leaked, "\n"))
 			}
 		}
 		if out, err := city.GC("stop", cityRoot); err != nil {
-			t.Fatalf("gc stop is not re-runnable: %v\n%s", err, out)
+			t.Fatalf("pc stop is not re-runnable: %v\n%s", err, out)
 		}
 		city.StartWithSupervisor()
 		assertProxiedScope(t, cityRoot, "restarted city")
@@ -325,10 +325,10 @@ func TestBeadsMigrateLegacyCityToProxied(t *testing.T) {
 
 	t.Run("rerun-is-idempotent", func(t *testing.T) {
 		if out, err := city.GC("supervisor", "stop", "--wait"); err != nil {
-			t.Fatalf("gc supervisor stop: %v\n%s", err, out)
+			t.Fatalf("pc supervisor stop: %v\n%s", err, out)
 		}
 		if out, err := city.GC("stop", cityRoot); err != nil {
-			t.Fatalf("gc stop: %v\n%s", err, out)
+			t.Fatalf("pc stop: %v\n%s", err, out)
 		}
 		out, err := city.GCStdout("beads", "city", "migrate-proxied", "--json")
 		if err != nil {
@@ -349,7 +349,7 @@ func TestBeadsMigrateLegacyCityToProxied(t *testing.T) {
 
 // TestBeadsMigrateProxiedRefusesLiveLegacyServer is the hazard the spike
 // proved and the reason migrate-proxied fences at all: bd's own running-server
-// check consults only bd's pid file, which gc never writes, so bd happily
+// check consults only bd's pid file, which pc never writes, so bd happily
 // commits the mode flip onto a data dir Dolt still holds an exclusive lock on
 // and the workspace is unusable until the old server dies.
 func TestBeadsMigrateProxiedRefusesLiveLegacyServer(t *testing.T) {
@@ -388,7 +388,7 @@ func TestBeadsMigrateProxiedRefusesLiveLegacyServer(t *testing.T) {
 	if err == nil {
 		t.Fatalf("migrate-proxied succeeded against a live legacy server:\n%s", out)
 	}
-	if !strings.Contains(out, "gc stop") {
+	if !strings.Contains(out, "pc stop") {
 		t.Errorf("refusal does not name the remedy:\n%s", out)
 	}
 
@@ -424,14 +424,14 @@ func seedLegacyScope(t *testing.T, city *helpers.City, rig string) []string {
 		args = append(args, "create", label, "-p", "2", "--json")
 		out, err := city.GCStdout(args...)
 		if err != nil {
-			t.Fatalf("gc %s: %v\n%s", strings.Join(args, " "), err, out)
+			t.Fatalf("pc %s: %v\n%s", strings.Join(args, " "), err, out)
 		}
 		var created struct {
 			ID string `json:"id"`
 		}
 		lastJSONLine(t, out, &created)
 		if created.ID == "" {
-			t.Fatalf("gc bd create returned no id:\n%s", out)
+			t.Fatalf("pc bd create returned no id:\n%s", out)
 		}
 		ids = append(ids, created.ID)
 	}
@@ -441,7 +441,7 @@ func seedLegacyScope(t *testing.T, city *helpers.City, rig string) []string {
 	}
 	depArgs = append(depArgs, "dep", "add", ids[1], ids[0])
 	if out, err := city.GC(depArgs...); err != nil {
-		t.Fatalf("gc %s: %v\n%s", strings.Join(depArgs, " "), err, out)
+		t.Fatalf("pc %s: %v\n%s", strings.Join(depArgs, " "), err, out)
 	}
 	return ids
 }
@@ -458,7 +458,7 @@ func assertSeededScope(t *testing.T, city *helpers.City, rig string, ids []strin
 
 	listOut, err := city.GCStdout(append(append([]string{}, prefix...), "list", "--json")...)
 	if err != nil {
-		t.Fatalf("gc bd list in the %s: %v\n%s", scope, err, listOut)
+		t.Fatalf("pc bd list in the %s: %v\n%s", scope, err, listOut)
 	}
 	for _, id := range ids {
 		if !strings.Contains(listOut, id) {
@@ -468,7 +468,7 @@ func assertSeededScope(t *testing.T, city *helpers.City, rig string, ids []strin
 
 	showOut, err := city.GCStdout(append(append([]string{}, prefix...), "show", ids[0], "--json")...)
 	if err != nil {
-		t.Fatalf("gc bd show %s in the %s: %v\n%s", ids[0], scope, err, showOut)
+		t.Fatalf("pc bd show %s in the %s: %v\n%s", ids[0], scope, err, showOut)
 	}
 	if !strings.Contains(showOut, ids[0]) {
 		t.Errorf("%s: bd show did not return %s:\n%s", scope, ids[0], showOut)
@@ -476,7 +476,7 @@ func assertSeededScope(t *testing.T, city *helpers.City, rig string, ids []strin
 
 	depOut, err := city.GCStdout(append(append([]string{}, prefix...), "dep", "list", ids[1], "--json")...)
 	if err != nil {
-		t.Fatalf("gc bd dep list %s in the %s: %v\n%s", ids[1], scope, err, depOut)
+		t.Fatalf("pc bd dep list %s in the %s: %v\n%s", ids[1], scope, err, depOut)
 	}
 	if !strings.Contains(depOut, ids[0]) {
 		t.Errorf("%s: the %s -> %s dependency did not survive:\n%s", scope, ids[1], ids[0], depOut)

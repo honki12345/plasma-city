@@ -25,7 +25,7 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 )
 
 // conditionalWritesGate is the diagnostic gate label for every conditional-
@@ -188,7 +188,7 @@ type conditionalWritesLiveness interface {
 
 // ConditionalWritesResolveTargeter is implemented by store WRAPPERS to
 // declare which inner store ResolveConditionalWriter resolves instead of the
-// wrapper itself. Interface-embedding wrappers (the cmd/gc policy store, the
+// wrapper itself. Interface-embedding wrappers (the cmd/pc policy store, the
 // typed class wrappers) block both the unexported mode carrier and the
 // ConditionalWriter assertion, so without this declaration every resolve
 // through them would silently collapse to unset→legacy — under require, the
@@ -298,7 +298,7 @@ func IsConditionalWritesRequired(err error) bool {
 //
 // The seam never GUESSES at unwrapping: a wrapper participates only by
 // declaring its resolution target via ConditionalWritesResolveTargeter (the
-// typed class wrappers and the cmd/gc policy wrapper do), or its mode source
+// typed class wrappers and the cmd/pc policy wrapper do), or its mode source
 // via ConditionalWritesModeSourcer (the one-shot CLI's emitting class store
 // does). A wrapper that declares neither resolves as unset→legacy, exactly
 // like any other carrier-less store.

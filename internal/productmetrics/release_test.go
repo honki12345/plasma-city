@@ -9,11 +9,11 @@ import (
 
 func TestCurrentReleaseIdentityIgnoresEnvAndDerivesDevelopmentWithoutReleaseTag(t *testing.T) {
 	for _, env := range []string{
-		"GC_PRODUCT_METRICS_ENDPOINT",
-		"GC_PRODUCT_METRICS_BUILD_KIND",
-		"GC_PRODUCT_METRICS_RELEASE_VERSION",
-		"GC_PRODUCT_METRICS_EPOCH",
-		"GC_PRODUCT_METRICS_ROLLOUT",
+		"PC_PRODUCT_METRICS_ENDPOINT",
+		"PC_PRODUCT_METRICS_BUILD_KIND",
+		"PC_PRODUCT_METRICS_RELEASE_VERSION",
+		"PC_PRODUCT_METRICS_EPOCH",
+		"PC_PRODUCT_METRICS_ROLLOUT",
 	} {
 		t.Setenv(env, "official-default-on-https://invalid.example-99")
 	}
@@ -115,5 +115,21 @@ func TestCompiledReleaseInputsAreConstantsNotLinkerVariables(t *testing.T) {
 	}
 	if !tagIsVar {
 		t.Error("compiledReleaseTag must be a var (the single deliberate linker-injectable input)")
+	}
+}
+
+// TestCompiledIdentityIsInert pins Plasma City's telemetry posture: the binary
+// carries no ingest endpoint (in particular never the upstream Gas City one)
+// and collection is default-off, so no build can upload usage data.
+func TestCompiledIdentityIsInert(t *testing.T) {
+	got := CurrentReleaseIdentity()
+	if got.Endpoint() != "" {
+		t.Fatalf("compiled endpoint = %q, want empty (telemetry disabled)", got.Endpoint())
+	}
+	if got.Rollout() != RolloutDefaultOff {
+		t.Fatalf("compiled rollout = %v, want default-off", got.Rollout())
+	}
+	if _, err := parseProductionUploadEndpoint(got.Endpoint()); err == nil {
+		t.Fatal("inert compiled endpoint parsed as a production upload endpoint")
 	}
 }

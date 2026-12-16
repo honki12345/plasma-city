@@ -6,13 +6,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TestBuildRunDetailResolvesScopeFromRootStoreRef proves the detail path applies
-// the same gc.root_store_ref scope fallback that summary uses. A run root that
-// carries only gc.root_store_ref (no explicit gc.scope_kind/gc.scope_ref pair)
+// the same pc.root_store_ref scope fallback that summary uses. A run root that
+// carries only pc.root_store_ref (no explicit pc.scope_kind/pc.scope_ref pair)
 // lists in /runs/summary via fromRootMetadataScope, and must also open in
 // /runs/{id}/detail instead of failing with invalid_snapshot. Regression for the
 // summary/detail scope-fallback divergence.
@@ -27,7 +27,7 @@ func TestBuildRunDetailResolvesScopeFromRootStoreRef(t *testing.T) {
 	}
 
 	// Strip the explicit scope pair from the run root, leaving only
-	// gc.root_store_ref=rig:gascity-packs — the scopeless shape that summary
+	// pc.root_store_ref=rig:gascity-packs — the scopeless shape that summary
 	// accepts but detail previously rejected with 422 invalid_snapshot.
 	found := false
 	for i := range beadList {

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // boundedListBody mirrors the bead-list response fields this test inspects.
@@ -105,7 +105,7 @@ func TestBeadListAllTrueBoundsCounterStore(t *testing.T) {
 	const total = 30
 	const limit = 10
 	fs := newFakeState(t)
-	seed, mem := seedMoleculeStore("gc", total)
+	seed, mem := seedMoleculeStore("pc", total)
 	store := &countingListStore{Store: mem}
 	fs.stores["myrig"] = store
 
@@ -150,7 +150,7 @@ func TestBeadListAllTrueBoundsCounterStore(t *testing.T) {
 func TestBeadListAllTrueNoCursorWhenAllFit(t *testing.T) {
 	const total = 8
 	fs := newFakeState(t)
-	_, mem := seedMoleculeStore("gc", total)
+	_, mem := seedMoleculeStore("pc", total)
 	fs.stores["myrig"] = &countingListStore{Store: mem}
 
 	body := fetchBoundedBeads(t, fs, "?type=molecule&all=true&limit=50")
@@ -172,7 +172,7 @@ func TestBeadListAllTrueFallsBackWithoutCounter(t *testing.T) {
 	const total = 30
 	const limit = 10
 	fs := newFakeState(t)
-	_, mem := seedMoleculeStore("gc", total)
+	_, mem := seedMoleculeStore("pc", total)
 	// Plain MemStore is not a Counter, so the handler must not bound it.
 	fs.stores["myrig"] = mem
 
@@ -193,7 +193,7 @@ func TestBeadListAllTrueFallsBackWithoutCounter(t *testing.T) {
 // bounded all=true path bakes its rows into the upfront Total — but whose List
 // fails with a non-partial error, so those rows never reach the merged page.
 // It reproduces the partial-rig-failure inflation the bounded path must avoid:
-// a rig counted upfront yet dropped at List time (gascity#3253 review blocker).
+// a rig counted upfront yet dropped at List time (plasmacity#3253 review blocker).
 type countOKListFailStore struct {
 	beads.Store
 	count   int
@@ -220,7 +220,7 @@ func TestBeadListAllTrueBoundedTotalExcludesFailedRigList(t *testing.T) {
 	const good = 30
 	const limit = 10
 	fs := newFakeState(t)
-	_, mem := seedMoleculeStore("gc", good)
+	_, mem := seedMoleculeStore("pc", good)
 	fs.stores["myrig"] = &countingListStore{Store: mem}
 	// "zrig" Counts 10 molecules but its List fails with a non-partial error,
 	// so its 10 rows never reach the page. Pre-fix, those 10 stay baked into
@@ -293,7 +293,7 @@ func TestBeadListAllTrueBoundedTotalExcludesFailedRigList(t *testing.T) {
 // problem). It Counts exactly like countingListStore. It proves the bounded
 // all=true path KEEPS a partial-result rig's count — the returned rows are
 // reachable, so dropping the count would under-advertise readable data. This is
-// the deliberate counterpart to the hard-List-failure case (gascity#3253).
+// the deliberate counterpart to the hard-List-failure case (plasmacity#3253).
 type countingPartialListStore struct {
 	*countingListStore
 }
@@ -310,12 +310,12 @@ func (s *countingPartialListStore) List(q beads.ListQuery) ([]beads.Bead, error)
 // rows alongside a PartialResultError keeps its count in the bounded Total and
 // has all its rows reachable — no data loss. This is distinct from a hard List
 // failure (which drops the count): a partial read still yields reachable rows,
-// so its count must stay (gascity#3253).
+// so its count must stay (plasmacity#3253).
 func TestBeadListAllTrueBoundedPartialResultRigKeepsCount(t *testing.T) {
 	const good = 30
 	const partial = 12
 	fs := newFakeState(t)
-	_, goodMem := seedMoleculeStore("gc", good)
+	_, goodMem := seedMoleculeStore("pc", good)
 	fs.stores["myrig"] = &countingListStore{Store: goodMem}
 	_, partMem := seedMoleculeStore("zr", partial)
 	fs.stores["zrig"] = &countingPartialListStore{countingListStore: &countingListStore{Store: partMem}}

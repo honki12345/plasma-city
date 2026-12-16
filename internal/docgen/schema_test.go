@@ -380,7 +380,7 @@ func TestPackSchemaAliasFieldHidden(t *testing.T) {
 
 // TestAddGoCommentsFilteredSkipsHiddenDirs verifies that addGoCommentsFiltered
 // does not enter directories whose name begins with ".". This guards against
-// the TOCTOU failure where .gc/*/pr-checkout/ dirs are deleted by mpr cleanup
+// the TOCTOU failure where .pc/*/pr-checkout/ dirs are deleted by mpr cleanup
 // while a schema-gen walk is in progress: if the hidden dir is unreadable or
 // disappears mid-walk, a plain r.AddGoComments(".", ...) surfaces an I/O error;
 // the filtered variant must skip hidden dirs entirely so no such error occurs.
@@ -397,7 +397,7 @@ func TestAddGoCommentsFilteredSkipsHiddenDirs(t *testing.T) {
 	}
 
 	// Hidden dir made unreadable: if walked it triggers "permission denied".
-	gcDir := filepath.Join(tmp, ".gc")
+	gcDir := filepath.Join(tmp, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

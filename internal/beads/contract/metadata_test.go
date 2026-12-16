@@ -4,10 +4,10 @@ import "testing"
 
 func TestWorkerDirFromMetadata_ReadsCanonicalKey(t *testing.T) {
 	got := WorkerDirFromMetadata(map[string]string{
-		WorkerDirKey: "/home/ds/gascity",
+		WorkerDirKey: "/home/ds/plasmacity",
 	})
-	if got != "/home/ds/gascity" {
-		t.Fatalf("WorkerDirFromMetadata = %q, want %q", got, "/home/ds/gascity")
+	if got != "/home/ds/plasmacity" {
+		t.Fatalf("WorkerDirFromMetadata = %q, want %q", got, "/home/ds/plasmacity")
 	}
 }
 
@@ -85,7 +85,7 @@ func TestArtifactDirFromMetadata_NoLegacyFallback(t *testing.T) {
 	// ArtifactDir does NOT fall back to work_dir. Old task beads that
 	// wrote work_dir under the conflated semantics were storing
 	// artifact paths, but C1 explicitly does not migrate those —
-	// GC_ARTIFACT_DIR projection from #1169 is the new source of truth.
+	// PC_ARTIFACT_DIR projection from #1169 is the new source of truth.
 	got := ArtifactDirFromMetadata(map[string]string{
 		LegacyWorkDirKey: "/legacy/artifact",
 	})
@@ -101,12 +101,12 @@ func TestArtifactDirFromMetadata_NilMap(t *testing.T) {
 }
 
 func TestSetWorkerDir_AllocatesNilMap(t *testing.T) {
-	got := SetWorkerDir(nil, "/home/ds/gascity")
+	got := SetWorkerDir(nil, "/home/ds/plasmacity")
 	if got == nil {
 		t.Fatal("SetWorkerDir(nil) returned nil map; should allocate")
 	}
-	if got[WorkerDirKey] != "/home/ds/gascity" {
-		t.Fatalf("SetWorkerDir result[%q] = %q, want %q", WorkerDirKey, got[WorkerDirKey], "/home/ds/gascity")
+	if got[WorkerDirKey] != "/home/ds/plasmacity" {
+		t.Fatalf("SetWorkerDir result[%q] = %q, want %q", WorkerDirKey, got[WorkerDirKey], "/home/ds/plasmacity")
 	}
 }
 

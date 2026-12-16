@@ -1,28 +1,28 @@
 # Release gate: ga-bhjb - TestMain rig env scrub (ga-d02c)
 
-Feature bead: **ga-d02c** (closed) - Fix: scrub gc rig env vars in cmd/gc TestMain to stop dolt sql-server orphans
+Feature bead: **ga-d02c** (closed) - Fix: scrub pc rig env vars in cmd/pc TestMain to stop dolt sql-server orphans
 Review bead: **ga-bhjb** (needs-deploy)
-PR: <https://github.com/gastownhall/gascity/pull/1199>
+PR: <https://github.com/honki12345/plasma-city/pull/1199>
 Branch: `release/ga-bhjb`, rebased onto `origin/main` at `0c60ee793`
 
 ## Rebase disposition
 
-PR #1199 originally added a cmd/gc `TestMain` scrub helper. Current `main`
+PR #1199 originally added a cmd/pc `TestMain` scrub helper. Current `main`
 already contains the generalized test-environment scrub helpers, so the rebase
-keeps the canonical `cmd/gc/testenv_test.go` implementation and adapts the PR
+keeps the canonical `cmd/pc/testenv_test.go` implementation and adapts the PR
 coverage to that shape:
 
-- `cmd/gc/testenv_test.go` now covers `clearProcessLiveEnvForTests` scrubbing
+- `cmd/pc/testenv_test.go` now covers `clearProcessLiveEnvForTests` scrubbing
   inherited GC/BEADS/DOLT state while preserving test-control variables.
-- `cmd/gc/testenv_test.go` keeps coverage for `isTestscriptCommandInvocation`
+- `cmd/pc/testenv_test.go` keeps coverage for `isTestscriptCommandInvocation`
   so testscript command reinvocations are not scrubbed.
-- `cmd/gc/path_helpers_test.go` routes `clearInheritedBeadsEnv` through
-  `liveEnvKeysForTests()` and preserves `GC_HOME`, which cmd/gc package tests
+- `cmd/pc/path_helpers_test.go` routes `clearInheritedBeadsEnv` through
+  `liveEnvKeysForTests()` and preserves `PC_HOME`, which cmd/pc package tests
   require during supervisor registry setup.
 
-The duplicate pre-rebase helper file (`cmd/gc/testmain_test.go`) is no longer
+The duplicate pre-rebase helper file (`cmd/pc/testmain_test.go`) is no longer
 needed after the rebase because the canonical helper already lives in
-`cmd/gc/testenv_test.go`.
+`cmd/pc/testenv_test.go`.
 
 ## Verification
 
@@ -37,22 +37,22 @@ needed after the rebase because the canonical helper already lives in
 Focused tests run after resolving conflicts:
 
 ```text
-go test ./cmd/gc -run 'TestCityRuntimeRunStartupPreflightsManagedDoltBeforeSessionSnapshot|Test(ClearProcessLiveEnvForTestsUnsetsInheritedState|IsTestscriptCommandInvocation)' -count=1
+go test ./cmd/pc -run 'TestCityRuntimeRunStartupPreflightsManagedDoltBeforeSessionSnapshot|Test(ClearProcessLiveEnvForTestsUnsetsInheritedState|IsTestscriptCommandInvocation)' -count=1
 ```
 
-The first post-rebase `go test ./cmd/gc -count=1` exposed a conflict-resolution
-bug where `clearInheritedBeadsEnv` scrubbed `GC_HOME` too broadly. The final
-branch fixes that by preserving `GC_HOME`, then the focused regression above
+The first post-rebase `go test ./cmd/pc -count=1` exposed a conflict-resolution
+bug where `clearInheritedBeadsEnv` scrubbed `PC_HOME` too broadly. The final
+branch fixes that by preserving `PC_HOME`, then the focused regression above
 passed.
 
 The local pre-commit hook also passed with:
 
-- `lint-changed: ./cmd/gc`
+- `lint-changed: ./cmd/pc`
 - OpenAPI/schema sync checks
 - `go vet ./...`
-- observable fast unit sweep: `GC_FAST_UNIT=1 scripts/go-test-observable test -- -p=4 -count=1 ./...`
+- observable fast unit sweep: `PC_FAST_UNIT=1 scripts/go-test-observable test -- -p=4 -count=1 ./...`
 - docs sync tests
-- dashboard generation, build, typecheck, and `go test ./cmd/gc/dashboard/...`
+- dashboard generation, build, typecheck, and `go test ./cmd/pc/dashboard/...`
 
 ## Disposition
 

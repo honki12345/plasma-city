@@ -9,7 +9,7 @@
 #     api-500-fallback     — API 5xx, fallback, exit 0
 #     api-404-error        — API 404, no fallback, exit 1
 #     controller-down      — apiClient returns nil, fallback, exit 0
-#     escape-hatch         — GC_NO_API=1, fallback, exit 0
+#     escape-hatch         — PC_NO_API=1, fallback, exit 0
 #
 # Semantics (two layers):
 #
@@ -31,7 +31,7 @@
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
-cmd_dir="$repo_root/cmd/gc"
+cmd_dir="$repo_root/cmd/pc"
 manifest="$repo_root/scripts/routed-test-rows.manifest"
 
 required_rows=(
@@ -101,7 +101,7 @@ done
 # --- Layer 2: discovery over the rest of cmd_*_test.go. ---
 shopt -s nullglob
 for test_file in "$cmd_dir"/cmd_*_test.go; do
-    rel="cmd/gc/$(basename "$test_file")"
+    rel="cmd/pc/$(basename "$test_file")"
     in_manifest "$rel" && continue
     present=$(count_rows "$test_file")
     if (( present == 0 )); then

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 func createTestSession(t *testing.T, m *Manager, template string) string {
@@ -200,7 +200,7 @@ func TestConformance_ArchivedReactivation(t *testing.T) {
 }
 
 func TestConformance_SuspendDrainingTearsDownRuntimeWithoutRewritingState(t *testing.T) {
-	// ga-rxhu2: `gc stop` and `gc restart` issue suspend on every session bead
+	// ga-rxhu2: `pc stop` and `pc restart` issue suspend on every session bead
 	// with no state pre-filter. Suspend from draining used to return
 	// ErrIllegalTransition, so every restart SKIPPED the draining seats and they
 	// survived as live panes still holding their pool slot names. Handle draining
@@ -231,7 +231,7 @@ func TestConformance_SuspendDrainingTearsDownRuntimeWithoutRewritingState(t *tes
 	}
 
 	if err := m.SuspendForShutdown(id); err != nil {
-		t.Fatalf("SuspendForShutdown(draining) = %v, want nil (must not block gc stop and leave a live pane holding a pool name)", err)
+		t.Fatalf("SuspendForShutdown(draining) = %v, want nil (must not block pc stop and leave a live pane holding a pool name)", err)
 	}
 	if sp.CountCalls("Stop", sessName) == 0 {
 		t.Errorf("SuspendForShutdown(draining) did not tear down the runtime session %q", sessName)
@@ -290,7 +290,7 @@ func TestConformance_OperatorSuspendStillRejectsDraining(t *testing.T) {
 }
 
 // A teardown that FAILED must not be reported as success. Callers read nil as
-// "the seat stopped" — gc stop prints "Stopped agent", counts it and records
+// "the seat stopped" — pc stop prints "Stopped agent", counts it and records
 // session.stopped — so swallowing the error makes the sweep claim success over a
 // pane still alive holding its pool slot name: the exact wedge class here.
 func TestConformance_SuspendForShutdownPropagatesDrainingTeardownFailure(t *testing.T) {
@@ -314,7 +314,7 @@ func TestConformance_SuspendForShutdownPropagatesDrainingTeardownFailure(t *test
 
 	err = m.SuspendForShutdown(id)
 	if err == nil {
-		t.Fatal("SuspendForShutdown(draining) = nil despite a failed teardown; gc stop would report a live pane as stopped")
+		t.Fatal("SuspendForShutdown(draining) = nil despite a failed teardown; pc stop would report a live pane as stopped")
 	}
 	if !strings.Contains(err.Error(), "stopping runtime session") {
 		t.Errorf("err = %v, want it to name the runtime teardown failure", err)
@@ -403,14 +403,14 @@ func TestConformance_SuspendTableStillRejectsDraining(t *testing.T) {
 }
 
 func TestConformance_SuspendFailedCreateTearsDownRuntime(t *testing.T) {
-	// #2597: `gc stop` issues suspend on every session bead, including
+	// #2597: `pc stop` issues suspend on every session bead, including
 	// failed-create ones (it does not pre-filter by state). failed-create is a
 	// create-rollback terminal state with no live turn to suspend, but it may
 	// have leaked a runtime process. Under a backing-store outage the reconciler
 	// cannot reap these (its close path requires a reachable store), so suspend
 	// is the only thing that can tear the leaked process down. Suspend must
 	// therefore succeed and stop the runtime rather than reject the command
-	// with an illegal-transition error that blocks `gc stop` city-wide.
+	// with an illegal-transition error that blocks `pc stop` city-wide.
 	store := beads.NewMemStore()
 	sp := runtime.NewFake()
 	m := NewManagerWithOptions(store, sp)
@@ -430,12 +430,12 @@ func TestConformance_SuspendFailedCreateTearsDownRuntime(t *testing.T) {
 		t.Fatalf("set failed-create state: %v", err)
 	}
 
-	// Suspend(failed-create) must succeed so `gc stop` is not blocked
+	// Suspend(failed-create) must succeed so `pc stop` is not blocked
 	// city-wide. The pre-fix regression returned a wrapped ErrIllegalTransition;
 	// either symptom (any non-nil) trips this assertion and pinpoints the
 	// regression by quoting the returned error.
 	if err := m.Suspend(id); err != nil {
-		t.Fatalf("Suspend(failed-create) = %v, want nil (must not block gc stop)", err)
+		t.Fatalf("Suspend(failed-create) = %v, want nil (must not block pc stop)", err)
 	}
 	if sp.CountCalls("Stop", sessName) == 0 {
 		t.Errorf("Suspend(failed-create) did not tear down the leaked runtime session %q", sessName)

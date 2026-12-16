@@ -100,16 +100,16 @@ func returnsMigrationGuard(function *ast.FuncDecl) bool {
 
 func testMigrationGuardDirectory(t *testing.T) string {
 	t.Helper()
-	directory := filepath.Join(t.TempDir(), "city", ".gc")
+	directory := filepath.Join(t.TempDir(), "city", ".pc")
 	if err := os.MkdirAll(directory, 0o755); err != nil {
-		t.Fatalf("create city .gc directory: %v", err)
+		t.Fatalf("create city .pc directory: %v", err)
 	}
 	return directory
 }
 
 func TestAcquireMigrationGuardRejectsNoncanonicalOrSymlinkedCityDirectory(t *testing.T) {
 	directory := testMigrationGuardDirectory(t)
-	noncanonical := filepath.Dir(directory) + "/../" + filepath.Base(filepath.Dir(directory)) + "/.gc"
+	noncanonical := filepath.Dir(directory) + "/../" + filepath.Base(filepath.Dir(directory)) + "/.pc"
 	if _, err := AcquireMigrationGuard(context.Background(), noncanonical, Generation(1)); err == nil {
 		t.Fatal("AcquireMigrationGuard() succeeded for a noncanonical directory")
 	}
@@ -118,7 +118,7 @@ func TestAcquireMigrationGuardRejectsNoncanonicalOrSymlinkedCityDirectory(t *tes
 	if err := os.Symlink(filepath.Dir(directory), aliasCity); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	if _, err := AcquireMigrationGuard(context.Background(), filepath.Join(aliasCity, ".gc"), Generation(1)); err == nil {
+	if _, err := AcquireMigrationGuard(context.Background(), filepath.Join(aliasCity, ".pc"), Generation(1)); err == nil {
 		t.Fatal("AcquireMigrationGuard() succeeded for a symlinked city directory")
 	}
 }

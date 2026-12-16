@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // --- helper lookPath functions ---
@@ -355,7 +355,7 @@ func TestResolveProviderAgentStartCommandWinsOverWorkspace(t *testing.T) {
 func TestResolveProviderAgentLifecycleSurvivesStartCommandEscapeHatch(t *testing.T) {
 	agent := &Agent{
 		Name:         "scripted",
-		StartCommand: "env GC_LOG_LEVEL=debug custom-once --work",
+		StartCommand: "env PC_LOG_LEVEL=debug custom-once --work",
 		Lifecycle:    AgentLifecycleOneShot,
 	}
 	rp, err := ResolveProvider(agent, &Workspace{Name: "city", Provider: "claude"}, nil, lookPathNone)
@@ -440,7 +440,7 @@ func TestResolveProviderUserDefinedProvider(t *testing.T) {
 	cityProviders := map[string]ProviderSpec{
 		"kiro": {
 			Command:          "kiro-cli",
-			Args:             []string{"chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"},
+			Args:             []string{"chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"},
 			PromptMode:       "arg",
 			ReadyDelayMs:     5000,
 			ProcessNames:     []string{"kiro", "node"},
@@ -459,8 +459,8 @@ func TestResolveProviderUserDefinedProvider(t *testing.T) {
 	if rp.Name != "kiro" {
 		t.Errorf("Name = %q, want %q", rp.Name, "kiro")
 	}
-	if rp.CommandString() != "kiro-cli chat --no-interactive --agent gascity --trust-all-tools" {
-		t.Errorf("CommandString() = %q, want %q", rp.CommandString(), "kiro-cli chat --no-interactive --agent gascity --trust-all-tools")
+	if rp.CommandString() != "kiro-cli chat --no-interactive --agent plasmacity --trust-all-tools" {
+		t.Errorf("CommandString() = %q, want %q", rp.CommandString(), "kiro-cli chat --no-interactive --agent plasmacity --trust-all-tools")
 	}
 	if rp.ReadyDelayMs != 5000 {
 		t.Errorf("ReadyDelayMs = %d, want 5000", rp.ReadyDelayMs)
@@ -518,7 +518,7 @@ func TestResolveProviderKiroStartupDialogPolicyInheritedByWrapper(t *testing.T) 
 		"wrapped-kiro": {
 			Base:      &base,
 			Command:   "sh",
-			Args:      []string{"-c", "exec kiro-cli chat --no-interactive --agent gascity --trust-all-tools"},
+			Args:      []string{"-c", "exec kiro-cli chat --no-interactive --agent plasmacity --trust-all-tools"},
 			PathCheck: "kiro-cli",
 		},
 	}
@@ -538,12 +538,12 @@ func TestResolveProviderKiroAgentArgsOverride(t *testing.T) {
 	agent := &Agent{
 		Name:     "scout",
 		Provider: "kiro",
-		Args:     []string{"chat", "--no-interactive", "--agent", "gascity", "--verbose"},
+		Args:     []string{"chat", "--no-interactive", "--agent", "plasmacity", "--verbose"},
 	}
 	cityProviders := map[string]ProviderSpec{
 		"kiro": {
 			Command:      "kiro-cli",
-			Args:         []string{"chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"},
+			Args:         []string{"chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"},
 			PromptMode:   "arg",
 			ReadyDelayMs: 5000,
 			ProcessNames: []string{"kiro", "node"},
@@ -554,7 +554,7 @@ func TestResolveProviderKiroAgentArgsOverride(t *testing.T) {
 		t.Fatalf("ResolveProvider: %v", err)
 	}
 	if len(rp.Args) != 5 || rp.Args[4] != "--verbose" {
-		t.Errorf("Args = %v, want [chat --no-interactive --agent gascity --verbose]", rp.Args)
+		t.Errorf("Args = %v, want [chat --no-interactive --agent plasmacity --verbose]", rp.Args)
 	}
 	if rp.ReadyDelayMs != 5000 {
 		t.Errorf("ReadyDelayMs = %d, want 5000 (provider default preserved)", rp.ReadyDelayMs)
@@ -569,7 +569,7 @@ func TestResolveProviderKiroProviderArgsOverrideOmitsTrustAllTools(t *testing.T)
 	cityProviders := map[string]ProviderSpec{
 		"kiro": {
 			Command:    "kiro-cli",
-			Args:       []string{"chat", "--no-interactive", "--agent", "gascity"},
+			Args:       []string{"chat", "--no-interactive", "--agent", "plasmacity"},
 			PromptMode: "arg",
 		},
 	}
@@ -577,7 +577,7 @@ func TestResolveProviderKiroProviderArgsOverrideOmitsTrustAllTools(t *testing.T)
 	if err != nil {
 		t.Fatalf("ResolveProvider: %v", err)
 	}
-	wantArgs := []string{"chat", "--no-interactive", "--agent", "gascity"}
+	wantArgs := []string{"chat", "--no-interactive", "--agent", "plasmacity"}
 	if !reflect.DeepEqual(rp.Args, wantArgs) {
 		t.Fatalf("Args = %v, want %v", rp.Args, wantArgs)
 	}
@@ -602,8 +602,8 @@ func TestResolveProviderBuiltinKiroACPCommand(t *testing.T) {
 	if !rp.SupportsACP {
 		t.Fatal("SupportsACP = false, want true")
 	}
-	if got := rp.ACPCommandString(); got != "kiro-cli acp --agent gascity" {
-		t.Errorf("ACPCommandString() = %q, want %q", got, "kiro-cli acp --agent gascity")
+	if got := rp.ACPCommandString(); got != "kiro-cli acp --agent plasmacity" {
+		t.Errorf("ACPCommandString() = %q, want %q", got, "kiro-cli acp --agent plasmacity")
 	}
 	if got := ResolveSessionCreateTransport("", rp); got != "" {
 		t.Errorf("ResolveSessionCreateTransport(empty) = %q, want empty default transport", got)
@@ -612,15 +612,15 @@ func TestResolveProviderBuiltinKiroACPCommand(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildProviderLaunchCommand(tmux): %v", err)
 	}
-	if cmd.Command != "kiro-cli chat --no-interactive --agent gascity --trust-all-tools" {
-		t.Errorf("tmux launch command = %q, want kiro-cli chat --no-interactive --agent gascity --trust-all-tools", cmd.Command)
+	if cmd.Command != "kiro-cli chat --no-interactive --agent plasmacity --trust-all-tools" {
+		t.Errorf("tmux launch command = %q, want kiro-cli chat --no-interactive --agent plasmacity --trust-all-tools", cmd.Command)
 	}
 	acp, err := BuildProviderLaunchCommand("/city", rp, nil, SessionTransportACP)
 	if err != nil {
 		t.Fatalf("BuildProviderLaunchCommand(acp): %v", err)
 	}
-	if acp.Command != "kiro-cli acp --agent gascity" {
-		t.Errorf("acp launch command = %q, want kiro-cli acp --agent gascity", acp.Command)
+	if acp.Command != "kiro-cli acp --agent plasmacity" {
+		t.Errorf("acp launch command = %q, want kiro-cli acp --agent plasmacity", acp.Command)
 	}
 }
 
@@ -681,7 +681,7 @@ func TestResolveProviderKiroOptionsSchemaResolveDefaultArgs(t *testing.T) {
 	cityProviders := map[string]ProviderSpec{
 		"kiro": {
 			Command:    "kiro-cli",
-			Args:       []string{"chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"},
+			Args:       []string{"chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"},
 			PromptMode: "arg",
 			OptionDefaults: map[string]string{
 				"permission_mode": "unrestricted",

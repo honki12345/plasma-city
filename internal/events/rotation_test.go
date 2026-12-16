@@ -377,7 +377,7 @@ func TestNewFileRecorderLeavesUnparseableLegacyArchive(t *testing.T) {
 }
 
 // TestNewFileRecorderTruncatesNulPaddedTail simulates the unclean-shutdown
-// scenario from gastownhall/gascity#5336: a delayed-allocation filesystem
+// scenario from honki12345/plasma-city#5336: a delayed-allocation filesystem
 // length-extends the active log before flushing, a crash strands a NUL run
 // at the end, and the next open must repair it before appends resume.
 func TestNewFileRecorderTruncatesNulPaddedTail(t *testing.T) {

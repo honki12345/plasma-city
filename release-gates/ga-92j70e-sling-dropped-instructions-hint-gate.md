@@ -15,7 +15,7 @@ documented test commands in `TESTING.md`.
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | Review bead `ga-7tyvef` is closed with a PASS reason for the exact reviewed source; duplicate review bead `ga-jhva9w` was closed without changing that verdict. |
-| 2 | Acceptance criteria met | PASS | The advisory now recognizes the legacy sling path's automatic `gc.var.issue = beadID` stamp, still fires when the caller explicitly clears `issue`, and remains suppressed when `context_path` or `requirements_path` carries instructions. The four behavior regressions pass under the race detector. |
+| 2 | Acceptance criteria met | PASS | The advisory now recognizes the legacy sling path's automatic `pc.var.issue = beadID` stamp, still fires when the caller explicitly clears `issue`, and remains suppressed when `context_path` or `requirements_path` carries instructions. The four behavior regressions pass under the race detector. |
 | 3 | Tests pass | PASS | The focused sling suite reports 212 top-level PASS, 0 FAIL, 0 SKIP under `-race`; all 155 runnable tests in the added/modified test files pass by name. The required 40-job union reports 33 PASS jobs, 7 FAIL jobs, 0 job-level SKIP. All eight top-level failures are tracked, not diff-owned, and structurally unreachable from the changed advisory formatter; the two beads#4566 occurrences are preserved below as FAIL — WAIVED under mayor's standing authorization. `make test-ci-policy` and `go vet ./...` pass. |
 | 4 | No high-severity review findings open | PASS | Reviewer reports no style, security, or wire-path findings and no blocking issues. The narrower graph.v2 advisory limitation is explicitly non-blocking and outside this legacy-path fix. Unresolved HIGH findings: 0. |
 | 5 | Final branch is clean | PASS | `git status --short` was empty at the reviewed source before adding this gate record; `git diff --check origin/main...aa7173b9...` passed. |
@@ -44,7 +44,7 @@ focused_log: /var/tmp/ga-92j70e-sling-focused.log
 
 test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel
 test_counts: 33 PASS jobs, 7 FAIL jobs, 0 job-level SKIP (40 total)
-full_logs: /var/tmp/gc-local-tests.AAn5nv
+full_logs: /var/tmp/pc-local-tests.AAn5nv
 
 policy_lane: make test-ci-policy — PASS
 static_lane: go vet ./... — PASS

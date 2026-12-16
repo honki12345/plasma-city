@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/transcriptmeta"
-	"github.com/gastownhall/gascity/pkg/eventexport"
+	"github.com/honki12345/plasma-city/internal/transcriptmeta"
+	"github.com/honki12345/plasma-city/pkg/eventexport"
 )
 
 // claudeKeyedFixture stands up a claude session whose transcript is resolvable by
@@ -20,8 +20,8 @@ import (
 func claudeKeyedFixture(t *testing.T) (*SessionHandle, string, string) {
 	t.Helper()
 	const (
-		workDir    = "/tmp/gascity/phase1/claude"
-		slug       = "-tmp-gascity-phase1-claude" // a claudeProjectSlugCandidates(workDir) entry
+		workDir    = "/tmp/plasmacity/phase1/claude"
+		slug       = "-tmp-plasmacity-phase1-claude" // a claudeProjectSlugCandidates(workDir) entry
 		sessionKey = "keyed-session-xyz"
 	)
 	root := t.TempDir()
@@ -196,7 +196,7 @@ func TestSessionHandleSidecarDisabledByDefault(t *testing.T) {
 // must include: codex carries a session_key (its rollout uuid, captured by the
 // SessionStart hook) and FindCodexSessionFileByID resolves the exact rollout by
 // that id's filename suffix — so the sidecar lands on the right rollout, even
-// though gc's general discovery treats codex as workdir-resolved.
+// though pc's general discovery treats codex as workdir-resolved.
 func TestSessionHandleWritesCodexSidecarByID(t *testing.T) {
 	transcriptmeta.SetEnabled(true)
 	t.Cleanup(func() { transcriptmeta.SetEnabled(false) })
@@ -358,7 +358,7 @@ func TestSessionHandleSkipsSidecarForWorkdirOnlyProvider(t *testing.T) {
 		Template: "probe",
 		Title:    "Probe",
 		Command:  "gemini",
-		WorkDir:  "/tmp/gascity/phase1/gemini",
+		WorkDir:  "/tmp/plasmacity/phase1/gemini",
 		Provider: "gemini",
 	})
 	handle.adapter.SearchPaths = []string{root}

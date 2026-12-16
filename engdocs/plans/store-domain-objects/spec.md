@@ -34,7 +34,7 @@ logic's hands at all.
 | **ClassWork** | `beads.Bead` | **Bead IS the domain object.** `internal/dispatch`, sling, convoy (user/sling), assigned-work scans legitimately hold `Bead`. Do NOT type. |
 | **ClassGraph** | `beads.Bead` | **Bead IS the domain object.** molecule/step/gate/wisp/control-bead/graph-walk handling holds `Bead`. Field codecs on graph beads (`molecule.WorkflowBeadFromBead`, `beadmeta.MoleculeFailedMetadataKey`, `convoy.ConvoyFields`) are fine. Do NOT type. |
 | **ClassMessaging** | `mail.Message` | Typed. `mail.Provider` is the seam (already complete). Also covers `extmsg` families (audit separately). |
-| **ClassSessions** | `session.Info` (+ `session.WaitInfo` for wait sub-type: `type=gate` + `gc:wait`) | Typed. `session.Store` exists (read `Get`/`List`, write `ApplyPatch` chokepoint + lifecycle methods). `WaitInfo` is greenfield (seeded by PR #4056). |
+| **ClassSessions** | `session.Info` (+ `session.WaitInfo` for wait sub-type: `type=gate` + `pc:wait`) | Typed. `session.Store` exists (read `Get`/`List`, write `ApplyPatch` chokepoint + lifecycle methods). `WaitInfo` is greenfield (seeded by PR #4056). |
 | **ClassOrders** | `orders.OrderRun` | Typed. `orders.Store` returns `OrderRun` but has **no `Get(handle)`** yet. |
 | **ClassNudges** | `nudgequeue.NudgeShadow` (partial read-only view; authority for the full `Item` is the flock'd `state.json`, not the bead) | Typed. Handle for this class is the **durable nudge ID**, not the bead ID. |
 
@@ -99,21 +99,21 @@ forever:
 
 - **Work/Graph business logic** (Bead is the domain object).
 - **Generic event wire** (`internal/api` `BeadEventPayload` carries `Bead` for all classes).
-- **Policy-store class router** (`cmd/gc/bead_policy_store.go` — calls `Classify`/
+- **Policy-store class router** (`cmd/pc/bead_policy_store.go` — calls `Classify`/
   `ClassifyGraphPlan`, must see raw beads to route them).
 - **By-id federation / observability** (`findBeadAcrossStores`, `collectBeadsAcrossStores`,
-  `gc bead show`; `CityBeadStore` stays the documented federation/by-id root).
+  `pc bead show`; `CityBeadStore` stays the documented federation/by-id root).
 - **Doctor / diagnostic lanes** (`doctor_*` — diagnose the raw substrate below the domain).
 
 These files hold raw beads but **never call the per-class codecs**, so the compiler
 endgame (§6) still lands.
 
-## 6. Enforcement (`cmd/gc/typedclass_edge_guard_test.go`)
+## 6. Enforcement (`cmd/pc/typedclass_edge_guard_test.go`)
 
 Same `runtime.Caller` file-scan style as `frontdoor_di_guard_test.go`. Three tiers:
 
 1. **Codec-census ratchet** (lands FIRST, as the baseline). Scan non-test `.go` in
-   `cmd/gc`, `internal/api`, `internal/worker`, `internal/dispatch` EXCLUDING the
+   `cmd/pc`, `internal/api`, `internal/worker`, `internal/dispatch` EXCLUDING the
    edge set; count per-file typed-class codec/raw-export needles; compare EXACTLY
    against a checked-in `map[file]count`. Any **increase / new file fails**; any
    **decrease fails until the census is ratcheted down** (progress recorded, never
@@ -140,7 +140,7 @@ Header documents the permanent exemptions from §5.
   capability assertions (`GraphApplyFor`/`HandlesFor`/`Counter`) keep passing.
   Domain stores are stateless one-field wrappers → per-call construction at the
   front doors is safe.
-- **Front-door flip touches both** `cmd/gc/class_store.go` accessors AND
+- **Front-door flip touches both** `cmd/pc/class_store.go` accessors AND
   `api.State`'s typed accessors (15+ `internal/api` sites), in one motion per class.
 - **No typed `Get` for another class's handle.** Handles always arrive WITH class
   context (typed endpoint / typed list / class-known reference like nudge

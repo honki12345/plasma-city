@@ -98,7 +98,7 @@ full-lint condition; the current sighting was appended.
 ## Pre-flight and ancestry evidence
 
 - The reviewed SHA passed a hex-only guard and resolved to the full commit above.
-- `gh api repos/gastownhall/gascity/commits/4b8481da16ce49637211d0a8f6188379504a4dd4/pulls` returned an empty list, so no already-merged or closed-PR reconciliation applies.
+- `gh api repos/honki12345/plasma-city/commits/4b8481da16ce49637211d0a8f6188379504a4dd4/pulls` returned an empty list, so no already-merged or closed-PR reconciliation applies.
 - `git rev-list --left-right --count origin/main...4b8481da16ce49637211d0a8f6188379504a4dd4` returned `5 3` at the recorded base.
 - `assert_deploy_ancestry_scope origin/main 4b8481da16ce49637211d0a8f6188379504a4dd4 ga-s2tnk7 ga-is95n2 ga-i91hrn` passed. The accepted sibling is the build bead cited by all three source commits.
 

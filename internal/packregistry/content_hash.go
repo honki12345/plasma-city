@@ -13,7 +13,7 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/git"
+	"github.com/honki12345/plasma-city/internal/git"
 )
 
 // PackContentHash returns the canonical sha256 content hash for one pack
@@ -107,7 +107,7 @@ func VerifyPackContentHash(repoDir, commit, packPath, expected string) error {
 }
 
 // PackDirContentHash returns the canonical content hash for a pack directory
-// on disk that has no git history to read — for example the synthetic cache gc
+// on disk that has no git history to read — for example the synthetic cache pc
 // materializes from the pack content embedded in its binary. It hashes the
 // same manifest PackContentHash builds from a git tree: every regular file and
 // symlink below dir by slash-separated relative path, with mode 0755 for an

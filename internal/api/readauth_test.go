@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citywriteauth"
+	"github.com/honki12345/plasma-city/internal/citywriteauth"
 )
 
 func newTestReadVerifier(t *testing.T, pub ed25519.PublicKey, now time.Time) *citywriteauth.Verifier {
@@ -133,8 +133,8 @@ func TestReadAuthMiddleware_GatesHEAD(t *testing.T) {
 	}
 }
 
-// Audience isolation: a write grant (aud gc-city-write) must not authorize a
-// read. The read verifier's audience is gc-city-read.
+// Audience isolation: a write grant (aud pc-city-write) must not authorize a
+// read. The read verifier's audience is pc-city-read.
 func TestReadAuthMiddleware_RejectsWriteAudienceGrant(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0)
 	pub, priv := mustKeypair(t)
@@ -332,39 +332,39 @@ func TestResolveReadAuthVerifier(t *testing.T) {
 	b64 := base64.StdEncoding.EncodeToString(pub)
 
 	t.Run("not enabled returns nil", func(t *testing.T) {
-		t.Setenv("GC_CITY_READ_PUBKEY", "")
-		t.Setenv("GC_CITY_READ_REQUIRED", "")
+		t.Setenv("PC_CITY_READ_PUBKEY", "")
+		t.Setenv("PC_CITY_READ_REQUIRED", "")
 		v, err := ResolveReadAuthVerifier("", false)
 		if err != nil || v != nil {
 			t.Fatalf("want (nil,nil) got (%v,%v)", v, err)
 		}
 	})
 	t.Run("env key enables", func(t *testing.T) {
-		t.Setenv("GC_CITY_READ_PUBKEY", "k1:"+b64)
-		t.Setenv("GC_CITY_READ_REQUIRED", "")
+		t.Setenv("PC_CITY_READ_PUBKEY", "k1:"+b64)
+		t.Setenv("PC_CITY_READ_REQUIRED", "")
 		v, err := ResolveReadAuthVerifier("", false)
 		if err != nil || v == nil {
 			t.Fatalf("env key should enable: (%v,%v)", v, err)
 		}
 	})
 	t.Run("config fallback when env empty", func(t *testing.T) {
-		t.Setenv("GC_CITY_READ_PUBKEY", "")
-		t.Setenv("GC_CITY_READ_REQUIRED", "")
+		t.Setenv("PC_CITY_READ_PUBKEY", "")
+		t.Setenv("PC_CITY_READ_REQUIRED", "")
 		v, err := ResolveReadAuthVerifier("k1:"+b64, false)
 		if err != nil || v == nil {
 			t.Fatalf("config key should enable: (%v,%v)", v, err)
 		}
 	})
 	t.Run("env required but missing errors (fail-closed boot)", func(t *testing.T) {
-		t.Setenv("GC_CITY_READ_PUBKEY", "")
-		t.Setenv("GC_CITY_READ_REQUIRED", "1")
+		t.Setenv("PC_CITY_READ_PUBKEY", "")
+		t.Setenv("PC_CITY_READ_REQUIRED", "1")
 		if _, err := ResolveReadAuthVerifier("", false); err == nil {
 			t.Fatal("env-required + missing key must error")
 		}
 	})
 	t.Run("config required but missing errors (fail-closed boot)", func(t *testing.T) {
-		t.Setenv("GC_CITY_READ_PUBKEY", "")
-		t.Setenv("GC_CITY_READ_REQUIRED", "")
+		t.Setenv("PC_CITY_READ_PUBKEY", "")
+		t.Setenv("PC_CITY_READ_REQUIRED", "")
 		if _, err := ResolveReadAuthVerifier("", true); err == nil {
 			t.Fatal("config-required + missing key must error")
 		}
@@ -376,8 +376,8 @@ func TestInstallReadAuth(t *testing.T) {
 	b64 := base64.StdEncoding.EncodeToString(pub)
 
 	t.Run("installs the gate when a key is configured", func(t *testing.T) {
-		t.Setenv("GC_CITY_READ_PUBKEY", "")
-		t.Setenv("GC_CITY_READ_REQUIRED", "")
+		t.Setenv("PC_CITY_READ_PUBKEY", "")
+		t.Setenv("PC_CITY_READ_REQUIRED", "")
 		sm := NewSupervisorMux(nil, nil, false, "t", "", time.Now())
 		if err := InstallReadAuth(sm, "k1:"+b64, false); err != nil {
 			t.Fatalf("install: %v", err)
@@ -387,8 +387,8 @@ func TestInstallReadAuth(t *testing.T) {
 		}
 	})
 	t.Run("no-op when unconfigured", func(t *testing.T) {
-		t.Setenv("GC_CITY_READ_PUBKEY", "")
-		t.Setenv("GC_CITY_READ_REQUIRED", "")
+		t.Setenv("PC_CITY_READ_PUBKEY", "")
+		t.Setenv("PC_CITY_READ_REQUIRED", "")
 		sm := NewSupervisorMux(nil, nil, false, "t", "", time.Now())
 		if err := InstallReadAuth(sm, "", false); err != nil {
 			t.Fatalf("install: %v", err)
@@ -398,8 +398,8 @@ func TestInstallReadAuth(t *testing.T) {
 		}
 	})
 	t.Run("errors when required but missing", func(t *testing.T) {
-		t.Setenv("GC_CITY_READ_PUBKEY", "")
-		t.Setenv("GC_CITY_READ_REQUIRED", "")
+		t.Setenv("PC_CITY_READ_PUBKEY", "")
+		t.Setenv("PC_CITY_READ_REQUIRED", "")
 		sm := NewSupervisorMux(nil, nil, false, "t", "", time.Now())
 		if err := InstallReadAuth(sm, "", true); err == nil {
 			t.Fatal("expected fail-closed error")
@@ -507,10 +507,10 @@ func TestReadAuthMiddleware_WithResolvedVerifier(t *testing.T) {
 		return seen, rec.Code
 	}
 
-	t.Run("resolved read verifier accepts a gc-city-read grant", func(t *testing.T) {
-		t.Setenv("GC_CITY_READ_PUBKEY", "k1:"+b64)
-		t.Setenv("GC_CITY_READ_REQUIRED", "")
-		t.Setenv("GC_CITY_READ_EPOCH_FLOOR", "")
+	t.Run("resolved read verifier accepts a pc-city-read grant", func(t *testing.T) {
+		t.Setenv("PC_CITY_READ_PUBKEY", "k1:"+b64)
+		t.Setenv("PC_CITY_READ_REQUIRED", "")
+		t.Setenv("PC_CITY_READ_EPOCH_FLOOR", "")
 		v, err := ResolveReadAuthVerifier("", false)
 		if err != nil || v == nil {
 			t.Fatalf("resolve: (%v,%v)", v, err)
@@ -521,9 +521,9 @@ func TestReadAuthMiddleware_WithResolvedVerifier(t *testing.T) {
 	})
 
 	t.Run("resolved read verifier rejects a write-audience grant", func(t *testing.T) {
-		t.Setenv("GC_CITY_READ_PUBKEY", "k1:"+b64)
-		t.Setenv("GC_CITY_READ_REQUIRED", "")
-		t.Setenv("GC_CITY_READ_EPOCH_FLOOR", "")
+		t.Setenv("PC_CITY_READ_PUBKEY", "k1:"+b64)
+		t.Setenv("PC_CITY_READ_REQUIRED", "")
+		t.Setenv("PC_CITY_READ_EPOCH_FLOOR", "")
 		v, err := ResolveReadAuthVerifier("", false)
 		if err != nil || v == nil {
 			t.Fatalf("resolve: (%v,%v)", v, err)
@@ -534,9 +534,9 @@ func TestReadAuthMiddleware_WithResolvedVerifier(t *testing.T) {
 	})
 
 	t.Run("epoch floor revokes grants below the floor", func(t *testing.T) {
-		t.Setenv("GC_CITY_READ_PUBKEY", "k1:"+b64)
-		t.Setenv("GC_CITY_READ_REQUIRED", "")
-		t.Setenv("GC_CITY_READ_EPOCH_FLOOR", "5")
+		t.Setenv("PC_CITY_READ_PUBKEY", "k1:"+b64)
+		t.Setenv("PC_CITY_READ_REQUIRED", "")
+		t.Setenv("PC_CITY_READ_EPOCH_FLOOR", "5")
 		v, err := ResolveReadAuthVerifier("", false)
 		if err != nil || v == nil {
 			t.Fatalf("resolve: (%v,%v)", v, err)

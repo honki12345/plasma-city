@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // The read-time half of the metadata-rewrite fail-open (ga-clsfl), and the
@@ -76,7 +76,7 @@ func (r *recordingRunner) probes() int {
 	return n
 }
 
-// scopeWithUnreadDatabase writes the on-disk shape gc's canonicalization
+// scopeWithUnreadDatabase writes the on-disk shape pc's canonicalization
 // leaves behind: metadata.json naming the server store, and the embedded
 // database it stopped reading still on disk.
 func scopeWithUnreadDatabase(t *testing.T) string {
@@ -116,13 +116,13 @@ func makeDoltRepoDir(t *testing.T, scope, sub, database string) string {
 // missed the first time.
 //
 // A scope with dolt_mode=server and a retained .beads/embeddeddolt/jc/.dolt is
-// the shape `gc doctor` tells operators to hold ("keep both directories until
+// the shape `pc doctor` tells operators to hold ("keep both directories until
 // reconciled"). If the active store answers List with a row, that store is
 // DEMONSTRABLY the populated one — and an empty ready frontier on it is the
 // steady state of an idle city, not evidence of anything. The first version
 // judged per CALL and returned ErrOrphanedBeadStore here, which would have
-// aborted federateBeadLegs, failed `gc ready`, and hard-failed every agent's
-// `gc hook` on a city that was working.
+// aborted federateBeadLegs, failed `pc ready`, and hard-failed every agent's
+// `pc hook` on a city that was working.
 func TestEmptyReadyOnAPopulatedStoreSucceeds(t *testing.T) {
 	scope := scopeWithUnreadDatabase(t)
 	runner := newRecordingRunner(map[string]string{
@@ -230,7 +230,7 @@ func TestFilteredReadsNeverNoticeEvenOnAnEmptyStore(t *testing.T) {
 		},
 		"label lookup": func(s *beads.BdStore) ([]beads.Bead, error) { return s.ListByLabel("some-label", 0) },
 		"metadata lookup": func(s *beads.BdStore) ([]beads.Bead, error) {
-			return s.ListByMetadata(map[string]string{"gc.root_bead_id": "jc-root"}, 0)
+			return s.ListByMetadata(map[string]string{"pc.root_bead_id": "jc-root"}, 0)
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -276,7 +276,7 @@ func (a *alwaysRowRunner) run(_, name string, args ...string) ([]byte, error) {
 // notice rather than a refusal.
 //
 // `bd init -p X` uses bd's DEFAULT (embedded) mode and creates an EMPTY
-// .beads/embeddeddolt/X/.dolt. `gc rig add` canonicalizes that to server mode,
+// .beads/embeddeddolt/X/.dolt. `pc rig add` canonicalizes that to server mode,
 // which leaves "empty active store beside a second Dolt directory" true forever
 // on a workspace that was never broken — the same on-disk shape as the bug.
 // Telling them apart means OPENING the unread database, taking a Dolt file lock
@@ -284,7 +284,7 @@ func (a *alwaysRowRunner) run(_, name string, args ...string) ([]byte, error) {
 // preserve, which a read path may not do.
 //
 // So the read succeeds. In particular verifyCanonicalBdScopeStoreReady gates
-// `gc rig add` on exactly this List returning a nil error, twenty times with a
+// `pc rig add` on exactly this List returning a nil error, twenty times with a
 // 500ms sleep between, and a guard that failed here would break adoption after
 // a ten-second stall.
 func TestFreshBdInitAdoptionIsNeverRefused(t *testing.T) {
@@ -296,7 +296,7 @@ func TestFreshBdInitAdoptionIsNeverRefused(t *testing.T) {
 	// The adoption gate, verbatim from verifyCanonicalBdScopeStoreReady.
 	got, err := s.List(beads.ListQuery{AllowScan: true, Limit: 1})
 	if err != nil {
-		t.Fatalf("List(AllowScan, Limit 1) error = %v, want nil: this call gates `gc rig add`", err)
+		t.Fatalf("List(AllowScan, Limit 1) error = %v, want nil: this call gates `pc rig add`", err)
 	}
 	if len(got) != 0 {
 		t.Fatalf("List returned %d beads from an empty store", len(got))
@@ -319,7 +319,7 @@ func TestFreshBdInitAdoptionIsNeverRefused(t *testing.T) {
 // TestUnreadStoreVerdictIsPerScopeAndCostsNoSubprocess pins both halves of the
 // bound the message claims, on the shape that broke the first one.
 //
-// cmd/gc's scopedBdStoreForCity/scopedBdStoreForRig construct a BRAND NEW
+// cmd/pc's scopedBdStoreForCity/scopedBdStoreForRig construct a BRAND NEW
 // BdStore on every call, and internal/api's status handler reaches them through
 // State.ScopedStoreLike on every request — so a verdict memoized on the store
 // object degraded to once per READ, and `statusWorkCounts` fans that out over
@@ -492,7 +492,7 @@ func TestUnreadStoreGuardIsNotSplitStoreSpecific(t *testing.T) {
 
 // TestUnreadStoreNoticeHonorsTheOverride pins the escape hatch. A store-layer
 // guard with no way out is the difference between a warning and an outage, and
-// `gc doctor` parks operators in this exact shape for as long as
+// `pc doctor` parks operators in this exact shape for as long as
 // reconciliation takes.
 func TestUnreadStoreNoticeHonorsTheOverride(t *testing.T) {
 	t.Setenv(beads.AllowUnreadStoreReadEnvVar, "1")
@@ -706,7 +706,7 @@ func TestUnreadStoreNoticeNamesWhatAnOperatorNeeds(t *testing.T) {
 		"notice and not a refusal",
 		"spends no bd subprocess of its own",
 		"idle ledger",
-		"gc doctor",
+		"pc doctor",
 		"bd import --dry-run",
 		"keep both directories until reconciled",
 		beads.AllowUnreadStoreReadEnvVar + "=1",
@@ -845,7 +845,7 @@ func TestSawRowsReportsNoEvidenceForALedgerThatOnlyEverAnsweredEmpty(t *testing.
 }
 
 // TestSawRowsIsSharedAcrossStoresOverOneScope covers the arrangement the API
-// server actually runs: cmd/gc builds a throwaway context-bound store for each
+// server actually runs: cmd/pc builds a throwaway context-bound store for each
 // read, so a witness memoized per store object would report no evidence on
 // every request that mattered.
 func TestSawRowsIsSharedAcrossStoresOverOneScope(t *testing.T) {

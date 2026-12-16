@@ -3,17 +3,17 @@ package dispatch
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/formula"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/formula"
 )
 
-// A ralph body has two counters and they need two keys. gc.attempt keeps its
+// A ralph body has two counters and they need two keys. pc.attempt keeps its
 // v1.4.2 meaning on every body child: the iteration. Pack gates join the beads
 // of one iteration on it (gastownhall/workflows adopt-pr-review-approved.sh
-// load_verdict: gc.attempt == iteration), and #5635 briefly stamped a retry
+// load_verdict: pc.attempt == iteration), and #5635 briefly stamped a retry
 // child's own counter there instead, which left those loops iterating forever
-// from iteration 2 on. The retry counter lives in gc.retry_attempt: it starts
-// at 1 in every iteration and is bounded by the child's own gc.max_attempts, so
+// from iteration 2 on. The retry counter lives in pc.retry_attempt: it starts
+// at 1 in every iteration and is bounded by the child's own pc.max_attempts, so
 // a retry first reached in iteration N is not born at attempt N (ga-v7pu5; the
 // census found 81 of 382 retry beads at or past their own max).
 func TestBuildAttemptRecipeKeepsChildRetryCountersIndependentOfIteration(t *testing.T) {
@@ -22,7 +22,7 @@ func TestBuildAttemptRecipeKeepsChildRetryCountersIndependentOfIteration(t *test
 	// The frozen spec shape observed live: by the time a ralph step is frozen,
 	// its children have already been through ApplyRetries, so the child list
 	// holds the retry control, its spec, and its first attempt bead — and that
-	// attempt bead carries the gc.attempt=1 expandRetry stamped on it.
+	// attempt bead carries the pc.attempt=1 expandRetry stamped on it.
 	newStep := func() *formula.Step {
 		return &formula.Step{
 			ID:    "review-loop",
@@ -44,8 +44,8 @@ func TestBuildAttemptRecipeKeepsChildRetryCountersIndependentOfIteration(t *test
 					Title: "Scorecard",
 					Type:  "task",
 					Metadata: map[string]string{
-						"gc.attempt":     "1",
-						"gc.control_for": "scorecard",
+						"pc.attempt":     "1",
+						"pc.control_for": "scorecard",
 					},
 				},
 				{ID: "publish", Title: "Publish", Type: "task"},
@@ -56,8 +56,8 @@ func TestBuildAttemptRecipeKeepsChildRetryCountersIndependentOfIteration(t *test
 	control := beads.Bead{
 		ID: "gc-1",
 		Metadata: map[string]string{
-			"gc.step_id":  "review-loop",
-			"gc.step_ref": "mol-test.review-loop",
+			"pc.step_id":  "review-loop",
+			"pc.step_ref": "mol-test.review-loop",
 		},
 	}
 
@@ -76,21 +76,21 @@ func TestBuildAttemptRecipeKeepsChildRetryCountersIndependentOfIteration(t *test
 		return step
 	}
 
-	t.Run("retry control carries the iteration in gc.attempt", func(t *testing.T) {
+	t.Run("retry control carries the iteration in pc.attempt", func(t *testing.T) {
 		// The control is what a pack gate joins on once it passes: it inherits
-		// the attempt's verdict and must match gc.attempt == iteration.
+		// the attempt's verdict and must match pc.attempt == iteration.
 		got := stepByID(t, "mol-test.review-loop.iteration.3.scorecard")
-		if attempt := got.Metadata["gc.attempt"]; attempt != "3" {
-			t.Errorf("retry control gc.attempt = %q, want 3 (the iteration)", attempt)
+		if attempt := got.Metadata["pc.attempt"]; attempt != "3" {
+			t.Errorf("retry control pc.attempt = %q, want 3 (the iteration)", attempt)
 		}
-		if retryAttempt, ok := got.Metadata["gc.retry_attempt"]; ok {
-			t.Errorf("retry control gc.retry_attempt = %q; only attempt roots count retries", retryAttempt)
+		if retryAttempt, ok := got.Metadata["pc.retry_attempt"]; ok {
+			t.Errorf("retry control pc.retry_attempt = %q; only attempt roots count retries", retryAttempt)
 		}
-		if kind := got.Metadata["gc.kind"]; kind != "retry" {
-			t.Fatalf("control gc.kind = %q, want retry — the fixture is not exercising a retry control", kind)
+		if kind := got.Metadata["pc.kind"]; kind != "retry" {
+			t.Fatalf("control pc.kind = %q, want retry — the fixture is not exercising a retry control", kind)
 		}
-		if maximum := got.Metadata["gc.max_attempts"]; maximum != "3" {
-			t.Errorf("retry control gc.max_attempts = %q, want 3", maximum)
+		if maximum := got.Metadata["pc.max_attempts"]; maximum != "3" {
+			t.Errorf("retry control pc.max_attempts = %q, want 3", maximum)
 		}
 	})
 
@@ -99,21 +99,21 @@ func TestBuildAttemptRecipeKeepsChildRetryCountersIndependentOfIteration(t *test
 		// the iteration index it would spend the child's retry budget on
 		// iterations it never used.
 		got := stepByID(t, "mol-test.review-loop.iteration.3.scorecard.attempt.1")
-		if retryAttempt := got.Metadata["gc.retry_attempt"]; retryAttempt != "1" {
-			t.Errorf("gc.retry_attempt = %q, want 1 — the ref says attempt.1, so the counter must agree", retryAttempt)
+		if retryAttempt := got.Metadata["pc.retry_attempt"]; retryAttempt != "1" {
+			t.Errorf("pc.retry_attempt = %q, want 1 — the ref says attempt.1, so the counter must agree", retryAttempt)
 		}
-		if attempt := got.Metadata["gc.attempt"]; attempt != "3" {
-			t.Errorf("gc.attempt = %q, want 3 (the iteration)", attempt)
+		if attempt := got.Metadata["pc.attempt"]; attempt != "3" {
+			t.Errorf("pc.attempt = %q, want 3 (the iteration)", attempt)
 		}
 	})
 
 	t.Run("plain children keep the existing iteration stamp", func(t *testing.T) {
 		// A child with no retry control has no counter of its own, so nothing
-		// reads its gc.attempt. TestBuildAttemptRecipeRalphWithChildren pins the
+		// reads its pc.attempt. TestBuildAttemptRecipeRalphWithChildren pins the
 		// current value; this change must not disturb it.
 		got := stepByID(t, "mol-test.review-loop.iteration.3.publish")
-		if attempt := got.Metadata["gc.attempt"]; attempt != "3" {
-			t.Errorf("plain child gc.attempt = %q, want 3", attempt)
+		if attempt := got.Metadata["pc.attempt"]; attempt != "3" {
+			t.Errorf("plain child pc.attempt = %q, want 3", attempt)
 		}
 	})
 
@@ -124,36 +124,36 @@ func TestBuildAttemptRecipeKeepsChildRetryCountersIndependentOfIteration(t *test
 			"mol-test.review-loop.iteration.3.scorecard.attempt.1",
 			"mol-test.review-loop.iteration.3.publish",
 		} {
-			if iteration := stepByID(t, id).Metadata["gc.iteration"]; iteration != "3" {
-				t.Errorf("%s: gc.iteration = %q, want 3", id, iteration)
+			if iteration := stepByID(t, id).Metadata["pc.iteration"]; iteration != "3" {
+				t.Errorf("%s: pc.iteration = %q, want 3", id, iteration)
 			}
 		}
 	})
 
 	t.Run("retry children point at THIS iteration's control", func(t *testing.T) {
-		// S38 gave nested ralph controls a namespaced gc.control_for so an
+		// S38 gave nested ralph controls a namespaced pc.control_for so an
 		// iteration resolves only its own attempt roots. Nested RETRY controls
 		// never got it: their attempt roots come from the frozen spec, whose
-		// gc.control_for is the bare child id, and the copy loop below passes it
+		// pc.control_for is the bare child id, and the copy loop below passes it
 		// through unchanged. Live molecules show every iteration's attempt.1
 		// carrying the identical bare "review-pipeline.quality-scorecard", so
 		// all of them match every iteration's control through the shared
-		// gc.step_id identity member. Only max(gc.attempt) kept them apart —
+		// pc.step_id identity member. Only max(pc.attempt) kept them apart —
 		// which worked solely because the iteration index was being stamped
 		// there, the very conflation this file removes.
 		got := stepByID(t, "mol-test.review-loop.iteration.3.scorecard.attempt.1")
 		want := "mol-test.review-loop.iteration.3.scorecard"
-		if cf := got.Metadata["gc.control_for"]; cf != want {
-			t.Errorf("gc.control_for = %q, want %q (this iteration's control, not the bare step id)", cf, want)
+		if cf := got.Metadata["pc.control_for"]; cf != want {
+			t.Errorf("pc.control_for = %q, want %q (this iteration's control, not the bare step id)", cf, want)
 		}
 	})
 
-	t.Run("iteration root still counts iterations in gc.attempt", func(t *testing.T) {
-		// The root IS the ralph subject, and processRalphControl reads gc.attempt
+	t.Run("iteration root still counts iterations in pc.attempt", func(t *testing.T) {
+		// The root IS the ralph subject, and processRalphControl reads pc.attempt
 		// off it. Its attempts genuinely are iterations, so this must not move.
 		got := stepByID(t, "mol-test.review-loop.iteration.3")
-		if attempt := got.Metadata["gc.attempt"]; attempt != "3" {
-			t.Errorf("iteration root gc.attempt = %q, want 3", attempt)
+		if attempt := got.Metadata["pc.attempt"]; attempt != "3" {
+			t.Errorf("iteration root pc.attempt = %q, want 3", attempt)
 		}
 	})
 }
@@ -177,8 +177,8 @@ func TestBuildAttemptRecipeRetryAttemptsStillCarryTheAttemptNumber(t *testing.T)
 	control := beads.Bead{
 		ID: "gc-2",
 		Metadata: map[string]string{
-			"gc.step_id":  "finalize",
-			"gc.step_ref": "mol-test.finalize",
+			"pc.step_id":  "finalize",
+			"pc.step_ref": "mol-test.finalize",
 		},
 	}
 
@@ -188,19 +188,19 @@ func TestBuildAttemptRecipeRetryAttemptsStillCarryTheAttemptNumber(t *testing.T)
 	if root == nil {
 		t.Fatal("missing attempt root")
 	}
-	if attempt := root.Metadata["gc.attempt"]; attempt != "2" {
-		t.Errorf("attempt root gc.attempt = %q, want 2", attempt)
+	if attempt := root.Metadata["pc.attempt"]; attempt != "2" {
+		t.Errorf("attempt root pc.attempt = %q, want 2", attempt)
 	}
-	if iteration, ok := root.Metadata["gc.iteration"]; ok {
-		t.Errorf("attempt root carries gc.iteration = %q; a plain retry has no iteration", iteration)
+	if iteration, ok := root.Metadata["pc.iteration"]; ok {
+		t.Errorf("attempt root carries pc.iteration = %q; a plain retry has no iteration", iteration)
 	}
 
 	inner := recipe.StepByID("mol-test.finalize.attempt.2.inner")
 	if inner == nil {
 		t.Fatal("missing inner child")
 	}
-	if attempt := inner.Metadata["gc.attempt"]; attempt != "2" {
-		t.Errorf("inner child gc.attempt = %q, want 2 — it is part of attempt 2", attempt)
+	if attempt := inner.Metadata["pc.attempt"]; attempt != "2" {
+		t.Errorf("inner child pc.attempt = %q, want 2 — it is part of attempt 2", attempt)
 	}
 }
 
@@ -225,10 +225,10 @@ func TestBuildAttemptRecipeInheritsIterationForNestedRetryAttempts(t *testing.T)
 	control := beads.Bead{
 		ID: "gc-3",
 		Metadata: map[string]string{
-			"gc.step_id":   "scorecard",
-			"gc.step_ref":  "mol-test.review-loop.iteration.3.scorecard",
-			"gc.iteration": "3",
-			"gc.attempt":   "3",
+			"pc.step_id":   "scorecard",
+			"pc.step_ref":  "mol-test.review-loop.iteration.3.scorecard",
+			"pc.iteration": "3",
+			"pc.attempt":   "3",
 		},
 	}
 
@@ -242,28 +242,28 @@ func TestBuildAttemptRecipeInheritsIterationForNestedRetryAttempts(t *testing.T)
 		}
 		t.Fatalf("missing attempt root; recipe has %v", ids)
 	}
-	if iteration := root.Metadata["gc.iteration"]; iteration != "3" {
-		t.Errorf("gc.iteration = %q, want 3 — inherited from the control, not from attemptNum", iteration)
+	if iteration := root.Metadata["pc.iteration"]; iteration != "3" {
+		t.Errorf("pc.iteration = %q, want 3 — inherited from the control, not from attemptNum", iteration)
 	}
 	// This is retry attempt 2 of a step inside iteration 3; each counter is
 	// readable under its own key.
-	if attempt := root.Metadata["gc.attempt"]; attempt != "3" {
-		t.Errorf("gc.attempt = %q, want 3 (the iteration)", attempt)
+	if attempt := root.Metadata["pc.attempt"]; attempt != "3" {
+		t.Errorf("pc.attempt = %q, want 3 (the iteration)", attempt)
 	}
-	if retryAttempt := root.Metadata["gc.retry_attempt"]; retryAttempt != "2" {
-		t.Errorf("gc.retry_attempt = %q, want 2", retryAttempt)
+	if retryAttempt := root.Metadata["pc.retry_attempt"]; retryAttempt != "2" {
+		t.Errorf("pc.retry_attempt = %q, want 2", retryAttempt)
 	}
 }
 
 // TestLatestAttemptPrefersPreciseControlIdentityOverBareStepID is the read-side
 // half of the counter split. A control's identity set has three members, and
-// they are not equally specific: the bead ID and the namespaced gc.step_ref name
-// exactly one control, while the bare gc.step_id names the same inner control in
+// they are not equally specific: the bead ID and the namespaced pc.step_ref name
+// exactly one control, while the bare pc.step_id names the same inner control in
 // EVERY outer iteration. Attempt roots minted before the namespaced stamp
 // existed carry only the bare form, so a molecule that spans a deploy holds both
 // shapes at once.
 //
-// Until now max(gc.attempt) hid the ambiguity, because a body child was stamped
+// Until now max(pc.attempt) hid the ambiguity, because a body child was stamped
 // with its outer iteration index and later iterations therefore always scored
 // higher. Once each child counts its own attempts from 1, the older sibling's
 // stale index outranks the current iteration's first attempt and the control
@@ -274,11 +274,11 @@ func TestLatestAttemptPrefersPreciseControlIdentityOverBareStepID(t *testing.T) 
 	t.Parallel()
 
 	control := beads.Bead{
-		ID: "gc-ctl-iter5",
+		ID: "pc-ctl-iter5",
 		Metadata: map[string]string{
-			"gc.kind":     "retry",
-			"gc.step_ref": "mol.review-loop.iteration.5.scorecard",
-			"gc.step_id":  "scorecard",
+			"pc.kind":     "retry",
+			"pc.step_ref": "mol.review-loop.iteration.5.scorecard",
+			"pc.step_id":  "scorecard",
 		},
 	}
 
@@ -286,29 +286,29 @@ func TestLatestAttemptPrefersPreciseControlIdentityOverBareStepID(t *testing.T) 
 		// Minted before the deploy, in earlier iterations of this same loop:
 		// bare stamp, and carrying the outer iteration index as its attempt.
 		{ID: "old-iter2", Metadata: map[string]string{
-			"gc.control_for": "scorecard",
-			"gc.attempt":     "2",
+			"pc.control_for": "scorecard",
+			"pc.attempt":     "2",
 		}},
 		{ID: "old-iter3", Metadata: map[string]string{
-			"gc.control_for": "scorecard",
-			"gc.attempt":     "3",
+			"pc.control_for": "scorecard",
+			"pc.attempt":     "3",
 		}},
 		// This iteration's own first attempt, minted after the split.
 		{ID: "new-iter5", Metadata: map[string]string{
-			"gc.control_for": "mol.review-loop.iteration.5.scorecard",
-			"gc.attempt":     "1",
+			"pc.control_for": "mol.review-loop.iteration.5.scorecard",
+			"pc.attempt":     "1",
 		}},
 	}
 
 	if got := latestAttemptFromCandidates(control, candidates); got.ID != "new-iter5" {
-		t.Errorf("resolved %q, want new-iter5 — a precise stamp outranks a bare one regardless of gc.attempt", got.ID)
+		t.Errorf("resolved %q, want new-iter5 — a precise stamp outranks a bare one regardless of pc.attempt", got.ID)
 	}
 
 	t.Run("bare stamps still resolve when nothing precise exists", func(t *testing.T) {
 		// A molecule minted entirely before the namespaced stamp has only bare
 		// candidates. Those must keep resolving exactly as they do today.
 		if got := latestAttemptFromCandidates(control, candidates[:2]); got.ID != "old-iter3" {
-			t.Errorf("resolved %q, want old-iter3 — bare candidates still select max(gc.attempt)", got.ID)
+			t.Errorf("resolved %q, want old-iter3 — bare candidates still select max(pc.attempt)", got.ID)
 		}
 	})
 
@@ -316,9 +316,9 @@ func TestLatestAttemptPrefersPreciseControlIdentityOverBareStepID(t *testing.T) 
 		// A scope-check carries the precise ref too. It must not count as the
 		// precise match and starve the real attempt root of its bare fallback.
 		withCheck := append([]beads.Bead{{ID: "chk", Metadata: map[string]string{
-			"gc.control_for": "mol.review-loop.iteration.5.scorecard",
-			"gc.attempt":     "9",
-			"gc.kind":        "scope-check",
+			"pc.control_for": "mol.review-loop.iteration.5.scorecard",
+			"pc.attempt":     "9",
+			"pc.kind":        "scope-check",
 		}}}, candidates[:2]...)
 		if got := latestAttemptFromCandidates(control, withCheck); got.ID != "old-iter3" {
 			t.Errorf("resolved %q, want old-iter3 — a scope-check is not an attempt root", got.ID)

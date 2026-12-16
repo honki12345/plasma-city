@@ -1,6 +1,6 @@
 package runtimecontract
 
-import "github.com/gastownhall/gascity/internal/runtime"
+import "github.com/honki12345/plasma-city/internal/runtime"
 
 // Status is the outcome of a single requirement check.
 type Status string
@@ -29,7 +29,7 @@ type Summary struct {
 	Skipped int `json:"skipped"`
 }
 
-// Report is the full conformance run, marshalable for `gc runtime
+// Report is the full conformance run, marshalable for `pc runtime
 // conformance --json` and CI artifacts.
 type Report struct {
 	// Executable is the path that was checked.

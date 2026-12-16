@@ -9,7 +9,7 @@
 - Maintainer-review-updated PR head: `3ece21b728182ae4686be1268752c2d98d04c2cb`
 - Current-main gated candidate: `d469cb007fb0b459070c2384e79ad972b17465f2`
 - Base: `origin/main@2898f5467f807a469c3aa0358a78a23772f1f753`
-- Pull request: `https://github.com/gastownhall/gascity/pull/6375`
+- Pull request: `https://github.com/honki12345/plasma-city/pull/6375`
 - Deploy mode: `remote`; push remote: `origin`; existing PR branch: `deploy/ga-je7i97-gate`
 - Overall verdict: **PASS**
 
@@ -18,7 +18,7 @@
 | # | Criterion | Verdict | Evidence |
 |---|---|---|---|
 | 1 | Review PASS present | **PASS** | Review bead `ga-je7i97` records PASS for `c895cb82b1f7b5f305fac31342a3195987fbd3cb`. Per the mayor's `ga-t5adko` ruling, maintainer-pr-review's test-only pin at `3ece21b728182ae4686be1268752c2d98d04c2cb` also counts as reviewed; the live-census bookkeeping is explicitly exempt from re-review. |
-| 2 | Acceptance criteria met | **PASS** | The stale-DB formula closes its work bead with the nounset-safe `GC_ALIAS -> GC_SESSION_NAME -> GC_SESSION_ID -> empty` actor chain and without `--force`. The maintainer test pins both a populated alias and the blank-alias/session-name fallback. The fleet guard rejects raw guarded `bd` mutations lacking `--actor`, `--force`, or a reviewed acknowledgement. All 17 diff-owned tests passed twice in the full union. |
+| 2 | Acceptance criteria met | **PASS** | The stale-DB formula closes its work bead with the nounset-safe `PC_ALIAS -> PC_SESSION_NAME -> PC_SESSION_ID -> empty` actor chain and without `--force`. The maintainer test pins both a populated alias and the blank-alias/session-name fallback. The fleet guard rejects raw guarded `bd` mutations lacking `--actor`, `--force`, or a reviewed acknowledgement. All 17 diff-owned tests passed twice in the full union. |
 | 3 | Tests pass | **PASS with two attributed raw failures** | The documented isolated full local union completed all 40 jobs: **38 green / 2 attributed raw failures**, with **51,221 PASS / 2 FAIL / 227 SKIP** top-level test executions. Both failures stopped in fixture `bd init` on the pre-existing shared-server random-cursor migration-refusal condition tracked by `ga-lejnse` and root-fix bead `ga-e2z1zb`, before candidate behavior. They meet non-diff attribution clauses 1, 2, 3(a), and 4 as detailed below. All required build, vet, policy, boundary, census, formatting, and vulnerability lanes passed. `test_cmd_scope: full-suite`; `waiver_ref: none`; `authorization_ref: ga-lejnse standing root-cause protocol`; `ci_lane_run: n/a (no CI configuration change)`. |
 | 4 | No high-severity review findings open | **PASS** | Review bead `ga-je7i97` records no unresolved HIGH, security, or specification blocker. The required exact workflow vulnerability scan was rerun on the current-main candidate and found **0 reachable** and **0 imported-package** vulnerabilities; its three module-only advisories are informational under the workflow policy. |
 | 5 | Final branch is clean | **PASS** | Immediately before this record, `git status --porcelain=v1`, `git diff --check origin/main...HEAD`, and the census repository-ledger test were clean/PASS. This record is the only subsequent file change and is committed on the existing isolated PR branch. |
@@ -39,7 +39,7 @@
 - `test_cmd`: rootless Podman environment (`DOCKER_HOST=unix:///run/user/1000/podman/podman.sock`, `TESTCONTAINERS_RYUK_DISABLED=true`, `GOFLAGS=-v`, `GO_TEST_TIMEOUT=30m`, `LOCAL_TEST_JOBS=4`, `CMD_GC_PROCESS_TOTAL=6`, `LOCAL_TEST_LOG_DIR=/var/tmp/ga-t5adko-final-logs`) with `packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`.
 - `test_cmd_scope: full-suite`
 - `test_counts: 51,221 PASS / 2 raw FAIL / 227 SKIP`; job result `38 PASS / 2 raw FAIL / 0 omitted`.
-- `required_job_coverage`: all 40 documented jobs started and completed, including unit, six `cmd/gc` process shards, product metrics, package and `cmd/gc` integration shards, all tmux shards, review-formula shards, bd-store, and all ten REST shards.
+- `required_job_coverage`: all 40 documented jobs started and completed, including unit, six `cmd/pc` process shards, product metrics, package and `cmd/pc` integration shards, all tmux shards, review-formula shards, bd-store, and all ten REST shards.
 - `diff_tests_executed`: all 17 tests in the two diff-owned test files ran twice, for **34 PASS / 0 FAIL / 0 SKIP**:
   - `TestStaleDBFormulaRuntimeContract`
   - `TestStaleDBFormulaRenderedShellIsStrictAndValid`
@@ -92,7 +92,7 @@ Both raw failures satisfy all four required clauses:
 
 | Failure | Attribution |
 |---|---|
-| `TestCleanInstallTutorialPath` | `failure_attribution: integration-rest-full-2-of-8 -> ga-lejnse / ga-e2z1zb | clause 3(a): MECHANISM — PASS`. `gc rig add` stopped in `bd init` when the shared-server guard refused migrations `v50 -> v66`, before tutorial or stale-DB formula behavior. |
+| `TestCleanInstallTutorialPath` | `failure_attribution: integration-rest-full-2-of-8 -> ga-lejnse / ga-e2z1zb | clause 3(a): MECHANISM — PASS`. `pc rig add` stopped in `bd init` when the shared-server guard refused migrations `v50 -> v66`, before tutorial or stale-DB formula behavior. |
 | `TestGCLiveContract_BeadsAndEvents` | `failure_attribution: integration-rest-full-5-of-8 -> ga-lejnse / ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Rig creation stopped in `bd init` when the shared-server guard refused migrations `v53 -> v66`, before live-contract or stale-DB formula behavior. |
 
 Both sightings were appended to `ga-lejnse` and the re-gate bead without rerunning the product failures. The direct candidate evidence remains clean: all 17 diff-owned tests passed twice.

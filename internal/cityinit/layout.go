@@ -6,8 +6,8 @@ import (
 	iofs "io/fs"
 	"path/filepath"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // InitConventionDirs returns the convention-discovered directories created by
@@ -85,7 +85,7 @@ func CityAlreadyInitializedFS(fs fsys.FS, cityPath string) bool {
 }
 
 // CityHasScaffoldFS reports whether cityPath has the runtime scaffold.
-// .gc/system is not required: per-city .gc/system/packs is retired, so a
+// .pc/system is not required: per-city .pc/system/packs is retired, so a
 // city missing that directory must still be recognized and resumable.
 func CityHasScaffoldFS(fs fsys.FS, cityPath string) bool {
 	requiredDirs := []string{

@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
-const builtinHealthzContract = "gc.healthz.v1"
+const builtinHealthzContract = "pc.healthz.v1"
 
 func TestParseServiceConfig(t *testing.T) {
 	cfg, err := Parse([]byte(`
@@ -209,7 +209,7 @@ schema = 1
 
 [[service]]
 name = "review-intake"
-state_root = ".gc/services/github-intake"
+state_root = ".pc/services/github-intake"
 
 [service.workflow]
 contract = "`+builtinHealthzContract+`"
@@ -230,8 +230,8 @@ contract = "`+builtinHealthzContract+`"
 	if cfg.Services[0].Workflow.Contract != builtinHealthzContract {
 		t.Errorf("workflow.contract = %q, want %q", cfg.Services[0].Workflow.Contract, builtinHealthzContract)
 	}
-	if got := cfg.Services[0].StateRootOrDefault(); got != ".gc/services/github-intake" {
-		t.Errorf("StateRootOrDefault() = %q, want %q", got, ".gc/services/github-intake")
+	if got := cfg.Services[0].StateRootOrDefault(); got != ".pc/services/github-intake" {
+		t.Errorf("StateRootOrDefault() = %q, want %q", got, ".pc/services/github-intake")
 	}
 }
 
@@ -270,7 +270,7 @@ func TestValidateServicesAllowsSharedStateRootWithinSamePack(t *testing.T) {
 		{
 			Name:      "github-webhook",
 			Kind:      "proxy_process",
-			StateRoot: ".gc/services/github-intake",
+			StateRoot: ".pc/services/github-intake",
 			SourceDir: "/packs/github-intake",
 			Process: ServiceProcessConfig{
 				Command: []string{"python3", "scripts/service.py"},
@@ -279,7 +279,7 @@ func TestValidateServicesAllowsSharedStateRootWithinSamePack(t *testing.T) {
 		{
 			Name:      "github-admin",
 			Kind:      "proxy_process",
-			StateRoot: ".gc/services/github-intake",
+			StateRoot: ".pc/services/github-intake",
 			SourceDir: "/packs/github-intake",
 			Process: ServiceProcessConfig{
 				Command: []string{"python3", "scripts/service.py"},
@@ -296,7 +296,7 @@ func TestValidateServicesRejectsSharedStateRootAcrossSources(t *testing.T) {
 		{
 			Name:      "github-webhook",
 			Kind:      "proxy_process",
-			StateRoot: ".gc/services/github-intake",
+			StateRoot: ".pc/services/github-intake",
 			SourceDir: "/packs/github-intake",
 			Process: ServiceProcessConfig{
 				Command: []string{"python3", "scripts/service.py"},
@@ -305,7 +305,7 @@ func TestValidateServicesRejectsSharedStateRootAcrossSources(t *testing.T) {
 		{
 			Name:      "review-intake",
 			Kind:      "proxy_process",
-			StateRoot: ".gc/services/github-intake",
+			StateRoot: ".pc/services/github-intake",
 			Process: ServiceProcessConfig{
 				Command: []string{"./scripts/start-bridge.sh"},
 			},

@@ -3,11 +3,11 @@ package storebinding
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
-const migrationContract ContractVersion = "gascity.storage.migration.test.v1"
+const migrationContract ContractVersion = "plasmacity.storage.migration.test.v1"
 
 func migrationAllClasses(t *testing.T) ClassSet {
 	t.Helper()
@@ -31,7 +31,7 @@ func migrationDescriptor(t *testing.T, binding BindingName, provider ProviderID,
 		ImplementationVersion:   "1.0.0",
 		Components: []ComponentDescriptor{{
 			ID:               ComponentID(string(binding) + "-main"),
-			Locator:          ComponentLocator("/var/lib/gascity/" + string(binding) + "/main"),
+			Locator:          ComponentLocator("/var/lib/plasmacity/" + string(binding) + "/main"),
 			PhysicalIdentity: PhysicalIdentity(string(binding) + "-main-physical"),
 			Classes:          classes,
 			Format:           "test-format",
@@ -96,7 +96,7 @@ func migrationDiscovered(t *testing.T, name BindingName, descriptor Descriptor, 
 func migrationPlan(t *testing.T, binding string) *StoragePlan {
 	t.Helper()
 	return migrationPlanFor(t, planAllClassesOn(binding), map[string]config.StorageBindingConfig{
-		binding: {Provider: "infra-provider", Path: ".gc/" + binding},
+		binding: {Provider: "infra-provider", Path: ".pc/" + binding},
 	})
 }
 

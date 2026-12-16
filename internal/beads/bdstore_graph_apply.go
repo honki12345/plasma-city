@@ -30,7 +30,7 @@ func (s *BdStore) ApplyGraphPlanWithStorage(_ context.Context, plan *GraphApplyP
 		return nil, fmt.Errorf("marshaling graph apply plan: %w", err)
 	}
 
-	tmpDir := filepath.Join(s.dir, ".gc", "tmp")
+	tmpDir := filepath.Join(s.dir, ".pc", "tmp")
 	if err := os.MkdirAll(tmpDir, 0o755); err != nil {
 		return nil, fmt.Errorf("creating graph apply temp dir: %w", err)
 	}

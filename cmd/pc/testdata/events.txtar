@@ -1,0 +1,84 @@
+# Events — verify local event recording and API-backed pc events behavior
+#
+# Tests that bead create/close and mail send/read emit events,
+# and that pc events no longer reads the local file-backed log directly.
+
+env PC_BEADS=file
+env PC_DOLT=skip
+env PC_SESSION=fake
+
+# Initialize city
+exec pc init $WORK/bright-lights
+cd $WORK/bright-lights
+
+# --- Create a bead → should emit bead.created ---
+
+exec bd create 'Build Tower of Hanoi'
+stdout 'Created bead: pc-1'
+
+# --- Close a bead → should emit bead.closed ---
+
+exec bd close pc-1
+stdout 'Closed bead: pc-1'
+
+# --- Send mail → should emit mail.sent ---
+
+exec pc mail send mayor 'hey there'
+stdout 'Sent message pc-2 to mayor'
+
+# --- Read mail → should emit mail.read ---
+
+exec pc mail read pc-2
+stdout 'Body:     hey there'
+
+# --- Event-producing commands append to the local city log ---
+
+exec grep 'bead.created' .pc/events.jsonl
+exec grep 'bead.closed' .pc/events.jsonl
+exec grep 'mail.sent' .pc/events.jsonl
+exec grep 'mail.read' .pc/events.jsonl
+exec grep 'pc-1' .pc/events.jsonl
+
+# --- pc events is a supervisor API reflection, not a local log reader ---
+
+! exec pc events
+stderr 'could not auto-discover the supervisor API'
+
+! exec pc events --type bead.created
+stderr 'could not auto-discover the supervisor API'
+
+# --- pc event emit (external event recording) ---
+
+exec pc event emit bead.updated --subject pc-1 --message 'Updated title'
+exec grep 'bead.updated' .pc/events.jsonl
+exec grep 'pc-1' .pc/events.jsonl
+
+# --- pc event emit with --actor ---
+
+exec pc event emit agent.started --subject mayor --actor pc --message 'started session'
+exec grep 'agent.started' .pc/events.jsonl
+exec grep 'pc' .pc/events.jsonl
+
+# --- pc event emit (missing type arg → exit 1) ---
+
+! exec pc event emit
+
+# --- pc event (missing subcommand) ---
+
+! exec pc event
+stderr 'missing subcommand'
+
+# --- Invalid --since ---
+
+! exec pc events --since notaduration
+stderr 'invalid --since'
+
+# --- Watch mode still requires the supervisor API ---
+
+! exec pc events --watch --type=agent.crashed --timeout=100ms
+stderr 'could not auto-discover the supervisor API'
+
+# --- Watch mode: invalid --timeout ---
+
+! exec pc events --watch --timeout=notaduration
+stderr 'invalid --timeout'

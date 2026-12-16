@@ -9,13 +9,13 @@ type ProcessRecord struct {
 	PGID      int
 	StartTime string // opaque host-local process-start identity
 	Name      string // basename of the process's command
-	SessionID string // GC_SESSION_ID from the process's env, if present ("" if absent/unreadable)
+	SessionID string // PC_SESSION_ID from the process's env, if present ("" if absent/unreadable)
 }
 
 // SnapshotProcesses returns one host-wide process snapshot. Each record
 // includes pid, ppid, process group, start identity, command basename, and any
-// readable GC_SESSION_ID. Unlike ScanBySessionID, this is a plain read of the
-// process table with no GC_SESSION_ID filtering and no liveScanGuard: it powers
+// readable PC_SESSION_ID. Unlike ScanBySessionID, this is a plain read of the
+// process table with no PC_SESSION_ID filtering and no liveScanGuard: it powers
 // read-only liveness checks and identity-fenced teardown, not the orphan sweep
 // that guard protects against.
 func SnapshotProcesses() ([]ProcessRecord, error) {

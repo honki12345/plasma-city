@@ -72,7 +72,7 @@ if command -v npm >/dev/null 2>&1; then
     # matches the new spec must fail typecheck immediately instead of
     # silently building/committing a stale client (#4627, #4607).
     (cd internal/api/dashboardspa/web && npm ci --silent && npm run generate:client)
-    git add internal/api/dashboardspa/web/shared/src/generated/gc-supervisor-client
+    git add internal/api/dashboardspa/web/shared/src/generated/pc-supervisor-client
   fi
   if [ -n "$spec_changed" ] || [ -n "$staged_web_src" ]; then
     # Typecheck BEFORE build: vite's build transpiles TS to JS and

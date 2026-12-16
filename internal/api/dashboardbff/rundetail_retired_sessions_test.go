@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runproj"
 )
 
 // retiredSessionID mints this city's session-bead id shape (gcg-session-<32hex>)
@@ -147,13 +147,13 @@ func (f *sessionsFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // retiredStepEvent builds a step bead parented to run1 whose session reference is
-// either a durable gc.session_id stamp or a bare assignee.
+// either a durable pc.session_id stamp or a bare assignee.
 func retiredStepEvent(seq uint64, beadID, stepID, status, assignee, stampedID string) events.Event {
 	meta := map[string]string{
-		"gc.kind":         "step",
-		"gc.root_bead_id": "run1",
-		"gc.step_id":      stepID,
-		"gc.scope_ref":    "demo",
+		"pc.kind":         "step",
+		"pc.root_bead_id": "run1",
+		"pc.step_id":      stepID,
+		"pc.scope_ref":    "demo",
 	}
 	if stampedID != "" {
 		meta[beadmeta.SessionIDMetadataKey] = stampedID
@@ -188,7 +188,7 @@ func (t handlerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 func warmRunTailerWithSupervisor(t *testing.T, supervisor http.Handler, evts ...events.Event) *cityRunTailer {
 	t.Helper()
 	dir := t.TempDir()
-	writeEventLog(t, filepath.Join(dir, ".gc", "events.jsonl"), evts...)
+	writeEventLog(t, filepath.Join(dir, ".pc", "events.jsonl"), evts...)
 	p := New(Deps{
 		Resolver:          fakeResolver{paths: map[string]string{"alpha": dir}},
 		SupervisorBaseURL: "http://supervisor.loopback",
@@ -587,7 +587,7 @@ func TestRunDetailRetiredTransportErrorIsCachedForMissTTL(t *testing.T) {
 	fake := newSessionsFake()
 	transport := &erroringByIDTransport{next: handlerTransport{h: fake}}
 	dir := t.TempDir()
-	writeEventLog(t, filepath.Join(dir, ".gc", "events.jsonl"),
+	writeEventLog(t, filepath.Join(dir, ".pc", "events.jsonl"),
 		runDetailRootEvent(),
 		retiredStepEvent(2, "run1.1", "preflight", "closed", "", retiredSessionID(3)),
 	)

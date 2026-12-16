@@ -13,7 +13,7 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // Formula file extensions. Canonical TOML is preferred, infixed TOML remains
@@ -820,7 +820,7 @@ func (p *Parser) resolveDescriptionFiles(steps []*Step, baseDir string, strict b
 					// Record the resolved path out-of-band so a later
 					// substitution pass over Description (expansion
 					// templates, loop bodies) can recognize this stub and
-					// leave its embedded path untouched (gastownhall/gascity#4860).
+					// leave its embedded path untouched (honki12345/plasma-city#4860).
 					step.DescriptionFileResolvedPath = path
 				} else {
 					step.Description = string(data)
@@ -882,7 +882,7 @@ func (p *Parser) winningAssetPath(rawPath string) (string, bool) {
 // rewrites each ralph check path written in the documented
 // "../assets/scripts/checks/<name>" form to the absolute path of the
 // highest-priority formula layer that ships the script, mirroring how
-// description_file assets shadow. Legacy/non-asset paths (e.g. ".gc/..." or
+// description_file assets shadow. Legacy/non-asset paths (e.g. ".pc/..." or
 // an absolute path) are left untouched. In strict (graph.v2) mode an
 // ../assets/ check that resolves to nothing is a compile error, surfacing a
 // missing or misspelled check script at cook time instead of as a confusing
@@ -938,7 +938,7 @@ func (p *Parser) resolveStepCheckPath(step *Step, baseDir string, strict bool) e
 // expansion substitutes {target}/{{var}} placeholders into them. A templated
 // check path is deferred at parse time (see resolveStepCheckPath); once
 // expansion makes it concrete the path must be resolved to its absolute layer
-// asset before ApplyRalph stamps it into gc.check_path, otherwise the runtime
+// asset before ApplyRalph stamps it into pc.check_path, otherwise the runtime
 // receives a relative "../assets/..." path, resolves it against the store/work
 // dir, and the check fails instead of running the shipped script. Idempotent
 // for paths that are already absolute, non-asset, or still templated.
@@ -988,7 +988,7 @@ func descriptionFileReferenceDescription(rawPath, resolvedPath string, size int,
 	fmt.Fprintf(&b, "- Original formula description_file: `%s`\n", rawPath)
 	fmt.Fprintf(&b, "- Prompt file size: %d bytes\n\n", size)
 	b.WriteString("Treat the file contents as the authoritative task prompt for this bead. It augments the startup/runtime protocol; it does not replace the startup prompt, the current agent prompt, or any bead lifecycle/result-contract instructions already given to you.\n")
-	b.WriteString("Follow the section matching this bead's `gc.step_id` metadata and title, plus any result, closure, lifecycle, or post-close contract sections in that file.\n")
+	b.WriteString("Follow the section matching this bead's `pc.step_id` metadata and title, plus any result, closure, lifecycle, or post-close contract sections in that file.\n")
 
 	keys := make([]string, 0, len(vars))
 	for name := range vars {

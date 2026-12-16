@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""doctor_retry.py: may a failed gc doctor run be retried during cold start?
+"""doctor_retry.py: may a failed pc doctor run be retried during cold start?
 
-gc doctor's `order-firing-current` check goes blocking when an order that has
-never fired is overdue by 1.5x its interval. Right after `gc start` the
+pc doctor's `order-firing-current` check goes blocking when an order that has
+never fired is overdue by 1.5x its interval. Right after `pc start` the
 supervisor has not ticked every order yet, and in direct mode (bd serves its
 own Dolt) a tick is slow, so the check is red in short windows (seen around
 [45s, 115s) after start) and clears on its own. That is a cold-start false
@@ -10,7 +10,7 @@ positive, identical in v1.5.1, not a bridge regression. The gate re-runs doctor
 when that check is the ONLY blocking failure (lib.sh doctor_with_order_retry).
 
   classify --log DOCTOR_LOG
-      Reads the last `gc doctor --json` report in the step log.
+      Reads the last `pc doctor --json` report in the step log.
       exit 0  the report has no blocking failure
       exit 3  the only blocking failure is order-firing-current (retry)
       exit 1  anything else: another blocking failure, no report, or a report
@@ -56,7 +56,7 @@ def last_report(path):
 def classify(report):
     """(exit code, detail) for one doctor report."""
     if report is None:
-        return EXIT_FAIL, "no gc doctor --json report in the log"
+        return EXIT_FAIL, "no pc doctor --json report in the log"
     blocking = [
         r for r in report["results"]
         if isinstance(r, dict) and r.get("status") == "error" and r.get("severity") == "blocking"

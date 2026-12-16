@@ -20,7 +20,7 @@ criteria were evaluated.
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
 | 1 | Review PASS present | **PASS** | Closed review bead `ga-156msp` records `verdict: pass` for the exact reviewed source. The reviewer ran the complete `internal/beads` package and recorded 1,312 PASS, 0 FAIL, and 6 suite-controlled SKIP events. |
-| 2 | Acceptance criteria met | **PASS** | The canonical `DependencySatisfied` predicate now requires a dependency to be closed and rejects the closed-plus-`gc.work_outcome=blocked` state. Closed dependencies with no outcome retain legacy satisfaction, and closed dependencies with non-blocked or unknown outcomes remain satisfied. MemStore, CachingStore, SQLiteStore, NativeDoltStore, ExecStore, FileStore, and BdStore now apply that contract at their appropriate query or post-filter boundary. The new truth-table test and both new readiness-conformance scenarios passed for every conformance implementation. |
+| 2 | Acceptance criteria met | **PASS** | The canonical `DependencySatisfied` predicate now requires a dependency to be closed and rejects the closed-plus-`pc.work_outcome=blocked` state. Closed dependencies with no outcome retain legacy satisfaction, and closed dependencies with non-blocked or unknown outcomes remain satisfied. MemStore, CachingStore, SQLiteStore, NativeDoltStore, ExecStore, FileStore, and BdStore now apply that contract at their appropriate query or post-filter boundary. The new truth-table test and both new readiness-conformance scenarios passed for every conformance implementation. |
 | 3 | Tests pass | **PASS with attributed raw failures** | The documented full local runner completed all 40 jobs: **34 PASS / 6 raw FAIL jobs**. It reported 48,020 top-level PASS, 6 top-level raw FAIL, and 210 top-level SKIP events. All six failures are non-diff-owned and attributed under criterion 3a. Every diff-owned test and conformance scenario passed; the native BdStore integration job also passed. `test_cmd_scope: full-suite`; no waiver is used. |
 | 3a | Pre-existing failures attributed | **PASS** | `TestBdFlagManifestCurrent` is the installed-CLI drift tracked by `ga-f0uceo`. `TestSweep_ReapsRealDoltDataDirAfterSIGKILL` and `TestIsAgentRunning` match exact cross-candidate fleet-contention signatures tracked by `ga-vkhfnj`. The remaining three tests stopped during fixture initialization on the beads#4566 dirty-schema condition tracked by `ga-esyijp`, before their scenario assertions. Every tracker predates this run; current sightings were appended and read back. No failing test file is changed by this candidate. |
 | 3b | Policy and static lanes | **PASS with attributed raw lint findings** | `make test-ci-policy`, repository boundary checks, native DoltLite tests, changed-file formatting, docs synchronization, build, vet, and `git diff --check` passed. `make lint-affected` reported eight findings in seven unchanged files; an exact disposable `origin/main@57a02b297906b506edd9b7db09c360a70f44e4b7` worktree reproduced all eight. The four gofumpt findings are tracked by `ga-d3m213`, the three SA1019 findings by `ga-t88402`, and the SA4006 finding by `ga-egkp4x`. All seven files are blob-identical between candidate and base and absent from this diff. |
@@ -40,7 +40,7 @@ DOCKER_HOST=unix:///run/user/1000/podman/podman.sock \
 TESTCONTAINERS_RYUK_DISABLED=true \
 EXTRA_TEST_ENV='DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true' \
 LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m GOFLAGS=-v \
-LOCAL_TEST_LOG_DIR=/var/tmp/gc-deploy-ga-0rqcer-full-20260906-r2 \
+LOCAL_TEST_LOG_DIR=/var/tmp/pc-deploy-ga-0rqcer-full-20260906-r2 \
   make test-local-full-parallel
 ```
 
@@ -52,7 +52,7 @@ LOCAL_TEST_LOG_DIR=/var/tmp/gc-deploy-ga-0rqcer-full-20260906-r2 \
 - `skip_justification: existing suite-controlled platform, privilege, helper-process, live-provider, and opt-in skips; no candidate test was skipped`
 - `waiver_ref: none`
 - `ci_lane_run: n/a (no CI-config change)`
-- `raw_logs: /var/tmp/gc-deploy-ga-0rqcer-full-20260906-r2`
+- `raw_logs: /var/tmp/pc-deploy-ga-0rqcer-full-20260906-r2`
 
 The complete changed package and the BdStore/provider integration coverage
 were therefore exercised inside the required full run. Reviewer-focused
@@ -65,8 +65,8 @@ SKIP events for `go test -count=1 -v ./internal/beads/...`.
 |---|---|---|
 | **FAIL — ATTRIBUTED** | `TestBdFlagManifestCurrent` | Open tracker `ga-f0uceo`. The test compares the host-installed `bd` command's evolving help surface with the source manifest. This candidate does not change `internal/bdflags` or the installed executable, and the same signature has repeatedly reproduced on unrelated candidates and exact base worktrees. |
 | **FAIL — ATTRIBUTED** | `TestSweep_ReapsRealDoltDataDirAfterSIGKILL` | Open fleet-contention tracker `ga-vkhfnj`. Its history records the exact held-open live-Dolt-directory signature on unrelated candidates `ga-nht26j` and `ga-n3zvcg`. The candidate changes dependency readiness in `internal/beads`, not process reaping or filesystem cleanup. |
-| **FAIL — ATTRIBUTED** | `TestIsAgentRunning` | Open fleet-contention tracker `ga-vkhfnj`; closed bug `ga-14s617` records the exact `zsh`/setup-shell misidentification on an unrelated candidate. The candidate does not touch the `cmd/gc` liveness test or process inspection. |
-| **FAIL — ATTRIBUTED** | `TestAdoptPRFormulaSoftFailsGeminiAfterTransientRetries` | Open root-condition tracker `ga-esyijp`. Fixture `gc init` stopped on the exact beads#4566 dirty-`issues` schema-migration guard before formula assertions. The candidate changes Ready filtering, not migration or bootstrap, and the failing test file is unchanged. |
+| **FAIL — ATTRIBUTED** | `TestIsAgentRunning` | Open fleet-contention tracker `ga-vkhfnj`; closed bug `ga-14s617` records the exact `zsh`/setup-shell misidentification on an unrelated candidate. The candidate does not touch the `cmd/pc` liveness test or process inspection. |
+| **FAIL — ATTRIBUTED** | `TestAdoptPRFormulaSoftFailsGeminiAfterTransientRetries` | Open root-condition tracker `ga-esyijp`. Fixture `pc init` stopped on the exact beads#4566 dirty-`issues` schema-migration guard before formula assertions. The candidate changes Ready filtering, not migration or bootstrap, and the failing test file is unchanged. |
 | **FAIL — ATTRIBUTED** | `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash` | Open tracker `ga-esyijp`. Fixture initialization stopped on the same dirty-schema migration condition before recovery behavior ran. Exact prior occurrences on unrelated candidates are recorded on the tracker. |
 | **FAIL — ATTRIBUTED** | `TestCleanInstallTutorialPath` | Open tracker `ga-esyijp`. Fixture initialization hit the same beads#4566 dirty-schema condition plus the associated missing `leases` table before tutorial assertions. Exact prior occurrences on unrelated candidates are recorded on the tracker. |
 
@@ -82,7 +82,7 @@ The source adds one canonical predicate with this truth table:
 | Dependency state | Satisfied? |
 |---|---|
 | not closed, any outcome | no |
-| closed, `gc.work_outcome=blocked` | no |
+| closed, `pc.work_outcome=blocked` | no |
 | closed, no work outcome | yes |
 | closed, any other or unknown work outcome | yes |
 
@@ -106,7 +106,7 @@ tests also passed.
 ## Policy and static evidence
 
 ```text
-make build && ./bin/gc version && ./bin/gc --help >/dev/null            PASS
+make build && ./bin/pc version && ./bin/pc --help >/dev/null            PASS
 make test-ci-policy                                                     PASS
 make check-gomod-replace check-native-dependency-surface                PASS
 make check-eventexport-isolation check-core-boundary                    PASS
@@ -129,11 +129,11 @@ modules=727 aws=25 azure=9 dolthub=15 googleapi=1 binary_bytes=172814442
 `make lint-affected` expanded through reverse dependencies and reported the
 following base-reproduced findings:
 
-- gofumpt: `cmd/gc/controller_stop_client_test.go`,
-  `cmd/gc/dolt_cleanup_human_test.go`, `cmd/gc/error_store.go`, and
+- gofumpt: `cmd/pc/controller_stop_client_test.go`,
+  `cmd/pc/dolt_cleanup_human_test.go`, `cmd/pc/error_store.go`, and
   `internal/storebinding/storebinding_test.go` (`ga-d3m213`)
-- SA1019: two uses in `cmd/gc/session_beads_test.go` and one use in
-  `cmd/gc/session_lifecycle_parallel_test.go` (`ga-t88402`)
+- SA1019: two uses in `cmd/pc/session_beads_test.go` and one use in
+  `cmd/pc/session_lifecycle_parallel_test.go` (`ga-t88402`)
 - SA4006: `internal/api/huma_handlers_sessions_command.go` (`ga-egkp4x`)
 
 An exact detached worktree of current `origin/main` reproduced all eight
@@ -145,7 +145,7 @@ trackers and read back before this gate was recorded.
 
 - The reviewed source passed the hex-only guard and resolved exactly with
   `git rev-parse --verify --quiet`.
-- `gh api repos/gastownhall/gascity/commits/d6e6cd54a232e463abbd331b633fa3fa852b47f4/pulls`
+- `gh api repos/honki12345/plasma-city/commits/d6e6cd54a232e463abbd331b633fa3fa852b47f4/pulls`
   returned an empty array, so no merged or closed-PR reconciliation applies.
 - The source range from merge base
   `0d3dcdfac5e13dcc2fc3c2177b1a67f23d7f53d6` is the TDD pair

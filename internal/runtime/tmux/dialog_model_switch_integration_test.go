@@ -64,7 +64,7 @@ func TestDismissModelSwitchModalIfPresentClearsModalOnRealTmux(t *testing.T) {
 
 	_ = tm.KillSession(sessionName)
 	if err := tm.NewSessionWithCommandAndEnv(sessionName, dir, fake, map[string]string{
-		"GC_PROVIDER": "codex",
+		"PC_PROVIDER": "codex",
 	}); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}

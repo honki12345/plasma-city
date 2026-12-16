@@ -5,8 +5,8 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/pkg/eventexport"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/pkg/eventexport"
 )
 
 // TestAllowedTypesMatchEventConstants is the drift guard that lets
@@ -66,7 +66,7 @@ func TestAllowedTypesMatchEventConstants(t *testing.T) {
 // question "should this new event leave the machine?" is the one an export
 // allowlist exists to force someone to answer. Stating it here makes a later
 // addition a deliberate edit to a test that explains the reasoning, rather than
-// a silent widening of what gc ships off-box.
+// a silent widening of what pc ships off-box.
 //
 // Both are operational telemetry about a worker's own process lifecycle —
 // invocation ages, parent liveness, claims given back — with no cross-machine

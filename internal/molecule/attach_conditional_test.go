@@ -7,9 +7,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 )
 
 // newStampedAttachStore opens a MemStore through the beads factory so it
@@ -39,7 +39,7 @@ func TestAttachEpochFenceConcurrentAttachesConvergeOnOneSubDAG(t *testing.T) {
 	store := newStampedAttachStore(t, gate.Auto)
 	root := setupWorkflow(t, store)
 	control := setupWorkflowChild(t, store, root.ID, "Control")
-	_ = store.SetMetadata(control.ID, "gc.control_epoch", "1")
+	_ = store.SetMetadata(control.ID, "pc.control_epoch", "1")
 
 	results := make([]*AttachResult, 2)
 	errs := make([]error, 2)
@@ -58,7 +58,7 @@ func TestAttachEpochFenceConcurrentAttachesConvergeOnOneSubDAG(t *testing.T) {
 	wg.Wait()
 
 	updated, _ := store.Get(control.ID)
-	if got := updated.Metadata["gc.control_epoch"]; got != "2" {
+	if got := updated.Metadata["pc.control_epoch"]; got != "2" {
 		t.Fatalf("epoch = %q, want exactly one advance to 2", got)
 	}
 
@@ -125,7 +125,7 @@ func TestAttachRequireIncapableRefusesBeforeSideEffects(t *testing.T) {
 	store.DisableConditionalWrites = true
 	root := setupWorkflow(t, store)
 	control := setupWorkflowChild(t, store, root.ID, "Control")
-	_ = store.SetMetadata(control.ID, "gc.control_epoch", "1")
+	_ = store.SetMetadata(control.ID, "pc.control_epoch", "1")
 
 	before, _ := store.ListOpen()
 	recipe := makeWorkflowRecipe("attempt", "run")
@@ -138,7 +138,7 @@ func TestAttachRequireIncapableRefusesBeforeSideEffects(t *testing.T) {
 		t.Fatalf("bead count %d -> %d: refusal must precede side effects", len(before), len(after))
 	}
 	updated, _ := store.Get(control.ID)
-	if got := updated.Metadata["gc.control_epoch"]; got != "1" {
+	if got := updated.Metadata["pc.control_epoch"]; got != "1" {
 		t.Fatalf("epoch = %q, want untouched 1", got)
 	}
 }
@@ -151,7 +151,7 @@ func TestAdvanceAttachEpochFenceLoserPath(t *testing.T) {
 	store := newStampedAttachStore(t, gate.Auto)
 	root := setupWorkflow(t, store)
 	control := setupWorkflowChild(t, store, root.ID, "Control")
-	_ = store.SetMetadata(control.ID, "gc.control_epoch", "2")
+	_ = store.SetMetadata(control.ID, "pc.control_epoch", "2")
 
 	// Production creates fenced candidates speculatively (fence-pending);
 	// the loser path claims that marker before neutralizing.
@@ -194,7 +194,7 @@ func TestAdvanceAttachEpochFenceLoserSkipsActivatedCandidate(t *testing.T) {
 	store := newStampedAttachStore(t, gate.Auto)
 	root := setupWorkflow(t, store)
 	control := setupWorkflowChild(t, store, root.ID, "Control")
-	_ = store.SetMetadata(control.ID, "gc.control_epoch", "2")
+	_ = store.SetMetadata(control.ID, "pc.control_epoch", "2")
 
 	// The candidate's marker was already cleared: a recovery racer claimed
 	// and activated it between this loser's creation and its fence CAS.
@@ -239,7 +239,7 @@ func TestAdvanceAttachEpochFenceAmbiguousErrorLeavesSubDAGLive(t *testing.T) {
 	store := newStampedAttachStore(t, gate.Auto)
 	root := setupWorkflow(t, store)
 	control := setupWorkflowChild(t, store, root.ID, "Control")
-	_ = store.SetMetadata(control.ID, "gc.control_epoch", "1")
+	_ = store.SetMetadata(control.ID, "pc.control_epoch", "1")
 
 	sub, err := store.Create(beads.Bead{Title: "ambiguous sub-DAG root"})
 	if err != nil {
@@ -268,7 +268,7 @@ func TestAdvanceAttachEpochIfNeededCASNeverDoubleAdvances(t *testing.T) {
 	store := newStampedAttachStore(t, gate.Auto)
 	root := setupWorkflow(t, store)
 	control := setupWorkflowChild(t, store, root.ID, "Control")
-	_ = store.SetMetadata(control.ID, "gc.control_epoch", "1")
+	_ = store.SetMetadata(control.ID, "pc.control_epoch", "1")
 
 	var wg sync.WaitGroup
 	errs := make([]error, 8)
@@ -286,7 +286,7 @@ func TestAdvanceAttachEpochIfNeededCASNeverDoubleAdvances(t *testing.T) {
 		}
 	}
 	updated, _ := store.Get(control.ID)
-	if got := updated.Metadata["gc.control_epoch"]; got != "2" {
+	if got := updated.Metadata["pc.control_epoch"]; got != "2" {
 		t.Fatalf("epoch = %q, want exactly 2 (no double advance)", got)
 	}
 }
@@ -341,7 +341,7 @@ func TestAttachFencedWinnerActivatedLoserNeverRunnable(t *testing.T) {
 	store := newStampedAttachStore(t, gate.Auto)
 	root := setupWorkflow(t, store)
 	control := setupWorkflowChild(t, store, root.ID, "Control")
-	_ = store.SetMetadata(control.ID, "gc.control_epoch", "1")
+	_ = store.SetMetadata(control.ID, "pc.control_epoch", "1")
 
 	results := make([]*AttachResult, 2)
 	errs := make([]error, 2)
@@ -401,7 +401,7 @@ func TestAttachAmbiguousFenceConvergesDeterministically(t *testing.T) {
 	store := newStampedAttachStore(t, gate.Auto)
 	root := setupWorkflow(t, store)
 	control := setupWorkflowChild(t, store, root.ID, "Control")
-	_ = store.SetMetadata(control.ID, "gc.control_epoch", "1")
+	_ = store.SetMetadata(control.ID, "pc.control_epoch", "1")
 
 	// First attempt: the fence write COMMITS but reports an ambiguous
 	// transport error, so Attach surfaces transient and leaves the candidate
@@ -459,7 +459,7 @@ func TestFindExistingAttachResolvesDualPendingDeterministically(t *testing.T) {
 	store := newStampedAttachStore(t, gate.Auto)
 	root := setupWorkflow(t, store)
 	control := setupWorkflowChild(t, store, root.ID, "Control")
-	_ = store.SetMetadata(control.ID, "gc.control_epoch", "2") // fence committed by someone
+	_ = store.SetMetadata(control.ID, "pc.control_epoch", "2") // fence committed by someone
 
 	mk := func(title string) beads.Bead {
 		b, err := store.Create(beads.Bead{

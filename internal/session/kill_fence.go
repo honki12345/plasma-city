@@ -5,12 +5,12 @@ import (
 	"time"
 )
 
-// SleepReasonKilled is the sleep_reason `gc session kill` records. The string
+// SleepReasonKilled is the sleep_reason `pc session kill` records. The string
 // predates this constant; defining it here lets the kill fence below match it
 // without a raw literal.
 const SleepReasonKilled SleepReason = "killed"
 
-// KillPendingReason is the state_reason `gc session kill` stamps on the row
+// KillPendingReason is the state_reason `pc session kill` stamps on the row
 // while it tears the runtime down. The kill records its asleep intent BEFORE
 // stopping the runtime, so for the length of the provider Stop the row reads
 // asleep while the process is still alive. Without a marker the controller's
@@ -56,7 +56,7 @@ func KillPendingMetadata(state, stateReason, sleepReason, sleptAt string, now ti
 }
 
 // IsKillPendingInfo reports whether info carries an honored kill fence: a
-// `gc session kill` is mid-teardown and owns the row until it clears the
+// `pc session kill` is mid-teardown and owns the row until it clears the
 // fence. Lifecycle passes must leave such a row alone, neither healing it back
 // to awake while the runtime is still dying nor restarting or closing it once
 // the runtime is gone.

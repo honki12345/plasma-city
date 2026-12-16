@@ -12,15 +12,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/execenv"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/nudgepoller"
-	"github.com/gastownhall/gascity/internal/nudgequeue"
-	"github.com/gastownhall/gascity/internal/pidutil"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/execenv"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/nudgepoller"
+	"github.com/honki12345/plasma-city/internal/nudgequeue"
+	"github.com/honki12345/plasma-city/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 const (
@@ -326,7 +326,7 @@ func (m *Manager) waitForInterruptBoundaryLocked(ctx context.Context, b beads.Be
 // Preference order:
 //  1. builtin_ancestor — stamped from ResolvedProvider.BuiltinAncestor
 //     at session-bead creation for custom providers with explicit
-//     `base = "builtin:..."` (see cmd/gc session-bead creation sites).
+//     `base = "builtin:..."` (see cmd/pc session-bead creation sites).
 //  2. provider_kind — stamped for command-matched custom aliases
 //     (legacy Phase A auto-inheritance path).
 //  3. provider — normalized through sessionlog.ProviderFamily as a
@@ -571,7 +571,7 @@ func discardPiPendingTurn(path string, hints runtime.Config) error {
 	if strings.TrimSpace(path) == "" {
 		return nil
 	}
-	if err := sessionlog.ResetPiInterruptedTurn(path, strings.TrimSpace(hints.Env["GC_PI_TRANSCRIPT_DIR"])); err != nil {
+	if err := sessionlog.ResetPiInterruptedTurn(path, strings.TrimSpace(hints.Env["PC_PI_TRANSCRIPT_DIR"])); err != nil {
 		return fmt.Errorf("discarding pi interrupted turn: %w", err)
 	}
 	return nil

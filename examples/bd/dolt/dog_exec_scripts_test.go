@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 func runDogScriptCommand(t *testing.T, scriptName, binDir, cityPath, dataDir string, extraEnv ...string) (string, error) {
@@ -18,33 +18,33 @@ func runDogScriptCommand(t *testing.T, scriptName, binDir, cityPath, dataDir str
 	cmd := exec.Command("bash", filepath.Join(root, "assets", "scripts", scriptName))
 	cmd.Env = append(filteredEnv(
 		"PATH",
-		"GC_CITY_PATH",
-		"GC_PACK_DIR",
-		"GC_DOLT_DATA_DIR",
-		"GC_DOLT_PORT",
-		"GC_DOLT_HOST",
-		"GC_DOLT_USER",
-		"GC_DOLT_PASSWORD",
-		"GC_BACKUP_DATABASES",
-		"GC_BACKUP_OFFSITE_PATH",
-		"GC_BACKUP_OFFSITE_TIMEOUT",
-		"GC_BACKUP_ARTIFACT_DIR",
-		"GC_PHANTOM_DATA_DIR",
-		"GC_ESCALATE_SCRIPT",
-		"GC_ESCALATE_SEARCH_PACKS",
-		"GC_ESCALATION_RECIPIENT",
-		"GC_SYSTEM_PACKS_DIR",
+		"PC_CITY_PATH",
+		"PC_PACK_DIR",
+		"PC_DOLT_DATA_DIR",
+		"PC_DOLT_PORT",
+		"PC_DOLT_HOST",
+		"PC_DOLT_USER",
+		"PC_DOLT_PASSWORD",
+		"PC_BACKUP_DATABASES",
+		"PC_BACKUP_OFFSITE_PATH",
+		"PC_BACKUP_OFFSITE_TIMEOUT",
+		"PC_BACKUP_ARTIFACT_DIR",
+		"PC_PHANTOM_DATA_DIR",
+		"PC_ESCALATE_SCRIPT",
+		"PC_ESCALATE_SEARCH_PACKS",
+		"PC_ESCALATION_RECIPIENT",
+		"PC_SYSTEM_PACKS_DIR",
 		"DOLT_ESCALATE_SCRIPT",
-		"GC_MAINTENANCE_DONE_TARGET",
+		"PC_MAINTENANCE_DONE_TARGET",
 	),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		"GC_DOLT_PORT=3307",
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		"PC_DOLT_PORT=3307",
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	cmd.Env = append(cmd.Env, extraEnv...)
 	out, err := cmd.CombinedOutput()
@@ -62,9 +62,9 @@ func runDogScript(t *testing.T, scriptName, binDir, cityPath, dataDir string, ex
 
 func writeDogFakeGC(t *testing.T, binDir string) string {
 	t.Helper()
-	logPath := filepath.Join(binDir, "gc.log")
-	writeExecutable(t, filepath.Join(binDir, "gc"), fmt.Sprintf(`#!/bin/sh
-printf 'gc %s\n' "$*" >> %s
+	logPath := filepath.Join(binDir, "pc.log")
+	writeExecutable(t, filepath.Join(binDir, "pc"), fmt.Sprintf(`#!/bin/sh
+printf 'pc %s\n' "$*" >> %s
 exit 0
 `, "%s", shellQuote(logPath)))
 	return logPath
@@ -113,7 +113,7 @@ type compactScriptFixture struct {
 	mailFailFile  string
 	stateFile     string
 	hashStateFile string
-	// tagStateFile holds the fake gc-compact-base tag hash. Fixtures start
+	// tagStateFile holds the fake pc-compact-base tag hash. Fixtures start
 	// with the watermark at rootcommit (a database this compactor already
 	// owns), so pre-#5958 flatten scenarios keep their full-flatten shape;
 	// watermark tests truncate or rewrite it.
@@ -227,50 +227,50 @@ func (f compactScriptFixture) runWithArgs(t *testing.T, mode string, args []stri
 	cmd := exec.Command("sh", scriptArgs...)
 	cmd.Env = append(filteredEnv(
 		"PATH",
-		"GC_CITY_PATH",
-		"GC_PACK_DIR",
-		"GC_DOLT_DATA_DIR",
-		"GC_DOLT_PORT",
-		"GC_DOLT_HOST",
-		"GC_DOLT_USER",
-		"GC_DOLT_PASSWORD",
-		"GC_DOLT_MANAGED_LOCAL",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS",
-		"GC_DOLT_COMPACT_CALL_TIMEOUT_SECS",
-		"GC_DOLT_COMPACT_PUSH_TIMEOUT_SECS",
-		"GC_DOLT_COMPACT_DRY_RUN",
-		"GC_DOLT_COMPACT_ONLY_DBS",
-		"GC_DOLT_COMPACT_REMOTE",
-		"GC_DOLT_COMPACT_BARE_GC",
-		"GC_DOLT_COMPACT_ALLOW_FEDERATED",
-		"GC_DOLT_COMPACT_SKIP_FETCH",
-		"GC_DOLT_COMPACT_SKIP_FETCH_DBS",
-		"GC_DOLT_RIG_LIST_TIMEOUT_SECS",
-		"GC_DOLT_COMPACT_ALERT_TO",
-		"GC_FAKE_DOLT_COMPACT_MODE",
-		"GC_FAKE_DOLT_COUNT_FILE",
-		"GC_FAKE_DOLT_STATE_FILE",
-		"GC_FAKE_DOLT_HASH_STATE_FILE",
-		"GC_FAKE_DOLT_TAG_STATE_FILE",
-		"GC_PACK_STATE_DIR",
-		"GC_CITY_RUNTIME_DIR",
+		"PC_CITY_PATH",
+		"PC_PACK_DIR",
+		"PC_DOLT_DATA_DIR",
+		"PC_DOLT_PORT",
+		"PC_DOLT_HOST",
+		"PC_DOLT_USER",
+		"PC_DOLT_PASSWORD",
+		"PC_DOLT_MANAGED_LOCAL",
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS",
+		"PC_DOLT_COMPACT_CALL_TIMEOUT_SECS",
+		"PC_DOLT_COMPACT_PUSH_TIMEOUT_SECS",
+		"PC_DOLT_COMPACT_DRY_RUN",
+		"PC_DOLT_COMPACT_ONLY_DBS",
+		"PC_DOLT_COMPACT_REMOTE",
+		"PC_DOLT_COMPACT_BARE_GC",
+		"PC_DOLT_COMPACT_ALLOW_FEDERATED",
+		"PC_DOLT_COMPACT_SKIP_FETCH",
+		"PC_DOLT_COMPACT_SKIP_FETCH_DBS",
+		"PC_DOLT_RIG_LIST_TIMEOUT_SECS",
+		"PC_DOLT_COMPACT_ALERT_TO",
+		"PC_FAKE_DOLT_COMPACT_MODE",
+		"PC_FAKE_DOLT_COUNT_FILE",
+		"PC_FAKE_DOLT_STATE_FILE",
+		"PC_FAKE_DOLT_HASH_STATE_FILE",
+		"PC_FAKE_DOLT_TAG_STATE_FILE",
+		"PC_PACK_STATE_DIR",
+		"PC_CITY_RUNTIME_DIR",
 	),
 		"PATH="+f.binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+f.cityPath,
-		"GC_PACK_DIR="+f.root,
-		"GC_DOLT_DATA_DIR="+f.dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", f.port),
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_DOLT_MANAGED_LOCAL=1",
-		fmt.Sprintf("GC_DOLT_COMPACT_CALL_TIMEOUT_SECS=%d", compactScriptCallTimeoutSecs),
-		fmt.Sprintf("GC_DOLT_COMPACT_PUSH_TIMEOUT_SECS=%d", compactScriptPushTimeoutSecs),
-		"GC_FAKE_DOLT_COMPACT_MODE="+mode,
-		"GC_FAKE_DOLT_COUNT_FILE="+filepath.Join(f.binDir, "row-count-calls"),
-		"GC_FAKE_DOLT_STATE_FILE="+f.stateFile,
-		"GC_FAKE_DOLT_HASH_STATE_FILE="+f.hashStateFile,
-		"GC_FAKE_DOLT_TAG_STATE_FILE="+f.tagStateFile,
+		"PC_CITY_PATH="+f.cityPath,
+		"PC_PACK_DIR="+f.root,
+		"PC_DOLT_DATA_DIR="+f.dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", f.port),
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_DOLT_MANAGED_LOCAL=1",
+		fmt.Sprintf("PC_DOLT_COMPACT_CALL_TIMEOUT_SECS=%d", compactScriptCallTimeoutSecs),
+		fmt.Sprintf("PC_DOLT_COMPACT_PUSH_TIMEOUT_SECS=%d", compactScriptPushTimeoutSecs),
+		"PC_FAKE_DOLT_COMPACT_MODE="+mode,
+		"PC_FAKE_DOLT_COUNT_FILE="+filepath.Join(f.binDir, "row-count-calls"),
+		"PC_FAKE_DOLT_STATE_FILE="+f.stateFile,
+		"PC_FAKE_DOLT_HASH_STATE_FILE="+f.hashStateFile,
+		"PC_FAKE_DOLT_TAG_STATE_FILE="+f.tagStateFile,
 	)
 	cmd.Env = append(cmd.Env, extraEnv...)
 	out, err := cmd.CombinedOutput()
@@ -326,7 +326,7 @@ func compactMarkerValue(t *testing.T, markerPath, key string) string {
 func compactBeadsQuarantineNotifyStatePath(cityPath string) string {
 	return filepath.Join(
 		cityPath,
-		".gc", "runtime", "packs", "dolt", "compact-notify-state",
+		".pc", "runtime", "packs", "dolt", "compact-notify-state",
 		"compact-quarantine",
 		"beads",
 	)
@@ -384,34 +384,34 @@ esac
 func runCompactScriptCommand(t *testing.T, mode string) (string, string, error) {
 	t.Helper()
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, mode, "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, mode, "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	return out, fixture.doltLog, err
 }
 
-// writeCompactFakeGC installs the fake `gc` used by the compact-script
+// writeCompactFakeGC installs the fake `pc` used by the compact-script
 // fixtures. It logs every invocation and, when the returned mail-failure
-// sentinel file exists, fails `gc mail send` so tests can exercise the
+// sentinel file exists, fails `pc mail send` so tests can exercise the
 // script's mail-delivery failure path. The sentinel does not exist by
 // default, so mail succeeds unless a test opts in. On a successful mail
-// send it prints a stdout confirmation line, mirroring real `gc mail
+// send it prints a stdout confirmation line, mirroring real `pc mail
 // send`'s stdout-on-success behavior, so callers can assert that the
 // caller script actually surfaces it instead of swallowing it.
 func writeCompactFakeGC(t *testing.T, binDir string) (logPath, mailFailPath string) {
 	t.Helper()
-	logPath = filepath.Join(binDir, "gc.log")
-	mailFailPath = filepath.Join(binDir, "gc-mail-fail")
-	writeExecutable(t, filepath.Join(binDir, "gc"), fmt.Sprintf(`#!/bin/sh
-printf 'gc %%s\n' "$*" >> %s
+	logPath = filepath.Join(binDir, "pc.log")
+	mailFailPath = filepath.Join(binDir, "pc-mail-fail")
+	writeExecutable(t, filepath.Join(binDir, "pc"), fmt.Sprintf(`#!/bin/sh
+printf 'pc %%s\n' "$*" >> %s
 if [ "${1:-}" = "rig" ] && [ "${2:-}" = "list" ]; then
   printf '{"rigs":[]}\n'
   exit 0
 fi
 if [ "${1:-}" = "mail" ] && [ "${2:-}" = "send" ] && [ -f %s ]; then
-  printf 'fake gc: mail send failed\n' >&2
+  printf 'fake pc: mail send failed\n' >&2
   exit 1
 fi
 if [ "${1:-}" = "mail" ] && [ "${2:-}" = "send" ]; then
-  printf 'gc mail send: message sent\n'
+  printf 'pc mail send: message sent\n'
   exit 0
 fi
 exit 0
@@ -423,7 +423,7 @@ func readCompactGCLog(t *testing.T, fixture compactScriptFixture) string {
 	t.Helper()
 	data, err := os.ReadFile(fixture.gcLog)
 	if err != nil {
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
 	return string(data)
 }
@@ -431,7 +431,7 @@ func readCompactGCLog(t *testing.T, fixture compactScriptFixture) string {
 func resetCompactGCLog(t *testing.T, fixture compactScriptFixture) {
 	t.Helper()
 	if err := os.WriteFile(fixture.gcLog, nil, 0o644); err != nil {
-		t.Fatalf("reset gc log: %v", err)
+		t.Fatalf("reset pc log: %v", err)
 	}
 }
 
@@ -448,11 +448,11 @@ func compactGCLogLinesWithPrefix(log, prefix string) []string {
 func assertCompactBeadsQuarantineAlert(t *testing.T, fixture compactScriptFixture, recipient, markerPath, markerType, reason string) {
 	t.Helper()
 	log := readCompactGCLog(t, fixture)
-	mailLines := compactGCLogLinesWithPrefix(log, "gc mail send ")
+	mailLines := compactGCLogLinesWithPrefix(log, "pc mail send ")
 	if len(mailLines) != 1 {
 		t.Fatalf("compact quarantine should send exactly one operator mail, got %d\nlog:\n%s", len(mailLines), log)
 	}
-	eventLines := compactGCLogLinesWithPrefix(log, "gc event emit dolt.compact.quarantine")
+	eventLines := compactGCLogLinesWithPrefix(log, "pc event emit dolt.compact.quarantine")
 	if len(eventLines) != 1 {
 		t.Fatalf("compact quarantine should emit exactly one dolt.compact.quarantine event, got %d\nlog:\n%s", len(eventLines), log)
 	}
@@ -475,11 +475,11 @@ func writeCompactFakeDolt(t *testing.T, binDir string) string {
 	writeExecutable(t, filepath.Join(binDir, "dolt"), fmt.Sprintf(`#!/usr/bin/env bash
 set -euo pipefail
 log=%s
-mode="${GC_FAKE_DOLT_COMPACT_MODE:-success}"
-count_file="${GC_FAKE_DOLT_COUNT_FILE:-}"
-state_file="${GC_FAKE_DOLT_STATE_FILE:-}"
-hash_state_file="${GC_FAKE_DOLT_HASH_STATE_FILE:-}"
-tag_state_file="${GC_FAKE_DOLT_TAG_STATE_FILE:-}"
+mode="${PC_FAKE_DOLT_COMPACT_MODE:-success}"
+count_file="${PC_FAKE_DOLT_COUNT_FILE:-}"
+state_file="${PC_FAKE_DOLT_STATE_FILE:-}"
+hash_state_file="${PC_FAKE_DOLT_HASH_STATE_FILE:-}"
+tag_state_file="${PC_FAKE_DOLT_TAG_STATE_FILE:-}"
 query=""
 db=""
 while [ "$#" -gt 0 ]; do
@@ -586,7 +586,7 @@ case "$query" in
     print_cell pastdatedcommit
     exit 0
     ;;
-  *"FROM dolt_tags WHERE tag_name = 'gc-compact-base'"*)
+  *"FROM dolt_tags WHERE tag_name = 'pc-compact-base'"*)
     if [ "$mode" = "watermark_tag_probe_failure" ]; then
       printf 'dolt_tags unavailable\n' >&2
       exit 58
@@ -601,7 +601,7 @@ case "$query" in
     fi
     exit 0
     ;;
-  *"CALL DOLT_TAG("*"'gc-compact-base'"*)
+  *"CALL DOLT_TAG("*"'pc-compact-base'"*)
     if [ "$mode" = "watermark_tag_write_failure" ]; then
       printf 'tag write refused\n' >&2
       exit 59
@@ -777,7 +777,7 @@ case "$query" in
     ;;
   *"SELECT active_branch()"*)
     if [ "$mode" = "remote_active_branch" ]; then
-      print_cell gascity-3
+      print_cell plasmacity-3
     elif [ "$mode" = "remote_invalid_active_branch" ]; then
       print_cell --force
     else
@@ -810,7 +810,7 @@ case "$query" in
     fi
     exit 0
     ;;
-  *"SELECT hash FROM dolt_remote_branches WHERE name = 'remotes/origin/gascity-3'"*)
+  *"SELECT hash FROM dolt_remote_branches WHERE name = 'remotes/origin/plasmacity-3'"*)
     print_cell headcommit
     exit 0
     ;;
@@ -1087,7 +1087,7 @@ case "$query" in
     exit 0
     ;;
   *"FROM dolt_status WHERE table_name = 'dolt_ignore'"*)
-    # dirty_dolt_ignore_preflight: gc's health probe registered its probe table
+    # dirty_dolt_ignore_preflight: pc's health probe registered its probe table
     # in dolt_ignore and left the row uncommitted, so the flatten's -Am would
     # first-commit dolt_ignore itself. The *_failure modes start from the same
     # dirty state but break the preamble that versions it.
@@ -1139,7 +1139,7 @@ case "$query" in
       print_cells beads wisps
       exit 0
     fi
-    # first_commit_* modes model the daa incident (2026-08-04): gc's read-only
+    # first_commit_* modes model the daa incident (2026-08-04): pc's read-only
     # health probe creates __gc_read_only_probe in the working set and never
     # commits it, so information_schema returns it but SHOW TABLES AS OF HEAD
     # does not — and the flatten's -Am first-commits it.
@@ -1236,7 +1236,7 @@ case "$query" in
     # dispatched before that generic arm.
     # Content diff of table "beads" between the pre-flight snapshot HEAD and
     # the flatten's own commit, used to prove same-count value-hash drift is
-    # a concurrent writer's UPDATE rather than corruption (gastownhall/gascity
+    # a concurrent writer's UPDATE rather than corruption (honki12345/plasma-city
     # same-count-hash-drift defer). A zero count means the flatten commit
     # itself never touched the table's rows.
     case "$mode" in
@@ -1409,15 +1409,15 @@ case "$query" in
       calls=$((calls + 1))
       printf '%%s\n' "$calls" > "$calls_file"
       if [ "$calls" -eq 1 ]; then
-        printf 'gc exploded once\n' >&2
+        printf 'pc exploded once\n' >&2
         exit 45
       fi
     fi
-    if [ "$mode" = "gc_failure" ]; then
-      printf 'gc exploded\n' >&2
+    if [ "$mode" = "pc_failure" ]; then
+      printf 'pc exploded\n' >&2
       exit 45
     fi
-    rm -rf -- "${GC_DOLT_DATA_DIR:-}/$db/.dolt/noms/oldgen"
+    rm -rf -- "${PC_DOLT_DATA_DIR:-}/$db/.dolt/noms/oldgen"
     exit 0
     ;;
   *"DOLT_PUSH('--force', '--set-upstream', 'origin', 'main')"*)
@@ -1427,13 +1427,13 @@ case "$query" in
     fi
     exit 0
     ;;
-  *"DOLT_PUSH('--force', '--set-upstream', 'origin', 'gascity-3')"*)
+  *"DOLT_PUSH('--force', '--set-upstream', 'origin', 'plasmacity-3')"*)
     exit 0
     ;;
-  *"DOLT_PUSH('--force', '--set-upstream', 'origin', 'gascity-3:trunk')"*)
+  *"DOLT_PUSH('--force', '--set-upstream', 'origin', 'plasmacity-3:trunk')"*)
     exit 0
     ;;
-  *"DOLT_PUSH('--force', '--set-upstream', 'origin', 'main:gascity-3')"*)
+  *"DOLT_PUSH('--force', '--set-upstream', 'origin', 'main:plasmacity-3')"*)
     if [ "$mode" = "remote_push_failure" ] || [ "$mode" = "remote_empty_head_push_failure" ]; then
       printf 'push unavailable\n' >&2
       exit 53
@@ -1456,7 +1456,7 @@ exit 64
 
 func TestCompactScriptSkipsBelowThresholdWithoutFlattening(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "below_threshold", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "below_threshold", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed: %v\n%s", err, out)
 	}
@@ -1492,12 +1492,12 @@ func TestCompactScriptDefaultThresholdIs2000(t *testing.T) {
 
 func TestCompactScriptToleratesSlowRigListDiscovery(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	// `gc rig list --json` regularly takes longer than the old 5s discovery
+	// `pc rig list --json` regularly takes longer than the old 5s discovery
 	// bound on busy hosts. When the bound expires the script silently falls
 	// back to a city-only filesystem scan that misses external rig
-	// databases, so they are never compacted (gascity#2740). Answer after
+	// databases, so they are never compacted (plasmacity#2740). Answer after
 	// 7s and require discovery to still use the rig list.
-	writeExecutable(t, filepath.Join(fixture.binDir, "gc"), `#!/bin/sh
+	writeExecutable(t, filepath.Join(fixture.binDir, "pc"), `#!/bin/sh
 if [ "${1:-}" = "rig" ] && [ "${2:-}" = "list" ]; then
   sleep 7
   printf '{"rigs":[]}\n'
@@ -1516,7 +1516,7 @@ exit 0
 
 func TestCompactScriptFlattensAndVerifies(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "success", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed: %v\n%s", err, out)
 	}
@@ -1537,7 +1537,7 @@ func TestCompactScriptFlattensAndVerifies(t *testing.T) {
 
 func TestCompactScriptRefetchesAndForcePushesRemote(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed: %v\n%s", err, out)
 	}
@@ -1565,11 +1565,11 @@ func TestCompactScriptRefetchesAndForcePushesRemote(t *testing.T) {
 
 func TestCompactScriptPushesActiveBranchToRemote(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "remote_active_branch", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "remote_active_branch", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "remote=origin pushed compacted gascity-3") {
+	if !strings.Contains(out, "remote=origin pushed compacted plasmacity-3") {
 		t.Fatalf("output missing active-branch remote push success:\n%s", out)
 	}
 	data, err := os.ReadFile(fixture.doltLog)
@@ -1579,8 +1579,8 @@ func TestCompactScriptPushesActiveBranchToRemote(t *testing.T) {
 	log := string(data)
 	for _, want := range []string{
 		"SELECT active_branch()",
-		"SELECT hash FROM dolt_remote_branches WHERE name = 'remotes/origin/gascity-3'",
-		"CALL DOLT_PUSH('--force', '--set-upstream', 'origin', 'gascity-3')",
+		"SELECT hash FROM dolt_remote_branches WHERE name = 'remotes/origin/plasmacity-3'",
+		"CALL DOLT_PUSH('--force', '--set-upstream', 'origin', 'plasmacity-3')",
 	} {
 		if !strings.Contains(log, want) {
 			t.Fatalf("dolt log missing %q:\n%s", want, log)
@@ -1593,9 +1593,9 @@ func TestCompactScriptPushesActiveBranchToRemote(t *testing.T) {
 
 func TestCompactScriptUsesRefspecEnvOverrideForRemoteBranch(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "remote_active_branch", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_REFSPEC_BEADS=gascity-3:trunk",
+	out, err := fixture.run(t, "remote_active_branch", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1",
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_REFSPEC_BEADS=plasmacity-3:trunk",
 	)
 	if err != nil {
 		t.Fatalf("compact failed with refspec override: %v\n%s", err, out)
@@ -1611,7 +1611,7 @@ func TestCompactScriptUsesRefspecEnvOverrideForRemoteBranch(t *testing.T) {
 	for _, want := range []string{
 		"SELECT active_branch()",
 		"SELECT hash FROM dolt_remote_branches WHERE name = 'remotes/origin/trunk'",
-		"CALL DOLT_PUSH('--force', '--set-upstream', 'origin', 'gascity-3:trunk')",
+		"CALL DOLT_PUSH('--force', '--set-upstream', 'origin', 'plasmacity-3:trunk')",
 	} {
 		if !strings.Contains(log, want) {
 			t.Fatalf("dolt log missing %q:\n%s", want, log)
@@ -1621,14 +1621,14 @@ func TestCompactScriptUsesRefspecEnvOverrideForRemoteBranch(t *testing.T) {
 
 func TestCompactScriptRejectsRefspecEnvOverrideForDifferentActiveBranch(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "remote_active_branch", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_REFSPEC_BEADS=main:trunk",
+	out, err := fixture.run(t, "remote_active_branch", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1",
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_REFSPEC_BEADS=main:trunk",
 	)
 	if err == nil {
 		t.Fatalf("compact succeeded with mismatched refspec local branch:\n%s", out)
 	}
-	if !strings.Contains(out, "refspec override local branch=main does not match active branch=gascity-3") {
+	if !strings.Contains(out, "refspec override local branch=main does not match active branch=plasmacity-3") {
 		t.Fatalf("output missing mismatched refspec error:\n%s", out)
 	}
 	data, err := os.ReadFile(fixture.doltLog)
@@ -1645,9 +1645,9 @@ func TestCompactScriptRejectsRefspecEnvOverrideForDifferentActiveBranch(t *testi
 
 func TestCompactScriptRefspecOptionShapedOverrideFails(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_REFSPEC_BEADS=--force",
+	out, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1",
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_REFSPEC_BEADS=--force",
 	)
 	if err == nil {
 		t.Fatalf("compact succeeded with option-shaped refspec override:\n%s", out)
@@ -1659,7 +1659,7 @@ func TestCompactScriptRefspecOptionShapedOverrideFails(t *testing.T) {
 
 func TestCompactScriptWarnsWhenActiveBranchFallbacksToMain(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "remote_invalid_active_branch", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "remote_invalid_active_branch", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed after active-branch fallback: %v\n%s", err, out)
 	}
@@ -1678,7 +1678,7 @@ func TestCompactScriptWarnsWhenActiveBranchFallbacksToMain(t *testing.T) {
 
 func TestCompactScriptPrefersOriginWhenMultipleRemotesExist(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "multiple_remotes_with_origin", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "multiple_remotes_with_origin", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed with origin available among multiple remotes: %v\n%s", err, out)
 	}
@@ -1696,7 +1696,7 @@ func TestCompactScriptPrefersOriginWhenMultipleRemotesExist(t *testing.T) {
 
 func TestCompactScriptFailsWhenMultipleRemotesLackOrigin(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "multiple_remotes_no_origin", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "multiple_remotes_no_origin", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite ambiguous remotes:\n%s", out)
 	}
@@ -1716,7 +1716,7 @@ func TestCompactScriptFailsWhenMultipleRemotesLackOrigin(t *testing.T) {
 
 func TestCompactScriptUsesExplicitRemote(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "explicit_backup_remote", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "GC_DOLT_COMPACT_REMOTE=backup")
+	out, err := fixture.run(t, "explicit_backup_remote", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "PC_DOLT_COMPACT_REMOTE=backup")
 	if err != nil {
 		t.Fatalf("compact failed with explicit remote: %v\n%s", err, out)
 	}
@@ -1740,7 +1740,7 @@ func TestCompactScriptUsesExplicitRemote(t *testing.T) {
 
 func TestCompactScriptRecordsPendingPushWhenRemoteHeadChangesAfterCompaction(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "remote_advances_before_push", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "remote_advances_before_push", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact should keep local compaction successful when remote HEAD changes before push: %v\n%s", err, out)
 	}
@@ -1763,7 +1763,7 @@ func TestCompactScriptRecordsPendingPushWhenRemoteHeadChangesAfterCompaction(t *
 	if strings.Contains(log, "DOLT_PUSH") {
 		t.Fatalf("remote HEAD drift must block push:\n%s", log)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	markerData, err := os.ReadFile(marker)
 	if err != nil {
 		t.Fatalf("remote drift after compaction should write pending-push marker: %v", err)
@@ -1778,7 +1778,7 @@ func TestCompactScriptRecordsPendingPushWhenRemoteHeadChangesAfterCompaction(t *
 
 func TestCompactScriptPushesWhenPreflightFetchFailsOnceThenRemoteHeadIsLocal(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "remote_fetch_failure_once", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "remote_fetch_failure_once", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact should self-heal when post-compaction fetch recovers to a local remote HEAD: %v\n%s", err, out)
 	}
@@ -1797,7 +1797,7 @@ func TestCompactScriptPushesWhenPreflightFetchFailsOnceThenRemoteHeadIsLocal(t *
 	if !strings.Contains(log, "CALL DOLT_PUSH('--force', '--set-upstream', 'origin', 'main')") {
 		t.Fatalf("recovered fetch should allow remote push:\n%s", log)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	if _, err := os.Stat(marker); !os.IsNotExist(err) {
 		t.Fatalf("successful recovered fetch should not leave pending-push marker, stat err=%v", err)
 	}
@@ -1805,7 +1805,7 @@ func TestCompactScriptPushesWhenPreflightFetchFailsOnceThenRemoteHeadIsLocal(t *
 
 func TestCompactScriptCompactsFromLocalSourceOfTruthWhenRemoteAheadIsUnknown(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "remote_ahead", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "remote_ahead", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact should proceed from local source of truth despite unknown remote HEAD: %v\n%s", err, out)
 	}
@@ -1825,7 +1825,7 @@ func TestCompactScriptCompactsFromLocalSourceOfTruthWhenRemoteAheadIsUnknown(t *
 	if strings.Contains(log, "DOLT_PUSH") {
 		t.Fatalf("remote-only commits must block force push:\n%s", log)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	markerData, err := os.ReadFile(marker)
 	if err != nil {
 		t.Fatalf("remote divergence should write pending-push marker: %v", err)
@@ -1839,12 +1839,12 @@ func TestCompactScriptCompactsFromLocalSourceOfTruthWhenRemoteAheadIsUnknown(t *
 
 func TestCompactScriptFailsRetryWhenPendingPushRemoteHeadRemainsUnverified(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "remote_ahead", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_ahead", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("initial compact should leave unverified remote push pending: %v\n%s", err, firstOut)
 	}
 
-	secondOut, err := fixture.run(t, "remote_ahead", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_ahead", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("pending-push retry succeeded despite still-unverified remote HEAD:\n%s", secondOut)
 	}
@@ -1867,12 +1867,12 @@ func TestCompactScriptFailsRetryWhenPendingPushRemoteHeadRemainsUnverified(t *te
 
 func TestCompactScriptKeepsRetryDeferredWhenPendingPushAncestryProbeFails(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "remote_ahead", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_ahead", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("initial compact should leave unverified remote push pending: %v\n%s", err, firstOut)
 	}
 
-	secondOut, err := fixture.run(t, "remote_ancestry_probe_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_ancestry_probe_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("pending-push retry should remain deferred when ancestry probe fails: %v\n%s", err, secondOut)
 	}
@@ -1891,7 +1891,7 @@ func TestCompactScriptKeepsRetryDeferredWhenPendingPushAncestryProbeFails(t *tes
 	if strings.Contains(log, "DOLT_PUSH") {
 		t.Fatalf("failed ancestry probe must not force-push:\n%s", log)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	if _, err := os.Stat(pendingPush); err != nil {
 		t.Fatalf("deferred ancestry-probe retry should keep pending-push marker: %v", err)
 	}
@@ -1899,16 +1899,16 @@ func TestCompactScriptKeepsRetryDeferredWhenPendingPushAncestryProbeFails(t *tes
 
 func TestCompactScriptRetriesPendingPushWhenRemoteHeadBecomesLocalLogAncestor(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "remote_ahead", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_ahead", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("initial compact should leave unverified remote push pending: %v\n%s", err, firstOut)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	if _, err := os.Stat(pendingPush); err != nil {
 		t.Fatalf("initial compact should write pending-push marker: %v", err)
 	}
 
-	secondOut, err := fixture.run(t, "remote_ahead_reconciled", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_ahead_reconciled", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("pending-push retry should self-heal once remote HEAD is in local history: %v\n%s", err, secondOut)
 	}
@@ -1923,36 +1923,36 @@ func TestCompactScriptRetriesPendingPushWhenRemoteHeadBecomesLocalLogAncestor(t 
 
 func TestCompactScriptRetriesPendingPushWithRefspecRemoteBranch(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "remote_push_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_REFSPEC_BEADS=main:gascity-3",
+	firstOut, err := fixture.run(t, "remote_push_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1",
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_REFSPEC_BEADS=main:plasmacity-3",
 	)
 	if err != nil {
 		t.Fatalf("initial compact should leave refspec remote push pending: %v\n%s", err, firstOut)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	marker, err := os.ReadFile(pendingPush)
 	if err != nil {
 		t.Fatalf("initial compact should write pending-push marker: %v", err)
 	}
 	if !strings.Contains(string(marker), "local_branch=main") ||
-		!strings.Contains(string(marker), "remote_branch=gascity-3") {
+		!strings.Contains(string(marker), "remote_branch=plasmacity-3") {
 		t.Fatalf("pending-push marker should preserve refspec branches:\n%s", marker)
 	}
 
-	secondOut, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("pending-push retry should use marker refspec: %v\n%s", err, secondOut)
 	}
 	if !strings.Contains(secondOut, "pending_push=present") ||
-		!strings.Contains(secondOut, "pushed compacted gascity-3") {
+		!strings.Contains(secondOut, "pushed compacted plasmacity-3") {
 		t.Fatalf("retry missing refspec remote push explanation:\n%s", secondOut)
 	}
 	logData, err := os.ReadFile(fixture.doltLog)
 	if err != nil {
 		t.Fatalf("read dolt log: %v", err)
 	}
-	if !strings.Contains(string(logData), "CALL DOLT_PUSH('--force', '--set-upstream', 'origin', 'main:gascity-3')") {
+	if !strings.Contains(string(logData), "CALL DOLT_PUSH('--force', '--set-upstream', 'origin', 'main:plasmacity-3')") {
 		t.Fatalf("pending-push retry should push stored refspec:\n%s", logData)
 	}
 	if _, err := os.Stat(pendingPush); !os.IsNotExist(err) {
@@ -1962,7 +1962,7 @@ func TestCompactScriptRetriesPendingPushWithRefspecRemoteBranch(t *testing.T) {
 
 func TestCompactScriptAbortsWhenHeadKeepsMovingAcrossPreflightRetries(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "head_changes_before_flatten", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "head_changes_before_flatten", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite HEAD moving across every preflight retry:\n%s", out)
 	}
@@ -1983,7 +1983,7 @@ func TestCompactScriptAbortsWhenHeadKeepsMovingAcrossPreflightRetries(t *testing
 
 func TestCompactScriptRetriesPreflightWhenHeadStabilizes(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "head_changes_once", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "head_changes_once", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact should retry and flatten once HEAD stabilizes: %v\n%s", err, out)
 	}
@@ -2011,7 +2011,7 @@ func TestCompactScriptRetriesPreflightWhenHeadStabilizes(t *testing.T) {
 
 func TestCompactScriptFailsWhenPreflightHeadVerifyProbeFails(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "head_probe_failure_during_preflight_verify", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "head_probe_failure_during_preflight_verify", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite preflight HEAD verify probe failure:\n%s", out)
 	}
@@ -2032,7 +2032,7 @@ func TestCompactScriptFailsWhenPreflightHeadVerifyProbeFails(t *testing.T) {
 
 func TestCompactScriptCompactsFromLocalSourceOfTruthWhenRemoteFetchFails(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "remote_fetch_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "remote_fetch_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact should proceed from local source of truth despite remote fetch failure: %v\n%s", err, out)
 	}
@@ -2052,7 +2052,7 @@ func TestCompactScriptCompactsFromLocalSourceOfTruthWhenRemoteFetchFails(t *test
 			t.Fatalf("fetch failure should not block local compaction; missing %s:\n%s", want, log)
 		}
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	markerData, err := os.ReadFile(marker)
 	if err != nil {
 		t.Fatalf("fetch failure before post-compaction push should write pending-push marker: %v", err)
@@ -2067,11 +2067,11 @@ func TestCompactScriptCompactsFromLocalSourceOfTruthWhenRemoteFetchFails(t *test
 
 func TestCompactScriptRetriesPendingPushWhenRemoteHeadEqualsCompactedSource(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "remote_fetch_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_fetch_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("initial compact should leave fetch-failure push pending: %v\n%s", err, firstOut)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	firstMarker, err := os.ReadFile(pendingPush)
 	if err != nil {
 		t.Fatalf("initial fetch failure should write pending-push marker: %v", err)
@@ -2083,7 +2083,7 @@ func TestCompactScriptRetriesPendingPushWhenRemoteHeadEqualsCompactedSource(t *t
 		t.Fatalf("initial marker should record compacted source head:\n%s", firstMarker)
 	}
 
-	secondOut, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("pending-push retry should self-heal when remote fetch recovers: %v\n%s", err, secondOut)
 	}
@@ -2106,15 +2106,15 @@ func TestCompactScriptRetriesPendingPushWhenRemoteHeadEqualsCompactedSource(t *t
 
 func TestCompactScriptPreservesPendingPushCreatedAtAcrossUnresolvedRetries(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "remote_ahead", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_ahead", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("initial compact should leave unverified remote push pending: %v\n%s", err, firstOut)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	createdAt := compactMarkerValue(t, pendingPush, "created_at")
 
 	time.Sleep(1100 * time.Millisecond)
-	secondOut, err := fixture.run(t, "remote_ahead", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_ahead", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("second retry should remain manually deferred while remote HEAD is unverified:\n%s", secondOut)
 	}
@@ -2123,7 +2123,7 @@ func TestCompactScriptPreservesPendingPushCreatedAtAcrossUnresolvedRetries(t *te
 	}
 
 	time.Sleep(1100 * time.Millisecond)
-	thirdOut, err := fixture.run(t, "remote_ancestry_probe_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	thirdOut, err := fixture.run(t, "remote_ancestry_probe_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("ancestry-probe failure should keep retry deferred with marker intact: %v\n%s", err, thirdOut)
 	}
@@ -2135,12 +2135,12 @@ func TestCompactScriptPreservesPendingPushCreatedAtAcrossUnresolvedRetries(t *te
 func TestCompactScriptParsesPendingPushCreatedAtWithBSDDateFallback(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	writeBSDOnlyDate(t, fixture.binDir)
-	firstOut, err := fixture.run(t, "remote_fetch_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_fetch_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("initial compact should leave fetch-failure push pending: %v\n%s", err, firstOut)
 	}
 
-	secondOut, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("pending-push retry should parse marker age with BSD date fallback: %v\n%s", err, secondOut)
 	}
@@ -2152,14 +2152,14 @@ func TestCompactScriptParsesPendingPushCreatedAtWithBSDDateFallback(t *testing.T
 
 func TestCompactScriptRecordsUnverifiedPendingPushWhenRemoteHeadIsEmpty(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "remote_empty_head_push_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "remote_empty_head_push_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact should keep local compaction successful despite remote push failure: %v\n%s", err, out)
 	}
 	if !strings.Contains(out, "remote=origin push failed") {
 		t.Fatalf("output missing push failure:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	markerData, err := os.ReadFile(marker)
 	if err != nil {
 		t.Fatalf("empty remote-head push failure should write pending-push marker: %v", err)
@@ -2174,7 +2174,7 @@ func TestCompactScriptRecordsUnverifiedPendingPushWhenRemoteHeadIsEmpty(t *testi
 
 func TestCompactScriptRecordsPendingPushWhenRemotePushFails(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "remote_push_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "remote_push_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact should keep local compaction successful despite remote push failure: %v\n%s", err, out)
 	}
@@ -2191,7 +2191,7 @@ func TestCompactScriptRecordsPendingPushWhenRemotePushFails(t *testing.T) {
 			t.Fatalf("push failure test missing %s:\n%s", want, log)
 		}
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	markerData, err := os.ReadFile(marker)
 	if err != nil {
 		t.Fatalf("push failure should write pending-push marker: %v", err)
@@ -2206,14 +2206,14 @@ func TestCompactScriptRecordsPendingPushWhenRemotePushFails(t *testing.T) {
 
 func TestCompactScriptBlocksStalePendingPushRetryBeforeForcePush(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "remote_push_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_push_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("first compact should succeed locally despite remote push failure: %v\n%s", err, firstOut)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	replaceCompactMarkerCreatedAt(t, pendingPush, "1970-01-01T00:00:00Z")
 
-	secondOut, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("stale pending-push retry succeeded without manual review:\n%s", secondOut)
 	}
@@ -2235,15 +2235,15 @@ func TestCompactScriptBlocksStalePendingPushRetryBeforeForcePush(t *testing.T) {
 
 func TestCompactScriptStalePendingPushMarkerAlertsDefaultMayorBeforeManualReview(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "remote_push_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_push_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("first compact should succeed locally despite remote push failure: %v\n%s", err, firstOut)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	replaceCompactMarkerCreatedAt(t, pendingPush, "1970-01-01T00:00:00Z")
 	resetCompactGCLog(t, fixture)
 
-	secondOut, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("stale pending-push retry succeeded without manual review:\n%s", secondOut)
 	}
@@ -2256,16 +2256,16 @@ func TestCompactScriptStalePendingPushMarkerAlertsDefaultMayorBeforeManualReview
 
 func TestCompactScriptDryRunReportsStalePendingPushMarker(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "remote_push_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_push_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("first compact should succeed locally despite remote push failure: %v\n%s", err, firstOut)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	replaceCompactMarkerCreatedAt(t, pendingPush, "1970-01-01T00:00:00Z")
 
-	dryRunOut, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_DRY_RUN=1",
+	dryRunOut, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1",
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_DRY_RUN=1",
 	)
 	if err == nil {
 		t.Fatalf("dry-run stale pending-push retry succeeded without manual review:\n%s", dryRunOut)
@@ -2288,14 +2288,14 @@ func TestCompactScriptDryRunReportsStalePendingPushMarker(t *testing.T) {
 
 func TestCompactScriptRecoversLegacyPendingPushMarkerWhenRemoteHeadIsLocal(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "remote_push_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_push_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("first compact should succeed locally despite remote push failure: %v\n%s", err, firstOut)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	rewriteLegacyPendingPushMarker(t, pendingPush, "1970-01-01T00:00:00Z")
 
-	secondOut, err := fixture.run(t, "remote_ahead_reconciled", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_ahead_reconciled", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("legacy pending-push retry should recover from current remote state: %v\n%s", err, secondOut)
 	}
@@ -2321,14 +2321,14 @@ func TestCompactScriptRecoversLegacyPendingPushMarkerWhenRemoteHeadIsLocal(t *te
 
 func TestCompactScriptLegacyPendingPushMarkerRequiresRemoteHeadInLocalHistory(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "remote_push_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_push_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("first compact should succeed locally despite remote push failure: %v\n%s", err, firstOut)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	rewriteLegacyPendingPushMarker(t, pendingPush, "1970-01-01T00:00:00Z")
 
-	secondOut, err := fixture.run(t, "remote_ahead", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_ahead", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("legacy pending-push retry succeeded with unverified remote HEAD:\n%s", secondOut)
 	}
@@ -2354,12 +2354,12 @@ func TestCompactScriptLegacyPendingPushMarkerRequiresRemoteHeadInLocalHistory(t 
 
 func TestCompactScriptFailsRetryWhenPendingPushRemoteHeadChangesAgain(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "remote_advances_before_push", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_advances_before_push", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("initial compact should leave changed remote push pending: %v\n%s", err, firstOut)
 	}
 
-	secondOut, err := fixture.run(t, "remote_ahead", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_ahead", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("pending-push retry succeeded despite still-unverified changed remote HEAD:\n%s", secondOut)
 	}
@@ -2378,7 +2378,7 @@ func TestCompactScriptFailsRetryWhenPendingPushRemoteHeadChangesAgain(t *testing
 	if strings.Contains(log, "DOLT_PUSH") {
 		t.Fatalf("unverified changed remote retry must not force-push:\n%s", log)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	markerData, err := os.ReadFile(marker)
 	if err != nil {
 		t.Fatalf("failed retry should keep pending-push marker: %v", err)
@@ -2393,11 +2393,11 @@ func TestCompactScriptFailsRetryWhenPendingPushRemoteHeadChangesAgain(t *testing
 func TestCompactScriptRetriesPendingPushBeforeBelowThresholdSkip(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 
-	firstOut, err := fixture.run(t, "remote_push_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_push_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("first compact should succeed locally despite remote push failure: %v\n%s", err, firstOut)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	marker, err := os.ReadFile(pendingPush)
 	if err != nil {
 		t.Fatalf("push failure should write pending-push marker: %v", err)
@@ -2409,7 +2409,7 @@ func TestCompactScriptRetriesPendingPushBeforeBelowThresholdSkip(t *testing.T) {
 		t.Fatalf("pending-push marker should preserve remote push contract:\n%s", marker)
 	}
 
-	secondOut, err := fixture.run(t, "below_threshold", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1")
+	secondOut, err := fixture.run(t, "below_threshold", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1")
 	if err != nil {
 		t.Fatalf("below-threshold compact should retry pending remote push: %v\n%s", err, secondOut)
 	}
@@ -2435,7 +2435,7 @@ func TestCompactScriptRetriesPendingPushBeforeBelowThresholdSkip(t *testing.T) {
 
 func TestCompactScriptFailsBeforeFlattenWhenPendingPushMarkerCannotBeWritten(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	pendingPushDir := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push")
+	pendingPushDir := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push")
 	if err := os.MkdirAll(filepath.Dir(pendingPushDir), 0o755); err != nil {
 		t.Fatalf("mkdir compact state dir: %v", err)
 	}
@@ -2443,7 +2443,7 @@ func TestCompactScriptFailsBeforeFlattenWhenPendingPushMarkerCannotBeWritten(t *
 		t.Fatalf("write marker-dir blocker: %v", err)
 	}
 
-	out, err := fixture.run(t, "remote_push_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "remote_push_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite required pending-push marker write failure:\n%s", out)
 	}
@@ -2460,7 +2460,7 @@ func TestCompactScriptFailsBeforeFlattenWhenPendingPushMarkerCannotBeWritten(t *
 			t.Fatalf("marker write failure must fail before local mutation; saw %s:\n%s", forbidden, log)
 		}
 	}
-	secondOut, secondErr := fixture.run(t, "below_threshold", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1")
+	secondOut, secondErr := fixture.run(t, "below_threshold", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1")
 	if secondErr != nil {
 		t.Fatalf("below-threshold follow-up should not need hidden remote repair after preflight failure: %v\n%s", secondErr, secondOut)
 	}
@@ -2471,7 +2471,7 @@ func TestCompactScriptFailsBeforeFlattenWhenPendingPushMarkerCannotBeWritten(t *
 
 func TestCompactScriptFailsBeforeFlattenWhenPendingGCMarkerCannotBeWritten(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	pendingGCDir := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc")
+	pendingGCDir := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc")
 	if err := os.MkdirAll(filepath.Dir(pendingGCDir), 0o755); err != nil {
 		t.Fatalf("mkdir compact state dir: %v", err)
 	}
@@ -2479,7 +2479,7 @@ func TestCompactScriptFailsBeforeFlattenWhenPendingGCMarkerCannotBeWritten(t *te
 		t.Fatalf("write marker-dir blocker: %v", err)
 	}
 
-	out, err := fixture.run(t, "gc_failure", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "pc_failure", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite required pending-GC marker write failure:\n%s", out)
 	}
@@ -2497,7 +2497,7 @@ func TestCompactScriptFailsBeforeFlattenWhenPendingGCMarkerCannotBeWritten(t *te
 
 func TestCompactScriptFailsBeforeFlattenWhenQuarantineMarkerCannotBeWritten(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	quarantineDir := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine")
+	quarantineDir := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine")
 	if err := os.MkdirAll(filepath.Dir(quarantineDir), 0o755); err != nil {
 		t.Fatalf("mkdir compact state dir: %v", err)
 	}
@@ -2505,7 +2505,7 @@ func TestCompactScriptFailsBeforeFlattenWhenQuarantineMarkerCannotBeWritten(t *t
 		t.Fatalf("write marker-dir blocker: %v", err)
 	}
 
-	out, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite required quarantine marker write failure:\n%s", out)
 	}
@@ -2563,7 +2563,7 @@ func TestCompactScriptFailsOnCommitCountProbeFailure(t *testing.T) {
 
 func TestCompactScriptAllowsRowCountIncreaseWithStableValueHashes(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "row_count_gain_with_stable_hashes", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "row_count_gain_with_stable_hashes", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact should allow row-count increase with stable value hashes: %v\n%s", err, out)
 	}
@@ -2584,7 +2584,7 @@ func TestCompactScriptAllowsRowCountIncreaseWithStableValueHashes(t *testing.T) 
 
 func TestCompactScriptQuarantinesSameTableRowGainWithValueHashDriftBeforeFullGC(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "same_table_replacement_with_row_gain", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "same_table_replacement_with_row_gain", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite same-table row-count gain with value-hash drift:\n%s", out)
 	}
@@ -2604,7 +2604,7 @@ func TestCompactScriptQuarantinesSameTableRowGainWithValueHashDriftBeforeFullGC(
 	if strings.Contains(log, "DOLT_GC") {
 		t.Fatalf("same-table row-count gain with value-hash drift must block full GC:\n%s", log)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten table value hash changed with row-count increase" {
 		t.Fatalf("quarantine reason should identify gained-table hash drift, got %q", reason)
 	}
@@ -2612,7 +2612,7 @@ func TestCompactScriptQuarantinesSameTableRowGainWithValueHashDriftBeforeFullGC(
 
 func TestCompactScriptQuarantinesMixedRowGainAndSameCountHashDriftBeforeFullGC(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "mixed_row_count_gain_and_same_count_hash_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "mixed_row_count_gain_and_same_count_hash_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite mixed row gain and same-count hash drift:\n%s", out)
 	}
@@ -2633,7 +2633,7 @@ func TestCompactScriptQuarantinesMixedRowGainAndSameCountHashDriftBeforeFullGC(t
 	if strings.Contains(log, "DOLT_GC") {
 		t.Fatalf("mixed row gain and same-count hash drift must block full GC:\n%s", log)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten table value hash changed with row-count increase" {
 		t.Fatalf("quarantine reason should identify first table hash drift, got %q", reason)
 	}
@@ -2641,7 +2641,7 @@ func TestCompactScriptQuarantinesMixedRowGainAndSameCountHashDriftBeforeFullGC(t
 
 func TestCompactScriptQuarantinesMixedSignalsDespiteWriterRace(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "writer_race_with_mixed_same_count_hash_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "writer_race_with_mixed_same_count_hash_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite proven writer plus same-count hash drift:\n%s", out)
 	}
@@ -2660,11 +2660,11 @@ func TestCompactScriptQuarantinesMixedSignalsDespiteWriterRace(t *testing.T) {
 	if strings.Contains(log, "DOLT_GC") {
 		t.Fatalf("mixed hard integrity signals must block full GC despite writer race:\n%s", log)
 	}
-	quarantine := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	quarantine := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, err := os.Stat(quarantine); err != nil {
 		t.Fatalf("mixed hard integrity signals should write quarantine marker: %v", err)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if _, err := os.Stat(pendingGC); !os.IsNotExist(err) {
 		t.Fatalf("mixed hard integrity signals must not write pending-GC marker; stat=%v", err)
 	}
@@ -2683,11 +2683,11 @@ func assertCompactWriterRaceDeferred(t *testing.T, fixture compactScriptFixture,
 		!strings.Contains(out, expectedDeferMessage) {
 		t.Fatalf("output missing writer-race defer message:\n%s", out)
 	}
-	quarantine := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	quarantine := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("writer-race defer must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("writer-race defer should record pending-GC retry marker, got reason %q", reason)
 	}
@@ -2708,7 +2708,7 @@ func assertCompactWriterRaceDeferred(t *testing.T, fixture compactScriptFixture,
 // defers instead of writing the blocking quarantine marker.
 func TestCompactScriptDefersWhenWriterCommitsBeforeFlatten(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "writer_race_before_flatten", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "writer_race_before_flatten", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if !strings.Contains(out, "table=beads gained rows during flatten") ||
 		!strings.Contains(out, "value hash changed with row-count increase") {
 		t.Fatalf("output missing the ambiguous gain+drift signal that the gate downgrades:\n%s", out)
@@ -2724,7 +2724,7 @@ func TestCompactScriptDefersWhenWriterCommitsBeforeFlatten(t *testing.T) {
 // gain+drift quarantine is downgraded to a defer.
 func TestCompactScriptDefersWhenWriterCommitsDuringVerify(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "writer_race_during_verify", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "writer_race_during_verify", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if !strings.Contains(out, "table=beads gained rows during flatten") ||
 		!strings.Contains(out, "value hash changed with row-count increase") {
 		t.Fatalf("output missing the ambiguous gain+drift signal that the gate downgrades:\n%s", out)
@@ -2741,7 +2741,7 @@ func TestCompactScriptDefersWhenWriterCommitsDuringVerify(t *testing.T) {
 // gain+drift quarantine is likewise downgraded to a defer.
 func TestCompactScriptDefersWhenWriterCommitsCausingDatabaseHashDrift(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "writer_race_db_hash_during_verify", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "writer_race_db_hash_during_verify", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if !strings.Contains(out, "database value hash drift with row-count increase") {
 		t.Fatalf("output missing the database-hash writer-race defer:\n%s", out)
 	}
@@ -2753,7 +2753,7 @@ func TestCompactScriptDefersWhenWriterCommitsCausingDatabaseHashDrift(t *testing
 
 func TestCompactScriptDefersWhenWriterCommitsDuringDatabaseHash(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "writer_race_after_postverify_before_db_hash", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "writer_race_after_postverify_before_db_hash", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if !strings.Contains(out, "database value hash drift") {
 		t.Fatalf("output missing database-hash drift evidence:\n%s", out)
 	}
@@ -2770,7 +2770,7 @@ func TestCompactScriptDefersWhenWriterCommitsDuringDatabaseHash(t *testing.T) {
 // known-active store.
 func TestCompactScriptDefersWhenWriterCommitsAfterDatabaseHashBeforeGC(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "writer_race_after_db_hash", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "writer_race_after_db_hash", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if !strings.Contains(out, "writer race detected during flatten verification") ||
 		!strings.Contains(out, "final_verify_HEAD=writercommit") {
 		t.Fatalf("output missing final verification writer-race fence:\n%s", out)
@@ -2780,7 +2780,7 @@ func TestCompactScriptDefersWhenWriterCommitsAfterDatabaseHashBeforeGC(t *testin
 
 func TestCompactScriptDefersWhenDatabaseHashPreHeadProbeIsEmptyButPostProbeProvesWriter(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "writer_race_db_hash_empty_pre_probe", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "writer_race_db_hash_empty_pre_probe", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if !strings.Contains(out, "database value hash drift") {
 		t.Fatalf("output missing database-hash drift evidence:\n%s", out)
 	}
@@ -2800,7 +2800,7 @@ func TestCompactScriptDefersWhenDatabaseHashPreHeadProbeIsEmptyButPostProbeProve
 // same-count-hash-drift quarantine to a defer.
 func TestCompactScriptDefersProvenWriterRaceSameCountHashDrift(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "writer_race_same_count_hash_drift_only", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "writer_race_same_count_hash_drift_only", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if !strings.Contains(out, "table=beads value hash changed after flatten without row-count increase") {
 		t.Fatalf("output missing the same-count hash-drift signal that the gate downgrades:\n%s", out)
 	}
@@ -2817,7 +2817,7 @@ func TestCompactScriptDefersProvenWriterRaceSameCountHashDrift(t *testing.T) {
 // the run quarantines exactly as an unproven same-count drift would.
 func TestCompactScriptQuarantinesSameCountDriftWhenDiffProofFails(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "writer_race_same_count_hash_drift_diff_fails", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "writer_race_same_count_hash_drift_diff_fails", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite a failed additive-only diff proof:\n%s", out)
 	}
@@ -2831,7 +2831,7 @@ func TestCompactScriptQuarantinesSameCountDriftWhenDiffProofFails(t *testing.T) 
 	if strings.Contains(string(logData), "DOLT_GC") {
 		t.Fatalf("same-count value-hash drift with a failed diff proof must block full GC:\n%s", logData)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(marker); statErr != nil {
 		t.Fatalf("failed diff proof should still write quarantine marker: %v", statErr)
 	}
@@ -2843,7 +2843,7 @@ func TestCompactScriptQuarantinesSameCountDriftWhenDiffProofFails(t *testing.T) 
 		"flatten_post_verify_head=writercommit",
 		"decision=preserve_marker_manual_review_required",
 	)
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if _, statErr := os.Stat(pendingGC); !os.IsNotExist(statErr) {
 		t.Fatalf("failed diff proof must not write a pending-GC retry marker; stat=%v", statErr)
 	}
@@ -2859,9 +2859,9 @@ func TestCompactScriptRetriesPendingGCAfterWriterRaceDefer(t *testing.T) {
 		t.Fatalf("write oldgen fixture: %v", err)
 	}
 
-	firstOut, err := fixture.run(t, "writer_race_during_verify", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "writer_race_during_verify", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	assertCompactWriterRaceDeferred(t, fixture, firstOut, err, "deferring, will retry next run")
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if compactedFrom := compactMarkerValue(t, pendingGC, "compacted_from_head"); compactedFrom != "headcommit" {
 		t.Fatalf("pending-GC marker should preserve compaction source HEAD, got %q", compactedFrom)
 	}
@@ -2895,9 +2895,9 @@ func TestCompactScriptRetriesPendingGCAfterWriterRaceDefer(t *testing.T) {
 func TestCompactScriptRetriesRemotePendingGCAfterBeforeFlattenWriterRace(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 
-	firstOut, err := fixture.run(t, "remote_writer_race_before_flatten", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_writer_race_before_flatten", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	assertCompactWriterRaceDeferred(t, fixture, firstOut, err, "deferring, will retry next run")
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	marker, err := os.ReadFile(pendingGC)
 	if err != nil {
 		t.Fatalf("writer-race defer should write pending-GC marker: %v", err)
@@ -2913,7 +2913,7 @@ func TestCompactScriptRetriesRemotePendingGCAfterBeforeFlattenWriterRace(t *test
 		}
 	}
 
-	secondOut, err := fixture.run(t, "remote_writer_race_before_flatten", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_writer_race_before_flatten", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("pending-GC retry should accept remote writer HEAD as compacted source and push: %v\n%s", err, secondOut)
 	}
@@ -2936,7 +2936,7 @@ func TestCompactScriptRetriesRemotePendingGCAfterBeforeFlattenWriterRace(t *test
 	if _, err := os.Stat(pendingGC); !os.IsNotExist(err) {
 		t.Fatalf("successful pending-GC retry should clear marker, stat err=%v", err)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	if _, err := os.Stat(pendingPush); !os.IsNotExist(err) {
 		t.Fatalf("successful pending-GC retry should not leave pending-push marker, stat err=%v", err)
 	}
@@ -2962,7 +2962,7 @@ func TestCompactScriptWriterRaceGateUsesFlagNotReasonText(t *testing.T) {
 // This guards against the writer-race gate weakening real-corruption detection.
 func TestCompactScriptStillQuarantinesGainAndHashDriftWithStableHead(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "same_table_replacement_with_row_gain", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "same_table_replacement_with_row_gain", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("stable-HEAD gain+drift must remain a blocking failure:\n%s", out)
 	}
@@ -2972,7 +2972,7 @@ func TestCompactScriptStillQuarantinesGainAndHashDriftWithStableHead(t *testing.
 	if !strings.Contains(out, "post-flatten INTEGRITY check failed") {
 		t.Fatalf("stable-HEAD gain+drift should escalate as an integrity failure:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten table value hash changed with row-count increase" {
 		t.Fatalf("stable-HEAD gain+drift must quarantine with the gain+drift reason, got %q", reason)
 	}
@@ -2996,7 +2996,7 @@ func TestCompactScriptStillQuarantinesGainAndHashDriftWithStableHead(t *testing.
 // verification set is the tables committed at the stable pre-flight HEAD.
 func TestCompactScriptExcludesUnversionedTableChurnFromVerification(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "ignored_table_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "ignored_table_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("unversioned-table churn must not fail compaction: %v\n%s", err, out)
 	}
@@ -3004,7 +3004,7 @@ func TestCompactScriptExcludesUnversionedTableChurnFromVerification(t *testing.T
 		!strings.Contains(out, "wisps") {
 		t.Fatalf("output missing unversioned-table exclusion notice:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(marker); !os.IsNotExist(statErr) {
 		t.Fatalf("unversioned-table churn must NOT write a quarantine marker; stat=%v", statErr)
 	}
@@ -3028,7 +3028,7 @@ func TestCompactScriptExcludesUnversionedTableChurnFromVerification(t *testing.T
 // ignored=1 pattern from flatten integrity verification (#3541).
 func TestCompactScriptExcludesDoltIgnoredCommittedTableFromVerification(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "ignored_committed_table_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "ignored_committed_table_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("dolt_ignored committed table churn must not fail compaction: %v\n%s", err, out)
 	}
@@ -3036,7 +3036,7 @@ func TestCompactScriptExcludesDoltIgnoredCommittedTableFromVerification(t *testi
 		!strings.Contains(out, "wisps") {
 		t.Fatalf("output missing dolt_ignored committed table exclusion notice:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(marker); !os.IsNotExist(statErr) {
 		t.Fatalf("dolt_ignored committed table churn must NOT write a quarantine marker; stat=%v", statErr)
 	}
@@ -3061,11 +3061,11 @@ func TestCompactScriptExcludesDoltIgnoredCommittedTableFromVerification(t *testi
 // no HEAD movement and quarantines via the same-count db-hash path.
 func TestCompactScriptPinsDatabaseHashToCommittedRoot(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "ignored_table_db_hash_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "ignored_table_db_hash_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("working-set db hash drift must not fail compaction: %v\n%s", err, out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(marker); !os.IsNotExist(statErr) {
 		t.Fatalf("working-set db hash drift must NOT write a quarantine marker; stat=%v", statErr)
 	}
@@ -3092,7 +3092,7 @@ func TestCompactScriptPinsDatabaseHashToCommittedRoot(t *testing.T) {
 // state: defer and retry, exactly like the proven writer-race paths.
 func TestCompactScriptDefersAbsorbedWorkingSetDbHashDrift(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "absorbed_ws_db_hash_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "absorbed_ws_db_hash_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("absorbed working-set drift must defer, not fail: %v\n%s", err, out)
 	}
@@ -3100,11 +3100,11 @@ func TestCompactScriptDefersAbsorbedWorkingSetDbHashDrift(t *testing.T) {
 		!strings.Contains(out, "deferring, will retry next run") {
 		t.Fatalf("output missing absorbed working-set defer message:\n%s", out)
 	}
-	quarantine := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	quarantine := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("absorbed working-set drift must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("absorbed working-set defer should record pending-GC retry marker, got reason %q", reason)
 	}
@@ -3123,14 +3123,14 @@ func TestCompactScriptDefersAbsorbedWorkingSetDbHashDrift(t *testing.T) {
 // keeps the fail-closed quarantine.
 func TestCompactScriptStillQuarantinesDbHashDriftBeyondVerifiedTables(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "absorbed_ws_db_hash_drift_system_table", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "absorbed_ws_db_hash_drift_system_table", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("root drift beyond verified tables must remain a blocking failure:\n%s", out)
 	}
 	if !strings.Contains(out, "value hash changed without row-count increase") {
 		t.Fatalf("output missing same-count db hash drift quarantine notice:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten value hash changed without row-count increase" {
 		t.Fatalf("quarantine reason should identify db hash drift, got %q", reason)
 	}
@@ -3161,7 +3161,7 @@ func TestCompactScriptStillQuarantinesDbHashDriftBeyondVerifiedTables(t *testing
 // the table, so the next run sees an ordinary never-committed table.
 func TestCompactScriptDefersDroppedDoltIgnoredTableDbHashDrift(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "dropped_ignored_table_db_hash_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "dropped_ignored_table_db_hash_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("dropped dolt_ignore'd table drift must defer, not fail: %v\n%s", err, out)
 	}
@@ -3169,11 +3169,11 @@ func TestCompactScriptDefersDroppedDoltIgnoredTableDbHashDrift(t *testing.T) {
 		!strings.Contains(out, "deferring, will retry next run") {
 		t.Fatalf("output missing dropped dolt_ignore'd table defer message:\n%s", out)
 	}
-	quarantine := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	quarantine := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("dropped dolt_ignore'd table drift must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("dropped dolt_ignore'd table defer should record pending-GC retry marker, got reason %q", reason)
 	}
@@ -3186,18 +3186,18 @@ func TestCompactScriptDefersDroppedDoltIgnoredTableDbHashDrift(t *testing.T) {
 	}
 }
 
-// Production incident (daa, 2026-08-04; hq, 2026-06): gc's read-only health
+// Production incident (daa, 2026-08-04; hq, 2026-06): pc's read-only health
 // probe creates __gc_read_only_probe in every managed database and never
 // commits it. The flatten's -Am first-commits that table, so the committed
 // root drifts with a stable HEAD and DOLT_DIFF_STAT names a table the
 // preflight deliberately excluded — a systematic one-shot quarantine on the
-// first threshold-crossing flatten of every gc-managed database. A table
+// first threshold-crossing flatten of every pc-managed database. A table
 // absent from the pre-flatten committed root cannot lose committed data by
 // being first-committed, so an added-only content diff proves the drift
 // benign: defer, exactly like the other absorbed-state paths.
 func TestCompactScriptDefersFirstCommittedProbeTableDbHashDrift(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "first_commit_probe_table_db_hash_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "first_commit_probe_table_db_hash_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("first-committed probe table drift must defer, not fail: %v\n%s", err, out)
 	}
@@ -3206,11 +3206,11 @@ func TestCompactScriptDefersFirstCommittedProbeTableDbHashDrift(t *testing.T) {
 		!strings.Contains(out, "deferring, will retry next run") {
 		t.Fatalf("output missing first-committed table defer message:\n%s", out)
 	}
-	quarantine := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	quarantine := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("first-committed probe table drift must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("first-committed table defer should record pending-GC retry marker, got reason %q", reason)
 	}
@@ -3228,7 +3228,7 @@ func TestCompactScriptDefersFirstCommittedProbeTableDbHashDrift(t *testing.T) {
 // unexplained and keeps the fail-closed quarantine.
 func TestCompactScriptQuarantinesFirstCommittedTableWithNonAdditiveDiff(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "first_commit_table_nonadditive_diff", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "first_commit_table_nonadditive_diff", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("non-additive first-commit diff must remain a blocking failure:\n%s", out)
 	}
@@ -3236,7 +3236,7 @@ func TestCompactScriptQuarantinesFirstCommittedTableWithNonAdditiveDiff(t *testi
 		!strings.Contains(out, "__gc_read_only_probe") {
 		t.Fatalf("output must name the unproven first-committed table:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten value hash changed without row-count increase" {
 		t.Fatalf("quarantine reason should identify db hash drift, got %q", reason)
 	}
@@ -3257,7 +3257,7 @@ func TestCompactScriptQuarantinesFirstCommittedTableWithNonAdditiveDiff(t *testi
 // class is undiagnosable from the run log alone.
 func TestCompactScriptQuarantinesFirstCommittedTableWhenDiffProbeFails(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "first_commit_table_diff_probe_failure", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "first_commit_table_diff_probe_failure", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("first-commit diff probe failure must remain a blocking failure:\n%s", out)
 	}
@@ -3267,7 +3267,7 @@ func TestCompactScriptQuarantinesFirstCommittedTableWhenDiffProbeFails(t *testin
 	if !strings.Contains(out, "committed-root drift includes unproven table(s)") {
 		t.Fatalf("output missing unproven-table diagnosis:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten value hash changed without row-count increase" {
 		t.Fatalf("quarantine reason should identify db hash drift, got %q", reason)
 	}
@@ -3285,7 +3285,7 @@ func TestCompactScriptQuarantinesFirstCommittedTableWhenDiffProbeFails(t *testin
 // probe table. Each table is proven independently, so the run defers.
 func TestCompactScriptDefersMixedVerifiedAndFirstCommittedDrift(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "absorbed_ws_plus_first_commit_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "absorbed_ws_plus_first_commit_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("mixed verified + first-committed drift must defer, not fail: %v\n%s", err, out)
 	}
@@ -3293,11 +3293,11 @@ func TestCompactScriptDefersMixedVerifiedAndFirstCommittedDrift(t *testing.T) {
 		!strings.Contains(out, "first-committed unversioned table(s) [__gc_read_only_probe]") {
 		t.Fatalf("defer message must distinguish verified from first-committed tables:\n%s", out)
 	}
-	quarantine := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	quarantine := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("mixed proven drift must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("mixed proven drift should record pending-GC retry marker, got reason %q", reason)
 	}
@@ -3309,7 +3309,7 @@ func TestCompactScriptDefersMixedVerifiedAndFirstCommittedDrift(t *testing.T) {
 // confined to real tables.
 func TestCompactScriptVersionsDirtyDoltIgnoreBeforeFlatten(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "dirty_dolt_ignore_preflight", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "dirty_dolt_ignore_preflight", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("dirty dolt_ignore must not fail compaction: %v\n%s", err, out)
 	}
@@ -3341,7 +3341,7 @@ func TestCompactScriptVersionsDirtyDoltIgnoreBeforeFlatten(t *testing.T) {
 // dolt_status the server refuses to stage.
 func TestCompactScriptProceedsWhenDoltIgnoreStagingFails(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "dirty_dolt_ignore_add_failure", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "dirty_dolt_ignore_add_failure", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("failed dolt_ignore staging must not block compaction: %v\n%s", err, out)
 	}
@@ -3358,7 +3358,7 @@ func TestCompactScriptProceedsWhenDoltIgnoreStagingFails(t *testing.T) {
 // targeted commit failed. Warn, surface the error, flatten anyway.
 func TestCompactScriptProceedsWhenDoltIgnoreCommitFails(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "dirty_dolt_ignore_commit_failure", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "dirty_dolt_ignore_commit_failure", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("failed dolt_ignore commit must not block compaction: %v\n%s", err, out)
 	}
@@ -3387,7 +3387,7 @@ func assertCompactReachedGCWithoutQuarantine(t *testing.T, fixture compactScript
 	if !strings.Contains(log, "DOLT_GC") {
 		t.Fatalf("compact must still flatten and GC after a failed dolt_ignore preamble:\n%s", log)
 	}
-	quarantine := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	quarantine := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("a failed dolt_ignore preamble must NOT quarantine the database; stat=%v", statErr)
 	}
@@ -3398,7 +3398,7 @@ func assertCompactReachedGCWithoutQuarantine(t *testing.T, fixture compactScript
 func TestCompactScriptDryRunSkipsDoltIgnoreVersioning(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	out, err := fixture.run(t, "dirty_dolt_ignore_preflight",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "GC_DOLT_COMPACT_DRY_RUN=1")
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "PC_DOLT_COMPACT_DRY_RUN=1")
 	if err != nil {
 		t.Fatalf("dry-run must succeed: %v\n%s", err, out)
 	}
@@ -3414,7 +3414,7 @@ func TestCompactScriptDryRunSkipsDoltIgnoreVersioning(t *testing.T) {
 
 func TestCompactScriptFailsOnRowCountDecreaseBeforeGC(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite row-count decrease:\n%s", out)
 	}
@@ -3431,7 +3431,7 @@ func TestCompactScriptFailsOnRowCountDecreaseBeforeGC(t *testing.T) {
 	if strings.Contains(string(data), "DOLT_GC") {
 		t.Fatalf("row-count decrease must not run full GC:\n%s", data)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatalf("row-count decrease should write quarantine marker: %v", err)
 	}
@@ -3439,7 +3439,7 @@ func TestCompactScriptFailsOnRowCountDecreaseBeforeGC(t *testing.T) {
 
 func TestCompactScriptReportsPostFlattenRowCountProbeFailureSeparately(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "row_count_failure_after_flatten", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "row_count_failure_after_flatten", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite post-flatten row count probe failure:\n%s", out)
 	}
@@ -3449,7 +3449,7 @@ func TestCompactScriptReportsPostFlattenRowCountProbeFailureSeparately(t *testin
 	if strings.Contains(out, "row counts decreased; investigate before re-running") {
 		t.Fatalf("probe failure must not be reported as a row-count decrease:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten row count probe failed" {
 		t.Fatalf("quarantine reason should identify probe failure, got %q", reason)
 	}
@@ -3457,7 +3457,7 @@ func TestCompactScriptReportsPostFlattenRowCountProbeFailureSeparately(t *testin
 
 func TestCompactScriptQuarantinesPostFlattenTableListDriftBeforeFullGC(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "post_flatten_table_appears", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "post_flatten_table_appears", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite a new table appearing after preflight:\n%s", out)
 	}
@@ -3472,7 +3472,7 @@ func TestCompactScriptQuarantinesPostFlattenTableListDriftBeforeFullGC(t *testin
 	if strings.Contains(string(logData), "DOLT_GC") {
 		t.Fatalf("post-flatten table-list drift must block full GC:\n%s", logData)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten table list changed" {
 		t.Fatalf("quarantine reason should identify table-list drift, got %q", reason)
 	}
@@ -3480,7 +3480,7 @@ func TestCompactScriptQuarantinesPostFlattenTableListDriftBeforeFullGC(t *testin
 
 func TestCompactScriptReportsPostFlattenTableListProbeFailureSeparately(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "post_flatten_table_list_failure", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "post_flatten_table_list_failure", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite post-flatten table-list probe failure:\n%s", out)
 	}
@@ -3495,7 +3495,7 @@ func TestCompactScriptReportsPostFlattenTableListProbeFailureSeparately(t *testi
 	if strings.Contains(string(logData), "DOLT_GC") {
 		t.Fatalf("post-flatten table-list probe failure must block full GC:\n%s", logData)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten table list probe failed" {
 		t.Fatalf("quarantine reason should identify table-list probe failure, got %q", reason)
 	}
@@ -3503,7 +3503,7 @@ func TestCompactScriptReportsPostFlattenTableListProbeFailureSeparately(t *testi
 
 func TestCompactScriptQuarantinesPostFlattenInvalidTableNameBeforeFullGC(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "post_flatten_invalid_table_name", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "post_flatten_invalid_table_name", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite an invalid table name after preflight:\n%s", out)
 	}
@@ -3518,7 +3518,7 @@ func TestCompactScriptQuarantinesPostFlattenInvalidTableNameBeforeFullGC(t *test
 	if strings.Contains(string(logData), "DOLT_GC") {
 		t.Fatalf("post-flatten invalid table name must block full GC:\n%s", logData)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten table list changed" {
 		t.Fatalf("quarantine reason should identify table-list drift, got %q", reason)
 	}
@@ -3526,7 +3526,7 @@ func TestCompactScriptQuarantinesPostFlattenInvalidTableNameBeforeFullGC(t *test
 
 func TestCompactScriptPreservesRowGainReasonForDatabaseHashDrift(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "row_count_gain_with_db_hash_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "row_count_gain_with_db_hash_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite database value-hash drift after row-count gain:\n%s", out)
 	}
@@ -3541,7 +3541,7 @@ func TestCompactScriptPreservesRowGainReasonForDatabaseHashDrift(t *testing.T) {
 	if strings.Contains(string(logData), "DOLT_GC") {
 		t.Fatalf("database hash drift after row-count gain must block full GC:\n%s", logData)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten value hash changed with row-count increase" {
 		t.Fatalf("quarantine reason should identify DB hash drift after row-count gain, got %q", reason)
 	}
@@ -3549,7 +3549,7 @@ func TestCompactScriptPreservesRowGainReasonForDatabaseHashDrift(t *testing.T) {
 
 func TestCompactScriptPreservesNoGainReasonForDatabaseHashDrift(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "same_count_db_hash_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "same_count_db_hash_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite database value-hash drift without row-count gain:\n%s", out)
 	}
@@ -3563,7 +3563,7 @@ func TestCompactScriptPreservesNoGainReasonForDatabaseHashDrift(t *testing.T) {
 	if strings.Contains(string(logData), "DOLT_GC") {
 		t.Fatalf("database hash drift without row-count gain must block full GC:\n%s", logData)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten value hash changed without row-count increase" {
 		t.Fatalf("quarantine reason should identify DB hash drift without row-count gain, got %q", reason)
 	}
@@ -3571,7 +3571,7 @@ func TestCompactScriptPreservesNoGainReasonForDatabaseHashDrift(t *testing.T) {
 
 func TestCompactScriptPreservesPrimaryIntegrityReasonBeforeLaterProbeFailure(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "same_count_hash_drift_then_probe_failure", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "same_count_hash_drift_then_probe_failure", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite same-count hash drift and later probe failure:\n%s", out)
 	}
@@ -3581,7 +3581,7 @@ func TestCompactScriptPreservesPrimaryIntegrityReasonBeforeLaterProbeFailure(t *
 	if !strings.Contains(out, "post-flatten row count failed for table=beads") {
 		t.Fatalf("output missing later probe failure:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten table value hash changed without row-count increase" {
 		t.Fatalf("quarantine reason should preserve primary integrity failure, got %q", reason)
 	}
@@ -3589,7 +3589,7 @@ func TestCompactScriptPreservesPrimaryIntegrityReasonBeforeLaterProbeFailure(t *
 
 func TestCompactScriptIntegrityReasonOutranksEarlierProbeFailure(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "probe_failure_then_same_count_hash_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "probe_failure_then_same_count_hash_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite probe failure and later hash drift:\n%s", out)
 	}
@@ -3599,7 +3599,7 @@ func TestCompactScriptIntegrityReasonOutranksEarlierProbeFailure(t *testing.T) {
 	if !strings.Contains(out, "table=notes value hash changed after flatten without row-count increase") {
 		t.Fatalf("output missing later hash-drift warning:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten table value hash changed without row-count increase" {
 		t.Fatalf("quarantine reason should prefer integrity failure over earlier probe failure, got %q", reason)
 	}
@@ -3607,7 +3607,7 @@ func TestCompactScriptIntegrityReasonOutranksEarlierProbeFailure(t *testing.T) {
 
 func TestCompactScriptQuarantinesSameRowCountWriterBeforeFullGC(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "same_row_count_writer", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "same_row_count_writer", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite same-row-count value-hash drift:\n%s", out)
 	}
@@ -3625,7 +3625,7 @@ func TestCompactScriptQuarantinesSameRowCountWriterBeforeFullGC(t *testing.T) {
 	if strings.Contains(log, "DOLT_GC") {
 		t.Fatalf("same-row-count value-hash drift must block full GC:\n%s", log)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatalf("same-row-count value-hash drift should write quarantine marker: %v", err)
 	}
@@ -3643,7 +3643,7 @@ func TestCompactScriptQuarantinesSameRowCountWriterBeforeFullGC(t *testing.T) {
 
 func TestCompactScriptFailsOnEmptyPreflightValueHash(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "db_hash_empty", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "db_hash_empty", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite empty preflight value hash:\n%s", out)
 	}
@@ -3661,7 +3661,7 @@ func TestCompactScriptFailsOnEmptyPreflightValueHash(t *testing.T) {
 
 func TestCompactScriptFailsOnEmptyPreflightTableValueHash(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "table_hash_empty", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "table_hash_empty", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite empty preflight table value hash:\n%s", out)
 	}
@@ -3675,7 +3675,7 @@ func TestCompactScriptFailsOnEmptyPreflightTableValueHash(t *testing.T) {
 	if strings.Contains(string(logData), "DOLT_RESET") {
 		t.Fatalf("empty preflight table hash must fail before flatten:\n%s", logData)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, err := os.Stat(marker); err == nil {
 		t.Fatalf("empty preflight table hash must not write quarantine marker")
 	} else if !os.IsNotExist(err) {
@@ -3685,7 +3685,7 @@ func TestCompactScriptFailsOnEmptyPreflightTableValueHash(t *testing.T) {
 
 func TestCompactScriptQuarantinesEmptyPostflightValueHashBeforeFullGC(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "db_hash_empty_after_flatten", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "db_hash_empty_after_flatten", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite empty postflight value hash:\n%s", out)
 	}
@@ -3703,7 +3703,7 @@ func TestCompactScriptQuarantinesEmptyPostflightValueHashBeforeFullGC(t *testing
 	if strings.Contains(log, "DOLT_GC") {
 		t.Fatalf("empty postflight hash must block full GC:\n%s", log)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatalf("empty postflight hash should write quarantine marker: %v", err)
 	}
@@ -3723,11 +3723,11 @@ func TestCompactScriptDoesNotCarryQuarantineEvidenceAcrossDatabases(t *testing.T
 		t.Fatalf("mkdir second dolt db: %v", err)
 	}
 
-	out, err := fixture.run(t, "second_db_post_flatten_head_empty", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "second_db_post_flatten_head_empty", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite second database HEAD probe failure:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "zed")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "zed")
 	if got := compactMarkerValue(t, marker, "postflight_db_value_hash"); got != "" {
 		t.Fatalf("second database marker inherited postflight hash %q from the first database", got)
 	}
@@ -3735,7 +3735,7 @@ func TestCompactScriptDoesNotCarryQuarantineEvidenceAcrossDatabases(t *testing.T
 
 func TestCompactScriptQuarantinesEmptyPostflightTableValueHashBeforeFullGC(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "table_hash_empty_after_flatten", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "table_hash_empty_after_flatten", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite empty postflight table value hash:\n%s", out)
 	}
@@ -3753,7 +3753,7 @@ func TestCompactScriptQuarantinesEmptyPostflightTableValueHashBeforeFullGC(t *te
 	if strings.Contains(log, "DOLT_GC") {
 		t.Fatalf("empty postflight table hash must block full GC:\n%s", log)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten table value hash probe failed" {
 		t.Fatalf("quarantine reason should identify table hash probe failure, got %q", reason)
 	}
@@ -3818,7 +3818,7 @@ func TestCompactScriptFailsOnInvalidTableNameBeforeRowCount(t *testing.T) {
 
 func TestCompactScriptRestoresHeadWhenFlattenCommitFails(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "commit_failure_after_reset", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "commit_failure_after_reset", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite reset-success commit failure:\n%s", out)
 	}
@@ -3850,7 +3850,7 @@ func TestCompactScriptRestoresHeadWhenFlattenCommitFails(t *testing.T) {
 
 func TestCompactScriptRefusesToRestoreOverExternalHeadAdvance(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "commit_failure_after_external_head_advance", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "commit_failure_after_external_head_advance", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite reset-success commit failure after external writer:\n%s", out)
 	}
@@ -3892,14 +3892,14 @@ func TestCompactScriptSurfacesFlattenFailureStderr(t *testing.T) {
 
 func TestCompactScriptSurfacesGCFailureStderr(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "gc_failure", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "pc_failure", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite DOLT_GC failure:\n%s", out)
 	}
-	if !strings.Contains(out, "gc exploded") {
+	if !strings.Contains(out, "pc exploded") {
 		t.Fatalf("output missing Dolt GC stderr:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatalf("GC failure should write pending-GC marker: %v", err)
 	}
@@ -3908,11 +3908,11 @@ func TestCompactScriptSurfacesGCFailureStderr(t *testing.T) {
 func TestCompactScriptRetriesFullGCForBelowThresholdPendingMarker(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 
-	firstOut, err := fixture.run(t, "gc_failure", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "pc_failure", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("first compact succeeded despite DOLT_GC failure:\n%s", firstOut)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	marker, err := os.ReadFile(pendingGC)
 	if err != nil {
 		t.Fatalf("GC failure should write pending-GC marker: %v", err)
@@ -3948,11 +3948,11 @@ func TestCompactScriptRetriesFullGCForBelowThresholdPendingMarker(t *testing.T) 
 func TestCompactScriptRetriesPendingGCThenPushesRemote(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 
-	firstOut, err := fixture.run(t, "remote_gc_failure_once", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_gc_failure_once", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("first compact succeeded despite one-shot DOLT_GC failure:\n%s", firstOut)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	marker, err := os.ReadFile(pendingGC)
 	if err != nil {
 		t.Fatalf("GC failure should write pending-GC marker: %v", err)
@@ -3964,7 +3964,7 @@ func TestCompactScriptRetriesPendingGCThenPushesRemote(t *testing.T) {
 		t.Fatalf("pending-GC marker should preserve remote push contract:\n%s", marker)
 	}
 
-	secondOut, err := fixture.run(t, "remote_gc_failure_once", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_gc_failure_once", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("second compact should retry pending-GC path and push remote:\n%s", secondOut)
 	}
@@ -3989,7 +3989,7 @@ func TestCompactScriptRetriesPendingGCThenPushesRemote(t *testing.T) {
 	if _, err := os.Stat(pendingGC); !os.IsNotExist(err) {
 		t.Fatalf("successful pending-GC retry should clear marker, stat err=%v", err)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	if _, err := os.Stat(pendingPush); !os.IsNotExist(err) {
 		t.Fatalf("successful pending-GC retry should not leave pending-push marker, stat err=%v", err)
 	}
@@ -3998,15 +3998,15 @@ func TestCompactScriptRetriesPendingGCThenPushesRemote(t *testing.T) {
 func TestCompactScriptKeepsPendingGCWhenPendingPushHandoffCannotBeWritten(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 
-	firstOut, err := fixture.run(t, "remote_gc_failure_once", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_gc_failure_once", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("first compact should fail after writing pending-GC marker:\n%s", firstOut)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if _, err := os.Stat(pendingGC); err != nil {
 		t.Fatalf("GC failure should write pending-GC marker: %v", err)
 	}
-	pendingPushDir := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push")
+	pendingPushDir := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push")
 	if err := os.RemoveAll(pendingPushDir); err != nil {
 		t.Fatalf("remove pending-push dir before blocker install: %v", err)
 	}
@@ -4014,7 +4014,7 @@ func TestCompactScriptKeepsPendingGCWhenPendingPushHandoffCannotBeWritten(t *tes
 		t.Fatalf("write pending-push dir blocker: %v", err)
 	}
 
-	secondOut, err := fixture.run(t, "remote_ahead", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_ahead", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("pending-GC retry should fail when replacement pending-push marker cannot be written:\n%s", secondOut)
 	}
@@ -4054,7 +4054,7 @@ func TestCompactScriptSkipsHealthyBelowThresholdOldgenWithoutPendingMarker(t *te
 
 func TestCompactScriptQuarantineBlocksSecondCycleAfterRowCountDecrease(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("first compact succeeded despite row-count decrease:\n%s", firstOut)
 	}
@@ -4065,13 +4065,13 @@ func TestCompactScriptQuarantineBlocksSecondCycleAfterRowCountDecrease(t *testin
 	if !strings.Contains(secondOut, "integrity quarantine marker exists") {
 		t.Fatalf("second compact missing quarantine explanation:\n%s", secondOut)
 	}
-	quarantine := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	quarantine := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if !strings.Contains(secondOut, quarantine) ||
 		!strings.Contains(secondOut, "reason=post-flatten row count decreased") {
 		t.Fatalf("second compact missing quarantine marker details:\n%s", secondOut)
 	}
 	if !strings.Contains(secondOut, "quarantine recovery: keep marker unless git status is clean") ||
-		!strings.Contains(secondOut, "gc dolt compact --gc-only --only-db beads") {
+		!strings.Contains(secondOut, "pc dolt compact --gc-only --only-db beads") {
 		t.Fatalf("second compact missing safe recovery guidance:\n%s", secondOut)
 	}
 	logData, err := os.ReadFile(fixture.doltLog)
@@ -4085,21 +4085,21 @@ func TestCompactScriptQuarantineBlocksSecondCycleAfterRowCountDecrease(t *testin
 
 func TestCompactScriptQuarantineAlertSuccessConfirmationIsVisible(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("first compact succeeded despite row-count decrease:\n%s", firstOut)
 	}
 
 	// A successful quarantine alert send still has a live stdout stream;
 	// capturing stderr for the failure path must not discard it.
-	if !strings.Contains(firstOut, "gc mail send: message sent") {
+	if !strings.Contains(firstOut, "pc mail send: message sent") {
 		t.Fatalf("a successful quarantine alert send must surface its own confirmation, not swallow it:\n%s", firstOut)
 	}
 }
 
 func TestCompactScriptExistingQuarantineMarkerAlertsOnceAcrossRepeatedCycles(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("first compact succeeded despite row-count decrease:\n%s", firstOut)
 	}
@@ -4120,11 +4120,11 @@ func TestCompactScriptExistingQuarantineMarkerAlertsOnceAcrossRepeatedCycles(t *
 	// should not page forever. The event stays unconditional (one per
 	// cycle) so downstream automation can still observe every check.
 	log := readCompactGCLog(t, fixture)
-	mailLines := compactGCLogLinesWithPrefix(log, "gc mail send ")
+	mailLines := compactGCLogLinesWithPrefix(log, "pc mail send ")
 	if len(mailLines) != 1 {
 		t.Fatalf("three compact runs over an unchanged quarantine condition should send exactly one operator mail, got %d\nlog:\n%s", len(mailLines), log)
 	}
-	eventLines := compactGCLogLinesWithPrefix(log, "gc event emit dolt.compact.quarantine")
+	eventLines := compactGCLogLinesWithPrefix(log, "pc event emit dolt.compact.quarantine")
 	if len(eventLines) != 3 {
 		t.Fatalf("each compact cycle should still emit a dolt.compact.quarantine event even when the mail is suppressed, got %d\nlog:\n%s", len(eventLines), log)
 	}
@@ -4152,17 +4152,17 @@ func TestCompactScriptAutoClearsRaceClassQuarantineWhenDriftConfinedToKnownTable
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			fixture := newCompactScriptFixture(t)
-			firstOut, err := fixture.run(t, tc.createMode, "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+			firstOut, err := fixture.run(t, tc.createMode, "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 			if err == nil {
 				t.Fatalf("cycle 1 (%s) should have quarantined, but compact succeeded:\n%s", tc.createMode, firstOut)
 			}
-			marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+			marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 			if _, statErr := os.Stat(marker); statErr != nil {
 				t.Fatalf("cycle 1 should have written quarantine marker: %v", statErr)
 			}
 			reasonBefore := compactMarkerValue(t, marker, "reason")
 
-			secondOut, err := fixture.run(t, "quarantine_autoclear_confined", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+			secondOut, err := fixture.run(t, "quarantine_autoclear_confined", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 			if err != nil {
 				t.Fatalf("cycle 2 should auto-clear a quarantine proven confined to known tables (reason=%q): %v\n%s", reasonBefore, err, secondOut)
 			}
@@ -4188,11 +4188,11 @@ func TestCompactScriptAutoClearsRaceClassQuarantineWhenDriftConfinedToKnownTable
 			// marker's dedup state is fresh at creation and the marker is
 			// deleted (not re-checked) on auto-clear.
 			gcLog := readCompactGCLog(t, fixture)
-			mailLines := compactGCLogLinesWithPrefix(gcLog, "gc mail send ")
+			mailLines := compactGCLogLinesWithPrefix(gcLog, "pc mail send ")
 			if len(mailLines) != 2 {
 				t.Fatalf("expected 2 cumulative quarantine mail alerts (create + auto-clear), got %d\nlog:\n%s", len(mailLines), gcLog)
 			}
-			eventLines := compactGCLogLinesWithPrefix(gcLog, "gc event emit dolt.compact.quarantine")
+			eventLines := compactGCLogLinesWithPrefix(gcLog, "pc event emit dolt.compact.quarantine")
 			if len(eventLines) != 2 {
 				t.Fatalf("expected 2 cumulative quarantine events (create + auto-clear), got %d\nlog:\n%s", len(eventLines), gcLog)
 			}
@@ -4207,17 +4207,17 @@ func TestCompactScriptAutoClearsRaceClassQuarantineWhenDriftConfinedToKnownTable
 // must still be reported.
 func TestCompactScriptQuarantineProbeFailureHardBlocksAutoClear(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "same_count_db_hash_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "same_count_db_hash_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("cycle 1 should have quarantined, but compact succeeded:\n%s", firstOut)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(marker); statErr != nil {
 		t.Fatalf("cycle 1 should have written quarantine marker: %v", statErr)
 	}
 	reasonBefore := compactMarkerValue(t, marker, "reason")
 
-	secondOut, err := fixture.run(t, "table_discovery_failure", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "table_discovery_failure", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("cycle 2 should not auto-clear when the preservation probe cannot run:\n%s", secondOut)
 	}
@@ -4253,16 +4253,16 @@ func TestCompactScriptQuarantineProbeFailureHardBlocksAutoClear(t *testing.T) {
 // probe that fails to run.
 func TestCompactScriptQuarantineDriftOutsideKnownTablesHardBlocksAutoClear(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "same_count_db_hash_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "same_count_db_hash_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("cycle 1 should have quarantined, but compact succeeded:\n%s", firstOut)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(marker); statErr != nil {
 		t.Fatalf("cycle 1 should have written quarantine marker: %v", statErr)
 	}
 
-	secondOut, err := fixture.run(t, "quarantine_autoclear_outside_known_tables", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "quarantine_autoclear_outside_known_tables", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("cycle 2 should not auto-clear when drift is proven outside the known table set:\n%s", secondOut)
 	}
@@ -4296,17 +4296,17 @@ func TestCompactScriptQuarantineDriftOutsideKnownTablesHardBlocksAutoClear(t *te
 // old mechanism.
 func TestCompactScriptHardBlockQuarantineReasonsDoNotAutoClearAndAlert(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "same_count_db_hash_drift", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "same_count_db_hash_drift", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("cycle 1 should have quarantined, but compact succeeded:\n%s", firstOut)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(marker); statErr != nil {
 		t.Fatalf("cycle 1 should have written quarantine marker: %v", statErr)
 	}
 	reasonBefore := compactMarkerValue(t, marker, "reason")
 
-	secondOut, err := fixture.run(t, "quarantine_autoclear_content_not_preserved", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "quarantine_autoclear_content_not_preserved", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("cycle 2 must not auto-clear when DOLT_DIFF_STAT proves the table's content was not preserved (table present but rows_modified>0):\n%s", secondOut)
 	}
@@ -4343,17 +4343,17 @@ func TestCompactScriptHardBlockQuarantineReasonsDoNotAutoClearAndAlert(t *testin
 // is what keeps these quarantines blocked.
 func TestCompactScriptNonRaceClassQuarantineReasonsNeverAutoClear(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("cycle 1 should have quarantined, but compact succeeded:\n%s", firstOut)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	reasonBefore := compactMarkerValue(t, marker, "reason")
 	if reasonBefore != "post-flatten row count decreased" {
 		t.Fatalf("expected a non-race-class reason, got %q", reasonBefore)
 	}
 
-	secondOut, err := fixture.run(t, "quarantine_autoclear_confined", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "quarantine_autoclear_confined", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("non-race-class quarantine must never auto-clear, even when drift would prove confined:\n%s", secondOut)
 	}
@@ -4380,7 +4380,7 @@ func TestCompactScriptNonRaceClassQuarantineReasonsNeverAutoClear(t *testing.T) 
 
 func TestCompactScriptExistingQuarantineNotificationDoesNotMutateEvidenceMarker(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if err := os.MkdirAll(filepath.Dir(marker), 0o755); err != nil {
 		t.Fatalf("mkdir quarantine dir: %v", err)
 	}
@@ -4415,7 +4415,7 @@ func TestCompactScriptExistingQuarantineNotificationDoesNotMutateEvidenceMarker(
 
 func TestCompactScriptMigratesLegacyMarkerNotifyStateWithoutMutationOrRemail(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if err := os.MkdirAll(filepath.Dir(marker), 0o755); err != nil {
 		t.Fatalf("mkdir quarantine dir: %v", err)
 	}
@@ -4450,7 +4450,7 @@ func TestCompactScriptMigratesLegacyMarkerNotifyStateWithoutMutationOrRemail(t *
 	}
 
 	log := readCompactGCLog(t, fixture)
-	if mailLines := compactGCLogLinesWithPrefix(log, "gc mail send "); len(mailLines) != 0 {
+	if mailLines := compactGCLogLinesWithPrefix(log, "pc mail send "); len(mailLines) != 0 {
 		t.Fatalf("recent legacy notification state should migrate without re-mailing, got %d mail attempt(s)\nlog:\n%s", len(mailLines), log)
 	}
 
@@ -4475,7 +4475,7 @@ func TestCompactScriptQuarantineMailFailureIsRetriedNextCycle(t *testing.T) {
 		t.Fatalf("arm mail-failure sentinel: %v", err)
 	}
 
-	firstOut, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("first compact succeeded despite row-count decrease:\n%s", firstOut)
 	}
@@ -4491,7 +4491,7 @@ func TestCompactScriptQuarantineMailFailureIsRetriedNextCycle(t *testing.T) {
 		t.Fatalf("second compact succeeded despite quarantine:\n%s", secondOut)
 	}
 	log := readCompactGCLog(t, fixture)
-	if mailLines := compactGCLogLinesWithPrefix(log, "gc mail send "); len(mailLines) != 2 {
+	if mailLines := compactGCLogLinesWithPrefix(log, "pc mail send "); len(mailLines) != 2 {
 		t.Fatalf("a failed quarantine mail must be retried on the next cycle, want 2 attempts, got %d\nlog:\n%s", len(mailLines), log)
 	}
 
@@ -4501,7 +4501,7 @@ func TestCompactScriptQuarantineMailFailureIsRetriedNextCycle(t *testing.T) {
 		t.Fatalf("third compact succeeded despite quarantine:\n%s", thirdOut)
 	}
 	log = readCompactGCLog(t, fixture)
-	if mailLines := compactGCLogLinesWithPrefix(log, "gc mail send "); len(mailLines) != 2 {
+	if mailLines := compactGCLogLinesWithPrefix(log, "pc mail send "); len(mailLines) != 2 {
 		t.Fatalf("a successful retry should re-establish dedup, want 2 attempts, got %d\nlog:\n%s", len(mailLines), log)
 	}
 }
@@ -4512,7 +4512,7 @@ func TestCompactScriptUndeliverableQuarantineAlertRecordsWhyInNotifyState(t *tes
 		t.Fatalf("arm mail-failure sentinel: %v", err)
 	}
 
-	firstOut, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "GC_DOLT_COMPACT_ALERT_TO=nobody")
+	firstOut, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "PC_DOLT_COMPACT_ALERT_TO=nobody")
 	if err == nil {
 		t.Fatalf("first compact succeeded despite row-count decrease:\n%s", firstOut)
 	}
@@ -4532,7 +4532,7 @@ func TestCompactScriptUndeliverableQuarantineAlertRecordsWhyInNotifyState(t *tes
 	if err := os.Remove(fixture.mailFailFile); err != nil {
 		t.Fatalf("disarm mail-failure sentinel: %v", err)
 	}
-	secondOut, err := fixture.run(t, "below_threshold", "GC_DOLT_COMPACT_ALERT_TO=nobody")
+	secondOut, err := fixture.run(t, "below_threshold", "PC_DOLT_COMPACT_ALERT_TO=nobody")
 	if err == nil {
 		t.Fatalf("second compact succeeded despite quarantine:\n%s", secondOut)
 	}
@@ -4546,7 +4546,7 @@ func TestCompactScriptUndeliverableQuarantineAlertRecordsWhyInNotifyState(t *tes
 
 func TestCompactScriptQuarantineReasonChangeReMails(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("first compact succeeded despite row-count decrease:\n%s", firstOut)
 	}
@@ -4555,14 +4555,14 @@ func TestCompactScriptQuarantineReasonChangeReMails(t *testing.T) {
 		t.Fatalf("second compact succeeded despite quarantine:\n%s", secondOut)
 	}
 	log := readCompactGCLog(t, fixture)
-	if mailLines := compactGCLogLinesWithPrefix(log, "gc mail send "); len(mailLines) != 1 {
+	if mailLines := compactGCLogLinesWithPrefix(log, "pc mail send "); len(mailLines) != 1 {
 		t.Fatalf("dedup should be established after two cycles, want 1 mail, got %d\nlog:\n%s", len(mailLines), log)
 	}
 
 	// Dedup is keyed on the quarantine reason, not on the marker's mere
 	// existence: a quarantine that changes cause is a new operator-visible
 	// state and must page again.
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	const newReason = "manual repair pending"
 	replaceCompactMarkerField(t, marker, "reason", newReason)
 
@@ -4571,7 +4571,7 @@ func TestCompactScriptQuarantineReasonChangeReMails(t *testing.T) {
 		t.Fatalf("third compact succeeded despite quarantine:\n%s", thirdOut)
 	}
 	log = readCompactGCLog(t, fixture)
-	mailLines := compactGCLogLinesWithPrefix(log, "gc mail send ")
+	mailLines := compactGCLogLinesWithPrefix(log, "pc mail send ")
 	if len(mailLines) != 2 {
 		t.Fatalf("a changed quarantine reason must send a fresh mail, want 2, got %d\nlog:\n%s", len(mailLines), log)
 	}
@@ -4582,12 +4582,12 @@ func TestCompactScriptQuarantineReasonChangeReMails(t *testing.T) {
 
 func TestCompactScriptReplacementMarkerWithSameReasonReMails(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("first compact succeeded despite row-count decrease:\n%s", firstOut)
 	}
 
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	replaceCompactMarkerCreatedAt(t, marker, "2026-09-02T00:00:00Z")
 
 	secondOut, err := fixture.run(t, "below_threshold")
@@ -4595,7 +4595,7 @@ func TestCompactScriptReplacementMarkerWithSameReasonReMails(t *testing.T) {
 		t.Fatalf("second compact succeeded despite replacement quarantine marker:\n%s", secondOut)
 	}
 	log := readCompactGCLog(t, fixture)
-	mailLines := compactGCLogLinesWithPrefix(log, "gc mail send ")
+	mailLines := compactGCLogLinesWithPrefix(log, "pc mail send ")
 	if len(mailLines) != 2 {
 		t.Fatalf("a replacement marker with the same reason must send a fresh mail, want 2, got %d\nlog:\n%s", len(mailLines), log)
 	}
@@ -4606,7 +4606,7 @@ func TestCompactScriptUnreadableQuarantineMarkerIsNotClobbered(t *testing.T) {
 		t.Skip("root ignores file mode")
 	}
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("first compact succeeded despite row-count decrease:\n%s", firstOut)
 	}
@@ -4615,7 +4615,7 @@ func TestCompactScriptUnreadableQuarantineMarkerIsNotClobbered(t *testing.T) {
 	// quarantined. Notify bookkeeping must not rewrite a marker it cannot
 	// read — doing so would erase exactly the evidence the recovery
 	// instructions tell the operator to preserve.
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if err := os.Chmod(marker, 0o000); err != nil {
 		t.Fatalf("chmod quarantine marker unreadable: %v", err)
 	}
@@ -4637,11 +4637,11 @@ func TestCompactScriptUnreadableQuarantineMarkerIsNotClobbered(t *testing.T) {
 
 func TestCompactScriptFreshQuarantineMarkerAlertsDefaultMayor(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact succeeded despite row-count decrease:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if reason := compactMarkerValue(t, marker, "reason"); reason != "post-flatten row count decreased" {
 		t.Fatalf("fresh quarantine marker reason = %q, want row-count decrease", reason)
 	}
@@ -4654,11 +4654,11 @@ func TestCompactScriptExistingQuarantineMarkerAlertsDefaultMayorBeforeFlattenAnd
 		extraEnv []string
 	}{
 		{name: "flatten_database"},
-		{name: "bare_gc_database", extraEnv: []string{"GC_DOLT_COMPACT_BARE_GC=1"}},
+		{name: "bare_gc_database", extraEnv: []string{"PC_DOLT_COMPACT_BARE_GC=1"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fixture := newCompactScriptFixture(t)
-			marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+			marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 			if err := os.MkdirAll(filepath.Dir(marker), 0o755); err != nil {
 				t.Fatalf("mkdir quarantine dir: %v", err)
 			}
@@ -4667,7 +4667,7 @@ func TestCompactScriptExistingQuarantineMarkerAlertsDefaultMayorBeforeFlattenAnd
 				t.Fatalf("write quarantine marker: %v", err)
 			}
 
-			env := append([]string{"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500"}, tc.extraEnv...)
+			env := append([]string{"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500"}, tc.extraEnv...)
 			out, err := fixture.run(t, "success", env...)
 			if err == nil {
 				t.Fatalf("%s must fail when quarantine marker exists:\n%s", tc.name, out)
@@ -4682,7 +4682,7 @@ func TestCompactScriptExistingQuarantineMarkerAlertsDefaultMayorBeforeFlattenAnd
 
 func TestCompactScriptQuarantineAlertRecipientCanBeOverridden(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if err := os.MkdirAll(filepath.Dir(marker), 0o755); err != nil {
 		t.Fatalf("mkdir quarantine dir: %v", err)
 	}
@@ -4692,18 +4692,18 @@ func TestCompactScriptQuarantineAlertRecipientCanBeOverridden(t *testing.T) {
 	}
 
 	out, err := fixture.run(t, "success",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_ALERT_TO=gascity/operator",
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_ALERT_TO=plasmacity/operator",
 	)
 	if err == nil {
 		t.Fatalf("compact must fail when quarantine marker exists:\n%s", out)
 	}
-	assertCompactBeadsQuarantineAlert(t, fixture, "gascity/operator", marker, "compact-quarantine", reason)
+	assertCompactBeadsQuarantineAlert(t, fixture, "plasmacity/operator", marker, "compact-quarantine", reason)
 }
 
 func TestCompactScriptDryRunSkipsMutations(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "success", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "GC_DOLT_COMPACT_DRY_RUN=1")
+	out, err := fixture.run(t, "success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "PC_DOLT_COMPACT_DRY_RUN=1")
 	if err != nil {
 		t.Fatalf("dry-run compact failed:\n%s", out)
 	}
@@ -4724,18 +4724,18 @@ func TestCompactScriptDryRunSkipsMutations(t *testing.T) {
 
 func TestCompactScriptAllowsExplicitLocalExternalEndpointWithoutManagedState(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	externalRoot := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "external-target")
+	externalRoot := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "external-target")
 	if err := os.MkdirAll(filepath.Join(externalRoot, "beads", ".dolt"), 0o755); err != nil {
 		t.Fatalf("mkdir external target db: %v", err)
 	}
 
 	out, err := fixture.run(t, "success",
-		"GC_DOLT_MANAGED_LOCAL=0",
-		"GC_DOLT_HOST=127.0.0.2",
-		"GC_DOLT_DATA_DIR="+externalRoot,
-		"GC_DOLT_STATE_FILE="+filepath.Join(externalRoot, "dolt-state.json"),
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_DRY_RUN=1",
+		"PC_DOLT_MANAGED_LOCAL=0",
+		"PC_DOLT_HOST=127.0.0.2",
+		"PC_DOLT_DATA_DIR="+externalRoot,
+		"PC_DOLT_STATE_FILE="+filepath.Join(externalRoot, "dolt-state.json"),
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_DRY_RUN=1",
 	)
 	if err != nil {
 		t.Fatalf("dry-run compact against explicit local external endpoint failed:\n%s", out)
@@ -4763,16 +4763,16 @@ func TestCompactScriptAllowsExplicitLocalExternalEndpointWithoutManagedState(t *
 func TestCompactScriptSkipsNonLocalExternalEndpoint(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	out, err := fixture.run(t, "success",
-		"GC_DOLT_MANAGED_LOCAL=0",
-		"GC_DOLT_HOST=external.example.internal",
-		"GC_DOLT_PORT=3307",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_DRY_RUN=1",
+		"PC_DOLT_MANAGED_LOCAL=0",
+		"PC_DOLT_HOST=external.example.internal",
+		"PC_DOLT_PORT=3307",
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_DRY_RUN=1",
 	)
 	if err != nil {
 		t.Fatalf("non-local external endpoint skip should exit cleanly:\n%s", out)
 	}
-	if !strings.Contains(out, "GC_DOLT_HOST=external.example.internal is not a local Dolt compaction target") {
+	if !strings.Contains(out, "PC_DOLT_HOST=external.example.internal is not a local Dolt compaction target") {
 		t.Fatalf("output missing non-local external skip:\n%s", out)
 	}
 	logData, err := os.ReadFile(fixture.doltLog)
@@ -4789,24 +4789,24 @@ func TestCompactScriptSkipsNonLocalExternalEndpoint(t *testing.T) {
 
 func TestCompactScriptSkipsNonLocalExternalEndpointWithoutPort(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	externalRoot := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "external-target")
+	externalRoot := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "external-target")
 	if err := os.MkdirAll(externalRoot, 0o755); err != nil {
 		t.Fatalf("mkdir external target root: %v", err)
 	}
 
 	out, err := fixture.run(t, "success",
-		"GC_DOLT_MANAGED_LOCAL=0",
-		"GC_DOLT_HOST=external.example.internal",
-		"GC_DOLT_PORT=",
-		"GC_DOLT_DATA_DIR="+externalRoot,
-		"GC_DOLT_STATE_FILE="+filepath.Join(externalRoot, "dolt-state.json"),
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_DRY_RUN=1",
+		"PC_DOLT_MANAGED_LOCAL=0",
+		"PC_DOLT_HOST=external.example.internal",
+		"PC_DOLT_PORT=",
+		"PC_DOLT_DATA_DIR="+externalRoot,
+		"PC_DOLT_STATE_FILE="+filepath.Join(externalRoot, "dolt-state.json"),
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_DRY_RUN=1",
 	)
 	if err != nil {
 		t.Fatalf("non-local external endpoint without a port should skip cleanly:\n%s", out)
 	}
-	if !strings.Contains(out, "GC_DOLT_PORT is empty") {
+	if !strings.Contains(out, "PC_DOLT_PORT is empty") {
 		t.Fatalf("output missing empty-port external skip:\n%s", out)
 	}
 	if strings.Contains(out, "cannot resolve runtime port") {
@@ -4829,11 +4829,11 @@ func TestCompactScriptOnlyDBsAllowlistFiltersDatabases(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(fixture.dataDir, "cache", ".dolt"), 0o755); err != nil {
 		t.Fatalf("mkdir cache db: %v", err)
 	}
-	out, err := fixture.run(t, "success", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "GC_DOLT_COMPACT_ONLY_DBS=beads")
+	out, err := fixture.run(t, "success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "PC_DOLT_COMPACT_ONLY_DBS=beads")
 	if err != nil {
 		t.Fatalf("allowlisted compact failed:\n%s", out)
 	}
-	if !strings.Contains(out, "db=cache not in GC_DOLT_COMPACT_ONLY_DBS") {
+	if !strings.Contains(out, "db=cache not in PC_DOLT_COMPACT_ONLY_DBS") {
 		t.Fatalf("output missing allowlist skip:\n%s", out)
 	}
 	logData, err := os.ReadFile(fixture.doltLog)
@@ -4852,14 +4852,14 @@ func TestCompactScriptOnlyDBsAllowlistFiltersDatabases(t *testing.T) {
 func TestCompactScriptOnlyDBsCanTargetUndiscoveredDatabase(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	out, err := fixture.run(t, "success",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_ONLY_DBS=ga",
-		"GC_DOLT_COMPACT_DRY_RUN=1",
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_ONLY_DBS=ga",
+		"PC_DOLT_COMPACT_DRY_RUN=1",
 	)
 	if err != nil {
 		t.Fatalf("explicit allowlisted compact failed:\n%s", out)
 	}
-	if !strings.Contains(out, "db=beads not in GC_DOLT_COMPACT_ONLY_DBS") ||
+	if !strings.Contains(out, "db=beads not in PC_DOLT_COMPACT_ONLY_DBS") ||
 		!strings.Contains(out, "db=ga commits=") ||
 		!strings.Contains(out, "dry-run") {
 		t.Fatalf("output missing explicit allowlist target or discovered-db skip:\n%s", out)
@@ -4879,7 +4879,7 @@ func TestCompactScriptOnlyDBsCanTargetUndiscoveredDatabase(t *testing.T) {
 
 func TestCompactScriptTableNameDoesNotClobberDatabaseName(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "table_name_clobber", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "table_name_clobber", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed when table name looked like a database: %v\n%s", err, out)
 	}
@@ -4896,7 +4896,7 @@ func TestCompactScriptTableNameDoesNotClobberDatabaseName(t *testing.T) {
 	}
 }
 
-// Bare-GC mode (issue #2615): GC_DOLT_COMPACT_BARE_GC=1 must bypass the
+// Bare-GC mode (issue #2615): PC_DOLT_COMPACT_BARE_GC=1 must bypass the
 // threshold + flatten path and run a single bare CALL DOLT_GC() per
 // discovered database. The full DOLT_GC --full path is the wrong tool for
 // the NBS journal range index — a working-set GC (bare DOLT_GC()) resets
@@ -4905,16 +4905,16 @@ func TestCompactScriptTableNameDoesNotClobberDatabaseName(t *testing.T) {
 func TestCompactScriptBareGCBypassesThresholdAndSkipsFlatten(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	out, err := fixture.run(t, "below_threshold",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_BARE_GC=1")
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_BARE_GC=1")
 	if err != nil {
-		t.Fatalf("bare-gc compact failed: %v\n%s", err, out)
+		t.Fatalf("bare-pc compact failed: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "db=beads bare-gc duration=") {
-		t.Fatalf("bare-gc output missing success line:\n%s", out)
+	if !strings.Contains(out, "db=beads bare-pc duration=") {
+		t.Fatalf("bare-pc output missing success line:\n%s", out)
 	}
 	if strings.Contains(out, "below_threshold=") {
-		t.Fatalf("bare-gc must skip the threshold gate:\n%s", out)
+		t.Fatalf("bare-pc must skip the threshold gate:\n%s", out)
 	}
 	logData, err := os.ReadFile(fixture.doltLog)
 	if err != nil {
@@ -4923,34 +4923,34 @@ func TestCompactScriptBareGCBypassesThresholdAndSkipsFlatten(t *testing.T) {
 	log := string(logData)
 	for _, forbidden := range []string{"DOLT_RESET", "DOLT_COMMIT", "DOLT_PUSH", "DOLT_FETCH"} {
 		if strings.Contains(log, forbidden) {
-			t.Fatalf("bare-gc must not issue %s:\n%s", forbidden, log)
+			t.Fatalf("bare-pc must not issue %s:\n%s", forbidden, log)
 		}
 	}
 	if !strings.Contains(log, "CALL DOLT_GC()") {
-		t.Fatalf("bare-gc must issue bare CALL DOLT_GC():\n%s", log)
+		t.Fatalf("bare-pc must issue bare CALL DOLT_GC():\n%s", log)
 	}
 	if strings.Contains(log, "DOLT_GC('--full')") {
-		t.Fatalf("bare-gc must NOT run --full:\n%s", log)
+		t.Fatalf("bare-pc must NOT run --full:\n%s", log)
 	}
 }
 
 func TestCompactScriptBareGCDryRunSkipsMutations(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	out, err := fixture.run(t, "success",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_BARE_GC=1",
-		"GC_DOLT_COMPACT_DRY_RUN=1")
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_BARE_GC=1",
+		"PC_DOLT_COMPACT_DRY_RUN=1")
 	if err != nil {
-		t.Fatalf("bare-gc dry-run failed: %v\n%s", err, out)
+		t.Fatalf("bare-pc dry-run failed: %v\n%s", err, out)
 	}
 	if !strings.Contains(out, "dry-run (would bare GC)") {
-		t.Fatalf("bare-gc dry-run output missing explanation:\n%s", out)
+		t.Fatalf("bare-pc dry-run output missing explanation:\n%s", out)
 	}
 	// Bare-GC dry-run issues no dolt queries at all, so the fake dolt log
 	// may not exist. Tolerate that and assert only on presence.
 	if logData, err := os.ReadFile(fixture.doltLog); err == nil {
 		if strings.Contains(string(logData), "DOLT_GC") {
-			t.Fatalf("bare-gc dry-run must not issue DOLT_GC:\n%s", logData)
+			t.Fatalf("bare-pc dry-run must not issue DOLT_GC:\n%s", logData)
 		}
 	}
 }
@@ -4961,17 +4961,17 @@ func TestCompactScriptBareGCHonorsOnlyDBsAllowlist(t *testing.T) {
 		t.Fatalf("mkdir cache db: %v", err)
 	}
 	out, err := fixture.run(t, "success",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_BARE_GC=1",
-		"GC_DOLT_COMPACT_ONLY_DBS=beads")
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_BARE_GC=1",
+		"PC_DOLT_COMPACT_ONLY_DBS=beads")
 	if err != nil {
-		t.Fatalf("bare-gc allowlist compact failed: %v\n%s", err, out)
+		t.Fatalf("bare-pc allowlist compact failed: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "db=cache not in GC_DOLT_COMPACT_ONLY_DBS") {
-		t.Fatalf("bare-gc output missing allowlist skip:\n%s", out)
+	if !strings.Contains(out, "db=cache not in PC_DOLT_COMPACT_ONLY_DBS") {
+		t.Fatalf("bare-pc output missing allowlist skip:\n%s", out)
 	}
-	if !strings.Contains(out, "db=beads bare-gc duration=") {
-		t.Fatalf("bare-gc output missing success for allowlisted db:\n%s", out)
+	if !strings.Contains(out, "db=beads bare-pc duration=") {
+		t.Fatalf("bare-pc output missing success for allowlisted db:\n%s", out)
 	}
 	logData, err := os.ReadFile(fixture.doltLog)
 	if err != nil {
@@ -4988,7 +4988,7 @@ func TestCompactScriptBareGCHonorsOnlyDBsAllowlist(t *testing.T) {
 
 func TestCompactScriptBareGCRefusesQuarantinedDatabase(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	quarantineMarker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	quarantineMarker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if err := os.MkdirAll(filepath.Dir(quarantineMarker), 0o755); err != nil {
 		t.Fatalf("mkdir quarantine dir: %v", err)
 	}
@@ -4996,18 +4996,18 @@ func TestCompactScriptBareGCRefusesQuarantinedDatabase(t *testing.T) {
 		t.Fatalf("write quarantine marker: %v", err)
 	}
 	out, err := fixture.run(t, "success",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_BARE_GC=1")
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_BARE_GC=1")
 	if err == nil {
-		t.Fatalf("bare-gc must fail when quarantine marker exists:\n%s", out)
+		t.Fatalf("bare-pc must fail when quarantine marker exists:\n%s", out)
 	}
 	if !strings.Contains(out, "integrity quarantine marker exists") {
-		t.Fatalf("bare-gc output missing quarantine explanation:\n%s", out)
+		t.Fatalf("bare-pc output missing quarantine explanation:\n%s", out)
 	}
 	if !strings.Contains(out, quarantineMarker) ||
 		!strings.Contains(out, "reason=test") ||
 		!strings.Contains(out, "created_at=2026-05-01T00:00:00Z") {
-		t.Fatalf("bare-gc output missing quarantine marker details:\n%s", out)
+		t.Fatalf("bare-pc output missing quarantine marker details:\n%s", out)
 	}
 	// Quarantine refusal exits before any dolt query, so the fake dolt log
 	// may not exist. Tolerate that and assert only on presence.
@@ -5020,47 +5020,47 @@ func TestCompactScriptBareGCRefusesQuarantinedDatabase(t *testing.T) {
 
 func TestCompactScriptBareGCSurfacesDoltGCFailureStderr(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "gc_failure",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_BARE_GC=1")
+	out, err := fixture.run(t, "pc_failure",
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_BARE_GC=1")
 	if err == nil {
-		t.Fatalf("bare-gc must fail when DOLT_GC fails:\n%s", out)
+		t.Fatalf("bare-pc must fail when DOLT_GC fails:\n%s", out)
 	}
-	if !strings.Contains(out, "gc exploded") {
-		t.Fatalf("bare-gc output missing Dolt GC stderr:\n%s", out)
+	if !strings.Contains(out, "pc exploded") {
+		t.Fatalf("bare-pc output missing Dolt GC stderr:\n%s", out)
 	}
-	if !strings.Contains(out, "bare-gc failed rc=") {
-		t.Fatalf("bare-gc output missing failure summary:\n%s", out)
+	if !strings.Contains(out, "bare-pc failed rc=") {
+		t.Fatalf("bare-pc output missing failure summary:\n%s", out)
 	}
 	if !strings.Contains(out, "1 database(s) failed bare GC") {
-		t.Fatalf("bare-gc output missing per-run failure tally:\n%s", out)
+		t.Fatalf("bare-pc output missing per-run failure tally:\n%s", out)
 	}
 	// Bare GC must NOT write flatten-bookkeeping markers — those describe
 	// flatten remediation state that bare GC never enters.
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if _, err := os.Stat(pendingGC); !os.IsNotExist(err) {
-		t.Fatalf("bare-gc failure must not write pending-GC marker, stat err=%v", err)
+		t.Fatalf("bare-pc failure must not write pending-GC marker, stat err=%v", err)
 	}
-	pendingPush := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	pendingPush := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	if _, err := os.Stat(pendingPush); !os.IsNotExist(err) {
-		t.Fatalf("bare-gc failure must not write pending-push marker, stat err=%v", err)
+		t.Fatalf("bare-pc failure must not write pending-push marker, stat err=%v", err)
 	}
-	quarantine := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	quarantine := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, err := os.Stat(quarantine); !os.IsNotExist(err) {
-		t.Fatalf("bare-gc failure must not write quarantine marker, stat err=%v", err)
+		t.Fatalf("bare-pc failure must not write quarantine marker, stat err=%v", err)
 	}
 }
 
 func TestCompactScriptBareGCRejectsInvalidValue(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	out, err := fixture.run(t, "success",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_BARE_GC=bogus")
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_BARE_GC=bogus")
 	if err == nil {
-		t.Fatalf("bare-gc must reject invalid value:\n%s", out)
+		t.Fatalf("bare-pc must reject invalid value:\n%s", out)
 	}
-	if !strings.Contains(out, "invalid GC_DOLT_COMPACT_BARE_GC=bogus") {
-		t.Fatalf("bare-gc output missing invalid-value diagnostic:\n%s", out)
+	if !strings.Contains(out, "invalid PC_DOLT_COMPACT_BARE_GC=bogus") {
+		t.Fatalf("bare-pc output missing invalid-value diagnostic:\n%s", out)
 	}
 	// Invalid env exits during validation, before any dolt query, so the
 	// fake dolt log may not exist. Tolerate that and assert only on
@@ -5075,26 +5075,26 @@ func TestCompactScriptBareGCRejectsInvalidValue(t *testing.T) {
 func TestCompactScriptBareGCDisabledWhenEnvFalsy(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	out, err := fixture.run(t, "below_threshold",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_BARE_GC=0")
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_BARE_GC=0")
 	if err != nil {
-		t.Fatalf("falsy bare-gc compact failed: %v\n%s", err, out)
+		t.Fatalf("falsy bare-pc compact failed: %v\n%s", err, out)
 	}
-	// Falsy bare-gc must fall through to the normal threshold-gated path:
+	// Falsy bare-pc must fall through to the normal threshold-gated path:
 	// in below_threshold mode that means the standard "below_threshold" skip
 	// line, NOT a bare-GC success.
 	if !strings.Contains(out, "below_threshold=500") {
-		t.Fatalf("falsy bare-gc must defer to the threshold path:\n%s", out)
+		t.Fatalf("falsy bare-pc must defer to the threshold path:\n%s", out)
 	}
-	if strings.Contains(out, "bare-gc") {
-		t.Fatalf("falsy bare-gc must not execute the bare-GC path:\n%s", out)
+	if strings.Contains(out, "bare-pc") {
+		t.Fatalf("falsy bare-pc must not execute the bare-GC path:\n%s", out)
 	}
 	logData, err := os.ReadFile(fixture.doltLog)
 	if err != nil {
 		t.Fatalf("read dolt log: %v", err)
 	}
 	if strings.Contains(string(logData), "DOLT_GC") {
-		t.Fatalf("falsy bare-gc + below threshold must not call DOLT_GC:\n%s", logData)
+		t.Fatalf("falsy bare-pc + below threshold must not call DOLT_GC:\n%s", logData)
 	}
 }
 
@@ -5109,15 +5109,15 @@ func TestCompactScriptBareGCDisabledWhenEnvFalsy(t *testing.T) {
 func TestCompactScriptGCOnlyFlagReclaimsBelowThresholdWithFullGC(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	out, err := fixture.runWithArgs(t, "below_threshold", []string{"--gc-only"},
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
-		t.Fatalf("gc-only reclaim failed: %v\n%s", err, out)
+		t.Fatalf("pc-only reclaim failed: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "db=beads gc-only reclaim duration=") || !strings.Contains(out, "— ok") {
-		t.Fatalf("gc-only output missing reclaim success line:\n%s", out)
+	if !strings.Contains(out, "db=beads pc-only reclaim duration=") || !strings.Contains(out, "— ok") {
+		t.Fatalf("pc-only output missing reclaim success line:\n%s", out)
 	}
 	if strings.Contains(out, "below_threshold=") {
-		t.Fatalf("gc-only must bypass the threshold gate:\n%s", out)
+		t.Fatalf("pc-only must bypass the threshold gate:\n%s", out)
 	}
 	logData, err := os.ReadFile(fixture.doltLog)
 	if err != nil {
@@ -5126,40 +5126,40 @@ func TestCompactScriptGCOnlyFlagReclaimsBelowThresholdWithFullGC(t *testing.T) {
 	log := string(logData)
 	for _, forbidden := range []string{"DOLT_RESET", "DOLT_COMMIT", "DOLT_PUSH", "DOLT_FETCH"} {
 		if strings.Contains(log, forbidden) {
-			t.Fatalf("gc-only must not issue %s:\n%s", forbidden, log)
+			t.Fatalf("pc-only must not issue %s:\n%s", forbidden, log)
 		}
 	}
 	if !strings.Contains(log, "CALL DOLT_GC('--full')") {
-		t.Fatalf("gc-only must issue full CALL DOLT_GC('--full'):\n%s", log)
+		t.Fatalf("pc-only must issue full CALL DOLT_GC('--full'):\n%s", log)
 	}
 }
 
 func TestCompactScriptGCOnlyQuarantineRefusalStillReports(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	firstOut, err := fixture.run(t, "row_count_decreases", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "row_count_decreases", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("first compact succeeded despite row-count decrease:\n%s", firstOut)
 	}
-	before := len(compactGCLogLinesWithPrefix(readCompactGCLog(t, fixture), "gc event emit dolt.compact.quarantine"))
+	before := len(compactGCLogLinesWithPrefix(readCompactGCLog(t, fixture), "pc event emit dolt.compact.quarantine"))
 
 	out, err := fixture.runWithArgs(t, "below_threshold", []string{"--gc-only"})
 	if err == nil {
-		t.Fatalf("gc-only reclaim succeeded despite quarantine:\n%s", out)
+		t.Fatalf("pc-only reclaim succeeded despite quarantine:\n%s", out)
 	}
 	if !strings.Contains(out, "integrity quarantine marker exists") {
-		t.Fatalf("gc-only must explain the quarantine:\n%s", out)
+		t.Fatalf("pc-only must explain the quarantine:\n%s", out)
 	}
 
-	// A gc-only refusal is the same operator-visible state as a scheduled
+	// A pc-only refusal is the same operator-visible state as a scheduled
 	// one. Reporting it to stdout alone is how four cities held a quarantine
 	// for weeks with zero events on the bus (ga-u2wiy).
 	log := readCompactGCLog(t, fixture)
-	if after := len(compactGCLogLinesWithPrefix(log, "gc event emit dolt.compact.quarantine")); after != before+1 {
-		t.Fatalf("gc-only refusal must emit a dolt.compact.quarantine event, want %d got %d\nlog:\n%s", before+1, after, log)
+	if after := len(compactGCLogLinesWithPrefix(log, "pc event emit dolt.compact.quarantine")); after != before+1 {
+		t.Fatalf("pc-only refusal must emit a dolt.compact.quarantine event, want %d got %d\nlog:\n%s", before+1, after, log)
 	}
 	notifyState := compactBeadsQuarantineNotifyStatePath(fixture.cityPath)
 	if got := compactMarkerValue(t, notifyState, "seen_count"); got != "2" {
-		t.Fatalf("gc-only refusal must count as a sighting, got seen_count=%q", got)
+		t.Fatalf("pc-only refusal must count as a sighting, got seen_count=%q", got)
 	}
 }
 
@@ -5169,15 +5169,15 @@ func TestCompactScriptGCOnlyFlagHonorsOnlyDBFlag(t *testing.T) {
 		t.Fatalf("mkdir cache db: %v", err)
 	}
 	out, err := fixture.runWithArgs(t, "success", []string{"--gc-only", "--only-db", "beads"},
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
-		t.Fatalf("gc-only allowlist reclaim failed: %v\n%s", err, out)
+		t.Fatalf("pc-only allowlist reclaim failed: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "db=cache not in GC_DOLT_COMPACT_ONLY_DBS") {
-		t.Fatalf("gc-only output missing allowlist skip:\n%s", out)
+	if !strings.Contains(out, "db=cache not in PC_DOLT_COMPACT_ONLY_DBS") {
+		t.Fatalf("pc-only output missing allowlist skip:\n%s", out)
 	}
-	if !strings.Contains(out, "db=beads gc-only reclaim duration=") {
-		t.Fatalf("gc-only output missing reclaim success for allowlisted db:\n%s", out)
+	if !strings.Contains(out, "db=beads pc-only reclaim duration=") {
+		t.Fatalf("pc-only output missing reclaim success for allowlisted db:\n%s", out)
 	}
 	logData, err := os.ReadFile(fixture.doltLog)
 	if err != nil {
@@ -5195,23 +5195,23 @@ func TestCompactScriptGCOnlyFlagHonorsOnlyDBFlag(t *testing.T) {
 func TestCompactScriptGCOnlyFlagDryRunSkipsMutations(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	out, err := fixture.runWithArgs(t, "success", []string{"--gc-only", "--dry-run"},
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
-		t.Fatalf("gc-only dry-run failed: %v\n%s", err, out)
+		t.Fatalf("pc-only dry-run failed: %v\n%s", err, out)
 	}
 	if !strings.Contains(out, "dry-run (would reclaim via DOLT_GC --full)") {
-		t.Fatalf("gc-only dry-run output missing explanation:\n%s", out)
+		t.Fatalf("pc-only dry-run output missing explanation:\n%s", out)
 	}
 	if logData, err := os.ReadFile(fixture.doltLog); err == nil {
 		if strings.Contains(string(logData), "DOLT_GC") {
-			t.Fatalf("gc-only dry-run must not issue DOLT_GC:\n%s", logData)
+			t.Fatalf("pc-only dry-run must not issue DOLT_GC:\n%s", logData)
 		}
 	}
 }
 
 func TestCompactScriptGCOnlyFlagRefusesQuarantinedDatabase(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	quarantineMarker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	quarantineMarker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if err := os.MkdirAll(filepath.Dir(quarantineMarker), 0o755); err != nil {
 		t.Fatalf("mkdir quarantine dir: %v", err)
 	}
@@ -5219,12 +5219,12 @@ func TestCompactScriptGCOnlyFlagRefusesQuarantinedDatabase(t *testing.T) {
 		t.Fatalf("write quarantine marker: %v", err)
 	}
 	out, err := fixture.runWithArgs(t, "success", []string{"--gc-only"},
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
-		t.Fatalf("gc-only must fail when quarantine marker exists:\n%s", out)
+		t.Fatalf("pc-only must fail when quarantine marker exists:\n%s", out)
 	}
 	if !strings.Contains(out, "integrity quarantine marker exists") {
-		t.Fatalf("gc-only output missing quarantine explanation:\n%s", out)
+		t.Fatalf("pc-only output missing quarantine explanation:\n%s", out)
 	}
 	if logData, err := os.ReadFile(fixture.doltLog); err == nil {
 		if strings.Contains(string(logData), "DOLT_GC") {
@@ -5235,23 +5235,23 @@ func TestCompactScriptGCOnlyFlagRefusesQuarantinedDatabase(t *testing.T) {
 
 func TestCompactScriptGCOnlyFlagSurfacesDoltGCFailure(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.runWithArgs(t, "gc_failure", []string{"--gc-only"},
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.runWithArgs(t, "pc_failure", []string{"--gc-only"},
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
-		t.Fatalf("gc-only must fail when DOLT_GC fails:\n%s", out)
+		t.Fatalf("pc-only must fail when DOLT_GC fails:\n%s", out)
 	}
-	if !strings.Contains(out, "gc exploded") {
-		t.Fatalf("gc-only output missing Dolt GC stderr:\n%s", out)
+	if !strings.Contains(out, "pc exploded") {
+		t.Fatalf("pc-only output missing Dolt GC stderr:\n%s", out)
 	}
-	if !strings.Contains(out, "1 database(s) failed gc-only reclaim") {
-		t.Fatalf("gc-only output missing per-run failure tally:\n%s", out)
+	if !strings.Contains(out, "1 database(s) failed pc-only reclaim") {
+		t.Fatalf("pc-only output missing per-run failure tally:\n%s", out)
 	}
-	// gc-only reclaim must NOT write flatten-bookkeeping markers — those
+	// pc-only reclaim must NOT write flatten-bookkeeping markers — those
 	// describe flatten remediation state that the reclaim path never enters.
 	for _, dir := range []string{"compact-pending-gc", "compact-pending-push", "compact-quarantine"} {
-		marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", dir, "beads")
+		marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", dir, "beads")
 		if _, err := os.Stat(marker); !os.IsNotExist(err) {
-			t.Fatalf("gc-only failure must not write %s marker, stat err=%v", dir, err)
+			t.Fatalf("pc-only failure must not write %s marker, stat err=%v", dir, err)
 		}
 	}
 }
@@ -5259,8 +5259,8 @@ func TestCompactScriptGCOnlyFlagSurfacesDoltGCFailure(t *testing.T) {
 func TestCompactScriptGCOnlyFlagRejectsBareGCEnvCombination(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	out, err := fixture.runWithArgs(t, "success", []string{"--gc-only"},
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_BARE_GC=1")
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_BARE_GC=1")
 	if err == nil {
 		t.Fatalf("compact must reject --gc-only combined with bare GC:\n%s", out)
 	}
@@ -5331,7 +5331,7 @@ func TestPhantomDBScriptEscalatesAndPreservesAllDatabases(t *testing.T) {
 	}
 	gcLogData, err := os.ReadFile(gcLogPath)
 	if err != nil {
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
 	gcLog := string(gcLogData)
 	if !strings.Contains(gcLog, "unservable database directories") {
@@ -5384,7 +5384,7 @@ func TestBackupOrderTimeoutCoversScriptBudget(t *testing.T) {
 // staying far below the only STALE fixture in this file (-2h, in
 // TestDoctorScriptChecksBackupArtifactFreshnessPerDatabase), so freshness
 // discrimination is still exercised exactly as before.
-const doctorBackupStaleEnv = "GC_DOCTOR_BACKUP_STALE_S=300"
+const doctorBackupStaleEnv = "PC_DOCTOR_BACKUP_STALE_S=300"
 
 func TestDoctorScriptChecksBackupArtifactFreshnessPerDatabase(t *testing.T) {
 	cityPath := t.TempDir()
@@ -5443,7 +5443,7 @@ exit 0
 	}
 	gcLog, err := os.ReadFile(gcLogPath)
 	if err != nil {
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
 	if !strings.Contains(string(gcLog), "archive backup is") {
 		t.Fatalf("doctor did not report stale archive backup artifact, log:\n%s", gcLog)
@@ -5493,7 +5493,7 @@ exit 0
 	}
 	gcLog, err := os.ReadFile(gcLogPath)
 	if err != nil && !os.IsNotExist(err) {
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
 	for _, systemDB := range []string{"performance_schema", "sys"} {
 		if strings.Contains(string(gcLog), systemDB) {
@@ -5552,7 +5552,7 @@ exit 0
 	}
 	gcLog, err := os.ReadFile(gcLogPath)
 	if err != nil {
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
 	if !strings.Contains(string(gcLog), "archive backup remote missing") {
 		t.Fatalf("doctor did not warn about archive's missing <db>-backup remote (#3176 coverage gap):\n%s", gcLog)
@@ -5597,7 +5597,7 @@ exit 0
 	}
 	gcLog, err := os.ReadFile(gcLogPath)
 	if err != nil {
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
 	if !strings.Contains(string(gcLog), "Orphan DBs: 2") {
 		t.Fatalf("doctor advisory should report orphan count, log:\n%s", gcLog)
@@ -5655,7 +5655,7 @@ exit 0
 	}
 	gcLog, err := os.ReadFile(gcLogPath)
 	if err != nil {
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
 	if !strings.Contains(string(gcLog), "prod backup missing") {
 		t.Fatalf("doctor should not credit prod_dev backup to prod, log:\n%s", gcLog)
@@ -5674,19 +5674,19 @@ func TestDoctorScriptUsesServerMaxConnections(t *testing.T) {
 	}{
 		{
 			name:      "server value",
-			extraEnv:  []string{"GC_FAKE_MAX_CONNECTIONS=512", "GC_FAKE_CONN_COUNT=220"},
+			extraEnv:  []string{"PC_FAKE_MAX_CONNECTIONS=512", "PC_FAKE_CONN_COUNT=220"},
 			want:      "conns: 220/512",
 			wantQuery: true,
 		},
 		{
 			name:      "explicit override",
-			extraEnv:  []string{"GC_DOCTOR_CONN_MAX=100", "GC_FAKE_MAX_CONNECTIONS=512", "GC_FAKE_CONN_COUNT=70"},
+			extraEnv:  []string{"PC_DOCTOR_CONN_MAX=100", "PC_FAKE_MAX_CONNECTIONS=512", "PC_FAKE_CONN_COUNT=70"},
 			want:      "conns: 70/100",
 			wantQuery: false,
 		},
 		{
 			name:      "malformed server value fallback",
-			extraEnv:  []string{"GC_FAKE_MAX_CONNECTIONS=not-a-number", "GC_FAKE_CONN_COUNT=220"},
+			extraEnv:  []string{"PC_FAKE_MAX_CONNECTIONS=not-a-number", "PC_FAKE_CONN_COUNT=220"},
 			want:      "conns: 220/256",
 			wantQuery: true,
 		},
@@ -5710,11 +5710,11 @@ case "$*" in
     exit 0
     ;;
   *"SELECT @@GLOBAL.max_connections"*)
-    printf '@@GLOBAL.max_connections\n%%s\n' "${GC_FAKE_MAX_CONNECTIONS:-512}"
+    printf '@@GLOBAL.max_connections\n%%s\n' "${PC_FAKE_MAX_CONNECTIONS:-512}"
     exit 0
     ;;
   *"COUNT(*) FROM information_schema.PROCESSLIST"*)
-    printf 'COUNT(*)\n%%s\n' "${GC_FAKE_CONN_COUNT:-1}"
+    printf 'COUNT(*)\n%%s\n' "${PC_FAKE_CONN_COUNT:-1}"
     exit 0
     ;;
   *"SHOW DATABASES"*)
@@ -5774,13 +5774,13 @@ exit 0
 	// LATENCY_WARN_S=0 makes the latency check fire on every run because
 	// PROBE_END - PROBE_START >= 0 always. That guarantees the advisory
 	// mail path executes regardless of probe duration.
-	out := runDogScript(t, "mol-dog-doctor.sh", binDir, cityPath, dataDir, "GC_DOCTOR_LATENCY_WARN_S=0")
+	out := runDogScript(t, "mol-dog-doctor.sh", binDir, cityPath, dataDir, "PC_DOCTOR_LATENCY_WARN_S=0")
 	if !strings.Contains(out, "server: ok") {
 		t.Fatalf("doctor should report server ok when probe succeeds, output:\n%s", out)
 	}
 	gcLog, err := os.ReadFile(gcLogPath)
 	if err != nil {
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
 	if !strings.Contains(string(gcLog), "Dolt health advisory") {
 		t.Fatalf("advisory mail did not fire; latency-WARN should have triggered, log:\n%s", gcLog)
@@ -5815,8 +5815,8 @@ exit 0
 `)
 }
 
-// readDogGCLog returns the fake-gc invocation log, or "" when the script never
-// invoked gc at all (the log file is only created on first invocation).
+// readDogGCLog returns the fake-pc invocation log, or "" when the script never
+// invoked pc at all (the log file is only created on first invocation).
 func readDogGCLog(t *testing.T, gcLogPath string) string {
 	t.Helper()
 	data, err := os.ReadFile(gcLogPath)
@@ -5824,7 +5824,7 @@ func readDogGCLog(t *testing.T, gcLogPath string) string {
 		if os.IsNotExist(err) {
 			return ""
 		}
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
 	return string(data)
 }
@@ -5847,7 +5847,7 @@ func TestDoctorScriptAdvisorySweepPrecedesFreshSend(t *testing.T) {
 	writeDogHealthyFakeDolt(t, binDir)
 
 	// LATENCY_WARN_S=0 forces the advisory path on every run.
-	out := runDogScript(t, "mol-dog-doctor.sh", binDir, cityPath, dataDir, "GC_DOCTOR_LATENCY_WARN_S=0")
+	out := runDogScript(t, "mol-dog-doctor.sh", binDir, cityPath, dataDir, "PC_DOCTOR_LATENCY_WARN_S=0")
 	if !strings.Contains(out, "server: ok") {
 		t.Fatalf("doctor should report server ok when probe succeeds, output:\n%s", out)
 	}
@@ -5885,7 +5885,7 @@ func TestDoctorScriptHealthySweepsRecordedAdvisory(t *testing.T) {
 	}
 
 	out := runDogScript(t, "mol-dog-doctor.sh", binDir, cityPath, dataDir,
-		"GC_DOCTOR_ADVISORY_STATE_FILE="+statePath)
+		"PC_DOCTOR_ADVISORY_STATE_FILE="+statePath)
 	if !strings.Contains(out, "server: ok") {
 		t.Fatalf("doctor should report server ok when probe succeeds, output:\n%s", out)
 	}
@@ -5902,7 +5902,7 @@ func TestDoctorScriptHealthySweepsRecordedAdvisory(t *testing.T) {
 }
 
 // TestDoctorScriptSteadyHealthySkipsSweep asserts a healthy tick with no
-// recorded advisory (the steady state) makes no gc calls at all — the sweep
+// recorded advisory (the steady state) makes no pc calls at all — the sweep
 // only fires on the advisory->healthy transition.
 func TestDoctorScriptSteadyHealthySkipsSweep(t *testing.T) {
 	cityPath := t.TempDir()
@@ -5947,8 +5947,8 @@ func TestDoctorScriptSuppressedTickSkipsSweepAndSend(t *testing.T) {
 	}
 
 	out := runDogScript(t, "mol-dog-doctor.sh", binDir, cityPath, dataDir,
-		"GC_DOCTOR_LATENCY_WARN_S=0",
-		"GC_DOCTOR_ADVISORY_STATE_FILE="+statePath)
+		"PC_DOCTOR_LATENCY_WARN_S=0",
+		"PC_DOCTOR_ADVISORY_STATE_FILE="+statePath)
 	if !strings.Contains(out, "server: ok") {
 		t.Fatalf("doctor should report server ok when probe succeeds, output:\n%s", out)
 	}
@@ -5981,7 +5981,7 @@ exit 1
 	}
 	gcLog, err := os.ReadFile(gcLogPath)
 	if err != nil {
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
 	if !strings.Contains(string(gcLog), "ESCALATION: Dolt server unreachable") {
 		t.Fatalf("unreachable escalation mail did not fire, log:\n%s", gcLog)
@@ -5999,7 +5999,7 @@ func TestDoctorScriptUnreachableEscalationReportsMailFailure(t *testing.T) {
 	}
 
 	binDir := t.TempDir()
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/usr/bin/env bash
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/usr/bin/env bash
 if [ "$1" = "mail" ]; then
   echo 'mail dead' >&2
   exit 1
@@ -6028,7 +6028,7 @@ exit 1
 // writer-race defer path fires: exit 0, no quarantine, pending-GC marker written.
 func TestCompactScriptDefersWhenWriterDeletesRows(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "row_count_decreases_with_writer_race", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "row_count_decreases_with_writer_race", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("concurrent-DELETE defer must exit 0 (skip, not failure): %v\n%s", err, out)
 	}
@@ -6038,11 +6038,11 @@ func TestCompactScriptDefersWhenWriterDeletesRows(t *testing.T) {
 	if !strings.Contains(out, "deferring, will retry next run") {
 		t.Fatalf("output missing defer confirmation:\n%s", out)
 	}
-	quarantine := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	quarantine := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("concurrent-DELETE defer must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("concurrent-DELETE defer should record pending-GC retry marker, got reason %q", reason)
 	}
@@ -6064,7 +6064,7 @@ func TestCompactScriptDefersWhenWriterDeletesRows(t *testing.T) {
 // TestCompactScriptQuarantinesSameRowCountWriterBeforeFullGC.
 func TestCompactScriptDefersWhenWriterCommitsCausingSameCountHashDrift(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "same_count_hash_drift_with_writer_race", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "same_count_hash_drift_with_writer_race", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("concurrent-UPDATE same-count defer must exit 0 (skip, not failure): %v\n%s", err, out)
 	}
@@ -6074,11 +6074,11 @@ func TestCompactScriptDefersWhenWriterCommitsCausingSameCountHashDrift(t *testin
 	if !strings.Contains(out, "deferring, will retry next run") {
 		t.Fatalf("output missing defer confirmation:\n%s", out)
 	}
-	quarantine := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	quarantine := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("concurrent-UPDATE same-count defer must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("concurrent-UPDATE same-count defer should record pending-GC retry marker, got reason %q", reason)
 	}
@@ -6098,7 +6098,7 @@ func TestCompactScriptStillQuarantinesRowDecreaseWithStableHead(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	// row_count_decreases_with_hash_change: count drops + hash changes, HEAD stays
 	// at compactcommit (no writer proven) — should quarantine, not defer.
-	out, err := fixture.run(t, "row_count_decreases_with_hash_change", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "row_count_decreases_with_hash_change", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("stable-HEAD row-decrease must remain a blocking failure:\n%s", out)
 	}
@@ -6108,7 +6108,7 @@ func TestCompactScriptStillQuarantinesRowDecreaseWithStableHead(t *testing.T) {
 	if !strings.Contains(out, "post-flatten INTEGRITY check failed") {
 		t.Fatalf("stable-HEAD row-decrease should escalate as an integrity failure:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine", "beads")
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatalf("stable-HEAD row-decrease must write quarantine marker: %v", err)
 	}
@@ -6137,12 +6137,12 @@ func TestCompactScriptSkipFetchFlagBypassesFetch(t *testing.T) {
 		extraEnv []string
 	}{
 		{name: "flag", args: []string{"--skip-fetch"}},
-		{name: "env", extraEnv: []string{"GC_DOLT_COMPACT_SKIP_FETCH=1"}},
+		{name: "env", extraEnv: []string{"PC_DOLT_COMPACT_SKIP_FETCH=1"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			fixture := newCompactScriptFixture(t)
-			env := append([]string{"GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500"}, tc.extraEnv...)
+			env := append([]string{"PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500"}, tc.extraEnv...)
 			out, err := fixture.runWithArgs(t, "remote_success", tc.args, env...)
 			if err != nil {
 				t.Fatalf("skip-fetch compact should succeed from local source of truth: %v\n%s", err, out)
@@ -6173,9 +6173,9 @@ func TestCompactScriptSkipFetchPerDBList(t *testing.T) {
 	// discriminates listed vs non-listed, not merely "green when listed".
 	t.Run("listed_db_skips_fetch", func(t *testing.T) {
 		fixture := newCompactScriptFixture(t)
-		out, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1",
-			"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-			"GC_DOLT_COMPACT_SKIP_FETCH_DBS=beads")
+		out, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1",
+			"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+			"PC_DOLT_COMPACT_SKIP_FETCH_DBS=beads")
 		if err != nil {
 			t.Fatalf("listed-db skip-fetch compact should succeed: %v\n%s", err, out)
 		}
@@ -6189,9 +6189,9 @@ func TestCompactScriptSkipFetchPerDBList(t *testing.T) {
 	})
 	t.Run("unlisted_db_fetches", func(t *testing.T) {
 		fixture := newCompactScriptFixture(t)
-		out, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1",
-			"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-			"GC_DOLT_COMPACT_SKIP_FETCH_DBS=otherdb")
+		out, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1",
+			"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+			"PC_DOLT_COMPACT_SKIP_FETCH_DBS=otherdb")
 		if err != nil {
 			t.Fatalf("unlisted-db compact should succeed: %v\n%s", err, out)
 		}
@@ -6210,8 +6210,8 @@ func TestCompactScriptSkipFetchDefersPush(t *testing.T) {
 	// post-compaction push is deferred via a pending-push marker rather than
 	// force-pushed blind — remote sync resumes once credentials are wired.
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.runWithArgs(t, "remote_success", []string{"--skip-fetch"}, "GC_DOLT_COMPACT_ALLOW_FEDERATED=1",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.runWithArgs(t, "remote_success", []string{"--skip-fetch"}, "PC_DOLT_COMPACT_ALLOW_FEDERATED=1",
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("skip-fetch compact should succeed: %v\n%s", err, out)
 	}
@@ -6226,7 +6226,7 @@ func TestCompactScriptSkipFetchDefersPush(t *testing.T) {
 	if strings.Contains(log, "DOLT_PUSH") {
 		t.Fatalf("skip-fetch must defer the push, not force-push blind:\n%s", log)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	markerData, err := os.ReadFile(marker)
 	if err != nil {
 		t.Fatalf("skip-fetch should write a pending-push marker instead of pushing: %v", err)
@@ -6239,12 +6239,12 @@ func TestCompactScriptSkipFetchDefersPush(t *testing.T) {
 func TestCompactScriptSkipFetchRejectsInvalidValue(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	out, err := fixture.run(t, "success",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
-		"GC_DOLT_COMPACT_SKIP_FETCH=bogus")
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500",
+		"PC_DOLT_COMPACT_SKIP_FETCH=bogus")
 	if err == nil {
 		t.Fatalf("skip-fetch must reject invalid value:\n%s", out)
 	}
-	if !strings.Contains(out, "invalid GC_DOLT_COMPACT_SKIP_FETCH=bogus") {
+	if !strings.Contains(out, "invalid PC_DOLT_COMPACT_SKIP_FETCH=bogus") {
 		t.Fatalf("skip-fetch output missing invalid-value diagnostic:\n%s", out)
 	}
 	// Invalid env exits during validation, before any dolt query, so the fake

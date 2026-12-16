@@ -12,7 +12,7 @@
 | 1 | Review PASS present | **PASS** | Review bead `ga-6hp319` records `verdict: pass` for the exact source SHA. No review carryover is involved. |
 | 2 | Acceptance criteria met | **PASS** | The diff replaces per-identity closed-session reads with a two-query, deduplicated and globally sorted index; preserves named-bead precedence and repairable legacy shapes; performs no index read when no `on_demand` named session exists; and leaves the existing single-identity lookup in place. The four diff-owned tests below directly verify constant read count, the zero-read path, reference-lookup equivalence, and the documented no-type/no-label boundary. |
 | 3 | Tests pass | **PASS (with attributed pre-existing failures)** | The documented full local CI suite ran through the isolation wrapper at the reviewed SHA with the rootless Podman socket enabled and Ryuk disabled. All 40 jobs were scheduled: 34 job PASS, 6 raw job FAIL, 0 omitted, and 0 explicit SKIP results. The six failing top-level tests are attributed below under criterion 3a. All four diff-owned tests passed. No waiver was used. |
-| 3a | Pre-existing failures attributed | **PASS** | Five managed-Dolt readiness failures map to pre-run tracker `ga-ycrvza`, which records identical reproduction at untouched merge base `849cb1a3978baf3eac0cfce5258c5598b2d0eecd`; the failing file is outside the diff. `TestGcBeadsBdProviderOwnedRealLifecycleStopsOwnedProcesses/proxied` maps to pre-run tracker `ga-u7dpag`, which records the identical line-13099 failure on untouched `origin/main@af7ad8a0fe9bc52f6ff4b902be8be2a713511ba2`. That test shares the broad `cmd/gc` package with production changes, so the stronger same-package rule applies: proof (d) landed, no resource-census or Makefile/test-target change exists, and no new test file was added. Both trackers were opened and updated with this run's sightings. |
+| 3a | Pre-existing failures attributed | **PASS** | Five managed-Dolt readiness failures map to pre-run tracker `ga-ycrvza`, which records identical reproduction at untouched merge base `849cb1a3978baf3eac0cfce5258c5598b2d0eecd`; the failing file is outside the diff. `TestGcBeadsBdProviderOwnedRealLifecycleStopsOwnedProcesses/proxied` maps to pre-run tracker `ga-u7dpag`, which records the identical line-13099 failure on untouched `origin/main@af7ad8a0fe9bc52f6ff4b902be8be2a713511ba2`. That test shares the broad `cmd/pc` package with production changes, so the stronger same-package rule applies: proof (d) landed, no resource-census or Makefile/test-target change exists, and no new test file was added. Both trackers were opened and updated with this run's sightings. |
 | 3b | Policy/lint lane | **PASS** | `make test-ci-policy`, `LINT_BASE=origin/main LINT_CHANGED_REF=HEAD make lint-new`, `make vet`, `make check-docs`, `make check-hooks`, `git diff --check origin/main...HEAD`, and changed-file `gofmt -l` all passed. |
 | 3c | CI-config lane | **PASS (not applicable)** | No workflow, job matrix, timeout, or required-check configuration changed. `ci_lane_run: n/a (no CI-config change in this diff)`. |
 | 4 | No high-severity review findings open | **PASS** | Reviewer recorded no blockers, majors, security findings, or unresolved high-severity findings. |
@@ -22,11 +22,11 @@
 
 ## Criterion 3 evidence
 
-- `test_cmd`: `LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GO_TEST_TIMEOUT=30m make test-local-full-parallel`, invoked via `/home/jaword/projects/gc-management/packs/actual/all/scripts/isolated-test-run.sh`.
+- `test_cmd`: `LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GO_TEST_TIMEOUT=30m make test-local-full-parallel`, invoked via `/home/jaword/projects/pc-management/packs/actual/all/scripts/isolated-test-run.sh`.
 - `test_cmd_scope`: `full-suite`.
 - Environment: Podman 5.8.4, rootless socket `unix:///run/user/1000/podman/podman.sock`, `TESTCONTAINERS_RYUK_DISABLED=true`, cached `dolthub/dolt-sql-server:2.1.7` present.
 - `test_counts`: 40 jobs scheduled; 34 job PASS; 6 raw job FAIL; 0 omitted; 6 failing top-level tests; 0 explicit SKIP results.
-- Full-suite log: `/var/tmp/ga-nhk7t3-full-suite.out`; per-job logs: `/var/tmp/gc-local-tests.fcjmg1`.
+- Full-suite log: `/var/tmp/ga-nhk7t3-full-suite.out`; per-job logs: `/var/tmp/pc-local-tests.fcjmg1`.
 - `waiver_ref`: none.
 - `skip_justification`: none needed; the harness reported no explicit skipped result and omitted no job.
 - `diff_tests_executed`:

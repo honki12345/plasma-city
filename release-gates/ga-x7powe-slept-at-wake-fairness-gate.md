@@ -42,7 +42,7 @@ documented commands in `TESTING.md`.
 ```text
 DOCKER_HOST=unix:///run/user/1000/podman/podman.sock \
 TESTCONTAINERS_RYUK_DISABLED=true \
-GC_TEST_NO_SLICE=1 \
+PC_TEST_NO_SLICE=1 \
 GOFLAGS=-v \
 LOCAL_TEST_LOG_DIR=/var/tmp/ga-x7powe-full.ttrhxW \
 make test-local-full-parallel
@@ -97,13 +97,13 @@ inconclusive-guard: n/a — mechanism proofs landed; reachable_production_code n
 - `format_lane: make fmt-check-changed LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=origin/main — PASS`
 - `static_lane: make vet — PASS`
 - `affected_lint_lane: make lint-affected LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=origin/main — 8 raw diagnostics, all attributed`
-  - Four gofumpt findings in unchanged `cmd/gc` files -> `ga-d3m213`.
-  - Three SA1019 findings in unchanged `cmd/gc` tests -> `ga-t88402`.
+  - Four gofumpt findings in unchanged `cmd/pc` files -> `ga-d3m213`.
+  - Three SA1019 findings in unchanged `cmd/pc` tests -> `ga-t88402`.
   - One SA4006 finding in unchanged `internal/api` code -> `ga-egkp4x`.
 
 ```text
-policy_attribution: gofumpt unchanged cmd/gc files -> ga-d3m213 | exact files and diagnostics exist on origin/main
-policy_attribution: SA1019 unchanged cmd/gc tests -> ga-t88402 | exact files and diagnostics exist on origin/main
+policy_attribution: gofumpt unchanged cmd/pc files -> ga-d3m213 | exact files and diagnostics exist on origin/main
+policy_attribution: SA1019 unchanged cmd/pc tests -> ga-t88402 | exact files and diagnostics exist on origin/main
 policy_attribution: SA4006 unchanged internal/api file -> ga-egkp4x | exact file and diagnostic exists on origin/main
 ```
 
@@ -115,7 +115,7 @@ Normal isolated-branch deployment applies.
 
 ```text
 git fetch origin main
-gh api repos/gastownhall/gascity/commits/6c20370b8f3e944847411f2b5658b3416709346f/pulls
+gh api repos/honki12345/plasma-city/commits/6c20370b8f3e944847411f2b5658b3416709346f/pulls
 git merge-tree --write-tree origin/main 6c20370b8f3e944847411f2b5658b3416709346f
 assert_deploy_ancestry_scope origin/main 6c20370b8f3e944847411f2b5658b3416709346f ga-x7powe ga-mh0vxm.1
 git diff --check origin/main...6c20370b8f3e944847411f2b5658b3416709346f

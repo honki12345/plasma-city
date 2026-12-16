@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 // migrationGuardHangBudget bounds the helper-readiness wait below — no assertion depends on
@@ -28,7 +28,7 @@ import (
 // and was measured taking up to 3.02s at 48 concurrent children under memory pressure (ga-ap7lpd),
 // which is what motivated its own hang budget (ga-sptey3); this one has no SQLite open/schema
 // work in the path, so it is expected to be cheaper, not more expensive. Mirrors the precedent in
-// cmd/gc/hangbudget_test.go (hangBudget = 6 * testutil.GoroutineRaceTimeout); 6x ExecRaceTimeout
+// cmd/pc/hangbudget_test.go (hangBudget = 6 * testutil.GoroutineRaceTimeout); 6x ExecRaceTimeout
 // is 60s, well under the 20m gate package timeout.
 const migrationGuardHangBudget = 6 * testutil.ExecRaceTimeout
 
@@ -238,10 +238,10 @@ func TestAcquireWriterFenceRejectsReplacedMigrationGuardDirectoryBeforeProviderM
 		t.Fatalf("replacement claim Identity(): %v", err)
 	}
 	if originalIdentity.Equal(replacementIdentity) {
-		t.Fatal("guard identities remained equal after replacing the guarded .gc directory")
+		t.Fatal("guard identities remained equal after replacing the guarded .pc directory")
 	}
 	if originalClaim.Held() {
-		t.Fatal("original claim remained held after replacing its guarded .gc directory")
+		t.Fatal("original claim remained held after replacing its guarded .pc directory")
 	}
 	if err := replacementClaim.Release(); err != nil {
 		t.Fatalf("replacement claim Release(): %v", err)

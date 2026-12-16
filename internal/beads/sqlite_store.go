@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 	_ "modernc.org/sqlite" // pure-Go SQLite driver, CGO_ENABLED=0 safe
 )
 
@@ -25,7 +25,7 @@ const (
 	sqliteDefaultPrefix               = "gc"
 	sqliteGraphPrefix                 = "gcg"
 	sqliteGraphSequenceFloorFilename  = "graph.seqfloor"
-	sqliteClaimFenceKVPrefix          = "gascity.claim-fence.v1/"
+	sqliteClaimFenceKVPrefix          = "plasmacity.claim-fence.v1/"
 	sqliteDefaultRetentionPeriod      = 4 * time.Hour
 	sqliteDefaultRetentionSweepPeriod = 30 * time.Second
 
@@ -463,7 +463,7 @@ func sqliteStoreDSNWithOptions(path, mode, txlock string) string {
 	// allocator: a block is fsynced to the sidecar before any id in it is
 	// handed out (sqlite_sequence.go), so a WAL tail lost to a host crash can
 	// no longer reissue an id that escaped into the event log,
-	// gc.root_bead_id, gc.step_ref or printed output. NORMAL would still lose
+	// pc.root_bead_id, pc.step_ref or printed output. NORMAL would still lose
 	// the committed ROWS in that tail, which callers were told exist; that is
 	// a durability decision for a separate change.
 
@@ -1606,8 +1606,8 @@ func sqliteReadySQL(q ReadyQuery, projection string) (string, []any) {
 
 // sqliteReadyBlockerExists is SQLite's one statement of "blocked": an EXISTS
 // over issueCol's blocks/waits-for/conditional-blocks edges whose target is not
-// closed, or closed with gc.work_outcome=blocked unless it is a formula step
-// (gc.step_ref) that passed (gc.outcome=pass). A target missing from this
+// closed, or closed with pc.work_outcome=blocked unless it is a formula step
+// (pc.step_ref) that passed (pc.outcome=pass). A target missing from this
 // store (deleted, or another store's id) has no status and so blocks. Ready
 // negates it and enrichReadyProjectionForCache selects it, so the store and a
 // cache over it cannot disagree about which rows are blocked.

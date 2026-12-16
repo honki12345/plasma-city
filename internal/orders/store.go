@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // This file is the order-class front-door skeleton per
@@ -27,10 +27,10 @@ import (
 // clock (last-run) and event-cursor READS the dispatch gate uses go through the
 // Store's mixed orders+graph reads (LastRun / Cursor / HasOpenWork, and the
 // LastRunAcross / CursorAcross federation helpers), which the in-memory tracking
-// index batches per store — see cmd/gc/order_dispatch.go and store_reads.go.
+// index batches per store — see cmd/pc/order_dispatch.go and store_reads.go.
 
 // Order-class label constants. These MUST stay in sync with the canonical
-// declarations in cmd/gc/order_dispatch.go and the private mirrors in
+// declarations in cmd/pc/order_dispatch.go and the private mirrors in
 // internal/coordclass (guarded by the coordclass drift test). They are
 // re-declared here only so the codec edge can build label sets without
 // importing package main (a layering inversion).
@@ -75,7 +75,7 @@ const (
 )
 
 // Labels returns the exact label set the dispatcher stamps for this outcome,
-// matching cmd/gc/order_dispatch.go verbatim. RunOutcomeNone returns nil.
+// matching cmd/pc/order_dispatch.go verbatim. RunOutcomeNone returns nil.
 func (o RunOutcome) Labels() []string {
 	switch o {
 	case RunOutcomeExec:
@@ -347,7 +347,7 @@ func (s *Store) DeleteRun(runID string) error { return s.store.Delete(runID) }
 
 // CreateRunClosed creates a tracking bead, optionally stamps an event cursor and
 // outcome, then closes it — the cooldown-advance-only path used by manual
-// `gc order run`. The bead's CreatedAt advances the cooldown clock, and it is
+// `pc order run`. The bead's CreatedAt advances the cooldown clock, and it is
 // closed immediately so a lingering open bead is not read as in-flight work
 // (ga-jra/ga-lo8c). It emits byte-identical bead writes to the prior raw
 // Create + (cursor Update) + (outcome Update) + (close_reason SetMetadata) +
@@ -382,9 +382,9 @@ func (s *Store) CreateRunClosed(scoped string, outcome RunOutcome, cursor *Event
 
 // RecentRuns lists the tracking/order-run beads for scoped newest-first
 // (including closed), decoded into OrderRun values. It is the typed face of the
-// `gc order history` read (cmd_order.go): it confines the order-run-label List
+// `pc order history` read (cmd_order.go): it confines the order-run-label List
 // and the bead->OrderRun decode. It reads through the raw store with TierMode
-// TierBoth (unioning wisp + issue tiers), byte-identical to the `gc order
+// TierBoth (unioning wisp + issue tiers), byte-identical to the `pc order
 // history` loop. A non-positive limit reads every retained run.
 //
 // The limit is pushed to the backing (AllowBackingCreatedLimit): this read
@@ -392,7 +392,7 @@ func (s *Store) CreateRunClosed(scoped string, outcome RunOutcome, cursor *Event
 // column the sort key uses — and a bounded backing read returns the same prefix
 // the client-side cut would, up to which of two runs sharing a `created_at`
 // lands on the last row. Fetching the full retained corpus and trimming
-// afterwards is what made `gc order history` cost 22s on a city with 11k+
+// afterwards is what made `pc order history` cost 22s on a city with 11k+
 // order-run rows (ga-klv). At the limit boundary the backing breaks created_at
 // ties by id ASC rather than the canonical id DESC, so which of two runs sharing
 // a timestamp lands on the last row can differ; for a history listing that is

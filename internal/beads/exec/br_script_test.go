@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 func TestGcBeadsBrReadyIncludeEphemeralFailsLoudlyUntilSupported(t *testing.T) {
@@ -14,9 +14,9 @@ func TestGcBeadsBrReadyIncludeEphemeralFailsLoudlyUntilSupported(t *testing.T) {
 
 	_, err := s.Ready(beads.ReadyQuery{TierMode: beads.TierBoth})
 	if err == nil {
-		t.Fatal("Ready(TierBoth) succeeded, want gc-beads-br to reject --include-ephemeral until br can support it")
+		t.Fatal("Ready(TierBoth) succeeded, want pc-beads-br to reject --include-ephemeral until br can support it")
 	}
-	if !strings.Contains(err.Error(), "ready: --include-ephemeral is not supported by gc-beads-br") {
+	if !strings.Contains(err.Error(), "ready: --include-ephemeral is not supported by pc-beads-br") {
 		t.Fatalf("Ready(TierBoth) error = %q, want clear --include-ephemeral unsupported message", err)
 	}
 }
@@ -30,9 +30,9 @@ func findGcBeadsBrScript(t *testing.T) string {
 	}
 	for {
 		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			scriptPath := filepath.Join(dir, "contrib", "beads-scripts", "gc-beads-br")
+			scriptPath := filepath.Join(dir, "contrib", "beads-scripts", "pc-beads-br")
 			if _, err := os.Stat(scriptPath); err != nil {
-				t.Fatalf("gc-beads-br not found at %s: %v", scriptPath, err)
+				t.Fatalf("pc-beads-br not found at %s: %v", scriptPath, err)
 			}
 			return scriptPath
 		}

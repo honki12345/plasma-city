@@ -105,7 +105,7 @@ func manifestHash(entries ...string) string {
 
 // PackDirContentHash must agree with PackContentHash byte for byte on the same
 // content: it is how a registry release hash is verified for a pack that has no
-// git history on disk (the synthetic cache gc materializes from its binary).
+// git history on disk (the synthetic cache pc materializes from its binary).
 func TestPackDirContentHashMatchesGitTreeHash(t *testing.T) {
 	repo := initContentHashRepo(t)
 	writeContentHashFile(t, repo, "packs/demo/pack.toml", "[pack]\nname = \"demo\"\nschema = 2\n", 0o644)

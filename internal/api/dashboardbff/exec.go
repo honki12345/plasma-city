@@ -278,7 +278,7 @@ func (r *execRunner) execGitLog(ctx context.Context, view string) (*execResult, 
 // city's status read fails, so a city that has been stopped is never reached
 // by the probe fan-out. Do not weaken that early return believing teardown
 // order protects this — the supervisor hosting the sampler serves every
-// registered city and outlives any one city's `gc stop`, and that stop closes
+// registered city and outlives any one city's `pc stop`, and that stop closes
 // workspace-service proxies before it stops sessions rather than last. A ping
 // already in flight while a city's proxies close can re-warm one; that window
 // is bounded by context cancellation and the 5-minute probe cadence. Do not

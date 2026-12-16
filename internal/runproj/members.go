@@ -3,13 +3,13 @@ package runproj
 import (
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // RunMembers returns the beads that belong to the run rooted at rootID. The
 // rule is beads.MembershipDirectRootID — the root plus every bead carrying
-// gc.root_bead_id == rootID — widened by two extras that only a run projection
+// pc.root_bead_id == rootID — widened by two extras that only a run projection
 // needs:
 //
 //   - a bead whose ParentID is the root (one level, not the transitive parent

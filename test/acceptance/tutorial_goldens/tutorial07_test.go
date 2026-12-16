@@ -17,13 +17,13 @@ func TestTutorial07Orders(t *testing.T) {
 	myAPI := expandHome(ws.home(), "~/my-api")
 	mustMkdirAll(t, myAPI)
 
-	out, err := ws.runShell("gc init ~/my-city --provider claude --skip-provider-readiness", "")
+	out, err := ws.runShell("pc init ~/my-city --provider claude --skip-provider-readiness", "")
 	if err != nil {
 		t.Fatalf("seed city init: %v\n%s", err, out)
 	}
 	ws.setCWD(myCity)
 
-	if out, err := ws.runShell("gc rig add ~/my-api", ""); err != nil {
+	if out, err := ws.runShell("pc rig add ~/my-api", ""); err != nil {
 		t.Fatalf("seed my-api rig add: %v\n%s", err, out)
 	}
 
@@ -105,10 +105,10 @@ pool = "worker"
 	writeFile(t, filepath.Join(myCity, "orders", "release-notes.toml"), releaseNotesOrder, 0o644)
 	writeFile(t, filepath.Join(myCity, "packs", "dev-ops", "orders", "test-suite.toml"), testSuiteOrder, 0o644)
 
-	t.Run("gc order list", func(t *testing.T) {
-		out, err := ws.runShell("gc order list", "")
+	t.Run("pc order list", func(t *testing.T) {
+		out, err := ws.runShell("pc order list", "")
 		if err != nil {
-			t.Fatalf("gc order list: %v\n%s", err, out)
+			t.Fatalf("pc order list: %v\n%s", err, out)
 		}
 		for _, want := range []string{"review-check", "dep-update", "release-notes"} {
 			if !strings.Contains(out, want) {
@@ -117,10 +117,10 @@ pool = "worker"
 		}
 	})
 
-	t.Run("gc order show review-check", func(t *testing.T) {
-		out, err := ws.runShell("gc order show review-check", "")
+	t.Run("pc order show review-check", func(t *testing.T) {
+		out, err := ws.runShell("pc order show review-check", "")
 		if err != nil {
-			t.Fatalf("gc order show review-check: %v\n%s", err, out)
+			t.Fatalf("pc order show review-check: %v\n%s", err, out)
 		}
 		for _, want := range []string{"review-check", "Formula:", "review"} {
 			if !strings.Contains(out, want) {
@@ -129,50 +129,50 @@ pool = "worker"
 		}
 	})
 
-	t.Run("gc order check", func(t *testing.T) {
-		out, err := ws.runShell("gc order check", "")
+	t.Run("pc order check", func(t *testing.T) {
+		out, err := ws.runShell("pc order check", "")
 		if err != nil && !strings.Contains(out, "NAME") {
-			t.Fatalf("gc order check: %v\n%s", err, out)
+			t.Fatalf("pc order check: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "review-check") {
 			t.Fatalf("order check should mention review-check:\n%s", out)
 		}
 	})
 
-	t.Run("gc order run review-check", func(t *testing.T) {
-		out, err := ws.runShell("gc order run review-check", "")
+	t.Run("pc order run review-check", func(t *testing.T) {
+		out, err := ws.runShell("pc order run review-check", "")
 		if err != nil {
-			t.Fatalf("gc order run review-check: %v\n%s", err, out)
+			t.Fatalf("pc order run review-check: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, `Order "review-check" executed`) {
 			t.Fatalf("order run output mismatch:\n%s", out)
 		}
 	})
 
-	t.Run("gc order history", func(t *testing.T) {
-		out, err := ws.runShell("gc order history", "")
+	t.Run("pc order history", func(t *testing.T) {
+		out, err := ws.runShell("pc order history", "")
 		if err != nil {
-			t.Fatalf("gc order history: %v\n%s", err, out)
+			t.Fatalf("pc order history: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "review-check") {
 			t.Fatalf("order history should mention review-check:\n%s", out)
 		}
 	})
 
-	t.Run("gc order history review-check", func(t *testing.T) {
-		out, err := ws.runShell("gc order history review-check", "")
+	t.Run("pc order history review-check", func(t *testing.T) {
+		out, err := ws.runShell("pc order history review-check", "")
 		if err != nil {
-			t.Fatalf("gc order history review-check: %v\n%s", err, out)
+			t.Fatalf("pc order history review-check: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "review-check") {
 			t.Fatalf("filtered order history should mention review-check:\n%s", out)
 		}
 	})
 
-	t.Run("gc order list (with rig order)", func(t *testing.T) {
-		out, err := ws.runShell("gc order list", "")
+	t.Run("pc order list (with rig order)", func(t *testing.T) {
+		out, err := ws.runShell("pc order list", "")
 		if err != nil {
-			t.Fatalf("gc order list (with rig order): %v\n%s", err, out)
+			t.Fatalf("pc order list (with rig order): %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "test-suite") {
 			t.Fatalf("order list should include test-suite:\n%s", out)
@@ -182,10 +182,10 @@ pool = "worker"
 		}
 	})
 
-	t.Run("gc order show test-suite --rig my-api", func(t *testing.T) {
-		out, err := ws.runShell("gc order show test-suite --rig my-api", "")
+	t.Run("pc order show test-suite --rig my-api", func(t *testing.T) {
+		out, err := ws.runShell("pc order show test-suite --rig my-api", "")
 		if err != nil {
-			t.Fatalf("gc order show test-suite --rig my-api: %v\n%s", err, out)
+			t.Fatalf("pc order show test-suite --rig my-api: %v\n%s", err, out)
 		}
 		for _, want := range []string{"test-suite", "Formula:", "Target:"} {
 			if !strings.Contains(out, want) {
@@ -194,46 +194,46 @@ pool = "worker"
 		}
 	})
 
-	t.Run("gc order run test-suite --rig my-api", func(t *testing.T) {
-		out, err := ws.runShell("gc order run test-suite --rig my-api", "")
+	t.Run("pc order run test-suite --rig my-api", func(t *testing.T) {
+		out, err := ws.runShell("pc order run test-suite --rig my-api", "")
 		if err != nil {
-			t.Fatalf("gc order run test-suite --rig my-api: %v\n%s", err, out)
+			t.Fatalf("pc order run test-suite --rig my-api: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, `Order "test-suite" executed`) {
 			t.Fatalf("rig order run output mismatch:\n%s", out)
 		}
 	})
 
-	t.Run("gc start", func(t *testing.T) {
-		ws.noteWarning("tutorial 07 workaround: gc init currently leaves a standalone controller running, so the page driver stops that controller immediately before the visible gc start step")
-		if statusOut, statusErr := ws.runShell("gc status", ""); statusErr == nil && !strings.Contains(statusOut, "Controller: stopped") {
-			if stopOut, stopErr := ws.runShell("gc stop", ""); stopErr != nil {
-				t.Fatalf("hidden gc stop before visible gc start: %v\n%s", stopErr, stopOut)
+	t.Run("pc start", func(t *testing.T) {
+		ws.noteWarning("tutorial 07 workaround: pc init currently leaves a standalone controller running, so the page driver stops that controller immediately before the visible pc start step")
+		if statusOut, statusErr := ws.runShell("pc status", ""); statusErr == nil && !strings.Contains(statusOut, "Controller: stopped") {
+			if stopOut, stopErr := ws.runShell("pc stop", ""); stopErr != nil {
+				t.Fatalf("hidden pc stop before visible pc start: %v\n%s", stopErr, stopOut)
 			}
 		}
-		out, err := ws.runShell("gc start", "")
+		out, err := ws.runShell("pc start", "")
 		if err != nil {
-			t.Fatalf("gc start: %v\n%s", err, out)
+			t.Fatalf("pc start: %v\n%s", err, out)
 		}
 		if strings.TrimSpace(out) == "" {
-			t.Fatal("gc start output is empty")
+			t.Fatal("pc start output is empty")
 		}
 	})
 
-	t.Run("gc order list (after start)", func(t *testing.T) {
-		out, err := ws.runShell("gc order list", "")
+	t.Run("pc order list (after start)", func(t *testing.T) {
+		out, err := ws.runShell("pc order list", "")
 		if err != nil {
-			t.Fatalf("gc order list after start: %v\n%s", err, out)
+			t.Fatalf("pc order list after start: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "review-check") {
 			t.Fatalf("order list after start missing review-check:\n%s", out)
 		}
 	})
 
-	t.Run("gc order check (after start)", func(t *testing.T) {
-		out, err := ws.runShell("gc order check", "")
+	t.Run("pc order check (after start)", func(t *testing.T) {
+		out, err := ws.runShell("pc order check", "")
 		if err != nil && !strings.Contains(out, "NAME") {
-			t.Fatalf("gc order check after start: %v\n%s", err, out)
+			t.Fatalf("pc order check after start: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "review-check") {
 			t.Fatalf("order check after start should mention review-check:\n%s", out)

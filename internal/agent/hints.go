@@ -1,7 +1,7 @@
-// Package agent defines agent-level types shared across Gas City subsystems.
+// Package agent defines agent-level types shared across Plasma City subsystems.
 package agent
 
-import "github.com/gastownhall/gascity/internal/runtime"
+import "github.com/honki12345/plasma-city/internal/runtime"
 
 // StartupHints carries provider startup behavior from config resolution
 // through to runtime.Config. All fields are optional — zero values mean

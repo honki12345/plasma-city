@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // ApplyRetries expands inline retry-managed steps into control + attempt beads.
 //
 // A retry-managed step:
-//   - keeps its original step ID as the control bead (gc.kind=retry)
+//   - keeps its original step ID as the control bead (pc.kind=retry)
 //   - emits a first attempt: <step>.attempt.1
 //
 // The control bead blocks on the attempt. When the attempt closes, the
@@ -87,19 +87,19 @@ func expandRetry(step *Step) ([]*Step, error) {
 	run.OnComplete = nil
 	run.Children = nil
 	run.Metadata = withMetadata(run.Metadata, map[string]string{
-		// gc.retry_attempt is this step's own retry counter. gc.attempt starts
+		// pc.retry_attempt is this step's own retry counter. pc.attempt starts
 		// equal to it and is rewritten to the loop iteration if this attempt is
 		// later namespaced into a ralph body (namespaceRalphBodySteps).
 		beadmeta.RetryAttemptMetadataKey: strconv.Itoa(attempt),
 		beadmeta.AttemptMetadataKey:      strconv.Itoa(attempt),
 		beadmeta.StepIDMetadataKey:       step.ID,
-		// gc.control_for records the durable lineage pointer back to the retry
+		// pc.control_for records the durable lineage pointer back to the retry
 		// control. At compile time no store bead ID exists yet, so the value is
 		// the control's identity as known now (step.ID, which the control also
-		// carries as gc.step_id). findLatestAttempt matches on this metadata
+		// carries as pc.step_id). findLatestAttempt matches on this metadata
 		// instead of parsing ref strings.
 		beadmeta.ControlForMetadataKey: step.ID,
-		// gc.step_ref is NOT set here — molecule.Instantiate fills it from
+		// pc.step_ref is NOT set here — molecule.Instantiate fills it from
 		// step.ID which includes the formula prefix (e.g., "mol.finalize.attempt.1"
 		// instead of the bare "finalize.attempt.1").
 	})

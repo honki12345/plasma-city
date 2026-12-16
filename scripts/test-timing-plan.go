@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"github.com/gastownhall/gascity/internal/testpolicy/timingplancli"
+	"github.com/honki12345/plasma-city/internal/testpolicy/timingplancli"
 )
 
 func main() {

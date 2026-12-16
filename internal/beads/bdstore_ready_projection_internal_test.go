@@ -66,7 +66,7 @@ func TestEnrichReadyProjectionForCacheSkipsNudgeBeads(t *testing.T) {
 	s := NewBdStore("/city", runner)
 
 	items := []Bead{
-		{ID: "gc-wisp-nudge", Type: "chore", Status: "open", Labels: []string{"gc:nudge"}},
+		{ID: "gc-wisp-nudge", Type: "chore", Status: "open", Labels: []string{"pc:nudge"}},
 		{ID: "gcg-task", Type: "task", Status: "open"},
 	}
 	out, err := s.enrichReadyProjectionForCache(items)

@@ -13,10 +13,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/mail"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/mail"
 )
 
 const (
@@ -473,7 +473,7 @@ func (m *StoreMaintenanceLoop) finishCycleLocked(started time.Time, snapshotPath
 // nothing is evidence of nothing, and reading it as a success would close an
 // open alert with a recovery notice for a store nobody has touched. This is the
 // only completion path that skips the alert machinery, which is why it does not
-// go through recordRunLocked. The gc.store.maintenance.done event a skipped
+// go through recordRunLocked. The pc.store.maintenance.done event a skipped
 // cycle emits is long-standing behavior and unchanged here; StoreDiskCritical is
 // what tells operators why the cycle skipped. Caller must hold m.mu.
 func (m *StoreMaintenanceLoop) finishSkippedCycleLocked(started time.Time) MaintenanceRun {
@@ -496,7 +496,7 @@ func (m *StoreMaintenanceLoop) recordRunLocked(run MaintenanceRun) MaintenanceRu
 
 // emitRunEventLocked is the single run-completion side-effect point: it
 // drives the operator-alert state machine and records the typed
-// gc.store.maintenance.done or gc.store.maintenance.failed event. The
+// pc.store.maintenance.done or pc.store.maintenance.failed event. The
 // failed variant fires when run.Err is non-empty; the done variant
 // otherwise. Emission failures are swallowed (the recorder itself is
 // best-effort). Caller must hold m.mu, which guards the alert-dedup state
@@ -508,8 +508,8 @@ func (m *StoreMaintenanceLoop) emitRunEventLocked(run MaintenanceRun) {
 	m.recordRunEventLocked(run)
 }
 
-// recordRunEventLocked records the typed gc.store.maintenance.done or
-// gc.store.maintenance.failed event for a completed run, without touching the
+// recordRunEventLocked records the typed pc.store.maintenance.done or
+// pc.store.maintenance.failed event for a completed run, without touching the
 // operator-alert state machine. Caller must hold m.mu.
 func (m *StoreMaintenanceLoop) recordRunEventLocked(run MaintenanceRun) {
 	if m.recorder == nil {
@@ -877,7 +877,7 @@ func (s *sqlDoltOps) Close() error {
 }
 
 // SeedLastRunAt returns the timestamp of the most recent
-// gc.store.maintenance.done event recorded by provider, or the zero
+// pc.store.maintenance.done event recorded by provider, or the zero
 // value when no such event exists or the query fails. A zero return
 // is the fresh-install signal — the scheduler fires immediately so a
 // newly-enabled maintenance loop does not wait a full interval before

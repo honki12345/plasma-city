@@ -8,8 +8,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // DefaultSemanticRetryBudget bounds how long the control dispatcher keeps
@@ -48,7 +48,7 @@ type SemanticRetryState struct {
 // RecordSemanticControlRetry records one Tier-B (semantic-refusal) control
 // failure on the bead and reports whether its persisted budget is exhausted.
 //
-// The deadline anchor (gc.controller_retry_first_seen) is written on the FIRST
+// The deadline anchor (pc.controller_retry_first_seen) is written on the FIRST
 // refusal and never re-stamped. That is the entire reason it lives on the bead:
 // the control dispatcher restarted five times during the outage this bounds,
 // and an in-process counter would have reset on every one of them. Nothing

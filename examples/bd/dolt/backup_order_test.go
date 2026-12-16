@@ -11,15 +11,15 @@ import (
 	"time"
 )
 
-// backupFakeGC is a gc test double for mol-dog-backup.sh. It serves
-// `gc rig list --json` and the `gc bd --city C [--rig R] ...` verbs the backup
+// backupFakeGC is a pc test double for mol-dog-backup.sh. It serves
+// `pc rig list --json` and the `pc bd --city C [--rig R] ...` verbs the backup
 // order uses (sql SELECT DATABASE(), backup status/init/sync), plus the mail
 // and nudge calls, and logs every call. Per-scope behavior is configured
 // through environment variables so one double covers every case:
 //
-//	FAKE_RIG_LIST_JSON       gc rig list --json output (default: no rigs)
+//	FAKE_RIG_LIST_JSON       pc rig list --json output (default: no rigs)
 //	FAKE_SCOPE_DBS           "city=prod rig:api=apidb" (default city=prod)
-//	FAKE_NOT_BD_SCOPES       scopes gc refuses as not bd-backed (file provider)
+//	FAKE_NOT_BD_SCOPES       scopes pc refuses as not bd-backed (file provider)
 //	FAKE_UNREACHABLE_SCOPES  scopes whose bd calls fail
 //	FAKE_UNSUPPORTED_SCOPES  scopes where backup is refused (proxied, bd v1.3.0)
 //	FAKE_CONFIGURED_DBS      databases that already have a backup destination
@@ -30,23 +30,23 @@ import (
 //	FAKE_SYNC_STDERR         stderr line a failing sync prints (default: a closed connection)
 //	FAKE_SYNC_FIRST_STDERR   overrides FAKE_SYNC_STDERR on a database's first sync
 //	FAKE_SYNC_STARTED/FAKE_SYNC_RELEASE  block sync until the release file exists
-//	FAKE_MAIL_EXIT           exit status of every gc mail call (default 0)
+//	FAKE_MAIL_EXIT           exit status of every pc mail call (default 0)
 type backupFakeGC struct {
 	logPath string
 }
 
 func writeBackupFakeGC(t *testing.T, binDir string) backupFakeGC {
 	t.Helper()
-	logPath := filepath.Join(binDir, "gc.log")
+	logPath := filepath.Join(binDir, "pc.log")
 	stateDir := filepath.Join(binDir, "fake-state")
 	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatalf("mkdir fake state: %v", err)
 	}
-	writeExecutable(t, filepath.Join(binDir, "gc"), fmt.Sprintf(`#!/usr/bin/env bash
+	writeExecutable(t, filepath.Join(binDir, "pc"), fmt.Sprintf(`#!/usr/bin/env bash
 set -u
 log=%s
 state=%s
-printf 'gc %%s\n' "$*" >> "$log"
+printf 'pc %%s\n' "$*" >> "$log"
 if [ "${1:-}" = "rig" ] && [ "${2:-}" = "list" ]; then
   printf '%%s\n' "${FAKE_RIG_LIST_JSON:-{\"rigs\":[]\}}"
   exit 0
@@ -57,17 +57,17 @@ fi
 if [ "${1:-}" != "bd" ]; then
   exit 0
 fi
-# Real gc prints config warnings on stderr; the order must parse only stdout.
-printf 'warning: fake gc stderr noise\n' >&2
+# Real pc prints config warnings on stderr; the order must parse only stdout.
+printf 'warning: fake pc stderr noise\n' >&2
 shift
 scope=city
 if [ "${1:-}" = "--city" ]; then shift 2; fi
 if [ "${1:-}" = "--rig" ]; then scope="rig:$2"; shift 2; fi
 case " ${FAKE_NOT_BD_SCOPES:-} " in
-  *" $scope "*) printf 'gc bd: only supported for bd-backed beads providers (resolved "file" for %%s)\n' "$scope" >&2; exit 1 ;;
+  *" $scope "*) printf 'pc bd: only supported for bd-backed beads providers (resolved "file" for %%s)\n' "$scope" >&2; exit 1 ;;
 esac
 case " ${FAKE_UNREACHABLE_SCOPES:-} " in
-  *" $scope "*) printf 'fake gc: %%s unreachable%%s\n' "$scope" "${FAKE_FAILURE_DETAIL:+ $FAKE_FAILURE_DETAIL}" >&2; exit 1 ;;
+  *" $scope "*) printf 'fake pc: %%s unreachable%%s\n' "$scope" "${FAKE_FAILURE_DETAIL:+ $FAKE_FAILURE_DETAIL}" >&2; exit 1 ;;
 esac
 db=prod
 for pair in ${FAKE_SCOPE_DBS:-}; do
@@ -129,7 +129,7 @@ func (f backupFakeGC) log(t *testing.T) string {
 	t.Helper()
 	data, err := os.ReadFile(f.logPath)
 	if err != nil {
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
 	return string(data)
 }
@@ -147,22 +147,22 @@ func syncAttempts(t *testing.T, binDir, db string) int {
 }
 
 // runBackupOrder runs mol-dog-backup.sh against a city whose bead scopes are
-// served by the fake gc. It never sets any Dolt endpoint: the order must not
+// served by the fake pc. It never sets any Dolt endpoint: the order must not
 // need one.
 func runBackupOrder(t *testing.T, binDir, cityPath string, extraEnv ...string) (string, error) {
 	t.Helper()
 	root := repoRoot(t)
 	cmd := exec.Command("bash", filepath.Join(root, "assets", "scripts", "mol-dog-backup.sh"))
 	cmd.Env = append(filteredEnv(
-		"PATH", "GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_PORT", "GC_DOLT_HOST",
-		"GC_DOLT_DATA_DIR", "GC_BACKUP_DATABASES", "GC_BACKUP_OFFSITE_PATH",
-		"GC_BACKUP_OFFSITE_TIMEOUT", "GC_BACKUP_ARTIFACT_DIR", "GC_ESCALATE_SCRIPT",
-		"GC_ESCALATE_SEARCH_PACKS", "GC_ESCALATION_RECIPIENT", "GC_SYSTEM_PACKS_DIR",
-		"DOLT_ESCALATE_SCRIPT", "GC_MAINTENANCE_DONE_TARGET", "GC_ORDER_OUTCOME_FILE",
+		"PATH", "PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_PORT", "PC_DOLT_HOST",
+		"PC_DOLT_DATA_DIR", "PC_BACKUP_DATABASES", "PC_BACKUP_OFFSITE_PATH",
+		"PC_BACKUP_OFFSITE_TIMEOUT", "PC_BACKUP_ARTIFACT_DIR", "PC_ESCALATE_SCRIPT",
+		"PC_ESCALATE_SEARCH_PACKS", "PC_ESCALATION_RECIPIENT", "PC_SYSTEM_PACKS_DIR",
+		"DOLT_ESCALATE_SCRIPT", "PC_MAINTENANCE_DONE_TARGET", "PC_ORDER_OUTCOME_FILE",
 	),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
 	)
 	cmd.Env = append(cmd.Env, extraEnv...)
 	out, err := cmd.CombinedOutput()
@@ -222,18 +222,18 @@ func TestBackupOrderSyncsEveryScopeThroughGCBdAndPublishesOffsite(t *testing.T) 
 		`FAKE_RIG_LIST_JSON={"rigs":[{"name":"hq","hq":true},{"name":"api","hq":false}]}`,
 		"FAKE_SCOPE_DBS=city=prod rig:api=apidb",
 		"FAKE_CONFIGURED_DBS=prod apidb",
-		"GC_BACKUP_OFFSITE_PATH="+offsiteDir,
+		"PC_BACKUP_OFFSITE_PATH="+offsiteDir,
 	)
 	if !strings.Contains(out, "synced: 2/2") || !strings.Contains(out, "offsite: ok") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
 	}
 	log := gc.log(t)
 	for _, want := range []string{
-		"gc bd --city " + cityPath + " backup sync --json",
-		"gc bd --city " + cityPath + " --rig api backup sync --json",
+		"pc bd --city " + cityPath + " backup sync --json",
+		"pc bd --city " + cityPath + " --rig api backup sync --json",
 	} {
 		if !strings.Contains(log, want) {
-			t.Fatalf("gc log missing %q:\n%s", want, log)
+			t.Fatalf("pc log missing %q:\n%s", want, log)
 		}
 	}
 	if strings.Contains(log, "--rig hq") {
@@ -267,9 +267,9 @@ func TestBackupOrderRegistersMissingDestinationUnderArtifactDir(t *testing.T) {
 	log := gc.log(t)
 	artifactURL := "file://" + filepath.Join(cityPath, ".dolt-backup", "archive")
 	if !strings.Contains(log, "--rig archive backup init "+artifactURL+" --json") {
-		t.Fatalf("gc log missing backup init for archive -> %s:\n%s", artifactURL, log)
+		t.Fatalf("pc log missing backup init for archive -> %s:\n%s", artifactURL, log)
 	}
-	if strings.Contains(log, "gc bd --city "+cityPath+" backup init") {
+	if strings.Contains(log, "pc bd --city "+cityPath+" backup init") {
 		t.Fatalf("the city scope already has a destination; init must not run for it:\n%s", log)
 	}
 	if _, err := os.Stat(filepath.Join(cityPath, ".dolt-backup", "archive")); err != nil {
@@ -288,7 +288,7 @@ func TestBackupOrderCountsFailedDestinationRegistration(t *testing.T) {
 		"FAKE_SCOPE_DBS=city=prod rig:archive=archive",
 		"FAKE_CONFIGURED_DBS=prod",
 		"FAKE_INIT_FAIL_DBS=archive",
-		"GC_ORDER_OUTCOME_FILE="+outcomeFile,
+		"PC_ORDER_OUTCOME_FILE="+outcomeFile,
 	)
 	if !strings.Contains(out, "synced: 1/2") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
@@ -316,13 +316,13 @@ func TestBackupOrderEscalatesFailedSyncWithDiagnostic(t *testing.T) {
 	out := mustRunBackupOrder(t, binDir, cityPath,
 		"FAKE_CONFIGURED_DBS=prod",
 		"FAKE_SYNC_FAIL_UNTIL=99",
-		"GC_DOLT_BACKUP_SYNC_ATTEMPTS=2",
+		"PC_DOLT_BACKUP_SYNC_ATTEMPTS=2",
 	)
 	if !strings.Contains(out, "synced: 0/1") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
 	}
 	if got := syncAttempts(t, binDir, "prod"); got != 2 {
-		t.Fatalf("backup sync attempted %d times, want GC_DOLT_BACKUP_SYNC_ATTEMPTS=2", got)
+		t.Fatalf("backup sync attempted %d times, want PC_DOLT_BACKUP_SYNC_ATTEMPTS=2", got)
 	}
 	log := gc.log(t)
 	for _, want := range []string{
@@ -344,12 +344,12 @@ func TestBackupOrderEscalatesFirstSyncFailureWithCredentialsRedacted(t *testing.
 	out := mustRunBackupOrder(t, binDir, cityPath,
 		"FAKE_CONFIGURED_DBS=prod",
 		"FAKE_SYNC_FAIL_UNTIL=99",
-		"GC_DOLT_BACKUP_SYNC_ATTEMPTS=2",
+		"PC_DOLT_BACKUP_SYNC_ATTEMPTS=2",
 		`FAKE_SYNC_FIRST_STDERR=sync failed Password=first-secret postgres://user:first-url-secret@example.test/repo {"token":"json-secret"} --password cli-secret Authorization: Bearer bearer-secret`,
 		"FAKE_SYNC_STDERR=later failure TOKEN=second-secret",
 	)
 	if got := syncAttempts(t, binDir, "prod"); got != 2 {
-		t.Fatalf("backup sync attempted %d times, want GC_DOLT_BACKUP_SYNC_ATTEMPTS=2", got)
+		t.Fatalf("backup sync attempted %d times, want PC_DOLT_BACKUP_SYNC_ATTEMPTS=2", got)
 	}
 	log := gc.log(t)
 	if !strings.Contains(log, "mail send human -s Dolt backup: 1/1 databases failed to sync [MEDIUM]") {
@@ -380,7 +380,7 @@ func TestBackupOrderRaisesUnchangedSyncFailureAsOneIncident(t *testing.T) {
 	cityPath := resolvedTempDir(t)
 	binDir := t.TempDir()
 	gc := writeBackupFakeGC(t, binDir)
-	failing := []string{"FAKE_CONFIGURED_DBS=prod", "FAKE_SYNC_FAIL_UNTIL=99", "GC_DOLT_BACKUP_SYNC_ATTEMPTS=1"}
+	failing := []string{"FAKE_CONFIGURED_DBS=prod", "FAKE_SYNC_FAIL_UNTIL=99", "PC_DOLT_BACKUP_SYNC_ATTEMPTS=1"}
 	const notified = "mail send human -s Dolt backup: 1/1 databases failed to sync [MEDIUM]"
 
 	mustRunBackupOrder(t, binDir, cityPath, failing...)
@@ -388,7 +388,7 @@ func TestBackupOrderRaisesUnchangedSyncFailureAsOneIncident(t *testing.T) {
 	if got := strings.Count(gc.log(t), notified); got != 1 {
 		t.Fatalf("an unchanged sync failure notified %d times over two runs, want 1:\n%s", got, gc.log(t))
 	}
-	states, err := filepath.Glob(filepath.Join(cityPath, ".gc", "incidents", "*.state"))
+	states, err := filepath.Glob(filepath.Join(cityPath, ".pc", "incidents", "*.state"))
 	if err != nil {
 		t.Fatalf("glob incident state: %v", err)
 	}
@@ -416,7 +416,7 @@ func TestBackupOrderAlertsWhenASyncFailureReturnsAfterRecovery(t *testing.T) {
 	run := func(failUntil string) {
 		t.Helper()
 		mustRunBackupOrder(t, binDir, cityPath,
-			"FAKE_CONFIGURED_DBS=prod", "GC_DOLT_BACKUP_SYNC_ATTEMPTS=1", "FAKE_SYNC_FAIL_UNTIL="+failUntil)
+			"FAKE_CONFIGURED_DBS=prod", "PC_DOLT_BACKUP_SYNC_ATTEMPTS=1", "FAKE_SYNC_FAIL_UNTIL="+failUntil)
 	}
 
 	run("99")
@@ -476,7 +476,7 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 `+deliver+"\n")
-	return script, log, []string{"GC_ESCALATE_SCRIPT=" + script, "ESCALATE_OVERRIDE_LOG=" + log}
+	return script, log, []string{"PC_ESCALATE_SCRIPT=" + script, "ESCALATE_OVERRIDE_LOG=" + log}
 }
 
 func readEscalateLog(t *testing.T, log string) string {
@@ -494,7 +494,7 @@ func readEscalateLog(t *testing.T, log string) string {
 // failingSyncRun is the environment of a backup run whose one database fails
 // its one sync attempt, followed by extra.
 func failingSyncRun(extra ...string) []string {
-	return append([]string{"FAKE_CONFIGURED_DBS=prod", "FAKE_SYNC_FAIL_UNTIL=99", "GC_DOLT_BACKUP_SYNC_ATTEMPTS=1"}, extra...)
+	return append([]string{"FAKE_CONFIGURED_DBS=prod", "FAKE_SYNC_FAIL_UNTIL=99", "PC_DOLT_BACKUP_SYNC_ATTEMPTS=1"}, extra...)
 }
 
 // TestBackupOrderAlertsThroughAnEscalateOverrideThatPredatesIncidentKeys
@@ -595,7 +595,7 @@ func TestBackupOrderNeverResendsThroughTheCoreEscalateScript(t *testing.T) {
 
 	out := mustRunBackupOrder(t, binDir, cityPath, failingSyncRun("FAKE_MAIL_EXIT=2")...)
 
-	if got := strings.Count(gc.log(t), "gc mail send "); got != 1 {
+	if got := strings.Count(gc.log(t), "pc mail send "); got != 1 {
 		t.Fatalf("%d mail sends, want the one failed keyed escalation:\n%s", got, gc.log(t))
 	}
 	if strings.Contains(out, "predates incident keys") {
@@ -633,7 +633,7 @@ func TestBackupOrderRedactsEveryCredentialShape(t *testing.T) {
 			out := mustRunBackupOrder(t, binDir, cityPath,
 				"FAKE_CONFIGURED_DBS=prod",
 				"FAKE_SYNC_FAIL_UNTIL=99",
-				"GC_DOLT_BACKUP_SYNC_ATTEMPTS=1",
+				"PC_DOLT_BACKUP_SYNC_ATTEMPTS=1",
 				"FAKE_SYNC_STDERR=Error: backup sync failed: "+tc.stderr,
 			)
 			log := gc.log(t)
@@ -713,7 +713,7 @@ func TestBackupOrderReportsUnsupportedBackupAsSkippedWithoutEscalating(t *testin
 		"FAKE_SCOPE_DBS=city=prod rig:api=apidb",
 		"FAKE_CONFIGURED_DBS=apidb",
 		"FAKE_UNSUPPORTED_SCOPES=city",
-		"GC_ORDER_OUTCOME_FILE="+outcomeFile,
+		"PC_ORDER_OUTCOME_FILE="+outcomeFile,
 	)
 	if !strings.Contains(out, "synced: 1/2") || !strings.Contains(out, "unsupported: 1") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
@@ -739,7 +739,7 @@ func TestBackupOrderUnreachableScopeIsFailedAndDeclared(t *testing.T) {
 		"FAKE_SCOPE_DBS=city=prod rig:api=apidb",
 		"FAKE_CONFIGURED_DBS=prod apidb",
 		"FAKE_UNREACHABLE_SCOPES=rig:api",
-		"GC_ORDER_OUTCOME_FILE="+outcomeFile,
+		"PC_ORDER_OUTCOME_FILE="+outcomeFile,
 	)
 	if !strings.Contains(out, "synced: 1/2") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
@@ -762,13 +762,13 @@ func TestBackupOrderHonorsDatabaseFilter(t *testing.T) {
 		`FAKE_RIG_LIST_JSON={"rigs":[{"name":"api","hq":false}]}`,
 		"FAKE_SCOPE_DBS=city=prod rig:api=apidb",
 		"FAKE_CONFIGURED_DBS=prod apidb",
-		"GC_BACKUP_DATABASES=apidb",
+		"PC_BACKUP_DATABASES=apidb",
 	)
 	if !strings.Contains(out, "synced: 1/1") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
 	}
 	if got := syncAttempts(t, binDir, "prod"); got != 0 {
-		t.Fatalf("GC_BACKUP_DATABASES=apidb must not sync prod (synced %d times)", got)
+		t.Fatalf("PC_BACKUP_DATABASES=apidb must not sync prod (synced %d times)", got)
 	}
 }
 
@@ -785,8 +785,8 @@ func TestBackupOrderEscalatesOffsiteFailureWithConfiguredBound(t *testing.T) {
 
 	out := mustRunBackupOrder(t, binDir, cityPath,
 		"FAKE_CONFIGURED_DBS=prod",
-		"GC_BACKUP_OFFSITE_PATH="+offsiteDir,
-		"GC_BACKUP_OFFSITE_TIMEOUT=17",
+		"PC_BACKUP_OFFSITE_PATH="+offsiteDir,
+		"PC_BACKUP_OFFSITE_TIMEOUT=17",
 	)
 	if !strings.Contains(out, "synced: 1/1") || !strings.Contains(out, "offsite: failed") {
 		t.Fatalf("offsite failure should stay non-fatal and visible in the summary:\n%s", out)
@@ -796,12 +796,12 @@ func TestBackupOrderEscalatesOffsiteFailureWithConfiguredBound(t *testing.T) {
 		t.Fatalf("read timeout log: %v", err)
 	}
 	if !strings.Contains(string(timeoutData), "--kill-after=2 17 rsync -a --delete") {
-		t.Fatalf("offsite rsync did not use GC_BACKUP_OFFSITE_TIMEOUT=17:\n%s", timeoutData)
+		t.Fatalf("offsite rsync did not use PC_BACKUP_OFFSITE_TIMEOUT=17:\n%s", timeoutData)
 	}
 	log := gc.log(t)
 	for _, want := range []string{
 		"mail send human -s Dolt backup: offsite publication failed [MEDIUM]",
-		"Status: failed. Bound: 17s (raise with GC_BACKUP_OFFSITE_TIMEOUT).",
+		"Status: failed. Bound: 17s (raise with PC_BACKUP_OFFSITE_TIMEOUT).",
 	} {
 		if !strings.Contains(log, want) {
 			t.Fatalf("offsite failure escalation missing %q:\n%s", want, log)
@@ -827,8 +827,8 @@ func TestBackupOrderRejectsUnusableOffsiteTimeout(t *testing.T) {
 
 			out := mustRunBackupOrder(t, binDir, cityPath,
 				"FAKE_CONFIGURED_DBS=prod",
-				"GC_BACKUP_OFFSITE_PATH="+offsiteDir,
-				"GC_BACKUP_OFFSITE_TIMEOUT="+configured,
+				"PC_BACKUP_OFFSITE_PATH="+offsiteDir,
+				"PC_BACKUP_OFFSITE_TIMEOUT="+configured,
 			)
 			if !strings.Contains(out, "offsite: ok") {
 				t.Fatalf("offsite rsync should still run with an unusable bound:\n%s", out)
@@ -838,7 +838,7 @@ func TestBackupOrderRejectsUnusableOffsiteTimeout(t *testing.T) {
 				t.Fatalf("read timeout log: %v", err)
 			}
 			if !strings.Contains(string(timeoutData), "--kill-after=2 300 rsync -a --delete") {
-				t.Fatalf("GC_BACKUP_OFFSITE_TIMEOUT=%q should fall back to 300s:\n%s", configured, timeoutData)
+				t.Fatalf("PC_BACKUP_OFFSITE_TIMEOUT=%q should fall back to 300s:\n%s", configured, timeoutData)
 			}
 		})
 	}
@@ -879,7 +879,7 @@ func TestBackupOrderSkipsConcurrentRunBeforeBackupSync(t *testing.T) {
 
 	secondOut, secondErr := runBackupOrder(t, binDir, cityPath,
 		"FAKE_CONFIGURED_DBS=prod",
-		"GC_DOLT_BACKUP_LOCK_WAIT_SECONDS=0",
+		"PC_DOLT_BACKUP_LOCK_WAIT_SECONDS=0",
 	)
 	if err := os.WriteFile(releaseFile, []byte("ok\n"), 0o644); err != nil {
 		t.Fatalf("release first backup run: %v", err)
@@ -916,12 +916,16 @@ exit %d
 func writeRecordingTimeout(t *testing.T, binDir string) string {
 	t.Helper()
 	logPath := filepath.Join(binDir, "timeout.log")
-	writeExecutable(t, filepath.Join(binDir, "timeout"), fmt.Sprintf(`#!/bin/sh
+	script := fmt.Sprintf(`#!/bin/sh
 printf 'timeout %%s\n' "$*" >> %s
 [ "$1" = "--kill-after=2" ] && shift
 shift
 exec "$@"
-`, shellQuote(logPath)))
+`, shellQuote(logPath))
+	// The bounded helper prefers gtimeout (Homebrew coreutils on macOS) over
+	// timeout, so shadow both or a host gtimeout bypasses the recorder.
+	writeExecutable(t, filepath.Join(binDir, "timeout"), script)
+	writeExecutable(t, filepath.Join(binDir, "gtimeout"), script)
 	return logPath
 }
 
@@ -931,7 +935,7 @@ func TestBackupOrderSkipsNonBdStoresQuietly(t *testing.T) {
 	gc := writeBackupFakeGC(t, binDir)
 	outcomeFile := filepath.Join(t.TempDir(), "outcome.json")
 
-	out := mustRunBackupOrder(t, binDir, cityPath, "FAKE_NOT_BD_SCOPES=city", "GC_ORDER_OUTCOME_FILE="+outcomeFile)
+	out := mustRunBackupOrder(t, binDir, cityPath, "FAKE_NOT_BD_SCOPES=city", "PC_ORDER_OUTCOME_FILE="+outcomeFile)
 	if !strings.Contains(out, "synced: 0/0") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
 	}

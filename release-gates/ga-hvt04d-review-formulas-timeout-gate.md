@@ -22,7 +22,7 @@ build/smoke instruction.
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | `bd show ga-xx5xan` reports `REVIEWER VERDICT: PASS (2026-06-19T11:15:12Z)` for commit `40de01b5658fb1ce00056df3e16bbba6355c47ba`. |
 | 2 | Acceptance criteria met | PASS | `git diff origin/main..HEAD -- .github/workflows/review-formulas.yml` shows exactly one behavior change: `timeout-minutes: 30` -> `timeout-minutes: 45` for `review-formulas-shard`. This restores headroom above the 24 minute internal shard timeout described in the bead. |
-| 3 | Tests pass | PASS | `make build` passed, producing `bin/gc` from commit `40de01b56`; `python3 -c 'import yaml; yaml.safe_load(open(".github/workflows/review-formulas.yml"))'` passed; `./scripts/test-integration-shard review-formulas-basic-2-of-2` passed with `ok github.com/gastownhall/gascity/test/integration 104.569s`. |
+| 3 | Tests pass | PASS | `make build` passed, producing `bin/pc` from commit `40de01b56`; `python3 -c 'import yaml; yaml.safe_load(open(".github/workflows/review-formulas.yml"))'` passed; `./scripts/test-integration-shard review-formulas-basic-2-of-2` passed with `ok github.com/honki12345/plasma-city/test/integration 104.569s`. |
 | 4 | No high-severity review findings open | PASS | Review notes for `ga-xx5xan` list no findings: style clean, security no impact, coverage not required for a CI config change, confidence HIGH. |
 | 5 | Final branch is clean | PASS | After committing the gate file, `git status --short --branch` reported `## HEAD (no branch)` with no modified or untracked files. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree --write-tree --messages origin/main HEAD` returned merged tree `cf3899d332447c76432fe453101a863226c59d32` with no conflict messages. |

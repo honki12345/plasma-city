@@ -42,13 +42,13 @@ func parseHelpFlagNames(help string) map[string]bool {
 // this package's hardcoded manifest doesn't know about. It shells the real
 // installed bd binary's --help output per known subcommand and fails
 // loudly — fail-closed, the same posture as bdMutationWriteIDs in
-// cmd/gc/cmd_bd.go — if the live CLI declares a flag the manifest is
+// cmd/pc/cmd_bd.go — if the live CLI declares a flag the manifest is
 // MISSING.
 //
 // It deliberately does not fail on the reverse (the manifest listing flags
 // the installed bd lacks). The manifest is intentionally the newest-known
 // superset of bd's flags — see its dated-provenance comment — and its two
-// consumers, the `gc lint` bd-flag check (scan.go) and the cmd_bd
+// consumers, the `pc lint` bd-flag check (scan.go) and the cmd_bd
 // write-mutation ID guard, only misbehave when a real flag is missing from
 // the manifest, never when the manifest is ahead of the installed bd. The
 // bd binary is version-pinned independently of the manifest's provenance:
@@ -101,7 +101,7 @@ func TestBdFlagManifestCurrent(t *testing.T) {
 			}
 
 			// Dangerous direction: the live bd declares a flag the manifest
-			// does not know. gc lint would then false-positive on valid
+			// does not know. pc lint would then false-positive on valid
 			// templates and the write-mutation ID guard could misparse the
 			// bead ID. Fail closed and require the manifest be regenerated.
 			if len(missingFromManifest) > 0 {

@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	"github.com/gastownhall/gascity/internal/transcriptmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/transcriptmeta"
 )
 
 func TestFactoryReconcileTranscriptMetaPageWritesExactClaudeAndCodexSidecars(t *testing.T) {
@@ -127,7 +127,7 @@ func TestFactoryReconcileTranscriptMetaPageIsLexicalAndIdempotent(t *testing.T) 
 
 	paths := make(map[string]string)
 	records := make([]beads.Bead, 0, 3)
-	for _, id := range []string{"gc-z", "gc-a", "gc-m"} {
+	for _, id := range []string{"pc-z", "pc-a", "pc-m"} {
 		workDir := "/data/projects/" + id
 		key := id + "-key"
 		path := filepath.Join(root, sessionlog.ProjectSlug(workDir), key+".jsonl")
@@ -153,21 +153,21 @@ func TestFactoryReconcileTranscriptMetaPageIsLexicalAndIdempotent(t *testing.T) 
 	}
 	first, done, err := reconciler.Next(context.Background())
 	if err != nil || done || first.Scanned != 2 {
-		t.Fatalf("first page = %+v, want lexical gc-a,gc-m", first)
+		t.Fatalf("first page = %+v, want lexical pc-a,pc-m", first)
 	}
-	assertTranscriptMetaSidecar(t, paths["gc-a"], "gc-a")
-	assertTranscriptMetaSidecar(t, paths["gc-m"], "gc-m")
-	if _, err := os.Stat(paths["gc-z"] + transcriptmeta.Suffix); !os.IsNotExist(err) {
-		t.Fatalf("gc-z sidecar stat error = %v, want absent before next page", err)
+	assertTranscriptMetaSidecar(t, paths["pc-a"], "pc-a")
+	assertTranscriptMetaSidecar(t, paths["pc-m"], "pc-m")
+	if _, err := os.Stat(paths["pc-z"] + transcriptmeta.Suffix); !os.IsNotExist(err) {
+		t.Fatalf("pc-z sidecar stat error = %v, want absent before next page", err)
 	}
 
 	second, done, err := reconciler.Next(context.Background())
 	if err != nil || !done || second.Scanned != 1 || second.Written != 1 {
-		t.Fatalf("second page = %+v, want terminal gc-z page", second)
+		t.Fatalf("second page = %+v, want terminal pc-z page", second)
 	}
-	assertTranscriptMetaSidecar(t, paths["gc-z"], "gc-z")
+	assertTranscriptMetaSidecar(t, paths["pc-z"], "pc-z")
 
-	before, err := os.Stat(paths["gc-a"] + transcriptmeta.Suffix)
+	before, err := os.Stat(paths["pc-a"] + transcriptmeta.Suffix)
 	if err != nil {
 		t.Fatalf("Stat sidecar before repeat: %v", err)
 	}
@@ -179,7 +179,7 @@ func TestFactoryReconcileTranscriptMetaPageIsLexicalAndIdempotent(t *testing.T) 
 	if err != nil {
 		t.Fatalf("repeat batch: %v", err)
 	}
-	after, err := os.Stat(paths["gc-a"] + transcriptmeta.Suffix)
+	after, err := os.Stat(paths["pc-a"] + transcriptmeta.Suffix)
 	if err != nil {
 		t.Fatalf("Stat sidecar after repeat: %v", err)
 	}
@@ -194,9 +194,9 @@ func TestFactoryTranscriptMetaReconcilerUsesOneSnapshotAcrossBatchesAndCompletes
 
 	root := t.TempDir()
 	base := beads.NewMemStoreFrom(3, []beads.Bead{
-		transcriptMetaSession("gc-a", "claude", "/data/projects/a", "key-a", time.Now()),
-		transcriptMetaSession("gc-b", "claude", "/data/projects/b", "key-b", time.Now()),
-		transcriptMetaSession("gc-c", "claude", "/data/projects/c", "key-c", time.Now()),
+		transcriptMetaSession("pc-a", "claude", "/data/projects/a", "key-a", time.Now()),
+		transcriptMetaSession("pc-b", "claude", "/data/projects/b", "key-b", time.Now()),
+		transcriptMetaSession("pc-c", "claude", "/data/projects/c", "key-c", time.Now()),
 	}, nil)
 	store := &countingListStore{MemStore: base}
 	for _, tc := range []struct{ workDir, key string }{
@@ -275,8 +275,8 @@ func TestTranscriptMetaReconcilerContinuesAfterPerSidecarWriteFailure(t *testing
 	}
 
 	store := beads.NewMemStoreFrom(2, []beads.Bead{
-		transcriptMetaSession("gc-a-fails", "claude", firstWorkDir, "failing-key", time.Now()),
-		transcriptMetaSession("gc-b-works", "claude", secondWorkDir, "working-key", time.Now()),
+		transcriptMetaSession("pc-a-fails", "claude", firstWorkDir, "failing-key", time.Now()),
+		transcriptMetaSession("pc-b-works", "claude", secondWorkDir, "working-key", time.Now()),
 	}, nil)
 	factory, err := NewFactoryFromManager(sessionpkg.NewManagerWithOptions(store, runtime.NewFake()), []string{root})
 	if err != nil {
@@ -290,7 +290,7 @@ func TestTranscriptMetaReconcilerContinuesAfterPerSidecarWriteFailure(t *testing
 	if err != nil || !done || result.WriteFailures != 1 || result.Written != 1 {
 		t.Fatalf("batch = %+v, done=%v, err=%v; want one failure and the later successful sidecar", result, done, err)
 	}
-	assertTranscriptMetaSidecar(t, workingPath, "gc-b-works")
+	assertTranscriptMetaSidecar(t, workingPath, "pc-b-works")
 }
 
 type countingListStore struct {

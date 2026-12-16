@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // writeProxiedExternalScope builds the M4 shape: bd's metadata binds the scope
 // to the proxied path and its sidecar records the external upstream the proxy
-// fronts. The local .beads/dolt holds no data — gc's own init code calls it
+// fronts. The local .beads/dolt holds no data — pc's own init code calls it
 // "scaffolding bd recreates on demand".
 func writeProxiedExternalScope(t *testing.T, scopeRoot string) {
 	t.Helper()

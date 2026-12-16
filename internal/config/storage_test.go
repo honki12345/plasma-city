@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 func TestParseStorageAbsentSynthesizesReservedWorkBinding(t *testing.T) {
@@ -58,7 +58,7 @@ nudges = "infra"
 
 [storage.bindings.infra]
 provider = "sqlite-beads"
-path = ".gc/store"
+path = ".pc/store"
 `
 
 	cfg, err := Parse([]byte(input))
@@ -164,7 +164,7 @@ func TestStorageReloadRequiresRestartComparesEffectiveConfiguration(t *testing.T
 	}
 
 	changed := explicitSQLitePath.Storage.Clone()
-	changed.Bindings["infra"] = StorageBindingConfig{Provider: StorageProviderSQLiteBeads, Path: ".gc/other"}
+	changed.Bindings["infra"] = StorageBindingConfig{Provider: StorageProviderSQLiteBeads, Path: ".pc/other"}
 	if !StorageReloadRequiresRestart(explicitSQLitePath, &City{Storage: &changed}) {
 		t.Fatal("changed SQLite provider configuration should require restart")
 	}
@@ -503,7 +503,7 @@ provider = "sqlite-beads"
 			name: "missing provider",
 			input: strings.Replace(completeClasses, `graph = "work"`, `graph = "infra"`, 1) + `
 [storage.bindings.infra]
-path = ".gc/store"
+path = ".pc/store"
 `,
 			wantErr: `provider ID is empty`,
 		},
@@ -520,7 +520,7 @@ provider = "test-go-provider"
 			input: strings.Replace(completeClasses, `work = "work"`, `work = "tasks"`, 1) + `
 [storage.bindings.tasks]
 provider = "test-go-provider"
-path = ".gc/not-provider-owned"
+path = ".pc/not-provider-owned"
 `,
 			wantErr: `path is only supported by provider "sqlite-beads"`,
 		},
@@ -538,7 +538,7 @@ config_ref = "city-infra"
 			input: strings.Replace(completeClasses, `work = "work"`, `work = "tasks"`, 1) + `
 [storage.bindings.tasks]
 provider = "test-go-provider"
-path = ".gc/store"
+path = ".pc/store"
 config_ref = "city-work"
 `,
 			wantErr: `path and config reference are mutually exclusive`,
@@ -565,7 +565,7 @@ mode = "active"
 			input: strings.Replace(completeClasses, `graph = "work"`, `graph = "infra"`, 1) + `
 [storage.bindings.infra]
 provider = "sqlite-beads"
-database = ".gc/store"
+database = ".pc/store"
 `,
 			wantErr: `unknown storage field "storage.bindings.infra.database"`,
 		},
@@ -574,7 +574,7 @@ database = ".gc/store"
 			input: strings.Replace(completeClasses, `graph = "work"`, `graph = "infra"`, 1) + `
 [storage.bindings.infra]
 provider = "sqlite-beads"
-path = ".gc/store"
+path = ".pc/store"
 url = "https://beads.example"
 `,
 			wantErr: `url is only supported by provider "beads-workspace"`,

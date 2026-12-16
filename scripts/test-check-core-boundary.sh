@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # test-check-core-boundary.sh — regression tests for
 # scripts/check-core-boundary.sh, focused on the false-positive bug
-# (gascity#4479): the (b) `org_` scan used to walk the whole working tree
+# (plasmacity#4479): the (b) `org_` scan used to walk the whole working tree
 # (grep -r --exclude-dir=vendor --exclude-dir=testdata), so any UNTRACKED
 # in-tree Go build cache (GitLab CI's canonical $CI_PROJECT_DIR/.cache/go-mod
 # layout, or any other in-tree cache) tripped false violations on
@@ -31,7 +31,7 @@ unset GIT_DIR GIT_WORK_TREE 2>/dev/null || true
 # (check (d) requires one to be present), prints its path.
 new_repo() {
     local d
-    d="$(mktemp -d "${TMPDIR:-/tmp}/gc-ccb-test.XXXXXX")"
+    d="$(mktemp -d "${TMPDIR:-/tmp}/pc-ccb-test.XXXXXX")"
     git -C "$d" init -q -b main
     git -C "$d" config commit.gpgsign false
     printf 'module example.com/testmod\n\ngo 1.22\n' > "$d/go.mod"
@@ -168,7 +168,7 @@ $out"
 # ---------------------------------------------------------------------------
 test_non_git_dir_fails_closed() {
     local dir result ec out
-    dir="$(mktemp -d "${TMPDIR:-/tmp}/gc-ccb-test.XXXXXX")"
+    dir="$(mktemp -d "${TMPDIR:-/tmp}/pc-ccb-test.XXXXXX")"
     printf 'module example.com/testmod\n\ngo 1.22\n' > "$dir/go.mod"
     cat > "$dir/tenant.go" <<'EOF'
 package core

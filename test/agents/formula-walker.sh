@@ -3,14 +3,14 @@
 # Checks for claimed work, reads formula steps via bd mol current,
 # closes steps in order, then closes the root bead.
 #
-# Required env vars (set by gc start):
-#   GC_AGENT — this agent's name
-#   GC_CITY  — path to the city directory
-#   PATH     — must include gc binary
+# Required env vars (set by pc start):
+#   PC_AGENT — this agent's name
+#   PC_CITY  — path to the city directory
+#   PATH     — must include pc binary
 
 set -euo pipefail
-cd "$GC_CITY"
-ASSIGNEE="${GC_SESSION_NAME:-$GC_AGENT}"
+cd "$PC_CITY"
+ASSIGNEE="${PC_SESSION_NAME:-$PC_AGENT}"
 
 while true; do
     hooked=$(bd ready --assignee="$ASSIGNEE" 2>/dev/null || true)

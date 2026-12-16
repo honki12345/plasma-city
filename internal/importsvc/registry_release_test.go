@@ -8,18 +8,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/packman"
-	"github.com/gastownhall/gascity/internal/packregistry"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/packman"
+	"github.com/honki12345/plasma-city/internal/packregistry"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
-// useRegistryHome points the Gas City home (registries + repo cache) at a fresh
+// useRegistryHome points the Plasma City home (registries + repo cache) at a fresh
 // temp dir with one registry, "fixture", reading catalogPath.
 func useRegistryHome(t *testing.T, catalogPath string) {
 	t.Helper()
 	home := t.TempDir()
-	t.Setenv("GC_HOME", home)
+	t.Setenv("PC_HOME", home)
 	if err := packregistry.SaveConfig(home, packregistry.Config{
 		Registries: []packregistry.Registry{{Name: "fixture", Source: catalogPath}},
 	}); err != nil {

@@ -10,7 +10,7 @@ go_library(
         "registry.go",
         "restartcause.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/supervisor",
+    importpath = "github.com/honki12345/plasma-city/internal/supervisor",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beads",

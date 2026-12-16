@@ -3,10 +3,10 @@ package api
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/storeref"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/storeref"
 )
 
 // A default city relocates nothing, so the API's topology has one leg and every
@@ -125,7 +125,7 @@ func TestAPIResidencyTopologyCarriesTheStandingRefusal(t *testing.T) {
 
 type standingTestRefusal struct{}
 
-func (standingTestRefusal) Error() string           { return "storage refused: run `gc storage migrate`" }
+func (standingTestRefusal) Error() string           { return "storage refused: run `pc storage migrate`" }
 func (standingTestRefusal) StandingStorageRefusal() {}
 
 type refusingTestStore struct {

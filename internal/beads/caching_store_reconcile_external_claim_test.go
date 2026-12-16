@@ -11,12 +11,12 @@ import (
 // landing outside this process depends on.
 //
 // A claim arriving over HTTP (bd serve's claimIssue row) fires no bd on_update hook — the
-// upstream documents and enforces that — and it is not one of gc's own writes, so
+// upstream documents and enforces that — and it is not one of pc's own writes, so
 // CachingStore.notifyChange does not run at the write. The event that reaches the city's
 // event log for such a claim is the one runReconciliation synthesizes from the diff: the
 // claim moves status and assignee, both of which beadChanged compares, so the next pass
 // absorbs the row and emits bead.updated with Actor "cache-reconcile"
-// (cmd/gc/api_state.go wires onChange straight to events.Recorder.Record).
+// (cmd/pc/api_state.go wires onChange straight to events.Recorder.Record).
 //
 // That matters because bead.updated is the trigger of the one core order keyed on it,
 // internal/bootstrap/packs/core/orders/nudge-on-route.toml. If this test fails, an

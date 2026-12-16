@@ -51,7 +51,7 @@
 
 ## Warning levels
 
-- **Loud warning** — emitted on every `gc start` / `gc config` for schema 2 cities. These are V1 surfaces that users should not be writing new content against.
+- **Loud warning** — emitted on every `pc start` / `pc config` for schema 2 cities. These are V1 surfaces that users should not be writing new content against.
 - **Soft warning** — emitted once. Field is accepted but deprecated.
 - **Hard error** — field value is rejected.
 - **Accept silently** — no warning in this rollout. Tracked for post-release deprecation.
@@ -92,11 +92,11 @@
 
 | Status | Field | As-built | Current rollout disposition | Later destination |
 |--------|-------|----------|--------------------|-----------------------|
-| 🟢 | `name` | Optional string | **Migrated.** Fresh `gc init` writes machine-local identity to `.gc/site.toml`; `gc doctor --fix` migrates legacy values out of `city.toml`; runtime resolves registered alias (supervisor-managed flows), then site binding / legacy config, then basename. | `.gc/` site binding (#600) |
-| 🟢 | `prefix` | String | **Migrated.** Fresh `gc init` writes machine-local prefix to `.gc/site.toml`; `gc doctor --fix` migrates legacy values out of `city.toml`. | `.gc/` site binding (#600) |
+| 🟢 | `name` | Optional string | **Migrated.** Fresh `pc init` writes machine-local identity to `.pc/site.toml`; `pc doctor --fix` migrates legacy values out of `city.toml`; runtime resolves registered alias (supervisor-managed flows), then site binding / legacy config, then basename. | `.pc/` site binding (#600) |
+| 🟢 | `prefix` | String | **Migrated.** Fresh `pc init` writes machine-local prefix to `.pc/site.toml`; `pc doctor --fix` migrates legacy values out of `city.toml`. | `.pc/` site binding (#600) |
 | 🟡 | `provider` | String | **Soft warning.** "Use `[agent_defaults] provider = ...` instead." | `[agent_defaults]` in pack.toml |
 | 🟡 | `start_command` | String | **Soft warning.** "Use per-agent `start_command` in `agent.toml` instead." | Per-agent `agent.toml` |
-| 🟡 | `suspended` | Boolean | **Soft warning.** "Use `gc suspend`/`gc resume` instead." | `.gc/` site binding |
+| 🟡 | `suspended` | Boolean | **Soft warning.** "Use `pc suspend`/`pc resume` instead." | `.pc/` site binding |
 | 🟢 | `max_active_sessions` | Integer | **Keep as-is.** Deployment capacity. | Top-level city.toml field when `[workspace]` is dismantled |
 | 🟢 | `session_template` | String | **Keep as-is.** Deployment. | `[session]` when `[workspace]` is dismantled |
 | 🟡 | `install_agent_hooks` | []string | **Soft warning.** "Use `[agent_defaults]` instead." | `[agent_defaults]` in pack.toml |
@@ -133,7 +133,7 @@ All other agent fields are legal in `agent.toml`. `[agent_defaults]` surface sta
 |--------|-------|-------|
 | 🟢 | `description` | |
 | 🟢 | `scope` | `"city"` or `"rig"` |
-| 🟢 | `suspended` | Stays in agent.toml in this wave; moves to `.gc/` post-release |
+| 🟢 | `suspended` | Stays in agent.toml in this wave; moves to `.pc/` post-release |
 | 🟢 | `provider` | |
 | 🟢 | `start_command` | |
 | 🟢 | `args` | |
@@ -207,9 +207,9 @@ future contract change, not the current rollout contract.
 | Status | Field | As-built | Current rollout disposition | Later destination |
 |--------|-------|----------|--------------------|----|
 | 🟢 | `name` | Required | **Keep in city.toml.** | |
-| 🟢 | `path` | Required | **Keep in city.toml.** | `.gc/site.toml` (#588) |
-| 🟢 | `prefix` | String | **Keep in city.toml.** | `.gc/` (#588) |
-| 🟢 | `suspended` | Boolean | **Keep in city.toml.** | `.gc/` (#588) |
+| 🟢 | `path` | Required | **Keep in city.toml.** | `.pc/site.toml` (#588) |
+| 🟢 | `prefix` | String | **Keep in city.toml.** | `.pc/` (#588) |
+| 🟢 | `suspended` | Boolean | **Keep in city.toml.** | `.pc/` (#588) |
 | 🟡 | `includes` | []string | **Loud warning on schema 2.** Use `[rigs.imports]`. | Removed |
 | 🟢 | `imports` | map[string]Import | **Keep in city.toml.** | |
 | 🟢 | `max_active_sessions` | Integer | **Keep in city.toml.** | |
@@ -260,11 +260,11 @@ future contract change, not the current rollout contract.
 | 🟢 | `commands/` convention discovery | doc-commands | `DiscoverPackCommands` in command_discovery.go |
 | 🟢 | No top-level `scripts/` surface / no `ScriptLayers` runtime shim | doc-directory-conventions, doc-loader-v2 | Implemented. Runtime no longer collects `ScriptLayers` or materializes `<city>/scripts`; startup paths only prune stale symlink-only artifacts left by older versions. |
 | 🔴 | `[defaults.rig.imports]` loader support | doc-pack-v2 | Migrate tool writes it, loader ignores it |
-| 🟢 | `gc register --name` flag | doc-pack-v2 | Implemented. The current rollout stores the chosen registration name in the machine-local supervisor registry without rewriting `city.toml`; no-flag registration uses the effective city identity (site binding / legacy config / basename) and stores the selected name only in the registry. |
+| 🟢 | `pc register --name` flag | doc-pack-v2 | Implemented. The current rollout stores the chosen registration name in the machine-local supervisor registry without rewriting `city.toml`; no-flag registration uses the effective city identity (site binding / legacy config / basename) and stores the selected name only in the registry. |
 | 🔴 | `patches/` directory convention | doc-agent-v2 | Not implemented |
 | 🔴 | `skills/` pack discovery | doc-agent-v2 | First slice is current-city-pack only with list-only visibility; imported-pack catalogs are later |
 | 🔴 | `mcp/` TOML abstraction | doc-agent-v2 | First slice is current-city-pack only with list-only visibility; provider projection is later |
-| 🟢 | `.gc/site.toml` for workspace identity + rig path bindings | doc-pack-v2 | Implemented. `workspace.name`, `workspace.prefix`, and `rig.path` now migrate into site binding state. |
+| 🟢 | `.pc/site.toml` for workspace identity + rig path bindings | doc-pack-v2 | Implemented. `workspace.name`, `workspace.prefix`, and `rig.path` now migrate into site binding state. |
 | 🔵 | Pack/Deployment/SiteBinding struct separation | doc-loader-v2 | Loader composes into one City struct |
 | 🔵 | Pack-defined `[[service]]` | — | #657 |
 | 🔵 | Expansion of `[agent_defaults]` to all agent fields | — | later wave |

@@ -12,7 +12,7 @@ export const ATTENTION_DOMAINS = [
 /**
  * Severity tiers. `attention` and `watch` are operator-actionable signals that
  * count toward a domain's nav badge. `unavailable` is the data-degradation tier
- * (gascity-dashboard issue-88 follow-up): a slice of a source could not be read,
+ * (plasmacity-dashboard issue-88 follow-up): a slice of a source could not be read,
  * so the item must surface the degradation WITHOUT inflating the badge count or
  * recoloring it. Only attention/watch drive `AttentionDomainSummary.severity`.
  */

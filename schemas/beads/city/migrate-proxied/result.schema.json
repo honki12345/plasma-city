@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "gc://schemas/beads/city/migrate-proxied/result.schema.json",
-  "title": "gc beads city migrate-proxied result",
+  "$id": "pc://schemas/beads/city/migrate-proxied/result.schema.json",
+  "title": "pc beads city migrate-proxied result",
   "description": "Per-scope outcome of migrating a legacy GC-managed city to bd's proxied-server topology. ok:true means the report is complete; failed counts the scopes that did not migrate, and the process exit code carries the overall verdict.",
   "type": "object",
   "additionalProperties": false,

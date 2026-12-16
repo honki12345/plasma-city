@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  GC_EVENT_PREFIX,
+  PC_EVENT_PREFIX,
   effectiveContextPct,
   selectAgentsNeedingYou,
   type AgentNeedsYou,
@@ -45,13 +45,13 @@ import {
 } from '../hooks/projectOf';
 import { agentSlug } from '../hooks/sessionSlug';
 
-// gascity-dashboard-ay6: the Agents view consumes the supervisor's
+// plasmacity-dashboard-ay6: the Agents view consumes the supervisor's
 // first-class /v0/city/{name}/agents roster. The previous implementation
 // derived agents from the dashboard sessions mirror, which undercounted
 // any agent that wasn't currently running a session
 // (orphan / configured-but-asleep agents simply didn't appear).
 //
-// gascity-dashboard-fgzf: reverted from the flat sortable/filterable
+// plasmacity-dashboard-fgzf: reverted from the flat sortable/filterable
 // table (chips + sort + rig dropdown + useListFilters) to the older,
 // simpler view — a single 'running' toggle (default on) over a plain
 // list, with the 'rig · agent' label restored. No sort control, no
@@ -134,7 +134,7 @@ export function AgentsPage() {
     }
     return map;
   }, [pendingCache.data]);
-  // gascity-dashboard-2j8e.4: the same selectAgentsNeedingYou the nav badge
+  // plasmacity-dashboard-2j8e.4: the same selectAgentsNeedingYou the nav badge
   // counts, so the "Needs you" section header and the badge number are one
   // number (count parity). The detail rows pair each agent with the cleaned
   // 'rig · agent' label and a drilldown link (the path to address it).
@@ -180,7 +180,7 @@ export function AgentsPage() {
   }, [peekAgent, sessionsById]);
 
   const sseState = useGcEventRefresh(
-    [GC_EVENT_PREFIX.session, GC_EVENT_PREFIX.bead, 'agent.'],
+    [PC_EVENT_PREFIX.session, PC_EVENT_PREFIX.bead, 'agent.'],
     () => {
       void refresh();
       // The Work-in-flight section reads beads + sessions; keep both fresh on a
@@ -220,7 +220,7 @@ export function AgentsPage() {
   // paths) present in the current roster, sorted. Empty value = all rigs.
   // Outside-rig agents (cross-rig Orchestration, builtin Maintenance pools like
   // `dog`, and the residual no-rig bucket) are excluded — their bucket labels
-  // are not rigs and must not appear as rig filter options (gascity-dashboard-jj2z).
+  // are not rigs and must not appear as rig filter options (plasmacity-dashboard-jj2z).
   const rigOptions = useMemo(
     () =>
       Array.from(
@@ -352,7 +352,7 @@ export function AgentsPage() {
         key: 'context',
         label: 'Context',
         sortable: true,
-        // Sort by the value we DISPLAY, not the raw gc value — otherwise
+        // Sort by the value we DISPLAY, not the raw pc value — otherwise
         // mayor (raw 89%, effective 18%) would sort above a true-90%
         // agent that looks calmer.
         sortValue: (r) => effectiveContextPct(r) ?? -1,
@@ -362,11 +362,11 @@ export function AgentsPage() {
           if (typeof pct !== 'number') {
             return <span className="text-fg-faint">·</span>;
           }
-          // Tooltip exposes the raw gc value when scaling kicked in so
-          // the operator can audit the dashboard against gc directly.
+          // Tooltip exposes the raw pc value when scaling kicked in so
+          // the operator can audit the dashboard against pc directly.
           const title =
             typeof r.context_pct === 'number' && r.context_pct !== pct
-              ? `gc reports ${r.context_pct}% against ${r.context_window ?? '?'}-token window; scaled to model's true window`
+              ? `pc reports ${r.context_pct}% against ${r.context_window ?? '?'}-token window; scaled to model's true window`
               : undefined;
           return (
             <span
@@ -592,7 +592,7 @@ interface NeedsYouRow {
   slug: string;
 }
 
-// gascity-dashboard-2j8e.4: the agents that need the operator, each with the
+// plasmacity-dashboard-2j8e.4: the agents that need the operator, each with the
 // reason (glyph + word) and the next step. Mirrors the Runs Blocked section:
 // hairline-divided rows, no card chrome, hidden entirely when nothing needs
 // you (the calm room does not announce the absence of trouble).

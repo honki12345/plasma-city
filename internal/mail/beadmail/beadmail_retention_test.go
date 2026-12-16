@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/mail"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/mail"
 )
 
 // readMailSeed builds a seed Bead for NewMemStoreFrom representing an open read
@@ -102,7 +102,7 @@ func TestSweepReadMessagesBefore_ClosesAgedReadMailWithReason(t *testing.T) {
 	store := beads.NewMemStoreFrom(100, seed, nil)
 	mailStore := beads.MailStore{Store: store}
 
-	const reason = "mail gc-swept: test retention reason padded to length"
+	const reason = "mail pc-swept: test retention reason padded to length"
 	closed, closeErrs, listErr := SweepReadMessagesBefore(mailStore, cutoff, 0, reason)
 	if listErr != nil {
 		t.Fatalf("unexpected list error: %v", listErr)

@@ -22,7 +22,7 @@ const (
 //     control dispatcher's routed/run-target tiers) must exclude these
 //     (ga-5736js), and so must every path that serves a bead to an agent as
 //     work — including the assignee-scoped crash-recovery tier and the
-//     `gc hook --claim` result (gas-kg6). A held bead handed back as work
+//     `pc hook --claim` result (gas-kg6). A held bead handed back as work
 //     cannot be advanced, is never released, and so is re-served forever.
 //
 //   - "Does a session still need to EXIST for this bead?" — hold is

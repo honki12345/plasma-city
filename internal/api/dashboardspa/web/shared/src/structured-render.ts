@@ -366,7 +366,7 @@ export function historyRows(history: SessionStructuredHistory): string[] {
   appendField(rows, 'stream', history.transcript_stream_id);
   appendField(rows, 'provider session', history.provider_session_id);
   appendField(rows, 'conversation', history.logical_conversation_id);
-  appendField(rows, 'gc session', history.gc_session_id);
+  appendField(rows, 'pc session', history.pc_session_id);
 
   appendField(rows, 'generation', history.generation.id);
   appendField(rows, 'observed', history.generation.observed_at);

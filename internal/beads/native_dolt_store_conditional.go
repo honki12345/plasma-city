@@ -31,7 +31,7 @@ func (s *NativeDoltStore) CloseWithMetadataIfMatch(id string, expectedRevision i
 		closed = Bead{}
 		ctx, cancel := nativeDoltOperationContext(context.TODO())
 		defer cancel()
-		return storage.RunInTransaction(ctx, fmt.Sprintf("gc: fenced metadata close bead %s", id), func(tx beadslib.Transaction) error {
+		return storage.RunInTransaction(ctx, fmt.Sprintf("pc: fenced metadata close bead %s", id), func(tx beadslib.Transaction) error {
 			issue, err := tx.GetIssue(ctx, id)
 			if err != nil {
 				return nativeStoreError(id, err)
@@ -184,7 +184,7 @@ func (s *NativeDoltStore) DeleteIfMatch(id string, expectedRevision int64) error
 		return err
 	}
 	defer release()
-	commitMsg := fmt.Sprintf("gc: delete bead %s at revision %d", id, expectedRevision)
+	commitMsg := fmt.Sprintf("pc: delete bead %s at revision %d", id, expectedRevision)
 	err = retryOnNativeDoltSerializationConflict(func() error {
 		ctx, cancel := nativeDoltOperationContext(context.TODO())
 		defer cancel()
@@ -275,7 +275,7 @@ func (s *NativeDoltStore) CompareAndSetMetadataKey(id, key, expected, next strin
 	defer cancel()
 
 	swapped := false
-	commitMsg := fmt.Sprintf("gc: compare-and-set metadata %s on bead %s", key, id)
+	commitMsg := fmt.Sprintf("pc: compare-and-set metadata %s on bead %s", key, id)
 	err = storage.RunInTransaction(ctx, commitMsg, func(tx beadslib.Transaction) error {
 		// Upstream Dolt storage may retry this entire callback after a
 		// retryable commit/connection failure. The result belongs to the

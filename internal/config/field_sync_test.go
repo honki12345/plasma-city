@@ -171,7 +171,7 @@ func TestApplyAgentPatchCoversAllFields(t *testing.T) {
 		Dir:                     "target-dir",
 		Rig:                     "target-rig",
 		Name:                    "target-name",
-		WorkDir:                 strVal(".gc/agents/worker"),
+		WorkDir:                 strVal(".pc/agents/worker"),
 		TmuxAlias:               strVal("worker--{{.Rig}}"),
 		Scope:                   strVal("city"),
 		Suspended:               &trueVal,
@@ -329,7 +329,7 @@ func TestApplyAgentOverrideCoversAllFields(t *testing.T) {
 	override := AgentOverride{
 		Agent:                   "target",
 		Dir:                     strVal("new-dir"),
-		WorkDir:                 strVal(".gc/agents/target"),
+		WorkDir:                 strVal(".pc/agents/target"),
 		TmuxAlias:               strVal("target--{{.Rig}}"),
 		Scope:                   strVal("city"),
 		Suspended:               &trueVal,

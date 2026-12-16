@@ -19,11 +19,11 @@ import (
 	beadslib "github.com/steveyegge/beads"
 	beadsschema "github.com/steveyegge/beads/schema"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 )
 
-// WI-5 (gc v1.5.2 bridge): a scope that opened natively stands down to the bd
+// WI-5 (pc v1.5.2 bridge): a scope that opened natively stands down to the bd
 // CLI when, at runtime, bd changes release series or the store's schema moves
 // ahead of the linked library. These tests pin the store half: the fence, the
 // in-flight op contract, the terminal schema-skew error and the no
@@ -517,7 +517,7 @@ func TestOpenStoreAtForCityStoodDownScopeNeedsBothChecksToPassOutright(t *testin
 	}
 }
 
-// A deferred schema_compat PASS (an external endpoint whose cursors gc could
+// A deferred schema_compat PASS (an external endpoint whose cursors pc could
 // not read) proves nothing about the store. A scope latched for an
 // ignored-lane skew, which the library's main-lane drift guard does not
 // catch, stays on the bd CLI when the reopen's cursor read fails.
@@ -526,7 +526,7 @@ func TestOpenStoreAtForCityStoodDownScopeStaysOnBdCLIOnADeferredSchemaPass(t *te
 	t.Setenv(BDIgnoreSchemaSkewEnv, "")
 	scope := filepath.Join(t.TempDir(), "city")
 	StandDownNativeScope(scope, string(contract.PreflightCheckSchemaCompat),
-		"database ignored-lane schema is v31, ahead of the linked beads library's v26 (schema skew); gc uses the bd CLI")
+		"database ignored-lane schema is v31, ahead of the linked beads library's v26 (schema skew); pc uses the bd CLI")
 	checker := factoryStandDownChecker(scope, "bd version 1.3.4 (x)", false)
 	checker.DeferIdentityToNativeOpen = func(string) bool { return true }
 	precheck, err := checker.Check(scope)

@@ -8,7 +8,7 @@
 #
 # Then review the diff and commit. The release must have been built with the
 # corpus-publishing step (contract Phase 3); older releases predate it and are
-# rejected. See engdocs/design/beads-gascity-contract-test-system.md.
+# rejected. See engdocs/design/beads-plasmacity-contract-test-system.md.
 set -euo pipefail
 
 repo="${BD_REPO:-gastownhall/beads}"

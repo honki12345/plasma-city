@@ -4,10 +4,10 @@ This file pins the implementation contract for command and doctor discovery on b
 
 ## Agreed Direction
 
-- Commands are exposed through import bindings: `gc <binding> <command...>`.
-- Doctor checks contribute to plain `gc doctor`.
+- Commands are exposed through import bindings: `pc <binding> <command...>`.
+- Doctor checks contribute to plain `pc doctor`.
 - Commands are closed by default with the rest of the import model.
-- This track keeps command exposure city-scoped; rig imports may contribute doctor checks, but not `gc <binding> ...` command namespaces.
+- This track keeps command exposure city-scoped; rig imports may contribute doctor checks, but not `pc <binding> ...` command namespaces.
 - This track does not invent new extension roots, city-root command exposure, or transitive command re-export behavior.
 
 ## Command Shape
@@ -54,4 +54,4 @@ doctor/binaries/run.sh
 
 1. Discovery primitives and tests.
 2. Loader integration for discovered commands and doctor checks.
-3. CLI cutover for `gc <binding> <command...>` and `gc doctor`.
+3. CLI cutover for `pc <binding> <command...>` and `pc doctor`.

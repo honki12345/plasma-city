@@ -1,4 +1,4 @@
-// Package sling implements work routing operations for Gas City.
+// Package sling implements work routing operations for Plasma City.
 // It provides DoSling and DoSlingBatch for dispatching beads to agents,
 // including formula instantiation, graph workflow decoration, and
 // convoy auto-creation.
@@ -12,22 +12,22 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/agentutil"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/executionevent"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/graphroute"
-	"github.com/gastownhall/gascity/internal/graphv2"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/pathutil"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/shellquote"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
-	workdirutil "github.com/gastownhall/gascity/internal/workdir"
+	"github.com/honki12345/plasma-city/internal/agentutil"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/executionevent"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/graphroute"
+	"github.com/honki12345/plasma-city/internal/graphv2"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
+	workdirutil "github.com/honki12345/plasma-city/internal/workdir"
 )
 
 // BeadQuerier can retrieve a single bead by ID.
@@ -60,8 +60,8 @@ type SlingOpts struct {
 	// Reassign clears any existing human assignee on the bead before
 	// routing so the target pool/agent can claim it. Without this, a
 	// bead claimed by a human (`bd update --claim`) stays invisible
-	// to the pool's claim filter even after sling sets gc.routed_to.
-	// See gastownhall/gascity#1007.
+	// to the pool's claim filter even after sling sets pc.routed_to.
+	// See honki12345/plasma-city#1007.
 	Reassign bool
 	// InlineText is set only by the CLI path for ad-hoc task text. API
 	// callers always provide explicit bead or formula references.
@@ -113,9 +113,9 @@ type SourceWorkflowStore struct {
 type RouteRequest struct {
 	BeadID   string
 	Target   string            // qualified agent name
-	Metadata map[string]string // gc.routed_to, pool label, etc.
+	Metadata map[string]string // pc.routed_to, pool label, etc.
 	WorkDir  string            // rig directory for command execution
-	Env      map[string]string // extra env vars (GC_SLING_TARGET, etc.)
+	Env      map[string]string // extra env vars (PC_SLING_TARGET, etc.)
 	Force    bool              // allow best-effort routing when the bead is absent
 	// Store is the store that holds BeadID and that built-in routing must
 	// stamp. Nil means the router's own default store (the work store the
@@ -368,7 +368,7 @@ func (s *Sling) AttachFormula(_ context.Context, formulaName, beadID string, tar
 	}, s.deps, s.deps.Store)
 }
 
-// Dispatch is the one entry point `gc sling` and POST /v0/city/{c}/sling share
+// Dispatch is the one entry point `pc sling` and POST /v0/city/{c}/sling share
 // for an explicit target. It takes the caller's whole intent as SlingOpts (bead
 // or formula, --on, --no-formula, title, vars, scope and the routing flags)
 // and lets the domain decide what it means: a standalone formula launch, an
@@ -751,7 +751,7 @@ type CrossRigError struct {
 
 // Error returns the cross-rig routing diagnostic.
 func (e *CrossRigError) Error() string {
-	return fmt.Sprintf("gc sling: refusing cross-rig route: bead %s (prefix %q) "+
+	return fmt.Sprintf("pc sling: refusing cross-rig route: bead %s (prefix %q) "+
 		"does not belong to %s (rig prefix %q); nothing was routed. Re-file the "+
 		"bead in that rig, pick a city-scope target, or pass --force to override.",
 		e.BeadID, e.BeadPrefix, e.Target, e.RigPrefix)
@@ -795,7 +795,7 @@ func (e *CrossStoreRouteError) Error() string {
 	source := routeStoreLabel(e.StoreRef)
 	reachable := routeStoreLabel(e.ReachableStoreRef)
 	return fmt.Sprintf(
-		"gc sling: refusing cross-store route: bead %s lives in %s but target %q reads %s; "+
+		"pc sling: refusing cross-store route: bead %s lives in %s but target %q reads %s; "+
 			"re-file the bead in %s (or pick a target reachable from %s). "+
 			"Cross-store routes silently wedge pools — see tr-6s7yx",
 		e.BeadID, source, e.Target, reachable, reachable, source)
@@ -994,9 +994,9 @@ func BeadMetadataTarget(store beads.Store, beadID string) string {
 // fl.Rigs[<name>]) are reachable when an agent is configured with a path
 // instead of a name. Without this resolution the lookup silently falls
 // back to fl.City and pack-imported formulas appear "not found in search
-// paths" — `gc formula list` would still find them by scanning every
+// paths" — `pc formula list` would still find them by scanning every
 // configured search path (city + every rig), so the lookup-versus-list
-// asymmetry is the surface symptom. See gastownhall/gascity#1801.
+// asymmetry is the surface symptom. See honki12345/plasma-city#1801.
 func SlingFormulaSearchPaths(deps SlingDeps, a config.Agent) []string {
 	if deps.Cfg == nil {
 		return nil
@@ -1007,9 +1007,9 @@ func SlingFormulaSearchPaths(deps SlingDeps, a config.Agent) []string {
 
 // rigNameForAgent returns the rig name for an agent. Handles both
 // configuration shapes:
-//   - a.Dir is a rig name (`dir = "gascity"`) — return as-is after a
+//   - a.Dir is a rig name (`dir = "plasmacity"`) — return as-is after a
 //     defensive existence check against cfg.Rigs.
-//   - a.Dir is a filesystem path (`dir = "/home/ds/gascity"`) — find the
+//   - a.Dir is a filesystem path (`dir = "/home/ds/plasmacity"`) — find the
 //     rig whose Path matches (after symlink resolution + normalization)
 //     and return its Name.
 //
@@ -1081,7 +1081,7 @@ func resolveScopeRoot(cityPath, storePath string) string {
 // SlingFormulaTargetBranch resolves the target branch for formula variables.
 // Resolution order:
 //  1. metadata.target on the work bead (per-bead override)
-//  2. DefaultBranch recorded on the bead's rig in city.toml (set by gc rig add)
+//  2. DefaultBranch recorded on the bead's rig in city.toml (set by pc rig add)
 //  3. DefaultBranch recorded on the agent's rig in city.toml
 //  4. Live probe via deps.Branches.DefaultBranch (git symbolic-ref origin/HEAD)
 func SlingFormulaTargetBranch(beadID string, deps SlingDeps, a config.Agent) string {
@@ -1209,12 +1209,12 @@ func mergeRigFormulaVars(vars map[string]string, cfg *config.City, a config.Agen
 // ResolveSlingEnv returns extra env vars for the sling command.
 //
 // Two env vars are projected:
-//   - GC_SLING_TARGET: the concrete session name, for single-session
+//   - PC_SLING_TARGET: the concrete session name, for single-session
 //     agents only (pool/polecat agents resolve their session name per
 //     claim and do not need this).
-//   - GC_ARTIFACT_DIR: a molecule-scoped artifact directory rooted under
-//     <cityPath>/.gc/molecules/<rootID>/artifacts/<beadID>/. Set only when
-//     the bead carries gc.root_bead_id metadata, so that ralph-loop and
+//   - PC_ARTIFACT_DIR: a molecule-scoped artifact directory rooted under
+//     <cityPath>/.pc/molecules/<rootID>/artifacts/<beadID>/. Set only when
+//     the bead carries pc.root_bead_id metadata, so that ralph-loop and
 //     other stateful steps survive worker (polecat) teardown and
 //     re-sling.
 //
@@ -1242,11 +1242,11 @@ func ResolveSlingEnvForBead(a config.Agent, deps SlingDeps, bead beads.Bead) map
 			sessionTemplate = deps.Cfg.Workspace.SessionTemplate
 		}
 		sn := agentutil.LookupSessionName(deps.Store, deps.CityName, a.QualifiedName(), sessionTemplate)
-		env["GC_SLING_TARGET"] = sn
+		env["PC_SLING_TARGET"] = sn
 	}
 
 	if dir := resolveMoleculeArtifactDir(deps, bead); dir != "" {
-		env["GC_ARTIFACT_DIR"] = dir
+		env["PC_ARTIFACT_DIR"] = dir
 	}
 
 	// Preserve nil-vs-empty contract for callers that forward env to
@@ -1266,7 +1266,7 @@ func ResolveSlingEnvForBead(a config.Agent, deps SlingDeps, bead beads.Bead) map
 //
 // Best-effort: any failure (empty bead, no molecule context, mkdir error)
 // yields "" and the env var is omitted. Pack scripts that rely on
-// GC_ARTIFACT_DIR must handle its absence gracefully (typically by
+// PC_ARTIFACT_DIR must handle its absence gracefully (typically by
 // falling back to worktree-local storage).
 func resolveMoleculeArtifactDir(deps SlingDeps, bead beads.Bead) string {
 	if strings.TrimSpace(bead.ID) == "" || strings.TrimSpace(deps.CityPath) == "" {

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/testfixtures/reviewworkflows"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/testfixtures/reviewworkflows"
 )
 
 func TestCompileSimpleFormula(t *testing.T) {
@@ -398,8 +398,8 @@ title = "Scan"
 	if recipe.RootStep().Type != "task" {
 		t.Errorf("root Type = %q, want %q", recipe.RootStep().Type, "task")
 	}
-	if got := recipe.RootStep().Metadata["gc.kind"]; got != "wisp" {
-		t.Errorf("root gc.kind = %q, want wisp", got)
+	if got := recipe.RootStep().Metadata["pc.kind"]; got != "wisp" {
+		t.Errorf("root pc.kind = %q, want wisp", got)
 	}
 }
 
@@ -428,8 +428,8 @@ version = 1
 	if recipe.RootStep().Type != "task" {
 		t.Fatalf("root Type = %q, want task", recipe.RootStep().Type)
 	}
-	if got := recipe.RootStep().Metadata["gc.kind"]; got != "wisp" {
-		t.Fatalf("root gc.kind = %q, want wisp", got)
+	if got := recipe.RootStep().Metadata["pc.kind"]; got != "wisp" {
+		t.Fatalf("root pc.kind = %q, want wisp", got)
 	}
 }
 
@@ -706,7 +706,7 @@ max_attempts = 2
 
 [steps.check.check]
 mode = "exec"
-path = ".gascity/checks/widget.sh"
+path = ".plasmacity/checks/widget.sh"
 timeout = "30s"
 `
 	if err := os.WriteFile(filepath.Join(dir, "ralph-demo.toml"), []byte(formulaContent), 0o644); err != nil {
@@ -744,7 +744,7 @@ max_attempts = 2
 
 [steps.check.check]
 mode = "exec"
-path = ".gascity/checks/widget.sh"
+path = ".plasmacity/checks/widget.sh"
 timeout = "30s"
 `
 	if err := os.WriteFile(filepath.Join(dir, "ralph-demo.toml"), []byte(formulaContent), 0o644); err != nil {
@@ -760,14 +760,14 @@ timeout = "30s"
 	if root == nil {
 		t.Fatal("root step missing")
 	}
-	if got := root.Metadata["gc.kind"]; got != "workflow" {
-		t.Fatalf("root gc.kind = %q, want workflow", got)
+	if got := root.Metadata["pc.kind"]; got != "workflow" {
+		t.Fatalf("root pc.kind = %q, want workflow", got)
 	}
-	if got := root.Metadata["gc.formula_contract"]; got != "graph.v2" {
-		t.Fatalf("root gc.formula_contract = %q, want graph.v2", got)
+	if got := root.Metadata["pc.formula_contract"]; got != "graph.v2" {
+		t.Fatalf("root pc.formula_contract = %q, want graph.v2", got)
 	}
-	if got := root.Metadata["gc.formula_name"]; got != "ralph-demo" {
-		t.Fatalf("root gc.formula_name = %q, want ralph-demo (canonical run-recipe identity for city_events.formula / \"Run of <formula>\")", got)
+	if got := root.Metadata["pc.formula_name"]; got != "ralph-demo" {
+		t.Fatalf("root pc.formula_name = %q, want ralph-demo (canonical run-recipe identity for city_events.formula / \"Run of <formula>\")", got)
 	}
 	if root.Type != "task" {
 		t.Fatalf("root type = %q, want task", root.Type)
@@ -846,14 +846,14 @@ timeout = "{check_timeout}"
 	}
 
 	for _, step := range recipe.Steps {
-		if step.Metadata["gc.kind"] != "ralph" {
+		if step.Metadata["pc.kind"] != "ralph" {
 			continue
 		}
-		if got := step.Metadata["gc.step_timeout"]; got != "10m" {
-			t.Fatalf("gc.step_timeout = %q, want 10m", got)
+		if got := step.Metadata["pc.step_timeout"]; got != "10m" {
+			t.Fatalf("pc.step_timeout = %q, want 10m", got)
 		}
-		if got := step.Metadata["gc.check_timeout"]; got != "30s" {
-			t.Fatalf("gc.check_timeout = %q, want 30s", got)
+		if got := step.Metadata["pc.check_timeout"]; got != "30s" {
+			t.Fatalf("pc.check_timeout = %q, want 30s", got)
 		}
 		return
 	}
@@ -896,15 +896,15 @@ timeout = "{check_timeout}"
 		}
 		found := false
 		for _, step := range recipe.Steps {
-			if step.Metadata["gc.kind"] != "ralph" {
+			if step.Metadata["pc.kind"] != "ralph" {
 				continue
 			}
 			found = true
-			if got := step.Metadata["gc.step_timeout"]; got != "{step_timeout}" {
-				t.Fatalf("gc.step_timeout = %q, want unresolved placeholder", got)
+			if got := step.Metadata["pc.step_timeout"]; got != "{step_timeout}" {
+				t.Fatalf("pc.step_timeout = %q, want unresolved placeholder", got)
 			}
-			if got := step.Metadata["gc.check_timeout"]; got != "{check_timeout}" {
-				t.Fatalf("gc.check_timeout = %q, want unresolved placeholder", got)
+			if got := step.Metadata["pc.check_timeout"]; got != "{check_timeout}" {
+				t.Fatalf("pc.check_timeout = %q, want unresolved placeholder", got)
 			}
 		}
 		if !found {
@@ -947,18 +947,18 @@ needs = ["setup"]
 	if root.Type != "task" {
 		t.Fatalf("root type = %q, want task", root.Type)
 	}
-	if got := root.Metadata["gc.kind"]; got != "workflow" {
-		t.Fatalf("root gc.kind = %q, want workflow", got)
+	if got := root.Metadata["pc.kind"]; got != "workflow" {
+		t.Fatalf("root pc.kind = %q, want workflow", got)
 	}
-	if got := root.Metadata["gc.formula_contract"]; got != "graph.v2" {
-		t.Fatalf("root gc.formula_contract = %q, want graph.v2", got)
+	if got := root.Metadata["pc.formula_contract"]; got != "graph.v2" {
+		t.Fatalf("root pc.formula_contract = %q, want graph.v2", got)
 	}
 	finalizer := recipe.StepByID("graph-demo.workflow-finalize")
 	if finalizer == nil {
 		t.Fatal("workflow-finalize step missing")
 	}
-	if got := finalizer.Metadata["gc.kind"]; got != "workflow-finalize" {
-		t.Fatalf("workflow-finalize gc.kind = %q, want workflow-finalize", got)
+	if got := finalizer.Metadata["pc.kind"]; got != "workflow-finalize" {
+		t.Fatalf("workflow-finalize pc.kind = %q, want workflow-finalize", got)
 	}
 
 	for _, dep := range recipe.Deps {
@@ -1016,8 +1016,8 @@ title = "Work"
 	if root.Type != "molecule" {
 		t.Fatalf("root type = %q, want molecule", root.Type)
 	}
-	if got := root.Metadata["gc.formula_contract"]; got != "" {
-		t.Fatalf("root gc.formula_contract = %q, want empty", got)
+	if got := root.Metadata["pc.formula_contract"]; got != "" {
+		t.Fatalf("root pc.formula_contract = %q, want empty", got)
 	}
 }
 
@@ -1040,47 +1040,47 @@ func TestCompileScopedWorkCarriesScopeAndCleanupMetadata(t *testing.T) {
 	if root == nil {
 		t.Fatal("root step missing")
 	}
-	if got := root.Metadata["gc.formula_contract"]; got != "graph.v2" {
-		t.Fatalf("root gc.formula_contract = %q, want graph.v2", got)
+	if got := root.Metadata["pc.formula_contract"]; got != "graph.v2" {
+		t.Fatalf("root pc.formula_contract = %q, want graph.v2", got)
 	}
 
 	body := recipe.StepByID("mol-scoped-work.body")
 	if body == nil {
 		t.Fatal("body step missing")
 	}
-	if got := body.Metadata["gc.kind"]; got != "scope" {
-		t.Fatalf("body gc.kind = %q, want scope", got)
+	if got := body.Metadata["pc.kind"]; got != "scope" {
+		t.Fatalf("body pc.kind = %q, want scope", got)
 	}
-	if got := body.Metadata["gc.scope_name"]; got != "worktree" {
-		t.Fatalf("body gc.scope_name = %q, want worktree", got)
+	if got := body.Metadata["pc.scope_name"]; got != "worktree" {
+		t.Fatalf("body pc.scope_name = %q, want worktree", got)
 	}
 
 	cleanup := recipe.StepByID("mol-scoped-work.cleanup-worktree")
 	if cleanup == nil {
 		t.Fatal("cleanup step missing")
 	}
-	if got := cleanup.Metadata["gc.scope_role"]; got != "teardown" {
-		t.Fatalf("cleanup gc.scope_role = %q, want teardown", got)
+	if got := cleanup.Metadata["pc.scope_role"]; got != "teardown" {
+		t.Fatalf("cleanup pc.scope_role = %q, want teardown", got)
 	}
-	if got := cleanup.Metadata["gc.kind"]; got != "retry" {
-		t.Fatalf("cleanup gc.kind = %q, want retry", got)
+	if got := cleanup.Metadata["pc.kind"]; got != "retry" {
+		t.Fatalf("cleanup pc.kind = %q, want retry", got)
 	}
-	if got := cleanup.Metadata["gc.original_kind"]; got != "cleanup" {
-		t.Fatalf("cleanup gc.original_kind = %q, want cleanup", got)
+	if got := cleanup.Metadata["pc.original_kind"]; got != "cleanup" {
+		t.Fatalf("cleanup pc.original_kind = %q, want cleanup", got)
 	}
 	scopeCheck := recipe.StepByID("mol-scoped-work.implement-scope-check")
 	if scopeCheck == nil {
 		t.Fatal("implement scope-check step missing")
 	}
-	if got := scopeCheck.Metadata["gc.kind"]; got != "scope-check" {
-		t.Fatalf("scope-check gc.kind = %q, want scope-check", got)
+	if got := scopeCheck.Metadata["pc.kind"]; got != "scope-check" {
+		t.Fatalf("scope-check pc.kind = %q, want scope-check", got)
 	}
 	finalizer := recipe.StepByID("mol-scoped-work.workflow-finalize")
 	if finalizer == nil {
 		t.Fatal("workflow-finalize step missing")
 	}
-	if got := finalizer.Metadata["gc.kind"]; got != "workflow-finalize" {
-		t.Fatalf("workflow-finalize gc.kind = %q, want workflow-finalize", got)
+	if got := finalizer.Metadata["pc.kind"]; got != "workflow-finalize" {
+		t.Fatalf("workflow-finalize pc.kind = %q, want workflow-finalize", got)
 	}
 
 	foundCleanupDep := false
@@ -1172,7 +1172,7 @@ func TestCompileReviewQuorumCoreFormula(t *testing.T) {
 
 	var reviewerLanes []string
 	for _, step := range parsed.Steps {
-		if lane := step.Metadata["gc.review_quorum_lane"]; lane != "" {
+		if lane := step.Metadata["pc.review_quorum_lane"]; lane != "" {
 			reviewerLanes = append(reviewerLanes, lane)
 			if step.Retry == nil {
 				t.Fatalf("%s missing retry spec", step.ID)
@@ -1201,7 +1201,7 @@ func TestCompileReviewQuorumCoreFormula(t *testing.T) {
 				}
 			}
 			for _, required := range []string{
-				"Do not set `gc.failure_class`",
+				"Do not set `pc.failure_class`",
 				"retry-control metadata",
 			} {
 				if !strings.Contains(step.Description, required) {
@@ -1218,7 +1218,7 @@ func TestCompileReviewQuorumCoreFormula(t *testing.T) {
 	}
 	var synthesisPrompts int
 	for _, step := range parsed.Steps {
-		if step.Metadata["gc.review_quorum_role"] != "synthesis" {
+		if step.Metadata["pc.review_quorum_role"] != "synthesis" {
 			continue
 		}
 		synthesisPrompts++
@@ -1243,7 +1243,7 @@ func TestCompileReviewQuorumCoreFormula(t *testing.T) {
 			}
 		}
 		for _, required := range []string{
-			"Do not set `gc.failure_class`",
+			"Do not set `pc.failure_class`",
 			"retry-control metadata",
 		} {
 			if !strings.Contains(step.Description, required) {
@@ -1291,27 +1291,27 @@ func TestCompileReviewQuorumCoreFormula(t *testing.T) {
 		if control == nil {
 			t.Fatalf("%s control step missing", stepID)
 		}
-		if got := control.Metadata["gc.kind"]; got != "retry" {
-			t.Fatalf("%s gc.kind = %q, want retry", stepID, got)
+		if got := control.Metadata["pc.kind"]; got != "retry" {
+			t.Fatalf("%s pc.kind = %q, want retry", stepID, got)
 		}
-		if got := control.Metadata["gc.on_exhausted"]; got != "soft_fail" {
-			t.Fatalf("%s gc.on_exhausted = %q, want soft_fail", stepID, got)
+		if got := control.Metadata["pc.on_exhausted"]; got != "soft_fail" {
+			t.Fatalf("%s pc.on_exhausted = %q, want soft_fail", stepID, got)
 		}
-		if got := control.Metadata["gc.max_attempts"]; got != "3" {
-			t.Fatalf("%s gc.max_attempts = %q, want 3", stepID, got)
+		if got := control.Metadata["pc.max_attempts"]; got != "3" {
+			t.Fatalf("%s pc.max_attempts = %q, want 3", stepID, got)
 		}
 		attempt := recipe.StepByID(stepID + ".attempt.1")
 		if attempt == nil {
 			t.Fatalf("%s attempt.1 missing", stepID)
 		}
-		if got := attempt.Metadata["gc.output_json"]; got != "" {
-			t.Fatalf("%s attempt gc.output_json = %q, want empty until worker writes JSON", stepID, got)
+		if got := attempt.Metadata["pc.output_json"]; got != "" {
+			t.Fatalf("%s attempt pc.output_json = %q, want empty until worker writes JSON", stepID, got)
 		}
-		if got := attempt.Metadata["gc.output_json_schema"]; got != "review-quorum.lane.v1" {
-			t.Fatalf("%s attempt gc.output_json_schema = %q, want review-quorum.lane.v1", stepID, got)
+		if got := attempt.Metadata["pc.output_json_schema"]; got != "review-quorum.lane.v1" {
+			t.Fatalf("%s attempt pc.output_json_schema = %q, want review-quorum.lane.v1", stepID, got)
 		}
-		if got := attempt.Metadata["gc.provider"]; !strings.HasPrefix(got, "{{lane_") {
-			t.Fatalf("%s attempt gc.provider = %q, want lane provider placeholder", stepID, got)
+		if got := attempt.Metadata["pc.provider"]; !strings.HasPrefix(got, "{{lane_") {
+			t.Fatalf("%s attempt pc.provider = %q, want lane provider placeholder", stepID, got)
 		}
 		if got := attempt.Metadata["opt_model"]; !strings.HasPrefix(got, "{{lane_") {
 			t.Fatalf("%s attempt opt_model = %q, want lane model placeholder", stepID, got)
@@ -1325,14 +1325,14 @@ func TestCompileReviewQuorumCoreFormula(t *testing.T) {
 	if synthesis == nil {
 		t.Fatal("synthesis step missing")
 	}
-	if got := synthesis.Metadata["gc.output_json"]; got != "" {
-		t.Fatalf("synthesis gc.output_json = %q, want empty until worker writes JSON", got)
+	if got := synthesis.Metadata["pc.output_json"]; got != "" {
+		t.Fatalf("synthesis pc.output_json = %q, want empty until worker writes JSON", got)
 	}
-	if got := synthesis.Metadata["gc.output_json_schema"]; got != "review-quorum.summary.v1" {
-		t.Fatalf("synthesis gc.output_json_schema = %q, want review-quorum.summary.v1", got)
+	if got := synthesis.Metadata["pc.output_json_schema"]; got != "review-quorum.summary.v1" {
+		t.Fatalf("synthesis pc.output_json_schema = %q, want review-quorum.summary.v1", got)
 	}
-	if got := synthesis.Metadata["gc.run_target"]; got != "{{synthesis_target}}" {
-		t.Fatalf("synthesis gc.run_target = %q, want {{synthesis_target}}", got)
+	if got := synthesis.Metadata["pc.run_target"]; got != "{{synthesis_target}}" {
+		t.Fatalf("synthesis pc.run_target = %q, want {{synthesis_target}}", got)
 	}
 	for _, dep := range []string{"mol-review-quorum.review-lane-one", "mol-review-quorum.review-lane-two"} {
 		if !hasRecipeDep(recipe.Deps, synthesis.ID, dep, "blocks") {
@@ -1423,12 +1423,12 @@ contract = "graph.v2"
 id = "body"
 title = "Body scope"
 needs = ["work"]
-metadata = { "gc.kind" = "scope", "gc.scope_name" = "bugflow", "gc.scope_role" = "body" }
+metadata = { "pc.kind" = "scope", "pc.scope_name" = "bugflow", "pc.scope_role" = "body" }
 
 [[steps]]
 id = "work"
 title = "Do the work"
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope" }
 
 [steps.retry]
 max_attempts = 3
@@ -1437,7 +1437,7 @@ max_attempts = 3
 id = "verify-run-state"
 title = "Verify terminal run state"
 needs = ["cleanup-run-state"]
-metadata = { "gc.continuation_group" = "main" }
+metadata = { "pc.continuation_group" = "main" }
 
 [steps.retry]
 max_attempts = 3
@@ -1446,7 +1446,7 @@ max_attempts = 3
 id = "cleanup-run-state"
 title = "Cleanup run state"
 needs = ["body"]
-metadata = { "gc.kind" = "cleanup", "gc.scope_ref" = "body", "gc.scope_role" = "teardown" }
+metadata = { "pc.kind" = "cleanup", "pc.scope_ref" = "body", "pc.scope_role" = "teardown" }
 
 [steps.retry]
 max_attempts = 3
@@ -1468,11 +1468,11 @@ max_attempts = 3
 	if cleanupAttempt == nil {
 		t.Fatal("cleanup-run-state.attempt.1 step missing")
 	}
-	if got := cleanup.Metadata["gc.scope_role"]; got != "teardown" {
-		t.Fatalf("cleanup gc.scope_role = %q, want teardown", got)
+	if got := cleanup.Metadata["pc.scope_role"]; got != "teardown" {
+		t.Fatalf("cleanup pc.scope_role = %q, want teardown", got)
 	}
-	if got := cleanup.Metadata["gc.kind"]; got != "retry" {
-		t.Fatalf("cleanup gc.kind = %q, want retry", got)
+	if got := cleanup.Metadata["pc.kind"]; got != "retry" {
+		t.Fatalf("cleanup pc.kind = %q, want retry", got)
 	}
 
 	foundAttemptDep := false
@@ -1530,7 +1530,7 @@ phase = "liquid"
 [[steps]]
 id = "work"
 title = "Do the work"
-metadata = { "gc.kind" = "retry" }
+metadata = { "pc.kind" = "retry" }
 `
 	if err := os.WriteFile(filepath.Join(dir, "implicit-v1-detached.toml"), []byte(formulaText), 0o644); err != nil {
 		t.Fatalf("write formula: %v", err)
@@ -1558,10 +1558,10 @@ func TestValidateRejectsHandWrittenEngineMintedKindMetadata(t *testing.T) {
 				Steps: []*Step{{
 					ID:       "work",
 					Title:    "Do the work",
-					Metadata: map[string]string{"gc.kind": "fanout"},
+					Metadata: map[string]string{"pc.kind": "fanout"},
 				}},
 			},
-			want: []string{`steps[0] (work)`, `gc.kind="fanout" is engine-minted`, "[steps.on_complete]"},
+			want: []string{`steps[0] (work)`, `pc.kind="fanout" is engine-minted`, "[steps.on_complete]"},
 		},
 		{
 			name: "fanout in child step",
@@ -1573,11 +1573,11 @@ func TestValidateRejectsHandWrittenEngineMintedKindMetadata(t *testing.T) {
 					Children: []*Step{{
 						ID:       "child",
 						Title:    "Child",
-						Metadata: map[string]string{"gc.kind": "fanout"},
+						Metadata: map[string]string{"pc.kind": "fanout"},
 					}},
 				}},
 			},
-			want: []string{`steps[0] (parent).children[0] (child)`, `gc.kind="fanout" is engine-minted`},
+			want: []string{`steps[0] (parent).children[0] (child)`, `pc.kind="fanout" is engine-minted`},
 		},
 		{
 			name: "fanout in loop body",
@@ -1591,12 +1591,12 @@ func TestValidateRejectsHandWrittenEngineMintedKindMetadata(t *testing.T) {
 						Body: []*Step{{
 							ID:       "body",
 							Title:    "Body",
-							Metadata: map[string]string{"gc.kind": "fanout"},
+							Metadata: map[string]string{"pc.kind": "fanout"},
 						}},
 					},
 				}},
 			},
-			want: []string{`steps[0] (looper).loop.body[0] (body)`, `gc.kind="fanout" is engine-minted`},
+			want: []string{`steps[0] (looper).loop.body[0] (body)`, `pc.kind="fanout" is engine-minted`},
 		},
 		{
 			name: "fanout in template step",
@@ -1606,10 +1606,10 @@ func TestValidateRejectsHandWrittenEngineMintedKindMetadata(t *testing.T) {
 				Template: []*Step{{
 					ID:       "{target}.work",
 					Title:    "Work",
-					Metadata: map[string]string{"gc.kind": "fanout"},
+					Metadata: map[string]string{"pc.kind": "fanout"},
 				}},
 			},
-			want: []string{`template[0] ({target}.work)`, `gc.kind="fanout" is engine-minted`},
+			want: []string{`template[0] ({target}.work)`, `pc.kind="fanout" is engine-minted`},
 		},
 		{
 			name: "fanout with declared graph contract still errors",
@@ -1620,10 +1620,10 @@ func TestValidateRejectsHandWrittenEngineMintedKindMetadata(t *testing.T) {
 				Steps: []*Step{{
 					ID:       "work",
 					Title:    "Do the work",
-					Metadata: map[string]string{"gc.kind": "fanout"},
+					Metadata: map[string]string{"pc.kind": "fanout"},
 				}},
 			},
-			want: []string{`gc.kind="fanout" is engine-minted`, "[steps.on_complete]"},
+			want: []string{`pc.kind="fanout" is engine-minted`, "[steps.on_complete]"},
 		},
 		{
 			name: "untrimmed key and value still caught",
@@ -1632,10 +1632,10 @@ func TestValidateRejectsHandWrittenEngineMintedKindMetadata(t *testing.T) {
 				Steps: []*Step{{
 					ID:       "work",
 					Title:    "Do the work",
-					Metadata: map[string]string{" gc.kind ": " fanout "},
+					Metadata: map[string]string{" pc.kind ": " fanout "},
 				}},
 			},
-			want: []string{`gc.kind="fanout" is engine-minted`},
+			want: []string{`pc.kind="fanout" is engine-minted`},
 		},
 	}
 	for _, tc := range cases {
@@ -1665,13 +1665,13 @@ func TestValidateAcceptsHandAuthorableKindMetadata(t *testing.T) {
 			{
 				ID:       "body",
 				Title:    "Body",
-				Metadata: map[string]string{"gc.kind": "scope", "gc.scope_name": "worktree", "gc.scope_role": "body"},
+				Metadata: map[string]string{"pc.kind": "scope", "pc.scope_name": "worktree", "pc.scope_role": "body"},
 			},
 			{
 				ID:        "teardown",
 				Title:     "Teardown",
 				DependsOn: []string{"body"},
-				Metadata:  map[string]string{"gc.kind": "cleanup", "gc.scope_ref": "body", "gc.scope_role": "teardown"},
+				Metadata:  map[string]string{"pc.kind": "cleanup", "pc.scope_ref": "body", "pc.scope_role": "teardown"},
 			},
 		},
 	}
@@ -1706,7 +1706,7 @@ phase = "liquid"
 [[steps]]
 id = "work"
 title = "Do the work"
-metadata = { "gc.kind" = "fanout" }
+metadata = { "pc.kind" = "fanout" }
 `
 	if err := os.WriteFile(filepath.Join(dir, "hand-fanout.toml"), []byte(formulaText), 0o644); err != nil {
 		t.Fatalf("write formula: %v", err)
@@ -2199,7 +2199,7 @@ func TestCompilePersonalWorkHappyPathDoesNotAddRetryWrappers(t *testing.T) {
 	}
 
 	for _, step := range recipe.Steps {
-		if got := step.Metadata["gc.kind"]; got == "retry" {
+		if got := step.Metadata["pc.kind"]; got == "retry" {
 			t.Fatalf("personal-work happy path should not add retry control step %q", step.ID)
 		}
 		if strings.Contains(step.ID, ".attempt.") {
@@ -2229,25 +2229,25 @@ func TestCompileReviewWorkflowAnnotatesNestedReviewerRetries(t *testing.T) {
 		if step == nil {
 			t.Fatalf("missing retry control step %q", stepID)
 		}
-		if got := step.Metadata["gc.kind"]; got != "retry" {
-			t.Fatalf("%s gc.kind = %q, want retry", stepID, got)
+		if got := step.Metadata["pc.kind"]; got != "retry" {
+			t.Fatalf("%s pc.kind = %q, want retry", stepID, got)
 		}
-		if got := step.Metadata["gc.on_exhausted"]; got != onExhausted {
-			t.Fatalf("%s gc.on_exhausted = %q, want %q", stepID, got, onExhausted)
+		if got := step.Metadata["pc.on_exhausted"]; got != onExhausted {
+			t.Fatalf("%s pc.on_exhausted = %q, want %q", stepID, got, onExhausted)
 		}
-		if got := step.Metadata["gc.max_attempts"]; got != "3" {
-			t.Fatalf("%s gc.max_attempts = %q, want 3", stepID, got)
+		if got := step.Metadata["pc.max_attempts"]; got != "3" {
+			t.Fatalf("%s pc.max_attempts = %q, want 3", stepID, got)
 		}
 
 		attempt := recipe.StepByID(stepID + ".attempt.1")
 		if attempt == nil {
 			t.Fatalf("missing first retry attempt for %q", stepID)
 		}
-		if got := attempt.Metadata["gc.attempt"]; got != "1" {
-			t.Fatalf("%s gc.attempt = %q, want 1", attempt.ID, got)
+		if got := attempt.Metadata["pc.attempt"]; got != "1" {
+			t.Fatalf("%s pc.attempt = %q, want 1", attempt.ID, got)
 		}
-		if got := attempt.Metadata["gc.step_id"]; got == "" {
-			t.Fatalf("%s gc.step_id should be populated for retry attempts", attempt.ID)
+		if got := attempt.Metadata["pc.step_id"]; got == "" {
+			t.Fatalf("%s pc.step_id should be populated for retry attempts", attempt.ID)
 		}
 	}
 
@@ -2604,12 +2604,12 @@ func TestApplyDrainControlMetadata(t *testing.T) {
 		})
 		want := map[string]string{
 			"existing":                 "kept",
-			"gc.kind":                  "drain",
-			"gc.drain_context":         "separate",
-			"gc.drain_formula":         "item-formula",
-			"gc.drain_member_access":   "read",
-			"gc.drain_max_units":       "7",
-			"gc.drain_on_item_failure": "continue",
+			"pc.kind":                  "drain",
+			"pc.drain_context":         "separate",
+			"pc.drain_formula":         "item-formula",
+			"pc.drain_member_access":   "read",
+			"pc.drain_max_units":       "7",
+			"pc.drain_on_item_failure": "continue",
 		}
 		for k, v := range want {
 			if metadata[k] != v {
@@ -2633,13 +2633,13 @@ func TestApplyDrainControlMetadata(t *testing.T) {
 			Item:              &DrainItemSpec{SingleLane: true},
 		})
 		want := map[string]string{
-			"gc.kind":                     "drain",
-			"gc.drain_context":            "shared",
-			"gc.drain_formula":            "item-formula",
-			"gc.drain_member_access":      "exclusive",
-			"gc.drain_on_item_failure":    "skip_remaining",
-			"gc.drain_continuation_group": "lane-a",
-			"gc.drain_item_single_lane":   "true",
+			"pc.kind":                     "drain",
+			"pc.drain_context":            "shared",
+			"pc.drain_formula":            "item-formula",
+			"pc.drain_member_access":      "exclusive",
+			"pc.drain_on_item_failure":    "skip_remaining",
+			"pc.drain_continuation_group": "lane-a",
+			"pc.drain_item_single_lane":   "true",
 		}
 		for k, v := range want {
 			if metadata[k] != v {

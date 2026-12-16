@@ -51,7 +51,7 @@ go_library(
         "types.go",
         "warmup_eligible.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/doctor",
+    importpath = "github.com/honki12345/plasma-city/internal/doctor",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/agent",

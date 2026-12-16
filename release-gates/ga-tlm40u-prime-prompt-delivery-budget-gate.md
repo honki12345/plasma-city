@@ -28,7 +28,7 @@ in `TESTING.md`.
 | 4 | No high-severity review findings open | **PASS** | Review bead `ga-3pjj2f` records no style, security, specification, or coverage findings and no unresolved HIGH finding. |
 | 5 | Final branch clean | **PASS** | `git status --short` produced no output after all test and static runs and before this checklist was added. `git diff --check ed146d8d9f2fdf142b4b23540ff0412fd2eec33c...HEAD` also passed. Cleanliness is rechecked after the gate commit. |
 | 6 | Branch diverges cleanly from main | **PASS** | The already-merged pre-flight found no pull request associated with the reviewed SHA. `git merge-tree --write-tree origin/main 23778f3df10e1460ac31209dfdaa82fc10bfd2fe` exited 0 and produced tree `4cd21aaf9cd47ee2b5ea6661117c4e95625e5df9` with no conflict messages. No bounded self-rebase was needed. |
-| 7 | Single feature theme | **PASS** | The three reviewed commits and five paths implement one operator-visible feature: reporting the existing launch-time prompt-delivery decision from `gc prime --strict`, with its command tests and required resource-census synchronization. No independent behavior is bundled. |
+| 7 | Single feature theme | **PASS** | The three reviewed commits and five paths implement one operator-visible feature: reporting the existing launch-time prompt-delivery decision from `pc prime --strict`, with its command tests and required resource-census synchronization. No independent behavior is bundled. |
 
 ## Source and ancestry evidence
 
@@ -43,13 +43,13 @@ git rev-parse --verify --quiet '23778f3df10e1460ac31209dfdaa82fc10bfd2fe^{commit
 The reviewed range is three commits:
 
 ```text
-7cd8f9b71e test(prime): red — report prompt delivery budgets in gc prime --strict (refs ga-q8wgom.1.2)
+7cd8f9b71e test(prime): red — report prompt delivery budgets in pc prime --strict (refs ga-q8wgom.1.2)
 4caedf8531 chore(testpolicy): reconcile census ledger for prompt-budget test fixture (refs ga-q8wgom.1.2)
-23778f3df1 feat: green — report prompt delivery budgets in gc prime --strict (refs ga-q8wgom.1.2)
+23778f3df1 feat: green — report prompt delivery budgets in pc prime --strict (refs ga-q8wgom.1.2)
 ```
 
 Net diff: 5 files, 515 insertions, 35 deletions. Paths are confined to
-`cmd/gc`, `TESTING.md`, and the resource-census ledger under
+`cmd/pc`, `TESTING.md`, and the resource-census ledger under
 `internal/testpolicy/resourcecensus` / `test`. There are no `.claude/**`, API
 schema, dashboard, workflow, or unrelated package paths.
 
@@ -75,7 +75,7 @@ Test evidence:
 - `test_cmd`: `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true make test-local-full-parallel`
 - `test_cmd_scope`: `full-suite`
 - `test_counts`: **37 PASS / 3 raw FAIL / 0 SKIP jobs**
-- `shard_logs`: `/var/tmp/gc-local-tests.BJH9j2`
+- `shard_logs`: `/var/tmp/pc-local-tests.BJH9j2`
 - `skip_justification`: none; no test skip was observed
 - `diff_tests_executed`: **10 PASS / 0 FAIL / 0 SKIP**
 - `waiver_ref`: mayor standing authorization on `ga-lpfjhc` / `ga-6bnc42`, limited to the two exact beads#4566 dirty-schema fixture failures below
@@ -83,12 +83,12 @@ Test evidence:
 
 ### Diff-owned tests
 
-All six non-short `cmd/gc` process shards passed and enumerated every candidate
+All six non-short `cmd/pc` process shards passed and enumerated every candidate
 test by name. A supplemental exact-head verbose run also completed 10 PASS, 0
 FAIL, 0 SKIP:
 
 ```text
-GC_FAST_UNIT=1 go test -count=1 -v ./cmd/gc -run '^TestPrimePromptBudget'
+PC_FAST_UNIT=1 go test -count=1 -v ./cmd/pc -run '^TestPrimePromptBudget'
 ```
 
 `diff_tests_executed`:
@@ -112,7 +112,7 @@ GC_FAST_UNIT=1 go test -count=1 -v ./cmd/gc -run '^TestPrimePromptBudget'
   - The tracker predates this run; the current sighting was appended and read back at `2026-09-03T02:16:22Z`.
 
 - `failure_attribution: TestAdoptPRFormulaRetriesTransientReviewerStep -> ga-esyijp | clause 3(a), mechanism — raw FAIL-WAIVED`
-  - `integration-review-formulas-retries-1-of-2` failed while fixture `gc init` encountered the exact beads#4566 pending dirty `issues` / `schema_migrations` condition, before the review-formula assertions.
+  - `integration-review-formulas-retries-1-of-2` failed while fixture `pc init` encountered the exact beads#4566 pending dirty `issues` / `schema_migrations` condition, before the review-formula assertions.
   - The candidate changes neither Dolt schema migration nor store bootstrap. There is no failing-path overlap.
   - The current sighting was appended and read back at `2026-09-03T02:23:57Z`; the standing authorization is recorded on `ga-lpfjhc` / `ga-6bnc42`.
 

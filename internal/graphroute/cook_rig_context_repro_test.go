@@ -3,9 +3,9 @@ package graphroute
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/agentutil"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/formula"
+	"github.com/honki12345/plasma-city/internal/agentutil"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/formula"
 )
 
 // rigAwareResolver mirrors the CLI's resolveAgentIdentity / cliAgentResolver:
@@ -54,7 +54,7 @@ func cookReproConfig() *config.City {
 }
 
 // cookReproRecipe is a minimal graph.v2 workflow: a root plus one work step
-// whose gc.run_target is the BARE name "run-operator" (config routing). A bare
+// whose pc.run_target is the BARE name "run-operator" (config routing). A bare
 // target is exactly what a rig formula authored inside the dip rig writes; it
 // only resolves when the decorate step is given the "dip" rig context.
 func cookReproRecipe() *formula.Recipe {
@@ -63,16 +63,16 @@ func cookReproRecipe() *formula.Recipe {
 
 // cookReproRecipeWithTarget builds the cookReproRecipe shape with an explicit
 // step target, so the same fixture covers both the bare rig-scoped target and
-// the gc.<role> alias that falls back to it.
+// the pc.<role> alias that falls back to it.
 func cookReproRecipeWithTarget(target string) *formula.Recipe {
 	return &formula.Recipe{
 		Name: "wf-cook",
 		Steps: []formula.RecipeStep{
 			{ID: "wf-cook.root", IsRoot: true, Metadata: map[string]string{
-				"gc.kind": "workflow", "gc.formula_contract": "graph.v2",
+				"pc.kind": "workflow", "pc.formula_contract": "graph.v2",
 			}},
 			{ID: "wf-cook.work", Metadata: map[string]string{
-				"gc.run_target": target,
+				"pc.run_target": target,
 			}},
 		},
 	}
@@ -107,16 +107,16 @@ func TestCookRigContext_StoreRefFallbackResolvesBareTarget(t *testing.T) {
 	if err != nil {
 		t.Fatalf("store-scope fallback should resolve bare rig target, got: %v", err)
 	}
-	if got := recipe.Steps[1].Metadata["gc.routed_to"]; got != "dip/run-operator" {
-		t.Fatalf("work step gc.routed_to = %q, want dip/run-operator", got)
+	if got := recipe.Steps[1].Metadata["pc.routed_to"]; got != "dip/run-operator" {
+		t.Fatalf("work step pc.routed_to = %q, want dip/run-operator", got)
 	}
-	if got := recipe.Steps[0].Metadata["gc.routed_to"]; got != "" {
-		t.Fatalf("root gc.routed_to = %q, want empty (cook must not route the root)", got)
+	if got := recipe.Steps[0].Metadata["pc.routed_to"]; got != "" {
+		t.Fatalf("root pc.routed_to = %q, want empty (cook must not route the root)", got)
 	}
 }
 
 // TestCookRigContext_StoreRefFallbackResolvesFormulaRoleAlias proves that an
-// unbound gc.<role> alias falls back to the bare role within its owning rig:
+// unbound pc.<role> alias falls back to the bare role within its owning rig:
 // the unbound pack configuration exposes the role as a bare rig-scoped
 // "run-operator", and the store-scope fallback above supplies the "dip" rig
 // context the bare retry needs. The alias therefore routes exactly where the
@@ -126,7 +126,7 @@ func TestCookRigContext_StoreRefFallbackResolvesFormulaRoleAlias(t *testing.T) {
 	cfg := cookReproConfig()
 	deps := Deps{Resolver: rigAwareResolver{}}
 
-	recipe := cookReproRecipeWithTarget("gc.run-operator")
+	recipe := cookReproRecipeWithTarget("pc.run-operator")
 	err := DecorateGraphWorkflowRecipe(
 		recipe, GraphWorkflowRouteVars(recipe, nil),
 		"",             // sourceBeadID
@@ -138,13 +138,13 @@ func TestCookRigContext_StoreRefFallbackResolvesFormulaRoleAlias(t *testing.T) {
 		nil, "test-city", cfg, deps,
 	)
 	if err != nil {
-		t.Fatalf("store-scope fallback should resolve gc role alias, got: %v", err)
+		t.Fatalf("store-scope fallback should resolve pc role alias, got: %v", err)
 	}
-	if got := recipe.Steps[1].Metadata["gc.routed_to"]; got != "dip/run-operator" {
-		t.Fatalf("work step gc.routed_to = %q, want dip/run-operator", got)
+	if got := recipe.Steps[1].Metadata["pc.routed_to"]; got != "dip/run-operator" {
+		t.Fatalf("work step pc.routed_to = %q, want dip/run-operator", got)
 	}
-	if got := recipe.Steps[0].Metadata["gc.routed_to"]; got != "" {
-		t.Fatalf("root gc.routed_to = %q, want empty (cook must not route the root)", got)
+	if got := recipe.Steps[0].Metadata["pc.routed_to"]; got != "" {
+		t.Fatalf("root pc.routed_to = %q, want empty (cook must not route the root)", got)
 	}
 }
 
@@ -170,25 +170,25 @@ func TestCookRigContext_ExplicitDefaultBindingResolvesBareTarget(t *testing.T) {
 	if err != nil {
 		t.Fatalf("explicit rig-context binding should resolve bare rig target, got: %v", err)
 	}
-	if got := recipe.Steps[1].Metadata["gc.routed_to"]; got != "dip/run-operator" {
-		t.Fatalf("work step gc.routed_to = %q, want dip/run-operator", got)
+	if got := recipe.Steps[1].Metadata["pc.routed_to"]; got != "dip/run-operator" {
+		t.Fatalf("work step pc.routed_to = %q, want dip/run-operator", got)
 	}
-	if got := recipe.Steps[0].Metadata["gc.routed_to"]; got != "" {
-		t.Fatalf("root gc.routed_to = %q, want empty (cook must not route the root)", got)
+	if got := recipe.Steps[0].Metadata["pc.routed_to"]; got != "" {
+		t.Fatalf("root pc.routed_to = %q, want empty (cook must not route the root)", got)
 	}
 }
 
 // boundRoleAliasConfig builds a city where BOTH resolution paths for the
-// gc.<role> alias succeed but land on DIFFERENT agents, so the precedence rule
+// pc.<role> alias succeed but land on DIFFERENT agents, so the precedence rule
 // is observable rather than incidental:
 //
-//   - the bound "gc.run-operator" (BindingName "gc", city-scoped) has that
+//   - the bound "pc.run-operator" (BindingName "pc", city-scoped) has that
 //     string as its literal qualified identity, so only the exact lookup can
 //     reach it — AgentMatchesIdentity refuses the V1 bare-name fallback for an
 //     agent carrying a BindingName;
 //   - the unbound "run-operator" is what formulaRoleTarget's bare retry finds.
 //
-// Exact-first therefore routes to "gc.run-operator" and a fallback-first
+// Exact-first therefore routes to "pc.run-operator" and a fallback-first
 // resolver would route to "run-operator": swapping the two ResolveAgent calls
 // in ResolveGraphStepBindingWithVars fails the test below. withExact=false
 // drops the bound agent so only the fallback can resolve.
@@ -197,7 +197,7 @@ func boundRoleAliasConfig(withExact bool) *config.City {
 	one := 1
 	agents := []config.Agent{{Name: "mayor", MaxActiveSessions: &three}}
 	if withExact {
-		agents = append(agents, config.Agent{Name: "run-operator", BindingName: "gc", MaxActiveSessions: &three})
+		agents = append(agents, config.Agent{Name: "run-operator", BindingName: "pc", MaxActiveSessions: &three})
 	}
 	agents = append(agents,
 		config.Agent{Name: "run-operator", MaxActiveSessions: &three},
@@ -207,35 +207,35 @@ func boundRoleAliasConfig(withExact bool) *config.City {
 }
 
 // TestApplyGraphRoutingPreservesBoundFormulaRoleTarget pins the first half of
-// the precedence rule: when an agent is actually bound as "gc.<role>", the
+// the precedence rule: when an agent is actually bound as "pc.<role>", the
 // exact-identity lookup wins and the bare fallback never runs. Swapping the two
 // ResolveAgent calls in ResolveGraphStepBindingWithVars must fail this test —
 // the bare scan is ambiguous here, so a fallback-first resolver errors out.
 func TestApplyGraphRoutingPreservesBoundFormulaRoleTarget(t *testing.T) {
 	cfg := boundRoleAliasConfig(true)
-	recipe := cookReproRecipeWithTarget("gc.run-operator")
+	recipe := cookReproRecipeWithTarget("pc.run-operator")
 
 	err := ApplyGraphRouting(recipe, &cfg.Agents[0], "mayor", nil, "", "rig", "my-project", "", nil, "test-city", cfg, Deps{Resolver: rigAwareResolver{}})
 	if err != nil {
 		t.Fatalf("ApplyGraphRouting: %v", err)
 	}
-	if got := recipe.Steps[1].Metadata["gc.routed_to"]; got != "gc.run-operator" {
-		t.Fatalf("gc.routed_to = %q, want gc.run-operator (exact bound identity, not the bare fallback)", got)
+	if got := recipe.Steps[1].Metadata["pc.routed_to"]; got != "pc.run-operator" {
+		t.Fatalf("pc.routed_to = %q, want pc.run-operator (exact bound identity, not the bare fallback)", got)
 	}
 }
 
 // TestApplyGraphRoutingFallsBackToBareRoleWhenUnbound pins the other half: with
-// no agent bound as "gc.<role>", the same target falls back to the bare role
+// no agent bound as "pc.<role>", the same target falls back to the bare role
 // and resolves to the unbound pack's agent.
 func TestApplyGraphRoutingFallsBackToBareRoleWhenUnbound(t *testing.T) {
 	cfg := boundRoleAliasConfig(false)
-	recipe := cookReproRecipeWithTarget("gc.run-operator")
+	recipe := cookReproRecipeWithTarget("pc.run-operator")
 
 	err := ApplyGraphRouting(recipe, &cfg.Agents[0], "mayor", nil, "", "rig", "my-project", "", nil, "test-city", cfg, Deps{Resolver: rigAwareResolver{}})
 	if err != nil {
 		t.Fatalf("ApplyGraphRouting: %v", err)
 	}
-	if got := recipe.Steps[1].Metadata["gc.routed_to"]; got != "run-operator" {
-		t.Fatalf("gc.routed_to = %q, want run-operator (bare fallback)", got)
+	if got := recipe.Steps[1].Metadata["pc.routed_to"]; got != "run-operator" {
+		t.Fatalf("pc.routed_to = %q, want run-operator (bare fallback)", got)
 	}
 }

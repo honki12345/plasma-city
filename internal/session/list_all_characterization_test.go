@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // This file is the load-bearing safety pin for the WI-6 store-domain-objects
@@ -32,20 +32,20 @@ func listAllCorpus() []beads.Bead {
 			ID: "s-canonical", Type: BeadType, Status: "open", Title: "canon", Labels: []string{LabelSession},
 			CreatedAt: at(1), Metadata: map[string]string{"session_name": "canonical", "state": "active"},
 		},
-		// label-only repairable: empty Type carrying gc:session — the legacy
+		// label-only repairable: empty Type carrying pc:session — the legacy
 		// crash/migration shape. A Store.List(Type=session) scan MISSES it.
 		{
 			ID: "s-label-only", Type: "", Status: "open", Title: "labelonly", Labels: []string{LabelSession},
 			CreatedAt: at(2), Metadata: map[string]string{"session_name": "label-only"},
 		},
 		// type-only: label lost after a crash/partial write — THE fixture that
-		// catches a naive Store.List(Label=gc:session) substitution silently
+		// catches a naive Store.List(Label=pc:session) substitution silently
 		// dropping repairable beads (session_bead_snapshot.go stranding bug).
 		{
 			ID: "s-type-only", Type: BeadType, Status: "open", Title: "typeonly", Labels: nil,
 			CreatedAt: at(3), Metadata: map[string]string{"session_name": "type-only", "state": "asleep"},
 		},
-		// label-carrying non-session bead: has gc:session but a non-session,
+		// label-carrying non-session bead: has pc:session but a non-session,
 		// non-empty Type — surfaced by the label leg, dropped by
 		// IsSessionBeadOrRepairable. Must never appear in the result.
 		{
@@ -572,7 +572,7 @@ func TestStoreGetPersistedResponse(t *testing.T) {
 		"__title":      "Persisted",
 		"template":     "polecat",
 		"state":        "asleep",
-		"alias":        "pc-1",
+		"alias":        "gc-1",
 		"agent_name":   "polecat-7",
 		"session_name": "s-gpr-1",
 	})

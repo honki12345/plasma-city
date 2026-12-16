@@ -18,7 +18,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // BindingWinsStores is the dual-residency fixture: the two stores, the id both
@@ -26,7 +26,7 @@ import (
 //
 // # Why dual residency is the shape worth pinning
 //
-// `gc storage migrate` copies every non-work bead with its id PRESERVED and
+// `pc storage migrate` copies every non-work bead with its id PRESERVED and
 // never deletes the source, so after a migration a relocated bead exists twice:
 // the binding holds the row the controller and the class doors read and write,
 // and the work store holds a copy frozen at migration time. Both answer a Get
@@ -65,7 +65,7 @@ type BindingWinsStores struct {
 // flattening every transport failure into one opaque error this package would
 // have to describe badly.
 type BindingWinsSurface struct {
-	// Name is the plane, for failure messages: "gc bd by-id door", "GET /beads".
+	// Name is the plane, for failure messages: "pc bd by-id door", "GET /beads".
 	Name string
 
 	// Get reads the bead the surface serves for id.

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { resolveRigName, rigNameOptions } from './rigNames';
 
 const RIGS = [
-  { name: 'gascity', path: '/home/ds/gascity' },
+  { name: 'plasmacity', path: '/home/ds/plasmacity' },
   { name: 'ds-research', path: '/home/ds/ds-research' },
   { name: 'gascity-packs', path: '/home/ds/gascity-packs' },
-  { name: 'gascity-dashboard', path: '/home/ds/gascity-dashboard' },
+  { name: 'plasmacity-dashboard', path: '/home/ds/plasmacity-dashboard' },
 ] as const;
 
 describe('resolveRigName', () => {
@@ -14,15 +14,15 @@ describe('resolveRigName', () => {
   });
 
   it('maps a filesystem path to its canonical rig name', () => {
-    expect(resolveRigName('/home/ds/gascity', RIGS)).toBe('gascity');
+    expect(resolveRigName('/home/ds/plasmacity', RIGS)).toBe('plasmacity');
   });
 
-  it('drops a path that is not a registered rig (e.g. /home/ds/gascity-main)', () => {
-    expect(resolveRigName('/home/ds/gascity-main', RIGS)).toBeUndefined();
+  it('drops a path that is not a registered rig (e.g. /home/ds/plasmacity-main)', () => {
+    expect(resolveRigName('/home/ds/plasmacity-main', RIGS)).toBeUndefined();
   });
 
   it('drops an unknown bare name', () => {
-    expect(resolveRigName('gascity-main', RIGS)).toBeUndefined();
+    expect(resolveRigName('plasmacity-main', RIGS)).toBeUndefined();
   });
 
   it('treats empty / whitespace / nullish as unresolved', () => {
@@ -49,19 +49,19 @@ describe('rigNameOptions', () => {
   it('lists real rig names only, sorted, with no filesystem paths', () => {
     expect(rigNameOptions(RIGS)).toEqual([
       'ds-research',
-      'gascity',
-      'gascity-dashboard',
+      'plasmacity',
+      'plasmacity-dashboard',
       'gascity-packs',
     ]);
   });
 
   it('de-duplicates and ignores blank names', () => {
     const rigs = [
-      { name: 'gascity', path: '/a' },
-      { name: 'gascity', path: '/b' },
+      { name: 'plasmacity', path: '/a' },
+      { name: 'plasmacity', path: '/b' },
       { name: '   ', path: '/c' },
     ];
-    expect(rigNameOptions(rigs)).toEqual(['gascity']);
+    expect(rigNameOptions(rigs)).toEqual(['plasmacity']);
   });
 
   it('returns an empty list when there are no rigs', () => {

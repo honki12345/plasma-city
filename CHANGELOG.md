@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Gas City will be documented in this file.
+All notable changes to Plasma City will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -9,69 +9,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.5.2] - 2026-12-10
 
-Gas City 1.5.2 is a bridge release on the 1.5.1 line. It keeps linking the
+Plasma City 1.5.2 is a bridge release on the 1.5.1 line. It keeps linking the
 beads v1.3.2 library and runs with **either bd 1.3.x or bd 1.4.x**. It never
 migrates a beads store itself. When bd 1.4 is installed and a store still has
-the bd 1.3 schema, gc refuses to start the city and prints the steps for every
-store; when bd 1.3.x is installed and a store was already migrated, gc
+the bd 1.3 schema, pc refuses to start the city and prints the steps for every
+store; when bd 1.3.x is installed and a store was already migrated, pc
 refuses to start it too.
 
 ### Upgrading Notes
 
-- **gc now requires bd >= 1.3.0 and < 1.5.0.** gc checks the bd the city
+- **pc now requires bd >= 1.3.0 and < 1.5.0.** pc checks the bd the city
   runs: the one pinned by `BD_BIN` or `PATH` in its `[workspace.env]`, or by
-  `BD_BIN` in gc's environment, else bd on PATH. `gc init` and `gc start`
+  `BD_BIN` in pc's environment, else bd on PATH. `pc init` and `pc start`
   refuse a bd outside that range with
-  `bd (found vX; this gc supports bd >= 1.3.0 and < 1.5.0)`. The supervisor
+  `bd (found vX; this pc supports bd >= 1.3.0 and < 1.5.0)`. The supervisor
   refuses to start the city with
-  `bd vX is not supported: this gc supports bd >= 1.3.0 and < 1.5.0; ...`,
-  names `GC_BD_VERSION_GUARD` in that line, and logs it as a structural init
-  failure. `gc doctor` reports it as the `bd-version-range` error. The floor
+  `bd vX is not supported: this pc supports bd >= 1.3.0 and < 1.5.0; ...`,
+  names `PC_BD_VERSION_GUARD` in that line, and logs it as a structural init
+  failure. `pc doctor` reports it as the `bd-version-range` error. The floor
   for an existing store rises from 1.0.4 to 1.3.0, so a city that 1.5.1
   accepted on bd 1.0.4-1.2.x is refused until bd is upgraded. A prerelease
   counts as its release (`1.5.0-rc.1` is refused, `1.4.0-rc.4` is
   accepted). An unrecognized version (a `dev` build) is still allowed, with
-  a doctor warning. So is a bd whose `bd version` does not answer: gc reads
+  a doctor warning. So is a bd whose `bd version` does not answer: pc reads
   it once per run and bd binary and warns once that it skipped the bd
   version range check and the beads store schema check. A supervisor that
   refused a city on an unsupported bd retries as soon as the bd binary
   changes (#9884, #9892, #9896, #9900).
-- **`GC_BD_VERSION_GUARD=warn` is the escape hatch for an unsupported bd.**
+- **`PC_BD_VERSION_GUARD=warn` is the escape hatch for an unsupported bd.**
   Only that exact value counts; any other value (`WARN`, ` warn`, `off`) is
-  ignored with one warning. It turns the bd range refusal of `gc init`,
-  `gc start` and the supervisor into a warning
-  (`gc: warning: bd v1.5.0 is outside the supported range ...; continuing
-  because GC_BD_VERSION_GUARD=warn`). The supervisor reads it from its own
-  environment: `gc start` and `gc supervisor install` copy it from the
+  ignored with one warning. It turns the bd range refusal of `pc init`,
+  `pc start` and the supervisor into a warning
+  (`pc: warning: bd v1.5.0 is outside the supported range ...; continuing
+  because PC_BD_VERSION_GUARD=warn`). The supervisor reads it from its own
+  environment: `pc start` and `pc supervisor install` copy it from the
   calling shell into the launchd or systemd service file they write. It
   skips nothing else: the Dolt >= 2.6.0 floor for bd >= 1.4 still applies,
-  gc still never opens a store natively with a newer bd series, and the
+  pc still never opens a store natively with a newer bd series, and the
   store schema check still runs, in both directions, and still refuses a
   start. That combination is untested and unsupported (#9884, #9892, #9899,
   #9900).
 - **Upgrading to bd 1.4 is a one-way store migration that you run.** bd 1.4
   moves every beads store from the bd 1.3 schema (v66) to v74 and refuses
   every read and write on a store until `bd migrate schema` has run in it.
-  Never use bd 1.3.x, or a Gas City release before 1.5.2, on a migrated
+  Never use bd 1.3.x, or a Plasma City release before 1.5.2, on a migrated
   store: bd 1.3.x does not reliably refuse one (it reads and writes a
   migrated proxied store), and going back means restoring the backup taken
-  before the upgrade. gc never runs the migration and never sets
+  before the upgrade. pc never runs the migration and never sets
   `BD_ALLOW_MIGRATE` or `BD_ALLOW_REMOTE_MIGRATE`; tests keep any shipped
   code path from doing either, directly or indirectly (#9881, #9900). With
-  bd 1.4 installed, `gc start` checks the city and every rig store and, if
+  bd 1.4 installed, `pc start` checks the city and every rig store and, if
   one is still at v66, prints the steps and exits 1 before registering the
   city. `--dry-run` reads no stopped store: it prints the steps for the
   stores it read, names each stopped store as not checked, and continues.
   The procedure, in one sitting for every store of the city:
-  1. Upgrade gc to 1.5.2 first and keep bd 1.3.x and your Dolt until step 4.
-     `gc start <city>` restarts a supervisor that runs another gc build.
-     On Homebrew, `brew upgrade gascity` can also upgrade beads (to bd 1.4,
-     once Homebrew has it) and dolt: do steps 2 and 3 with the gc you have
+  1. Upgrade pc to 1.5.2 first and keep bd 1.3.x and your Dolt until step 4.
+     `pc start <city>` restarts a supervisor that runs another pc build.
+     On Homebrew, `brew upgrade plasmacity` can also upgrade beads (to bd 1.4,
+     once Homebrew has it) and dolt: do steps 2 and 3 with the pc you have
      before you run it, then continue at step 4.
-  2. Stop the city, as the first step gc prints: `gc stop <city>`, and for
-     a supervisor-managed city also `gc supervisor stop` (it stops every
+  2. Stop the city, as the first step pc prints: `pc stop <city>`, and for
+     a supervisor-managed city also `pc supervisor stop` (it stops every
      city it manages), so the supervisor does not restart a store's Dolt
-     server during the copy. `gc stop` can leave running the Dolt server bd
+     server during the copy. `pc stop` can leave running the Dolt server bd
      runs for a `--beads-transport direct` store: run
      `cd <store> && BEADS_DIR=<store>/.beads bd dolt stop` for each (bd's
      "dolt server is not running" means it is already stopped), then check
@@ -81,77 +81,77 @@ refuses to start it too.
      (`.beads/embeddeddolt` for an embedded store) unless the store's
      `metadata.json` sets `dolt_data_dir` or bd runs with
      `BEADS_DOLT_DATA_DIR` or in shared-server mode; a rig on the legacy
-     gc-managed Dolt server lives in the city's copy. Check that every
+     pc-managed Dolt server lives in the city's copy. Check that every
      database is in the copy: it is the only way back to bd 1.3.x and
-     Dolt 2.2. Do not run `gc start`, even with `--dry-run`, before the copy
+     Dolt 2.2. Do not run `pc start`, even with `--dry-run`, before the copy
      is done: it starts the city's stores.
   4. Install bd 1.4 and Dolt 2.6.0 or newer.
-  5. `gc start <city>`. It refuses and prints one row per store with its
+  5. `pc start <city>`. It refuses and prints one row per store with its
      command, then four steps: stop the city (as in step 2), back up every
-     store listed, run each store's command, `gc start <city>`. Follow
+     store listed, run each store's command, `pc start <city>`. Follow
      them: the check ran bd 1.4 in every store, so the city has to be
      stopped again, and the second backup can only undo a failed migration;
      keep the step-3 copy as the way back to bd 1.3.x and Dolt 2.2. The
      command printed for each store is
      `cd <store> && BEADS_DIR=<store>/.beads bd migrate schema` for a
      proxied, embedded or split-storage store, or
-     `cd <city> && gc bd --city <city> migrate schema` (for a rig,
-     `gc bd --city <city> --rig <name> migrate schema`) for a
-     `--beads-transport direct` store or one on the legacy gc-managed Dolt
+     `cd <city> && pc bd --city <city> migrate schema` (for a rig,
+     `pc bd --city <city> --rig <name> migrate schema`) for a
+     `--beads-transport direct` store or one on the legacy pc-managed Dolt
      server. Each names its store, so it migrates the store listed even
-     from a shell that exports `BEADS_DIR` or gc's city and rig variables,
+     from a shell that exports `BEADS_DIR` or pc's city and rig variables,
      as an agent's does. In a city that pins its bd, every printed command
      runs the pin (`... BEADS_DIR=<store>/.beads <pin> migrate schema`); a
-     `gc bd` row that would run another bd puts the pin's directory first
-     (`cd <city> && PATH=<pin dir>:"$PATH" gc bd --city <city> --rig <name>
+     `pc bd` row that would run another bd puts the pin's directory first
+     (`cd <city> && PATH=<pin dir>:"$PATH" pc bd --city <city> --rig <name>
      migrate schema`), or, for a pin PATH cannot select, carries a note on
      running it. A store whose database syncs with a Dolt remote takes
      `--force`, on ONE clone of that remote only. A gateway-owned schema is
      migrated by the gateway's administrator.
-  6. `gc start <city>`.
+  6. `pc start <city>`.
 
-  If bd 1.4 is already installed, still follow every step, the gc upgrade in
+  If bd 1.4 is already installed, still follow every step, the pc upgrade in
   step 1 included: the backup then postdates bd 1.4 and cannot take the
   stores back to bd 1.3.x. Do not set `BD_IGNORE_SCHEMA_SKEW`,
   `BD_ALLOW_MIGRATE` or `BD_ALLOW_REMOTE_MIGRATE` to get past a refusal
   (#9890, #9892, #9899).
 - **A store that is already migrated refuses to start under bd 1.3.x.**
-  `gc start` and `gc doctor` now read every store on bd 1.3.x cities too:
+  `pc start` and `pc doctor` now read every store on bd 1.3.x cities too:
   one read per store, `bd count --json`, or for a proxied store a `bd sql`
   read of its schema cursor (about 0.7s for a small city). A store ahead of
   bd 1.3 refuses the start, naming each such store:
-  `store needs bd >= 1.4; install bd 1.4.x (and Dolt >= 2.6.0) — gc 1.5.2
+  `store needs bd >= 1.4; install bd 1.4.x (and Dolt >= 2.6.0) — pc 1.5.2
   supports migrated stores` (in a city that pins its bd, the fix names the
-  pin). `gc doctor` reports it as a `beads-schema-migration` error. A
+  pin). `pc doctor` reports it as a `beads-schema-migration` error. A
   proxied store that bd 1.3.x cannot open because a newer bd already opened
   it is reported the same way. The supervisor runs the same check before it
   starts a bd 1.3.x city and re-checks such a city every 60 seconds (#9897,
   #9899).
 - **Staying on bd 1.3.x means never running bd 1.4 against the city.** Do
-  not run bd 1.4, or `gc start` with bd 1.4 installed (its check runs bd 1.4
+  not run bd 1.4, or `pc start` with bd 1.4 installed (its check runs bd 1.4
   in every store), against a city you mean to keep on bd 1.3.x: bd 1.3.x may
   refuse a store that any bd 1.4.x has opened. If that has happened,
   restore each store from a backup taken before bd 1.4 first ran, in the
-  order gc prints: while bd 1.4 is still installed, `gc stop <city>` (and
-  `gc supervisor stop` for a supervisor-managed city) and, for each
+  order pc prints: while bd 1.4 is still installed, `pc stop <city>` (and
+  `pc supervisor stop` for a supervisor-managed city) and, for each
   `--beads-transport direct` store,
   `cd <store> && BEADS_DIR=<store>/.beads bd dolt stop`; then install bd
   1.3.x (or point the city's bd pin at it), restore every store, and
-  `gc start <city>`. A bd 1.3 cannot replace a proxy that bd 1.4 started
+  `pc start <city>`. A bd 1.3 cannot replace a proxy that bd 1.4 started
   (#9899).
-- **With bd 1.4.x, every store goes through the bd CLI.** gc no longer
+- **With bd 1.4.x, every store goes through the bd CLI.** pc no longer
   opens a direct-mode store natively while bd 1.4 is installed (the new
   `bd_series` preflight gate), nor a store whose schema is ahead of the
   linked beads v1.3.2 library (`schema_compat`), nor any store while
-  `BD_IGNORE_SCHEMA_SKEW` is set in gc's environment. A `bd version` that
+  `BD_IGNORE_SCHEMA_SKEW` is set in pc's environment. A `bd version` that
   fails for any reason other than no bd executable being found also keeps
   the store on the bd CLI. A direct-mode city is slower on the bd CLI but
   correct; proxied cities, the default since 1.5.0, already used it.
-  `gc doctor` reports the expected cases as `beads-store` OK
+  `pc doctor` reports the expected cases as `beads-store` OK
   (`beads store on the bd CLI (expected: <reason>)`). A `beads-workspace`
   storage binding, which has no bd fallback, refuses to open in these
   cases: move it to the bd provider, or stay on bd 1.3.x (#9883, #9893).
-- **With bd 1.4.x, gc requires Dolt >= 2.6.0**, the floor bd 1.4 enforces
+- **With bd 1.4.x, pc requires Dolt >= 2.6.0**, the floor bd 1.4 enforces
   outside embedded mode (`dolt (found v2.2.0, need v2.6.0+)`). With bd
   1.3.x the Dolt floor (2.1.0) is unchanged (#9884).
 - **Dolt 2.6.0 is the pinned Dolt.** `deps.env`, CI, the devcontainer, the
@@ -177,11 +177,11 @@ refuses to start it too.
     silently. Pull and push through a single remote are unaffected.
 
   (#9885)
-- **gc's managed Dolt server refuses to start when gc cannot verify its
-  `dolt-sql-files` directory** (see Security). gc creates that directory
+- **pc's managed Dolt server refuses to start when pc cannot verify its
+  `dolt-sql-files` directory** (see Security). pc creates that directory
   and its child `files` beside the managed `dolt-config.yaml` (by default
-  `.gc/runtime/packs/dolt/dolt-sql-files`) and checks them before every
-  managed start, whether from `gc start` or the supervisor. The start fails
+  `.pc/runtime/packs/dolt/dolt-sql-files`) and checks them before every
+  managed start, whether from `pc start` or the supervisor. The start fails
   with `refusing secure_file_priv directory <dir>: <reason>` when either
   directory is a symlink or not a directory, is owned by another user or
   lies inside the Dolt data directory, or when an ancestor is writable by
@@ -195,12 +195,12 @@ refuses to start it too.
   user-private group: the group named after you, with you as its only
   member, that Debian, Ubuntu and Fedora create for each user together with
   umask 002. So the 0775 directories, and the 0750 home, of such a layout
-  pass. gc reads that group from `/etc/passwd` and `/etc/group` only, so a
+  pass. pc reads that group from `/etc/passwd` and `/etc/group` only, so a
   group defined in LDAP or sssd does not count. Group permission does not
   count on a directory with a POSIX ACL either (`ls -l` prints a `+` after
   its mode): its group bits are then the ACL mask, which can extend to other
-  users. Nor does it count where gc cannot read the ACL: on every system but
-  Linux, and on filesystems without POSIX ACL support. gc-beads-bd's shell
+  users. Nor does it count where pc cannot read the ACL: on every system but
+  Linux, and on filesystems without POSIX ACL support. pc-beads-bd's shell
   writer reads the ACL with `getfattr` from the attr package, so where
   `getfattr` is not installed, group permission does not count there either.
   To clear an ancestor refusal, remove group and other write from the named
@@ -210,14 +210,14 @@ refuses to start it too.
   write access, but can no longer rename entries they do not own. That
   protects the city only when you or root own the sticky directory, since
   its owner can still rename anything in it (#9902, #9931).
-- **Homebrew cannot hold bd back for you.** The `gascity` formula's
+- **Homebrew cannot hold bd back for you.** The `plasmacity` formula's
   `depends_on "beads"` carries no version, so `brew upgrade` moves bd to 1.4
-  as soon as Homebrew has it, whether or not gc is ready, and
-  `brew upgrade gascity` can upgrade beads and dolt along with gc. Run steps
+  as soon as Homebrew has it, whether or not pc is ready, and
+  `brew upgrade plasmacity` can upgrade beads and dolt along with pc. Run steps
   2 and 3 above (stop the city, back up every store) before either command.
-  To stay on bd 1.3.x, run `brew pin beads` once gascity is on 1.5.2 and bd
+  To stay on bd 1.3.x, run `brew pin beads` once plasmacity is on 1.5.2 and bd
   is still on 1.3.x. While the pinned beads is older than Homebrew's,
-  `brew upgrade gascity` fails until you run `brew unpin beads`.
+  `brew upgrade plasmacity` fails until you run `brew unpin beads`.
 - **Do not mix bd 1.3 and bd 1.4 clients on one store.** A bd 1.3 (an agent
   shell with an old PATH, or the k8s agent image's bd 1.3.2) cannot use a
   proxy that bd 1.4 started, and must never be used on a migrated store.
@@ -225,17 +225,17 @@ refuses to start it too.
 
 ### Added
 
-- **`gc doctor` check `bd-version-range`**: ERROR outside bd >= 1.3.0,
+- **`pc doctor` check `bd-version-range`**: ERROR outside bd >= 1.3.0,
   < 1.5.0; WARNING for an unrecognized version, a failed read or a
-  `GC_BD_VERSION_GUARD=warn` override; OK `bd 1.4.x (supported; uses the bd
+  `PC_BD_VERSION_GUARD=warn` override; OK `bd 1.4.x (supported; uses the bd
   CLI for all stores)` (#9884).
-- **`gc doctor` check `beads-schema-migration`**: ERROR when a store needs
+- **`pc doctor` check `beads-schema-migration`**: ERROR when a store needs
   `bd migrate schema` (the hint carries the steps) or is ahead of the bd the
   city runs (bd 1.3.x and 1.4.x alike); OK when every store matches bd. It
   never migrates (`--fix` does nothing) and never starts a store: a stopped
-  proxied store, or a store on the gc-managed Dolt server of a stopped city,
+  proxied store, or a store on the pc-managed Dolt server of a stopped city,
   is reported `not checked` (#9890, #9897, #9899).
-- **`gc doctor` check `beads-native-standdown`**: WARNING while the running
+- **`pc doctor` check `beads-native-standdown`**: WARNING while the running
   controller has stood a scope down from its native store (see Fixed), with
   the scope, the reason, the capabilities lost and the restart procedure
   (#9893).
@@ -245,17 +245,17 @@ refuses to start it too.
   refuses the next store after a migration, not on every re-check. The
   payload carries `db_schema`, `binary_schema`, the store's `scope` (`city`
   or `rig/<name>`; empty when the failure names no store) and the `command`
-  `gc start` prints for that store, pinned-bd and `PATH=` forms included. A
-  failure that names no store, or a store gc no longer lists, gets the bare
+  `pc start` prints for that store, pinned-bd and `PATH=` forms included. A
+  failure that names no store, or a store pc no longer lists, gets the bare
   migration verb (`bd migrate schema`, with `--force` for a store that syncs
   with a Dolt remote; a city that pins its bd gets the pin's path in place
-  of `bd`), which names no store. So does a `gc bd` row that would run
-  another bd while PATH cannot select the city's pin, which `gc start`
-  prints with a note on running the pin. gc never runs it (#9892, #9901).
+  of `bd`), which names no store. So does a `pc bd` row that would run
+  another bd while PATH cannot select the city's pin, which `pc start`
+  prints with a note on running the pin. pc never runs it (#9892, #9901).
 - **Log event `beads.store.native_stood_down`**, recorded once per scope when
   the controller stands a native store down. It is not in the API's known
   event types (#9893).
-- **`gc doctor` `beads-store` payload field `control_proto`** for a bd 1.4
+- **`pc doctor` `beads-store` payload field `control_proto`** for a bd 1.4
   proxied store (#9882).
 
 ### Changed
@@ -264,22 +264,22 @@ refuses to start it too.
   the operator**, a pending migration under bd 1.4 or a store ahead of bd
   1.3.x, instead of parking it for an hour as a structural init failure, so
   the city starts within a minute of the fix. It logs the pointer to
-  `gc start` / `gc doctor` once per transition. A store ahead of bd 1.4, or a
+  `pc start` / `pc doctor` once per transition. A store ahead of bd 1.4, or a
   gateway-owned schema, stays structural (1h). Any change to the bd binary
   (`brew upgrade beads`, a downgrade, a reinstall) clears any init backoff at
   once (#9890, #9897).
-- **A hung `bd version` no longer stalls `gc start`.** gc reads it once per
+- **A hung `bd version` no longer stalls `pc start`.** pc reads it once per
   run and bd binary, remembers a failed read for the unchanged binary (and
   retries it after 10 minutes), warns once, and treats the bd like an
   unrecognized one. Each store's schema read is stopped at a 60-second
-  deadline, long enough for a stopped store to start: bd is killed, and gc
+  deadline, long enough for a stopped store to start: bd is killed, and pc
   starts no managed-Dolt recovery or retry for that read after it. A store
-  whose schema `gc start` could not read, one past the deadline included,
+  whose schema `pc start` could not read, one past the deadline included,
   does not block the start: it prints a warning naming the store and the
-  failure, and `gc doctor` checks the store once the city is up. The
-  exception is a proxied store under bd 1.3.x, whose schema cursor gc must
-  read: `gc start` refuses until it can. `gc start` prints
-  `gc start: checking beads stores...` when the reads take more than 2
+  failure, and `pc doctor` checks the store once the city is up. The
+  exception is a proxied store under bd 1.3.x, whose schema cursor pc must
+  read: `pc start` refuses until it can. `pc start` prints
+  `pc start: checking beads stores...` when the reads take more than 2
   seconds (#9900).
 - **Dependencies:** Go 1.26.11, OpenTelemetry v1.47.0,
   `klauspost/compress` v1.20.2, `golang.org/x/net` v0.62.0 and
@@ -287,27 +287,27 @@ refuses to start it too.
 
 ### Fixed
 
-- **`gc stop` no longer loops on a store bd refuses.** With bd 1.4 installed
-  and a store still at the bd 1.3 schema, `gc stop` asked the refusing store
+- **`pc stop` no longer loops on a store bd refuses.** With bd 1.4 installed
+  and a store still at the bd 1.3 schema, `pc stop` asked the refusing store
   again for every agent and pool, each refusal restarting the scope's Dolt
   server, and a `--beads-transport direct` city's stop ran past five
   minutes. When no controller is running, it now prints the refusal once
-  and then `gc stop: bead store unavailable, stopping sessions without bead
+  and then `pc stop: bead store unavailable, stopping sessions without bead
   bookkeeping (session sleep reasons are not recorded)`, stops sessions from
   the runtime's own inventory, and then retires the scopes' bd-owned Dolt
   servers (#9903).
-- **`gc doctor` no longer stalls about 2s per live bd 1.4 proxied store.** bd
+- **`pc doctor` no longer stalls about 2s per live bd 1.4 proxied store.** bd
   1.4's proxy data port accepts only bd's `BDPROXY1` handshake, and doctor
   used to open a plain MySQL session to it, wait out its probe budget and
   report `probe: "unknown"`. A bd 1.4 proxy is no longer probed; the
   `beads-store` detail reads `bd 1.4 proxy: the data port accepts only bd's
   BDPROXY1 handshake; not probed` (#9882).
-- **`gc dolt-cleanup` no longer treats bd's own Dolt child as an orphan.** It
+- **`pc dolt-cleanup` no longer treats bd's own Dolt child as an orphan.** It
   recognized bd's child only by a `config.yaml` config file; bd 1.3.3+ and
   1.4 launch it with `proxy-child.runtime-config.yaml` or
   `proxy-child.launch-config.yaml`, so a live child could be reaped (#9882).
 - **A direct-mode city no longer half-works after bd moves to 1.4.** On 1.5.1
-  gc kept reading and writing a v66 store natively while bd 1.4 refused every
+  pc kept reading and writing a v66 store natively while bd 1.4 refused every
   agent's call, and kept writing v66-shaped rows into a store migrated under
   it. Now, when the controller sees the bd binary change to a newer series,
   or a store's schema move ahead of the linked library, it fences the native
@@ -316,57 +316,57 @@ refuses to start it too.
   back to the native store until both checks pass again. A schema-skew error
   on a native read or reconnect is terminal, not retried. When no bd is
   installed at all, a scope whose only failed checks need bd may still open
-  natively, but only when gc itself verified the store's identity and schema
+  natively, but only when pc itself verified the store's identity and schema
   over SQL; any other failed `bd version` read keeps it on the bd CLI
   (#9893).
 
 ### Security
 
-- **gc's managed Dolt server confines SQL file access.** Its
+- **pc's managed Dolt server confines SQL file access.** Its
   `secure_file_priv` now names `dolt-sql-files/files` beside the managed
   `dolt-config.yaml` (both directories mode 0700), so `LOAD_FILE`,
   `LOAD DATA INFILE` and `SELECT ... INTO OUTFILE`/`DUMPFILE` cannot reach
   any path outside `dolt-sql-files`. (Dolt matches the paths of the last
   three by string prefix, which is why the confinement directory sits inside
   a private parent.) A running server picks it up at its next managed start,
-  and that start fails closed when gc cannot verify the directories (see
-  Upgrading Notes). gc-beads-bd's shell writer, which it uses when no gc
+  and that start fails closed when pc cannot verify the directories (see
+  Upgrading Notes). pc-beads-bd's shell writer, which it uses when no pc
   binary is available, applies the same checks and reads POSIX ACLs with
   `getfattr` (#9902, #9931).
 
 ### Known Issues
 
 - **A native store stood down mid-run loses native-only capabilities until
-  gc restarts.** Dependency edge-payload reads refuse (the bd CLI has no
+  pc restarts.** Dependency edge-payload reads refuse (the bd CLI has no
   equivalent); atomic conditional close and multi-write transactions run as
   separate bd writes, as on proxied cities; counts fall back to list scans.
   This applies to every direct-mode city that runs on the bd CLI under bd
   1.4. The stand-down log and `beads-native-standdown` name them (#9893).
 - **Upgrading and migrating within one controller tick can still slip a
-  write past the stand-down.** `gc stop` before `bd migrate schema` is the
+  write past the stand-down.** `pc stop` before `bd migrate schema` is the
   supported procedure; the stand-down bounds the damage when it is skipped.
-- **A `gc stop` that a running controller carries out can still ask a
+- **A `pc stop` that a running controller carries out can still ask a
   refusing store again for each agent and pool.** The single-notice fix
-  above covers `gc stop` when no controller is running.
-- **`gc doctor` cannot tell whether a stopped city's stores need migrating.**
-  It reports them `not checked` rather than start them. `gc start` checks
+  above covers `pc stop` when no controller is running.
+- **`pc doctor` cannot tell whether a stopped city's stores need migrating.**
+  It reports them `not checked` rather than start them. `pc start` checks
   them.
-- **`gc start`'s store check starts each stopped proxied store's bd proxy**,
+- **`pc start`'s store check starts each stopped proxied store's bd proxy**,
   even when it then refuses. With `--dry-run` the check reads no stopped
   store, but the rest of the dry run still starts the city's stores. Under
   bd 1.4 that counts as running bd 1.4 against the store (see "Staying on
   bd 1.3.x").
-- **A restart of gc's managed Dolt server that bd's transport-error recovery
-  began during a store's schema read runs to completion before `gc start`
+- **A restart of pc's managed Dolt server that bd's transport-error recovery
+  began during a store's schema read runs to completion before `pc start`
   goes on**, even past the read's 60-second deadline. Its own timeout
   bounds it at 2 minutes.
-- **`gc bd` rejects flags that only bd 1.4 has.** Its flag table comes from bd
+- **`pc bd` rejects flags that only bd 1.4 has.** Its flag table comes from bd
   1.3.2; run `bd` directly for those.
 - **Builds of `main` (edge, `brew install --HEAD`) from 2026-10-07 to
   2026-11-18 ran `bd migrate schema` on every start and reload**, with
   whatever bd was on PATH. A store such a build started with a bd 1.4
   prerelease is already at v74 and needs bd 1.4.
-- **The 1.5.1 known issue about `gc doctor` marking a proxied store
+- **The 1.5.1 known issue about `pc doctor` marking a proxied store
   `not checked: store not running` as passing when it cannot read the
   proxy's process details is not fixed in 1.5.2.**
 
@@ -375,7 +375,7 @@ refuses to start it too.
 ### Upgrading Notes
 
 - **Exec adapters and setup commands are now cancelled with SIGTERM, not
-  SIGINT.** When gc cancels an exec session adapter, or a `session_setup`,
+  SIGINT.** When pc cancels an exec session adapter, or a `session_setup`,
   `session_setup_script`, `session_live` or `pre_start` command run by the
   tmux or herdr provider, it sends SIGTERM to the command's process group,
   then SIGKILL after the grace period: 2s, or 10s for setup commands when
@@ -386,16 +386,16 @@ refuses to start it too.
   a command substitution can wedge bash 5.2. If your script traps only `INT`,
   add `TERM` (e.g. `trap rollback INT TERM`). Non-shell adapters that relied
   on SIGINT's default action (e.g. Python `KeyboardInterrupt`/`finally`) must
-  handle SIGTERM explicitly. The bundled `scripts/gc-session-docker` already
+  handle SIGTERM explicitly. The bundled `scripts/pc-session-docker` already
   traps `TERM`.
-- **Upgrade Beads (`bd`) to v1.3.2.** gc 1.5.1 pins and is tested against bd
+- **Upgrade Beads (`bd`) to v1.3.2.** pc 1.5.1 pins and is tested against bd
   v1.3.2 (`deps.env` `BD_VERSION` and the go.mod library), a stable release
   that keeps bd v1.3.1's schema: v1.3.1 plus the `bd purge` live-dependent fix
   (beads#7031), the backup watermark fix (beads#7032), the blocked-state
   recheck publication fix (beads#6876, backported in beads#7146), the skipped
   no-op `DOLT_CHECKOUT` on fresh connections, so a least-privilege Dolt user
   works with the native store (beads#7322), batched bulk ID reads, so
-  `bd export` and gc's `jsonl-export` order no longer stall on very large
+  `bd export` and pc's `jsonl-export` order no longer stall on very large
   wisp sets (beads#7603), `bd purge` keeping `--limit` in its confirmation
   hint (beads#7540), and a Go 1.26.10 / x/net / grpc / thrift security
   rebuild. Install it with `brew upgrade beads` (or `brew install beads`),
@@ -405,44 +405,44 @@ refuses to start it too.
   [v1.3.2 upgrade notes](https://github.com/gastownhall/beads/blob/v1.3.2/CHANGELOG.md#132---2026-10-23)
   before upgrading scripts that call bd directly. A city that stays on bd
   v1.3.1 keeps working: a proxied city or rig (the default for new cities)
-  always uses the bd CLI, and `gc doctor` does not flag bd v1.3.1 there; one
+  always uses the bd CLI, and `pc doctor` does not flag bd v1.3.1 there; one
   that connects to its Dolt server directly falls back from its native store
-  to the bd CLI (`version_compat` preflight gate), with a `gc doctor`
+  to the bd CLI (`version_compat` preflight gate), with a `pc doctor`
   `beads-store` warning.
 - **A city's first start after a bd upgrade runs `bd recompute-blocked` once
   per scope.** beads migration 0059 wrongly marks some beads blocked across
   relates-to, discovered-from and other non-blocking edges (beads#7037). It
   hits any store that crossed 0059: one upgraded from bd v1.2.x or older, or
   one that ever ran bd v1.3.0 or v1.3.1. Those beads drop out of `bd ready`
-  and gc stops dispatching them. gc repairs the city and each Dolt-backed bd
+  and pc stops dispatching them. pc repairs the city and each Dolt-backed bd
   scope it owns, records the bd version in that scope's bd config
-  (`custom.gascity.blocked_repair_bd_version`) so later starts skip it, logs
+  (`custom.plasmacity.blocked_repair_bd_version`) so later starts skip it, logs
   `recomputed is_blocked for <scope> under bd <version>: N rows corrected`,
   and emits `beads.blocked.recomputed` (a fresh city records one 0-row event
-  per scope). The supervisor does the same, and `gc rig add` repairs the rig
+  per scope). The supervisor does the same, and `pc rig add` repairs the rig
   it adds. It does not touch external Dolt servers, complete storage bindings
   or non-bd providers: run `bd recompute-blocked` in those scopes yourself.
   Scopes are repaired four at a time before agents start: a city with three
   rigs and 5,000 beads per scope took about 1.5s. A failed repair only warns,
-  and gc retries it on the next start. The repair runs only when a city
-  starts: if you upgrade bd while a city is running, run `gc restart` for it
-  (or `gc stop`, then `gc start`), or restart the supervisor and every city it
-  hosts with `gc supervisor stop --wait`, then `gc start`. `gc start` on a
+  and pc retries it on the next start. The repair runs only when a city
+  starts: if you upgrade bd while a city is running, run `pc restart` for it
+  (or `pc stop`, then `pc start`), or restart the supervisor and every city it
+  hosts with `pc supervisor stop --wait`, then `pc start`. `pc start` on a
   city that is already running does not repair it (#7087).
-- **A city migrated by `gc storage migrate` in gc 1.5.0 refuses to start
+- **A city migrated by `pc storage migrate` in pc 1.5.0 refuses to start
   until you repair it.** 1.5.0's migration kept the work store's copy of every
   bead it moved, and any reader that reached the work store first was served
   the frozen copy, so finished workflow steps were dispatched again and again
-  (#5987). `gc storage migrate` now clears those copies after the copy is
+  (#5987). `pc storage migrate` now clears those copies after the copy is
   proven: it writes every row the copy manifest names, with its edges and
   payloads, to `<binding root>/infra.retained-source.jsonl`, re-reads the
   backup and checks it against the source, and only then removes the rows.
   Rows the manifest never proved block the clear and name
-  `gc storage recover-stranded`. Boot refuses a converged city that still
+  `pc storage recover-stranded`. Boot refuses a converged city that still
   holds copies (`storage.binding.unconverged`, outcome `retained-copies`)
-  and prints the repair: `gc stop`, then
-  `gc storage migrate --from-work --fleet-stopped`, then `gc start`. The same
-  run resumes an interrupted clear. `gc storage status` reports the backup
+  and prints the repair: `pc stop`, then
+  `pc storage migrate --from-work --fleet-stopped`, then `pc start`. The same
+  run resumes an interrupted clear. `pc storage status` reports the backup
   and the retained copies and exits non-zero while copies remain. After a
   clear, pointing `[storage.classes]` back at `work` (or deleting
   `[storage]`) is refused, because the work store no longer holds that
@@ -451,69 +451,69 @@ refuses to start it too.
   history). On bd and native Dolt work stores, a blocking edge from a work
   bead into a still-open moved bead, and `tracks`/`related` edges into moved
   beads, cannot be kept: migrate lists each one before it deletes anything,
-  records it in `gc storage status` and on the `storage.binding.*` event
+  records it in `pc storage status` and on the `storage.binding.*` event
   (`lost_cross_edges`), and keeps it in the backup. Of the six split-city
-  issues that 1.5.0's "`gc storage migrate` is experimental" note listed as
+  issues that 1.5.0's "`pc storage migrate` is experimental" note listed as
   open, #5987 is fixed by this change, and #5974, #6015 and #6129 are fixed in
   this release (see Fixed). #6242 was already fixed in 1.5.0:
-  `gc convoy delete-source` and `reopen-source` read the relocated graph
+  `pc convoy delete-source` and `reopen-source` read the relocated graph
   binding (#5633). #6348 applies only to a city that relocates nudges alone,
   which boot refuses: this build serves either no relocated class or all five
-  infrastructure classes on one binding. `gc storage migrate` is still
-  experimental: run `gc storage preflight` first, back up every store
+  infrastructure classes on one binding. `pc storage migrate` is still
+  experimental: run `pc storage preflight` first, back up every store
   involved, and do not migrate a production city you cannot restore. See the
-  "Upgrading a city migrated by gc 1.5.0" section of
+  "Upgrading a city migrated by pc 1.5.0" section of
   `docs/runbooks/split-storage-classes.md` (#7074).
-- **`gc init` and `gc start` refuse to register a city with a supervisor
-  from a different gc installation.** When the running supervisor's
-  executable is a different file from the invoking `gc` (for example a
-  Homebrew launchd supervisor and a tarball `gc`), registering would hand the
+- **`pc init` and `pc start` refuse to register a city with a supervisor
+  from a different pc installation.** When the running supervisor's
+  executable is a different file from the invoking `pc` (for example a
+  Homebrew launchd supervisor and a tarball `pc`), registering would hand the
   city to the other binary. Both commands now refuse and print both
   identities and the fix: `<this gc> supervisor install --force` for a
-  launchd or systemd supervisor, or stop a directly started one. `gc init`
-  has already written the city and tells you to run `gc start` afterwards.
-  Pass `--allow-supervisor-mismatch` to keep a deliberate mixed setup; `gc
+  launchd or systemd supervisor, or stop a directly started one. `pc init`
+  has already written the city and tells you to run `pc start` afterwards.
+  Pass `--allow-supervisor-mismatch` to keep a deliberate mixed setup; `pc
   start` then also skips the build-drift restart, which could only relaunch
   the other binary. An in-place upgrade of the same executable never refuses:
-  `gc start` restarts the supervisor on build drift, now also after a
+  `pc start` restarts the supervisor on build drift, now also after a
   Homebrew upgrade, where both build ids read `unknown` and the release
-  version decides. `gc status` only warns, on stderr. The check adds one
+  version decides. `pc status` only warns, on stderr. The check adds one
   `/health` call (2s bound) when a supervisor is running and is silent when
   none answers (#7046).
 - **Restart the supervisor on the new binary before running
-  `gc doctor --fix`.** gc 1.5.1 moves the pin `gc init` writes for the
+  `pc doctor --fix`.** pc 1.5.1 moves the pin `pc init` writes for the
   bundled `[imports.core]` and `[imports.bd]` packs to a commit whose trees
-  match the content this binary embeds. The June 2026 pin every gc through
+  match the content this binary embeds. The June 2026 pin every pc through
   1.5.0 wrote is now always served from the embedded packs and never fetched
   (fetching it would install the June core pack), so an upgraded city keeps
   loading unchanged.
-  `gc doctor` now reports the old pin as a `packv2-import-state` warning, and
+  `pc doctor` now reports the old pin as a `packv2-import-state` warning, and
   `--fix` re-pins it offline. A 1.5.0 supervisor that is still running does
   not know the new pin and fails with "locked but not cached" until
-  `gc import install` fetches it, so run `gc supervisor stop --wait`, then
-  `gc start`, on the new binary first. Stopping the supervisor stops every
-  city it hosts until `gc start` runs. Each superseded pin gets its own
-  synthetic cache directory until `gc doctor --fix`. Downgrading a city
-  initialized or re-pinned by 1.5.1 to gc 1.5.0 needs one `gc import install`
+  `pc import install` fetches it, so run `pc supervisor stop --wait`, then
+  `pc start`, on the new binary first. Stopping the supervisor stops every
+  city it hosts until `pc start` runs. Each superseded pin gets its own
+  synthetic cache directory until `pc doctor --fix`. Downgrading a city
+  initialized or re-pinned by 1.5.1 to pc 1.5.0 needs one `pc import install`
   with network (#7070).
 - **Dolt 2.2.0 is the pinned Dolt.** `deps.env`, the installers, CI, the
   container images and the Kubernetes manifests move from Dolt 2.1.7 to 2.2.0,
   the Dolt the pinned beads release is tested on. Do not move a city to Dolt
   2.3.x: 2.3.0 and 2.3.1 break `CALL DOLT_RESET('--hard')` on some fresh
   databases, and later releases have not been measured by beads (#7070).
-- **`gc stop` exits non-zero when it cannot confirm that every session
+- **`pc stop` exits non-zero when it cannot confirm that every session
   stopped.** When listing sessions fails completely or in part, the orphan
   sweep's listing fails, or checking a target session returns an error,
-  `gc stop` no longer prints `City stopped.` and exits 0. It still stops
+  `pc stop` no longer prints `City stopped.` and exits 0. It still stops
   every session it did see and shuts down servers and the bead store as
   before, names the sessions it could not verify, prints
-  `gc stop: stop not confirmed: ...` and exits 1; on the supervisor path the
+  `pc stop: stop not confirmed: ...` and exits 1; on the supervisor path the
   registration is restored. An absent runtime server still counts as a
   complete, empty inventory, so stopping a stopped city still succeeds, except
   on the herdr runtime, which cannot tell a missing server from a failing one:
-  a repeated `gc stop` of a herdr city whose server is already gone reports
-  `stop not confirmed` and exits 1. Scripts that treat a non-zero `gc stop` as
-  fatal should resolve the reported runtime error and run `gc stop` again; on
+  a repeated `pc stop` of a herdr city whose server is already gone reports
+  `stop not confirmed` and exits 1. Scripts that treat a non-zero `pc stop` as
+  fatal should resolve the reported runtime error and run `pc stop` again; on
   herdr, once you have confirmed the herdr server is not running, treat that
   exit as stopped (#6764).
 - **An exec session provider's `start` or `provision` that exits 2 now fails
@@ -525,55 +525,55 @@ refuses to start it too.
   `provision` on success. Exit 2 keeps meaning "unknown operation" for other
   undeclared operations.
 - **A SQLite bead store holding wrapped ids refuses to mint until you run
-  `gc storage repair-sequence`.** Older builds could wrap a SQLite store's id
+  `pc storage repair-sequence`.** Older builds could wrap a SQLite store's id
   sequence past 9223372036854775807 into `<prefix>--<n>` ids and then re-issue
-  ids. gc now keeps a persisted, fsynced floor per prefix and never re-issues
+  ids. pc now keeps a persisted, fsynced floor per prefix and never re-issues
   an id: on a store where a negative `<prefix>--<n>` id ranks above the floor,
-  creates fail with an error naming `gc storage repair-sequence`. Run it
+  creates fail with an error naming `pc storage repair-sequence`. Run it
   without `--floor` to see the floor and the highest id; the command help
   explains whether to delete stray rows or raise the floor (a negative floor
   on a wrapped store cannot be undone). Stop every process running an older
   build before repairing. Builds without this fix refuse to open a store whose
   floor is negative (#6834).
-- **`gc doctor --json` reports `"ok": false` when a blocking check fails.**
+- **`pc doctor --json` reports `"ok": false` when a blocking check fails.**
   The JSON envelope always said `"ok": true`. It now matches the exit code:
   `false` only when `blocking_failed` is non-zero, `true` for advisory-only
   failures. Automation that read `ok` alone was missing real failures
   (#5950, #6006).
-- **`gc import add --version <semver>` resolves registry packs against the
+- **`pc import add --version <semver>` resolves registry packs against the
   registry's releases.** A pack published in a configured registry, such as
   the gascity-packs catalog, is versioned by its `[[pack.release]]` entries,
   not by git tags, so the "Exactly this version" command
-  `gc pack registry show` prints failed with `no tags ... match constraint`.
-  Worse, a range such as `--version '>=0.1.1'`, a plain `gc import add`, and
-  `gc import install`/`upgrade` of a semver constraint resolved against the
+  `pc pack registry show` prints failed with `no tags ... match constraint`.
+  Worse, a range such as `--version '>=0.1.1'`, a plain `pc import add`, and
+  `pc import install`/`upgrade` of a semver constraint resolved against the
   gascity-packs repository's own tags and could lock the wrong content (for
   bmad, `0.4.0`, a repository tag that is no pack release). Every lock sync
-  (add, install, upgrade, `gc rig add`, doctor repairs, init) now resolves
+  (add, install, upgrade, `pc rig add`, doctor repairs, init) now resolves
   those sources against the registry's non-withdrawn releases, records the
   release version and commit, and verifies the fetched content against the
   release hash; a mismatch fails without writing `pack.toml` or
-  `packs.lock`. A plain 1.5.0 `gc import add` of a registry pack recorded a
+  `packs.lock`. A plain 1.5.0 `pc import add` of a registry pack recorded a
   range built from the repository tag it locked (for bmad,
   `version = "^0.4"`), and that range matches none of the pack's releases:
-  `gc import upgrade` fails with
+  `pc import upgrade` fails with
   `registry pack main:bmad has no release matching "^0.4" (available: ...)`,
-  and once that run has cached the registry catalog, `gc import install` fails
+  and once that run has cached the registry catalog, `pc import install` fails
   the same way. Set `version` in every such `[imports.<name>]` entry to a
   range of the listed releases (for example `^0.1`), then run
-  `gc import upgrade`; one import left unedited fails the whole sync. For a
-  city with a single such import, `gc import remove <name>` followed by
-  `gc import add <source>` also works (#7071).
+  `pc import upgrade`; one import left unedited fails the whole sync. For a
+  city with a single such import, `pc import remove <name>` followed by
+  `pc import add <source>` also works (#7071).
 - **A formula step that means "blocked, stop the graph" must close with
-  `gc.outcome=fail`.** A formula step bead (one carrying `gc.step_ref`) that
-  closes with `gc.outcome=pass` now satisfies its dependents even when it also
-  records `gc.work_outcome=blocked`, so workflows no longer stall after such
+  `pc.outcome=fail`.** A formula step bead (one carrying `pc.step_ref`) that
+  closes with `pc.outcome=pass` now satisfies its dependents even when it also
+  records `pc.work_outcome=blocked`, so workflows no longer stall after such
   a step. Plain work beads are unchanged: a blocked work outcome still
   withholds their dependents.
-- **`bead.closed` is emitted for every close gc observes.** A
+- **`bead.closed` is emitted for every close pc observes.** A
   `Update(status=closed)` now emits `bead.closed` instead of `bead.updated`,
   re-closing an already-closed bead no longer re-emits, and orders and
-  autoclose now fire for closes made with `bd` or `gc bd` (#6860).
+  autoclose now fire for closes made with `bd` or `pc bd` (#6860).
 - **`nudge-on-route` no longer retries a failed nudge on a repeated, unchanged
   `bead.updated`.** The controller now drops a `bead.updated` that repeats the
   last one recorded for the bead within 20 minutes (see Fixed). The order
@@ -593,9 +593,9 @@ refuses to start it too.
   `POST /v0/city/{city}/sling` reports a convoy whose children were routed
   only in part as 200 with `status: "partial"` and the failed children in
   `batch.failures`, so API clients must check `status`, not only the HTTP
-  code. A convoy where nothing routed is still an error. A remote `gc sling`
+  code. A convoy where nothing routed is still an error. A remote `pc sling`
   older than 1.5.1 does not check `status`: it exits 0, and its `--json`
-  output reports `success: true`. Upgrade remote `gc` clients alongside the
+  output reports `success: true`. Upgrade remote `pc` clients alongside the
   server.
 - **Supervisor API status codes and payload shapes changed for several
   edits and reads.** API clients that branch on the old codes or on `null`
@@ -627,13 +627,13 @@ refuses to start it too.
 - **An unchanged reaper or Dolt backup escalation mails once a day, not on
   every run.** The `reaper` order (every 30m) and the `mol-dog-backup` order
   now raise their failures as incidents. `escalate.sh` records each delivered
-  incident under `GC_ESCALATE_INCIDENT_DIR` (default `<city>/.gc/incidents`)
+  incident under `PC_ESCALATE_INCIDENT_DIR` (default `<city>/.pc/incidents`)
   and, while its fingerprint is unchanged, sends nothing until
-  `GC_ESCALATE_REMINDER_SECONDS` (default 86400) have passed; a changed
+  `PC_ESCALATE_REMINDER_SECONDS` (default 86400) have passed; a changed
   fingerprint mails at once, and a clean run resolves the incident so the
   next failure mails at once too. A suppressed run says so on stdout and
   exits 0. To have the next run mail an incident at once, delete its
-  `.gc/incidents/*.state` file. A pack that overrides `escalate.sh` now
+  `.pc/incidents/*.state` file. A pack that overrides `escalate.sh` now
   receives `--incident-key KEY --fingerprint F` on an alert and
   `--resolve-incident KEY` on a clean run: the override must accept or
   ignore those flags and must send nothing for `--resolve-incident`. An
@@ -647,18 +647,18 @@ refuses to start it too.
 
 ### Added
 
-- **`gc storage repair-sequence`** inspects a SQLite bead store's id-sequence
+- **`pc storage repair-sequence`** inspects a SQLite bead store's id-sequence
   floor and, with `--floor`, raises it (`--dir` for a store other than the
   city's SQLite infrastructure binding, `--prefix`, default `gcg`). See
   Upgrading Notes (#6834).
-- **`gc storage migrate --from-backup`** re-copies a cleared city's binding
+- **`pc storage migrate --from-backup`** re-copies a cleared city's binding
   whose database is gone from the retained-source backup, with edges and
   payloads. It runs only in that state; `--from-work` refuses there, since the
   work store no longer holds the slice (#7074).
-- **`--allow-supervisor-mismatch` on `gc init` and `gc start`** registers or
-  starts a city even when the running supervisor is a different gc
+- **`--allow-supervisor-mismatch` on `pc init` and `pc start`** registers or
+  starts a city even when the running supervisor is a different pc
   installation (#7046).
-- **`gc agent is-foreign <identity>` reports whether this city can vouch for
+- **`pc agent is-foreign <identity>` reports whether this city can vouch for
   a claim's assignee.** It exits 0 (`local`) when the identity resolves
   against this city's roster, or when one of this city's own session records,
   open or closed, answers to it under its bead ID, session name, alias,
@@ -676,39 +676,39 @@ refuses to start it too.
 - **Ready work in a SQLite infra ledger is ordered priority-first.** On a city
   that relocates classes to a `sqlite-beads` binding, that ledger's ready read
   returned rows oldest-first (`created_at, id`). It now returns the canonical
-  `(priority, created_at, id)` order that `bd ready` and gc's cached ready
+  `(priority, created_at, id)` order that `bd ready` and pc's cached ready
   reads already use, and applies `Limit` after sorting. When several ready
   beads in the ledger route to one pool template, the bead a new session takes
   its trigger, worktree and pack from is now the highest-priority one, oldest
   first within a priority; the order in which sessions claim work does not
   change. `GET /v0/beads/ready` also returns the relocated graph leg's rows in
   this order (#6863).
-- **`gc supervisor start` on macOS starts the installed launchd job.** When
-  the supervisor LaunchAgent is installed and launches this `gc`, `gc
+- **`pc supervisor start` on macOS starts the installed launchd job.** When
+  the supervisor LaunchAgent is installed and launches this `pc`, `pc
   supervisor start` loads and kickstarts it instead of forking a detached
   supervisor that ran outside launchd's KeepAlive and passed every provider
   credential in your shell to agent sessions, even with
-  `GC_SUPERVISOR_OMIT_PROVIDER_CREDS=1`. Where launchctl cannot start the job
+  `PC_SUPERVISOR_OMIT_PROVIDER_CREDS=1`. Where launchctl cannot start the job
   (no GUI session over SSH, CI) it warns and forks as before. A plist that
-  launches a different gc installation is never started; `gc` forks and names
+  launches a different pc installation is never started; `pc` forks and names
   `<gc> supervisor install --force` (#6966, #7048).
-- **A slow Dolt identity probe is retried instead of failing `gc init` and
-  `gc start`.** The `dolt config` identity probes (`user.name` and
+- **A slow Dolt identity probe is retried instead of failing `pc init` and
+  `pc start`.** The `dolt config` identity probes (`user.name` and
   `user.email`) ran once with a fixed 2s deadline, so a loaded host stopped
   startup with `dolt config probe timed out after 2s`. They now get a 5s
   budget, then retries at 10s and 20s with a stderr notice per retry, and
   share a 60s total. The `dolt version` and `bd version` probes, whose timeout
   only skipped the minimum-version check, get the same retries. A probe that
   exits on its own still reports its result at once (#7044).
-- **The `gascity/roles` rig pack is served from the gascity pack's embedded
-  copy.** `gc init` with the default gascity template and `gc rig add` no
+- **The `plasmacity/roles` rig pack is served from the plasmacity pack's embedded
+  copy.** `pc init` with the default plasmacity template and `pc rig add` no
   longer clone the whole gascity-packs repository for it, so they work
   offline. Existing cities need no migration; once the old clone has not been
-  modified for `--keep-days` days (default 7), `gc import prune --apply`
+  modified for `--keep-days` days (default 7), `pc import prune --apply`
   reclaims it (ga-73eoo, #7005).
-- **Tutorial 01's sample `city.toml` matches what `gc init` writes,** and it
+- **Tutorial 01's sample `city.toml` matches what `pc init` writes,** and it
   explains that `sha:<pinned commit>` on the `core` and `bd` imports names the
-  copy of each pack bundled with `gc` (#7045).
+  copy of each pack bundled with `pc` (#7045).
 - **Config, exec-provider, agent, orders and API reference docs now match the
   code.** The `wisp_ttl` example was `"7d"`, which does not parse (Go
   durations have no day unit) and leaves wisp GC off; it is now `"168h"`.
@@ -718,7 +718,7 @@ refuses to start it too.
   exec order's default `timeout` reads 300s, not 60s. The exec session
   provider page lists every field `start` receives, the per-operation
   deadlines, the `stop` after a failed start and what the session `env`
-  carries, and no longer calls `start` fire-and-forget, says gc sends the
+  carries, and no longer calls `start` fire-and-forget, says pc sends the
   startup `nudge` through the `nudge` operation, or says the start config
   leaves out `ready_prompt_prefix` and `ready_delay_ms`. The agent guide covers
   Claude's builtin `permission_mode = "unrestricted"` and `effort = "max"`
@@ -733,20 +733,20 @@ refuses to start it too.
 
 ### Fixed
 
-- **Split storage: `gc bd show` and `gc bd dep list`/`dep tree` no longer
+- **Split storage: `pc bd show` and `pc bd dep list`/`dep tree` no longer
   answer a relocated bead from the work store's pre-migration copy.**
-  `gc bd show --long <id>`, `gc bd show <id1> <id2>` and
-  `gc bd dep list`/`dep tree` of a relocated bead fell through to bd on the
+  `pc bd show --long <id>`, `pc bd show <id1> <id2>` and
+  `pc bd dep list`/`dep tree` of a relocated bead fell through to bd on the
   work store and answered from the retained copy; unserved by-id reads now go
   through the same residence check as writes (#6015, #7066).
-- **Split storage: `gc sling <target> <formula> --formula` works on a city
-  whose graph class is relocated.** It failed with `setting gc.routed_to on
+- **Split storage: `pc sling <target> <formula> --formula` works on a city
+  whose graph class is relocated.** It failed with `setting pc.routed_to on
   gcg-1: ... bead not found` and leaked an open, unrouted wisp per attempt;
   the root is now routed through the store that minted it (#6054, #7059).
-- **Split storage: `gc sling` refuses a reserved coordination-class id**
+- **Split storage: `pc sling` refuses a reserved coordination-class id**
   (`gcg-`, `gcm-`, `gcs-`, `gco-`, `gcn-`, `gcnq-`) that no store holds,
   instead of creating a new task bead titled with it (#5974, #5975).
-- **Split storage: `gc workflow delete` and `gc convoy delete-source` reach
+- **Split storage: `pc workflow delete` and `pc convoy delete-source` reach
   ephemeral steps in a relocated binding.** Wisp-tier steps, ephemeral roots
   and nested workflows launched from a wisp step were left open and rootless
   (#6129).
@@ -754,7 +754,7 @@ refuses to start it too.
   ledger.** On a converged split city the pool-demand probe read only the
   class binding, so a routed bead in the work ledger was claimable but never
   counted; demand now counts over the work ledger then the binding, as
-  `gc ready` reads them. Single-store cities are unchanged (#6019).
+  `pc ready` reads them. Single-store cities are unchanged (#6019).
 - **Fenced writes to relocated classes honor `[beads] conditional_writes` on
   split cities.** On a city that relocates sessions, graph, messaging, orders
   or nudges to a storage binding, nothing stamped the conditional-writes mode
@@ -764,7 +764,7 @@ refuses to start it too.
   control epoch, drain reservations) silently took the unconditional legacy
   path. The binding engine is now stamped, the SQLite engine reports whether it
   can fence, the `require` boot preflight probes the binding once per engine,
-  and `gc status` reports the binding engine's mode (#6917, #7194).
+  and `pc status` reports the binding engine's mode (#6917, #7194).
 - **A control row only wakes the control dispatcher of its own root scope on a
   split city.** The default `scale_check` probe re-read the durable route of a
   control bead whose route repair had been suppressed or deferred, and on a
@@ -787,24 +787,24 @@ refuses to start it too.
   under an old alias is left to the orphan sweep), fencing each release on the
   row's status and assignee (#7487).
 - **A claim made after a tick's read stops the close.** Before a gate-decided
-  close, and before an idle-timeout kill, gc re-reads the seat's claims and
+  close, and before an idle-timeout kill, pc re-reads the seat's claims and
   keeps the seat when it finds one; a close that releases anyway releases the
   late claim too. The re-read is live on local stores and answers from the
   cache only on the work store and bd rigs: when the cache cannot answer, the
   close or kill goes ahead on the tick's read, and a late claim there stays on
   the seat (#7525).
-- **`gc bd show <id>` works again on a refused split city whose binding holds
+- **`pc bd show <id>` works again on a refused split city whose binding holds
   migrated beads.** The by-id relic refusal now applies per id: only an id the
   class binding holds, or that the migration's copy manifest records
   delivering, is refused as a frozen pre-migration copy. Every other work bead
   reaches bd. Without a readable manifest the old city-wide refusal still
   applies whenever the binding holds any id outside its reserved prefixes
   (#7430).
-- **`gc storage status` reports a boot-plan refusal and exits non-zero.** Two
+- **`pc storage status` reports a boot-plan refusal and exits non-zero.** Two
   of its three paths, including a served split city, returned 0 without
   resolving the boot plan; the refusal is now reported in the readout and in
   the exit code. An unsupported `[storage.classes]` arrangement is still
-  reported only by `gc start`: status prints `binding: none` for it and exits
+  reported only by `pc start`: status prints `binding: none` for it and exits
   0 (#5219, #5233).
 - **Large graph cooks into a SQLite store no longer fail with
   `database is locked (517)`.** The id allocator no longer overflows into a
@@ -832,7 +832,7 @@ refuses to start it too.
   city's live claims as dead, in every shape they take: `<rig>/<name>` crew,
   foreign-binding pool instances (`<rig>/<binding>.<name>-<n>`), runtime
   session names and bare session bead IDs, with a false cause note and a mail
-  for each sweep (#5955). The order now asks `gc agent is-foreign` about every
+  for each sweep (#5955). The order now asks `pc agent is-foreign` about every
   claimant that is neither configured nor live, in HQ and in every rig, before
   any revalidation or session probe, and keeps the claim unless the verb
   answers `local`. Each sweep that keeps claims prints `protected K
@@ -841,7 +841,7 @@ refuses to start it too.
   records as an `order.skipped` event with one scope per identity; the run
   still exits 0, and a sweep that only protects sends no mail. The verb is
   asked at most once per distinct identity per sweep, within a gate budget of
-  `GC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS` (default 120, under the order's 4m
+  `PC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS` (default 120, under the order's 4m
   timeout); past it, the remaining claimants are not asked, their claims are
   kept and named with a "gate budget … exhausted" reason, and the sweep says
   how many identities it did not ask. Where `timeout` is installed, an ask
@@ -855,7 +855,7 @@ refuses to start it too.
   through its own session record. Migration notes: a person's claim, or a
   local agent's claim whose config and session records are both gone, is now
   kept and named every sweep instead of released; release it by hand with
-  `gc bd release-if-current <id> <assignee>` (#7895, backported in #8230).
+  `pc bd release-if-current <id> <assignee>` (#7895, backported in #8230).
 - **The pool orphan sweep treats a claim it cannot observe as unobservable,
   not dead.** On a shared store, an assignee in `<rig>/<name>` form that this
   city's config does not mint — another city's identity, a binding this city
@@ -871,28 +871,28 @@ refuses to start it too.
   therefore stays reapable after it closes; claims under the earlier aliases
   of a seat renamed more than once are kept and named. The orphan-close
   release of a confirmed orphaned session is unchanged. The core `orphan-sweep`
-  order now applies the same gate through `gc agent is-foreign`; see the entry
+  order now applies the same gate through `pc agent is-foreign`; see the entry
   above. Migration notes: a `<rig>/<name>` identity moved to another city on
   the shared rig store keeps being released here until this city's closed
   session records for it are purged or re-aliased.
   The session record of a removed agent, binding or namepool name lasts until
   closed session beads are purged, which happens only after
-  `GC_INFRA_SESSION_PURGE_AGE` (default 72h) on a relocated SQLite sessions
-  ledger with `wisp_ttl` set, or after `GC_REAPER_SESSION_PURGE_AGE` (default
-  720h) in the city store when the reaper's `GC_REAPER_SESSION_BEAD_PATTERN`
+  `PC_INFRA_SESSION_PURGE_AGE` (default 72h) on a relocated SQLite sessions
+  ledger with `wisp_ttl` set, or after `PC_REAPER_SESSION_PURGE_AGE` (default
+  720h) in the city store when the reaper's `PC_REAPER_SESSION_BEAD_PATTERN`
   (default `gm-*`) matches the city's session bead IDs or is set to `""`.
   Anywhere else closed session beads are kept indefinitely. Once the record is
   purged, the sweep protects the identity's outstanding claims, so release them
-  explicitly (`gc bd release-if-current <id> <assignee>`/reassign) when
+  explicitly (`pc bd release-if-current <id> <assignee>`/reassign) when
   retiring one, and watch the summary line for claims held back (#5959,
   #7763, backported in #8210).
 - **Closed session rows no longer read as live.** On file-backed and SQLite
   stores, closing a session wrote its terminal metadata and its closed status
   as two writes, so a concurrent wake could leave a row `status=closed
-  state=awake` that the reconciler and `gc session list` treated as running.
+  state=awake` that the reconciler and `pc session list` treated as running.
   Session closes, controller closes and pending-create rollbacks now use one
   revision-fenced write; a stale status heal no longer reverts a concurrent
-  `gc session suspend`, `kill` or close; a terminal provider error during a
+  `pc session suspend`, `kill` or close; a terminal provider error during a
   pending create closes the row as `failed-create`; and ACP startup and
   rollback are fenced so a completed start is not closed as failed (#6109,
   #6114, #6583, #6745, #6747, #6756, #6784, #6802).
@@ -912,17 +912,17 @@ refuses to start it too.
   city.** Steady invalidation could keep the state cache from publishing any
   fetch until it went stale, so healthy sessions were drained, restarted or
   reaped (#6800).
-- **`gc stop` holds the controller lock through bead-store shutdown, and
-  `gc start --foreground` takes it before starting the bead-store
+- **`pc stop` holds the controller lock through bead-store shutdown, and
+  `pc start --foreground` takes it before starting the bead-store
   provider,** so a racing start or supervisor restart can no longer run a
-  controller against a provider that `gc stop` is retiring, and a racing
-  `gc start --foreground` no longer starts or restarts that provider. A
-  supervisor-hosted `gc start` or `gc register` that races a `gc stop` still
+  controller against a provider that `pc stop` is retiring, and a racing
+  `pc start --foreground` no longer starts or restarts that provider. A
+  supervisor-hosted `pc start` or `pc register` that races a `pc stop` still
   runs the bead-store start before it takes the lock, then waits for the stop
   and starts the city again (#6742, #6789).
-- `gc stop` stops the city's nudge pollers and never reopens a stopped city's
+- `pc stop` stops the city's nudge pollers and never reopens a stopped city's
   store (#6857).
-- **Event log rotation no longer loses events.** A short-lived `gc` command
+- **Event log rotation no longer loses events.** A short-lived `pc` command
   could rotate `events.jsonl` from a stale file handle, after which the
   supervisor appended to a deleted file; one city lost about 225,000 events.
   Only the supervisor's recorder (or a standalone controller holding the
@@ -940,7 +940,7 @@ refuses to start it too.
   controller's bead cache now records `bead.deleted`, carrying just the bead
   id when no copy of the row is at hand, and a bead listed twice in one batch
   records it once. Deletes made outside the controller, such as a script's
-  `bd purge` or `gc bd delete`, are not covered, and runs stranded before this
+  `bd purge` or `pc bd delete`, are not covered, and runs stranded before this
   fix stay listed (#5934).
 - The supervisor event stream includes cities started after the client
   connected (#6861). Delivery is at-least-once when a city's watcher is
@@ -959,13 +959,13 @@ refuses to start it too.
   the bead. A failed append is logged and not remembered, so the next copy is
   recorded. See Upgrading Notes for `nudge-on-route` (#7023, backported in
   #8228).
-- **Concurrent `gc init` runs sharing a Dolt database no longer force a
+- **Concurrent `pc init` runs sharing a Dolt database no longer force a
   second initialization over an active migration,** and a verified-empty
   store is initialized with plain `bd init` instead of a forced reinit that
   could stop partway through the schema on a loaded host (#6658, #6709).
-- **`gc dolt compact` no longer looks for a pinned rig's database on the
+- **`pc dolt compact` no longer looks for a pinned rig's database on the
   city's managed Dolt server.** A rig pinned to another Dolt endpoint
-  (`gc rig set-endpoint --external`, a rig-local `--self` server,
+  (`pc rig set-endpoint --external`, a rig-local `--self` server,
   `[[rigs]] dolt_host`/`dolt_port`, or a bd binding to a remote host) keeps its
   database there, but the compactor queried the managed server for it. The
   `mol-dog-compactor` order failed every two hours with `Error 1049 (HY000):
@@ -977,25 +977,25 @@ refuses to start it too.
   too, with a warning naming the file. Rigs that inherit the city endpoint are
   compacted as before (#7994, #7997, backported in #8215).
 - **The Dolt compactor docs no longer claim it only rewrites history this
-  city grew.** The `gc-compact-base` watermark is a position, not an author:
+  city grew.** The `pc-compact-base` watermark is a position, not an author:
   a database several cities write to is flattened for all of them when the
   city whose managed server holds it, or any city that reaches it over
   loopback, compacts it. A city skips an external endpoint on a non-loopback
   (for example cloud-hosted) Dolt host with exit 0, so it never compacts that
   database. "Shared and non-local databases" in
   `docs/troubleshooting/dolt-bloat-recovery.md` covers keeping a shared
-  database out of `mol-dog-compactor` and a stop-everything `gc bd compact`
+  database out of `mol-dog-compactor` and a stop-everything `pc bd compact`
   procedure (#7896, #7993, backported in #8215).
 - **One agent on a harness that cannot receive MCP no longer fails the whole
-  city's start.** gc skips that agent's MCP projection with a warning naming
+  city's start.** pc skips that agent's MCP projection with a warning naming
   the harness and the fix; that agent's own session start still fails with the
   same error (#6661).
 - **The codex, copilot and antigravity managed hooks use the launcher's
-  `gc`** (`${GC_BIN:-gc}`, with user bin directories appended to `PATH`), so
-  an older `gc` in `~/go/bin` no longer rewrites a fresh city's bd shim
+  `pc`** (`${PC_BIN:-gc}`, with user bin directories appended to `PATH`), so
+  an older `pc` in `~/go/bin` no longer rewrites a fresh city's bd shim
   (#6579).
 - **Terminal steps of the core commit, report and prompt-synthesis formulas
-  close themselves before `gc runtime drain-ack`,** so another session can no
+  close themselves before `pc runtime drain-ack`,** so another session can no
   longer re-run a step the drain released. After three failed pushes the
   commit formula closes its step as a hard failure and leaves the work bead
   open with the commits in the checkout (#6992).
@@ -1010,13 +1010,13 @@ refuses to start it too.
   current hold in `execution_claim_hold` as `<reason> <time>` (#5701).
 - **The reaper's session prune no longer escalates a stale or missing backup
   when it has nothing to delete.** The pattern path
-  (`GC_REAPER_SESSION_BEAD_PATTERN`, default `gm-*`) checked the city store's
+  (`PC_REAPER_SESSION_BEAD_PATTERN`, default `gm-*`) checked the city store's
   backup age before anything else, so a city without a fresh bd backup of its
   city store raised a MEDIUM "Reaper anomalies detected" escalation ("bulk
   prune skipped: backup stale or absent") for a prune that, in most cities,
   would delete nothing. The reaper now first counts the prune's candidates
   (closed beads that match the pattern and closed more than
-  `GC_REAPER_SESSION_PURGE_AGE` ago) and, when there are none, skips the
+  `PC_REAPER_SESSION_PURGE_AGE` ago) and, when there are none, skips the
   backup check and the prune without an anomaly. When there are candidates,
   the backup-age and type-scope gates apply as before. A count that fails is
   reported as its own anomaly (`session prune candidate count failed for
@@ -1027,16 +1027,16 @@ refuses to start it too.
 - **Unchanged Dolt backup sync failures and reaper anomalies no longer mail
   on every run.** `escalate.sh` takes `--incident-key` and `--fingerprint`:
   an alert whose fingerprint matches its last delivered one stays quiet for
-  `GC_ESCALATE_REMINDER_SECONDS` (default one day), a changed fingerprint
+  `PC_ESCALATE_REMINDER_SECONDS` (default one day), a changed fingerprint
   alerts at once, and both orders pass `--resolve-incident` on a clean run so
   the next failure alerts at once too. Deduplication is best-effort: when the
-  state under `.gc/incidents/` cannot be read or written the alert is sent
+  state under `.pc/incidents/` cannot be read or written the alert is sent
   anyway, and a failed send is retried on the next run. The reaper's
   fingerprint ignores only a measured backup age, so a backup that goes
   missing alerts at once. The backup order's escalation reports each
   database's first failed attempt instead of its last, with common credential
-  shapes redacted from every diagnostic. When `GC_ESCALATE_SEND_TIMEOUT_SECS`
-  cuts a send off before `gc mail send` reports the mail written,
+  shapes redacted from every diagnostic. When `PC_ESCALATE_SEND_TIMEOUT_SECS`
+  cuts a send off before `pc mail send` reports the mail written,
   `escalate.sh` now exits non-zero so callers that check the exit status can
   retry it; keyed incidents also retry, because a failed send records no
   incident state. A send cut off only after that report still counts as
@@ -1066,7 +1066,7 @@ refuses to start it too.
   shipped default price table stopped at the Claude 4.x models, so every
   invocation on `claude-opus-5`, `claude-opus-5-5`, `claude-sonnet-5`,
   `claude-fable-5` or `claude-fable-5-1` was recorded unpriced and left out
-  of `gc costs`' `EST_USD`, which read $0 for a city running those models.
+  of `pc costs`' `EST_USD`, which read $0 for a city running those models.
   The table now carries Anthropic's list prices for all five. A price is
   found only for an exact provider and model match (ignoring case), so
   another spelling of the same model, such as a Bedrock model id, still needs
@@ -1075,11 +1075,11 @@ refuses to start it too.
   in #8213).
 - A gateway login reaches the Claude provider readiness probe.
 - `POST /v0/city/{city}/sling` routes and cooks formulas exactly like
-  `gc sling`: a rig bead's default formula is cooked in the rig store, title
+  `pc sling`: a rig bead's default formula is cooked in the rig store, title
   and vars reach the default formula, and a convoy's children are routed one
-  by one. `gc sling` against a remote city reports a partial convoy failure
+  by one. `pc sling` against a remote city reports a partial convoy failure
   like a local one: it prints the failed children, `--json` reports
-  `success: false`, and it exits 1. `gc sling --on` stays refused for a
+  `success: false`, and it exits 1. `pc sling --on` stays refused for a
   remote city.
 - **Order history reports `has_output` only for a run that recorded output,
   and an order that runs out of time says so.** Order history
@@ -1089,14 +1089,14 @@ refuses to start it too.
   `capture_output` still describes the order. An order stopped by its
   `timeout` (or the `[orders] max_timeout` cap) failed with a bare
   `context deadline exceeded` or `signal: killed` in its `order.failed`
-  event, in the controller log for an exec order, and in `gc order run`'s
+  event, in the controller log for an exec order, and in `pc order run`'s
   error; the message now leads with the timeout it ran out of, for example
   `order timeout of 5m0s exceeded`.
 - A session can close a bead it claimed under its session bead id without
-  `--force`; `gc bd close` runs bd as that id. Claims recorded under a session
+  `--force`; `pc bd close` runs bd as that id. Claims recorded under a session
   name or alias still need `--force` (#6324). The close's audit actor is the
   assignee string.
-- `gc session pin` and `gc session wake` report a demand-only singleton's pool
+- `pc session pin` and `pc session wake` report a demand-only singleton's pool
   session honestly instead of succeeding: pin is refused, and wake records the
   wake but exits non-zero unless the session is running or its start is
   already in flight (#6858).
@@ -1118,7 +1118,7 @@ refuses to start it too.
   closed session (`all`, or a list naming `closed`) now reads closed sessions
   too, reported with state `closed`; they come from the bead store rather than
   the cache. The default and every other filter still read open sessions from
-  the cache. `gc session list --state closed` and `--state all` list them too
+  the cache. `pc session list --state closed` and `--state all` list them too
   when the city's supervisor answers the command.
 - `GET /v0/city/{city}/agents` reflects a config change right away instead of
   serving a cached list keyed only on session state (ga-79peco).
@@ -1134,7 +1134,7 @@ refuses to start it too.
   and probe that one. A session whose bead still says active but whose
   runtime is gone still reads stopped, and a session store that cannot be
   read makes the list partial. The SDK's control dispatcher, which runs
-  `gc convoy control --serve` and has no provider, was reported under the
+  `pc convoy control --serve` and has no provider, was reported under the
   workspace provider, marked unavailable when that provider's binary was not
   on `PATH`, and could take its session's model and context from another
   agent's transcript in a shared work dir. It now reports no provider, its
@@ -1147,23 +1147,23 @@ refuses to start it too.
   Dolt server held open looked orphaned and were removed. The sweep now
   refuses to delete anything when the scan times out, is killed by a signal,
   exits with an unexpected status, or prints no output (#7138, backported in
-  #7507). This affects only people running the gascity test suite; no `gc`
+  #7507). This affects only people running the plasmacity test suite; no `pc`
   command runs this sweep.
 
 ### Security
 
 - **Text sent to a Claude session no longer answers its permission prompt.**
-  On Claude Code 2.1.28x gc missed the permission dialog, so
+  On Claude Code 2.1.28x pc missed the permission dialog, so
   `GET .../pending` stayed empty, `respond` returned `409 no_pending`, and an
   ordinary `submit` or nudge typed into the prompt, where its Enter approved
-  the pending tool call. gc now recognizes the dialog by its "Do you want to
+  the pending tool call. pc now recognizes the dialog by its "Do you want to
   …?" question and numbered menu (also when the question wraps), and
   `respond` picks the option by its label, so `deny` can no longer select
   "Yes, and switch to auto mode"; when no single option matches it sends
   nothing and returns 409 `invalid_interaction`. While a prompt is pending,
   `POST /v0/session/{id}/submit` and `.../messages` answer 409
   `session-conflict` instead of 202, `submit` with intent `interrupt_now` is
-  refused, `gc session nudge --delivery=immediate` exits non-zero and
+  refused, `pc session nudge --delivery=immediate` exits non-zero and
   `--delivery=wait-idle` queues behind the prompt; the tmux runtime looks
   again under the nudge lock, right before it pastes and right before Enter,
   and refuses when it cannot look. A Claude session on a permission prompt no
@@ -1176,7 +1176,7 @@ refuses to start it too.
   now refuses the eight compromised eMudhra intermediate CAs (EM DV/OV/EV TLS
   CA - G3B/G3C and their Sectigo cross-signs) even where the host trust store
   still lists them. The `go.mod` floor, the Bazel `go_sdk` and the
-  `contrib/k8s` Go build images move to 1.26.10, and the `gc-mcp-mail` image
+  `contrib/k8s` Go build images move to 1.26.10, and the `pc-mcp-mail` image
   takes certifi 2026.10.19 for the same distrust. Building from source now
   needs Go 1.26.10 or newer (#8165).
 - **Go toolchain 1.26.9 and `golang.org/x/net` v0.60.0.** Go 1.26.9 fixes
@@ -1185,20 +1185,20 @@ refuses to start it too.
   (HTTP/1 and HTTP/2), `html/template`, `crypto/tls`, `net/textproto`,
   `mime/multipart` and `os`. x/net v0.60.0 fixes the HTTP/2 ones among them
   (GO-2026-6603, 6610, 6611, 6612 and 6617) in the `golang.org/x/net/http2`
-  package the `gc` binary links. The `go.mod` floor, the Bazel `go_sdk` and
+  package the `pc` binary links. The `go.mod` floor, the Bazel `go_sdk` and
   the `contrib/k8s` Go build images all move to 1.26.9; building from source
   now needs Go 1.26.9 or newer (#7387).
 - **OpenTelemetry log modules v0.21.0** fix GO-2026-6615 (the log
   `BatchProcessor` could busy-spin when its export buffer was full) (#7056).
-- **The `gc` binary links `apache/thrift` v0.24.0** (CVE-2026-43871), the
+- **The `pc` binary links `apache/thrift` v0.24.0** (CVE-2026-43871), the
   version the container images already forced into the `dolt` and `bd` they
   rebuild (#7510, backported in #7621).
-- **`gc-mcp-mail` image: PyJWT 2.14.0, urllib3 2.8.0 and GitPython 3.1.60.**
+- **`pc-mcp-mail` image: PyJWT 2.14.0, urllib3 2.8.0 and GitPython 3.1.60.**
   Fixes CVE-2026-102268 (CRITICAL) and CVE-2026-102266, -102267, -102271,
   -102272 and -102273 in PyJWT, CVE-2026-97687 and CVE-2026-97689 in urllib3,
   and CVE-2026-87817 and CVE-2026-87819 in GitPython (all HIGH unless noted)
   (#7058).
-- **`gc-mcp-mail` image: `fsspec` 2026.6.0.** Fixes CVE-2026-104851 (HIGH,
+- **`pc-mcp-mail` image: `fsspec` 2026.6.0.** Fixes CVE-2026-104851 (HIGH,
   arbitrary code execution via a crafted URL) in the transitive `fsspec`
   dependency (#7388).
 - **Container images rebuild `gh`, `dolt` and `bd` with `golang.org/x/net`
@@ -1213,11 +1213,11 @@ refuses to start it too.
 ### Known Issues
 
 - **On a city using the default bd-owned proxied Dolt, the proxy and its Dolt
-  server can keep running after `gc stop`.** Read-only commands on a stopped
-  city, such as `gc session list` and `gc bd list`, can also start them again.
+  server can keep running after `pc stop`.** Read-only commands on a stopped
+  city, such as `pc session list` and `pc bd list`, can also start them again.
   Retiring idle proxied scopes is tracked in #6561.
-- **`gc doctor` can skip a proxied store's checks without saying the store
-  might be running.** When gc cannot read the proxy's process details (for
+- **`pc doctor` can skip a proxied store's checks without saying the store
+  might be running.** When pc cannot read the proxy's process details (for
   example under `hidepid`, or with a proxy owned by another user), the store
   checks of a stopped city report `not checked: store not running` as passing
   (on a running city they warn that the store's proxy is not running). Planned
@@ -1229,7 +1229,7 @@ refuses to start it too.
   relay or tunnel on a loopback port), flattens the other cities' history
   too. Making compaction safe for shared and cloud-hosted databases is
   tracked in #7896 and is not in 1.5.1. On those cities, keep the shared
-  database out of the order with `GC_DOLT_COMPACT_ONLY_DBS`, or disable it
+  database out of the order with `PC_DOLT_COMPACT_ONLY_DBS`, or disable it
   (`[[orders.overrides]]` with `name = "mol-dog-compactor"` and
   `enabled = false`), and compact the shared database by hand with every
   writer stopped, as "Shared and non-local databases" in
@@ -1237,7 +1237,7 @@ refuses to start it too.
 - **The reaper reports `partial` on every run while a subtree is held.** On a
   city with a permanently held subtree, every reaper run (every 30 minutes)
   emits an `order.skipped` event with outcome `partial`. This is expected and
-  not a failure. Under `GC_REAPER_DRY_RUN`, the summary reports the prune
+  not a failure. Under `PC_REAPER_DRY_RUN`, the summary reports the prune
   preview as `sessions-pruned:N`, although nothing was pruned. Planned for
   1.5.2.
 - **Two cities sharing one rig store can still disturb each other's claims
@@ -1248,7 +1248,7 @@ refuses to start it too.
   claim whose assignee matches a local identity byte for byte from a local
   one (ga-dk24ao). And when one city runs an agent under an import binding
   and the other runs the same agent unbound, each controller's legacy-binding
-  canonicalization rewrites the other city's `gc.routed_to` and assignee back
+  canonicalization rewrites the other city's `pc.routed_to` and assignee back
   and forth (#5846). Avoid running agents with the same name in two cities
   that share a rig store.
 
@@ -1262,27 +1262,27 @@ refuses to start it too.
   `brew install beads`), from the
   [v1.3.1 release assets](https://github.com/gastownhall/beads/releases/tag/v1.3.1),
   or with `go install github.com/steveyegge/beads/cmd/bd@v1.3.1`. A city
-  that stays on bd v1.3.0 keeps working through the bd CLI, but gc refuses
+  that stays on bd v1.3.0 keeps working through the bd CLI, but pc refuses
   that bd for its native store (it is older than the linked library), and the
   proxied `bd backup` and closed-wisp `bd purge` steps of `mol-dog-backup` and
   `reaper` are reported as skipped. Read beads'
   [v1.3.1 upgrade notes](https://github.com/gastownhall/beads/blob/v1.3.1/CHANGELOG.md#131---2026-09-30)
   before upgrading scripts that call bd directly. Do not move a city to a
-  newer `bd` until a gc release pins it.
-- **`gc storage migrate` is experimental.** The command is new in v1.5.0 and
+  newer `bd` until a pc release pins it.
+- **`pc storage migrate` is experimental.** The command is new in v1.5.0 and
   still has open correctness issues on split cities (#5987, #6015, #5974,
-  #6129, #6242, #6348). Run `gc storage preflight` first, back up every store
+  #6129, #6242, #6348). Run `pc storage preflight` first, back up every store
   involved, and do not migrate a production city you cannot restore.
-- **Run `gc doctor` after upgrading a city whose beads store gc does not
-  own.** gc now registers its required bead types (including the new
-  `startup-health-episode`) on start for gc-managed and provider-owned stores.
+- **Run `pc doctor` after upgrading a city whose beads store pc does not
+  own.** pc now registers its required bead types (including the new
+  `startup-health-episode`) on start for pc-managed and provider-owned stores.
   It never writes to external Dolt servers, complete storage bindings, hosted
-  gateways or legacy proxied opt-in scopes: on those, run `gc doctor` and, if
-  `custom-types` fails, `gc doctor --fix` (#6495).
+  gateways or legacy proxied opt-in scopes: on those, run `pc doctor` and, if
+  `custom-types` fails, `pc doctor --fix` (#6495).
 - **Unaliased pool and ephemeral sessions now act as their session bead id.**
-  `GC_AGENT` and `BEADS_ACTOR` (and the event actor and telemetry `gc.agent`)
+  `PC_AGENT` and `BEADS_ACTOR` (and the event actor and telemetry `pc.agent`)
   are the session bead id instead of the session name; restart running
-  sessions to pick it up. `gc hook --claim` re-stamps a bead still held under
+  sessions to pick it up. `pc hook --claim` re-stamps a bead still held under
   the old spelling when it adopts it; if that fails it prints the exact
   `bd update <id> --if-assignee <old> --if-status in_progress --assignee <new>`
   command to recover (#5716).
@@ -1290,7 +1290,7 @@ refuses to start it too.
   pool start can now stall its slot.** Open pool rows created by an RC or main
   build named bare `claude` or `claude-N-pool` keep those names until they
   close, and each can leave at most one orphan runtime, once; new workers use
-  `<template>-<beadID>`. When a pool worker fails to start, gc stops its
+  `<template>-<beadID>`. When a pool worker fails to start, pc stops its
   runtime before the slot retries; if that stop fails, the slot stalls with a
   `holding pool session <id> open` log line instead of starting another box
   (#6549).
@@ -1299,18 +1299,18 @@ refuses to start it too.
   remotes) get a bare `CALL DOLT_GC()` and their history grows, and a leftover
   `compact-pending-push` marker is held for review instead of pushed. To
   flatten one on purpose, announce a window to every clone, then run
-  `GC_DOLT_COMPACT_ALLOW_FEDERATED=1 gc dolt compact --only-db <db>`. On first
-  sight the compactor tags each database `gc-compact-base`: at its root if the
+  `PC_DOLT_COMPACT_ALLOW_FEDERATED=1 pc dolt compact --only-db <db>`. On first
+  sight the compactor tags each database `pc-compact-base`: at its root if the
   compactor already flattened it or it is marked `.compact-full-history`,
   otherwise at HEAD, keeping its pre-upgrade history. Only commits after the
   tag are squashed. If you roll a database back to before its tag, compaction
   of it fails with instructions until you delete the tag
-  (`CALL DOLT_TAG('-d', 'gc-compact-base')`) (#5958).
+  (`CALL DOLT_TAG('-d', 'pc-compact-base')`) (#5958).
 - **`secrets.env` keys must be shell identifiers.** Any other key (optionally
   after `export `) is rejected as `line N: invalid key`, and an unclosed quote
   skips through its closing line as one block reported by key and line range;
   the rest of the file still applies. Check the supervisor's stderr after
-  `gc start` for skipped lines (#5982, #6022).
+  `pc start` for skipped lines (#5982, #6022).
 - **Child processes now see `BD_BIN=` (empty) when no `bd` pin is
   configured,** instead of an inherited ambient value. A relative or
   non-executable ambient `BD_BIN` is ignored with a warning; a `BD_BIN` pinned
@@ -1318,12 +1318,12 @@ refuses to start it too.
 - **Formula steps and the agent-script `notes:` key now append to work-bead
   notes** (`bd update --append-notes`) instead of replacing them. A retried
   step can append the same text twice (#6412).
-- **A retry step's own counter moved to `gc.retry_attempt`.** Inside a ralph
-  or review loop, `gc.attempt` names the loop iteration on every bead of the
-  iteration body again (the v1.4.2 contract), and `gc.retry_attempt` counts a
-  step's retries from 1 in each iteration. Packs that read `gc.attempt` as a
-  retry counter should read `gc.retry_attempt`, falling back to `gc.attempt`;
-  beads created before the upgrade have no `gc.retry_attempt` (#6548).
+- **A retry step's own counter moved to `pc.retry_attempt`.** Inside a ralph
+  or review loop, `pc.attempt` names the loop iteration on every bead of the
+  iteration body again (the v1.4.2 contract), and `pc.retry_attempt` counts a
+  step's retries from 1 in each iteration. Packs that read `pc.attempt` as a
+  retry counter should read `pc.retry_attempt`, falling back to `pc.attempt`;
+  beads created before the upgrade have no `pc.retry_attempt` (#6548).
 - **Main and nightly builds only: the seat-claim and named-seat execution
   backstops are removed.** Named always-on seats again have no controller
   claim or execution backstop, so an agent must claim its work at startup or
@@ -1333,19 +1333,19 @@ refuses to start it too.
   re-arms it. The `execution.claim_stalled` event type is gone; leftover
   `seat_claim_*` and `execution_claim_nudge_*` session metadata is inert
   (#6524).
-- **New cities import the Gas City pack as `[imports.gc]`.** `gc init`
-  (default or `--template gascity`) used to write `[imports.gascity]`; the new
+- **New cities import the Plasma City pack as `[imports.gc]`.** `pc init`
+  (default or `--template plasmacity`) used to write `[imports.plasmacity]`; the new
   key matches the binding the pack documents, so the pack's skill now shows as
-  `gc.mayor` instead of `gascity.mayor`. Cities with `[imports.gascity]` are
-  not rewritten and keep working. Before moving a city past Gas City pack
-  0.1.6, whose role prompts run `gc gc claim`, rename the key to `gc`;
-  `gc doctor --fix` offers the rename (#6683). Do not add a second `gc` import
+  `pc.mayor` instead of `plasmacity.mayor`. Cities with `[imports.plasmacity]` are
+  not rewritten and keep working. Before moving a city past Plasma City pack
+  0.1.6, whose role prompts run `pc pc claim`, rename the key to `pc`;
+  `pc doctor --fix` offers the rename (#6683). Do not add a second `pc` import
   next to the old key: that imports the pack twice (#4508).
 - **The `reaper`, `jsonl-export` and dolt `mol-dog-backup` orders now work
   through bd on every city topology.** Each bead scope (the city and every
-  rig) is reached with `gc bd`, so bd-owned proxied, gc-managed and mixed
+  rig) is reached with `pc bd`, so bd-owned proxied, pc-managed and mixed
   cities are all maintained; the orders no longer dial Dolt themselves.
-  - **Unbound databases are no longer maintained.** Databases on a gc-managed
+  - **Unbound databases are no longer maintained.** Databases on a pc-managed
     Dolt server that no city or rig binds are no longer reaped, exported or
     backed up. Drop orphaned databases, or bind them to a rig.
   - **The JSONL archive switches to `bd export` format** (one issue per line,
@@ -1362,9 +1362,9 @@ refuses to start it too.
   - **Closed-wisp purge uses `bd purge`.** It needs a bd whose `bd purge`
     selects the whole wisps plane (`--wisps-plane`), keeps closed wisps a live
     wisp depends on, and purges in bounded batches (`--limit`); a backlog is
-    cleared across runs within `GC_REAPER_PURGE_BUDGET_SECS` (default 300s).
+    cleared across runs within `PC_REAPER_PURGE_BUDGET_SECS` (default 300s).
     With a bd older than v1.3.1 the purge step is reported as skipped. A run
-    that uses up `GC_REAPER_RUN_BUDGET_SECS` (default 780s, below the 900s
+    that uses up `PC_REAPER_RUN_BUDGET_SECS` (default 780s, below the 900s
     order timeout) stops starting new work, reports a partial outcome, and the
     next run continues.
   - Both orders now run with a 900s timeout.
@@ -1375,18 +1375,18 @@ refuses to start it too.
   of its work (an unreachable bead scope, a safety gate that held a step back)
   now says so: the controller records a typed `order.skipped` event, with
   outcome `skipped` or `partial` and the scopes that did not run, next to
-  `order.completed`. `gc order run` prints the same declaration.
+  `order.completed`. `pc order run` prints the same declaration.
 
-- **`gc doctor` offers to rebind the Gas City pack import as `gc`.** The new
-  `gascity-pack-binding` check warns when a city imports the public Gas City
-  pack under another key, and `gc doctor --fix` renames it to `[imports.gc]`
-  in place; `packs.lock` is unchanged. The fix refuses and explains when `gc`
+- **`pc doctor` offers to rebind the Plasma City pack import as `pc`.** The new
+  `plasmacity-pack-binding` check warns when a city imports the public Plasma City
+  pack under another key, and `pc doctor --fix` renames it to `[imports.gc]`
+  in place; `packs.lock` is unchanged. The fix refuses and explains when `pc`
   is already bound to a different pack, when the pack is imported twice with
   different settings, or when `pack.toml` or `city.toml` still reference
-  `gascity.`-qualified names (#6683).
+  `plasmacity.`-qualified names (#6683).
 
-- **`gc storage preflight` reports everything the infra-class cutover would
-  refuse, from outside the window.** `gc storage migrate --from-work` runs its
+- **`pc storage preflight` reports everything the infra-class cutover would
+  refuse, from outside the window.** `pc storage migrate --from-work` runs its
   refusals with the fleet stopped, so an operator learned that a rig scope
   holds an infrastructure bead this binary carries no importer for only after
   spending the window on it. The new verb runs the same checks — every one of
@@ -1415,13 +1415,13 @@ refuses to start it too.
 ### Changed
 
 - **Closed session beads in a SQLite infra ledger are purged after
-  `GC_INFRA_SESSION_PURGE_AGE` (default 72h).** This applies only when a city
+  `PC_INFRA_SESSION_PURGE_AGE` (default 72h).** This applies only when a city
   relocates sessions to a SQLite infra ledger and `wisp_ttl` is greater than
   zero; an invalid value logs one warning and falls back to 72h. A named
   session closed for more than 3 days loses its bead and reopens fresh. The
-  Dolt reaper keeps `GC_REAPER_SESSION_PURGE_AGE` (default 720h) (#6689).
+  Dolt reaper keeps `PC_REAPER_SESSION_PURGE_AGE` (default 720h) (#6689).
 
-- **`gc pack registry publish` now refuses an unscoped pack name unless you
+- **`pc pack registry publish` now refuses an unscoped pack name unless you
   pass `--allow-unscoped-name`.** Registry pack names are scoped as
   `<github-owner>/<pack>`, and the registry has always reserved bare names for
   packs it already holds a claim for — but the CLI submitted one anyway, so the
@@ -1441,34 +1441,34 @@ refuses to start it too.
   publish time: the registry byte-compares it with `[pack].name`, so it can
   only restate the name `pack.toml` already declares.
 
-- **`gc bd` now refuses a `--metadata` body it cannot validate before the
-  write, on `new` as well as `create` and `update`.** `gc bd` validates
+- **`pc bd` now refuses a `--metadata` body it cannot validate before the
+  write, on `new` as well as `create` and `update`.** `pc bd` validates
   rig-qualified metadata (`lease_owner`, `routed_to`) ahead of the write so a
   create naming a rig this city does not configure is stopped before it mints a
   stranded bead. That guard admitted `create` and `update` but not `new` — the
-  alias `bd` itself registers for `create` — so the same command spelled `gc bd
+  alias `bd` itself registers for `create` — so the same command spelled `pc bd
   new` skipped validation entirely. It now normalizes the alias and applies the
   identical check.
 
-  Upgrading: `gc bd new --metadata @file.json` now exits 1, on every city,
+  Upgrading: `pc bd new --metadata @file.json` now exits 1, on every city,
   split or not. The `@file.json` spelling states its object in a file rather
-  than in argv, so `gc bd` cannot read the rig qualification before `bd`
+  than in argv, so `pc bd` cannot read the rig qualification before `bd`
   resolves the file and mints from it — the one spelling where a refusal is the
   only fail-closed answer. Pass the JSON inline (`--metadata '{"routed_to":
   "rig/agent"}'`) instead. A malformed inline body is likewise refused by name
   rather than forwarded. No in-repo caller uses the `@file.json` spelling.
 
-- **`gc bd` on a split city now decides ownership by RESIDENCE, so a
+- **`pc bd` on a split city now decides ownership by RESIDENCE, so a
   reserved-prefix id the relocated class binding does not hold falls through to
   the work ledger instead of being refused on its prefix.** The binding is the
   authority for its reserved namespaces, not their only lawful holder:
   `config.ValidateRigs` deliberately admits a rig prefix inside a reserved
-  namespace (`ReservedPrefixWarnings` only advises) and `gc storage migrate`
+  namespace (`ReservedPrefixWarnings` only advises) and `pc storage migrate`
   preserved ids in the other direction, so such a rig mints work beads carrying
   ids the binding has never held. Every read and every write addressed at one —
   including the step-completion write a worked bead ends with — died at this one
   door, while the HTTP API and `classRoutedStoreForID` already served the same
-  rows. `gc bd create --deps <reserved-id>` and `--parent <reserved-id>` now
+  rows. `pc bd create --deps <reserved-id>` and `--parent <reserved-id>` now
   execute against the work ledger on a clean binding miss, where they were
   previously refused; a subject the binding actually holds is still refused with
   the routing diagnostic, and every addressed id is probed, so an unserved
@@ -1490,9 +1490,9 @@ refuses to start it too.
   so no stale issue in the store was ever closed.
 
 - **The Dolt compactor no longer rewrites adopted or shared history.** The
-  default-on `mol-dog-compactor` (`gc dolt compact`) flattened any managed
+  default-on `mol-dog-compactor` (`pc dolt compact`) flattened any managed
   database over 2000 commits back to its root commit and, if the database had
-  a remote, force-pushed the result. History adopted with `gc rig add
+  a remote, force-pushed the result. History adopted with `pc rig add
   --adopt`, `bd bootstrap` or a `dolt clone` of a team remote was squashed
   beyond recovery, and every other clone of that remote was rewritten with it.
   See the Upgrading Notes above and "History protection" in
@@ -1506,7 +1506,7 @@ refuses to start it too.
   row version and re-merge on conflict. Under sustained contention on one bead
   (3 refused swaps in about 75 ms) they return an error wrapping
   `beads.ErrVersionMismatch` instead of reporting success after overwriting the
-  other writer. Route recovery skips fenced beads and sets `gc.routed_to` with a
+  other writer. Route recovery skips fenced beads and sets `pc.routed_to` with a
   key-level compare-and-set. Known residual: two reconciler writes that ignore
   their error after stopping a runtime can now more often leave a hot session
   bead marked awake or draining with no runtime until a later tick repairs it
@@ -1516,7 +1516,7 @@ refuses to start it too.
 - **Claude sessions in untrusted directories start again instead of
   answering the trust dialog "No, exit".** Current Claude Code builds put the
   cursor on "No, exit", and v1.4.2 confirmed it with a bare Enter, killing
-  every managed Claude session that started in an untrusted directory. gc now
+  every managed Claude session that started in an untrusted directory. pc now
   sends movement keys, re-reads the screen, and presses Enter only after two
   consecutive frames show the cursor on "Yes, I trust this folder". If it
   cannot get there it leaves the dialog up and warns on stderr rather than
@@ -1526,8 +1526,8 @@ refuses to start it too.
   regression claimed work under one identity and closed it under another, so
   `bd` rejected every close with "assignee mismatch" and the worker retried
   forever. Claim, close and the runtime actor now agree on the session bead
-  id. `gc hook --claim` re-stamps a bead held under the old spelling, the bd
-  pack's stale-DB dog closes its wisp under the claim identity, and `gc sling`
+  id. `pc hook --claim` re-stamps a bead held under the old spelling, the bd
+  pack's stale-DB dog closes its wisp under the claim identity, and `pc sling`
   recognises a pool's bead-id claims (#5716, #6324, #6597, #6632, #6640).
 
 - **Unaliased pool workers are named `<template>-<beadID>` again.**
@@ -1543,11 +1543,11 @@ refuses to start it too.
 
 - **Retries inside ralph/review loops get the right attempt numbers and a
   full retry budget in every iteration.** Pre-release builds carried a retry's
-  own number in `gc.attempt` from iteration 2 on, so reviewer prompts and
+  own number in `pc.attempt` from iteration 2 on, so reviewer prompts and
   `attempt-{attempt}` artifact paths pointed at the wrong or stale
   `attempt-N` directory. v1.4.2 started a retry reached in a later iteration
   at the iteration number, so it could be out of budget before its first
-  retry. `gc.iteration` and `{iteration}` are unchanged, and the new
+  retry. `pc.iteration` and `{iteration}` are unchanged, and the new
   `{retry_attempt}` placeholder names a step's own retry. In-flight molecules
   keep working across the upgrade (#6548).
 
@@ -1555,8 +1555,8 @@ refuses to start it too.
   protection works.** An upgraded store kept its old type list in bd's
   `custom_types` table, so creating the new bead type failed with `invalid
   issue type: startup-health-episode` and startup-health protection was
-  silently off. gc now merges its required types into both the config row and
-  the table on start without removing custom types, and `gc doctor --fix`
+  silently off. pc now merges its required types into both the config row and
+  the table on start without removing custom types, and `pc doctor --fix`
   preserves types that exist only in the table (#6495, #6557).
 
 - **A nudge no longer closes the shared store on a city that relocates the
@@ -1566,7 +1566,7 @@ refuses to start it too.
   seen (#5979, #5980).
 
 - **Managed Dolt is no longer killed about 15 seconds after the session that
-  restarted it closes.** `gc dolt restart` from an agent shell stamped the
+  restarted it closes.** `pc dolt restart` from an agent shell stamped the
   Dolt watchdog with that session's id, so the orphan sweep killed it when the
   session ended. Managed Dolt and the detached supervisor no longer inherit
   session identity, and the sweep skips city infrastructure (#6316, #6546).
@@ -1587,40 +1587,40 @@ refuses to start it too.
   closed, freezing inbound transcripts for live Slack rooms; they are now
   excluded (#6380, #6385).
 
-- **A stale or relative ambient `BD_BIN` no longer takes every `gc bd`
+- **A stale or relative ambient `BD_BIN` no longer takes every `pc bd`
   offline.** A pre-release regression made an ambient `BD_BIN` that was
-  relative or not executable a hard error for every `gc bd` and bd-backed
+  relative or not executable a hard error for every `pc bd` and bd-backed
   command; it is now ignored with a warning (#6550).
 
-- **`gc bd show --watch` works on proxied cities.** bd v1.3.0 refuses watch
-  mode under the default proxied beads transport, so `gc bd show <id> --watch`
+- **`pc bd show --watch` works on proxied cities.** bd v1.3.0 refuses watch
+  mode under the default proxied beads transport, so `pc bd show <id> --watch`
   (also `view` and `--current`) now polls the bead every 2 seconds and redraws
   it when it changes. With the pinned bd v1.3.1, plain `bd show --watch` works
   on proxied cities too (#6681).
 
-- **The tutorials match the `gc` pack binding.** Tutorial 01 and the
-  quickstart now show `[imports.gc]`, as `gc init` writes it (#6676).
+- **The tutorials match the `pc` pack binding.** Tutorial 01 and the
+  quickstart now show `[imports.gc]`, as `pc init` writes it (#6676).
 
-- **`gc init` works again below a directory that holds a bd workspace.** A
-  city, or a `gc rig add` rig that is not a git repo, created anywhere under a
+- **`pc init` works again below a directory that holds a bd workspace.** A
+  city, or a `pc rig add` rig that is not a git repo, created anywhere under a
   beads repo or a home with `~/.beads` failed with
-  `workspace already initialized as database "ws00"`. gc now pins bd to the
+  `workspace already initialized as database "ws00"`. pc now pins bd to the
   new scope's own `.beads` before `bd init` (#6701).
 
-- **gc-owned proxied city and rig stores no longer move into bd's host-wide
+- **pc-owned proxied city and rig stores no longer move into bd's host-wide
   shared server.** When the user-level bd config set
-  `dolt.shared-server: true`, gc-owned proxied stores were silently moved into
-  `~/.beads/shared-server`, which could merge two cities' `hq` databases. gc
+  `dolt.shared-server: true`, pc-owned proxied stores were silently moved into
+  `~/.beads/shared-server`, which could merge two cities' `hq` databases. pc
   now pins the mode off for every bd it spawns, for agent sessions, and in
-  each gc-owned scope's `.beads/config.yaml` (written at init and on every
-  `gc start`). A new `gc doctor` check, `proxied-shared-server`, reports and
+  each pc-owned scope's `.beads/config.yaml` (written at init and on every
+  `pc start`). A new `pc doctor` check, `proxied-shared-server`, reports and
   fixes scopes that are unpinned or bound to the shared server. Beads a scope
   wrote while bound to the shared server stay there and are not migrated;
-  `gc doctor` warns while that database exists (#6697).
+  `pc doctor` warns while that database exists (#6697).
 
 - **Retry attempts that pass no longer abort their scope or fail their
   workflow.** A spawned retry or ralph attempt was not recognised as
-  retry-managed, and an attempt's `gc.outcome=fail` was read as a terminal
+  retry-managed, and an attempt's `pc.outcome=fail` was read as a terminal
   `on_fail=abort_scope` failure before the retry controller could act, so
   retries on such steps were inert (#6534).
 
@@ -1662,18 +1662,18 @@ refuses to start it too.
   and retried every tick, so no replacement could be built. It is now rolled
   back (the bead closes as `failed-create`, releasing its claim and alias) and
   recreated on the next tick. The stale-create bound no longer renews on each
-  retry, and `gc session reset` rolls back a stuck create that is past its
+  retry, and `pc session reset` rolls back a stuck create that is past its
   start lease with no running runtime; `--json` now reports
   `mode: restart|rollback` (#6744).
 
 - **A codex prompt swallowed during a large paste is submitted again.** A busy
   codex TUI still ingesting a large pasted prompt ate every submit in the
   confirm window, leaving the draft staged and the seat idle while holding its
-  claim. gc now re-sends the submit, at most 8 times and only while the live
+  claim. pc now re-sends the submit, at most 8 times and only while the live
   composer still shows the staged draft and the pane is idle; it never sends
   into an attached session (#6739).
 
-- **`gc session kill` no longer races the reconciler.** The kill stopped the
+- **`pc session kill` no longer races the reconciler.** The kill stopped the
   runtime before marking the session asleep, so a controller tick in between
   could treat it as a crash: resetting the conversation instead of resuming
   it, closing the bead, or reaping it as a `dead-runtime` corpse. The kill now
@@ -1683,7 +1683,7 @@ refuses to start it too.
 
 - **Killed and dormant sessions are no longer closed as `dead-runtime`.** The
   corpse cleaner closed any open row whose tmux pane had died, so a session
-  stopped with `gc session kill` (or drained, suspended, quarantined or
+  stopped with `pc session kill` (or drained, suspended, quarantined or
   archived) could never be woken again. Only rows that claim a live runtime
   are closed now, and only when the dead pane belongs to the row's current
   incarnation, so a mid-restart row is left alone (#6752).
@@ -1719,7 +1719,7 @@ refuses to start it too.
   collide across stores, so the binding's row must be a workflow root, for the
   same source bead, naming the same source store whenever both sides name one. A
   probe that faults refuses the sling: a binding fault is an error, never
-  absence. A binding row that predates the `gc.source_store_ref` stamp
+  absence. A binding row that predates the `pc.source_store_ref` stamp
   supersedes its twin only once it is closed, because a live one is invisible to
   the guard's own scan and dropping its twin would leave the sling unguarded. A
   city that relocates nothing has no binding leg, runs no probe, and enumerates
@@ -1747,11 +1747,11 @@ refuses to start it too.
   binding holds has its commits on the rig's checkout, and both close doors
   asked the city's instead — the CLI class door hands its gate the city path,
   and the HTTP door matched the store that answered against the configured rigs,
-  which a binding is not. With `GC_WORK_RECORD_ENFORCE` on, a compliant
-  `gc.work_outcome=shipped` close of such a bead was refused with "commit is not
+  which a binding is not. With `PC_WORK_RECORD_ENFORCE` on, a compliant
+  `pc.work_outcome=shipped` close of such a bead was refused with "commit is not
   reachable" against a repository that was never the bead's. Both doors now
   resolve the repository through one rule (`workrecord.RepoDirFor`): the bead's
-  own `gc.work_dir`, else the scope `gc.root_store_ref` records — a rig owner to
+  own `pc.work_dir`, else the scope `pc.root_store_ref` records — a rig owner to
   that rig's checkout, a city or binding owner to the city's. An owner no
   checkout is configured for is "unknown" rather than the city, and the
   reachability clause degrades to a warning there on both doors instead of
@@ -1776,7 +1776,7 @@ refuses to start it too.
   them. See "If this city cut over before edge payloads were carried" in
   `docs/runbooks/split-storage-classes.md` for what is affected, what is not
   lost, and the destructive re-converge procedure.
-- **`gc workflow delete-source` and `gc workflow reopen-source` write the copy
+- **`pc workflow delete-source` and `pc workflow reopen-source` write the copy
   of the source bead the residency contract owns, not the one the selector
   named.** An explicit `--rig` / `--store-ref` pins the store the sweep works
   in, and both commands were writing the source bead's metadata through that
@@ -1795,7 +1795,7 @@ refuses to start it too.
   exactly the store it wrote before.
 
 - **A control bead served by a relocated class binding is routed to the
-  dispatcher its own `gc.root_store_ref` names.** On a split city every rig's
+  dispatcher its own `pc.root_store_ref` names.** On a split city every rig's
   control beads live in one class binding. The reconciler dropped rig-rooted
   rows from control-dispatcher demand entirely, because a binding's ref reads
   as city scope and the candidate filter required a rig match; and it
@@ -1815,14 +1815,14 @@ refuses to start it too.
 - **graphv2 retry re-attempts for rig-scoped `lifecycle=one_shot` steps now
   keep their rig qualifier and drop stale session pinning.** A retry
   control that is nested/runtime-minted (as opposed to one decorated at
-  compile time by graphroute) never gets `gc.execution_routed_to` stamped,
-  only `gc.execution_rig_context` backfilled. `spawnNextAttempt`'s
+  compile time by graphroute) never gets `pc.execution_routed_to` stamped,
+  only `pc.execution_rig_context` backfilled. `spawnNextAttempt`'s
   `qualifyAttemptTargetWithSourceRoute` derived a rig prefix only from
-  `gc.execution_routed_to`, so a re-attempt for a step whose
-  `gc.run_target` was a bare rig-template agent name lost its rig
-  qualifier — `gc.routed_to` landed unscoped and no pool ever claimed the
+  `pc.execution_routed_to`, so a re-attempt for a step whose
+  `pc.run_target` was a bare rig-template agent name lost its rig
+  qualifier — `pc.routed_to` landed unscoped and no pool ever claimed the
   re-attempt. Separately, `applyAttemptStepRoute`'s metadata-only pool
-  branch never cleared `gc.session_affinity`/`gc.continuation_group` the
+  branch never cleared `pc.session_affinity`/`pc.continuation_group` the
   way `graphroute.ApplyGraphRouteBinding`'s pool-branch affinity clear
   does, so a re-attempt for a one_shot lifecycle agent stayed pinned to
   session affinity for a runtime that had already exited after its
@@ -1840,7 +1840,7 @@ refuses to start it too.
   bead stayed open holding the identity's `session_name`, and the next
   tick's fresh create failed closed on that same name ("pool session name
   unavailable ... session name already exists") until an operator ran
-  `gc session close` by hand. The asleep exclusion is now scoped: a
+  `pc session close` by hand. The asleep exclusion is now scoped: a
   `one_shot` session whose sleep reason is already in the freeable
   allow-list (idle, idle-timeout, city-stop, failed-create, runtime-missing,
   provider-terminal-error, max-session-age) is reused through the ordinary
@@ -1880,8 +1880,8 @@ refuses to start it too.
   concept of (13 of 20 providers have no effort flag) — prints a loud startup
   warning naming the agent, the rejected value, and the valid set.
 
-- **`gc import add` of a local in-git pack now locks to HEAD, not the repo's
-  latest tag.** Per `gc import add --help`, a local path inside a git
+- **`pc import add` of a local in-git pack now locks to HEAD, not the repo's
+  latest tag.** Per `pc import add --help`, a local path inside a git
   worktree is documented to be "locked to the current commit," but the
   default version resolution (absent an explicit `--version`) preferred the
   repo's latest semver tag whenever one existed. A pack added to the
@@ -1891,8 +1891,8 @@ refuses to start it too.
   always locks to `sha:<HEAD commit>`, matching the documented behavior;
   registry/remote sources are unaffected. Fixes #3659.
 
-- **`gc doctor`'s `order-firing-current` check no longer hard-fails
-  `gc doctor` (exit code, `BlockingFailed`) when its own order-history
+- **`pc doctor`'s `order-firing-current` check no longer hard-fails
+  `pc doctor` (exit code, `BlockingFailed`) when its own order-history
   lookup times out.** The check races a Dolt-backed order-history query
   against a 15s budget; on timeout it returned `StatusError` with no
   `Severity` set, silently defaulting to `SeverityBlocking` (the zero
@@ -1906,9 +1906,9 @@ refuses to start it too.
 
 - **Wisp GC now reaps rootless leaf plain-task wisps.** The orphan reaper
   (`reapOrphanedClosedWisps`) previously skipped any closed wisp-tier row
-  with no `gc.root_bead_id` pointer outright, and the root-rooted closure
+  with no `pc.root_bead_id` pointer outright, and the root-rooted closure
   purge never enumerated it either (it matches none of the root selectors:
-  not a molecule, not `gc.kind=wisp`, not a graph.v2 workflow). A closed
+  not a molecule, not `pc.kind=wisp`, not a graph.v2 workflow). A closed
   plain-task wisp that never had an owning root therefore accumulated
   uncollected in the wisp tier indefinitely. Such a row now reaps on its
   own closed status when it is a leaf — no parent and no children — since
@@ -1925,13 +1925,13 @@ refuses to start it too.
 - **The legacy workspace-identity deprecation warning now caveats that
   following it can silently break packs pinned to an older revision.**
   `city.toml`'s `workspace.name`/`workspace.prefix` deprecation hint told
-  operators to move those fields to `.gc/site.toml`, but any installed pack
+  operators to move those fields to `.pc/site.toml`, but any installed pack
   still pinned to a revision that reads `workspace.name` directly (rather
   than the newer site-binding-aware resolution) would silently lose its
   identity/routing once the field was removed — reported after one
   deployment lost inbound Discord messages for ~2 days with zero alarms
   before anyone checked delivery receipts. The warning now says so
-  explicitly, naming `gc doctor --fix` (which performs the removal) so
+  explicitly, naming `pc doctor --fix` (which performs the removal) so
   operators check pack compatibility before running it. (#3887)
 
 - **The dashboard's bead dependency graph preserves relation type on inverse
@@ -1945,11 +1945,11 @@ refuses to start it too.
   could therefore read as a second hard dependency. The inverse edge now
   carries the same `kind` as its forward counterpart, and the detail view
   labels it the same way the "Needs" section already labels non-`needs`
-  forward edges. (gascity#4365)
+  forward edges. (plasmacity#4365)
 
 - **A named (on-demand) session no longer replays a trigger stamp for a work
   bead that has since been parked.** The pool session path already clears
-  `gc.trigger_bead_id` when there is no ready work to route
+  `pc.trigger_bead_id` when there is no ready work to route
   (`bindPoolSessionTriggerBead`), but the named path only ever read and
   replayed whatever was already stamped, with no equivalent check. A
   singleton tier re-materializing after its dispatched bead was parked kept
@@ -1957,15 +1957,15 @@ refuses to start it too.
   produced 16 seats on a single parked bead over ~19 hours, each re-deriving
   the same dead-end analysis. The named path now checks the stamped target's
   live state before resolving its template and clears the stamp (and its
-  dependent `gc.brain_parent_sid`) when the target is no longer workable,
+  dependent `pc.brain_parent_sid`) when the target is no longer workable,
   mirroring the pool path's clear semantics. "No longer workable" means
   closed, absent, or dependency-blocked; the blocked case is read off bd's
   `is_blocked` ready-work projection, because every production store folds
   bd's raw `blocked` status into `open`. A target in a store that does not
   publish that projection is left stamped rather than risk a wrong clear, as
-  are cross-store targets this reconciler tick cannot reach. (gascity#4373)
+  are cross-store targets this reconciler tick cannot reach. (plasmacity#4373)
 
-- **The work-record close gate now resolves `gc.work_branch` against its
+- **The work-record close gate now resolves `pc.work_branch` against its
   remote-tracking ref, not the local branch alone.** `gitCommitReachableOnBranch`
   passed the bare branch name (e.g. `main`) straight to
   `git merge-base --is-ancestor`; gitrevisions precedence resolves a bare name
@@ -1979,7 +1979,7 @@ refuses to start it too.
   commit is reachable if it is on either ref. Purely local repos with no
   `origin` remote are unaffected, and a commit that has been committed locally
   but not yet pushed continues to satisfy the gate as it did before.
-  (gascity#5037)
+  (plasmacity#5037)
 
 - **The dolt pack's `run_bounded` python3 fallback now sends SIGTERM before
   SIGKILL, matching its documented contract.** The fallback (used when
@@ -1992,7 +1992,7 @@ refuses to start it too.
   manifest that references it; a SIGKILL mid-sync left the archive
   permanently unreferenced (`dolt backup` has no prune verb). The fallback
   now uses `Popen` + `terminate()` + a 2s grace `wait()` + `kill()`,
-  streaming output instead of buffering it. (gascity#4823)
+  streaming output instead of buffering it. (plasmacity#4823)
 
 - **`GET /runs/{id}/steps` returns steps in topological (pipeline) order, not
   arbitrary fold order.** No level of the read chain — the handler, the
@@ -2001,7 +2001,7 @@ refuses to start it too.
   the projection happened to yield, unreadable as a pipeline. Steps are now
   topologically sorted on each member's real dependency edges (`Dependencies`
   and `Needs`), with a deterministic bead-ID tiebreak for independent steps
-  and steps carrying no dependency data. (gascity#4699)
+  and steps carrying no dependency data. (plasmacity#4699)
 
 - **`check-core-boundary.sh` no longer false-positives on an in-tree Go
   build cache.** The `org_` boundary scan walked the whole working tree
@@ -2011,16 +2011,16 @@ refuses to start it too.
   `$CI_PROJECT_DIR/.cache/go-mod` layout. The scan now runs over
   `git ls-files` instead, so an untracked cache or build-artifact directory
   is invisible to it regardless of name, while vendor/testdata (tracked or
-  not) stay excluded as before. (gascity#4479)
+  not) stay excluded as before. (plasmacity#4479)
 
-- **`gc status` no longer pays a full event-log scan for a cosmetic field.**
+- **`pc status` no longer pays a full event-log scan for a cosmetic field.**
   `storehealth.LastMaintenance` now prefers the `TailProvider` backward-scan
   fast path over an unbounded forward `List` when the provider supports it,
   and a new `Filter.MaxScanBytes` bounds that backward scan so a rare or
   never-emitted event type (the common case: a city that has never run store
   maintenance) can no longer force a full-file walk just to populate the
   `Last GC:` status line. Previously this cost two full scans of
-  `events.jsonl` on every `gc status` call, dominating latency on large event
+  `events.jsonl` on every `pc status` call, dominating latency on large event
   logs and surfacing as a spurious "runtime status probe timed out" warning.
 
   Operator note: `Last GC:` may now be absent on a busy city even though
@@ -2028,13 +2028,13 @@ refuses to start it too.
   only the active `events.jsonl` — never the rotated `.gz` archives — so a
   maintenance event that has aged out of the window, or out of the active file
   entirely, is reported as absent rather than stale. The field is display-only
-  and nothing gates on it. `gc maintenance status` is the fallback, with one
+  and nothing gates on it. `pc maintenance status` is the fallback, with one
   caveat: it reads the supervisor's in-memory run history, so it requires a
   running supervisor and resets when the supervisor restarts. It is a live
   view, not an equivalent durable source; for durable history, query the event
-  log for `store.maintenance.*` directly. (gascity#4418)
+  log for `store.maintenance.*` directly. (plasmacity#4418)
 
-- **`gc formula cook --attach`'s help text no longer claims a parent-child
+- **`pc formula cook --attach`'s help text no longer claims a parent-child
   relationship it never creates.** `--attach=<bead-id>` has only ever added
   a `blocks` dependency from the attached bead to the sub-DAG root
   (`ensureFormulaCookAttachDep` / `molecule.Attach` both call
@@ -2044,32 +2044,32 @@ refuses to start it too.
   `blocks` dependents, a user following the old description would wrongly
   expect an attached sub-DAG's completion to trigger the attached convoy's
   auto-close — it never does. Help text now describes the actual `blocks`
-  -only relationship and says so explicitly (gastownhall/gascity#2392).
+  -only relationship and says so explicitly (honki12345/plasma-city#2392).
 
-- **`gc stop --help` and `gc stop --json` now state what actually happens to
-  a supervisor-managed city's registration.** `gc stop` has always
+- **`pc stop --help` and `pc stop --json` now state what actually happens to
+  a supervisor-managed city's registration.** `pc stop` has always
   unregistered a supervisor-managed city as part of stopping it, but neither
   the CLI help nor the `--json` output said so — a user reading "Stop all
-  agent sessions in the city" reasonably expected `gc start` to find the
+  agent sessions in the city" reasonably expected `pc start` to find the
   city again later. Help text now documents the unregister behavior and
-  points at `gc register`/`gc unregister` for the split operations; the
+  points at `pc register`/`pc unregister` for the split operations; the
   `--json` envelope gained an `unregistered` field reporting whether this
-  stop also removed the supervisor registration (gastownhall/gascity#4366).
+  stop also removed the supervisor registration (honki12345/plasma-city#4366).
 
-- **`gc bd` no longer lets bd's own error message steer operators into a
+- **`pc bd` no longer lets bd's own error message steer operators into a
   Dolt-server conflict.** When the managed Dolt server is unreachable, bd
-  (with `dolt.auto-start: false`, which gc always sets) tells the operator
+  (with `dolt.auto-start: false`, which pc always sets) tells the operator
   to run `bd dolt start` — but that starts a second, unmanaged Dolt server
-  that fights gc's own managed server for the same data directory. `gc bd`
+  that fights pc's own managed server for the same data directory. `pc bd`
   now detects that suggestion in bd's stderr and appends a corrective hint
-  pointing at the actual remedy (`gc start` / `gc dolt restart`) alongside
+  pointing at the actual remedy (`pc start` / `pc dolt restart`) alongside
   bd's original output, without altering bd's own exit code. The hint fires
-  only for gc-managed Dolt endpoints, whose lifecycle gc owns; externally
+  only for pc-managed Dolt endpoints, whose lifecycle pc owns; externally
   bound or explicitly configured endpoints keep bd's own output unchanged
-  (gastownhall/gascity#1374).
+  (honki12345/plasma-city#1374).
 
-- **`gc init` provider readiness now finds Nix-installed CLIs.** Provider
-  readiness probes (`gc init --default-provider gemini` and friends) search a
+- **`pc init` provider readiness now finds Nix-installed CLIs.** Provider
+  readiness probes (`pc init --default-provider gemini` and friends) search a
   deterministic, user-aware set of install directories rather than the
   ambient `$PATH`, so a CLI installed via Nix (`~/.nix-profile/bin` for
   classic `nix-env`, `~/.local/state/nix/profiles/profile/bin` for the newer
@@ -2121,7 +2121,7 @@ refuses to start it too.
   the recovery re-release of the tested 1.1 line that superseded the
   accidental, untested v1.2.0/v1.2.1. With the library and the Homebrew
   `beads` formula both at 1.2.2, the native store preflight's version-match
-  check passes again for `brew install gascity` users, re-activating the
+  check passes again for `brew install plasmacity` users, re-activating the
   in-process NativeDoltStore (it had silently fallen back to the per-call
   `bd` CLI store since bd 1.1.2 replaced 1.1.0 as the released version).
   The module bump is code-identical to the previously pinned 1.1 line
@@ -2136,27 +2136,27 @@ refuses to start it too.
   matches the city or rig store that owns the graph. A rig-owned graph with no
   matching dispatcher fails before instantiation instead of falling back to a
   dispatcher that cannot read its work.
-- **Run `gc doctor --fix` after upgrading an existing city.** The current
+- **Run `pc doctor --fix` after upgrading an existing city.** The current
   doctor converges pack imports, provider catalogs, project identity, retired
   hold labels, and managed beads/Dolt metadata before the orchestrator starts.
 - **Upgrading over an older install at a different path may need a manual
-  reseed.** If a machine already ran an older `gc` (for example a Homebrew
-  binary now replaced by a source build at a new path), `gc start` can keep the
+  reseed.** If a machine already ran an older `pc` (for example a Homebrew
+  binary now replaced by a source build at a new path), `pc start` can keep the
   stale supervisor running and can fail closed on a present-but-invalid
-  bundled-pack cache — only an *absent* cache self-heals. Run `gc import
-  install` to repopulate the cache, then let `gc start` auto-restart the
-  supervisor (or on Linux `systemctl --user restart gascity-supervisor`).
-- **An unrelated stale registered city can block `gc start`; fix or unregister
+  bundled-pack cache — only an *absent* cache self-heals. Run `pc import
+  install` to repopulate the cache, then let `pc start` auto-restart the
+  supervisor (or on Linux `systemctl --user restart plasmacity-supervisor`).
+- **An unrelated stale registered city can block `pc start`; fix or unregister
   that city — not the one you are starting.** A pre-1.3 city still registered
   with un-migrated provider config (for example `workspace.provider = "claude"`
   with no `[providers.claude]` block) can fail the registry scan and abort
-  startup, with a misleading hint to `gc init` the healthy city you were
-  actually starting. Run `gc doctor --fix` inside the offending stale city, or
-  `gc unregister <stale-city>` to drop it.
+  startup, with a misleading hint to `pc init` the healthy city you were
+  actually starting. Run `pc doctor --fix` inside the offending stale city, or
+  `pc unregister <stale-city>` to drop it.
 - **macOS: a supervisor left running from a prior version may need a manual
   restart.** macOS cannot resolve a direct (non-launchd) supervisor's
   executable for binary-drift detection, so the automatic post-upgrade restart
-  may not complete. Run `gc supervisor stop --wait`, then `gc start`.
+  may not complete. Run `pc supervisor stop --wait`, then `pc start`.
 
 ### Added
 
@@ -2169,12 +2169,12 @@ refuses to start it too.
   transcript sweeps keep live pool sessions' token and cost rates current even
   when agents self-drive after their initial claim.
 - **Privacy-scoped command-usage metrics in release artifacts.** Before the
-  first eligible interactive command is recorded, `gc` shows the complete
-  disclosure. Events contain only a canonical command ID, the `gc` release,
+  first eligible interactive command is recorded, `pc` shows the complete
+  disclosure. Events contain only a canonical command ID, the `pc` release,
   operating system, and an anonymous installation ID—never arguments, paths,
-  file contents, or environment values. `gc metrics status`, `example`, `on`,
+  file contents, or environment values. `pc metrics status`, `example`, `on`,
   and `off` expose the local controls; `DO_NOT_TRACK=1` and
-  `GC_DISABLE_USAGE_METRICS=1` provide environment-level opt-outs.
+  `PC_DISABLE_USAGE_METRICS=1` provide environment-level opt-outs.
 - **Broader runtime composition.** Provider routing, ACP/automatic runtime
   selection, Herdr-backed sessions, and Kubernetes/subprocess/tmux execution
   share the same session lifecycle and worker boundary.
@@ -2233,46 +2233,46 @@ refuses to start it too.
 
 ### Upgrading Notes
 
-- **Run `gc doctor --fix` once per existing city after upgrading.** The 1.3
+- **Run `pc doctor --fix` once per existing city after upgrading.** The 1.3
   doctor owns the breaking migrations for explicit provider catalogs and
   explicit pack imports/locks. The relevant checks are `provider-catalog`,
   `builtin-pack-imports`, and `packv2-import-state`.
 - **Provider references must be declared in `[providers]`.** Cities that set
   `workspace.provider` or agent-level `provider` values now need matching
-  `[providers.<name>]` entries. `gc doctor --fix` appends missing built-in
+  `[providers.<name>]` entries. `pc doctor --fix` appends missing built-in
   aliases such as `[providers.claude] base = "builtin:claude"`; custom
   providers still require hand-authored provider tables.
-- **Built-in and gastown pack composition changed.** Gas City no longer
-  relies on implicit built-ins or per-city `.gc/system/packs` materialization.
-  Existing `workspace.includes = [".gc/system/packs/..."]`, legacy public
+- **Built-in and gastown pack composition changed.** Plasma City no longer
+  relies on implicit built-ins or per-city `.pc/system/packs` materialization.
+  Existing `workspace.includes = [".pc/system/packs/..."]`, legacy public
   `gastown`/`maintenance` import sources, superseded bundled pins, and stale
   locks are migrated to explicit pinned imports in `pack.toml` plus
   `packs.lock`.
 - **No control-dispatcher named session is generated.** The control dispatcher
   serves entirely via demand-scaling of the core pack's `core.control-dispatcher`
-  agent template (controller work routed through `gc.routed_to =
+  agent template (controller work routed through `pc.routed_to =
   "core.control-dispatcher"`), so the on-demand `[[named_session]]` alias older
-  builds wrote is redundant. `gc init` no longer creates it, and `gc doctor
+  builds wrote is redundant. `pc init` no longer creates it, and `pc doctor
   --fix` (during a pack-layout migration) drops the stale alias from upgraded
   cities so its "backing template not found … disabled" warning stops firing.
 - **Generated configs no longer pin `formula_v2`.** Formula v2 is on by
-  default, so `gc init` omits the `[daemon] formula_v2` line instead of writing
+  default, so `pc init` omits the `[daemon] formula_v2` line instead of writing
   the default value. An explicit `formula_v2 = false` (or the deprecated
   `graph_workflows = false` alias) is still honored and preserved on round-trip.
-- **`gc session logs --tail N` no longer renders blank.** Every transcript
+- **`pc session logs --tail N` no longer renders blank.** Every transcript
   entry that occupies a tail window now prints at least one line — a non-error
   `tool_result` shows `tool_result: ok`, and any otherwise non-rendering entry
   (empty text, thinking, or an unrecognized block) shows `(no displayable
   content)` — so a tail landing on such entries can no longer produce empty
   output.
 - **The built-in Claude provider no longer declares a fresh-start
-  `session_id_flag`.** Claude remains resume-capable, but Gas City now records
+  `session_id_flag`.** Claude remains resume-capable, but Plasma City now records
   the provider-created session key after startup instead of passing a
   preselected fresh-session ID.
 - **The `gastown` pack is now consumed from
   `github.com/gastownhall/gascity-packs`.** The old checked-in
   `examples/gastown/packs/gastown` tree is gone. Move local customizations
-  into an explicitly imported pack instead of editing `.gc/system/packs` or
+  into an explicitly imported pack instead of editing `.pc/system/packs` or
   the retired vendored example path.
 - **Fallback agents were removed.** Packs that previously depended on a
   fallback dog/worker must ship their own worker pool and formulas. Cross-pack
@@ -2293,54 +2293,54 @@ refuses to start it too.
   its embedded content at each pack's canonical pin.** Previously the
   bundled synthetic cache served the running binary's embedded bytes for
   ANY commit pinned on a bundled source — editing the pin changed nothing.
-  Now only the canonical pin (the one `gc init` writes) resolves from the
+  Now only the canonical pin (the one `pc init` writes) resolves from the
   embedded copy; a bundled source pinned at any other commit behaves
-  exactly like a regular remote import: `gc import install` fetches that
+  exactly like a regular remote import: `pc import install` fetches that
   exact commit from git, validation uses the git checkout, and the cache
   slot uses the plain remote key. Cities on canonical pins keep working
   fully offline, including across binary upgrades that keep the pin
   constants; releases that bump a canonical pin migrate existing cities
-  via `gc doctor --fix` (superseded canonical pins are rewritten to the
+  via `pc doctor --fix` (superseded canonical pins are rewritten to the
   current one).
 
 - **Builtin packs are no longer materialized into cities; they compose via
   pinned imports resolved from the user-global pack cache.** The per-city
-  `.gc/system/packs` tree is retired (and pruned on sight): `gc init` now
+  `.pc/system/packs` tree is retired (and pruned on sight): `pc init` now
   writes pinned `[imports.core]`/`[imports.bd]` entries into pack.toml plus
-  a matching packs.lock, and the gc binary self-heals the GC_HOME cache
-  (`$GC_HOME/cache/repos`) with its own embedded content so the pins resolve
+  a matching packs.lock, and the pc binary self-heals the PC_HOME cache
+  (`$PC_HOME/cache/repos`) with its own embedded content so the pins resolve
   offline. The `builtin-pack-includes` doctor check became
   `builtin-pack-imports`: it migrates legacy `workspace.includes =
-  [".gc/system/packs/..."]` cities by stripping the includes, upserting the
+  [".pc/system/packs/..."]` cities by stripping the includes, upserting the
   pinned imports (creating a minimal pack.toml for legacy cities), and
   refreshing packs.lock and the cache. The bd lifecycle script moved behind
-  a stable per-city shim at `.gc/scripts/gc-beads-bd.sh` that execs the
+  a stable per-city shim at `.pc/scripts/pc-beads-bd.sh` that execs the
   cache-resolved bundled script; provider normalization still recognizes
   the legacy materialized path. All repo-cache roots (packman install,
-  config resolution, doctor) now uniformly resolve via GC_HOME instead of
-  mixing `$HOME/.gc` and GC_HOME. `gc rig add --include <builtin>`
+  config resolution, doctor) now uniformly resolve via PC_HOME instead of
+  mixing `$HOME/.pc` and PC_HOME. `pc rig add --include <builtin>`
   canonicalizes to the bundled remote source and locks it. **Migration:**
-  run `gc doctor --fix` once per existing city.
+  run `pc doctor --fix` once per existing city.
 
-- **The registry `gascity` planning pack is bundled and offered by the init
-  wizard.** `gc init` now offers `gascity` as a config template alongside
-  minimal/gastown (also via `--template gascity`), wiring the pinned public
+- **The registry `plasmacity` planning pack is bundled and offered by the init
+  wizard.** `pc init` now offers `plasmacity` as a config template alongside
+  minimal/gastown (also via `--template plasmacity`), wiring the pinned public
   import from gascity-packs the same way the gastown template does. The
   pack is embedded from the `github.com/gastownhall/gascity-packs` module
   root, so the pin resolves offline from the bundled synthetic cache.
 
 - **The bundled gastown pack is now a Go module dependency, not a checked-in
-  copy.** `examples/gastown/packs/gastown` is gone; the gc binary embeds the
+  copy.** `examples/gastown/packs/gastown` is gone; the pc binary embeds the
   pack from `github.com/gastownhall/gascity-packs` (pinned in go.mod to the
   registry release commit), and the example city composes gastown through
   the pinned public registry import plus a committed `packs.lock` — the same
-  shape `gc init` writes — resolved offline from the bundled synthetic
+  shape `pc init` writes — resolved offline from the bundled synthetic
   cache. `scripts/update-bundled-gastown-pack` no longer writes a vendored
   tree; it bumps the go.mod pin, the `PublicGastownPack*` constants, and the
   example pins from the latest registry release, and `--check` verifies the
   pinned module content against the registry hash. The gastown integration
   tests in `examples/gastown` now run against the module-embedded bytes, so
-  a runtime/pack mismatch fails in gascity CI.
+  a runtime/pack mismatch fails in plasmacity CI.
 
 - **The bundled maintenance pack was folded into the core pack, and builtin
   packs compose only through explicit pinned imports.** The bundled `core`
@@ -2350,13 +2350,13 @@ refuses to start it too.
   spawn-storm-detect, prune-branches, wisp-compact, nudge-mail-sweep,
   nudge-on-route, cascade-nudge-on-blocker-close), the check-binaries doctor
   check, and the per-provider hook overlays. Config load no longer splices
-  builtin packs into composition: `gc init` writes explicit `[imports.core]`
+  builtin packs into composition: `pc init` writes explicit `[imports.core]`
   and, for default bd-provider cities, `[imports.bd]` entries into
   `pack.toml`, plus a matching `packs.lock`. The fixable
   `builtin-pack-imports` doctor check repairs missing imports and migrates
-  legacy `workspace.includes = [".gc/system/packs/..."]` cities by stripping
+  legacy `workspace.includes = [".pc/system/packs/..."]` cities by stripping
   those includes, adding the pinned imports, and pruning stale
-  `.gc/system/packs` materialization. **Migration:** run `gc doctor --fix`
+  `.pc/system/packs` materialization. **Migration:** run `pc doctor --fix`
   once per existing city.
 - **The implicit fallback dog is gone, and the `fallback` agent field was
   removed.** The gastown pack now owns its dog pool outright
@@ -2375,14 +2375,14 @@ refuses to start it too.
 - **Early access: the public `gascity-packs` collection.** v1.3.0 ships the
   first early-access release of
   [`gascity-packs`](https://github.com/gastownhall/gascity-packs) — an opt-in
-  collection of Gas City packs composed via `pack.toml` `[imports]`. Add one
+  collection of Plasma City packs composed via `pack.toml` `[imports]`. Add one
   with e.g.
-  `gc import add --name gc https://github.com/gastownhall/gascity-packs.git//gascity`.
+  `pc import add --name pc https://github.com/gastownhall/gascity-packs.git//plasmacity`.
   Featured packs:
-  - **`gascity`** — planning & implementation workflow pack; bundled in the
-    release and the default `gc init` template (also `--template gascity`).
+  - **`plasmacity`** — planning & implementation workflow pack; bundled in the
+    release and the default `pc init` template (also `--template plasmacity`).
   - **`gastown`** — multi-agent orchestration / default coding workflow pack;
-    bundled and offered by `gc init` (`--template gastown`).
+    bundled and offered by `pc init` (`--template gastown`).
   - **`compound-engineering`** (`compound-build`) — Every Inc.'s Compound
     Engineering methodology as a build factory: brainstorm/plan → persona-panel
     plan review → implement → wide reviewer-persona fanout → resolution.
@@ -2392,98 +2392,98 @@ refuses to start it too.
   - **`superpowers`** (`superpowers-build`) — Jesse Vincent's Superpowers skill
     library as a build factory: brainstorm → written-spec approval → per-task
     TDD → spec-compliance then code-quality review.
-  `gascity` and `gastown` are in the supported registry; the three
+  `plasmacity` and `gastown` are in the supported registry; the three
   build-methodology packs (`compound-engineering`, `gstack`, `superpowers`) are
-  early access and each import `gascity` as `gc`. See the gascity-packs README
+  early access and each import `plasmacity` as `pc`. See the gascity-packs README
   for the full list and import instructions.
 
 - **Formulas v2 and `drain` are the supported path for new graph
   workflows.** The v2 compiler emits flat workflow graphs with
   controller-owned control/finalize beads, and `drain` is now the canonical
   fan-out primitive for scattering convoy members into per-item formula runs.
-  The bundled `gascity` planning pack ships graph.v2 build and implementation
-  formulas, including the mayor skill's documented `gc sling ... --on
-  <formula>` launch flow and drain-based `implement` workflow, so new Gas City
-  methodology workflows no longer need the legacy `gc.output_json`/tally fan-out
+  The bundled `plasmacity` planning pack ships graph.v2 build and implementation
+  formulas, including the mayor skill's documented `pc sling ... --on
+  <formula>` launch flow and drain-based `implement` workflow, so new Plasma City
+  methodology workflows no longer need the legacy `pc.output_json`/tally fan-out
   pattern.
 
-- Proxy-process workspace services now receive `GC_SERVICE_SECRETS_DIR`
-  (`<GC_SERVICE_STATE_ROOT>/secrets`) in their environment, alongside the
-  existing `GC_SERVICE_*` variables. The directory is scaffolded at `0700`
+- Proxy-process workspace services now receive `PC_SERVICE_SECRETS_DIR`
+  (`<PC_SERVICE_STATE_ROOT>/secrets`) in their environment, alongside the
+  existing `PC_SERVICE_*` variables. The directory is scaffolded at `0700`
   by the service state-root setup and is the sanctioned home for
   pack-managed credentials (bot tokens etc.), so pack services can rely on
   the explicit contract instead of deriving the path from
-  `GC_SERVICE_STATE_ROOT`. See #3429.
-- `gc nudge drain --inject` now prepends a one-line current-time stamp
+  `PC_SERVICE_STATE_ROOT`. See #3429.
+- `pc nudge drain --inject` now prepends a one-line current-time stamp
   (operator-local + UTC + epoch) to its `UserPromptSubmit` hook output, giving
   agents a live clock in context every turn. The local zone follows the host
-  (`time.Local`/`$TZ`) or the `GC_OPERATOR_TZ` override; disable with
-  `GC_INJECT_CLOCK=0`. Folded into the existing nudge inject, so it adds zero
+  (`time.Local`/`$TZ`) or the `PC_OPERATOR_TZ` override; disable with
+  `PC_INJECT_CLOCK=0`. Folded into the existing nudge inject, so it adds zero
   extra hook subprocesses per turn. See #3036.
 - The supervisor now merges a machine-local secrets file
-  (`${GC_HOME}/secrets.env`, dotenv syntax) into the launchd plist / systemd
+  (`${PC_HOME}/secrets.env`, dotenv syntax) into the launchd plist / systemd
   unit environment on every service-file regeneration. This fixes provider
-  credentials being dropped when `gc start` runs from a shell that did not
+  credentials being dropped when `pc start` runs from a shell that did not
   export them (e.g. at login or after a reboot), which previously caused
   silent provider auth failures. Only keys already eligible for the supervisor
-  environment are merged (provider credentials plus `GC_SUPERVISOR_ENV`
+  environment are merged (provider credentials plus `PC_SUPERVISOR_ENV`
   opt-ins); a value exported in the calling shell still takes precedence, and
-  `GC_SUPERVISOR_OMIT_PROVIDER_CREDS=1` suppresses provider credentials from
+  `PC_SUPERVISOR_OMIT_PROVIDER_CREDS=1` suppresses provider credentials from
   both sources.
-- `GC_DOLT_SYNC_PUSH_TIMEOUT_SECS` configures the SQL-mode push wall-clock
-  ceiling for `gc dolt sync` (default 1800s, replacing the prior fixed 120s
+- `PC_DOLT_SYNC_PUSH_TIMEOUT_SECS` configures the SQL-mode push wall-clock
+  ceiling for `pc dolt sync` (default 1800s, replacing the prior fixed 120s
   that SIGKILLed large first pushes). Metadata queries keep their own 120s
   bound.
-- **ENOSPC pre-flight for managed Dolt** (`GC_DOLT_MIN_FREE_BYTES`,
-  `GC_DOLT_WARN_FREE_BYTES`): managed-Dolt startup and the store-maintenance
+- **ENOSPC pre-flight for managed Dolt** (`PC_DOLT_MIN_FREE_BYTES`,
+  `PC_DOLT_WARN_FREE_BYTES`): managed-Dolt startup and the store-maintenance
   compaction loop now check container free space via `statvfs(2)` before
   performing disk-growing operations. Below the critical floor (default
   500 MiB) startup is refused and compaction is skipped; below the soft floor
-  (default 2 GiB) a `gc.store.disk_warn` event is emitted and operations
+  (default 2 GiB) a `pc.store.disk_warn` event is emitted and operations
   proceed. Fails open on probe error and is disabled entirely when
-  `GC_DOLT_MIN_FREE_BYTES=0`. Uses `f_bavail` (APFS-safe — excludes purgeable
+  `PC_DOLT_MIN_FREE_BYTES=0`. Uses `f_bavail` (APFS-safe — excludes purgeable
   space). Addresses the root trigger of the 2026-06-01 fleet-drain incident.
 
 ### Fixed
 
 - The synthetic bundled-pack cache key now folds in the running binary's
-  embedded-pack content hash, so two `gc` binaries with different bundled-pack
+  embedded-pack content hash, so two `pc` binaries with different bundled-pack
   content resolve to different cache directories instead of fighting over one.
   Previously the cache directory was keyed only on namespace+source+commit, so a
-  version-skewed deploy (controller and agents on different `gc` builds) left
-  both binaries materializing one shared directory in turn: each `gc import
-  install` was promptly clobbered by the other binary, re-wedging every `gc bd`
+  version-skewed deploy (controller and agents on different `pc` builds) left
+  both binaries materializing one shared directory in turn: each `pc import
+  install` was promptly clobbered by the other binary, re-wedging every `pc bd`
   citywide with "bundled pack cache content hash does not match current binary"
-  roughly hourly. With the content hash in the key, `gc import install` for a
+  roughly hourly. With the content hash in the key, `pc import install` for a
   given binary sticks for that binary regardless of other versions running.
   Note: deploying a binary with changed bundled-pack content still requires a
-  one-time `gc import install` (or bootstrap materialize) to populate the new
+  one-time `pc import install` (or bootstrap materialize) to populate the new
   cache directory; that install is now durable rather than transient (ga-s9p).
 
-- Pool respawn after `gc runtime drain-ack` no longer waits up to a full patrol
+- Pool respawn after `pc runtime drain-ack` no longer waits up to a full patrol
   interval (default 60 s) before the replacement session starts. The async kill
   goroutine now pokes the controller once after the session is gone so Phase 2
   (finalize bead + spawn replacement) runs on the next event tick. Fixes the
   `TestLifecycle_DrainAckResponsiveRespawn/prequeued_respawn_2364` Tier B
   nightly regression (ga-ryhnhd, #2364, #2251).
 
-- `gc dolt sync` now emits per-mode diagnostics on push failure instead of a
+- `pc dolt sync` now emits per-mode diagnostics on push failure instead of a
   generic "push failed": a TIMEOUT message naming the ceiling and
-  `GC_DOLT_SYNC_PUSH_TIMEOUT_SECS` on exit 124, the underlying exit code on
+  `PC_DOLT_SYNC_PUSH_TIMEOUT_SECS` on exit 124, the underlying exit code on
   other failures, and the underlying dolt stderr. The replayed stderr cannot
-  leak `GC_DOLT_PASSWORD`: the password reaches dolt via the `DOLT_CLI_PASSWORD`
-  environment variable, never as an argv flag. `GC_DOLT_SYNC_PUSH_TIMEOUT_SECS`
+  leak `PC_DOLT_PASSWORD`: the password reaches dolt via the `DOLT_CLI_PASSWORD`
+  environment variable, never as an argv flag. `PC_DOLT_SYNC_PUSH_TIMEOUT_SECS`
   rejects every numeric-zero form (`0`, `00`, `000`, ...) -- not just the
   literal `0` -- because GNU `timeout` treats a zero duration as "disable the
   timeout", which would push unbounded. A failure to create the stderr-capture
   temp file now degrades to a per-database error rather than aborting the whole
   run.
-- Interactive `gc session new` tmux sessions now scroll tmux scrollback on the
+- Interactive `pc session new` tmux sessions now scroll tmux scrollback on the
   mouse wheel instead of leaking the wheel to the focused TUI (Claude Code's own
   history, a pager, or the shell). The gastown pack binds `WheelUpPane`→copy-mode
   and `WheelDownPane`→passthrough, and the runtime resolves interactive sessions
   to mouse-on across every create seam so tmux preserves the `mouse on` set at
-  session create: the `gc session new` CLI — both the managed-deferred reconciler
+  session create: the `pc session new` CLI — both the managed-deferred reconciler
   start (`templateParamsToConfig`, for `session_origin=manual` sessions) and the
   unmanaged direct start (`workerSessionCreateHints`) — plus the API
   provider/named paths (`sessionCreateHints`). Resume keeps mouse-on too
@@ -2497,34 +2497,34 @@ refuses to start it too.
 
 v1.3.0 changed pack composition: built-in/gastown packs are now consumed via
 explicit pinned `[imports]` in `pack.toml` + `packs.lock`, served from a
-content-hashed cache under `~/.gc/cache/repos/` (nothing is materialized into
-`.gc/system/packs` anymore). Most upgrade issues are fixed by one command — run
+content-hashed cache under `~/.pc/cache/repos/` (nothing is materialized into
+`.pc/system/packs` anymore). Most upgrade issues are fixed by one command — run
 it once per existing city after upgrading:
 
 ```
-gc doctor --fix
+pc doctor --fix
 ```
 
 It owns the mechanical migrations (`provider-catalog`, `builtin-pack-imports`,
 `packv2-import-state`): it adds missing pinned imports, strips legacy
 `workspace.includes` / `[packs]` surfaces, re-pins superseded canonical
-versions, refreshes `packs.lock` + cache, and prunes leftover `.gc/system/packs`.
+versions, refreshes `packs.lock` + cache, and prunes leftover `.pc/system/packs`.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `does not import required builtin pack(s) core; run "gc doctor --fix"` | City predates explicit `[imports]`. | `gc doctor --fix` |
-| `workspace.includes is deprecated in v2; use [imports]` / `[packs] is deprecated` / `unsupported PackV1` | Legacy v1 composition surfaces. | `gc doctor --fix` (a fragment-authored `[packs]` may need a manual edit) |
-| `remote import <src> is not installed (missing packs.lock); run "gc import install"` | Declared import lacks a lock pin, or its cache checkout is absent. | `gc import install` (diagnose with `gc import check` / `gc import status`) |
-| `synthetic cache is invalid at <dir>: missing bundled pack cache marker` | Bundled synthetic cache present but invalid (an *absent* cache self-heals offline). | `gc import install` |
-| `N bundled import(s) pinned at a superseded canonical version` | Stale `packs.lock` from an older `gc`. | `gc doctor --fix` (offline re-pin) |
-| `durable import(s) use command-time registry selectors` | A `registry:` selector was written into `pack.toml`. | Manual edit — replace with the concrete source (`gc pack registry show <pack>`) |
-| `gc start` prints `FATAL: pack schema 2 not supported` | A stale supervisor still on the old binary. | let `gc start` auto-restart, or `systemctl --user restart gascity-supervisor` |
+| `does not import required builtin pack(s) core; run "pc doctor --fix"` | City predates explicit `[imports]`. | `pc doctor --fix` |
+| `workspace.includes is deprecated in v2; use [imports]` / `[packs] is deprecated` / `unsupported PackV1` | Legacy v1 composition surfaces. | `pc doctor --fix` (a fragment-authored `[packs]` may need a manual edit) |
+| `remote import <src> is not installed (missing packs.lock); run "pc import install"` | Declared import lacks a lock pin, or its cache checkout is absent. | `pc import install` (diagnose with `pc import check` / `pc import status`) |
+| `synthetic cache is invalid at <dir>: missing bundled pack cache marker` | Bundled synthetic cache present but invalid (an *absent* cache self-heals offline). | `pc import install` |
+| `N bundled import(s) pinned at a superseded canonical version` | Stale `packs.lock` from an older `pc`. | `pc doctor --fix` (offline re-pin) |
+| `durable import(s) use command-time registry selectors` | A `registry:` selector was written into `pack.toml`. | Manual edit — replace with the concrete source (`pc pack registry show <pack>`) |
+| `pc start` prints `FATAL: pack schema 2 not supported` | A stale supervisor still on the old binary. | let `pc start` auto-restart, or `systemctl --user restart plasmacity-supervisor` |
 
 **See also:** `docs/getting-started/troubleshooting.md`,
 `docs/reference/system-packs.md`, `docs/guides/understanding-packs.md`,
 `docs/guides/shareable-packs.md`, `docs/guides/registry-showcase.md`,
-`docs/troubleshooting/gc-start-walkthrough.mdx`, and the `gc doctor` /
-`gc import` / `gc pack registry` references in `docs/reference/cli.md`.
+`docs/troubleshooting/pc-start-walkthrough.mdx`, and the `pc doctor` /
+`pc import` / `pc pack registry` references in `docs/reference/cli.md`.
 
 ## [1.2.1] - 2026-05-31
 
@@ -2561,7 +2561,7 @@ versions, refreshes `packs.lock` + cache, and prunes leftover `.gc/system/packs`
   worst-case per startup remains well under one minute at defaults.
   During a same-port retry the managed-dolt state file briefly reports
   `Running:false, PID:0` for up to `retry_window` while the wait elapses;
-  state-readers (`gc dolt-state status`, rig endpoint port projection,
+  state-readers (`pc dolt-state status`, rig endpoint port projection,
   order routing) treat this as transient not-running and recover on the
   next successful bind. The provider-op timeout for `start` remains `120s`;
   an operator who raises `dolt_start_address_in_use_retry_window` materially
@@ -2573,8 +2573,8 @@ versions, refreshes `packs.lock` + cache, and prunes leftover `.gc/system/packs`
 
 ### Fixed
 
-- `gc mail reply` and `gc handoff` now store created mail in the wisp tier,
-  matching `gc mail send`. Operators should use `gc mail` commands or
+- `pc mail reply` and `pc handoff` now store created mail in the wisp tier,
+  matching `pc mail send`. Operators should use `pc mail` commands or
   explicit both-tier/wisp-aware bead queries for mail visibility; default
   issue-tier `bd list` output and git sync do not include wisp-tier messages.
 - Built-in pack auto-include graph traversal now avoids redundant pack reads
@@ -2585,31 +2585,31 @@ versions, refreshes `packs.lock` + cache, and prunes leftover `.gc/system/packs`
 
 ### Added
 
-- `gc mail inbox`, `gc mail read`, `gc mail peek`, `gc mail thread`,
-  and `gc mail count` now accept `--json` and emit schema-versioned result
-  envelopes for script and dashboard consumers. `gc mail inbox --json` and
-  `gc mail count --json` always include the resolved `recipients` array,
+- `pc mail inbox`, `pc mail read`, `pc mail peek`, `pc mail thread`,
+  and `pc mail count` now accept `--json` and emit schema-versioned result
+  envelopes for script and dashboard consumers. `pc mail inbox --json` and
+  `pc mail count --json` always include the resolved `recipients` array,
   including single-recipient targets.
 - Native `bd` store selection now links the upstream Beads/Dolt Go library
-  stack into `gc` when the default beads provider is built. This intentionally
+  stack into `pc` when the default beads provider is built. This intentionally
   increases binary size and supply-chain surface through the Dolt/Vitess and
   cloud-provider SDK dependency closure; deployments that do not want that
-  path can keep using `GC_BEADS_FORCE_FALLBACK=1` or `GC_BEADS=file`. CI now
+  path can keep using `PC_BEADS_FORCE_FALLBACK=1` or `PC_BEADS=file`. CI now
   runs `make check-native-dependency-surface` to fail on unreviewed native
-  dependency-family growth or `gc` binary-size growth.
+  dependency-family growth or `pc` binary-size growth.
 
 ### Fixed
 
-- `gc runtime drain-ack` now pokes the city controller socket after setting
+- `pc runtime drain-ack` now pokes the city controller socket after setting
   the drain-ack flag, so the reconciler stops and respawns a drained pool
   worker on the current patrol tick instead of waiting up to four ticks
   (~120 s/step → ~30–90 s/step). Closes #2364 (pre-queued work) and #2251
   (cold-pool arrival after drain-ack), which shared the same missing-poke
   root cause.
-- `gc --json-schema` manifest output no longer includes the removed
+- `pc --json-schema` manifest output no longer includes the removed
   `transport` field. Consumers should use each role schema's `x-gc-jsonl`
   extension, when present, to determine JSONL record-count behavior.
-- `gc session attach` now re-applies `session_live` hooks (status-bar theme,
+- `pc session attach` now re-applies `session_live` hooks (status-bar theme,
   keybindings) when it recreates a session whose tmux runtime had exited.
   Previously the resume path in `resolvedWorkerRuntimeWithConfigAndMetadata`
   built the runtime `Hints` without `SessionLive`, so `runSessionLive`
@@ -2621,11 +2621,11 @@ versions, refreshes `packs.lock` + cache, and prunes leftover `.gc/system/packs`
 - Managed bd provider startup now detects a bd-standalone dolt server running
   against the same `.beads/dolt` database before invoking the managed-bd
   lifecycle script, and refuses with a message naming `bd dolt stop` as the
-  unblock. This covers `gc start`, `gc init`, and `gc rig add` provider
+  unblock. This covers `pc start`, `pc init`, and `pc rig add` provider
   convergence paths. Previously, running `bd dolt start` while a city was
   registered at the same path would leave the standalone dolt holding the
   exclusive write lock; the city-managed dolt could not acquire it and startup
-  failed with a generic "dolt server could not start via gc helper" error that
+  failed with a generic "dolt server could not start via pc helper" error that
   did not point at the lock holder. Stale `.beads/dolt-server.pid` files and
   live PIDs that do not look like `dolt sql-server` are ignored so leftover
   files and PID reuse do not block startup.
@@ -2633,22 +2633,22 @@ versions, refreshes `packs.lock` + cache, and prunes leftover `.gc/system/packs`
   resolution as worker claim queries and exclude epic-routed beads, matching
   the default worker `work_query` behavior. Custom `scale_check` overrides are
   unchanged.
-- Empty JSON result collections for `gc mail thread`, `gc trace status`, and
-  `gc trace show` now encode as `[]` instead of `null`; `gc trace show` also
+- Empty JSON result collections for `pc mail thread`, `pc trace status`, and
+  `pc trace show` now encode as `[]` instead of `null`; `pc trace show` also
   reports a concise no-records message in the default text mode.
 - `events.FileRecorder.Record` no longer blocks indefinitely on `flock` when
-  a prior `gc event emit` process died holding the lock. Acquisition now
+  a prior `pc event emit` process died holding the lock. Acquisition now
   uses non-blocking `LOCK_EX|LOCK_NB` retried at a 5 ms cadence for up to
   250 ms total, then logs `events: lock: timed out after 250ms waiting on
   flock at <path>` to stderr and returns without recording. The deferred
   `LOCK_UN` still runs after a successful acquire; the happy path and
   non-`EWOULDBLOCK` flock-error path are unchanged. Operators previously
-  saw hundreds of stuck `gc event emit` processes after a `SIGKILL` of the
+  saw hundreds of stuck `pc event emit` processes after a `SIGKILL` of the
   holder; the new bounded wait drops the stuck event recorder instead of
   stacking processes.
 - Kiro provider launch behavior is now explicit in release notes and provider
   docs: the built-in Kiro provider starts `kiro-cli` with `chat`,
-  `--no-interactive`, `--agent gascity`, and `--trust-all-tools` by default.
+  `--no-interactive`, `--agent plasmacity`, and `--trust-all-tools` by default.
   Operators who do not want unrestricted tool trust can replace the full
   default argv with an explicit `[providers.kiro].args` list in `city.toml`.
 - Tmux and runtime provider-overlay staging now surface nonfatal preservation
@@ -2661,48 +2661,48 @@ versions, refreshes `packs.lock` + cache, and prunes leftover `.gc/system/packs`
   success path with an `issues.jsonl` committed to the archive instead of
   appearing in the `failed:` summary.
 - The built-in `control-dispatcher` trace now defaults to
-  `${GC_CITY_RUNTIME_DIR}/control-dispatcher-trace.log` (falling back to
-  `${GC_CITY}/.gc/runtime/control-dispatcher-trace.log`) instead of writing at
+  `${PC_CITY_RUNTIME_DIR}/control-dispatcher-trace.log` (falling back to
+  `${PC_CITY}/.pc/runtime/control-dispatcher-trace.log`) instead of writing at
   city root. This keeps workflow-trace appends inside the controller's
   watcher-excluded runtime subtree, avoiding continuous `config-changed`
   reconciliations. After upgrading, operators tailing the default trace should
-  switch to `.gc/runtime/control-dispatcher-trace.log`; the old
-  `${GC_CITY}/control-dispatcher-trace.log` file becomes stale and can be
+  switch to `.pc/runtime/control-dispatcher-trace.log`; the old
+  `${PC_CITY}/control-dispatcher-trace.log` file becomes stale and can be
   removed. After upgrading, restart or recycle existing `control-dispatcher`
   sessions so they pick up the new trace path; otherwise they keep their
   previous trace target and can continue retriggering reconciles. Validation
   currently covers watcher exclusion, dispatcher warning routing, and the
   graph-workflow integration shard; there is not yet a dedicated patrol-cadence
   stress test.
-- `proxy_process` services now receive a `GC_SERVICE_URL_PREFIX` that the
+- `proxy_process` services now receive a `PC_SERVICE_URL_PREFIX` that the
   supervisor's public listener actually routes. Previously the prefix was
   the per-city-relative `/svc/<name>`, so any service that composed
-  `CallbackURL = $GC_API_BASE_URL + $GC_SERVICE_URL_PREFIX` (the documented
+  `CallbackURL = $PC_API_BASE_URL + $PC_SERVICE_URL_PREFIX` (the documented
   shape for adapter self-registration) would 404 on inbound calls. The
   prefix is now the full `/v0/city/<cityName>/svc/<svcName>` path. The
   per-city router contract (`config.Service.MountPathOrDefault`) is
   unchanged.
-- `gc session reset` now documents its named-session circuit-breaker behavior:
+- `pc session reset` now documents its named-session circuit-breaker behavior:
   when the target is a named session, reset clears a tripped respawn breaker
   before requesting a fresh restart.
 
 ### Changed
 
-- `gc converge status --json` returns the convergence metadata object with
-  `ok: true` injected. `gc converge list --json` returns an object with
+- `pc converge status --json` returns the convergence metadata object with
+  `ok: true` injected. `pc converge list --json` returns an object with
   `ok: true` and `entries`. These converge JSON outputs do not include a
   `schema_version` field.
-- `gc runtime drain-check --json` now emits a JSON result when the target
+- `pc runtime drain-check --json` now emits a JSON result when the target
   session is not draining, with `ok: true`, `draining: false`, and the
   existing shell-condition exit code of 1.
-- `gc sling --json` now emits one JSONL result record, matching its checked-in
+- `pc sling --json` now emits one JSONL result record, matching its checked-in
   result schema; earlier JSON support emitted an indented multi-line object.
-- `gc trace status` and `gc trace show` now default to human-readable output;
+- `pc trace status` and `pc trace show` now default to human-readable output;
   scripts that need machine-readable trace data should pass `--json`. The
-  `--json` result shapes are also envelope objects now: `gc trace status
+  `--json` result shapes are also envelope objects now: `pc trace status
   --json` uses `active_arms` instead of `arms` and includes
   `schema_version`, `as_of`, `controller_running`, and `controller_pid`;
-  `gc trace show --json` returns `schema_version`, `city_path`, `count`, and
+  `pc trace show --json` returns `schema_version`, `city_path`, `count`, and
   `records` instead of a bare record array. See
   `schemas/trace/status/result.schema.json` and
   `schemas/trace/show/result.schema.json` for the exact contracts.
@@ -2711,16 +2711,16 @@ versions, refreshes `packs.lock` + cache, and prunes leftover `.gc/system/packs`
   controllers.
 - Pack import cache validation now requires commit abbreviations in
   `packs.lock` to be at least seven characters long. Shorter abbreviations
-  should be refreshed with `gc import install`.
+  should be refreshed with `pc import install`.
 - City discovery now treats a `city.toml` at `$HOME` or an explicit
-  `GC_CEILING_DIRECTORIES` entry as a valid city. The ceiling directory is
+  `PC_CEILING_DIRECTORIES` entry as a valid city. The ceiling directory is
   searched but never crossed, so existing stray `$HOME/city.toml` files may now
   be discovered from subdirectories where they were previously ignored.
-- `gc import migrate` is now a hidden, deprecated guidance shim that exits
-  non-zero after pointing operators to `gc doctor` and `gc doctor --fix`.
-  Update any scripts that treated `gc import migrate` as a successful
+- `pc import migrate` is now a hidden, deprecated guidance shim that exits
+  non-zero after pointing operators to `pc doctor` and `pc doctor --fix`.
+  Update any scripts that treated `pc import migrate` as a successful
   compatibility migration step.
-- `gc rig add --include` now writes canonical `rig.Imports`, which are
+- `pc rig add --include` now writes canonical `rig.Imports`, which are
   processed alphabetically by binding rather than in legacy declaration order.
 - `examples/swarm` now inherits the system-maintenance `dog` agent, so the
   example city has the same fallback agent as other maintenance-enabled
@@ -2748,7 +2748,7 @@ versions, refreshes `packs.lock` + cache, and prunes leftover `.gc/system/packs`
   validation.
 - Managed Dolt config now emits listener backlog and connection-timeout keys.
   Existing managed cities may see a `dolt-config` doctor warning until
-  `gc dolt restart` or the next managed server start regenerates
+  `pc dolt restart` or the next managed server start regenerates
   `dolt-config.yaml`.
 - In bead-backed pool reconciliation, `scale_check` output is now documented
   and enforced as additive new-session demand. Assigned work is resumed
@@ -2757,10 +2757,10 @@ versions, refreshes `packs.lock` + cache, and prunes leftover `.gc/system/packs`
 - Session bead reconciliation now stops suspended and orphaned runtimes before
   closing their beads; resuming one of those sessions starts a fresh lifecycle
   instead of continuing the previous runtime process.
-- `gc hook --inject` is now silent legacy compatibility for already-installed
+- `pc hook --inject` is now silent legacy compatibility for already-installed
   Stop/session-end hooks. Fresh managed hook configs no longer install it;
   routed work pickup should happen through the SessionStart claim protocol or
-  an explicit non-inject `gc hook` call.
+  an explicit non-inject `pc hook` call.
 - The built-in Claude provider's `model = "opus"` option now emits
   `claude-opus-4-7`. Cities that rely on the `opus` alias should expect the
   new model target after upgrading.
@@ -2768,12 +2768,12 @@ versions, refreshes `packs.lock` + cache, and prunes leftover `.gc/system/packs`
 ### Fixed
 
 - Linux systemd supervisor service restarts now preserve managed tmux sessions
-  for re-adoption. Linux users should rerun `gc supervisor install` after
+  for re-adoption. Linux users should rerun `pc supervisor install` after
   upgrading so the user unit is regenerated with `KillMode=process` and the
   preserve-on-signal environment. If the currently active Linux supervisor
-  predates the preserve-on-signal environment, `gc supervisor install` now
+  predates the preserve-on-signal environment, `pc supervisor install` now
   refuses the warm refresh before sending a signal and tells operators to stop
-  or drain agents intentionally with `gc supervisor stop --wait`, then rerun the
+  or drain agents intentionally with `pc supervisor stop --wait`, then rerun the
   install. Once the active supervisor already supports preserve mode, Linux warm
   refresh sends the main supervisor PID `SIGTERM` first so preserve-mode
   shutdown can close workspace services and flush traces, with a bounded
@@ -2789,7 +2789,7 @@ versions, refreshes `packs.lock` + cache, and prunes leftover `.gc/system/packs`
   restarts. macOS launchd upgrades still use launchd unload/load rather than the
   Linux main-PID refresh path; macOS supervisor startup now warns that automatic
   orphaned workspace-service cleanup is Linux-only, lists the registered
-  `GC_SERVICE_STATE_ROOT` roots to inspect, and tells operators to stop stale
+  `PC_SERVICE_STATE_ROOT` roots to inspect, and tells operators to stop stale
   workspace-service processes before restarting affected cities after
   non-graceful exits.
 
@@ -2801,13 +2801,13 @@ community contributors. See the GitHub release page for the full narrative.
 
 ### Added
 
-- `gc reload [path]` — structured live config reload. Failures keep the previous
+- `pc reload [path]` — structured live config reload. Failures keep the previous
   runtime config active instead of silently degrading.
-- `gc prime --strict` — turns silent prompt/agent fallback paths into explicit
+- `pc prime --strict` — turns silent prompt/agent fallback paths into explicit
   CLI failures for debugging.
 - `rig adopt` — adopt existing rigs without a full rebuild.
 - Provider-native MCP projection for Claude, Codex, and Gemini, with multi-layer
-  catalog resolution and projected-only `gc mcp list`.
+  catalog resolution and projected-only `pc mcp list`.
 - Per-agent `append_fragments` so prompt layering is configurable through the
   supported config and migration paths.
 - Wave 1 pass over orders and dispatch runtime — store resolution, dispatch
@@ -2821,11 +2821,11 @@ community contributors. See the GitHub release page for the full narrative.
 - **Pack V2 is the active layout.** Bundled packs use `[imports.<name>]`;
   builtin formulas, prompts, hooks, and orders come from the builtin `core`
   pack. V1-era city-local seeding is retired.
-- `gc init` is back on the pack-first scaffold contract. Agent and named
+- `pc init` is back on the pack-first scaffold contract. Agent and named
   sessions belong in `pack.toml`; machine-local identity stays in
-  `.gc/site.toml`; `city.toml` keeps workspace/provider state.
-- `gc import install` is now the explicit bootstrap path for importable packs.
-- `gc session logs --tail N` returns the last `N` entries (matches Unix `tail`
+  `.pc/site.toml`; `city.toml` keeps workspace/provider state.
+- `pc import install` is now the explicit bootstrap path for importable packs.
+- `pc session logs --tail N` returns the last `N` entries (matches Unix `tail`
   convention) instead of the old compaction-oriented behavior.
 - Supervisor API migrated to Huma/OpenAPI; Go client regenerated; dashboard SPA
   restored.
@@ -2847,9 +2847,9 @@ community contributors. See the GitHub release page for the full narrative.
   semantics, watchdog reconciliation cadence, dirty-cache fallback reads.
 - Long tail of session lifecycle, wake-budget, and pool identity fixes.
 
-[Unreleased]: https://github.com/gastownhall/gascity/compare/v1.4.0...HEAD
-[1.4.0]: https://github.com/gastownhall/gascity/releases/tag/v1.4.0
-[1.3.0]: https://github.com/gastownhall/gascity/compare/v1.2.1...v1.3.0
-[1.2.1]: https://github.com/gastownhall/gascity/compare/v1.2.0...v1.2.1
-[1.2.0]: https://github.com/gastownhall/gascity/releases/tag/v1.2.0
-[1.0.0]: https://github.com/gastownhall/gascity/releases/tag/v1.0.0
+[Unreleased]: https://github.com/honki12345/plasma-city/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/honki12345/plasma-city/releases/tag/v1.4.0
+[1.3.0]: https://github.com/honki12345/plasma-city/compare/v1.2.1...v1.3.0
+[1.2.1]: https://github.com/honki12345/plasma-city/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/honki12345/plasma-city/releases/tag/v1.2.0
+[1.0.0]: https://github.com/honki12345/plasma-city/releases/tag/v1.0.0

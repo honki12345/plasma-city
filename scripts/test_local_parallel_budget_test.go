@@ -17,7 +17,7 @@ import (
 const goDefaultTestTimeout = 10 * time.Minute
 
 // TestLocalParallelUnitCoreNeverInheritsGoDefaultTimeout guards ga-9au: the
-// unit-core job sweeps every non-cmd/gc package in one `go test` invocation
+// unit-core job sweeps every non-cmd/pc package in one `go test` invocation
 // while LOCAL_TEST_JOBS-1 sibling shards compete for the same box. It must
 // carry an explicit per-package budget rather than falling back to Go's 10m
 // default, which fired on six packages (examples/bd/dolt, examples/gastown,
@@ -42,7 +42,7 @@ func TestLocalParallelUnitCoreNeverInheritsGoDefaultTimeout(t *testing.T) {
 }
 
 // TestLocalParallelSharesOneTimeoutBudgetAcrossJobs pins the unit sweep and
-// the cmd/gc shards to a single budget. They run concurrently in the same
+// the cmd/pc shards to a single budget. They run concurrently in the same
 // fan-out and contend for the same CPU, memory, and I/O, so a package that is
 // slow enough to fail should fail for the same reason in either job. Two
 // independently maintained numbers drift, and the drift is what produced
@@ -53,7 +53,7 @@ func TestLocalParallelSharesOneTimeoutBudgetAcrossJobs(t *testing.T) {
 	unitCore := goTestFlagValue(t, unitCoreJobCommand(t), "timeout")
 	shard := resolveShellVars(t, script, shardTimeoutAssignment(t, script))
 	if unitCore != shard {
-		t.Fatalf("unit-core -timeout = %q but cmd/gc shards use GO_TEST_TIMEOUT=%q; the fan-out must share one budget",
+		t.Fatalf("unit-core -timeout = %q but cmd/pc shards use GO_TEST_TIMEOUT=%q; the fan-out must share one budget",
 			unitCore, shard)
 	}
 }
@@ -149,7 +149,7 @@ func unitCoreJobCommand(t *testing.T) string {
 	return resolveShellVars(t, script, body)
 }
 
-// shardTimeoutAssignment returns the GO_TEST_TIMEOUT assignment the cmd/gc
+// shardTimeoutAssignment returns the GO_TEST_TIMEOUT assignment the cmd/pc
 // shard jobspecs prepend to their command line.
 func shardTimeoutAssignment(t *testing.T, script string) string {
 	t.Helper()

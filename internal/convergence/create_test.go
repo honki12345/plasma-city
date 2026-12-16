@@ -296,7 +296,7 @@ func TestCreateHandler_PersistsRig(t *testing.T) {
 		Target:        "test-agent",
 		MaxIterations: 3,
 		GateMode:      GateModeManual,
-		Rig:           "gascity-prod",
+		Rig:           "plasmacity-prod",
 	})
 	if err != nil {
 		t.Fatalf("CreateHandler returned error: %v", err)
@@ -305,8 +305,8 @@ func TestCreateHandler_PersistsRig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetMetadata(%q): %v", result.BeadID, err)
 	}
-	if meta[FieldRig] != "gascity-prod" {
-		t.Errorf("rig = %q, want %q", meta[FieldRig], "gascity-prod")
+	if meta[FieldRig] != "plasmacity-prod" {
+		t.Errorf("rig = %q, want %q", meta[FieldRig], "plasmacity-prod")
 	}
 	if len(emitter.events) != 1 {
 		t.Fatalf("emitted events = %d, want 1", len(emitter.events))
@@ -315,8 +315,8 @@ func TestCreateHandler_PersistsRig(t *testing.T) {
 	if err := json.Unmarshal(emitter.events[0].Payload, &payload); err != nil {
 		t.Fatalf("unmarshaling event payload: %v", err)
 	}
-	if payload.Rig != "gascity-prod" {
-		t.Errorf("payload.Rig = %q, want %q", payload.Rig, "gascity-prod")
+	if payload.Rig != "plasmacity-prod" {
+		t.Errorf("payload.Rig = %q, want %q", payload.Rig, "plasmacity-prod")
 	}
 }
 

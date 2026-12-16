@@ -31,7 +31,7 @@
 ## Test evidence
 
 - Focused named acceptance/regression command over `./internal/api/... ./internal/orders/...` — **15 PASS, 0 FAIL, 0 SKIP**.
-- `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel` — **35/40 jobs PASS, 5/40 jobs FAIL, 0 tests SKIP**. Logs: `/var/tmp/gc-local-tests.U5aDQ4`.
+- `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel` — **35/40 jobs PASS, 5/40 jobs FAIL, 0 tests SKIP**. Logs: `/var/tmp/pc-local-tests.U5aDQ4`.
 - `make test-ci-policy` — PASS.
 - `make check-gomod-replace` — PASS.
 - `make check-eventexport-isolation` — PASS.
@@ -72,7 +72,7 @@
 
 - `TestBdFlagManifestCurrent` -> `ga-f0uceo`. The installed-`bd` manifest skew predates this run and is independent of the candidate's API/orders/storebinding paths. The candidate cannot change the installed CLI or `internal/bdflags` manifest.
 - `TestGetKeyBinding_CapturesDefaultBinding` and `TestGetKeyBinding_CapturesDefaultBindingWithArgs` -> `ga-afqddr` / `ga-k3fxvj`. Both exact empty-default-keytable signatures predate the run and arise from host tmux 3.7b behavior. The candidate does not touch or reach `internal/runtime/tmux`.
-- `TestGraphWorkflowSuccessPath` -> `ga-lpfjhc`. It failed during `gc init` with the exact `gastownhall/beads#4566` pending-dirty-schema signature, before any workflow or orders-feed behavior executed. The candidate cannot alter schema migration or fixture store bootstrap.
+- `TestGraphWorkflowSuccessPath` -> `ga-lpfjhc`. It failed during `pc init` with the exact `gastownhall/beads#4566` pending-dirty-schema signature, before any workflow or orders-feed behavior executed. The candidate cannot alter schema migration or fixture store bootstrap.
 - `TestE2E_SuspendResume_City` -> `ga-yc0e3a`. The tracker contains exact-base reproduction of the same missing `citysus.report` timeout. This test exercises city suspend/resume, session kill, and report production; it never invokes the changed orders-feed/ListTracking path.
 
 All five failing tests are outside diff-owned test files, every tracker predates

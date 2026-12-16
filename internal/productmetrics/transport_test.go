@@ -52,7 +52,7 @@ func acceptedBody(eventIDs []string, action string) string {
 	for i, eventID := range eventIDs {
 		quoted[i] = `"` + eventID + `"`
 	}
-	return `{"schema_version":1,"app":"gascity","action":"` + action + `","event_ids":[` + strings.Join(quoted, ",") + `]}`
+	return `{"schema_version":1,"app":"plasmacity","action":"` + action + `","event_ids":[` + strings.Join(quoted, ",") + `]}`
 }
 
 func TestUploadTransportSendsExactOneShotRequest(t *testing.T) {
@@ -385,12 +385,11 @@ func TestProductionUploadTransportIsClosedAndHardened(t *testing.T) {
 	t.Setenv("SSL_CERT_FILE", "/definitely/not/a/custom/ca.pem")
 	t.Setenv("SSL_CERT_DIR", "/definitely/not/a/custom/ca-directory")
 
+	// Plasma City's compiled identity is inert: no endpoint, so no production
+	// uploader can be constructed at all.
 	got, err := newProductionUploadTransport(CurrentReleaseIdentity())
-	if err != nil || got == nil {
-		t.Fatalf("activated release identity failed to construct uploader: %#v, %v", got, err)
-	}
-	if !got.productionPolicy || got.endpoint != nil || got.client != nil || got.pauseKeys != nil {
-		t.Fatalf("production uploader is not a closed production-policy transport: %#v", got)
+	if err == nil || got != nil || !strings.Contains(err.Error(), "invalid compiled upload endpoint") {
+		t.Fatalf("inert release identity constructed uploader %#v with error %v; want invalid compiled upload endpoint", got, err)
 	}
 
 	for name, endpoint := range map[string]string{
@@ -495,8 +494,9 @@ func TestProductionUploadCustomCAEnvironmentPredicate(t *testing.T) {
 				if err == nil || !strings.Contains(err.Error(), "custom CA environment") {
 					t.Fatalf("production request dependencies with custom CA = %v, want custom-CA rejection", err)
 				}
-			} else if err != nil {
-				t.Fatalf("activated production request dependencies without custom CA = %v, want success", err)
+			} else if err == nil || !strings.Contains(err.Error(), "endpoint policy is invalid") {
+				// Without a custom CA the inert compiled identity is what refuses.
+				t.Fatalf("inert production request dependencies without custom CA = %v, want endpoint-policy rejection", err)
 			}
 		})
 	}
@@ -619,8 +619,8 @@ func TestProductionUploadPolicyRejectsTampering(t *testing.T) {
 			}
 		})
 	}
-	if err := (&uploadTransport{productionPolicy: true}).validate(); err != nil {
-		t.Fatalf("activated production-policy artifact failed to construct request dependencies: %v", err)
+	if err := (&uploadTransport{productionPolicy: true}).validate(); err == nil || !strings.Contains(err.Error(), "endpoint policy is invalid") {
+		t.Fatalf("inert production-policy artifact request dependencies = %v, want endpoint-policy rejection", err)
 	}
 }
 

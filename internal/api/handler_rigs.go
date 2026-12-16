@@ -6,14 +6,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/agent"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	gitpkg "github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/suspensionstate"
-	workdirutil "github.com/gastownhall/gascity/internal/workdir"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/agent"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	gitpkg "github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/suspensionstate"
+	workdirutil "github.com/honki12345/plasma-city/internal/workdir"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 type rigResponse struct {
@@ -86,7 +86,7 @@ func (s *Server) buildRigResponse(cfg *config.City, rig config.Rig, sp runtime.P
 // preference, if the rig's SuspendedOnStart applies with no overriding
 // runtime entry, or if all its agents are runtime-suspended via session
 // metadata. The deprecated `[[rig]] suspended` field in city.toml is
-// intentionally NOT consulted — `gc doctor` surfaces it as a migration
+// intentionally NOT consulted — `pc doctor` surfaces it as a migration
 // target.
 func (s *Server) rigSuspended(cfg *config.City, rig config.Rig, sp runtime.Provider, cityName, cityPath string) bool {
 	if rs, err := suspensionstate.Load(fsys.OSFS{}, cityPath); err == nil &&

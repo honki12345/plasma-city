@@ -4,7 +4,7 @@ Result: PASS
 
 Deploy bead: ga-sp8icj
 Source review bead: ga-rzjqu3
-Existing PR: https://github.com/gastownhall/gascity/pull/3770
+Existing PR: https://github.com/honki12345/plasma-city/pull/3770
 Branch: fix/order-dispatcher-gate-timeout-backoff
 Head evaluated: 9b7ba2b2cf6e758fef8202735983b3f898632f3a
 Base checked: origin/main at 8f68350bfa7c8406d63a87a3233063761cf50e90
@@ -51,20 +51,20 @@ orders avoid repeated Dolt-heavy gate queries during timeout pressure.
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | `bd show ga-rzjqu3` contains `REVIEWER VERDICT: PASS`; `bd show ga-sp8icj` records reviewed + PASSED by gascity/reviewer. |
+| 1 | Review PASS present | PASS | `bd show ga-rzjqu3` contains `REVIEWER VERDICT: PASS`; `bd show ga-sp8icj` records reviewed + PASSED by plasmacity/reviewer. |
 | 2 | Acceptance criteria met | PASS | `gateBackoffActive` is called before both gates; `markGateBackoff` is applied on `errGateTimeout` at both `hasOpenTracking` and `hasOpenWork`; `carryGateBackoffFrom` preserves the in-memory backoff across dispatcher instances; regression tests cover original open-work timeout backoff, first-gate tracking timeout backoff, and event-triggered order backoff. Deadline anchored to post-gate wall clock with `orderGateBackoffDuration` (24 s). |
-| 3 | Tests pass | PASS | `make build`; `go vet ./...`; focused `go test ./cmd/gc -run 'Test(OrderDispatch(IdempotentFailsOpenOnGateTimeout\|GateTimeoutBackoffPreventsRethrash\|NonIdempotentBackoffOnOpenTrackingTimeout\|EventTriggeredBackoffOnTrackingGateTimeout)\|GateFailClosed)$'` -> 5 tests, `ok github.com/gastownhall/gascity/cmd/gc 0.234s`; `make check-schema` clean; all 78 CI checks green on HEAD. |
+| 3 | Tests pass | PASS | `make build`; `go vet ./...`; focused `go test ./cmd/pc -run 'Test(OrderDispatch(IdempotentFailsOpenOnGateTimeout\|GateTimeoutBackoffPreventsRethrash\|NonIdempotentBackoffOnOpenTrackingTimeout\|EventTriggeredBackoffOnTrackingGateTimeout)\|GateFailClosed)$'` -> 5 tests, `ok github.com/honki12345/plasma-city/cmd/pc 0.234s`; `make check-schema` clean; all 78 CI checks green on HEAD. |
 | 4 | No high-severity review findings open | PASS | Reviewer notes list only non-blocking findings: mutex granularity, unreachable nil guard, bounded expired entry retention, and incidental generated CLI doc output. No unresolved HIGH finding is recorded. |
 | 5 | Final branch is clean | PASS | `git diff --exit-code` clean after `make check-schema` re-run. |
 | 6 | Branch diverges cleanly from main | PASS | After `git fetch origin main`, `git merge-tree --write-tree origin/main HEAD` succeeded with no conflicts. `origin/main` at `8f68350bfa7c8406d63a87a3233063761cf50e90`; the branch merges cleanly. |
-| 7 | Single feature theme | PASS | The commit set is one dispatcher theme: order dispatch gate-timeout backoff plus direct tests and generated CLI reference output. Touched files are `cmd/gc/order_dispatch.go`, `cmd/gc/city_runtime.go`, `cmd/gc/order_dispatch_gate_policy_test.go`, and `docs/reference/cli.md`. |
+| 7 | Single feature theme | PASS | The commit set is one dispatcher theme: order dispatch gate-timeout backoff plus direct tests and generated CLI reference output. Touched files are `cmd/pc/order_dispatch.go`, `cmd/pc/city_runtime.go`, `cmd/pc/order_dispatch_gate_policy_test.go`, and `docs/reference/cli.md`. |
 
 ## Commands run (updated evaluation)
 
 ```text
 make build
 go vet ./...
-go test ./cmd/gc -run 'Test(OrderDispatch(IdempotentFailsOpenOnGateTimeout|GateTimeoutBackoffPreventsRethrash|NonIdempotentBackoffOnOpenTrackingTimeout|EventTriggeredBackoffOnTrackingGateTimeout)|GateFailClosed)$'
+go test ./cmd/pc -run 'Test(OrderDispatch(IdempotentFailsOpenOnGateTimeout|GateTimeoutBackoffPreventsRethrash|NonIdempotentBackoffOnOpenTrackingTimeout|EventTriggeredBackoffOnTrackingGateTimeout)|GateFailClosed)$'
 git fetch origin main
 git merge-tree --write-tree origin/main HEAD
 make check-schema

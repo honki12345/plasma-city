@@ -9,7 +9,7 @@ package config
 // Design: engdocs/design/provider-inheritance.md §Provenance data model.
 //
 // This is v1 — tracks field-level attribution sufficient for
-// `gc config explain --provider <name>` to answer "which layer set X".
+// `pc config explain --provider <name>` to answer "which layer set X".
 // Future extensions (per-options-schema-entry attribution, per-args-
 // segment highlighting in explain UI) slot in without breaking callers.
 type ProviderProvenance struct {

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestMain(m *testing.M) {
@@ -805,7 +805,7 @@ dolt.port: 4406
 		t.Fatal(err)
 	}
 
-	state, ok, err := ResolveAuthoritativeConfigState(fs, city, city, "gc")
+	state, ok, err := ResolveAuthoritativeConfigState(fs, city, city, "pc")
 	if err != nil {
 		t.Fatalf("ResolveAuthoritativeConfigState() error = %v", err)
 	}
@@ -985,7 +985,7 @@ func TestResolveScopeConfigStateMissing(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 
-	resolved, err := ResolveScopeConfigState(fs, city, city, "gc")
+	resolved, err := ResolveScopeConfigState(fs, city, city, "pc")
 	if err != nil {
 		t.Fatalf("ResolveScopeConfigState() error = %v", err)
 	}
@@ -1006,7 +1006,7 @@ dolt.auto-start: false
 		t.Fatal(err)
 	}
 
-	resolved, err := ResolveScopeConfigState(fs, city, city, "gc")
+	resolved, err := ResolveScopeConfigState(fs, city, city, "pc")
 	if err != nil {
 		t.Fatalf("ResolveScopeConfigState() error = %v", err)
 	}
@@ -1028,7 +1028,7 @@ dolt.port: 4406
 		t.Fatal(err)
 	}
 
-	resolved, err := ResolveScopeConfigState(fs, city, city, "gc")
+	resolved, err := ResolveScopeConfigState(fs, city, city, "pc")
 	if err != nil {
 		t.Fatalf("ResolveScopeConfigState() error = %v", err)
 	}
@@ -1181,7 +1181,7 @@ func reachableNonLoopbackHost(t *testing.T) string {
 //nolint:unparam // helper keeps FS explicit in tests
 func writeRuntimeState(t *testing.T, fs fsys.FS, city, raw string) {
 	t.Helper()
-	path := filepath.Join(city, ".gc", "runtime", "packs", "dolt")
+	path := filepath.Join(city, ".pc", "runtime", "packs", "dolt")
 	if err := fs.MkdirAll(path, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1202,7 +1202,7 @@ func TestManagedCityHost_Default(t *testing.T) {
 	}
 }
 
-// TestManagedCityHost_EnvOverride asserts GC_DOLT_HOST overrides the
+// TestManagedCityHost_EnvOverride asserts PC_DOLT_HOST overrides the
 // default loopback — this is how containerised callers (MCP servers, proxies
 // on Docker Desktop) redirect away from the container's own 127.0.0.1.
 func TestManagedCityHost_EnvOverride(t *testing.T) {
@@ -1223,7 +1223,7 @@ func TestManagedCityHost_EnvTrimmed(t *testing.T) {
 }
 
 // TestResolveDoltConnectionTargetManagedCity_EnvOverride asserts that a
-// managed-city resolve honors GC_DOLT_HOST with a value distinguishable from
+// managed-city resolve honors PC_DOLT_HOST with a value distinguishable from
 // the unset default.
 func TestResolveDoltConnectionTargetManagedCity_EnvOverride(t *testing.T) {
 	t.Setenv(ManagedCityHostEnv, "127.0.0.2")

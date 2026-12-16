@@ -1,7 +1,7 @@
 package api
 
 import (
-	"github.com/gastownhall/gascity/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
 )
 
 // maintenanceRunViewFromGen translates one genclient.MaintenanceRunBody

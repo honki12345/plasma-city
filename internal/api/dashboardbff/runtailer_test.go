@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runproj"
 )
 
 type fakeResolver struct {
@@ -47,9 +47,9 @@ func runMoleculeEvent(seq uint64, id, formula, assignee string) events.Event {
 		CreatedAt: time.Now().Add(-2 * time.Hour),
 		UpdatedAt: time.Now().Add(-1 * time.Hour),
 		Metadata: map[string]string{
-			"gc.formula_contract": "graph.v2",
-			"gc.kind":             "run",
-			"gc.formula":          formula,
+			"pc.formula_contract": "graph.v2",
+			"pc.kind":             "run",
+			"pc.formula":          formula,
 		},
 	}
 	payload, _ := json.Marshal(struct {
@@ -121,7 +121,7 @@ func TestRunTailerColdLoadAndLiveTail(t *testing.T) {
 	runTailPollInterval = 15 * time.Millisecond
 
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runMoleculeEvent(1, "run1", "mol-adopt-pr-v2", "worker-1"))
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -148,10 +148,10 @@ func TestRunTailerColdLoadAndLiveTail(t *testing.T) {
 
 func TestRunTailerManagerRebindsChangedEventsPath(t *testing.T) {
 	firstDir := t.TempDir()
-	firstPath := filepath.Join(firstDir, ".gc", "events.jsonl")
+	firstPath := filepath.Join(firstDir, ".pc", "events.jsonl")
 	writeEventLog(t, firstPath, runMoleculeEvent(1, "run-first", "test-formula", ""))
 	secondDir := t.TempDir()
-	secondPath := filepath.Join(secondDir, ".gc", "events.jsonl")
+	secondPath := filepath.Join(secondDir, ".pc", "events.jsonl")
 	writeEventLog(t, secondPath, runMoleculeEvent(1, "run-second", "test-formula", ""))
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -214,7 +214,7 @@ func TestRunTailerLogsColdLoadFailureOnce(t *testing.T) {
 	var wg sync.WaitGroup
 	m := newRunTailerManager(Deps{})
 	m.enable(ctx, &wg)
-	tailer := m.ensure("alpha", filepath.Join(t.TempDir(), ".gc", "events.jsonl"))
+	tailer := m.ensure("alpha", filepath.Join(t.TempDir(), ".pc", "events.jsonl"))
 	select {
 	case <-tailer.readyCh:
 	case <-time.After(hangBudget):
@@ -271,7 +271,7 @@ func TestRunTailerPrimeDoesNotBlockLiveTail(t *testing.T) {
 	defer supervisor.Close()
 
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runMoleculeEvent(1, "run1", "mol-adopt-pr-v2", "worker-1"))
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -328,7 +328,7 @@ func TestRunTailerPrimeDoesNotBlockLiveTail(t *testing.T) {
 // exact window the previous size-shrink reset silently dropped.
 func TestRunTailerRotationCatchUp(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -415,7 +415,7 @@ func lanePresent(tl *cityRunTailer, id string) bool {
 // foldNext detects the rotation by identity.
 func TestRunTailerRotationCatchUpInFlightArchive(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -477,7 +477,7 @@ func TestRunTailerRotationCatchUpInFlightArchive(t *testing.T) {
 // current active identity — and proves one foldNext still folds the fresh event.
 func TestRunTailerStartupCursorRotationRaceDoesNotSkip(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 
 	// A warm tailer that already folded run1..run3 (cursor past seq 3) off a
 	// larger pre-rotation active file.
@@ -524,7 +524,7 @@ func TestRunTailerStartupCursorRotationRaceDoesNotSkip(t *testing.T) {
 
 func TestRunTailerRotationDuringActiveReadDoesNotCommitUnverifiedCursor(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runMoleculeEvent(1, "run1", "test-formula", ""))
 
 	tailer := &cityRunTailer{name: "alpha", eventsPath: logPath, readyCh: make(chan struct{})}
@@ -586,7 +586,7 @@ func TestRunTailerRotationDuringActiveReadDoesNotCommitUnverifiedCursor(t *testi
 // next poll re-detects the rotation and recovers the whole window.
 func TestRunTailerRotationCatchUpErrorRetriesNextPoll(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 
 	// Warm tailer that folded run1 (cursor past seq 1).
 	writeEventLog(t, logPath, runMoleculeEvent(1, "run1", "mol-adopt-pr-v2", "worker-1"))
@@ -607,7 +607,7 @@ func TestRunTailerRotationCatchUpErrorRetriesNextPoll(t *testing.T) {
 		runMoleculeEvent(2, "run2", "mol-design-review-v2", "worker-2"),
 		runMoleculeEvent(3, "run3", "mol-bugflow-v1", "worker-3"),
 	)
-	rotating := filepath.Join(dir, ".gc", "events.jsonl.rotating-20260601T120000Z-seq-2-3")
+	rotating := filepath.Join(dir, ".pc", "events.jsonl.rotating-20260601T120000Z-seq-2-3")
 	if err := os.Rename(logPath, rotating); err != nil {
 		t.Fatalf("rename to rotating: %v", err)
 	}
@@ -687,7 +687,7 @@ func TestRunTailerRotationCatchUpErrorRetriesNextPoll(t *testing.T) {
 
 func TestRunTailerReadErrorPreservesCursorAndMarksProjectionIncomplete(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runMoleculeEvent(1, "run1", "mol-adopt-pr-v2", "worker-1"))
 
 	tl := &cityRunTailer{name: "alpha", eventsPath: logPath, readyCh: make(chan struct{})}
@@ -768,7 +768,7 @@ func TestRunTailerReadErrorPreservesCursorAndMarksProjectionIncomplete(t *testin
 
 func TestRunTailerSuccessfulEmptyRetryClearsIncrementalFailure(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runMoleculeEvent(1, "run1", "test-formula", ""))
 
 	tailer := &cityRunTailer{name: "alpha", eventsPath: logPath, readyCh: make(chan struct{})}
@@ -801,7 +801,7 @@ func TestRunTailerSuccessfulEmptyRetryClearsIncrementalFailure(t *testing.T) {
 // health and an available census.
 func TestRunSummaryEndpointEnrichesFromSessions(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runMoleculeEvent(1, "run1", "mol-adopt-pr-v2", "worker-1"))
 
 	sessions := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -844,7 +844,7 @@ func TestRunSummaryEndpointEnrichesFromSessions(t *testing.T) {
 // failing the load.
 func TestRunSummaryEndpointDegradesWithoutSessions(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runMoleculeEvent(1, "run1", "mol-adopt-pr-v2", "worker-1"))
 
 	// No SupervisorBaseURL: the sessions read is unavailable.

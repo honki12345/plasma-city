@@ -33,7 +33,7 @@ package beads
 // "<prefix>--9223372036854775808" upward; on such a store the whole positive
 // range has to be treated as spent. An operator moves a wrapped store's
 // allocator to a never-issued point in the negative range with
-// RaiseSQLiteSequenceFloor ("gc storage repair-sequence"), and allocation then
+// RaiseSQLiteSequenceFloor ("pc storage repair-sequence"), and allocation then
 // counts upward toward -1 and stops there: it never crosses into 0 or the
 // positive range, and nothing ever steps from MaxInt64 into the negative range.
 //
@@ -67,7 +67,7 @@ const sqliteSequenceBlockSize int64 = 1024
 
 // sqliteSequenceRepairCommand is the operator command that raises a store's
 // persisted floor. Allocation errors name it so the refusal is actionable.
-const sqliteSequenceRepairCommand = "gc storage repair-sequence"
+const sqliteSequenceRepairCommand = "pc storage repair-sequence"
 
 var (
 	// ErrSQLiteSequenceExhausted reports that the allocator reached the end of

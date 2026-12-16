@@ -6,7 +6,7 @@ go_library(
         "class.go",
         "classify.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/coordclass",
+    importpath = "github.com/honki12345/plasma-city/internal/coordclass",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beadmeta",

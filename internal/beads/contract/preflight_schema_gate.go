@@ -10,9 +10,9 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-// The bridge native schema gate (gc v1.5.2).
+// The bridge native schema gate (pc v1.5.2).
 //
-// gc v1.5.x links github.com/steveyegge/beads v1.3.2, whose store schema is
+// pc v1.5.x links github.com/steveyegge/beads v1.3.2, whose store schema is
 // v66 (main lane) / v26 (ignored lane). beads 1.4 moved the store to v74/v31
 // with a one-way migration. Two pairings are unsafe for a native open with
 // the linked library, and both are refused here, before the open:
@@ -113,7 +113,7 @@ func (c PreflightChecker) seriesLibraryVersion() string {
 	return strings.TrimSpace(c.PinnedBeadsLibraryVersion)
 }
 
-// ErrBDNotFound marks a `bd version` read that failed because gc's own bd
+// ErrBDNotFound marks a `bd version` read that failed because pc's own bd
 // resolver found no bd executable for the scope (not a timeout, a kill or an
 // environment projection failure). A BDVersion reader wraps it, or
 // exec.ErrNotFound, so IsBDAbsentError can tell "no bd" from "bd that did not
@@ -121,12 +121,12 @@ func (c PreflightChecker) seriesLibraryVersion() string {
 var ErrBDNotFound = errors.New("bd executable not found")
 
 // IsBDAbsentError reports whether err, from running `bd version`, means no bd
-// executable was found: exec.ErrNotFound, or ErrBDNotFound from gc's own bd
-// resolver, however it is wrapped. It proves only that the PATH gc itself
+// executable was found: exec.ErrNotFound, or ErrBDNotFound from pc's own bd
+// resolver, however it is wrapped. It proves only that the PATH pc itself
 // searched has no bd, and it is the one `bd version` failure both native
 // schema gates (the bd_series check here and the beads-workspace binding) read
 // as "no bd answers this scope". Every other failure (a timeout, a non-zero
-// exit, a bd that cannot be executed, an environment gc could not build)
+// exit, a bd that cannot be executed, an environment pc could not build)
 // leaves a bd that may still be serving the scope, so its release series stays
 // unconfirmed. It matches the typed errors only, never message text.
 func IsBDAbsentError(err error) bool {
@@ -137,14 +137,14 @@ func IsBDAbsentError(err error) bool {
 // `bd version` failed because no bd executable was found (IsBDAbsentError).
 // It is the one bd_series outcome the unreachable-bd-context promotion (the G1
 // exception) may treat like the bd-context checks: with no bd installed, no bd
-// answers this scope for the library to split-brain against, provided gc
+// answers this scope for the library to split-brain against, provided pc
 // itself verified identity and schema over SQL, and schema_compat still gates
 // a store ahead of the library.
 const bdSeriesAbsentSummary = "bd is not installed (no bd executable found); bd release series could not be confirmed"
 
 // bdSeriesUnreadableSummary is the bd_series WARN for a `bd version` that
 // failed any other way: a timeout, a non-zero exit, a pinned bd path that does
-// not exist, or gc failing to build bd's environment. bd may still be
+// not exist, or pc failing to build bd's environment. bd may still be
 // installed and answering this scope for agent sessions, so this outcome never
 // qualifies for the promotion.
 const bdSeriesUnreadableSummary = "bd version could not be read; bd release series could not be confirmed"
@@ -154,7 +154,7 @@ const bdSeriesUnreadableSummary = "bd version could not be read; bd release seri
 const bdVersionErrorDiagnostic = "bd_version_error"
 
 // Deferred-proof summaries: an external endpoint's identity and schema are
-// verified by the library at native open, not by gc over SQL. They PASS the
+// verified by the library at native open, not by pc over SQL. They PASS the
 // checks but are not proofs the G1 exception may rest on.
 const (
 	identityDeferredSummary = "database identity deferred to native-open verification (external endpoint)"
@@ -162,7 +162,7 @@ const (
 )
 
 // SchemaCheckDeferred reports whether a schema_compat result is the deferred
-// PASS of an external endpoint whose cursors gc could not read: no proof was
+// PASS of an external endpoint whose cursors pc could not read: no proof was
 // made, the library's open-time drift check is the gate.
 func SchemaCheckDeferred(result PreflightCheckResult) bool {
 	return result.ID == PreflightCheckSchemaCompat && result.State == PreflightCheckPass && result.Summary == schemaDeferredSummary
@@ -207,7 +207,7 @@ func (c PreflightChecker) checkBDSeries() (result PreflightCheckResult, bdAbsent
 		return NewPreflightCheckResult(PreflightCheckBDSeries, PreflightCheckWarn, "linked beads library version unknown; bd release series could not be confirmed", details), false
 	case verdict.Newer:
 		return NewPreflightCheckResult(PreflightCheckBDSeries, PreflightCheckFail,
-			fmt.Sprintf("bd %s.x is a newer release series than this gc's linked beads library v%s; gc uses the bd CLI for this scope", verdict.BDSeries, verdict.LibraryVersion),
+			fmt.Sprintf("bd %s.x is a newer release series than this pc's linked beads library v%s; pc uses the bd CLI for this scope", verdict.BDSeries, verdict.LibraryVersion),
 			details), false
 	default:
 		return NewPreflightCheckResult(PreflightCheckBDSeries, PreflightCheckPass, fmt.Sprintf("bd %s.x is not newer than the linked beads library series %s", verdict.BDSeries, verdict.LibrarySeries), details), false
@@ -254,7 +254,7 @@ func (c PreflightChecker) checkSchemaCompat(scope string) PreflightCheckResult {
 		}
 		details.Expected = strconv.Itoa(lane.ceiling)
 		return NewPreflightCheckResult(PreflightCheckSchemaCompat, PreflightCheckFail,
-			fmt.Sprintf("database %s-lane schema is v%d, ahead of the linked beads library's v%d (schema skew); gc uses the bd CLI", lane.name, lane.current, lane.ceiling),
+			fmt.Sprintf("database %s-lane schema is v%d, ahead of the linked beads library's v%d (schema skew); pc uses the bd CLI", lane.name, lane.current, lane.ceiling),
 			details)
 	}
 	return NewPreflightCheckResult(PreflightCheckSchemaCompat, PreflightCheckPass, "database schema is not ahead of the linked beads library", details)

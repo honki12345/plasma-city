@@ -20,7 +20,7 @@ func TestGastown_ControllerStartStop(t *testing.T) {
 	// Verify agents are running.
 	out, err := gc(cityDir, "session", "list")
 	if err != nil {
-		t.Fatalf("gc session list failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc session list failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "mayor") {
 		t.Errorf("expected mayor in session list:\n%s", out)
@@ -32,14 +32,14 @@ func TestGastown_ControllerStartStop(t *testing.T) {
 	// Stop and restart.
 	out, err = gc("", "stop", cityDir)
 	if err != nil {
-		t.Fatalf("gc stop failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc stop failed: %v\noutput: %s", err, out)
 	}
 
 	time.Sleep(200 * time.Millisecond)
 
 	out, err = gc("", "start", cityDir)
 	if err != nil {
-		t.Fatalf("gc start (restart) failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc start (restart) failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "City started") {
 		t.Errorf("expected restart output to contain 'City started':\n%s", out)
@@ -59,7 +59,7 @@ func TestGastown_ControllerIdleAgent(t *testing.T) {
 
 	out, err := gc(cityDir, "session", "list")
 	if err != nil {
-		t.Fatalf("gc session list failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc session list failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "mayor") {
 		t.Errorf("expected mayor in session list:\n%s", out)

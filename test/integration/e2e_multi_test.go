@@ -7,7 +7,7 @@ import (
 )
 
 // TestE2E_MultiAgent_Independent verifies that multiple agents start
-// independently with their own GC_AGENT and custom env.
+// independently with their own PC_AGENT and custom env.
 func TestE2E_MultiAgent_Independent(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -33,8 +33,8 @@ func TestE2E_MultiAgent_Independent(t *testing.T) {
 	for _, name := range []string{"alpha", "beta", "gamma"} {
 		report := waitForReport(t, cityDir, name, e2eDefaultTimeout())
 
-		if !report.has("GC_AGENT", name) {
-			t.Errorf("%s: GC_AGENT got %v, want [%s]", name, report.getAll("GC_AGENT"), name)
+		if !report.has("PC_AGENT", name) {
+			t.Errorf("%s: PC_AGENT got %v, want [%s]", name, report.getAll("PC_AGENT"), name)
 		}
 		if !report.has("CUSTOM_ROLE", name) {
 			t.Errorf("%s: CUSTOM_ROLE got %v, want [%s]", name, report.getAll("CUSTOM_ROLE"), name)
@@ -68,11 +68,11 @@ func TestE2E_MultiAgent_PoolAndFixed(t *testing.T) {
 	// A FIXED agent has one stable identity, so it keeps its alias and answers
 	// to its bare name.
 	fixedReport := waitForReport(t, cityDir, "fixed", e2eDefaultTimeout())
-	if !fixedReport.has("GC_AGENT", "fixed") {
-		t.Errorf("fixed agent GC_AGENT: got %v, want [fixed]", fixedReport.getAll("GC_AGENT"))
+	if !fixedReport.has("PC_AGENT", "fixed") {
+		t.Errorf("fixed agent PC_AGENT: got %v, want [fixed]", fixedReport.getAll("PC_AGENT"))
 	}
-	if got := fixedReport.get("GC_ALIAS"); got != "fixed" {
-		t.Errorf("fixed agent GC_ALIAS = %q, want \"fixed\": a stable identity keeps its alias", got)
+	if got := fixedReport.get("PC_ALIAS"); got != "fixed" {
+		t.Errorf("fixed agent PC_ALIAS = %q, want \"fixed\": a stable identity keeps its alias", got)
 	}
 
 	// A POOL member's slot rebinds to a fresh session whenever a holder dies, so
@@ -82,28 +82,28 @@ func TestE2E_MultiAgent_PoolAndFixed(t *testing.T) {
 	seen := make(map[string]string, len(reports))
 	for _, slot := range []string{"pooled-1", "pooled-2"} {
 		report := reports[slot]
-		agent := report.get("GC_AGENT")
+		agent := report.get("PC_AGENT")
 		if agent == slot {
-			t.Errorf("%s GC_AGENT = %q: an expanding-pool member must not claim under its rebinding slot", slot, agent)
+			t.Errorf("%s PC_AGENT = %q: an expanding-pool member must not claim under its rebinding slot", slot, agent)
 		}
 		if agent == "" {
-			t.Errorf("%s has no GC_AGENT", slot)
+			t.Errorf("%s has no PC_AGENT", slot)
 		}
-		if got := report.get("GC_ALIAS"); got != "" {
-			t.Errorf("%s GC_ALIAS = %q, want empty for an unaliased pool slot", slot, got)
+		if got := report.get("PC_ALIAS"); got != "" {
+			t.Errorf("%s PC_ALIAS = %q, want empty for an unaliased pool slot", slot, got)
 		}
 		if !report.has("CUSTOM_TYPE", "pooled") {
 			t.Errorf("%s missing CUSTOM_TYPE=pooled", slot)
 		}
 		if prev, dup := seen[agent]; dup {
-			t.Errorf("%s and %s report the same GC_AGENT %q; pool members must stay distinct", prev, slot, agent)
+			t.Errorf("%s and %s report the same PC_AGENT %q; pool members must stay distinct", prev, slot, agent)
 		}
 		seen[agent] = slot
 	}
 }
 
 // TestE2E_MultiAgent_CityAndRig verifies that city-scoped and rig-scoped
-// agents can coexist, with rig agents receiving GC_RIG and the correct dir.
+// agents can coexist, with rig agents receiving PC_RIG and the correct dir.
 func TestE2E_MultiAgent_CityAndRig(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -124,9 +124,9 @@ func TestE2E_MultiAgent_CityAndRig(t *testing.T) {
 	// QualifiedName = dir/name = "rigs/myrig/rigscoped"
 	rigReport := waitForReport(t, cityDir, "rigs/myrig/rigscoped", e2eDefaultTimeout())
 
-	// City-scoped agent should not have GC_RIG.
-	if cityReport.hasKey("GC_RIG") {
-		t.Errorf("city-scoped agent has unexpected GC_RIG: %v", cityReport.getAll("GC_RIG"))
+	// City-scoped agent should not have PC_RIG.
+	if cityReport.hasKey("PC_RIG") {
+		t.Errorf("city-scoped agent has unexpected PC_RIG: %v", cityReport.getAll("PC_RIG"))
 	}
 
 	// Rig-scoped agent should have its dir set correctly.

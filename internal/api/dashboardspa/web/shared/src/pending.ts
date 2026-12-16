@@ -1,9 +1,9 @@
 // PendingInteraction — the "an agent is blocked waiting on a human decision"
-// signal (gascity-dashboard-8167, PRD R3). This is the highest-value home-view
+// signal (plasmacity-dashboard-8167, PRD R3). This is the highest-value home-view
 // signal and the supervisor emits it ONLY on the per-session SSE stream
 // (event: "pending"); the city event stream does not carry it (spike wf4c).
 //
-// Dashboard-owned wire shape, translated at the edge: it mirrors the gc
+// Dashboard-owned wire shape, translated at the edge: it mirrors the pc
 // supervisor `PendingInteraction` schema exactly (request_id + kind required;
 // prompt/options/metadata optional). `parsePendingInteraction` is the boundary
 // validator so untyped SSE JSON never flows in as a known shape.

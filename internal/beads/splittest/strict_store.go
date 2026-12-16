@@ -15,7 +15,7 @@
 //     never learns that the row it thinks it made does not exist.
 //
 // StrictStore closes both gaps at the LEAF store, so a policy or class wrapper
-// layered on top keeps the checks live on every path (cmd/gc's beadPolicyStore
+// layered on top keeps the checks live on every path (cmd/pc's beadPolicyStore
 // does not override DepAdd or Create's id handling — the embedded Store
 // interface delegates them straight down).
 //
@@ -112,9 +112,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/storeref"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/storeref"
 )
 
 // StrictStore wraps a LEAF beads.Store and answers a residence-invariant
@@ -183,7 +183,7 @@ var (
 // namespace to be about. Use StrictWithPrefix to declare the namespace for
 // those leaves.
 //
-// Wrap the LEAF store, not a policy wrapper: cmd/gc's beadPolicyStore does not
+// Wrap the LEAF store, not a policy wrapper: cmd/pc's beadPolicyStore does not
 // override DepAdd, so a strict leaf keeps the dependency check live on every
 // path through the policy stack, while a strict wrapper AROUND the policy store
 // would be bypassed by any code holding the inner store.
@@ -200,7 +200,7 @@ var (
 // StorageCreateStore is forwarded only when the leaf implements it (a
 // capability-preserving variant type), so the wrapper never falsely claims
 // CreateWithStorage for leaves without it — the storage-policy fallback in
-// cmd/gc must keep firing for MemStore leaves.
+// cmd/pc must keep firing for MemStore leaves.
 //
 // Deliberately dropped: beads.StorageGraphApplyStore (asserted on the
 // graph-apply HANDLE, which is forwarded verbatim, never on the store itself)
@@ -491,7 +491,7 @@ func (s *StrictStore) ConditionalWritesResolveTarget() beads.Store {
 
 // Count forwards the leaf's beads.Counter capability. Leaves without one report
 // beads.ErrCountUnsupported, signaling callers to fall back to List — the same
-// contract cmd/gc's beadPolicyStore forwards.
+// contract cmd/pc's beadPolicyStore forwards.
 //
 // FIDELITY GAP, read this before using a kit leaf to model a count. Declaring
 // this method makes every kit store type-assert as beads.Counter, and the
@@ -604,7 +604,7 @@ func (s *StrictStore) DepMetadata(issueID, dependsOnID string) (string, bool, er
 }
 
 // CloseStore releases the leaf's backing handle when it has one (asserted by
-// cmd/gc store shutdown). Leaves without one hold nothing to release.
+// cmd/pc store shutdown). Leaves without one hold nothing to release.
 func (s *StrictStore) CloseStore() error {
 	if closer, ok := s.Store.(interface{ CloseStore() error }); ok {
 		return closer.CloseStore()

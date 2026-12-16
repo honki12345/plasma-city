@@ -174,11 +174,11 @@ func TestCompileComposeRequirementMarksGraphWorkflow(t *testing.T) {
 	if root == nil {
 		t.Fatal("RootStep is nil")
 	}
-	if got := root.Metadata["gc.kind"]; got != "workflow" {
-		t.Fatalf("root gc.kind = %q, want workflow", got)
+	if got := root.Metadata["pc.kind"]; got != "workflow" {
+		t.Fatalf("root pc.kind = %q, want workflow", got)
 	}
-	if got := root.Metadata["gc.formula_contract"]; got != "graph.v2" {
-		t.Fatalf("root gc.formula_contract = %q, want graph.v2", got)
+	if got := root.Metadata["pc.formula_contract"]; got != "graph.v2" {
+		t.Fatalf("root pc.formula_contract = %q, want graph.v2", got)
 	}
 }
 
@@ -193,7 +193,7 @@ formula_compiler = ">=2.0.0"
 [[steps]]
 id = "review"
 title = "Review"
-metadata = { "gc.on_fail" = "abort_scope" }
+metadata = { "pc.on_fail" = "abort_scope" }
 `)
 
 	prev := IsFormulaV2Enabled()
@@ -208,11 +208,11 @@ metadata = { "gc.on_fail" = "abort_scope" }
 	if root == nil {
 		t.Fatal("RootStep is nil")
 	}
-	if got := root.Metadata["gc.kind"]; got != "workflow" {
-		t.Fatalf("root gc.kind = %q, want workflow", got)
+	if got := root.Metadata["pc.kind"]; got != "workflow" {
+		t.Fatalf("root pc.kind = %q, want workflow", got)
 	}
-	if got := root.Metadata["gc.formula_contract"]; got != "graph.v2" {
-		t.Fatalf("root gc.formula_contract = %q, want graph.v2", got)
+	if got := root.Metadata["pc.formula_contract"]; got != "graph.v2" {
+		t.Fatalf("root pc.formula_contract = %q, want graph.v2", got)
 	}
 }
 

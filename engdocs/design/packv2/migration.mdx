@@ -84,7 +84,7 @@ mkdir -p "agents/${AGENT}/overlay" "agents/${AGENT}/template-fragments"
 Delete the migrated `[[agent]]` block from `pack.toml`, then validate.
 
 ```bash
-gc doctor
+pc doctor
 ```
 
 ```text
@@ -92,25 +92,25 @@ No PackV1 agent layout collision warnings should be reported.
 ```
 
 <Note>
-Run `gc doctor` after each migrated agent. A one-agent loop keeps collisions
+Run `pc doctor` after each migrated agent. A one-agent loop keeps collisions
 local and makes the final diff easier to review.
 </Note>
 
 <Warning>
-Use `gc doctor --fix` only after reviewing or backing up the current pack. The
+Use `pc doctor --fix` only after reviewing or backing up the current pack. The
 fix path is for safe mechanical rewrites, not for resolving semantic choices
 such as which duplicate agent definition should win.
 </Warning>
 
 ## Fragment-Authored Legacy Agents
 
-`gc doctor --fix` handles root `city.toml` and root `pack.toml` legacy
+`pc doctor --fix` handles root `city.toml` and root `pack.toml` legacy
 `[[agent]]` tables because those rewrites have a clear destination:
 `agents/<name>/agent.toml` in the same pack or city root.
 
 Included TOML fragments are different. A fragment can be shared, layered, or
-kept only for a specific deployment shape, so Gas City does not guess where a
-fragment-authored legacy agent should move. When `gc doctor` reports a
+kept only for a specific deployment shape, so Plasma City does not guess where a
+fragment-authored legacy agent should move. When `pc doctor` reports a
 fragment-authored legacy surface, migrate it by hand:
 
 1. Create or choose the owning `agents/<name>/` directory in the pack or city
@@ -119,7 +119,7 @@ fragment-authored legacy surface, migrate it by hand:
 3. Move prompt, overlay, namepool, skills, MCP, and template-fragment files
    beside that agent when they are agent-local.
 4. Remove the legacy `[[agent]]` block from the fragment.
-5. Run `gc doctor` again and keep the fragment only for non-agent deployment
+5. Run `pc doctor` again and keep the fragment only for non-agent deployment
    overrides that still belong there.
 
 This is intentionally manual. If the right owner is ambiguous, make that
@@ -129,12 +129,12 @@ choice explicit in the repository rather than relying on an automatic rewrite.
 
 `internal/config/config.go` is the source of truth for generated Gastown city
 imports. Today `GastownCity()` seeds only the `gastown` system pack, and both
-entries point at `.gc/system/packs/gastown`.
+entries point at `.pc/system/packs/gastown`.
 
 | Generated surface | Binding | Source |
 | --- | --- | --- |
-| `[imports.gastown]` | `gastown` | `.gc/system/packs/gastown` |
-| `[defaults.rig.imports.gastown]` | `gastown` | `.gc/system/packs/gastown` |
+| `[imports.gastown]` | `gastown` | `.pc/system/packs/gastown` |
+| `[defaults.rig.imports.gastown]` | `gastown` | `.pc/system/packs/gastown` |
 
 The first import composes city-scoped agents from the system pack. The default
 rig import is applied when a new rig is added without explicit imports, so rig
@@ -194,8 +194,8 @@ name = "witness"
 scope = "rig"
 prompt_template = "prompts/witness.template.md"
 wake_mode = "fresh"
-work_dir = ".gc/agents/{{.Rig}}/witness"
-nudge = "Run 'gc prime' to check worker status and begin patrol cycle."
+work_dir = ".pc/agents/{{.Rig}}/witness"
+nudge = "Run 'pc prime' to check worker status and begin patrol cycle."
 idle_timeout = "1h"
 max_session_age = "5h"
 max_session_age_jitter = "15m"
@@ -214,8 +214,8 @@ examples/gastown/packs/gastown/agents/witness/
 # agents/witness/agent.toml
 scope = "rig"
 wake_mode = "fresh"
-work_dir = ".gc/agents/{{.Rig}}/witness"
-nudge = "Run 'gc prime' to check worker status and begin patrol cycle."
+work_dir = ".pc/agents/{{.Rig}}/witness"
+nudge = "Run 'pc prime' to check worker status and begin patrol cycle."
 idle_timeout = "1h"
 max_session_age = "5h"
 max_session_age_jitter = "15m"
@@ -227,13 +227,13 @@ field disappears because `witness` is now derived from the directory path.
 
 ## Verification
 
-Run `gc doctor` and expect no PackV1 layout collision for the migrated agent.
+Run `pc doctor` and expect no PackV1 layout collision for the migrated agent.
 Then inspect or start the city and confirm the prompt path resolves
 from `agents/<name>/`.
 
 ```bash
-gc doctor
-gc config show
+pc doctor
+pc config show
 ```
 
 ## Troubleshooting
@@ -254,13 +254,13 @@ agent shadows fallbacks; two fallback definitions keep the first loaded copy.
 
 ### `pack.toml` Decode Error
 
-Run `gc doctor` for the exact file and line, then inspect the block you edited.
+Run `pc doctor` for the exact file and line, then inspect the block you edited.
 Most failures come from leaving a partial `[[agent]]` table behind.
 
 ### Auto-Imported Pack Missing
 
 Confirm the generated import source still matches
-`.gc/system/packs/gastown`. If `GastownCity()` changed, update the table above
+`.pc/system/packs/gastown`. If `GastownCity()` changed, update the table above
 and the generated config together.
 
 ### Fragments Do Not Render
@@ -271,7 +271,7 @@ Only `.template.md` files run through Go templates. If a prompt needs
 
 <Note>
 See also: If you're hitting an error other than `duplicate name`, see the
-[`gc start` walkthrough](../../../docs/troubleshooting/gc-start-walkthrough.mdx).
+[`pc start` walkthrough](../../../docs/troubleshooting/pc-start-walkthrough.mdx).
 </Note>
 
 ## Out Of Scope

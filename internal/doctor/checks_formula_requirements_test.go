@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 func TestFormulaRequirementsCheckOK(t *testing.T) {
@@ -53,7 +53,7 @@ formula = "missing-requirement"
 [[steps]]
 id = "work"
 title = "Work"
-metadata = { "gc.on_fail" = "abort_scope" }
+metadata = { "pc.on_fail" = "abort_scope" }
 `)
 	writeDoctorFormula(t, cityDir, "disabled-v2", `
 formula = "disabled-v2"
@@ -154,7 +154,7 @@ formula = "shared-missing"
 [[steps]]
 id = "work"
 title = "Work"
-metadata = { "gc.on_fail" = "abort_scope" }
+metadata = { "pc.on_fail" = "abort_scope" }
 `)
 	writeDoctorFormula(t, rigDir, "rig-invalid", `
 formula = "rig-invalid"
@@ -288,10 +288,10 @@ formula = "ref-stable"
 [[steps]]
 id = "work"
 title = "Work"
-metadata = { "gc.on_fail" = "abort_scope" }
+metadata = { "pc.on_fail" = "abort_scope" }
 `)
 
-	t.Setenv("GC_FORMULA_REF", "main")
+	t.Setenv("PC_FORMULA_REF", "main")
 	check := NewFormulaRequirementsCheck(&config.City{
 		Daemon: config.DaemonConfig{FormulaV2: boolPtr(true)},
 		FormulaLayers: config.FormulaLayers{

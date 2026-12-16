@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	convoycore "github.com/gastownhall/gascity/internal/convoy"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/formulatest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	convoycore "github.com/honki12345/plasma-city/internal/convoy"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/formulatest"
 )
 
 func TestPrepareInvocationCreatesInputConvoyForBeadTarget(t *testing.T) {
@@ -62,7 +62,7 @@ title = "Inspect {{convoy_id}}"
 	if created.Type != "convoy" {
 		t.Fatalf("input convoy type = %q, want convoy", created.Type)
 	}
-	wantMetadata := map[string]string{"gc.synthetic": "true"}
+	wantMetadata := map[string]string{"pc.synthetic": "true"}
 	if !maps.Equal(created.Metadata, wantMetadata) {
 		t.Fatalf("input convoy metadata = %+v, want %+v", created.Metadata, wantMetadata)
 	}
@@ -208,7 +208,7 @@ type = "workflow"
 id = "legacy"
 title = "Legacy working tree edit"
 `)
-	t.Setenv("GC_FORMULA_REF", "main")
+	t.Setenv("PC_FORMULA_REF", "main")
 
 	store := beads.NewMemStore()
 	target, err := store.Create(beads.Bead{Title: "target", Type: "task"})
@@ -220,7 +220,7 @@ title = "Legacy working tree edit"
 		t.Fatalf("PrepareInvocation: %v", err)
 	}
 	if inv.InputConvoy == "" {
-		t.Fatalf("InputConvoy empty; graph.v2 loader read working-tree formula instead of GC_FORMULA_REF")
+		t.Fatalf("InputConvoy empty; graph.v2 loader read working-tree formula instead of PC_FORMULA_REF")
 	}
 	if got := inv.Vars[ConvoyIDVar]; got != inv.InputConvoy {
 		t.Fatalf("vars[%s] = %q, want %q", ConvoyIDVar, got, inv.InputConvoy)
@@ -279,7 +279,7 @@ title = "Inspect {{convoy_id}}"
 	existing, err := store.Create(beads.Bead{
 		Title:    "existing input",
 		Type:     "convoy",
-		Metadata: map[string]string{"gc.synthetic": "true"},
+		Metadata: map[string]string{"pc.synthetic": "true"},
 	})
 	if err != nil {
 		t.Fatalf("Create existing input convoy: %v", err)
@@ -538,7 +538,7 @@ title = "Inspect {{convoy_id}}"
 `)
 	store := beads.NewMemStore()
 
-	// A routing identity (e.g. a workflow root's gc.routed_to value) has no
+	// A routing identity (e.g. a workflow root's pc.routed_to value) has no
 	// bead-store entry; the preview must not fail the bead lookup.
 	inv, err := PreparePreviewInvocation(context.Background(), store, "work", []string{dir}, "myrig/worker", true, nil)
 	if err != nil {
@@ -1016,8 +1016,8 @@ func TestRootKeyIgnoresDeprecatedIssueRuntimeVar(t *testing.T) {
 	}, "", "")
 	withAlias := RootKey("convoy-1", "graph-work", map[string]string{
 		"mode":          "review",
-		LegacyIssueVar:  "gc-member",
-		legacyBeadIDVar: "gc-member",
+		LegacyIssueVar:  "pc-member",
+		legacyBeadIDVar: "pc-member",
 	}, "", "")
 	if base != withAlias {
 		t.Fatalf("RootKey with alias vars = %q, want %q (issue/bead_id must not affect idempotence keys)", withAlias, base)

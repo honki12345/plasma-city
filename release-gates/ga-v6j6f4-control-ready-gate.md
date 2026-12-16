@@ -4,13 +4,13 @@ Date: 2026-07-14
 
 Branch under gate: `origin/deploy/ga-v6j6f4.1-control-ready-clean`
 
-Gate worktree: `/var/tmp/gascity-deploy-ga-v6j6f4-current.ZdtHzK`
+Gate worktree: `/var/tmp/plasmacity-deploy-ga-v6j6f4-current.ZdtHzK`
 
 Head under gate: `814adbd4722d9c13fa59085c9c0c521e5ee609aa`
 
 Base checked: `origin/main` at `a4046035b08e9f18f3e761371440da40cd70b12a`
 
-Release criteria source: `docs/PROJECT_MANIFEST.md` is not present in this checkout, so this gate uses the release criteria from the active deployer prompt loaded by `gc prime`, plus `TESTING.md`.
+Release criteria source: `docs/PROJECT_MANIFEST.md` is not present in this checkout, so this gate uses the release criteria from the active deployer prompt loaded by `pc prime`, plus `TESTING.md`.
 
 ## Change Summary
 
@@ -32,9 +32,9 @@ The branch also carries a dedicated test-policy baseline bump for the new `t.Set
 
 ```text
 M	TESTING.md
-A	cmd/gc/dispatch_control_ready.go
-A	cmd/gc/dispatch_control_ready_test.go
-M	cmd/gc/dispatch_runtime.go
+A	cmd/pc/dispatch_control_ready.go
+A	cmd/pc/dispatch_control_ready_test.go
+M	cmd/pc/dispatch_runtime.go
 M	internal/beads/query.go
 M	internal/testpolicy/resourcecensus/census.go
 M	test/test-resources.toml
@@ -52,7 +52,7 @@ The previous gate failed criterion 7 because the original branch also carried un
 | 3 | Tests pass | PASS | First `TMPDIR=/var/tmp GOTMPDIR=/var/tmp make test-fast-parallel` failed only `TestSessionReconcilerTraceGH1654WorkRequestedStartCandidates/named_session_post-kill` with `async starts did not finish`; exact subtest rerun passed. Second full `TMPDIR=/var/tmp GOTMPDIR=/var/tmp make test-fast-parallel` passed all fast jobs. `TMPDIR=/var/tmp GOTMPDIR=/var/tmp go vet ./...` also passed. |
 | 4 | No high-severity review findings open | PASS | Review notes list one Medium and one Low finding; both are resolved in the PASS re-review. No HIGH finding appears in `ga-bbj6wv` or `ga-v6j6f4.3` notes. |
 | 5 | Final branch is clean | PASS | Before writing this gate file, `git status --short --branch` returned only `## HEAD (no branch)`. This checklist is the only deployer-created file and will be committed as the final branch tip before PR creation. |
-| 7 | Single feature theme | PASS | Commit set is one feature theme: control-dispatcher readiness source and directly supporting tests/resourcecensus baselines. The diff is limited to `cmd/gc` dispatch readiness, `internal/beads` ready ordering export, and synchronized test policy baseline files. |
+| 7 | Single feature theme | PASS | Commit set is one feature theme: control-dispatcher readiness source and directly supporting tests/resourcecensus baselines. The diff is limited to `cmd/pc` dispatch readiness, `internal/beads` ready ordering export, and synchronized test policy baseline files. |
 
 ## Test Evidence
 
@@ -61,7 +61,7 @@ TMPDIR=/var/tmp GOTMPDIR=/var/tmp make test-fast-parallel
 first run: FAIL, unit-cmd-gc-4-of-6 only
 failure: TestSessionReconcilerTraceGH1654WorkRequestedStartCandidates/named_session_post-kill: async starts did not finish
 
-TMPDIR=/var/tmp GOTMPDIR=/var/tmp go test ./cmd/gc -run '^TestSessionReconcilerTraceGH1654WorkRequestedStartCandidates$/^named_session_post-kill$' -count=1 -v
+TMPDIR=/var/tmp GOTMPDIR=/var/tmp go test ./cmd/pc -run '^TestSessionReconcilerTraceGH1654WorkRequestedStartCandidates$/^named_session_post-kill$' -count=1 -v
 PASS
 
 TMPDIR=/var/tmp GOTMPDIR=/var/tmp make test-fast-parallel

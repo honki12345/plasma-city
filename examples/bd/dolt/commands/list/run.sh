@@ -1,12 +1,12 @@
 #!/bin/sh
-# gc dolt list — List Dolt databases with their filesystem paths.
+# pc dolt list — List Dolt databases with their filesystem paths.
 #
 # Shows databases for the HQ (city) and all configured rigs.
 #
-# Environment: GC_CITY_PATH
+# Environment: PC_CITY_PATH
 set -e
 
-PACK_DIR="${GC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)}"
+PACK_DIR="${PC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)}"
 . "$PACK_DIR/assets/scripts/runtime.sh"
 data_dir="$DOLT_DATA_DIR"
 

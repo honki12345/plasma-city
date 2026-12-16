@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // This file implements GetLastActivity for herdr. herdr exposes no activity
@@ -31,7 +31,7 @@ import (
 //     for sessions herdr cannot classify (agent_status "unknown", e.g. bare
 //     shells), where it is the only signal there is. Caveat, verified live:
 //     herdr 0.7.3 moves the revision only while a client renders the pane —
-//     on a headless server (gc's normal mode) it holds at 0, so this leg
+//     on a headless server (pc's normal mode) it holds at 0, so this leg
 //     contributes exactly when someone is attached and degrades to
 //     first-observation + status-change stamping otherwise.
 //   - Outages keep the last state. A failed poll must not fabricate idleness

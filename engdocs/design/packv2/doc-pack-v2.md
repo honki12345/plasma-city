@@ -6,19 +6,19 @@
 > and `docs/guides/shareable-packs.md`. When this note disagrees with shipped
 > behavior, prefer the current docs, generated reference, code, and tests.
 
-**GitHub Issue:** [gastownhall/gascity#360](https://github.com/gastownhall/gascity/issues/360) (supersedes [#159](https://github.com/gastownhall/gascity/issues/159))
+**GitHub Issue:** [honki12345/plasma-city#360](https://github.com/honki12345/plasma-city/issues/360) (supersedes [#159](https://github.com/honki12345/plasma-city/issues/159))
 
 Title: `feat: Pack/City Model v.next — cities as packs, import model, managed state`
 
-Companion to [doc-agent-v2.md](doc-agent-v2.md) ([gastownhall/gascity#356](https://github.com/gastownhall/gascity/issues/356)), which covers agent definition restructuring.
+Companion to [doc-agent-v2.md](doc-agent-v2.md) ([honki12345/plasma-city#356](https://github.com/honki12345/plasma-city/issues/356)), which covers agent definition restructuring.
 
-> **Keeping in sync:** This file is the source of truth. When updating, edit here, then update the issue body with `gh issue edit 360 --repo gastownhall/gascity --body-file <(sed -n '/^---BEGIN ISSUE---$/,/^---END ISSUE---$/{ /^---/d; p; }' issues/doc-pack-v2.md)`.
+> **Keeping in sync:** This file is the source of truth. When updating, edit here, then update the issue body with `gh issue edit 360 --repo honki12345/plasma-city --body-file <(sed -n '/^---BEGIN ISSUE---$/,/^---END ISSUE---$/{ /^---/d; p; }' issues/doc-pack-v2.md)`.
 
 ---BEGIN ISSUE---
 
 ## Problem
 
-The current model tangles three concerns that should be separate: portable **definition** (agents, providers, formulas), team **deployment** decisions (rigs, substrates, capacity), and per-machine **site binding** (paths, prefixes, suspended flags). city.toml carries all three; packs carry the first but dissolve on composition; `.gc/` doesn't exist as a distinct layer. This creates a cascade of problems:
+The current model tangles three concerns that should be separate: portable **definition** (agents, providers, formulas), team **deployment** decisions (rigs, substrates, capacity), and per-machine **site binding** (paths, prefixes, suspended flags). city.toml carries all three; packs carry the first but dissolve on composition; `.pc/` doesn't exist as a distinct layer. This creates a cascade of problems:
 
 1. **Cities are pack-like but not structured as packs.** City-level content participates in layered resolution and overrides pack content, but it can't be composed, shared, or imported the way packs can. We want one unit of composition — a city definition should just be a pack.
 
@@ -28,9 +28,9 @@ The current model tangles three concerns that should be separate: portable **def
 
 4. **Packs are not self-contained.** Content can reference paths outside the pack boundary. No enforced transitive closure. We want packs to be fully portable — directory tree plus declared imports, nothing else.
 
-5. **Managed state has no clear home.** `workspace.name`, `rig.path`, and operational toggles live in checked-in TOML alongside shareable definition. We want clean separation: `pack.toml` is the *definition* (what this city is), `city.toml` is the *deployment plan* (team-shared decisions about how to run it), `.gc/` is the *site binding* (machine-local state that attaches the deployment to a specific filesystem).
+5. **Managed state has no clear home.** `workspace.name`, `rig.path`, and operational toggles live in checked-in TOML alongside shareable definition. We want clean separation: `pack.toml` is the *definition* (what this city is), `city.toml` is the *deployment plan* (team-shared decisions about how to run it), `.pc/` is the *site binding* (machine-local state that attaches the deployment to a specific filesystem).
 
-This proposal does not cover `.gc/` internals beyond what the pack changes require, any package-registry or implicit-import surface, or the mechanical migration UX for breaking existing cities. Old cities may hard-break until migrated; the public migration path is `gc doctor` followed by `gc doctor --fix`.
+This proposal does not cover `.pc/` internals beyond what the pack changes require, any package-registry or implicit-import surface, or the mechanical migration UX for breaking existing cities. Old cities may hard-break until migrated; the public migration path is `pc doctor` followed by `pc doctor --fix`.
 ## Proposed change
 
 ### Cities
@@ -39,7 +39,7 @@ A city is a pack with a companion deployment file, `city.toml`. Delete `city.tom
 
 The structure of a city definition is identical to that of a pack (agents, formulas, prompts, scripts) including a `pack.toml` file that defines the structure of the city.
 
-The deployment decisions (rigs, substrates, capacity) live in `city.toml`. Site binding (paths, prefixes, operational state) lives in `.gc/`. (The examples below use the agent-as-directory model from the companion proposal [#356](https://github.com/gastownhall/gascity/issues/356). Both proposals ship together in the same breaking wave. During implementation, the pack/city restructuring lands first with `[[agent]]` syntax preserved; agent-as-directory layers on top as the second step.)
+The deployment decisions (rigs, substrates, capacity) live in `city.toml`. Site binding (paths, prefixes, operational state) lives in `.pc/`. (The examples below use the agent-as-directory model from the companion proposal [#356](https://github.com/honki12345/plasma-city/issues/356). Both proposals ship together in the same breaking wave. During implementation, the pack/city restructuring lands first with `[[agent]]` syntax preserved; agent-as-directory layers on top as the second step.)
 
 ```
 my-city/
@@ -57,7 +57,7 @@ my-city/
 ├── assets/                # opaque pack-owned files (not convention-discovered)
 
 ├── city.toml              # how this city is DEPLOYED (team-shared)
-└── .gc/                   # site binding (machine-local, gitignored)
+└── .pc/                   # site binding (machine-local, gitignored)
 ```
 
 The top level of a pack is **controlled surface area** — standard directory names are explicitly recognized and unknown top-level directories are errors. Arbitrary files live under `assets/`. See [doc-directory-conventions.md](doc-directory-conventions.md) for the full layout specification.
@@ -120,11 +120,11 @@ name = "frontend"
 max_active_sessions = 2
 ```
 
-Site binding (rig paths, suspended flags, prefixes) is managed by `gc` commands and stored in `.gc/`:
+Site binding (rig paths, suspended flags, prefixes) is managed by `pc` commands and stored in `.pc/`:
 
 ```
-gc rig add ~/src/api-server --name api-server
-gc rig add ~/src/frontend --name frontend
+pc rig add ~/src/api-server --name api-server
+pc rig add ~/src/frontend --name frontend
 ```
 
 #### What makes a city pack different from a regular pack?
@@ -141,25 +141,25 @@ Everything else — agents, named sessions, providers, formulas, prompts, script
 
 #### Names, prefixes, and generation
 
-`gc init` and `gc rig add` generate names and prefixes by default. Users can override with `--name` and `--prefix` (typically to resolve conflicts). `gc init` now writes the chosen machine-local workspace name/prefix to `.gc/site.toml`; `pack.toml` keeps the portable definition identity.
+`pc init` and `pc rig add` generate names and prefixes by default. Users can override with `--name` and `--prefix` (typically to resolve conflicts). `pc init` now writes the chosen machine-local workspace name/prefix to `.pc/site.toml`; `pack.toml` keeps the portable definition identity.
 
-`gc register` accepts `--name` to set the city's registration name explicitly. The chosen name is stored in the machine-local supervisor registry and is not written back to `city.toml`. When `--name` is omitted, `gc register` uses the current effective city identity (site-bound workspace name if present, otherwise legacy `workspace.name`, otherwise the directory basename) and stores that value in the registry. `gc register` does not rewrite `city.toml` or `pack.toml`. ([#602](https://github.com/gastownhall/gascity/issues/602))
+`pc register` accepts `--name` to set the city's registration name explicitly. The chosen name is stored in the machine-local supervisor registry and is not written back to `city.toml`. When `--name` is omitted, `pc register` uses the current effective city identity (site-bound workspace name if present, otherwise legacy `workspace.name`, otherwise the directory basename) and stores that value in the registry. `pc register` does not rewrite `city.toml` or `pack.toml`. ([#602](https://github.com/honki12345/plasma-city/issues/602))
 
-Names and prefixes are both managed by `gc`. The authoritative copy lives in `.gc/`. Names are human-facing labels; prefixes are derived from names and baked into bead IDs. Neither should be casually changed after creation.
+Names and prefixes are both managed by `pc`. The authoritative copy lives in `.pc/`. Names are human-facing labels; prefixes are derived from names and baked into bead IDs. Neither should be casually changed after creation.
 
 #### Renaming
 
-Renaming is done through `gc rig rename` (or `gc workspace rename`), not by editing TOML files. The rename command updates the name in city.toml, the name-to-prefix mapping in `.gc/`, and optionally picks a new prefix (with `--prefix`). If prefix migration is needed (existing beads use the old prefix), the command handles it.
+Renaming is done through `pc rig rename` (or `pc workspace rename`), not by editing TOML files. The rename command updates the name in city.toml, the name-to-prefix mapping in `.pc/`, and optionally picks a new prefix (with `--prefix`). If prefix migration is needed (existing beads use the old prefix), the command handles it.
 
-If `gc` detects a mismatch between a rig name in city.toml and its managed state, it blocks startup and tells the user to resolve it via the rename command.
+If `pc` detects a mismatch between a rig name in city.toml and its managed state, it blocks startup and tells the user to resolve it via the rename command.
 
 #### How `pack.name` and workspace identity relate
 
 `pack.name` is the identity of the definition — "this pack is called gastown." It lives in `pack.toml`, is portable, and travels with the pack when imported.
 
-`workspace.name` and `workspace.prefix` are now legacy compatibility fields. Fresh `gc init` writes machine-local identity to `.gc/site.toml`, and `gc doctor --fix` migrates legacy values out of `city.toml`. `gc register` treats the supervisor registry as the machine-local source of truth for registration identity: an explicit `--name` alias can differ from site-bound or legacy workspace identity, and runtime supervisor-managed flows prefer that registered alias.
+`workspace.name` and `workspace.prefix` are now legacy compatibility fields. Fresh `pc init` writes machine-local identity to `.pc/site.toml`, and `pc doctor --fix` migrates legacy values out of `city.toml`. `pc register` treats the supervisor registry as the machine-local source of truth for registration identity: an explicit `--name` alias can differ from site-bound or legacy workspace identity, and runtime supervisor-managed flows prefer that registered alias.
 
-The long-term direction remains the same: keep portable identity in `pack.name`, deployment plan in `city.toml`, and machine-local naming/bindings in site binding under `.gc/`.
+The long-term direction remains the same: keep portable identity in `pack.name`, deployment plan in `city.toml`, and machine-local naming/bindings in site binding under `.pc/`.
 
 The full field-by-field migration is in the appendix.
 
@@ -236,7 +236,7 @@ version = "^1.2"
 
 Local path imports have no version constraint.
 
-Resolved versions for remote imports are recorded in the lock file (`packs.lock`; format owned by [doc-packman.md](doc-packman.md)). The loader reads the lock file to find which commit each import resolves to and which directory under `~/.gc/cache/repos/` holds it. The loader itself does not clone git or self-heal missing state — that responsibility belongs to `gc import install`. A missing lock entry or cache entry is a load-time error telling the user to run `gc import install`.
+Resolved versions for remote imports are recorded in the lock file (`packs.lock`; format owned by [doc-packman.md](doc-packman.md)). The loader reads the lock file to find which commit each import resolves to and which directory under `~/.pc/cache/repos/` holds it. The loader itself does not clone git or self-heal missing state — that responsibility belongs to `pc import install`. A missing lock entry or cache entry is a load-time error telling the user to run `pc import install`.
 
 #### Transitive import and export
 
@@ -262,11 +262,11 @@ source = "../maintenance"
 export = true
 ```
 
-With `export = true`, maintenance's agents appear flattened into gastown's namespace: `gastown.dog`, not `gastown.maintenance.dog`. Re-export is opaque — the consumer doesn't need to know that `dog` came from `maintenance` internally. Provenance is still tracked in the import graph for tooling (`gc why dog`), but the addressable name is the re-exporting pack's binding, not the transitive path.
+With `export = true`, maintenance's agents appear flattened into gastown's namespace: `gastown.dog`, not `gastown.maintenance.dog`. Re-export is opaque — the consumer doesn't need to know that `dog` came from `maintenance` internally. Provenance is still tracked in the import graph for tooling (`pc why dog`), but the addressable name is the re-exporting pack's binding, not the transitive path.
 
 #### Lock file model
 
-The root city's lock file (`packs.lock`) records every pack in the entire transitive import graph. Imported packs do **not** carry their own lock files. `gc import install` is the only command that bootstraps or repairs this file: when `packs.lock` is missing it resolves the declared graph and writes it, and when `packs.lock` is present it restores the cache from that committed state. Normal load/start/config flows remain pure readers. See [doc-packman.md](doc-packman.md) for the lock file format.
+The root city's lock file (`packs.lock`) records every pack in the entire transitive import graph. Imported packs do **not** carry their own lock files. `pc import install` is the only command that bootstraps or repairs this file: when `packs.lock` is missing it resolves the declared graph and writes it, and when `packs.lock` is present it restores the cache from that committed state. Normal load/start/config flows remain pure readers. See [doc-packman.md](doc-packman.md) for the lock file format.
 
 #### Lifecycle verbs
 
@@ -274,13 +274,13 @@ Four distinct operations, currently partially conflated:
 
 | Operation | Verb | What it does |
 |---|---|---|
-| Define a city's contents | `gc init` (creates files), or hand-edit | Creates pack.toml, city.toml, directory structure |
-| Validate installed imports | `gc import check` | Checks declared imports, `packs.lock`, and local cache state without fetching or mutating |
-| Install a city's packs | `gc import install` | Bootstraps or repairs `packs.lock` and materializes all imports into the cache |
-| Register a city with the controller | `gc register` | Binds the city to `.gc/`; tells the controller it exists |
-| Start the city's runtime | `gc start` | Controller activates the registered city |
+| Define a city's contents | `pc init` (creates files), or hand-edit | Creates pack.toml, city.toml, directory structure |
+| Validate installed imports | `pc import check` | Checks declared imports, `packs.lock`, and local cache state without fetching or mutating |
+| Install a city's packs | `pc import install` | Bootstraps or repairs `packs.lock` and materializes all imports into the cache |
+| Register a city with the controller | `pc register` | Binds the city to `.pc/`; tells the controller it exists |
+| Start the city's runtime | `pc start` | Controller activates the registered city |
 
-`gc start` implies `gc register` if not yet done (zero-config preserved). `gc register` is the explicit binding step for workflows that want to stage a city before activating it.
+`pc start` implies `pc register` if not yet done (zero-config preserved). `pc register` is the explicit binding step for workflows that want to stage a city before activating it.
 
 #### Rig-level imports
 
@@ -310,7 +310,7 @@ The current `workspace.default_rig_includes` becomes `[defaults.rig.imports.<bin
 source = "./assets/gastown"
 ```
 
-When `gc rig add` creates a new rig and the user does not specify imports, these defaults are used.
+When `pc rig add` creates a new rig and the user does not specify imports, these defaults are used.
 
 ### Convention-based structure
 
@@ -390,23 +390,23 @@ A pack is self-contained. Its transitive closure is its directory tree plus its 
 
 - All paths in pack.toml resolve relative to the pack directory. No `../` escaping.
 - Imports are the only mechanism for referencing external content.
-- `gc` validates pack self-containment: any resolved path that escapes the pack directory is an error.
+- `pc` validates pack self-containment: any resolved path that escapes the pack directory is an error.
 
-### Site binding (`.gc/`)
+### Site binding (`.pc/`)
 
-Per-machine state lives in `.gc/` and is managed by `gc` commands:
+Per-machine state lives in `.pc/` and is managed by `pc` commands:
 
 | Category | Examples | Set by |
 |---|---|---|
-| **Identity bindings** | Workspace name, workspace prefix | `gc init`, `gc config set` |
-| **Rig bindings** | Rig paths, rig prefixes | `gc rig add` |
-| **Operational toggles** | Rig suspended flag | `gc rig suspend/resume` |
-| **Machine-local config** | api.bind, session.socket, dolt.host | `gc config set` |
-| **Runtime state** | Sessions, beads, caches, logs, sockets | `gc` runtime |
+| **Identity bindings** | Workspace name, workspace prefix | `pc init`, `pc config set` |
+| **Rig bindings** | Rig paths, rig prefixes | `pc rig add` |
+| **Operational toggles** | Rig suspended flag | `pc rig suspend/resume` |
+| **Machine-local config** | api.bind, session.socket, dolt.host | `pc config set` |
+| **Runtime state** | Sessions, beads, caches, logs, sockets | `pc` runtime |
 
-The rule: **if it's in a checked-in TOML file, it's definition or deployment. If it's in `.gc/`, it's site binding.** No gray area.
+The rule: **if it's in a checked-in TOML file, it's definition or deployment. If it's in `.pc/`, it's site binding.** No gray area.
 
-> **Current rollout:** workspace identity (`workspace.name`, `workspace.prefix`) and `rig.path` now live in `.gc/site.toml`. The loader overlays site binding onto `city.toml` at load time, legacy authored values still read during migration, and `gc doctor --fix` migrates the legacy fields into `.gc/site.toml`. `rig.prefix` and `rig.suspended` remain in `city.toml` for now.
+> **Current rollout:** workspace identity (`workspace.name`, `workspace.prefix`) and `rig.path` now live in `.pc/site.toml`. The loader overlays site binding onto `city.toml` at load time, legacy authored values still read during migration, and `pc doctor --fix` migrates the legacy fields into `.pc/site.toml`. `rig.prefix` and `rig.suspended` remain in `city.toml` for now.
 
 See also [doc-rig-binding-phases.md](doc-rig-binding-phases.md) for the current
 Phase A / Phase B split between path extraction and post-15.0 multi-city rig
@@ -417,30 +417,30 @@ sharing.
 A rig has a two-phase lifecycle:
 
 1. **Declared** — `[[rigs]]` entry exists in city.toml (team-shared structure)
-2. **Bound** — path binding exists in `.gc/` (machine-local attachment)
+2. **Bound** — path binding exists in `.pc/` (machine-local attachment)
 
-A declared-but-unbound rig is a valid state. `gc start` warns about unbound rigs and offers to bind them. This supports the workflow where one teammate adds a rig to city.toml, commits, and other teammates bind it to their local paths after pulling.
+A declared-but-unbound rig is a valid state. `pc start` warns about unbound rigs and offers to bind them. This supports the workflow where one teammate adds a rig to city.toml, commits, and other teammates bind it to their local paths after pulling.
 
 ## Alternatives considered
 
 - **Keep includes, add qualification.** Doesn't solve weak composition semantics. Includes is fundamentally textual insertion, not module composition.
 - **Put all config in one file.** Loses the definition/deployment separation that makes packs portable.
-- **Three files (pack.toml, city.toml, city.local.toml).** The third file is unnecessary — machine-local state belongs in `.gc/`, managed by commands, not hand-edited.
+- **Three files (pack.toml, city.toml, city.local.toml).** The third file is unnecessary — machine-local state belongs in `.pc/`, managed by commands, not hand-edited.
 - **Keep `formulas_dir` on rigs.** Breaks the "packs are the one unit of composition" principle. A rig-specific local pack achieves the same thing consistently.
 
 ## Scope and impact
 
-- **Breaking:** `includes` replaced by `[imports]`. `[[agent]]` tables move to `agents/` directories. `workspace.name` moves to `.gc/`. `fallback = true` removed (replaced by qualified names + explicit precedence). Pack globals are now scoped to the originating pack instead of applying city-wide.
-- **New concepts:** Import model with aliasing, versioning, transitive-by-default imports, flattened re-export, single root lock file (`packs.lock`). Lock file consumption (loader is a reader; `gc import` owns bootstrap, repair, and cache materialization). Shadow warnings. Lifecycle verb separation (define / install / register / start).
-- **Config split:** Current city.toml splits into pack.toml (definition) + city.toml (deployment) + `.gc/` (site binding).
+- **Breaking:** `includes` replaced by `[imports]`. `[[agent]]` tables move to `agents/` directories. `workspace.name` moves to `.pc/`. `fallback = true` removed (replaced by qualified names + explicit precedence). Pack globals are now scoped to the originating pack instead of applying city-wide.
+- **New concepts:** Import model with aliasing, versioning, transitive-by-default imports, flattened re-export, single root lock file (`packs.lock`). Lock file consumption (loader is a reader; `pc import` owns bootstrap, repair, and cache materialization). Shadow warnings. Lifecycle verb separation (define / install / register / start).
+- **Config split:** Current city.toml splits into pack.toml (definition) + city.toml (deployment) + `.pc/` (site binding).
 - **Convention:** Filesystem layout replaces most TOML path declarations.
-- **Migration:** Hard cutover. `gc doctor` detects V1 patterns and `gc doctor --fix` handles the safe mechanical conversion. `gc import migrate` is deprecated shim territory, not a co-equal migration path, and no longer performs in-place rewrites. After the last-call wave, the V2 loader will refuse V1 shapes.
+- **Migration:** Hard cutover. `pc doctor` detects V1 patterns and `pc doctor --fix` handles the safe mechanical conversion. `pc import migrate` is deprecated shim territory, not a co-equal migration path, and no longer performs in-place rewrites. After the last-call wave, the V2 loader will refuse V1 shapes.
 
 ## Resolved questions
 
 Questions from the original proposal that have been settled:
 
-- **Registration verbs:** Binding-flavored. `gc register` binds a city to the controller. `gc start` implies register if not done (zero-config preserved). See "Lifecycle verbs" above.
+- **Registration verbs:** Binding-flavored. `pc register` binds a city to the controller. `pc start` implies register if not done (zero-config preserved). See "Lifecycle verbs" above.
 - **Re-export naming:** **Flattened.** `gastown.dog`, not `gastown.maintenance.dog`. See "Transitive import and export" above.
 - **Shadow warnings:** **Warn by default**, with a per-import opt-out (`[imports.X] shadow = "silent"`) for intentional shadowing. Shadowing IS a valid way to "turn off" an agent from an imported pack, but accidental collisions should be visible.
 - **Rig-specific formula overrides:** **Rig-local pack.** Consistent with the principle that packs are the one unit of composition. A city is just another rig with different resolution defaults — the city-rig is queried by all other rigs, but rig-rigs are not queried by the city. Rig-local packs achieve formula overrides consistently.
@@ -457,11 +457,11 @@ Questions from the original proposal that have been settled:
 - **A city is just another rig** with different resolution defaults. The city-rig is queried by all other rigs; rig-rigs are not queried by the city. Most "city does X, rig does Y" conditional logic collapses into this framing.
 - **Packs are the one unit of composition.** Everything composes through packs — formulas, agents, providers, scripts. There is no second mechanism.
 - **Convention defines structure.** If a standard directory exists, its contents are loaded. No TOML declaration needed.
-- **Definition / deployment / site binding are physically separated.** pack.toml / city.toml / `.gc/` — no gray area.
+- **Definition / deployment / site binding are physically separated.** pack.toml / city.toml / `.pc/` — no gray area.
 
 ## Runtime state storage
 
-v1 stores runtime state in `.gc/` and `~/.gc/` files. Whether some of this should move into beads is an open question, dependent on whether beads DBs are local-only or team-shared. If team-shared, putting per-machine state like `~/.gc/cities.toml` in beads would incorrectly sync across developers. Decision: stay with files for v1; revisit when the local-vs-shared beads question is settled. This is a v.next refactor that doesn't change anything user-visible.
+v1 stores runtime state in `.pc/` and `~/.pc/` files. Whether some of this should move into beads is an open question, dependent on whether beads DBs are local-only or team-shared. If team-shared, putting per-machine state like `~/.pc/cities.toml` in beads would incorrectly sync across developers. Decision: stay with files for v1; revisit when the local-vs-shared beads question is settled. This is a v.next refactor that doesn't change anything user-visible.
 
 ## Open questions
 
@@ -476,11 +476,11 @@ backlog.
 
 - **Definition** (pack.toml) — if someone imported this pack, would this field come along and make sense?
 - **Deployment** (city.toml) — would your teammates share this value, but a different deployment of the same pack would not?
-- **Site binding** (`.gc/`) — is this per-machine, derived, operational, or does it have durable side effects?
+- **Site binding** (`.pc/`) — is this per-machine, derived, operational, or does it have durable side effects?
 
 ### Identity
 
-| Field | pack.toml | city.toml | `.gc/` | Rationale |
+| Field | pack.toml | city.toml | `.pc/` | Rationale |
 |---|---|---|---|---|
 | `[pack].name` | **yes** | | | Pack identity is definition |
 | `[pack].version` | **yes** | | | Pack version is definition |
@@ -488,14 +488,14 @@ backlog.
 
 ### Composition
 
-| Field | pack.toml | city.toml | `.gc/` | Rationale |
+| Field | pack.toml | city.toml | `.pc/` | Rationale |
 |---|---|---|---|---|
 | `[imports]` | **yes** | | | What packs compose this city |
 | `[defaults.rig.imports.<binding>]` | **yes** | | | Default imports for new rigs |
 
 ### Agents and sessions
 
-| Field | pack.toml | city.toml | `.gc/` | Rationale |
+| Field | pack.toml | city.toml | `.pc/` | Rationale |
 |---|---|---|---|---|
 | Agent definitions | **yes** | | | Behavioral definition |
 | `[[named_session]]` | **yes** | | | Behavioral definition |
@@ -504,14 +504,14 @@ backlog.
 
 ### Providers
 
-| Field | pack.toml | city.toml | `.gc/` | Rationale |
+| Field | pack.toml | city.toml | `.pc/` | Rationale |
 |---|---|---|---|---|
 | `[providers]` model/defaults | **yes** | | | Behavioral definition |
 | Provider credentials/endpoints | | | **yes** | Per-developer |
 
 ### Rigs
 
-| Field | pack.toml | city.toml | `.gc/` | Rationale |
+| Field | pack.toml | city.toml | `.pc/` | Rationale |
 |---|---|---|---|---|
 | `[[rigs]].name` | | **yes** | | Structural deployment config |
 | `[[rigs]].path` | | | **yes** | Machine-local binding |
@@ -523,14 +523,14 @@ backlog.
 
 ### Runtime substrates
 
-| Field | pack.toml | city.toml | `.gc/` | Rationale |
+| Field | pack.toml | city.toml | `.pc/` | Rationale |
 |---|---|---|---|---|
 | `[beads]`, `[session]`, `[events]` | | **yes** | | Substrate choice is deployment |
 | `[session].socket` | | | **yes** | Machine-local tmux state |
 
 ### Infrastructure
 
-| Field | pack.toml | city.toml | `.gc/` | Rationale |
+| Field | pack.toml | city.toml | `.pc/` | Rationale |
 |---|---|---|---|---|
 | `[api].port` | | **yes** | | Team default |
 | `[api].bind` | | | **yes** | Machine-local network |

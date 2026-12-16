@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "builtin",
     srcs = ["profiles.go"],
-    importpath = "github.com/gastownhall/gascity/internal/worker/builtin",
+    importpath = "github.com/honki12345/plasma-city/internal/worker/builtin",
     visibility = ["//:__subpackages__"],
 )
 

@@ -11,7 +11,7 @@ go_library(
         "mcp_runtime.go",
         "skills.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/materialize",
+    importpath = "github.com/honki12345/plasma-city/internal/materialize",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/agentutil",

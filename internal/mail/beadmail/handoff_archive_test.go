@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/mail"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/mail"
 )
 
 // sendInjectableAutoHandoff creates an unread auto-handoff message bead carrying
@@ -71,7 +71,7 @@ func TestArchiveInjectedAutoHandoffMarksReadRetainsAddressable(t *testing.T) {
 	}
 
 	// Acceptance 1: still addressable through the Provider surface (recoverable
-	// via gc mail show / bd show), exactly like retention-swept read mail — not
+	// via pc mail show / bd show), exactly like retention-swept read mail — not
 	// treated as user-removed.
 	if _, err := p.Get(auto.ID); err != nil {
 		t.Errorf("p.Get(injected auto-handoff) = %v, want addressable", err)

@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
 )
 
 func TestMaintenanceRunViewFromGen_FullFields(t *testing.T) {

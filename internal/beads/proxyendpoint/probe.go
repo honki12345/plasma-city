@@ -54,7 +54,7 @@ const (
 
 // probeUser is the login the probe uses. bd's own proxied CLI speaks to the
 // proxy as `root` with no password, so this is the account that exists rather
-// than one gc chose.
+// than one pc chose.
 const probeUser = "root"
 
 // Cursor table names. bd has kept these stable across the whole 1.x line
@@ -430,7 +430,7 @@ func probeIOWithDriverTimeout(port int, database string, driverTimeout time.Dura
 
 // ErrDataAuthRequired reports an endpoint whose record carries bd's
 // control_proto marker (see Record.RequiresDataAuth): its data port accepts
-// only bd's BDPROXY1 handshake, which gc cannot perform, so ProbeEndpoint
+// only bd's BDPROXY1 handshake, which pc cannot perform, so ProbeEndpoint
 // declines it without a dial. A plain MySQL session there gets no greeting and
 // is closed unanswered after five seconds; it would cost bd a connection and
 // the caller its whole session budget, and conclude nothing.
@@ -440,7 +440,7 @@ var ErrDataAuthRequired = errors.New("proxyendpoint: proxy data port requires bd
 //
 // The database is required: the cursors are DATABASE()-scoped, so a probe with
 // none selected would report served with both cursors at zero. Callers get
-// ProbeUnknown and ErrNoDatabase instead. gc's own caller cannot reach it — the
+// ProbeUnknown and ErrNoDatabase instead. pc's own caller cannot reach it — the
 // connection target defaults the name to "beads" — which is precisely why the
 // refusal lives here rather than in a comment.
 //
@@ -542,7 +542,7 @@ func readCursorsOver(ctx context.Context, connector driver.Connector) (Cursors, 
 // ReadCursorsOverConn reads both schema cursors over one already-open
 // connection, with the probe's own queries and existence-probe ordering. It is
 // exported for the native-store preflight's schema_compat reader, which reads
-// a direct/server scope's cursors over gc's pooled handle; it opens and closes
+// a direct/server scope's cursors over pc's pooled handle; it opens and closes
 // nothing, so the connection's lifecycle stays the caller's.
 //
 // Never call it on a connection to a bd proxy's data port: a bd 1.4 proxy
@@ -566,7 +566,7 @@ const bothCursorsQuery = "SELECT (" + mainCursorQuery + "), (" + ignoredCursorQu
 // ReadCursorsDirect reads both schema cursors over an already-open connection
 // in one round trip, with no information_schema existence probes: a missing
 // cursor table (the error the query itself returns) reads as version 0, as in
-// ReadCursorsOverConn. It is for gc's own periodic reader of direct/server
+// ReadCursorsOverConn. It is for pc's own periodic reader of direct/server
 // scopes (the WI-5 stand-down re-check), whose cost is paid on every
 // controller tick for every native scope. The same rule as ReadCursorsOverConn
 // applies: never on a bd proxy's data port.

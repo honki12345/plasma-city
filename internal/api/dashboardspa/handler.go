@@ -1,6 +1,6 @@
-// Package dashboardspa serves the embedded Gas City dashboard single-page app.
+// Package dashboardspa serves the embedded Plasma City dashboard single-page app.
 //
-// The compiled Vite bundle lives under dist/ and is embedded into the gc
+// The compiled Vite bundle lives under dist/ and is embedded into the pc
 // binary. NewStaticHandler returns an http.Handler that the supervisor mounts
 // as its "/" catch-all, so the SPA, the typed /v0 API, and the host-side /api
 // plane are all served same-origin from one listener.

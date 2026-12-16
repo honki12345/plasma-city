@@ -11,7 +11,7 @@ import (
 
 // The contract rows — which beads Gated covers and what ValidateOnClose calls a
 // violation — are pinned by the two planes that run them:
-// cmd/gc/work_record_gate_test.go against the bd-argv adapter and
+// cmd/pc/work_record_gate_test.go against the bd-argv adapter and
 // internal/api/work_record_close_gate_api_test.go against the HTTP handlers.
 // CommitReachableOnBranch is the one piece neither plane can pin honestly,
 // because both inject a fake oracle to stay off disk — so it is pinned here,
@@ -35,8 +35,8 @@ func TestCommitReachableOnBranch(t *testing.T) {
 	// saw: reachability is only a real question when some commit is unreachable.
 	repoDir := t.TempDir()
 	runGit(repoDir, "init", "--initial-branch=main")
-	runGit(repoDir, "config", "user.name", "Gas City Test")
-	runGit(repoDir, "config", "user.email", "gc-test@test.local")
+	runGit(repoDir, "config", "user.name", "Plasma City Test")
+	runGit(repoDir, "config", "user.email", "pc-test@test.local")
 	write := func(name, body string) {
 		if err := os.WriteFile(filepath.Join(repoDir, name), []byte(body), 0o644); err != nil {
 			t.Fatalf("write %s: %v", name, err)
@@ -54,7 +54,7 @@ func TestCommitReachableOnBranch(t *testing.T) {
 	runGit(repoDir, "checkout", "main")
 
 	// Two branches whose local and remote-tracking refs disagree, in both
-	// directions — the pair gastownhall/gascity#5037 turns on. remote-ahead is
+	// directions — the pair honki12345/plasma-city#5037 turns on. remote-ahead is
 	// the reported bug (the commit landed via another worktree, so only
 	// refs/remotes/origin/remote-ahead advanced); local-ahead is its mirror (a
 	// commit made here and never pushed).
@@ -114,7 +114,7 @@ func TestCommitReachableOnBranch(t *testing.T) {
 }
 
 // TestPreferredReachabilityRef exercises the ref-selection decision behind
-// gastownhall/gascity#5037 via an injected resolver, so the decision itself is
+// honki12345/plasma-city#5037 via an injected resolver, so the decision itself is
 // pinned without spending a git process on each row; the wiring that hands
 // those probes to real git is covered by the remote-tracking rows in
 // TestCommitReachableOnBranch above. Per the issue's own guidance, this asserts

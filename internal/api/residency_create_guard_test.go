@@ -36,7 +36,7 @@ const rawBeadCreateRequired = "huma_handlers_beads.go"
 var rawBeadCreateExemptions = map[string]string{
 	"huma_handlers_convoys.go": "a convoy bead is ClassWork by construction and must be co-resident with the members it tracks; " +
 		"placing it by class would separate a convoy from its own rows",
-	"rigidem.go": "a gc-idem record is ClassWork and is written through, and read back only through, the rig store that " +
+	"rigidem.go": "a pc-idem record is ClassWork and is written through, and read back only through, the rig store that " +
 		"owns the request being deduplicated (see TestIdemRecordsAreWorkClass)",
 }
 

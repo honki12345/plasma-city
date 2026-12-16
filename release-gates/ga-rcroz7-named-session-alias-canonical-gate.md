@@ -55,12 +55,12 @@ waiver_ref: none for diff-owned tests
 test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GO_TEST_TIMEOUT=30m make test-local-full-parallel
 test_counts: 34 PASS jobs, 6 FAIL jobs, 0 job-level SKIP (40 total)
 full_log: /var/tmp/ga-rcroz7-full.out
-full_logs: /var/tmp/gc-local-tests.OIsZkW
+full_logs: /var/tmp/pc-local-tests.OIsZkW
 
 base_control: exact origin/main@187e53828754894096fc295cea4baca909fe9a96 under the same 40-job topology
 base_counts: 34 PASS jobs, 6 FAIL jobs, 0 job-level SKIP
 base_full_log: /var/tmp/ga-hgtxtq-base.AlrVxt/base-full.out
-base_logs: /var/tmp/gc-local-tests.5SMCnj
+base_logs: /var/tmp/pc-local-tests.5SMCnj
 
 policy_lane: make test-ci-policy — PASS
 build_lane: go build ./... — PASS
@@ -90,7 +90,7 @@ raw result as FAIL — WAIVED. Those conditions are satisfied here.
 
 - FAIL — WAIVED: `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix`
   failed after a Dolt socket I/O timeout and invalid connection during parallel
-  `cmd/gc` fixture bootstrap. Tracker: `ga-p6p2rt`. The named-session lookup
+  `cmd/pc` fixture bootstrap. Tracker: `ga-p6p2rt`. The named-session lookup
   diff cannot affect Dolt connection creation, bootstrap, or circuit-breaker
   behavior.
 - FAIL — WAIVED: `TestBdFlagManifestCurrent` reported the tracked installed-`bd`
@@ -150,7 +150,7 @@ remain unchanged.
 ```text
 pre_push_cmd: LOCAL_TEST_JOBS=5 CMD_GC_PROCESS_TOTAL=6 ./scripts/test-local-parallel fast
 pre_push_counts: 9 PASS jobs, 1 FAIL job, 0 SKIP jobs (10 total); 2 top-level test failures
-pre_push_logs: /var/tmp/gc-local-tests.tD3CWw
+pre_push_logs: /var/tmp/pc-local-tests.tD3CWw
 failure_attribution: TestProviderLiveClaudeKindPath -> ga-fh1flg + mayor-2026-08-20-herdr-pane-standing + separate-subsystem no-mechanism proof
 failure_attribution: TestDoStartSession_TreatsDeadlineAfterPostReadyAsSuccessWhenSessionAlive -> ga-vve1ws + dependency-graph no-mechanism proof
 push_disposition: authorized --no-verify under ga-cqq3hs standing tracked-failure rule

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // Session is the resolved view of a Claude JSONL session file.
@@ -794,7 +794,7 @@ func FindCodexSessionFile(searchPaths []string, workDir string) string {
 //
 // "Local time" means the codex CLI's local time at write: filenames are
 // parsed in THIS process's time.Local, so when the codex process ran under
-// a different timezone than gc (containerized agents, or a host TZ change
+// a different timezone than pc (containerized agents, or a host TZ change
 // between write and read) the parsed timestamp shifts by the offset and an
 // otherwise-valid rollout falls outside the window — discovery then returns
 // "" and telemetry silently records nothing, consistent with the bounded

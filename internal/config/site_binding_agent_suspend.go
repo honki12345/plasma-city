@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // ErrSurgicalAgentEditUnsupported indicates the on-disk [[agent]] (or
@@ -143,9 +143,9 @@ func writeCityBytesForEdit(fs fsys.FS, tomlPath string, cfg *City, mutate func(e
 	}
 	if err := persistRigSiteBindings(fs, cityRoot, cfg.Rigs, nil); err != nil {
 		if restoreErr := snapshot.restore(fs); restoreErr != nil {
-			return fmt.Errorf("writing .gc/site.toml failed and restoring city.toml/site binding failed: %w", errors.Join(err, restoreErr))
+			return fmt.Errorf("writing .pc/site.toml failed and restoring city.toml/site binding failed: %w", errors.Join(err, restoreErr))
 		}
-		return fmt.Errorf("writing .gc/site.toml failed; restored city.toml and previous site binding, fix the site binding write error and retry: %w", err)
+		return fmt.Errorf("writing .pc/site.toml failed; restored city.toml and previous site binding, fix the site binding write error and retry: %w", err)
 	}
 	return nil
 }

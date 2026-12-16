@@ -61,16 +61,16 @@ the session bead misattributes every later run to the first. Resolve
 
 1. graph workflow → `workflow_id` (`sling_core.go:476`)
 2. poured / wisp work bead → `molecule_id` (`sling_core.go:255/319`)
-3. nested / sub-formula → `gc.root_bead_id`-or-self (`molecule.go:231-234`)
+3. nested / sub-formula → `pc.root_bead_id`-or-self (`molecule.go:231-234`)
 4. plain work bead → its own id
 5. manual chat (no work bead) → `session.Info.ID`
 
-v0 ships a **resolved-value** form of this. `gc hook --claim` resolves the run id
+v0 ships a **resolved-value** form of this. `pc hook --claim` resolves the run id
 from the just-claimed work bead (the order above) and writes it onto the session
-bead as `gc.current_run_id`, updated on **every** claim so a reused pool session
+bead as `pc.current_run_id`, updated on **every** claim so a reused pool session
 follows its current run instead of staying frozen on its first. A per-operation
-reader then reads `gc.current_run_id` straight off the already-loaded session bead
-— no extra `GetWithBead`. The tradeoff: a resolved id, unlike a `gc.active_work_bead`
+reader then reads `pc.current_run_id` straight off the already-loaded session bead
+— no extra `GetWithBead`. The tradeoff: a resolved id, unlike a `pc.active_work_bead`
 *pointer*, cannot be re-resolved back to the acting work bead, so per-work-bead
 `step_id` attribution (`UsageFact.StepID`) is **not** preserved by this form; the
 pointer (resolve at `operation_events.go:136` via `GetWithBead`, `manager.go:1356`)
@@ -89,7 +89,7 @@ keyed on per-assistant-message id + a **durable cursor** (bead metadata), firing
 on each new assistant message with usage. On startup, reconcile from the durable
 cursor, not the 64KB tail.
 
-Reuse the single tail extraction (the `gc.agent.*` token instruments) to also
+Reuse the single tail extraction (the `pc.agent.*` token instruments) to also
 stamp the `WorkerOperation` event payload (`event_payloads.go:300`): wire the
 declared-TODO `BeadID` (`operation_events.go:64`), add `RunID`/`Unpriced` to both
 mirror structs (kept in sync by `TestEveryKnownEventTypeHasRegisteredPayload`),
@@ -118,7 +118,7 @@ wake, spans all intervals). Snapshot the runtime kind into bead metadata at Star
 
 ## The Sink — generic extension point, durable outbox
 
-`newUsageSinkByName` in `cmd/gc/providers.go` mirrors the proven `exec:` idiom
+`newUsageSinkByName` in `cmd/pc/providers.go` mirrors the proven `exec:` idiom
 (events `providers.go:121`, beads `:482/:626`, mail `:682`). A `[usage] provider`
 config key (default `"local"`, last-wins in `compose.go`, paralleling
 `EventsConfig`) selects: `local` → an OSS local sink; `exec:<script>` → an
@@ -139,13 +139,13 @@ marker. For model facts, a durable per-`(session, UpstreamReqID)` cursor lets a
 sweep re-read any session whose cursor lags its transcript. `Record` is
 non-blocking; errors are swallowed-but-**logged** (never a silent drop).
 
-## `gc costs`
+## `pc costs`
 
-A `gc costs` reader (`cmd/gc/cmd_costs.go`) aggregates usage facts by `run_id`
+A `pc costs` reader (`cmd/pc/cmd_costs.go`) aggregates usage facts by `run_id`
 for per-Run cost insight — no external dependency. v0 reads the local sink file
-`.gc/usage.jsonl`, so it reflects facts only under the default `local` usage
+`.pc/usage.jsonl`, so it reflects facts only under the default `local` usage
 provider; with `exec:` or `discard` the facts are forwarded out of process or
-dropped by request, and `gc costs` shows nothing local. Aggregating
+dropped by request, and `pc costs` shows nothing local. Aggregating
 `WorkerOperation` payloads over `events.jsonl` (so cost insight works regardless
 of the configured sink) remains a future option; it depends only on the
 `WorkerOperation` payload's `CostUSDEstimate` landing (today "always absent"),
@@ -155,7 +155,7 @@ of the configured sink) remains a future option; it depends only on the
 
 Estimates are **decision-support and lossy by construction** (64KB eviction,
 Anthropic-shape-only extraction today, `RuntimeHandle` gaps, interrupt remnants).
-Idempotency fixes double-count, not under-count — so a `gc costs` total is a good
+Idempotency fixes double-count, not under-count — so a `pc costs` total is a good
 estimate, not an exact accounting. The `Unpriced` flag must be surfaced in any
 rollup, else cost sums silently omit unpriced models.
 
@@ -163,14 +163,14 @@ rollup, else cost sums silently omit unpriced models.
 
 - `run_id` is **layered, resolved per-operation** from the acting work bead
   (graph → poured → nested → self → session-id for manual chat). v0 records the
-  resolved id on the session bead as `gc.current_run_id` at claim time (updated on
-  every claim, never frozen); a `gc.active_work_bead` pointer that would also keep
+  resolved id on the session bead as `pc.current_run_id` at claim time (updated on
+  every claim, never frozen); a `pc.active_work_bead` pointer that would also keep
   `step_id` stays a future option (run-identity section; open question 1).
 - Usage attaches to the **event-log** path (`WorkerOperation` payload) + the
   `Sink`, **not** OTel metric labels (which are cardinality-bounded by design).
 - Sink injection is the proven **`exec:<script>`** seam; the `usage.Sink`
   interface is the only added surface. It lives under **`internal/usage`** —
-  private to the `gc` binary like every other package until the API stabilizes
+  private to the `pc` binary like every other package until the API stabilizes
   (AGENTS.md "internal/ packages for now"); the stdlib-only constraint is for
   layering (no upward deps), not an out-of-module public API. The `exec:` sink
   bounds each invocation with a per-fact timeout so a hung script cannot stall
@@ -189,15 +189,15 @@ above. Each keeps cost insight as decision-support (lossy by construction, per
 yet settled.
 
 - **Run identity is recorded per-run at claim; the reader is the remaining gap.**
-  `gc hook --claim` writes the resolved run id onto the session bead as
-  `gc.current_run_id` on every claim (`cmd/gc/cmd_hook_claim.go`), so a reused pool
+  `pc hook --claim` writes the resolved run id onto the session bead as
+  `pc.current_run_id` on every claim (`cmd/pc/cmd_hook_claim.go`), so a reused pool
   session is stamped with its current run, not its first, and the key is declared
   in `KnownMetadataKeys`. This value form intentionally drops per-work-bead
-  (`step_id`) attribution; a `gc.active_work_bead` pointer remains the future option
+  (`step_id`) attribution; a `pc.active_work_bead` pointer remains the future option
   for it. The consumer side is staged behind the writer: `ResolveRunID` still
   resolves per-operation off the session bead's own run chain (`workflow_id ||
-  molecule_id || gc.root_bead_id-or-self || bead id || session id`) and does **not**
-  yet read `gc.current_run_id`, so cost facts still roll up per-session until a
+  molecule_id || pc.root_bead_id-or-self || bead id || session id`) and does **not**
+  yet read `pc.current_run_id`, so cost facts still roll up per-session until a
   reader that consumes the recorded value lands (tracked as follow-up ga-2m8abf;
   see open question 1).
 - **Compute facts emit from a reconcile scan, not a transactional outbox.** The
@@ -218,7 +218,7 @@ yet settled.
   session bill; nanosecond precision keeps two intervals that begin within the
   same wall-clock second distinct.
 - **Model facts emit from the transcript-tail watcher, as proposed.** The single
-  per-invocation tail extraction that drives the `gc.agent.*` token instruments
+  per-invocation tail extraction that drives the `pc.agent.*` token instruments
   (`recordInvocationTelemetry`) also builds one model `usage.Fact` per pending
   invocation (`modelUsageFact`) and writes it to the usage sink, keyed on the
   invocation's provider message id (or transcript entry uuid when none) and
@@ -232,16 +232,16 @@ yet settled.
   `Unpriced` is set (and cost left zero) exactly when the (family, model) pair has
   no entry, never collapsing an unevaluated model to a priced `$0`. Stamping the
   `WorkerOperation` event payload's own token/cost fields from the same extraction
-  (so `gc costs` could read the event log) remains a separate follow-up; only the
+  (so `pc costs` could read the event log) remains a separate follow-up; only the
   payload's `RunID` is wired today, resolved through the shared
   `beadmeta.ResolveRunID` that the compute-fact emitter also uses so a run's model
   and compute facts group together.
-- **`gc costs` reads the local sink, not the event log** (see the `gc costs`
+- **`pc costs` reads the local sink, not the event log** (see the `pc costs`
   section): it reflects facts only under the default `local` provider. The read
   is resilient to a partially corrupt log: a malformed line (a torn mid-append,
   or a record a torn predecessor merged into) is skipped with a line-numbered
   warning rather than failing the whole read, so one torn record never blanks
-  `gc costs`. The local sink also terminates a torn tail before its next append,
+  `pc costs`. The local sink also terminates a torn tail before its next append,
   so a fact whose `Record` returned nil is not lost to a crashed predecessor.
 - **Usage is on by default (`local` sink)** so compute facts accrue without
   operator opt-in. Reconcile emission reuses the tick's existing open-session
@@ -254,9 +254,9 @@ yet settled.
 Usage facts v0 is one vertically-integrated feature: the `internal/usage` data
 model and sinks, run-id resolution on the worker payload, the compute-fact
 reconcile seam, the model-fact transcript-watcher seam, the `[usage]` config + sink
-threading, and the `gc costs` reader. Splitting it leaves non-functional
+threading, and the `pc costs` reader. Splitting it leaves non-functional
 remainders — a sink no emitter writes to, a config key nothing reads, a
-`gc costs` that always prints nothing — none independently reviewable or
+`pc costs` that always prints nothing — none independently reviewable or
 shippable. Most of the diff is regenerated artifacts (OpenAPI / genclient / TS
 for the two new `WorkerOperation` payload fields) and tests; the hand-written
 behavior change is small and gated behind a config key that defaults to the safe
@@ -271,7 +271,7 @@ does anything end to end.
    pool/worker level and leave it run-unattributable. Open.
 2. **Metadata-store placement** for the durable cursors/markers — bead metadata
    vs a dedicated store.
-3. **`beads.Tx`** is currently unused in `cmd/gc`/`internal/session` non-test
+3. **`beads.Tx`** is currently unused in `cmd/pc`/`internal/session` non-test
    code; adopting it must be validated against every store impl (Mem/File atomic;
    Bd/exec sequential per `beads.go:240/251`).
 4. **Crashed-interval `wall_seconds`** needs a periodic `heartbeat_last_seen_at`

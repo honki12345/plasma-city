@@ -6,8 +6,8 @@
 
 // The dashboard's operator mailbox filters on the operator WIRE alias, so mail
 // to/from the operator must use it (not a display name like "mayor") to land in
-// the default Inbox/Sent views. This fixture simulates a gc city, so it uses
-// gc's wire convention (`human`) directly — fixture data is not production
+// the default Inbox/Sent views. This fixture simulates a pc city, so it uses
+// pc's wire convention (`human`) directly — fixture data is not production
 // source and is exempt from the runtime-config identity rule.
 const OP = 'human';
 
@@ -453,8 +453,8 @@ export const BEAD_SPECS: readonly BeadSpec[] = [
 
 /**
  * A formula run is a `graph.v2` workflow-root bead plus its step beads (linked
- * by `gc.root_bead_id`). The Runs tab only renders a bead group as a lane when
- * the group root carries `gc.formula_contract: graph.v2`, so a plain bead seed
+ * by `pc.root_bead_id`). The Runs tab only renders a bead group as a lane when
+ * the group root carries `pc.formula_contract: graph.v2`, so a plain bead seed
  * yields zero run lanes — these groups are what make the Runs view light up.
  */
 function workflowGroup(opts: {
@@ -468,9 +468,9 @@ function workflowGroup(opts: {
   steps: { suffix: string; title: string; status: BeadStatus; agedH: number; kind?: string }[];
 }): BeadSpec[] {
   const rootMeta: Record<string, string> = {
-    'gc.formula_contract': 'graph.v2',
-    'gc.kind': 'run',
-    'gc.root_store_ref': `rig:${opts.rig}`,
+    'pc.formula_contract': 'graph.v2',
+    'pc.kind': 'run',
+    'pc.root_store_ref': `rig:${opts.rig}`,
   };
   const root: BeadSpec = {
     id: opts.rootId,
@@ -485,8 +485,8 @@ function workflowGroup(opts: {
     metadata: rootMeta,
   };
   const steps: BeadSpec[] = opts.steps.map((step) => {
-    const meta: Record<string, string> = { 'gc.root_bead_id': opts.rootId };
-    if (step.kind !== undefined) meta['gc.kind'] = step.kind;
+    const meta: Record<string, string> = { 'pc.root_bead_id': opts.rootId };
+    if (step.kind !== undefined) meta['pc.kind'] = step.kind;
     return {
       id: `${opts.rootId}-${step.suffix}`,
       title: step.title,
@@ -578,7 +578,7 @@ export const AGENT_SPECS: readonly AgentSpec[] = [
     activeBead: 'tc-bug-login-loop',
     contextPct: 42,
     activity: 'editing frontend/src/routes/Checkout.tsx',
-    sessionName: 'gc-web-1',
+    sessionName: 'pc-web-1',
     sessionAttached: true,
     lastActivityMin: 1,
   },
@@ -592,7 +592,7 @@ export const AGENT_SPECS: readonly AgentSpec[] = [
     provider: 'claude',
     model: 'claude-sonnet-4-6',
     activity: 'idle — awaiting review work',
-    sessionName: 'gc-web-2',
+    sessionName: 'pc-web-2',
     sessionAttached: false,
     lastActivityMin: 18,
   },
@@ -609,7 +609,7 @@ export const AGENT_SPECS: readonly AgentSpec[] = [
     contextPct: 88,
     activity: 'blocked on missing tax-rating credentials',
     unavailableReason: 'needs you: missing TAX_API_KEY',
-    sessionName: 'gc-api-1',
+    sessionName: 'pc-api-1',
     sessionAttached: true,
     lastActivityMin: 6,
   },
@@ -625,7 +625,7 @@ export const AGENT_SPECS: readonly AgentSpec[] = [
     activeBead: 'tc-task-flaky-e2e',
     contextPct: 55,
     activity: 'running billing integration suite',
-    sessionName: 'gc-api-2',
+    sessionName: 'pc-api-2',
     sessionAttached: true,
     lastActivityMin: 2,
   },
@@ -655,7 +655,7 @@ export const AGENT_SPECS: readonly AgentSpec[] = [
     activeBead: 'tc-data-warehouse',
     contextPct: 33,
     activity: 'provisioning warehouse cluster',
-    sessionName: 'gc-ops-1',
+    sessionName: 'pc-ops-1',
     sessionAttached: false,
     lastActivityMin: 9,
   },
@@ -670,7 +670,7 @@ export const AGENT_SPECS: readonly AgentSpec[] = [
     model: 'claude-opus-4-8',
     activity: 'paused — provider rate limit',
     unavailableReason: 'rate-limited until window resets',
-    sessionName: 'gc-ops-2',
+    sessionName: 'pc-ops-2',
     sessionAttached: false,
     lastActivityMin: 14,
   },
@@ -686,7 +686,7 @@ export const AGENT_SPECS: readonly AgentSpec[] = [
     activeBead: 'tc-docs-api-ref',
     activity: 'crashed mid-generation',
     unavailableReason: 'session crashed (exit 1)',
-    sessionName: 'gc-docs-1',
+    sessionName: 'pc-docs-1',
     sessionAttached: false,
     lastActivityMin: 40,
   },
@@ -771,7 +771,7 @@ export const MAIL_SPECS: readonly MailSpec[] = [
     from: 'docs/writer',
     to: OP,
     subject: 'Session crashed during API-ref generation',
-    body: 'gc-docs-1 exited 1 partway through tc-docs-api-ref. Restarting.',
+    body: 'pc-docs-1 exited 1 partway through tc-docs-api-ref. Restarting.',
     read: false,
     agedMin: 40,
     rig: 'docs',

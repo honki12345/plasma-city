@@ -12,7 +12,7 @@ go_library(
         "rollback.go",
         "topology.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/rig",
+    importpath = "github.com/honki12345/plasma-city/internal/rig",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beads/contract",

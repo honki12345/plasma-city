@@ -25,7 +25,7 @@
 
 - `GraphRouteBinding.IndependentSteps` is documented and defaults to `false`, so existing callers retain their behavior until one-shot routing sets it.
 - `ApplyGraphRouteBinding` returns an error only when all three conditions hold: `IndependentSteps` is true, the existing continuation group is non-empty, and the group is not router-owned via the `drain:` prefix.
-- The refusal names `wf.pooled-step` and `review-chain` and preserves both `gc.continuation_group` and `gc.session_affinity` for diagnosis.
+- The refusal names `wf.pooled-step` and `review-chain` and preserves both `pc.continuation_group` and `pc.session_affinity` for diagnosis.
 - Empty groups and both `drain:<id>` and `drain:<id>:<suffix>` values clear without error.
 - `AssignGraphStepRoute`, `DecorateGraphWorkflowRecipe`, and `decorateDynamicFragmentRecipe` propagate the error rather than swallowing it.
 - The full-suite run selected every changed top-level test twice:
@@ -40,7 +40,7 @@
   - `TestApplyGraphRouteBinding_PoolMetadataOnly_NoSessionName`
   - `TestApplyGraphRouteBinding_DirectSession_StampsSessionID`
 - Candidate paths are exactly:
-  - `cmd/gc/cmd_convoy_dispatch.go`
+  - `cmd/pc/cmd_convoy_dispatch.go`
   - `internal/graphroute/graphroute.go`
   - `internal/graphroute/graphroute_test.go`
   - `internal/graphroute/session_stamp_test.go`
@@ -50,7 +50,7 @@
 - `test_cmd`: `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true EXTRA_TEST_ENV='DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true' GO_TEST_TIMEOUT=30m LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GOFLAGS=-v LOCAL_TEST_LOG_DIR=/var/tmp/ga-4w8hqt-test.KLFSMG/jobs make test-local-full-parallel`, invoked through `packs/actual/all/scripts/isolated-test-run.sh`.
 - `test_cmd_scope: full-suite`
 - `test_counts: 46,999 PASS / 7 raw FAIL / 225 SKIP`; job result `33 PASS / 7 raw FAIL / 0 omitted`.
-- `required_job_coverage`: `unit-core` PASS; all six `cmd-gc-process` shards ran, with five green and the single failure attributed below; `TestTutorial01` itself PASSed in the failing process shard. `productmetrics-testhook` PASSed. All 13 integration-package core/`cmd/gc`/tmux shards PASSed. Review-formula coverage completed four green jobs plus one attributed failure; `integration-bdstore` PASSed; REST coverage completed five green jobs plus five attributed failures.
+- `required_job_coverage`: `unit-core` PASS; all six `cmd-gc-process` shards ran, with five green and the single failure attributed below; `TestTutorial01` itself PASSed in the failing process shard. `productmetrics-testhook` PASSed. All 13 integration-package core/`cmd/pc`/tmux shards PASSed. Review-formula coverage completed four green jobs plus one attributed failure; `integration-bdstore` PASSed; REST coverage completed five green jobs plus five attributed failures.
 - `diff_tests_executed: 20 top-level PASS / 0 FAIL / 0 SKIP` — each of the 10 changed top-level tests passed in both `unit-core` and `integration-packages-core-3-of-4`; the four new table cases contributed eight additional passing subtest executions.
 - `skip_justification`: the 225 skips are existing suite-controlled platform, live-provider, opt-in persistence, helper-process, or fast-tier exclusions. The full union also ran the process-backed and integration tiers that own those boundaries. None is diff-owned.
 - `waiver_ref: none`
@@ -68,11 +68,11 @@
 
 ### Criterion 3a failure attribution
 
-All seven failures stopped during `gc init` / beads initialization because a second initializer observed a partially migrated shared `hq` database and `bd` refused to auto-apply the remaining migrations. Tracker/fix bead `ga-e2z1zb` was created on 2026-09-13, before this run, and contains the reproduced random-`vNN -> v66` root cause and fix specification. This run's seven sightings were appended to that bead and read back successfully.
+All seven failures stopped during `pc init` / beads initialization because a second initializer observed a partially migrated shared `hq` database and `bd` refused to auto-apply the remaining migrations. Tracker/fix bead `ga-e2z1zb` was created on 2026-09-13, before this run, and contains the reproduced random-`vNN -> v66` root cause and fix specification. This run's seven sightings were appended to that bead and read back successfully.
 
 | Failure | Attribution |
 |---|---|
-| `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix` | `failure_attribution: ... -> ga-e2z1zb | clause 3(c): COVERAGE — PASS`. This is the sole same-package case: the focused isolated test passed, and coverage reports the only changed `cmd/gc` function, `decorateDynamicFragmentRecipe`, at 0.0%. `clause-4-guard: same_package=yes proof=c added_test_load=no` — no resource-census or build-target change, and no new test file was added in `cmd/gc`. |
+| `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix` | `failure_attribution: ... -> ga-e2z1zb | clause 3(c): COVERAGE — PASS`. This is the sole same-package case: the focused isolated test passed, and coverage reports the only changed `cmd/pc` function, `decorateDynamicFragmentRecipe`, at 0.0%. `clause-4-guard: same_package=yes proof=c added_test_load=no` — no resource-census or build-target change, and no new test file was added in `cmd/pc`. |
 | `TestGraphWorkflowSuccessPath` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. The fixture failed in beads initialization before graph workflow dispatch. Its file is under `test/integration`, with no path overlap. |
 | `TestHumaBinary_CityCreateAsync` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. The asynchronous city request emitted `city_init_failed` from beads initialization before any graph-route decoration. Its file is under `test/integration`, with no path overlap. |
 | `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. `setupReviewFormulaCity` failed during beads initialization before the retry formula ran. Its file is under `test/integration`, with no path overlap. |

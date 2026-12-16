@@ -17,20 +17,20 @@ import (
 	"time"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/deps"
+	"github.com/honki12345/plasma-city/internal/deps"
 	"gopkg.in/yaml.v3"
 
-	"github.com/gastownhall/gascity/internal/agent"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/doltversion"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pathutil"
-	"github.com/gastownhall/gascity/internal/pidutil"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/workspacesvc"
+	"github.com/honki12345/plasma-city/internal/agent"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/doltversion"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/workspacesvc"
 )
 
 // --- Core checks ---
@@ -49,7 +49,7 @@ func (c *CityStructureCheck) Run(ctx *CheckContext) *CheckResult {
 	if _, err := os.Stat(toml); err != nil {
 		if citylayout.HasRuntimeRoot(ctx.CityPath) {
 			r.Status = StatusWarning
-			r.Message = "legacy .gc/ layout detected; city.toml missing"
+			r.Message = "legacy .pc/ layout detected; city.toml missing"
 			return r
 		}
 		r.Status = StatusError
@@ -61,7 +61,7 @@ func (c *CityStructureCheck) Run(ctx *CheckContext) *CheckResult {
 	return r
 }
 
-// CanFix returns false — structure must be created by gc init.
+// CanFix returns false — structure must be created by pc init.
 func (c *CityStructureCheck) CanFix() bool { return false }
 
 // Fix is a no-op.
@@ -252,7 +252,7 @@ func (c *BuiltinPackFamilyCheck) Name() string { return "builtin-pack-family" }
 func (c *BuiltinPackFamilyCheck) Run(_ *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
 	provider := c.cfg.Beads.Provider
-	if v := os.Getenv("GC_BEADS"); v != "" {
+	if v := os.Getenv("PC_BEADS"); v != "" {
 		provider = v
 	}
 	if strings.EqualFold(strings.TrimSpace(c.cfg.Beads.Backend), "doltlite") {
@@ -372,7 +372,7 @@ type BinaryCheck struct {
 
 // NewBinaryCheck creates a check for the given binary (no version check).
 // If skipMsg is non-empty, the check returns OK with that message (used when
-// the binary is not needed due to env config like GC_BEADS=file).
+// the binary is not needed due to env config like PC_BEADS=file).
 func NewBinaryCheck(binary string, skipMsg string, lp LookPathFunc) *BinaryCheck {
 	if lp == nil {
 		lp = exec.LookPath
@@ -493,7 +493,7 @@ func (c *AgentSessionsCheck) Run(_ *CheckContext) *CheckResult {
 	r.Status = StatusWarning
 	r.Message = fmt.Sprintf("%d agent(s) without sessions", len(missing))
 	r.Details = missing
-	r.FixHint = "run gc start to reconcile sessions"
+	r.FixHint = "run pc start to reconcile sessions"
 	return r
 }
 
@@ -666,7 +666,7 @@ func (c *OrphanSessionsCheck) Fix(ctx *CheckContext) error {
 
 // BeadsStoreCheck verifies the bead store opens and Ping succeeds, and warns
 // when the store selection silently fell back to the fork-per-op BdStore
-// (gastownhall/gascity#4245) instead of the native store.
+// (honki12345/plasma-city#4245) instead of the native store.
 type BeadsStoreCheck struct {
 	cityPath string
 	newStore func(cityPath string) (beads.StoreOpenResult, error)
@@ -725,7 +725,7 @@ func (c *BeadsStoreCheck) Run(_ *CheckContext) *CheckResult {
 		return r
 	}
 	// The structured half of the answer, for the consumers that must not parse
-	// the message below. On a proxied scope it carries gc's read-only account
+	// the message below. On a proxied scope it carries pc's read-only account
 	// of bd's proxy — the record, the liveness verdict and its evidence, the
 	// idle policy and both schema cursors — which is what the native-over-proxy
 	// work has to be able to observe before it may use any of it.
@@ -743,7 +743,7 @@ func (c *BeadsStoreCheck) Run(_ *CheckContext) *CheckResult {
 	}
 	if result.Diagnostic.Store == beads.BeadsStoreNameBdStore && result.Diagnostic.ExpectedFallback {
 		// Not a degraded fallback either: bd is a newer release series than
-		// the linked beads library, or the store is ahead of it, and this gc
+		// the linked beads library, or the store is ahead of it, and this pc
 		// serves such scopes through the bd CLI by design.
 		r.Status = StatusOK
 		r.Message = fmt.Sprintf("beads store on the bd CLI (expected: %s)", result.Diagnostic.PreflightReason)
@@ -871,7 +871,7 @@ func (c *BDSplitStoreCheck) Run(_ *CheckContext) *CheckResult {
 // directory the scope's metadata does NOT point at, when the mode it does point
 // at has no directory of its own yet.
 //
-// That shape is the one gc's own storage-mode change produces, and it is the
+// That shape is the one pc's own storage-mode change produces, and it is the
 // one the announcement steers here for: canonicalizing an embedded workspace to
 // server mode re-points the ledger before any .beads/dolt exists, so the
 // both-directories test above answers "no legacy split store detected" for
@@ -1050,14 +1050,14 @@ func splitStoreDetails(activeStore, activeSource string, serverRepos, embeddedRe
 // active store with no rows beside a second bead database. That guard is a
 // notice and never a refusal precisely so this advice stays safe to follow —
 // but an operator who takes it and then sees an unexplained line on every empty
-// `gc ready` has been sent into a state the diagnostic did not warn them about.
+// `pc ready` has been sent into a state the diagnostic did not warn them about.
 // Naming the override here is what keeps the two from contradicting each other.
 //
 // The bound stated here is the one the guard actually holds: once per scope per
-// process. A `gc` command is one process, so an operator sees it once per
+// process. A `pc` command is one process, so an operator sees it once per
 // command; a supervisor sees it once for the life of the daemon.
 func splitStoreFixHint(activeStore string) string {
-	silence := "; keep both directories until reconciled — while both exist, an empty whole-ledger read from this scope prints one notice per gc process, which " +
+	silence := "; keep both directories until reconciled — while both exist, an empty whole-ledger read from this scope prints one notice per pc process, which " +
 		beads.AllowUnreadStoreReadEnvVar + "=1 silences"
 	if activeStore == "" || activeStore == "unknown" {
 		return "export from each legacy store into backup JSONL, review with bd import --dry-run, then import into the current or intended active store" + silence
@@ -1142,15 +1142,15 @@ func providerUsesBDDoltStore(provider string) bool {
 	if provider == "" || provider == "bd" {
 		return true
 	}
-	if strings.HasPrefix(provider, "exec:") && doctorExecProviderBase(provider) == "gc-beads-bd" {
+	if strings.HasPrefix(provider, "exec:") && doctorExecProviderBase(provider) == "pc-beads-bd" {
 		return true
 	}
 	return false
 }
 
 func scopeUsesBDDoltliteStore(cityPath, scopePath string) bool {
-	if backend := strings.TrimSpace(os.Getenv("GC_BEADS_BACKEND")); strings.EqualFold(backend, "doltlite") {
-		scopedRoot := strings.TrimSpace(os.Getenv("GC_BEADS_SCOPE_ROOT"))
+	if backend := strings.TrimSpace(os.Getenv("PC_BEADS_BACKEND")); strings.EqualFold(backend, "doltlite") {
+		scopedRoot := strings.TrimSpace(os.Getenv("PC_BEADS_SCOPE_ROOT"))
 		if scopedRoot == "" || sameDoctorScope(resolveDoctorScopePath(cityPath, scopedRoot), resolveDoctorScopePath(cityPath, scopePath)) {
 			return true
 		}
@@ -1168,7 +1168,7 @@ func doctorExecProviderBase(provider string) string {
 }
 
 func effectiveDoctorBeadsProvider(cityPath string) string {
-	if v := strings.TrimSpace(os.Getenv("GC_BEADS")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("PC_BEADS")); v != "" {
 		return v
 	}
 	return configuredDoctorBeadsProvider(cityPath)
@@ -1188,7 +1188,7 @@ func scopeUsesBDDoltStore(cityPath, scopePath string) bool {
 		return providerUsesBDDoltStore(explicit)
 	}
 	provider := effectiveDoctorBeadsProvider(cityPath)
-	if strings.TrimSpace(os.Getenv("GC_BEADS_SCOPE_ROOT")) != "" {
+	if strings.TrimSpace(os.Getenv("PC_BEADS_SCOPE_ROOT")) != "" {
 		provider = configuredDoctorBeadsProvider(cityPath)
 	}
 	if sameDoctorScope(resolvedScope, cityPath) {
@@ -1207,11 +1207,11 @@ func scopeUsesBDDoltStore(cityPath, scopePath string) bool {
 }
 
 func scopedDoctorBeadsProviderOverride(cityPath, scopePath string) (string, bool) {
-	provider := strings.TrimSpace(os.Getenv("GC_BEADS"))
+	provider := strings.TrimSpace(os.Getenv("PC_BEADS"))
 	if provider == "" {
 		return "", false
 	}
-	scopedRoot := strings.TrimSpace(os.Getenv("GC_BEADS_SCOPE_ROOT"))
+	scopedRoot := strings.TrimSpace(os.Getenv("PC_BEADS_SCOPE_ROOT"))
 	if scopedRoot == "" {
 		return provider, true
 	}
@@ -1241,7 +1241,7 @@ func doctorScopeHasFileStoreMarker(scopePath string) bool {
 	if doctorScopeHasBDMetadata(scopePath) {
 		return false
 	}
-	info, err := os.Stat(filepath.Join(scopePath, ".gc", "beads.json"))
+	info, err := os.Stat(filepath.Join(scopePath, ".pc", "beads.json"))
 	return err == nil && !info.IsDir()
 }
 
@@ -1265,7 +1265,7 @@ func (c *DoltServerCheck) Run(_ *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
 	if c.skip {
 		r.Status = StatusOK
-		r.Message = "skipped (file backend or GC_DOLT=skip)"
+		r.Message = "skipped (file backend or PC_DOLT=skip)"
 		return r
 	}
 	if scopeUsesBDDoltliteStore(c.cityPath, c.cityPath) {
@@ -1330,7 +1330,7 @@ func (c *RigDoltServerCheck) Run(_ *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
 	if c.skip {
 		r.Status = StatusOK
-		r.Message = "skipped (file backend or GC_DOLT=skip)"
+		r.Message = "skipped (file backend or PC_DOLT=skip)"
 		return r
 	}
 	rigPath := c.rig.Path
@@ -1424,7 +1424,7 @@ func resolveDoltServerFixHint(fs fsys.FS, cityPath string) string {
 func doltServerFixHint(target contract.DoltConnectionTarget) string {
 	switch target.EndpointOrigin {
 	case contract.EndpointOriginManagedCity:
-		return "run gc start to start the dolt server"
+		return "run pc start to start the dolt server"
 	case contract.EndpointOriginCityCanonical, contract.EndpointOriginExplicit, contract.EndpointOriginInheritedCity:
 		return "reconcile the canonical external Dolt endpoint"
 	default:
@@ -1432,7 +1432,7 @@ func doltServerFixHint(target contract.DoltConnectionTarget) string {
 	}
 }
 
-// EventsLogCheck verifies .gc/events.jsonl exists and is writable.
+// EventsLogCheck verifies .pc/events.jsonl exists and is writable.
 type EventsLogCheck struct{}
 
 // Name returns the check identifier.
@@ -1441,7 +1441,7 @@ func (c *EventsLogCheck) Name() string { return "events-log" }
 // Run checks the events log file.
 func (c *EventsLogCheck) Run(ctx *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
-	path := filepath.Join(ctx.CityPath, ".gc", "events.jsonl")
+	path := filepath.Join(ctx.CityPath, ".pc", "events.jsonl")
 	fi, err := os.Stat(path)
 	if err != nil {
 		r.Status = StatusWarning
@@ -1678,11 +1678,11 @@ func (c *PackCacheCheck) Run(_ *CheckContext) *CheckResult {
 	r.Status = StatusError
 	r.Message = fmt.Sprintf("%d pack cache(s) missing", len(missing))
 	r.Details = missing
-	r.FixHint = "run gc pack fetch"
+	r.FixHint = "run pc pack fetch"
 	return r
 }
 
-// CanFix returns false — use gc pack fetch to populate caches.
+// CanFix returns false — use pc pack fetch to populate caches.
 func (c *PackCacheCheck) CanFix() bool { return false }
 
 // Fix is a no-op.
@@ -1700,14 +1700,14 @@ type WorktreeCheck struct {
 // Name returns the check identifier.
 func (c *WorktreeCheck) Name() string { return "worktrees" }
 
-// Run walks .gc/worktrees/ and verifies each .git pointer. Per-bead
+// Run walks .pc/worktrees/ and verifies each .git pointer. Per-bead
 // worktrees at <rig>/worktrees/ are a separate population and are
 // covered by RigWorktreesCheck.
 func (c *WorktreeCheck) Run(ctx *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
 	c.broken = nil
 
-	wtRoot := filepath.Join(ctx.CityPath, ".gc", "worktrees")
+	wtRoot := filepath.Join(ctx.CityPath, ".pc", "worktrees")
 	rigEntries, err := os.ReadDir(wtRoot)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -1715,8 +1715,8 @@ func (c *WorktreeCheck) Run(ctx *CheckContext) *CheckResult {
 			// Name the directory. The bare "no worktrees directory"
 			// read as a claim about every worktree on the box, and was
 			// reported green against a rig whose own worktrees/ held
-			// tens of gigabytes. Sibling checks already say ".gc/".
-			r.Message = "no .gc/worktrees directory"
+			// tens of gigabytes. Sibling checks already say ".pc/".
+			r.Message = "no .pc/worktrees directory"
 			return r
 		}
 		r.Status = StatusError
@@ -1748,7 +1748,7 @@ func (c *WorktreeCheck) Run(ctx *CheckContext) *CheckResult {
 	if len(c.broken) == 0 {
 		r.Status = StatusOK
 		if total == 0 {
-			r.Message = "no agent worktrees under .gc/worktrees"
+			r.Message = "no agent worktrees under .pc/worktrees"
 		} else {
 			r.Message = fmt.Sprintf("all %d worktree(s) valid", total)
 		}
@@ -1758,7 +1758,7 @@ func (c *WorktreeCheck) Run(ctx *CheckContext) *CheckResult {
 	r.Status = StatusError
 	r.Message = fmt.Sprintf("%d broken worktree(s)", len(c.broken))
 	r.Details = c.broken
-	r.FixHint = "run gc doctor --fix to remove broken worktrees"
+	r.FixHint = "run pc doctor --fix to remove broken worktrees"
 	return r
 }
 
@@ -1809,7 +1809,7 @@ const doltDirMeasureTimeout = 60 * time.Second
 
 // resolveManagedDoltDataDir returns the effective Dolt data directory for the
 // managed provider. Doctor resolves the inspected city from disk, not ambient
-// GC_DOLT_* shell overrides that may point at a different city.
+// PC_DOLT_* shell overrides that may point at a different city.
 func resolveManagedDoltDataDir(cityPath string) string {
 	if dataDir := publishedManagedDoltDataDir(cityPath); dataDir != "" {
 		return dataDir
@@ -1820,7 +1820,7 @@ func resolveManagedDoltDataDir(cityPath string) string {
 	}
 
 	packDataDir := filepath.Join(doctorDoltPackStateDir(cityPath), "dolt-data")
-	legacyDataDir := filepath.Join(cityPath, ".gc", "dolt-data")
+	legacyDataDir := filepath.Join(cityPath, ".pc", "dolt-data")
 	if info, err := os.Stat(legacyDataDir); err == nil && info.IsDir() {
 		return legacyDataDir
 	}
@@ -1831,7 +1831,7 @@ func resolveManagedDoltDataDir(cityPath string) string {
 }
 
 // resolveManagedDoltConfigPath returns the effective path to the managed
-// dolt-config.yaml for the inspected city, ignoring ambient GC_DOLT_* shell
+// dolt-config.yaml for the inspected city, ignoring ambient PC_DOLT_* shell
 // overrides that may point at a different city.
 func resolveManagedDoltConfigPath(cityPath string) string {
 	return filepath.Join(doctorDoltPackStateDir(cityPath), "dolt-config.yaml")
@@ -1875,9 +1875,9 @@ func doctorDoltPackStateDir(cityPath string) string {
 }
 
 func doctorCityRuntimeDir(cityPath string) string {
-	runtimeDir := strings.TrimSpace(os.Getenv("GC_CITY_RUNTIME_DIR"))
+	runtimeDir := strings.TrimSpace(os.Getenv("PC_CITY_RUNTIME_DIR"))
 	if runtimeDir != "" {
-		for _, key := range []string{"GC_CITY_PATH", "GC_CITY"} {
+		for _, key := range []string{"PC_CITY_PATH", "PC_CITY"} {
 			if sameDoctorScope(strings.TrimSpace(os.Getenv(key)), cityPath) {
 				return filepath.Clean(runtimeDir)
 			}
@@ -2024,7 +2024,7 @@ func managedDoltDoctorPortHolderFromLsof(port int) int {
 func managedDoltDoctorDefaultDataDirExists(cityPath, dataDir string) bool {
 	for _, candidate := range []string{
 		filepath.Join(cityPath, ".beads", "dolt"),
-		filepath.Join(cityPath, ".gc", "dolt-data"),
+		filepath.Join(cityPath, ".pc", "dolt-data"),
 	} {
 		if sameDoctorScope(candidate, dataDir) {
 			continue
@@ -2116,7 +2116,7 @@ func managedDoltScopeRootsFromFilesystem(cityPath string) []string {
 		name := d.Name()
 		if d.IsDir() {
 			switch name {
-			case ".git", ".gc":
+			case ".git", ".pc":
 				return fs.SkipDir
 			}
 			return nil
@@ -2301,13 +2301,13 @@ func managedLocalDoltChecksApplicableForScopeRoots(cityPath string, scopeRoots [
 			continue
 		}
 		// Three arms, not two: managed-local, bd-owned proxied, external. A city
-		// migrated with `gc beads city migrate-proxied` keeps
-		// gc.endpoint_origin: managed_city in its canonical config — the managed
+		// migrated with `pc beads city migrate-proxied` keeps
+		// pc.endpoint_origin: managed_city in its canonical config — the managed
 		// city is still where its rigs inherit from — but its Dolt is bd's
-		// proxied server now and migrate-proxied retired gc's dolt-config.yaml on
+		// proxied server now and migrate-proxied retired pc's dolt-config.yaml on
 		// purpose. Classifying it as managed-local produced a permanent
 		// 'dolt-config — managed dolt-config.yaml not found' warning whose fix
-		// hint (gc start / gc dolt restart) is a typed no-op on a proxied scope:
+		// hint (pc start / pc dolt restart) is a typed no-op on a proxied scope:
 		// a doctor line no operator can ever clear, on the documented migration
 		// path. Ask bd's own binding, which is the authority for who runs the
 		// process.
@@ -2340,10 +2340,10 @@ func managedLocalDoltChecksApplicableForScopeRoots(cityPath string, scopeRoots [
 }
 
 // doctorScopeIsBdOwnedProxied reports whether the scope's Dolt is bd's proxied
-// server rather than a server gc would start.
+// server rather than a server pc would start.
 //
 // bd's committed metadata.json answers first: it is the durable binding, and a
-// scope carries it whether gc journaled the initialization or `bd migrate` wrote
+// scope carries it whether pc journaled the initialization or `bd migrate` wrote
 // it in place. The resolved authoritative state is the fallback for a scope
 // whose metadata is unreadable but whose canonical config still records the
 // mode.
@@ -2385,7 +2385,7 @@ func managedDoltRuntimeMaterialized(cityPath string) bool {
 	for _, path := range []string{
 		resolveManagedDoltDataDir(cityPath),
 		filepath.Join(cityPath, ".beads", "dolt"),
-		filepath.Join(cityPath, ".gc", "dolt-data"),
+		filepath.Join(cityPath, ".pc", "dolt-data"),
 		doctorDoltPackStateDir(cityPath),
 	} {
 		if info, err := os.Stat(path); err == nil && info.IsDir() {
@@ -2536,7 +2536,7 @@ func (c *DoltNomsSizeCheck) Run(_ *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
 	if c.skip || !c.managedApplicable() {
 		r.Status = StatusOK
-		r.Message = "skipped (file backend, external dolt endpoint, or GC_DOLT=skip)"
+		r.Message = "skipped (file backend, external dolt endpoint, or PC_DOLT=skip)"
 		return r
 	}
 
@@ -2552,7 +2552,7 @@ func (c *DoltNomsSizeCheck) Run(_ *CheckContext) *CheckResult {
 			return r
 		}
 		r.Status = StatusOK
-		r.Message = "skipped (file backend, external dolt endpoint, or GC_DOLT=skip)"
+		r.Message = "skipped (file backend, external dolt endpoint, or PC_DOLT=skip)"
 		return r
 	}
 
@@ -2645,9 +2645,9 @@ type DoltConfigExpectedValue struct {
 // asserted by DoltConfigCheck.
 //
 // This is intentionally a contract subset, not a byte-for-byte mirror of
-// writeManagedDoltConfigFile in cmd/gc/cmd_dolt_config.go. It covers the keys
+// writeManagedDoltConfigFile in cmd/pc/cmd_dolt_config.go. It covers the keys
 // whose drift would change managed runtime behavior materially. wait_timeout
-// follows the same GC_DOLT_WAIT_TIMEOUT environment override as config
+// follows the same PC_DOLT_WAIT_TIMEOUT environment override as config
 // generation. Dynamic values such as data_dir are checked by DoltConfigCheck
 // because they depend on the inspected city path.
 func DoltConfigExpectedValues() []DoltConfigExpectedValue {
@@ -2684,7 +2684,7 @@ func DoltConfigExpectedValuesForConfig(doltConfig config.DoltConfig) []DoltConfi
 // resolution order so the drift check compares against what a start would
 // actually write. Reading only the env made the check report drift on any city
 // that configures wait_timeout while doctor runs from a shell that does not
-// export GC_DOLT_WAIT_TIMEOUT — and its remediation hint ("stop dolt and
+// export PC_DOLT_WAIT_TIMEOUT — and its remediation hint ("stop dolt and
 // restart to regenerate managed config") then pointed at the one action that
 // would really have introduced drift.
 func managedDoltConfigExpectedWaitTimeoutForConfig(doltConfig config.DoltConfig) int {
@@ -2696,7 +2696,7 @@ func managedDoltConfigExpectedWaitTimeoutForConfig(doltConfig config.DoltConfig)
 
 func managedDoltConfigExpectedWaitTimeout() int {
 	const defaultWaitTimeout = 30
-	raw := os.Getenv("GC_DOLT_WAIT_TIMEOUT")
+	raw := os.Getenv("PC_DOLT_WAIT_TIMEOUT")
 	if raw == "" {
 		return defaultWaitTimeout
 	}
@@ -2748,7 +2748,7 @@ func yamlIntEqual(got any, want int) bool {
 }
 
 // DoltConfigCheck verifies the managed dolt-config.yaml exists and contains
-// the load-bearing keys/values required by Gas City's managed Dolt contract.
+// the load-bearing keys/values required by Plasma City's managed Dolt contract.
 type DoltConfigCheck struct {
 	cityPath        string
 	skip            bool
@@ -2792,7 +2792,7 @@ func (c *DoltConfigCheck) Run(_ *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
 	if c.skip || !c.managedApplicable() {
 		r.Status = StatusOK
-		r.Message = "skipped (file backend, external dolt endpoint, or GC_DOLT=skip)"
+		r.Message = "skipped (file backend, external dolt endpoint, or PC_DOLT=skip)"
 		return r
 	}
 
@@ -2802,17 +2802,17 @@ func (c *DoltConfigCheck) Run(_ *CheckContext) *CheckResult {
 		if os.IsNotExist(err) {
 			if !managedDoltRuntimeMaterialized(c.cityPath) {
 				r.Status = StatusOK
-				r.Message = "managed dolt-config.yaml not yet generated (run gc start to materialize)"
+				r.Message = "managed dolt-config.yaml not yet generated (run pc start to materialize)"
 				return r
 			}
 			r.Status = StatusWarning
 			r.Message = "managed dolt-config.yaml not found"
-			r.FixHint = "run gc start (or gc dolt restart) to regenerate"
+			r.FixHint = "run pc start (or pc dolt restart) to regenerate"
 			return r
 		}
 		r.Status = StatusWarning
 		r.Message = fmt.Sprintf("read dolt-config.yaml: %v", err)
-		r.FixHint = "run gc start (or gc dolt restart) to regenerate"
+		r.FixHint = "run pc start (or pc dolt restart) to regenerate"
 		return r
 	}
 
@@ -2820,7 +2820,7 @@ func (c *DoltConfigCheck) Run(_ *CheckContext) *CheckResult {
 	if err := yaml.Unmarshal(data, &doc); err != nil {
 		r.Status = StatusWarning
 		r.Message = fmt.Sprintf("parse dolt-config.yaml: %v", err)
-		r.FixHint = "stop dolt (gc dolt stop) and restart to regenerate managed config"
+		r.FixHint = "stop dolt (pc dolt stop) and restart to regenerate managed config"
 		return r
 	}
 
@@ -2859,7 +2859,7 @@ func (c *DoltConfigCheck) Run(_ *CheckContext) *CheckResult {
 	if len(drifted) > 0 {
 		r.Status = StatusWarning
 		r.Message = fmt.Sprintf("managed dolt-config.yaml drift: %s", strings.Join(drifted, ", "))
-		r.FixHint = "stop dolt (gc dolt stop) and restart to regenerate managed config"
+		r.FixHint = "stop dolt (pc dolt stop) and restart to regenerate managed config"
 		return r
 	}
 
@@ -2874,7 +2874,7 @@ func doltConfigExpectedIntEqual(path string, got any, want int) bool {
 	}
 	// Managed configs written before archive_level defaulted to 0 can contain
 	// archive_level: 1. Accept that one-release compatibility value so first
-	// post-upgrade doctor runs do not report drift before gc start rewrites the
+	// post-upgrade doctor runs do not report drift before pc start rewrites the
 	// managed config.
 	if path == "behavior.auto_gc_behavior.archive_level" && want == 0 {
 		return yamlIntEqual(got, 1)
@@ -2883,7 +2883,7 @@ func doltConfigExpectedIntEqual(path string, got any, want int) bool {
 }
 
 // CanFix returns false. TODO: wire Fix() into the same code path as
-// `gc start` uses to rewrite the managed config once that helper is exposed
+// `pc start` uses to rewrite the managed config once that helper is exposed
 // from the doctor package.
 func (c *DoltConfigCheck) CanFix() bool { return false }
 
@@ -2951,7 +2951,7 @@ func (c *DoltVersionCheck) Run(_ *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
 	if c.skip || (c.cityPath != "" && !c.managedApplicable()) {
 		r.Status = StatusOK
-		r.Message = "skipped (file backend, external dolt endpoint, or GC_DOLT=skip)"
+		r.Message = "skipped (file backend, external dolt endpoint, or PC_DOLT=skip)"
 		return r
 	}
 
@@ -3025,7 +3025,7 @@ var errControllerRunningFixSkipped = errors.New("controller is running; skipping
 // controller is currently running. It tries to acquire the flock — if it
 // fails with EWOULDBLOCK, the controller holds the lock.
 func IsControllerRunning(cityPath string) bool {
-	path := filepath.Join(cityPath, ".gc", "controller.lock")
+	path := filepath.Join(cityPath, ".pc", "controller.lock")
 	f, err := os.OpenFile(path, os.O_RDWR, 0o600)
 	if err != nil {
 		// Lock file doesn't exist — no controller is running.

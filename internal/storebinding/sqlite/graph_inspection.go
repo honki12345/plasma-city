@@ -21,10 +21,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/pathutil"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 
 	_ "modernc.org/sqlite" // Graph inspection and fences use the CGO-free deployed driver.
 )
@@ -39,7 +39,7 @@ const (
 	graphDirectoryName   = "graph"
 	graphMarkerFilename  = "graph.migrated"
 	graphFormat          = storebinding.FormatID("sqlite-beads-v1")
-	graphContract        = storebinding.ContractVersion("gascity-graph-v1")
+	graphContract        = storebinding.ContractVersion("plasmacity-graph-v1")
 	graphFenceProjection = storebinding.FenceProjection("sqlite.graph.inspection")
 )
 
@@ -77,10 +77,10 @@ func BindingRoot(spec storebinding.BindingSpec) string {
 
 // defaultBindingRoot is the binding root a specification that states none
 // means.
-func defaultBindingRoot() string { return filepath.Join(".gc", "store") }
+func defaultBindingRoot() string { return filepath.Join(".pc", "store") }
 
 // GraphPath returns the exact deployed Graph database path below a SQLite
-// binding root. An empty root means the default .gc/store root.
+// binding root. An empty root means the default .pc/store root.
 func GraphPath(root string) (string, error) {
 	if root == "" {
 		root = defaultBindingRoot()
@@ -396,7 +396,7 @@ func inspectGraphFencedHeld(ctx context.Context, target storebinding.FenceTarget
 		return storebinding.Descriptor{}, &storebinding.FenceTargetMovedError{Component: GraphComponentID}
 	}
 
-	temporaryRoot, err := makeGraphInspectionTempDir("", "gascity-graph-inspection-")
+	temporaryRoot, err := makeGraphInspectionTempDir("", "plasmacity-graph-inspection-")
 	if err != nil {
 		return storebinding.Descriptor{}, fmt.Errorf("creating Graph inspection snapshot: %w", err)
 	}
@@ -909,12 +909,12 @@ func physicalIdentity(_ string, info os.FileInfo) storebinding.PhysicalIdentity 
 	// Device/inode identity deliberately excludes the locator spelling. A
 	// symlink or hard-link alias must be recognized as the same component by
 	// overlap checks rather than minting a second fenceable identity.
-	sum := sha256.Sum256([]byte("gascity.sqlite.component.v2\x00" + platformFileIdentity(info)))
+	sum := sha256.Sum256([]byte("plasmacity.sqlite.component.v2\x00" + platformFileIdentity(info)))
 	return storebinding.PhysicalIdentity("sha256:" + hex.EncodeToString(sum[:]))
 }
 
 func absentIdentity(path string) storebinding.PhysicalIdentity {
-	sum := sha256.Sum256([]byte("gascity.sqlite.component.absent.v1\x00" + filepath.Clean(path)))
+	sum := sha256.Sum256([]byte("plasmacity.sqlite.component.absent.v1\x00" + filepath.Clean(path)))
 	return storebinding.PhysicalIdentity("sha256:" + hex.EncodeToString(sum[:]))
 }
 
@@ -926,7 +926,7 @@ func graphComponentIdentity(path string, state graphSourceState) storebinding.Ph
 	marker := graphSourceFileIdentity(state.marker)
 	directory := graphSourceFileIdentity(state.directory)
 	floor := graphSourceFileIdentity(state.files[graphSequenceFloorFilename]) + "\x00" + state.sequenceFloor.identity()
-	sum := sha256.Sum256([]byte("gascity.sqlite.graph-component.v4\x00" + string(database) + "\x00" + directory + "\x00" + marker + "\x00" + floor))
+	sum := sha256.Sum256([]byte("plasmacity.sqlite.graph-component.v4\x00" + string(database) + "\x00" + directory + "\x00" + marker + "\x00" + floor))
 	return storebinding.PhysicalIdentity("sha256:" + hex.EncodeToString(sum[:]))
 }
 
@@ -1071,7 +1071,7 @@ func graphDescriptor(spec storebinding.BindingSpec, target storebinding.FenceTar
 		return storebinding.Descriptor{}, err
 	}
 	canonicalRoot := filepath.Dir(filepath.Dir(path))
-	digest := sha256.Sum256([]byte("gascity.sqlite.binding-config.v2\x00" + canonicalRoot + "\x00" + string(spec.ConfigRef)))
+	digest := sha256.Sum256([]byte("plasmacity.sqlite.binding-config.v2\x00" + canonicalRoot + "\x00" + string(spec.ConfigRef)))
 	descriptor := storebinding.Descriptor{
 		Version:                 1,
 		SemanticContractVersion: graphContract,

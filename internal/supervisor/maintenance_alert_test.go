@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/mail"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/mail"
 )
 
 // TestAlert_SentOnFailureWithAlertTo covers the primary happy path for
@@ -26,7 +26,7 @@ func TestAlert_SentOnFailureWithAlertTo(t *testing.T) {
 		Cfg: config.DoltMaintenance{
 			Enabled:  true,
 			Interval: "168h",
-			AlertTo:  "gascity/mayor",
+			AlertTo:  "plasmacity/mayor",
 		},
 		CityPath: "/tmp/city",
 		Recorder: events.NewFake(),
@@ -48,8 +48,8 @@ func TestAlert_SentOnFailureWithAlertTo(t *testing.T) {
 		t.Fatalf("sent %d messages; want exactly 1", got)
 	}
 	m := msgs[0]
-	if m.To != "gascity/mayor" {
-		t.Fatalf("msg.To = %q; want %q", m.To, "gascity/mayor")
+	if m.To != "plasmacity/mayor" {
+		t.Fatalf("msg.To = %q; want %q", m.To, "plasmacity/mayor")
 	}
 	if m.From == "" {
 		t.Fatalf("msg.From = empty; want supervisor identity")
@@ -80,7 +80,7 @@ func TestAlert_NotSentOnSuccess(t *testing.T) {
 	loop := NewStoreMaintenanceLoop(StoreMaintenanceLoopDeps{
 		Cfg: config.DoltMaintenance{
 			Enabled: true,
-			AlertTo: "gascity/mayor",
+			AlertTo: "plasmacity/mayor",
 		},
 		CityPath: "/tmp/city",
 		Recorder: events.NewFake(),
@@ -140,7 +140,7 @@ func TestAlert_SendFailureDoesNotPropagate(t *testing.T) {
 	loop := NewStoreMaintenanceLoop(StoreMaintenanceLoopDeps{
 		Cfg: config.DoltMaintenance{
 			Enabled: true,
-			AlertTo: "gascity/mayor",
+			AlertTo: "plasmacity/mayor",
 		},
 		CityPath: "/tmp/city",
 		Recorder: fakeEvents,
@@ -179,7 +179,7 @@ func TestAlert_RepeatFailureSuppressed(t *testing.T) {
 		Cfg: config.DoltMaintenance{
 			Enabled:  true,
 			Interval: "168h",
-			AlertTo:  "gascity/mayor",
+			AlertTo:  "plasmacity/mayor",
 		},
 		CityPath: "/tmp/city",
 		Recorder: events.NewFake(),
@@ -241,7 +241,7 @@ func TestAlert_RecoveryNoticeAfterFailureStreak(t *testing.T) {
 		Cfg: config.DoltMaintenance{
 			Enabled:  true,
 			Interval: "168h",
-			AlertTo:  "gascity/mayor",
+			AlertTo:  "plasmacity/mayor",
 		},
 		CityPath: "/tmp/city",
 		Recorder: events.NewFake(),
@@ -299,7 +299,7 @@ func TestAlert_RecoveryNoticeReportsTheStreakStartNotTheLatestShape(t *testing.T
 		Cfg: config.DoltMaintenance{
 			Enabled:  true,
 			Interval: "168h",
-			AlertTo:  "gascity/mayor",
+			AlertTo:  "plasmacity/mayor",
 		},
 		CityPath: "/tmp/city",
 		Recorder: events.NewFake(),
@@ -354,7 +354,7 @@ func TestAlert_DiskCriticalSkipIsNotRecovery(t *testing.T) {
 		Cfg: config.DoltMaintenance{
 			Enabled:  true,
 			Interval: "168h",
-			AlertTo:  "gascity/mayor",
+			AlertTo:  "plasmacity/mayor",
 		},
 		CityPath:         t.TempDir(),
 		Recorder:         fakeEvents,
@@ -443,7 +443,7 @@ func TestAlert_NilMailProviderSkips(t *testing.T) {
 	loop := NewStoreMaintenanceLoop(StoreMaintenanceLoopDeps{
 		Cfg: config.DoltMaintenance{
 			Enabled: true,
-			AlertTo: "gascity/mayor",
+			AlertTo: "plasmacity/mayor",
 		},
 		CityPath: "/tmp/city",
 		Recorder: events.NewFake(),
@@ -525,7 +525,7 @@ func TestAlert_UnchangedConditionSuppressedAcrossCyclesWithAdvancingClock(t *tes
 				Cfg: config.DoltMaintenance{
 					Enabled:  true,
 					Interval: "168h",
-					AlertTo:  "gascity/mayor",
+					AlertTo:  "plasmacity/mayor",
 				},
 				CityPath: cityPath,
 				Recorder: events.NewFake(),
@@ -609,7 +609,7 @@ func TestAlert_FailureAlertRetriedAfterSendFailure(t *testing.T) {
 		Cfg: config.DoltMaintenance{
 			Enabled:  true,
 			Interval: "168h",
-			AlertTo:  "gascity/mayor",
+			AlertTo:  "plasmacity/mayor",
 		},
 		CityPath: "/tmp/city",
 		Recorder: events.NewFake(),
@@ -667,7 +667,7 @@ func TestAlert_NewOutageAfterAnUndeliveredRecoveryStillAlerts(t *testing.T) {
 		Cfg: config.DoltMaintenance{
 			Enabled:  true,
 			Interval: "168h",
-			AlertTo:  "gascity/mayor",
+			AlertTo:  "plasmacity/mayor",
 		},
 		CityPath: "/tmp/city",
 		Recorder: events.NewFake(),
@@ -732,7 +732,7 @@ func TestAlert_UndeliveredChangedFailureIsStillTheOneReported(t *testing.T) {
 		Cfg: config.DoltMaintenance{
 			Enabled:  true,
 			Interval: "168h",
-			AlertTo:  "gascity/mayor",
+			AlertTo:  "plasmacity/mayor",
 		},
 		CityPath: "/tmp/city",
 		Recorder: events.NewFake(),
@@ -794,7 +794,7 @@ func TestAlert_RecoveryNoticeRetriedAfterSendFailure(t *testing.T) {
 		Cfg: config.DoltMaintenance{
 			Enabled:  true,
 			Interval: "168h",
-			AlertTo:  "gascity/mayor",
+			AlertTo:  "plasmacity/mayor",
 		},
 		CityPath: "/tmp/city",
 		Recorder: events.NewFake(),

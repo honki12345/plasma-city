@@ -346,7 +346,7 @@
       "boundElements": [
         {
           "type": "text",
-          "id": "gc_t"
+          "id": "pc_t"
         }
       ],
       "updated": 1,
@@ -354,7 +354,7 @@
       "locked": false,
       "isDeleted": false,
       "type": "rectangle",
-      "id": "gc",
+      "id": "pc",
       "x": 450,
       "y": 285,
       "width": 420,
@@ -381,7 +381,7 @@
       "locked": false,
       "isDeleted": false,
       "type": "text",
-      "id": "gc_t",
+      "id": "pc_t",
       "x": 520.0,
       "y": 298.5,
       "width": 280.0,
@@ -391,13 +391,13 @@
       "versionNonce": 3178232136,
       "fontSize": 14,
       "fontFamily": 1,
-      "text": "3. Machine-local site binding (.gc/)\nrig paths, orchestrator state, worktrees",
-      "originalText": "3. Machine-local site binding (.gc/)\nrig paths, orchestrator state, worktrees",
+      "text": "3. Machine-local site binding (.pc/)\nrig paths, orchestrator state, worktrees",
+      "originalText": "3. Machine-local site binding (.pc/)\nrig paths, orchestrator state, worktrees",
       "textAlign": "center",
       "verticalAlign": "middle",
       "baseline": 12,
       "lineHeight": 1.25,
-      "containerId": "gc"
+      "containerId": "pc"
     },
     {
       "angle": 0,

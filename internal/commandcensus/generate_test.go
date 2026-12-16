@@ -56,7 +56,7 @@ func TestGenerateArtifactsIsDeterministicAndEmitsTombstoneDecodeEntry(t *testing
 	reactivated := manifest.DeepCopy()
 	reactivated.Tombstones = nil
 	reactivatedCommand := reactivated.Commands[1]
-	reactivatedCommand.Path = "gc retired-command"
+	reactivatedCommand.Path = "pc retired-command"
 	reactivatedCommand.Classification = "retired-command"
 	reactivatedCommand.CanonicalIdentity = false
 	reactivatedCommand.CanonicalTarget = ""

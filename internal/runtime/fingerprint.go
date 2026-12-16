@@ -37,12 +37,12 @@ type BreakdownCopyEntry struct {
 // false-positive drain. Bump this constant whenever the inputs to or the
 // algorithm of any Fingerprint helper change.
 //
-// v4: .gc/settings.json is no longer probed in CopyFiles; its fingerprint
+// v4: .pc/settings.json is no longer probed in CopyFiles; its fingerprint
 // contribution is path-based only. Content changes to the managed runtime
 // settings file no longer trigger stale-session cascades. (ga-zfm)
 //
 // v5: operational/host-tooling scripts (city-*.sh, update-*.sh) are excluded
-// from the .gc/scripts probed CopyFiles content hash. Editing such a script no
+// from the .pc/scripts probed CopyFiles content hash. Editing such a script no
 // longer flips every agent's fingerprint into a fleet-wide config-drift drain.
 // The bump rebaselines existing v4 hashes silently instead of draining the
 // fleet once on rollout. (#3840)
@@ -142,7 +142,7 @@ func IsVersionMismatchedHash(stored string) bool {
 // envFingerprintAllow is the set of env keys whose values define agent
 // behavioral identity. Only these keys contribute to the config fingerprint.
 //
-// Allow-list rationale: the agent env contains ~50 GC_* vars from k8s
+// Allow-list rationale: the agent env contains ~50 PC_* vars from k8s
 // service discovery, runtime identity, supervisor plumbing, etc. A deny
 // list is fragile — any new var that leaks in causes spurious config-drift
 // restarts (and token burn from wake/drain loops). An allow list is safe
@@ -152,54 +152,54 @@ func IsVersionMismatchedHash(stored string) bool {
 //
 //	Behavioral (restart needed if changed):
 //	  BEADS_DIR       — where the agent finds work
-//	  GC_CITY / GC_CITY_PATH — city identity and location
-//	  GC_RIG*         — which rig the agent operates on
-//	  GC_TEMPLATE     — agent template identity
-//	  GC_DOLT_PORT    — how to reach dolt (ephemeral port)
-//	  GC_SKILLS_DIR   — skill discovery path
-//	  GC_BLESSED_BIN_DIR — trusted binary path
-//	  GC_PUBLICATION_* — service publication config
+//	  PC_CITY / PC_CITY_PATH — city identity and location
+//	  PC_RIG*         — which rig the agent operates on
+//	  PC_TEMPLATE     — agent template identity
+//	  PC_DOLT_PORT    — how to reach dolt (ephemeral port)
+//	  PC_SKILLS_DIR   — skill discovery path
+//	  PC_BLESSED_BIN_DIR — trusted binary path
+//	  PC_PUBLICATION_* — service publication config
 //
 //	Excluded (runtime/transport, changes don't require restart):
-//	  GC_SESSION_*    — per-session identity
-//	  GC_AGENT        — pool instance name
-//	  GC_ALIAS        — public routing/display alias, synced live where possible
-//	  GC_INSTANCE_TOKEN — restart nonce
-//	  GC_*_EPOCH      — restart counters
-//	  GC_HOME/GC_DIR  — derived paths
-//	  GC_BIN          — gc binary path (agent doesn't call gc)
-//	  GC_API_*        — supervisor bind address
-//	  GC_CTRL_*       — k8s service discovery injection
-//	  GC_PUBLICATIONS_FILE — file path, not behavioral
+//	  PC_SESSION_*    — per-session identity
+//	  PC_AGENT        — pool instance name
+//	  PC_ALIAS        — public routing/display alias, synced live where possible
+//	  PC_INSTANCE_TOKEN — restart nonce
+//	  PC_*_EPOCH      — restart counters
+//	  PC_HOME/PC_DIR  — derived paths
+//	  PC_BIN          — pc binary path (agent doesn't call pc)
+//	  PC_API_*        — supervisor bind address
+//	  PC_CTRL_*       — k8s service discovery injection
+//	  PC_PUBLICATIONS_FILE — file path, not behavioral
 var envFingerprintAllow = map[string]bool{
 	// City identity
-	"GC_CITY":      true,
-	"GC_CITY_PATH": true,
+	"PC_CITY":      true,
+	"PC_CITY_PATH": true,
 
 	// Rig scope
-	"GC_RIG":      true,
-	"GC_RIG_ROOT": true,
+	"PC_RIG":      true,
+	"PC_RIG_ROOT": true,
 	"BEADS_DIR":   true,
 
 	// Agent identity
-	"GC_TEMPLATE": true,
+	"PC_TEMPLATE": true,
 
-	// Service connectivity — GC_DOLT_PORT intentionally excluded.
+	// Service connectivity — PC_DOLT_PORT intentionally excluded.
 	// The dolt port is ephemeral (changes on every supervisor restart)
 	// and including it causes spurious config-drift drains on every
 	// restart. The agent reconnects to the new port automatically.
 
 	// Tool/binary discovery
-	"GC_SKILLS_DIR":      true,
-	"GC_BLESSED_BIN_DIR": true,
+	"PC_SKILLS_DIR":      true,
+	"PC_BLESSED_BIN_DIR": true,
 
 	// Publication config
-	"GC_PUBLICATION_PROVIDER":           true,
-	"GC_PUBLICATION_PUBLIC_BASE_DOMAIN": true,
-	"GC_PUBLICATION_PUBLIC_BASE_URL":    true,
-	"GC_PUBLICATION_TENANT_BASE_DOMAIN": true,
-	"GC_PUBLICATION_TENANT_BASE_URL":    true,
-	"GC_PUBLICATION_TENANT_SLUG":        true,
+	"PC_PUBLICATION_PROVIDER":           true,
+	"PC_PUBLICATION_PUBLIC_BASE_DOMAIN": true,
+	"PC_PUBLICATION_PUBLIC_BASE_URL":    true,
+	"PC_PUBLICATION_TENANT_BASE_DOMAIN": true,
+	"PC_PUBLICATION_TENANT_BASE_URL":    true,
+	"PC_PUBLICATION_TENANT_SLUG":        true,
 }
 
 // envFingerprintInclude returns true if the key should contribute to the

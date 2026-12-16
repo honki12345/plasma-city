@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 )
 
 const (
@@ -37,7 +37,7 @@ const (
 	storeNameFileStore       = BeadsStoreNameFileStore
 	storeNameExecStore       = BeadsStoreNameExecStore
 	storeNameNativeDoltStore = BeadsStoreNameNativeDoltStore
-	nativeForceFallbackEnv   = "GC_BEADS_FORCE_FALLBACK"
+	nativeForceFallbackEnv   = "PC_BEADS_FORCE_FALLBACK"
 	nativeForceFallbackGate  = "force_fallback"
 	nativeHooksGate          = "bd_hooks"
 	proxiedProviderGate      = BeadsGateProxiedProvider
@@ -47,12 +47,14 @@ const (
 	// native_store_unavailable see only real degradations.
 	nativeExpectedFallbackMessage = "native_store_declined_bd_cli_expected"
 
-	// gcHookStampPrefix is the comment prefix gc embeds in every hook script
-	// it installs. Hooks bearing this stamp are gc's own event-forwarding
+	// gcHookStampPrefix is the comment prefix pc embeds in every hook script
+	// it installs. Hooks bearing this stamp are pc's own event-forwarding
 	// hooks; they do not block native-store eligibility because bd-CLI
 	// operations (e.g., agent writes) still invoke them for autoclose, and
-	// the controller cache covers the same bead events for gc's own writes.
-	gcHookStampPrefix = "# gc-hook-stamp: "
+	// the controller cache covers the same bead events for pc's own writes.
+	gcHookStampPrefix = "# pc-hook-stamp: "
+	// upstreamHookStampPrefix is the stamp the upstream Gas City CLI wrote.
+	upstreamHookStampPrefix = "# pc" + "-hook-stamp: "
 )
 
 // BeadsDiagnostic summarizes native-store selection for status surfaces.
@@ -198,7 +200,7 @@ func OpenStoreAtForCity(ctx context.Context, opts StoreOpenOptions) (StoreOpenRe
 		return opts.openBdFallback(provider, diag)
 	}
 
-	// BD_IGNORE_SCHEMA_SKEW in gc's own environment disables the linked
+	// BD_IGNORE_SCHEMA_SKEW in pc's own environment disables the linked
 	// library's forward-drift guard for every native open in this process, so
 	// a store migrated past the library would open and take old-shape writes.
 	// Refuse native before preflight runs. The variable is not scrubbed:
@@ -239,7 +241,7 @@ func OpenStoreAtForCity(ctx context.Context, opts StoreOpenOptions) (StoreOpenRe
 	// natively again only when the two checks that stand it down both PASS
 	// outright. A verdict that is ELIGIBLE only because preflight promoted a
 	// WARN (bd or the cursors could not be read), or that rests on the
-	// deferred schema PASS of an endpoint gc could not read, keeps it on the
+	// deferred schema PASS of an endpoint pc could not read, keeps it on the
 	// bd CLI.
 	if standDown, stoodDown := NativeStandDownFor(opts.ScopeRoot); stoodDown {
 		if !standDownChecksPass(result) {
@@ -456,9 +458,9 @@ func diagnosticFromPreflight(result contract.PreflightResult) BeadsDiagnostic {
 }
 
 // scopeHasExecutableBdHooks reports whether any of the standard bd hooks
-// (on_create, on_update, on_close) are executable and NOT installed by gc.
+// (on_create, on_update, on_close) are executable and NOT installed by pc.
 // GC's own stamped forwarder hooks are exempt: the controller-cache event
-// path already covers bead events for gc's own writes, and bd-CLI operations
+// path already covers bead events for pc's own writes, and bd-CLI operations
 // (e.g., agent writes via bd close) still fire those hooks for autoclose.
 func scopeHasExecutableBdHooks(scopeRoot string) bool {
 	for _, name := range []string{"on_create", "on_update", "on_close"} {
@@ -475,13 +477,15 @@ func scopeHasExecutableBdHooks(scopeRoot string) bool {
 	return false
 }
 
-// isGCStampedHook reports whether the hook content contains a gc-hook-stamp
-// line, meaning the hook was installed by gc as a bead event forwarder. The
-// marker must begin a line (matching cmd/gc/hooks.go's stamp format) so an
-// incidental occurrence in a comment or echo body cannot exempt a non-gc hook.
+// isGCStampedHook reports whether the hook content contains a pc-hook-stamp
+// line, meaning the hook was installed by pc as a bead event forwarder. The
+// marker must begin a line (matching cmd/pc/hooks.go's stamp format) so an
+// incidental occurrence in a comment or echo body cannot exempt a non-pc hook.
 func isGCStampedHook(content []byte) bool {
 	for _, line := range bytes.Split(content, []byte("\n")) {
-		if bytes.HasPrefix(bytes.TrimSpace(line), []byte(gcHookStampPrefix)) {
+		trimmed := bytes.TrimSpace(line)
+		// Hooks installed by the upstream Gas City CLI carry the pc spelling.
+		if bytes.HasPrefix(trimmed, []byte(gcHookStampPrefix)) || bytes.HasPrefix(trimmed, []byte(upstreamHookStampPrefix)) {
 			return true
 		}
 	}
@@ -496,7 +500,7 @@ func forceNativeFallback() bool {
 // standDownChecksPass reports whether bd_series and schema_compat are both
 // present and PASS in a preflight result: the bar a stood-down scope must
 // clear to open natively again in the same process. The deferred
-// schema_compat PASS of an external endpoint whose cursors gc could not read
+// schema_compat PASS of an external endpoint whose cursors pc could not read
 // is no proof, so it does not count: the library's open-time drift check
 // covers the main lane only, and a scope latched for an ignored-lane skew
 // would open natively on it.
@@ -527,9 +531,9 @@ func expectedBdFallbackCheck(id contract.PreflightCheckID) bool {
 }
 
 // logExpectedBdFallback logs an expected bd-CLI selection at Debug, like the
-// benign bd_context_agreement fallback below: most gc commands are one-shot
+// benign bd_context_agreement fallback below: most pc commands are one-shot
 // processes, so a louder level would print it on every invocation on a host
-// where the bd CLI is the intended store. gc doctor reports the selection.
+// where the bd CLI is the intended store. pc doctor reports the selection.
 func logExpectedBdFallback(logger *slog.Logger, scope, gateName, reason string) {
 	if logger == nil {
 		return
@@ -558,9 +562,9 @@ func logNativeUnavailable(logger *slog.Logger, scope, gateName, reason string) {
 		// cannot cross-verify bd's backend (e.g. the bd context probe is briefly
 		// unreachable) and transparently falls back to the bd-backed store. In
 		// deployments where the native store is not eligible this fires on every
-		// store-open, spamming WARN on routine commands like `gc session attach`.
+		// store-open, spamming WARN on routine commands like `pc session attach`.
 		// Log at DEBUG instead (still visible with -v); genuine backend
-		// disagreements remain surfaced by `gc doctor`'s preflight diagnostic.
+		// disagreements remain surfaced by `pc doctor`'s preflight diagnostic.
 		logger.Debug(nativeUnavailableMessage, args...)
 		return
 	}

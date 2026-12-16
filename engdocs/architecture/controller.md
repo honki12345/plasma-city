@@ -7,9 +7,9 @@ title: "Controller"
 
 ## Summary
 
-The Controller is Gas City's per-city reconciliation runtime. The canonical
-long-running process is `gc supervisor run`, which hosts one controller
-runtime per registered city. A hidden `gc start --foreground` compatibility
+The Controller is Plasma City's per-city reconciliation runtime. The canonical
+long-running process is `pc supervisor run`, which hosts one controller
+runtime per registered city. A hidden `pc start --foreground` compatibility
 mode still launches the same per-city runtime directly. The controller loop
 watches `city.toml` for changes (via fsnotify), periodically reconciles
 running agents against the desired config, evaluates pool scaling, dispatches
@@ -20,7 +20,7 @@ automations, and garbage-collects expired wisps.
 - **Controller Loop**: The persistent `select` loop in `controllerLoop()`
   that fires on a configurable ticker (default 30s) and on config file
   changes. Each tick runs the full reconciliation, wisp GC, and order
-  dispatch pipeline. Implemented in `cmd/gc/controller.go`.
+  dispatch pipeline. Implemented in `cmd/pc/controller.go`.
 
 - **Config Reload**: The debounced mechanism by which filesystem changes
   to `city.toml` and pack directories trigger a full config re-parse.
@@ -32,11 +32,11 @@ automations, and garbage-collects expired wisps.
   (1) send Interrupt (Ctrl-C) to all sessions, (2) wait `shutdown_timeout`,
   (3) force-kill survivors via `Stop()`. Implemented in `gracefulStopAll()`.
 
-- **Supervisor vs Standalone Compatibility**: `gc start` now validates an
+- **Supervisor vs Standalone Compatibility**: `pc start` now validates an
   existing city, registers it with the machine-wide supervisor, ensures the
   supervisor is running, and waits for the city to become active.
-  `gc supervisor run` is the canonical foreground control loop. Hidden
-  `gc start --foreground` remains as a compatibility path for the legacy
+  `pc supervisor run` is the canonical foreground control loop. Hidden
+  `pc start --foreground` remains as a compatibility path for the legacy
   per-city controller.
 
 - **Pool Evaluation**: The process of running each pool agent's `check`
@@ -51,7 +51,7 @@ automations, and garbage-collects expired wisps.
 
 ## Architecture
 
-The controller is implemented entirely in `cmd/gc/` as a set of
+The controller is implemented entirely in `cmd/pc/` as a set of
 collaborating functions and interfaces -- not as a standalone package.
 It composes primitives (Session, Config, Event Bus, Beads, Prompts)
 into the runtime orchestration loop.
@@ -61,7 +61,7 @@ into the runtime orchestration loop.
 The hidden standalone compatibility flow still proceeds as follows:
 
 ```
-gc start --foreground
+pc start --foreground
   │
   ├─ 1. Require an initialized city
   ├─ 2. acquireControllerLock()      →  flock LOCK_EX|LOCK_NB, held until exit
@@ -96,7 +96,7 @@ gc start --foreground
 
 ### Main Loop Detail
 
-Each tick of `controllerLoop()` (`cmd/gc/controller.go:268-320`) performs:
+Each tick of `controllerLoop()` (`cmd/pc/controller.go:268-320`) performs:
 
 1. **Dirty check** (`dirty.Swap(false)`): If config files changed since
    the last tick, `tryReloadConfig()` re-parses `city.toml` with includes
@@ -106,7 +106,7 @@ Each tick of `controllerLoop()` (`cmd/gc/controller.go:268-320`) performs:
 
 2. **Agent list build** (`buildAgents(cfg)`): Re-evaluates the desired
    agent set. For pool agents, `evaluatePool()` runs `check` commands in
-   parallel via goroutines (`cmd/gc/pool.go:43`). Suspended agents and
+   parallel via goroutines (`cmd/pc/pool.go:43`). Suspended agents and
    agents in suspended rigs are excluded. Fixed agents are resolved
    individually. Each agent gets its environment, prompt, hooks, overlay,
    and session setup expanded.
@@ -127,21 +127,21 @@ Each tick of `controllerLoop()` (`cmd/gc/controller.go:268-320`) performs:
 
 ### Key Types
 
-- **`controllerLoop()`** (`cmd/gc/controller.go:226`): The main loop
+- **`controllerLoop()`** (`cmd/pc/controller.go:226`): The main loop
   function. Accepts all dependencies as parameters for testability:
   config, build function, session provider, reconcile/drain ops, all four
   trackers, event recorder, and I/O writers.
 
-- **`runController()`** (`cmd/gc/controller.go:335`): The top-level
+- **`runController()`** (`cmd/pc/controller.go:335`): The top-level
   orchestrator. Holds the flock (acquiring it unless the caller already
-  did, as `gc start --foreground` does), opens the Unix socket, builds
+  did, as `pc start --foreground` does), opens the Unix socket, builds
   trackers, enters the loop, and performs graceful shutdown on exit.
 
-- **`tryReloadConfig()`** (`cmd/gc/controller.go:137`): Config reload
+- **`tryReloadConfig()`** (`cmd/pc/controller.go:137`): Config reload
   with validation. Rejects workspace name changes. Returns the new
   config, provenance, and revision hash on success.
 
-- **`gracefulStopAll()`** (`cmd/gc/controller.go:169`): Two-pass shutdown.
+- **`gracefulStopAll()`** (`cmd/pc/controller.go:169`): Two-pass shutdown.
   Interrupt all sessions, wait `shutdown_timeout`, then force-kill
   survivors.
 
@@ -158,18 +158,18 @@ indicate bugs.
 - **Single standalone controller per city**: At most one standalone
   controller runs per city
   directory. Enforced by `flock(LOCK_EX|LOCK_NB)` on
-  `.gc/controller.lock`. A second `gc start --foreground` fails
+  `.pc/controller.lock`. A second `pc start --foreground` fails
   immediately with "controller already running." It takes the lock before
   it starts the bead-store provider, so a start that loses the lock (to a
-  running controller, or to a `gc stop` retiring the provider) leaves the
+  running controller, or to a `pc stop` retiring the provider) leaves the
   provider alone.
 
-- **`gc stop` keeps the controller lock through bead-store shutdown**:
+- **`pc stop` keeps the controller lock through bead-store shutdown**:
   once the controller has stopped (acknowledged `stop`, or the supervisor
-  stopped it during unregister), `gc stop` takes `.gc/controller.lock` and
+  stopped it during unregister), `pc stop` takes `.pc/controller.lock` and
   holds it until the bead-store provider is retired, releasing it on every
   exit path (and before any unregister rollback). A supervisor restart or a
-  second `gc start` therefore cannot bring a controller up against a
+  second `pc start` therefore cannot bring a controller up against a
   provider that is being torn down; it fails the lock instead.
 
 - **Config reload preserves city identity**: `tryReloadConfig()` rejects
@@ -193,7 +193,7 @@ indicate bugs.
 - **Supervisor-managed and standalone runtimes share reconciliation code**:
   `CityRuntime.run()` and `reconcileSessionBeads()` power both the
   machine-wide supervisor path and the hidden standalone
-  `gc start --foreground` path.
+  `pc start --foreground` path.
 
 - **Controller hosting identity is process-authored**: Every
   `startControllerSocket()` caller declares whether the serving process is
@@ -209,7 +209,7 @@ indicate bugs.
   skips the grace period entirely.
 
 - **Socket cleanup is best-effort**: The Unix socket at
-  `.gc/controller.sock` is removed on startup (stale cleanup) and on
+  `.pc/controller.sock` is removed on startup (stale cleanup) and on
   shutdown. Crash-orphaned sockets are cleaned up by the next controller
   start.
 
@@ -233,39 +233,39 @@ indicate bugs.
 | `internal/beads` | `Store` for order tracking beads. `CommandRunner` for bd CLI invocation. `NewBdStore()` for rig-scoped stores. |
 | `internal/orders` | `Scan()` for order discovery. `CheckTrigger()` for trigger evaluation. |
 | `internal/hooks` | `Install()` for provider-specific agent hooks. `Validate()` for hook name validation. |
-| `cmd/gc/beads_provider_lifecycle.go` | Starts, initializes, health-checks, and shuts down the configured beads backend. |
+| `cmd/pc/beads_provider_lifecycle.go` | Starts, initializes, health-checks, and shuts down the configured beads backend. |
 | `internal/fsys` | `OSFS{}` filesystem abstraction for testability. |
 | `github.com/fsnotify/fsnotify` | File system watcher for config directory change detection. |
 
 | Depended on by | How |
 |---|---|
-| `cmd/gc/cmd_start.go` | Hidden compatibility entry point: `doStartStandalone()` calls `runController()` in foreground mode. |
-| `cmd/gc/cmd_supervisor.go` | Canonical machine-wide entry point: starts and reconciles one `CityRuntime` per registered city. |
-| `cmd/gc/cmd_stop.go` | `tryStopController()` connects to the Unix socket and sends "stop". |
+| `cmd/pc/cmd_start.go` | Hidden compatibility entry point: `doStartStandalone()` calls `runController()` in foreground mode. |
+| `cmd/pc/cmd_supervisor.go` | Canonical machine-wide entry point: starts and reconciles one `CityRuntime` per registered city. |
+| `cmd/pc/cmd_stop.go` | `tryStopController()` connects to the Unix socket and sends "stop". |
 
 ## Code Map
 
-All controller implementation lives in `cmd/gc/`:
+All controller implementation lives in `cmd/pc/`:
 
 | File | Responsibility |
 |---|---|
-| `cmd/gc/controller.go` | `acquireControllerLock()`, `startControllerSocket()`, `watchConfigDirs()`, `tryReloadConfig()`, `gracefulStopAll()`, `controllerLoop()` compatibility shim, `runController()` |
-| `cmd/gc/city_runtime.go` | `CityRuntime` shared per-city runtime used by both supervisor-managed and standalone controller paths |
-| `cmd/gc/cmd_start.go` | `doStart()` supervisor registration path, `doStartStandalone()` hidden compatibility path, `buildAgents()` closure, `computeSuspendedNames()`, `computePoolSessions()`, `buildIdleTracker()` |
-| `cmd/gc/cmd_supervisor.go` | Machine-wide supervisor lifecycle, registry reconciliation, API hosting, and child `CityRuntime` management |
-| `cmd/gc/cmd_stop.go` | `cmdStop()`, `tryStopController()` (Unix socket IPC), `doStop()`, `gracefulStopAll()` |
-| `cmd/gc/cmd_suspend.go` | `doSuspendCity()` (sets `workspace.suspended` in TOML), `citySuspended()`, `isAgentEffectivelySuspended()` |
-| `cmd/gc/session_reconciler.go` | `reconcileSessionBeads()` bead-driven state machine for desired/live convergence, orphan/suspended drains, crash handling, idle drains, and config-drift repair |
-| `cmd/gc/session_lifecycle_parallel.go` | Dependency-aware bounded parallel session starts and force-stops |
-| `cmd/gc/pool.go` | `evaluatePool()`, `poolAgents()`, `expandSessionSetup()`, `expandDirTemplate()` |
-| `cmd/gc/providers.go` | `newSessionProvider()`, `beadsProvider()`, `newMailProvider()`, `newEventsProvider()` |
-| `cmd/gc/beads_provider_lifecycle.go` | `ensureBeadsProvider()`, `shutdownBeadsProvider()`, `initBeadsForDir()` |
-| `cmd/gc/formula_resolve.go` | `ResolveFormulas()` (layered symlink materialization) |
-| `cmd/gc/wisp_gc.go` | `wispGC` interface, `memoryWispGC` (TTL-based closed molecule purging) |
-| `cmd/gc/order_dispatch.go` | `orderDispatcher` interface, `memoryOrderDispatcher`, `buildOrderDispatcher()` |
-| `cmd/gc/crash_tracker.go` | `crashTracker` interface, `memoryCrashTracker` |
-| `cmd/gc/idle_tracker.go` | `idleTracker` interface, `memoryIdleTracker` |
-| `cmd/gc/cmd_agent_drain.go` | `drainOps` interface, `providerDrainOps` (session metadata-backed drain signals) |
+| `cmd/pc/controller.go` | `acquireControllerLock()`, `startControllerSocket()`, `watchConfigDirs()`, `tryReloadConfig()`, `gracefulStopAll()`, `controllerLoop()` compatibility shim, `runController()` |
+| `cmd/pc/city_runtime.go` | `CityRuntime` shared per-city runtime used by both supervisor-managed and standalone controller paths |
+| `cmd/pc/cmd_start.go` | `doStart()` supervisor registration path, `doStartStandalone()` hidden compatibility path, `buildAgents()` closure, `computeSuspendedNames()`, `computePoolSessions()`, `buildIdleTracker()` |
+| `cmd/pc/cmd_supervisor.go` | Machine-wide supervisor lifecycle, registry reconciliation, API hosting, and child `CityRuntime` management |
+| `cmd/pc/cmd_stop.go` | `cmdStop()`, `tryStopController()` (Unix socket IPC), `doStop()`, `gracefulStopAll()` |
+| `cmd/pc/cmd_suspend.go` | `doSuspendCity()` (sets `workspace.suspended` in TOML), `citySuspended()`, `isAgentEffectivelySuspended()` |
+| `cmd/pc/session_reconciler.go` | `reconcileSessionBeads()` bead-driven state machine for desired/live convergence, orphan/suspended drains, crash handling, idle drains, and config-drift repair |
+| `cmd/pc/session_lifecycle_parallel.go` | Dependency-aware bounded parallel session starts and force-stops |
+| `cmd/pc/pool.go` | `evaluatePool()`, `poolAgents()`, `expandSessionSetup()`, `expandDirTemplate()` |
+| `cmd/pc/providers.go` | `newSessionProvider()`, `beadsProvider()`, `newMailProvider()`, `newEventsProvider()` |
+| `cmd/pc/beads_provider_lifecycle.go` | `ensureBeadsProvider()`, `shutdownBeadsProvider()`, `initBeadsForDir()` |
+| `cmd/pc/formula_resolve.go` | `ResolveFormulas()` (layered symlink materialization) |
+| `cmd/pc/wisp_gc.go` | `wispGC` interface, `memoryWispGC` (TTL-based closed molecule purging) |
+| `cmd/pc/order_dispatch.go` | `orderDispatcher` interface, `memoryOrderDispatcher`, `buildOrderDispatcher()` |
+| `cmd/pc/crash_tracker.go` | `crashTracker` interface, `memoryCrashTracker` |
+| `cmd/pc/idle_tracker.go` | `idleTracker` interface, `memoryIdleTracker` |
+| `cmd/pc/cmd_agent_drain.go` | `drainOps` interface, `providerDrainOps` (session metadata-backed drain signals) |
 
 Supporting packages:
 
@@ -325,17 +325,17 @@ Controller tests use in-memory fakes and require no external infrastructure:
 
 | Test file | Coverage |
 |---|---|
-| `cmd/gc/controller_test.go` | Controller loop tick behavior, config reload, dirty flag, fsnotify debounce, tracker rebuild on reload, order dispatch integration |
-| `cmd/gc/session_reconciler_test.go` | Session reconciliation states, zombie capture, crash quarantine integration, idle drains, pool drain, suspended session handling, orphan cleanup |
-| `cmd/gc/session_lifecycle_parallel_test.go` | Dependency-aware bounded parallel starts and force-stops |
-| `cmd/gc/pool_test.go` | `evaluatePool()` (clamping, error handling), `poolAgents()` (naming, deep-copy), `expandSessionSetup()`, `expandDirTemplate()` |
-| `cmd/gc/formula_resolve_test.go` | Layer priority, symlink creation/update/cleanup, idempotence, real file preservation |
-| `cmd/gc/wisp_gc_test.go` | TTL-based purging, `shouldRun()` interval, empty list handling |
-| `cmd/gc/order_dispatch_test.go` | Trigger evaluation, exec dispatch, wisp dispatch, tracking bead lifecycle, timeout capping, rig-scoped orders |
-| `cmd/gc/cmd_start_test.go` | Supervisor registration path, hidden foreground compatibility mode, existing-city validation, provider resolution |
-| `cmd/gc/cmd_supervisor_test.go` | Supervisor lifecycle, status reporting, service file generation |
-| `cmd/gc/cmd_suspend_test.go` | Suspend/resume TOML mutation, inheritance hierarchy |
-| `cmd/gc/beads_provider_lifecycle_test.go` | Provider ensure/shutdown/init lifecycle |
+| `cmd/pc/controller_test.go` | Controller loop tick behavior, config reload, dirty flag, fsnotify debounce, tracker rebuild on reload, order dispatch integration |
+| `cmd/pc/session_reconciler_test.go` | Session reconciliation states, zombie capture, crash quarantine integration, idle drains, pool drain, suspended session handling, orphan cleanup |
+| `cmd/pc/session_lifecycle_parallel_test.go` | Dependency-aware bounded parallel starts and force-stops |
+| `cmd/pc/pool_test.go` | `evaluatePool()` (clamping, error handling), `poolAgents()` (naming, deep-copy), `expandSessionSetup()`, `expandDirTemplate()` |
+| `cmd/pc/formula_resolve_test.go` | Layer priority, symlink creation/update/cleanup, idempotence, real file preservation |
+| `cmd/pc/wisp_gc_test.go` | TTL-based purging, `shouldRun()` interval, empty list handling |
+| `cmd/pc/order_dispatch_test.go` | Trigger evaluation, exec dispatch, wisp dispatch, tracking bead lifecycle, timeout capping, rig-scoped orders |
+| `cmd/pc/cmd_start_test.go` | Supervisor registration path, hidden foreground compatibility mode, existing-city validation, provider resolution |
+| `cmd/pc/cmd_supervisor_test.go` | Supervisor lifecycle, status reporting, service file generation |
+| `cmd/pc/cmd_suspend_test.go` | Suspend/resume TOML mutation, inheritance hierarchy |
+| `cmd/pc/beads_provider_lifecycle_test.go` | Provider ensure/shutdown/init lifecycle |
 
 All tests use `session.NewFake()`, `events.Discard`, and stubbed
 `ExecRunner`/`CommandRunner` functions. See `TESTING.md` for the overall
@@ -364,8 +364,8 @@ testing philosophy and tier boundaries.
   control loops and `runtime.Provider.IsRunning()` for agents.
 
 - **Unix socket has no authentication**: Any local process with filesystem
-  access to `.gc/controller.sock` can send "stop" to shut down the
-  controller. File permissions (0o755 on `.gc/`) provide the only access
+  access to `.pc/controller.sock` can send "stop" to shut down the
+  controller. File permissions (0o755 on `.pc/`) provide the only access
   control.
 
 - **Tracker state is in-memory only**: Crash tracker history, idle
@@ -380,9 +380,9 @@ testing philosophy and tier boundaries.
   crash loop quarantine, idle tracking, and order dispatch details
 - [Architecture glossary](glossary.md) -- authoritative definitions
   of controller, pool, provider, rig, and other terms used in this doc
-- [Config struct definitions](https://github.com/gastownhall/gascity/blob/main/internal/config/config.go) --
+- [Config struct definitions](https://github.com/honki12345/plasma-city/blob/main/internal/config/config.go) --
   `DaemonConfig`, `City`, `Agent`, `PoolConfig` struct fields and defaults
-- [Runtime Provider interface](https://github.com/gastownhall/gascity/blob/main/internal/runtime/runtime.go) --
+- [Runtime Provider interface](https://github.com/honki12345/plasma-city/blob/main/internal/runtime/runtime.go) --
   the provider interface that the controller uses for all session operations
 - [Orders architecture](orders.md) -- trigger types, dispatch
   model, and order configuration

@@ -35,7 +35,7 @@ func TestGenerateToken(t *testing.T) {
 
 func TestWriteReadTokenRoundtrip(t *testing.T) {
 	dir := t.TempDir()
-	gcDir := filepath.Join(dir, ".gc")
+	gcDir := filepath.Join(dir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestWriteReadTokenRoundtrip(t *testing.T) {
 
 func TestWriteTokenFileMode(t *testing.T) {
 	dir := t.TempDir()
-	gcDir := filepath.Join(dir, ".gc")
+	gcDir := filepath.Join(dir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestWriteTokenFileMode(t *testing.T) {
 
 func TestRemoveTokenIdempotent(t *testing.T) {
 	dir := t.TempDir()
-	gcDir := filepath.Join(dir, ".gc")
+	gcDir := filepath.Join(dir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestRemoveTokenIdempotent(t *testing.T) {
 
 func TestReadTokenMissingFile(t *testing.T) {
 	dir := t.TempDir()
-	gcDir := filepath.Join(dir, ".gc")
+	gcDir := filepath.Join(dir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

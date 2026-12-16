@@ -4,7 +4,6 @@ package tierb_test
 
 import (
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,56 +13,10 @@ import (
 	"testing"
 	"time"
 
-	gascitypacks "github.com/gastownhall/gascity-packs"
-
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/fsys"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
-
-func TestGastownIdleOpenBeadCountsStayBounded(t *testing.T) {
-	probe := idleBeadStabilityProbeConfig(t)
-	env := newIsolatedTierBEnv(t, "fake")
-	c := helpers.NewCity(t, env)
-	c.InitFrom(filepath.Join(helpers.ExamplesDir(), "gastown"))
-
-	// gc init --from starts a controller for the copied city. Restart under the
-	// isolated supervisor after installing the fast idle orders below.
-	if out, err := c.GC("stop", c.Dir); err != nil {
-		t.Logf("gc stop after init-from: %v\n%s", err, out)
-	}
-	if out, err := c.GC("unregister", c.Dir); err != nil {
-		t.Logf("gc unregister after init-from: %v\n%s", err, out)
-	}
-
-	rewriteGastownPatrolInterval(t, c.Dir, "1s")
-	writeGastownIdleProbeOrders(t, c.Dir)
-
-	c.StartWithSupervisor()
-
-	var activity beadCountSnapshot
-	if ok := c.WaitForCondition(func() bool {
-		activity = readOpenBeadSnapshot(t, c.Dir)
-		return openOrderWispCount(t, c.Dir, "idle-wisp") > 0
-	}, 30*time.Second); !ok {
-		t.Fatalf("idle probe order did not create a wisp within 30s; last snapshot: %s", activity)
-	}
-
-	beforeActivity := waitForClosedOrderRuns(t, c.Dir, "idle-exec", 1, 30*time.Second)
-	time.Sleep(probe.Warmup)
-	beforeSamples := closedOrderRunCount(t, c.Dir, "idle-exec")
-	samples := sampleOpenBeadCounts(t, c.Dir, probe)
-	afterSamples := closedOrderRunCount(t, c.Dir, "idle-exec")
-	if afterSamples <= beforeSamples {
-		t.Fatalf("gastown idle exec order did not advance during sampling: before_activity=%d before_samples=%d after_samples=%d\n%s",
-			beforeActivity,
-			beforeSamples,
-			afterSamples,
-			formatBeadCountSnapshots(samples),
-		)
-	}
-	assertOpenBeadCountsStayBounded(t, samples)
-}
 
 func TestPlainIdleOpenBeadCountsStayBounded(t *testing.T) {
 	probe := idleBeadStabilityProbeConfig(t)
@@ -136,9 +89,9 @@ func assertOpenBeadCountsStayBounded(t *testing.T, samples []beadCountSnapshot) 
 }
 
 func TestIdleBeadStabilityProbeConfigReadsNightlyOverrides(t *testing.T) {
-	t.Setenv("GC_IDLE_BEAD_STABILITY_WARMUP", "10s")
-	t.Setenv("GC_IDLE_BEAD_STABILITY_SAMPLES", "36")
-	t.Setenv("GC_IDLE_BEAD_STABILITY_INTERVAL", "5s")
+	t.Setenv("PC_IDLE_BEAD_STABILITY_WARMUP", "10s")
+	t.Setenv("PC_IDLE_BEAD_STABILITY_SAMPLES", "36")
+	t.Setenv("PC_IDLE_BEAD_STABILITY_INTERVAL", "5s")
 
 	got := idleBeadStabilityProbeConfig(t)
 	if got.Warmup != 10*time.Second {
@@ -161,9 +114,9 @@ type idleBeadStabilityProbe struct {
 func idleBeadStabilityProbeConfig(t *testing.T) idleBeadStabilityProbe {
 	t.Helper()
 	return idleBeadStabilityProbe{
-		Warmup:   idleProbeDurationEnv(t, "GC_IDLE_BEAD_STABILITY_WARMUP", 3*time.Second),
-		Samples:  idleProbeSamplesEnv(t, "GC_IDLE_BEAD_STABILITY_SAMPLES", 8),
-		Interval: idleProbeDurationEnv(t, "GC_IDLE_BEAD_STABILITY_INTERVAL", 2*time.Second),
+		Warmup:   idleProbeDurationEnv(t, "PC_IDLE_BEAD_STABILITY_WARMUP", 3*time.Second),
+		Samples:  idleProbeSamplesEnv(t, "PC_IDLE_BEAD_STABILITY_SAMPLES", 8),
+		Interval: idleProbeDurationEnv(t, "PC_IDLE_BEAD_STABILITY_INTERVAL", 2*time.Second),
 	}
 }
 
@@ -197,11 +150,11 @@ func newIsolatedTierBEnv(t *testing.T, sessionProvider string) *helpers.Env {
 	t.Helper()
 	gcBin, err := helpers.ResolveGCPath(testEnvB)
 	if err != nil {
-		t.Fatalf("resolve gc binary: %v", err)
+		t.Fatalf("resolve pc binary: %v", err)
 	}
 
 	root := helpers.TempDir(t)
-	gcHome := filepath.Join(root, "gc-home")
+	gcHome := filepath.Join(root, "pc-home")
 	runtimeDir := filepath.Join(root, "runtime")
 	for _, dir := range []string{gcHome, runtimeDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -213,9 +166,9 @@ func newIsolatedTierBEnv(t *testing.T, sessionProvider string) *helpers.Env {
 	}
 
 	return helpers.NewEnv(gcBin, gcHome, runtimeDir).
-		With("GC_BEADS", "file").
-		With("GC_DOLT", "skip").
-		With("GC_SESSION", sessionProvider)
+		With("PC_BEADS", "file").
+		With("PC_DOLT", "skip").
+		With("PC_SESSION", sessionProvider)
 }
 
 func rewriteGastownPatrolInterval(t *testing.T, cityDir, interval string) {
@@ -267,42 +220,6 @@ func setCityPatrolInterval(t *testing.T, cityDir, interval string) {
 	}
 }
 
-func writeGastownIdleProbeOrders(t *testing.T, cityDir string) {
-	t.Helper()
-	orderDir := filepath.Join(cityDir, "orders")
-	if err := os.MkdirAll(orderDir, 0o755); err != nil {
-		t.Fatalf("create orders dir: %v", err)
-	}
-	// The gastown pack is no longer copied into the city; read the digest
-	// order from the pack embedded in the gc binary (gascity-packs module).
-	formulaOrder, err := fs.ReadFile(gascitypacks.Gastown(), "orders/digest-generate.toml")
-	if err != nil {
-		t.Fatalf("read embedded gastown digest order: %v", err)
-	}
-	formulaOrderBody := string(formulaOrder)
-	if !strings.Contains(formulaOrderBody, `interval = "24h"`) {
-		t.Fatalf("copied digest order missing expected interval")
-	}
-	formulaOrderBody = strings.Replace(formulaOrderBody, `interval = "24h"`, `interval = "1s"`, 1)
-	// The gastown and bd packs both define a "dog" pool; a city-level order
-	// must name the pool it means, or dispatch fails as ambiguous.
-	formulaOrderBody = strings.Replace(formulaOrderBody, `pool = "dog"`, `pool = "gastown.dog"`, 1)
-	orders := map[string]string{
-		"idle-wisp.toml": formulaOrderBody,
-		"idle-exec.toml": `[order]
-description = "Nightly idle-city exec tracking leak probe"
-exec = "true"
-trigger = "cooldown"
-interval = "1s"
-`,
-	}
-	for name, body := range orders {
-		if err := os.WriteFile(filepath.Join(orderDir, name), []byte(body), 0o644); err != nil {
-			t.Fatalf("write order %s: %v", name, err)
-		}
-	}
-}
-
 func writePlainIdleProbeOrders(t *testing.T, cityDir string) {
 	t.Helper()
 	orderDir := filepath.Join(cityDir, "orders")
@@ -330,7 +247,7 @@ type beadCountSnapshot struct {
 
 func readOpenBeadSnapshot(t *testing.T, cityDir string) beadCountSnapshot {
 	t.Helper()
-	store, err := beads.OpenFileStore(fsys.OSFS{}, filepath.Join(cityDir, ".gc", "beads.json"))
+	store, err := beads.OpenFileStore(fsys.OSFS{}, filepath.Join(cityDir, ".pc", "beads.json"))
 	if err != nil {
 		t.Fatalf("open file bead store: %v", err)
 	}
@@ -371,7 +288,7 @@ func waitForClosedOrderRuns(t *testing.T, cityDir, orderName string, want int, t
 
 func closedOrderRunCount(t *testing.T, cityDir, orderName string) int {
 	t.Helper()
-	store, err := beads.OpenFileStore(fsys.OSFS{}, filepath.Join(cityDir, ".gc", "beads.json"))
+	store, err := beads.OpenFileStore(fsys.OSFS{}, filepath.Join(cityDir, ".pc", "beads.json"))
 	if err != nil {
 		t.Fatalf("open file bead store: %v", err)
 	}
@@ -397,7 +314,7 @@ func closedOrderRunCount(t *testing.T, cityDir, orderName string) int {
 func describeOpenBeads(rows []beads.Bead) []string {
 	out := make([]string, 0, len(rows))
 	for _, row := range rows {
-		kind := row.Metadata["gc.kind"]
+		kind := row.Metadata["pc.kind"]
 		if kind == "" {
 			kind = row.Type
 		}
@@ -435,7 +352,7 @@ func (s beadCountSnapshot) String() string {
 // history-backed, so the root lands in the issues tier.
 func openOrderWispCount(t *testing.T, cityDir, orderName string) int {
 	t.Helper()
-	store, err := beads.OpenFileStore(fsys.OSFS{}, filepath.Join(cityDir, ".gc", "beads.json"))
+	store, err := beads.OpenFileStore(fsys.OSFS{}, filepath.Join(cityDir, ".pc", "beads.json"))
 	if err != nil {
 		t.Fatalf("open file bead store: %v", err)
 	}
@@ -445,7 +362,7 @@ func openOrderWispCount(t *testing.T, cityDir, orderName string) int {
 	}
 	n := 0
 	for _, row := range rows {
-		if row.Metadata["gc.kind"] == "wisp" {
+		if row.Metadata["pc.kind"] == "wisp" {
 			n++
 		}
 	}

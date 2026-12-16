@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>gas city · ds-research</title>
-    <!-- gascity-dashboard-kb3 R8: useFaviconSignal mutates href in place
+    <!-- plasmacity-dashboard-kb3 R8: useFaviconSignal mutates href in place
          to flip between the calm and alert SVGs on a 2-cycle hysteresis. -->
     <link id="favicon" rel="icon" type="image/svg+xml" href="/favicon-calm.svg" />
     <script>
@@ -13,7 +13,7 @@
       // drives the initial paint via CSS media query.
       (function () {
         try {
-          var pinned = localStorage.getItem('gascity:theme');
+          var pinned = localStorage.getItem('plasmacity:theme');
           if (pinned === 'dark' || pinned === 'light') {
             document.documentElement.setAttribute('data-theme', pinned);
           }

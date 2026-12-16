@@ -19,9 +19,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 const (
@@ -410,7 +410,7 @@ type ArchiveFilter struct {
 }
 
 // Archive closes a message bead, retaining its body for later retrieval via
-// gc mail peek or bd show. A closed message no longer appears in inbox views
+// pc mail peek or bd show. A closed message no longer appears in inbox views
 // (all listing paths filter Status != "open"). Archiving an already-closed
 // message is idempotent and returns ErrAlreadyArchived without mutating it.
 func (p *Provider) Archive(id string) error {
@@ -510,7 +510,7 @@ func (p *Provider) ArchiveMatching(filter ArchiveFilter) ([]mail.Message, []mail
 //
 // It MARKS-READ + CLOSES each handoff (retain-addressable) rather than hard
 // store.Delete. The former Delete permanently lost an injected-but-unconsumed
-// handoff (dip-6ov51a): "injected" only means gc-prime's stdout write returned
+// handoff (dip-6ov51a): "injected" only means pc-prime's stdout write returned
 // nil — it says nothing about whether the recycled agent consumed the GO the
 // handoff carries before a crash/race/re-cycle. Marking read stops re-injection
 // (CheckAutoHandoffs fetches only unread); closing with RetentionSweepCloseReason
@@ -788,7 +788,7 @@ func deriveReplyTitle(subject, originalTitle, body string) string {
 
 // Thread returns all messages sharing a thread ID, ordered by creation time.
 // Callers may pass either an actual thread ID or any message bead ID in the
-// thread — the latter is what `gc mail thread <id>` from the CLI hands us.
+// thread — the latter is what `pc mail thread <id>` from the CLI hands us.
 // If the input resolves to an existing message bead with a `thread:` label,
 // that label is used; otherwise the input is treated as a thread ID directly
 // so callers that already know the thread ID still work.
@@ -934,10 +934,10 @@ func readMessagesBefore(store beads.Store, before time.Time, limit int) ([]beads
 // that tells isRemovedMessageBead a closed message bead is system-aged
 // (retention-swept, still addressable by direct ID until PurgeReadMessageWisps
 // deletes it) rather than user-removed. The production sweep — the always-on
-// cmd/gc nudge-mail watchdog — passes this constant as SweepReadMessagesBefore's
+// cmd/pc nudge-mail watchdog — passes this constant as SweepReadMessagesBefore's
 // closeReason, keeping the writer and the direct-ID reader in lockstep. The
 // 20-character floor satisfies validation.on-close=error.
-const RetentionSweepCloseReason = "mail gc-swept: read mail bead past gc retention window"
+const RetentionSweepCloseReason = "mail pc-swept: read mail bead past pc retention window"
 
 // SweepReadMessagesBefore closes read message beads created before cutoff,
 // oldest first, stamping closeReason as "close_reason" metadata on each bead

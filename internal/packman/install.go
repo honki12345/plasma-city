@@ -11,11 +11,11 @@ import (
 	"time"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	gitutil "github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/remotesource"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	gitutil "github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/remotesource"
 )
 
 // InstallMode controls whether lock resolution is strict or may refresh.
@@ -142,7 +142,7 @@ func EnsureBundledPacksCurrent(cityRoot string) error {
 		}
 		if !config.IsBundledSourceAtCanonicalPin(source, pack.Commit) {
 			// Pinned off the canonical commit: this is an ordinary remote
-			// import that gc import install owns fetching. The running
+			// import that pc import install owns fetching. The running
 			// binary never serves embedded content for it, so there is no
 			// synthetic cache to repair here.
 			continue
@@ -370,7 +370,7 @@ func (s *syncState) resolveVersion(source, constraint string, forceUpgrade bool)
 
 // lockedEntryAnswersConstraint reports whether an existing lock entry may be
 // reused for a version constraint. For a registry-published source the entry
-// must be one of the registry's releases: an entry an older gc resolved from a
+// must be one of the registry's releases: an entry an older pc resolved from a
 // repository tag (for example gascity-packs v0.4.0, which is no pack's
 // release) is re-resolved instead of silently kept. Sha pins and sources no
 // cached registry publishes are taken as locked.

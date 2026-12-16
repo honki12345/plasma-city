@@ -8,7 +8,7 @@ go_library(
         "mutations.go",
         "types.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/reviewquorum",
+    importpath = "github.com/honki12345/plasma-city/internal/reviewquorum",
     visibility = ["//:__subpackages__"],
 )
 

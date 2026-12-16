@@ -1,17 +1,17 @@
-# Gas City controller container image.
+# Plasma City controller container image.
 #
 # Extends the agent image with kubectl, K8s helper scripts, and
 # the workspace management dashboard.
 #
 # Build:
 #   docker build -f contrib/k8s/Dockerfile.controller \
-#     -t gc-controller:latest .
+#     -t pc-controller:latest .
 #
-# The gc-agent image must be built first:
-#   docker build -f contrib/k8s/Dockerfile.agent -t gc-agent:latest .
+# The pc-agent image must be built first:
+#   docker build -f contrib/k8s/Dockerfile.agent -t pc-agent:latest .
 
 # Local build-layer image produced by Dockerfile.agent, not a registry pull.
-ARG BASE=gc-agent:latest
+ARG BASE=pc-agent:latest
 FROM ${BASE}
 
 # Controller installs to /usr/local/bin — need root.
@@ -33,9 +33,9 @@ RUN curl -fsSL \
     && rm -f /tmp/kubectl /tmp/kubectl.sha256
 
 # K8s provider scripts (beads, events). Session provider is now native
-# (compiled into gc binary as GC_SESSION=k8s).
-COPY contrib/beads-scripts/gc-beads-k8s /usr/local/bin/gc-beads-k8s
-COPY contrib/events-scripts/gc-events-k8s /usr/local/bin/gc-events-k8s
+# (compiled into pc binary as PC_SESSION=k8s).
+COPY contrib/beads-scripts/pc-beads-k8s /usr/local/bin/pc-beads-k8s
+COPY contrib/events-scripts/pc-events-k8s /usr/local/bin/pc-events-k8s
 
 # Dashboard — per-workspace management UI (1:1 with workspace).
 # Pre-built binary + frontend assets from the dashboard repo.
@@ -45,28 +45,28 @@ COPY contrib/events-scripts/gc-events-k8s /usr/local/bin/gc-events-k8s
 WORKDIR /city
 USER gcagent
 
-# gc does not harvest SIGCHLD, so bd/dolt/git processes that reparent to it
+# pc does not harvest SIGCHLD, so bd/dolt/git processes that reparent to it
 # would pile up as <defunct> zombies. Run tini as PID 1 to reap those orphans
-# and forward signals to gc, which becomes tini's direct child via `exec gc` in
+# and forward signals to pc, which becomes tini's direct child via `exec pc` in
 # CMD below.
 #
 # tini ships in the base image (Dockerfile.base). Fail the build if the inherited
-# gc-agent layer predates that install, rather than shipping a controller image
+# pc-agent layer predates that install, rather than shipping a controller image
 # that only crashes at startup when this ENTRYPOINT execs a missing /usr/bin/tini
 # (rebuild the chain with `make docker-base docker-agent`).
 RUN test -x /usr/bin/tini
 ENTRYPOINT ["/usr/bin/tini", "--"]
 
-# Wait for city directory to be copied in (via gc-controller-k8s deploy),
+# Wait for city directory to be copied in (via pc-controller-k8s deploy),
 # then init from it and wait for the deploy script to finish setup (bd init
 # for scale_check) before starting the controller.  Skip init if already
 # initialized (persistent PVC survives pod restarts).
 CMD ["sh", "-c", \
   "while [ ! -f /city/city.toml ]; do sleep 1; done && \
-   if [ ! -d /city/.gc ]; then \
+   if [ ! -d /city/.pc ]; then \
      cp -r /city /tmp/city-src && \
-     gc init --from /tmp/city-src /city; \
+     pc init --from /tmp/city-src /city; \
    fi && \
    touch /city/.gc-init-done && \
    while [ ! -f /city/.gc-start ]; do sleep 0.5; done && \
-   exec gc start --foreground /city"]
+   exec pc start --foreground /city"]

@@ -16,10 +16,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/gastownhall/gascity/internal/config"
-	workerpkg "github.com/gastownhall/gascity/internal/worker"
-	"github.com/gastownhall/gascity/internal/worker/workertest"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/config"
+	workerpkg "github.com/honki12345/plasma-city/internal/worker"
+	"github.com/honki12345/plasma-city/internal/worker/workertest"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestValidateClaudeCredentialsExpired(t *testing.T) {
@@ -185,7 +185,7 @@ func TestSessionStateCountsAsRunning(t *testing.T) {
 }
 
 func TestAntigravityProfileSetupUsesAgyBinaryAndBrainSearchPath(t *testing.T) {
-	gcHome := filepath.Join(t.TempDir(), "gc-home")
+	gcHome := filepath.Join(t.TempDir(), "pc-home")
 	profile := resolveProfile(string(workerpkg.ProfileAntigravityTmuxCLI))
 
 	require.Equal(t, workerpkg.ProfileAntigravityTmuxCLI, profile)
@@ -195,13 +195,13 @@ func TestAntigravityProfileSetupUsesAgyBinaryAndBrainSearchPath(t *testing.T) {
 }
 
 func TestCursorProfileSetupUsesCursorAgentAndCaptureSearchPath(t *testing.T) {
-	gcHome := filepath.Join(t.TempDir(), "gc-home")
+	gcHome := filepath.Join(t.TempDir(), "pc-home")
 	profile := resolveProfile("cursor/tmux-cli")
 
 	require.Equal(t, workerpkg.ProfileCursorTmuxCLI, profile)
 	require.Equal(t, "cursor", profileProvider(profile))
 	require.Equal(t, "cursor-agent", profileExecutable(profile, profileProvider(profile)))
-	require.Equal(t, []string{filepath.Join(gcHome, ".local", "share", "gascity", "cursor-transcripts")}, profileSearchPaths(gcHome, profile))
+	require.Equal(t, []string{filepath.Join(gcHome, ".local", "share", "plasmacity", "cursor-transcripts")}, profileSearchPaths(gcHome, profile))
 }
 
 func TestFreshWorkerTaskTimeoutAntigravity(t *testing.T) {
@@ -280,7 +280,7 @@ func TestWaitForTmuxSessionStoppedFailsWhenSessionStaysLive(t *testing.T) {
 	err := waitForTmuxSessionStopped("probe", 5*time.Millisecond, time.Millisecond, func(string) (bool, error) {
 		return true, nil
 	})
-	require.ErrorContains(t, err, `tmux session "probe" still running after gc stop`)
+	require.ErrorContains(t, err, `tmux session "probe" still running after pc stop`)
 }
 
 func TestWaitForTranscriptSucceedsWithoutExpectedNeedles(t *testing.T) {
@@ -300,7 +300,7 @@ func TestWaitForTranscriptSucceedsWithoutExpectedNeedles(t *testing.T) {
 	path, snapshot, evidence, err := waitForTranscript(adapter, workerpkg.ProfileClaudeTmuxCLI, workDir, "", "probe-session", "", "")
 	require.NoError(t, err)
 	require.Equal(t, transcriptPath, path)
-	require.Equal(t, "probe-session", evidence["gc_session_id"])
+	require.Equal(t, "probe-session", evidence["pc_session_id"])
 	require.NotNil(t, snapshot)
 	require.NotEmpty(t, snapshot.Entries)
 }
@@ -334,19 +334,19 @@ func TestWaitForTranscriptSearchesGeminiCandidatesForEvidence(t *testing.T) {
 func TestBeadStoreNotReadyDetailIncludesInitialStartError(t *testing.T) {
 	detail := beadStoreNotReadyDetail("bead store did not become ready after restart", fmt.Errorf("exit status 1"))
 
-	require.Equal(t, "bead store did not become ready after restart after initial gc start error: exit status 1", detail)
+	require.Equal(t, "bead store did not become ready after restart after initial pc start error: exit status 1", detail)
 }
 
 func TestBeadStoreNotReadyDetailIncludesTimeout(t *testing.T) {
 	err := fmt.Errorf("timed out after 90s")
-	detail := beadStoreNotReadyDetail("bead store did not become ready after gc start", err)
+	detail := beadStoreNotReadyDetail("bead store did not become ready after pc start", err)
 
-	require.Equal(t, "bead store did not become ready after gc start timed out: timed out after 90s", detail)
+	require.Equal(t, "bead store did not become ready after pc start timed out: timed out after 90s", detail)
 }
 
 func TestWaitForManagedDoltStoppedWaitsForStateFile(t *testing.T) {
 	cityDir := t.TempDir()
-	statePath := filepath.Join(cityDir, ".gc", "runtime", "packs", "dolt", "dolt-state.json")
+	statePath := filepath.Join(cityDir, ".pc", "runtime", "packs", "dolt", "dolt-state.json")
 	require.NoError(t, os.MkdirAll(filepath.Dir(statePath), 0o755))
 	writeManagedDoltState(t, statePath, liveManagedDoltState{Running: true, PID: 1234, Port: 0})
 
@@ -362,7 +362,7 @@ func TestWaitForManagedDoltStoppedWaitsForStateFile(t *testing.T) {
 
 func TestWaitForManagedDoltStoppedWaitsForPortToClose(t *testing.T) {
 	cityDir := t.TempDir()
-	statePath := filepath.Join(cityDir, ".gc", "runtime", "packs", "dolt", "dolt-state.json")
+	statePath := filepath.Join(cityDir, ".pc", "runtime", "packs", "dolt", "dolt-state.json")
 	portPath := filepath.Join(cityDir, ".beads", "dolt-server.port")
 	require.NoError(t, os.MkdirAll(filepath.Dir(statePath), 0o755))
 	require.NoError(t, os.MkdirAll(filepath.Dir(portPath), 0o755))
@@ -398,9 +398,9 @@ func TestStageClaudeAuthFromFiles(t *testing.T) {
 	require.NoError(t, os.WriteFile(settingsPath, []byte(`{"theme":"light"}`), 0o600))
 	require.NoError(t, os.WriteFile(legacyPath, []byte(`{"custom":"value"}`), 0o600))
 
-	t.Setenv("GC_WORKER_INFERENCE_CLAUDE_CREDENTIALS_FILE", credsPath)
-	t.Setenv("GC_WORKER_INFERENCE_CLAUDE_SETTINGS_FILE", settingsPath)
-	t.Setenv("GC_WORKER_INFERENCE_CLAUDE_LEGACY_CONFIG_FILE", legacyPath)
+	t.Setenv("PC_WORKER_INFERENCE_CLAUDE_CREDENTIALS_FILE", credsPath)
+	t.Setenv("PC_WORKER_INFERENCE_CLAUDE_SETTINGS_FILE", settingsPath)
+	t.Setenv("PC_WORKER_INFERENCE_CLAUDE_LEGACY_CONFIG_FILE", legacyPath)
 
 	source, err := stageClaudeAuth(gcHome, env)
 	require.NoError(t, err)
@@ -554,7 +554,7 @@ func TestStageCodexAuthFromFile(t *testing.T) {
 	authPath := filepath.Join(t.TempDir(), "codex-auth.json")
 	require.NoError(t, os.WriteFile(authPath, []byte(`{"token":"abc"}`), 0o600))
 
-	t.Setenv("GC_WORKER_INFERENCE_CODEX_AUTH_FILE", authPath)
+	t.Setenv("PC_WORKER_INFERENCE_CODEX_AUTH_FILE", authPath)
 
 	source, err := stageCodexAuth(gcHome, env)
 	require.NoError(t, err)
@@ -568,22 +568,22 @@ func TestStageCursorAuthFromFile(t *testing.T) {
 	env := helpers.NewEnv("", gcHome, t.TempDir())
 	keyPath := filepath.Join(t.TempDir(), "cursor-api-key")
 	require.NoError(t, os.WriteFile(keyPath, []byte("cursor-file-key\n"), 0o600))
-	t.Setenv("GC_WORKER_INFERENCE_CURSOR_API_KEY", "")
-	t.Setenv("GC_WORKER_INFERENCE_CURSOR_API_KEY_FILE", keyPath)
+	t.Setenv("PC_WORKER_INFERENCE_CURSOR_API_KEY", "")
+	t.Setenv("PC_WORKER_INFERENCE_CURSOR_API_KEY_FILE", keyPath)
 	t.Setenv("CURSOR_API_KEY", "")
 
 	source, err := stageCursorAuth(gcHome, env)
 	require.NoError(t, err)
 	require.Equal(t, "file-secret:cursor", source)
 	require.Equal(t, "cursor-file-key", env.Get("CURSOR_API_KEY"))
-	require.DirExists(t, filepath.Join(gcHome, ".local", "share", "gascity", "cursor-transcripts"))
+	require.DirExists(t, filepath.Join(gcHome, ".local", "share", "plasmacity", "cursor-transcripts"))
 }
 
 func TestStageCursorAuthFromEnv(t *testing.T) {
 	gcHome := t.TempDir()
 	env := helpers.NewEnv("", gcHome, t.TempDir())
-	t.Setenv("GC_WORKER_INFERENCE_CURSOR_API_KEY", "")
-	t.Setenv("GC_WORKER_INFERENCE_CURSOR_API_KEY_FILE", "")
+	t.Setenv("PC_WORKER_INFERENCE_CURSOR_API_KEY", "")
+	t.Setenv("PC_WORKER_INFERENCE_CURSOR_API_KEY_FILE", "")
 	t.Setenv("CURSOR_API_KEY", "cursor-env-key")
 
 	source, err := stageCursorAuth(gcHome, env)
@@ -595,8 +595,8 @@ func TestStageCursorAuthFromEnv(t *testing.T) {
 func TestStageCursorAuthErrorsWithoutKey(t *testing.T) {
 	gcHome := t.TempDir()
 	env := helpers.NewEnv("", gcHome, t.TempDir())
-	t.Setenv("GC_WORKER_INFERENCE_CURSOR_API_KEY", "")
-	t.Setenv("GC_WORKER_INFERENCE_CURSOR_API_KEY_FILE", "")
+	t.Setenv("PC_WORKER_INFERENCE_CURSOR_API_KEY", "")
+	t.Setenv("PC_WORKER_INFERENCE_CURSOR_API_KEY_FILE", "")
 	t.Setenv("CURSOR_API_KEY", "")
 
 	_, err := stageCursorAuth(gcHome, env)
@@ -617,7 +617,7 @@ func TestStageOpenCodeGeminiAuthFromEnv(t *testing.T) {
 	require.Equal(t, filepath.Join(gcHome, ".config"), env.Get("XDG_CONFIG_HOME"))
 	require.Equal(t, filepath.Join(gcHome, ".cache"), env.Get("XDG_CACHE_HOME"))
 	require.Equal(t, filepath.Join(gcHome, ".local", "state"), env.Get("XDG_STATE_HOME"))
-	require.Equal(t, filepath.Join(gcHome, ".local", "share", "gascity", "opencode-transcripts"), env.Get("GC_OPENCODE_TRANSCRIPT_DIR"))
+	require.Equal(t, filepath.Join(gcHome, ".local", "share", "plasmacity", "opencode-transcripts"), env.Get("PC_OPENCODE_TRANSCRIPT_DIR"))
 }
 
 func TestStageOpenCodeGeminiAuthUsesGoogleGenerativeAIEnv(t *testing.T) {
@@ -644,13 +644,13 @@ func TestStageOpenCodeGeminiAuthMapsGoogleAPIKey(t *testing.T) {
 }
 
 func TestMimoCodeProfileSetupUsesMimoBinaryAndTranscriptMirrorSearchPath(t *testing.T) {
-	gcHome := filepath.Join(t.TempDir(), "gc-home")
+	gcHome := filepath.Join(t.TempDir(), "pc-home")
 	profile := resolveProfile(string(workerpkg.ProfileMimoCodeTmuxCLI))
 
 	require.Equal(t, workerpkg.ProfileMimoCodeTmuxCLI, profile)
 	require.Equal(t, "mimocode", profileProvider(profile))
 	require.Equal(t, "mimo", profileExecutable(profile, profileProvider(profile)))
-	require.Equal(t, []string{filepath.Join(gcHome, ".local", "share", "gascity", "mimocode-transcripts")}, profileSearchPaths(gcHome, profile))
+	require.Equal(t, []string{filepath.Join(gcHome, ".local", "share", "plasmacity", "mimocode-transcripts")}, profileSearchPaths(gcHome, profile))
 }
 
 func TestStageMimoCodeAuthFromEnv(t *testing.T) {
@@ -666,7 +666,7 @@ func TestStageMimoCodeAuthFromEnv(t *testing.T) {
 	require.Equal(t, filepath.Join(gcHome, ".config"), env.Get("XDG_CONFIG_HOME"))
 	require.Equal(t, filepath.Join(gcHome, ".cache"), env.Get("XDG_CACHE_HOME"))
 	require.Equal(t, filepath.Join(gcHome, ".local", "state"), env.Get("XDG_STATE_HOME"))
-	require.Equal(t, filepath.Join(gcHome, ".local", "share", "gascity", "mimocode-transcripts"), env.Get("GC_MIMOCODE_TRANSCRIPT_DIR"))
+	require.Equal(t, filepath.Join(gcHome, ".local", "share", "plasmacity", "mimocode-transcripts"), env.Get("PC_MIMOCODE_TRANSCRIPT_DIR"))
 }
 
 func TestStageMimoCodeAuthErrorsWithoutKey(t *testing.T) {
@@ -690,7 +690,7 @@ func TestStagePiOllamaCloudAuthFromEnv(t *testing.T) {
 	require.Empty(t, env.Get("OLLAMA_API_KEY"))
 	require.Equal(t, filepath.Join(gcHome, ".pi", "agent"), env.Get("PI_CODING_AGENT_DIR"))
 	require.Equal(t, filepath.Join(gcHome, ".pi", "agent", "sessions"), env.Get("PI_CODING_AGENT_SESSION_DIR"))
-	require.Equal(t, filepath.Join(gcHome, ".local", "share", "gascity", "pi-transcripts"), env.Get("GC_PI_TRANSCRIPT_DIR"))
+	require.Equal(t, filepath.Join(gcHome, ".local", "share", "plasmacity", "pi-transcripts"), env.Get("PC_PI_TRANSCRIPT_DIR"))
 
 	authPath := filepath.Join(gcHome, ".pi", "agent", "auth.json")
 	authBytes, err := os.ReadFile(authPath)
@@ -718,13 +718,13 @@ func TestStageAntigravityAuthFromSourceHome(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(sourceCache, "onboarding.json"), []byte(`{"enterpriseOnboardingComplete":true}`), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(sourceConfig, "import_manifest.json"), []byte(`{"imports":[]}`), 0o600))
 
-	gcHome := filepath.Join(t.TempDir(), "gc-home")
+	gcHome := filepath.Join(t.TempDir(), "pc-home")
 	env := helpers.NewEnv("", gcHome, t.TempDir())
-	t.Setenv("GC_WORKER_INFERENCE_ANTIGRAVITY_HOME", sourceHome)
+	t.Setenv("PC_WORKER_INFERENCE_ANTIGRAVITY_HOME", sourceHome)
 
 	source, err := stageAntigravityAuth(gcHome, env)
 	require.NoError(t, err)
-	require.Equal(t, "env:GC_WORKER_INFERENCE_ANTIGRAVITY_HOME", source)
+	require.Equal(t, "env:PC_WORKER_INFERENCE_ANTIGRAVITY_HOME", source)
 	require.NotEqual(t, gcHome, env.Get("HOME"))
 	applyLiveProviderRuntimeEnv(gcHome, env, workerpkg.ProfileAntigravityTmuxCLI)
 	require.Equal(t, gcHome, env.Get("HOME"))
@@ -814,8 +814,8 @@ func TestStageGeminiAuthFromFiles(t *testing.T) {
 	require.NoError(t, os.WriteFile(settingsPath, []byte(`{"theme":"light"}`), 0o600))
 	require.NoError(t, os.WriteFile(credsPath, []byte(`{"refresh_token":"abc"}`), 0o600))
 
-	t.Setenv("GC_WORKER_INFERENCE_GEMINI_SETTINGS_FILE", settingsPath)
-	t.Setenv("GC_WORKER_INFERENCE_GEMINI_OAUTH_CREDS_FILE", credsPath)
+	t.Setenv("PC_WORKER_INFERENCE_GEMINI_SETTINGS_FILE", settingsPath)
+	t.Setenv("PC_WORKER_INFERENCE_GEMINI_OAUTH_CREDS_FILE", credsPath)
 
 	source, err := stageGeminiAuth(gcHome, env)
 	require.NoError(t, err)
@@ -836,8 +836,8 @@ func TestStageGeminiAuthStripsHostHooks(t *testing.T) {
 }`), 0o600))
 	require.NoError(t, os.WriteFile(credsPath, []byte(`{"refresh_token":"abc"}`), 0o600))
 
-	t.Setenv("GC_WORKER_INFERENCE_GEMINI_SETTINGS_FILE", settingsPath)
-	t.Setenv("GC_WORKER_INFERENCE_GEMINI_OAUTH_CREDS_FILE", credsPath)
+	t.Setenv("PC_WORKER_INFERENCE_GEMINI_SETTINGS_FILE", settingsPath)
+	t.Setenv("PC_WORKER_INFERENCE_GEMINI_OAUTH_CREDS_FILE", credsPath)
 
 	_, err := stageGeminiAuth(gcHome, env)
 	require.NoError(t, err)
@@ -1254,7 +1254,7 @@ func TestInstallLiveHandleProviderHooksAntigravity(t *testing.T) {
 
 	data, err := os.ReadFile(filepath.Join(workDir, ".agents", "hooks.json"))
 	require.NoError(t, err)
-	require.Contains(t, string(data), `"gascity-prime"`)
+	require.Contains(t, string(data), `"plasmacity-prime"`)
 	require.Contains(t, string(data), `--hook-format antigravity`)
 }
 
@@ -1265,9 +1265,9 @@ func TestInstallLiveHandleProviderHooksCursor(t *testing.T) {
 
 	data, err := os.ReadFile(filepath.Join(workDir, ".cursor", "hooks.json"))
 	require.NoError(t, err)
-	require.Contains(t, string(data), `\"${GC_BIN:-gc}\" prime --hook`)
-	require.Contains(t, string(data), `\"${GC_BIN:-gc}\" handoff --auto`)
-	require.Contains(t, string(data), `\"${GC_BIN:-gc}\" hook run`)
+	require.Contains(t, string(data), `\"${PC_BIN:-gc}\" prime --hook`)
+	require.Contains(t, string(data), `\"${PC_BIN:-gc}\" handoff --auto`)
+	require.Contains(t, string(data), `\"${PC_BIN:-gc}\" hook run`)
 }
 
 // TestInstallLiveHandleProviderHooksKimi covers the kimi staging contract:
@@ -1284,22 +1284,22 @@ func TestInstallLiveHandleProviderHooksKimi(t *testing.T) {
 
 	require.NoError(t, installLiveHandleProviderHooks(workDir, gcHome, workerpkg.ProfileKimiTmuxCLI))
 
-	hookScript, err := os.ReadFile(filepath.Join(workDir, ".kimi", "hooks", "gascity-session-start.py"))
+	hookScript, err := os.ReadFile(filepath.Join(workDir, ".kimi", "hooks", "plasmacity-session-start.py"))
 	require.NoError(t, err)
-	require.Contains(t, string(hookScript), "GC_PROVIDER_SESSION_ID")
-	require.Contains(t, string(hookScript), `"gc", "prime", "--hook"`)
+	require.Contains(t, string(hookScript), "PC_PROVIDER_SESSION_ID")
+	require.Contains(t, string(hookScript), `"pc", "prime", "--hook"`)
 
 	merged, err := os.ReadFile(sharePath)
 	require.NoError(t, err)
 	require.Contains(t, string(merged), `api_key = "fake-kimi-key"`, "staged auth must survive the hook merge")
 	require.Contains(t, string(merged), `event = "SessionStart"`)
-	require.Contains(t, string(merged), "gascity-session-start.py")
+	require.Contains(t, string(merged), "plasmacity-session-start.py")
 
 	// Idempotent: a second install must not duplicate the hook entry.
 	require.NoError(t, installLiveHandleProviderHooks(workDir, gcHome, workerpkg.ProfileKimiTmuxCLI))
 	again, err := os.ReadFile(sharePath)
 	require.NoError(t, err)
-	require.Equal(t, 1, strings.Count(string(again), "gascity-session-start.py"))
+	require.Equal(t, 1, strings.Count(string(again), "plasmacity-session-start.py"))
 }
 
 // TestInstallLiveHandleProviderHooksKimiRequiresStagedAuth pins the staging

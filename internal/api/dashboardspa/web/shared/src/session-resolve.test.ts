@@ -1,6 +1,6 @@
 // Run with: npx tsx --test shared/src/session-resolve.test.ts
 //
-// gascity-dashboard-3ax: the single role/assignee → session resolution shared
+// plasmacity-dashboard-3ax: the single role/assignee → session resolution shared
 // by frontend Maintainer sling recording and run/bead session joins.
 
 import { test, describe } from 'node:test';
@@ -25,25 +25,25 @@ describe('resolveSessionForTarget', () => {
   });
 
   test('resolves by exact alias, returning the session object', () => {
-    const s = sess({ id: 'gc-1', alias: 'chief-of-staff', last_active: '2026-05-24T01:00:00Z' });
-    const got = resolveSessionForTarget('chief-of-staff', [sess({ id: 'gc-0' }), s]);
-    assert.equal(got?.id, 'gc-1');
+    const s = sess({ id: 'pc-1', alias: 'chief-of-staff', last_active: '2026-05-24T01:00:00Z' });
+    const got = resolveSessionForTarget('chief-of-staff', [sess({ id: 'pc-0' }), s]);
+    assert.equal(got?.id, 'pc-1');
     assert.equal(got?.last_active, '2026-05-24T01:00:00Z');
   });
 
   test('resolves by pool', () => {
-    const s = sess({ id: 'gc-2', pool: 'mayor' });
-    assert.equal(resolveSessionForTarget('mayor', [s])?.id, 'gc-2');
+    const s = sess({ id: 'pc-2', pool: 'mayor' });
+    assert.equal(resolveSessionForTarget('mayor', [s])?.id, 'pc-2');
   });
 
   test('resolves by last segment of alias (split on . and /)', () => {
-    const s = sess({ id: 'gc-3', alias: 'oversight-rig.chief-of-staff' });
-    assert.equal(resolveSessionForTarget('chief-of-staff', [s])?.id, 'gc-3');
+    const s = sess({ id: 'pc-3', alias: 'oversight-rig.chief-of-staff' });
+    assert.equal(resolveSessionForTarget('chief-of-staff', [s])?.id, 'pc-3');
   });
 
   test('resolves by last segment of session_name (split on __ before -)', () => {
-    const s = sess({ id: 'gc-4', session_name: 'oversight-rig__chief-of-staff' });
-    assert.equal(resolveSessionForTarget('chief-of-staff', [s])?.id, 'gc-4');
+    const s = sess({ id: 'pc-4', session_name: 'oversight-rig__chief-of-staff' });
+    assert.equal(resolveSessionForTarget('chief-of-staff', [s])?.id, 'pc-4');
   });
 
   test('active sessions outrank non-active on a tie', () => {
@@ -54,7 +54,7 @@ describe('resolveSessionForTarget', () => {
   });
 
   test('unresolvable role (role-pool dispatch miss) returns null — the R2 lossy case', () => {
-    const s = sess({ id: 'gc-5', alias: 'some-rig.worker', pool: 'worker-pool' });
+    const s = sess({ id: 'pc-5', alias: 'some-rig.worker', pool: 'worker-pool' });
     assert.equal(resolveSessionForTarget('chief-of-staff', [s]), null);
   });
 });

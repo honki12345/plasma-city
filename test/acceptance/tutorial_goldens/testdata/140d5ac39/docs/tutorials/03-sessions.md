@@ -52,23 +52,23 @@ provider = "codex"
 ## Looking in on Polecats
 
 Every provider — Claude, Codex, Gemini, etc. — has its own way of managing
-conversations. Gas City normalizes all of that behind a single abstraction
+conversations. Plasma City normalizes all of that behind a single abstraction
 called a **session**. A session is a live process with its own terminal, state,
 and conversation history.
 
 When you sling a bead, you're creating a session. You can peek at what's
-happening in that session with the `gc session peek` command, passing in the
+happening in that session with the `pc session peek` command, passing in the
 name of the agent you'd like to check in on:
 
 ```shell
 ~/my-project
-$ gc session peek reviewer
+$ pc session peek reviewer
 › [my-city] reviewer • 2026-04-07T11:56:59
 
-  Run `gc prime` to initialize your context.
+  Run `pc prime` to initialize your context.
 
   # Code Reviewer Agent
-  You are an agent in a Gas City workspace. Check for available work and
+  You are an agent in a Plasma City workspace. Check for available work and
   execute it.
 
   ## Your tools
@@ -112,7 +112,7 @@ $ gc session peek reviewer
 • Working (43s • esc to interrupt)
 ```
 
-You'll notice that the result of `gc prime` for our reviewer agent as the first
+You'll notice that the result of `pc prime` for our reviewer agent as the first
 input to the `codex` CLI. That's how GC lets Codex know how to act. Then you'll
 notice Codex acting on those instructions by looking for the beads that are
 ready for it to act on. It finds one, executes it and out comes our `review.md`
@@ -120,7 +120,7 @@ file.
 
 When an agent has no work to do, it will go idle. And when it's been idle in a
 session created for it to handle work that was slung to it, that session will be
-cleanly shutdown by the GC supervisor process. These transient sessions are
+cleanly shutdown by the PC supervisor process. These transient sessions are
 often used by one-and-done agents know as "polecats". While you could talk to
 one interactively, they're configured to execute beads, go idle and have their
 sessions shutdown ASAP.
@@ -136,7 +136,7 @@ active, you can see it in the list of sessions:
 
 ```shell
 ~/my-project
-$ gc session list
+$ pc session list
 2026/04/07 21:50:21 tmux state cache: refreshed 2 sessions in 3.82725ms
 ID       TEMPLATE  STATE     REASON          TITLE     AGE  LAST ACTIVE
 mc-8sfd  reviewer  creating  create          reviewer  1s   -
@@ -151,7 +151,7 @@ time? Let's take a look:
 
 ```shell
 ~/my-project
-$ gc session peek mayor --lines 3
+$ pc session peek mayor --lines 3
 
 City is up and idle. No pending work, no agents running besides me. What would
   you like to do?
@@ -183,7 +183,7 @@ To talk to the mayor (or any agent in a running session), you "attach" to it:
 
 ```shell
 ~/my-project
-$ gc session attach mayor
+$ pc session attach mayor
 2026/04/07 22:03:26 tmux state cache: refreshed 1 sessions in 3.828541ms
 Attaching to session mc-5o1 (mayor)...
 ```
@@ -205,7 +205,7 @@ into the session's terminal:
 
 ```shell
 ~/my-city
-$ gc session nudge mayor "What's the current city status?"
+$ pc session nudge mayor "What's the current city status?"
 2026/04/07 22:07:28 tmux state cache: refreshed 2 sessions in 3.765375ms
 Nudged mayor
 ```
@@ -217,7 +217,7 @@ sessions:
 
 ```shell
 ~/my-city
-$ gc session list
+$ pc session list
 ID      ALIAS    TEMPLATE    STATE
 my-2    —        helper      active
 my-3    hal      helper      active
@@ -231,7 +231,7 @@ conversation history:
 
 ```shell
 ~/my-city
-$ gc session logs mayor --tail 2
+$ pc session logs mayor --tail 2
 07:22:29 [USER] [my-city] mayor • 2026-04-08T00:22:24
 Check the status of mc-wisp-8t8
 
@@ -250,7 +250,7 @@ still counts compaction segments. Follow live output with `-f`:
 
 ```shell
 ~/my-city
-$ gc session logs mayor -f
+$ pc session logs mayor -f
 ```
 
 Useful for watching what a background agent is doing without attaching and

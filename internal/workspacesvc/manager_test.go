@@ -17,11 +17,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/supervisor"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/supervisor"
 )
 
 var uniqueContractSeq atomic.Uint64
@@ -424,7 +424,7 @@ func TestManagerReloadWorkflowServicePublishesWithSupervisorConfig(t *testing.T)
 		t.Errorf("Reason = %q, want route_active", status.Reason)
 	}
 
-	metadataPath := filepath.Join(rt.cityPath, ".gc", "services", ".published", "review-intake.json")
+	metadataPath := filepath.Join(rt.cityPath, ".pc", "services", ".published", "review-intake.json")
 	data, err := os.ReadFile(metadataPath)
 	if err != nil {
 		t.Fatalf("ReadFile(%q): %v", metadataPath, err)
@@ -641,7 +641,7 @@ func TestManagerReloadPublishedMetadataBumpsURLVersionOnRouteChange(t *testing.T
 		t.Fatalf("second Reload: %v", err)
 	}
 
-	metadataPath := filepath.Join(rt.cityPath, ".gc", "services", ".published", "review-intake.json")
+	metadataPath := filepath.Join(rt.cityPath, ".pc", "services", ".published", "review-intake.json")
 	data, err := os.ReadFile(metadataPath)
 	if err != nil {
 		t.Fatalf("ReadFile(%q): %v", metadataPath, err)

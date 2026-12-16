@@ -13,9 +13,9 @@ package storebindingtest
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/mail/mailtest"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/mail/mailtest"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // MessagingSuite configures one bare Messaging class conformance run.

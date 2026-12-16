@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "description": "Registry API response emitted by gc pack registry requests --json.",
+  "description": "Registry API response emitted by pc pack registry requests --json.",
   "x-gc-raw-json": true,
   "oneOf": [{"$ref": "#/$defs/listResponse"}, {"$ref": "#/$defs/detailResponse"}],
   "$defs": {

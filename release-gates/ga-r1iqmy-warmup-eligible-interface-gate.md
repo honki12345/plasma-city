@@ -24,9 +24,9 @@
 | Source criterion | Result | Evidence |
 |---|---|---|
 | `doctor.Check` interface has `WarmupEligible() bool` as its last method. | PASS | `internal/doctor/types.go` adds `WarmupEligible() bool` after `Fix(...)`. |
-| Every concrete in-tree `Check` implementation has the default-false method with the pinned comment. | PASS | `grep -rn 'func.*CanFix() bool' internal/doctor/ cmd/gc/` enumerated the production and test implementations; `internal/doctor/warmup_eligible.go`, `cmd/gc/doctor_warmup_eligible.go`, and updated test mocks provide the method. |
+| Every concrete in-tree `Check` implementation has the default-false method with the pinned comment. | PASS | `grep -rn 'func.*CanFix() bool' internal/doctor/ cmd/pc/` enumerated the production and test implementations; `internal/doctor/warmup_eligible.go`, `cmd/pc/doctor_warmup_eligible.go`, and updated test mocks provide the method. |
 | `PackScriptCheck.WarmupEligible()` returns `c.Warmup`. | PASS | `internal/doctor/pack_checks.go` implements `func (c *PackScriptCheck) WarmupEligible() bool { return c.Warmup }`. |
-| `PackScriptCheck` has new `Warmup bool` field, populated in `cmd/gc/cmd_doctor.go`. | PASS | `internal/doctor/pack_checks.go` adds `Warmup bool`; `cmd/gc/cmd_doctor.go` passes `Warmup: entry.Warmup`. |
+| `PackScriptCheck` has new `Warmup bool` field, populated in `cmd/pc/cmd_doctor.go`. | PASS | `internal/doctor/pack_checks.go` adds `Warmup bool`; `cmd/pc/cmd_doctor.go` passes `Warmup: entry.Warmup`. |
 | `PackDoctorEntry`, `DiscoveredDoctor`, and `doctorManifest` have `Warmup bool` fields with the TOML tag. | PASS | `internal/config/config.go` adds `Warmup bool` with TOML tag `warmup,omitempty`; `internal/config/doctor_discovery.go` adds `Warmup bool` to `DiscoveredDoctor` and `doctorManifest` with TOML tag `warmup`. |
 | `legacyPackDoctors` copies the field through. | PASS | `internal/config/pack.go` copies `Warmup: entry.Warmup`. |
 | `TestCheckWarmupEligibleDefaultsFalse` exists with one subtest per concrete check type. | PASS | `internal/doctor/doctor_test.go` includes `TestCheckWarmupEligibleDefaultsFalse`. |
@@ -35,7 +35,7 @@
 | `TestPackScriptCheckWarmupEligibleReflectsField` exists with default and opted-in subtests. | PASS | `internal/doctor/pack_checks_test.go` includes `TestPackScriptCheckWarmupEligibleReflectsField`. |
 | Broad tests pass. | PASS | `make test-fast-parallel` passed. This is the repo-documented broad local fast runner for this codebase. |
 | `go vet ./...` clean. | PASS | `go vet ./...` exited 0. |
-| No behavioral change to `gc doctor` or `gc start`. | PASS | Diff only adds the opt-in contract, manifest/config plumbing, and tests. No warmup runner or `gc start` behavior is wired in this slice. |
+| No behavioral change to `pc doctor` or `pc start`. | PASS | Diff only adds the opt-in contract, manifest/config plumbing, and tests. No warmup runner or `pc start` behavior is wired in this slice. |
 
 ## Reviewer Notes
 

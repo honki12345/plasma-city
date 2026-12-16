@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // TestLogNativeUnavailableDowngradesBDContextAgreementToDebug pins the noise
@@ -233,7 +233,7 @@ func TestOpenStoreAtForCityNativeOpenFailureFallsBackWithDiagnostic(t *testing.T
 func TestOpenStoreAtForCityExecBdContractFallbackUsesExecStore(t *testing.T) {
 	t.Setenv(nativeForceFallbackEnv, "")
 	scope := "/city"
-	provider := "exec:/tmp/gc-beads-bd.sh"
+	provider := "exec:/tmp/pc-beads-bd.sh"
 	execStore := NewMemStore()
 	checker := factoryPreflightChecker(scope, factoryPreflightDoltMetadata(), contract.PreflightBDContext{Backend: "dolt", DoltMode: "server"})
 	checker.Provider = provider
@@ -472,7 +472,7 @@ func TestOpenStoreAtForCityGCStampedHooksDoNotBlockNativeStore(t *testing.T) {
 	if err := os.MkdirAll(hooksDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	gcHookContent := "#!/bin/sh\n# gc-hook-stamp: 2026-01-01 abc123\nbd event emit bead.created\n"
+	gcHookContent := "#!/bin/sh\n# pc-hook-stamp: 2026-01-01 abc123\nbd event emit bead.created\n"
 	for _, name := range []string{"on_create", "on_update", "on_close"} {
 		if err := os.WriteFile(filepath.Join(hooksDir, name), []byte(gcHookContent), 0o755); err != nil {
 			t.Fatal(err)
@@ -515,7 +515,7 @@ func TestOpenStoreAtForCityEmbeddedStampMarkerStillBlocksNativeStore(t *testing.
 		t.Fatal(err)
 	}
 	// Marker appears only inside an echo body, not as a stamp line.
-	hook := "#!/bin/sh\necho \"not really # gc-hook-stamp: spoofed\"\nexit 0\n"
+	hook := "#!/bin/sh\necho \"not really # pc-hook-stamp: spoofed\"\nexit 0\n"
 	if err := os.WriteFile(filepath.Join(hooksDir, "on_create"), []byte(hook), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -527,7 +527,7 @@ func TestOpenStoreAtForCityEmbeddedStampMarkerStillBlocksNativeStore(t *testing.
 		PreflightChecker: factoryPreflightChecker(scope, factoryPreflightDoltMetadata(), contract.PreflightBDContext{Backend: "dolt", DoltMode: "server"}),
 		OpenBdStore:      func() (Store, error) { return fallback, nil },
 		OpenNativeStore: func() (Store, error) {
-			t.Fatal("OpenNativeStore called for embedded-marker non-gc hook")
+			t.Fatal("OpenNativeStore called for embedded-marker non-pc hook")
 			return nil, nil
 		},
 	})
@@ -577,7 +577,7 @@ func factoryPreflightDoltMetadata() string {
 	return `{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
+		"dolt_database": "plasmacity",
 		"project_id": "gc-local"
 	}`
 }
@@ -666,7 +666,7 @@ func TestOpenStoreAtForCityStampsConditionalWritesMode(t *testing.T) {
 	})
 
 	t.Run("exec-bd-contract fallback path stamps a carrier store", func(t *testing.T) {
-		provider := "exec:/tmp/gc-beads-bd.sh"
+		provider := "exec:/tmp/pc-beads-bd.sh"
 		checker := factoryPreflightChecker(scope, factoryPreflightDoltMetadata(), contract.PreflightBDContext{Backend: "dolt", DoltMode: "server"})
 		checker.Provider = provider
 		result, err := OpenStoreAtForCity(context.Background(), StoreOpenOptions{

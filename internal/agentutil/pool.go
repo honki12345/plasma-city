@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/agent"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/agent"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // ScaleParams holds resolved scaling parameters for an agent.
@@ -50,7 +50,7 @@ func findSessionNameByTemplate(store beads.Store, qualifiedName string) string {
 	}
 	beadList, err := store.List(beads.ListQuery{
 		Type:   "session",
-		Label:  "gc.session",
+		Label:  "pc.session",
 		Status: "open",
 	})
 	if err != nil {

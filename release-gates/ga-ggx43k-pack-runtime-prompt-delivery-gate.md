@@ -20,7 +20,7 @@ the reviewed commit; the normal deploy path applies.
 |---|---|---|---|
 | 1 | Review PASS present | **PASS** | Review bead `ga-3juiyl` is closed with reason `pass` on the exact reviewed commit. Its notes record no style, security, specification, or coverage finding. |
 | 2 | Acceptance criteria met | **PASS** | Independent diff inspection confirms `[runtimes.<name>].prompt_delivery = "nudge-fallback"` opts a pack-declared runtime into oversized-prompt nudge delivery; unset remains fail-closed; invalid values fail pack/city composition; differing diamond re-declarations conflict; and the sibling `internal/runtime/exec/json.go` / `internal/config/resolve.go` scope is untouched. All 63 diff-owned cases pass by name. |
-| 3 | Tests pass | **PASS with attributed/waived raw failures** | The documented complete matrix, `make test-local-full-parallel`, scheduled all 40 jobs and completed **37 PASS / 3 FAIL / 0 SKIP jobs**. Four non-diff-owned test failures are retained and adjudicated below; no candidate-owned failure remains. All six `cmd/gc` process shards required for this diff passed. |
+| 3 | Tests pass | **PASS with attributed/waived raw failures** | The documented complete matrix, `make test-local-full-parallel`, scheduled all 40 jobs and completed **37 PASS / 3 FAIL / 0 SKIP jobs**. Four non-diff-owned test failures are retained and adjudicated below; no candidate-owned failure remains. All six `cmd/pc` process shards required for this diff passed. |
 | 3a | Non-diff-owned failures attributed | **PASS** | `TestBdFlagManifestCurrent` is attributed to `ga-f0uceo`; `TestE2E_SuspendResume_City` is attributed to consolidated tracker `ga-vkhfnj`; and the exact beads#4566 dirty-schema failures in `TestCleanInstallTutorialPath` and `TestGCLiveContract_BeadsAndEvents` remain **FAIL-WAIVED** under the mayor standing authorization on `ga-6bnc42`, with current sightings recorded on `ga-vkhfnj` and `ga-lpfjhc`. Full evidence is below. |
 | 3b | Policy/lint lane | **PASS** | `make test-ci-policy`, fresh-cache affected-package lint, changed-file formatting, `go vet ./...`, and `git diff --check origin/main...HEAD` passed. The fresh-cache lint invocation reported `0 issues`. |
 | 3c | CI-config lane run | **PASS / n/a** | No workflow, job matrix, timeout, required-check list, runner policy, or CI configuration changed. |
@@ -31,9 +31,9 @@ the reviewed commit; the normal deploy path applies.
 
 ## Build and smoke evidence
 
-- `make build`: **PASS**; built `bin/gc` from the reviewed commit.
-- `./bin/gc version`: **PASS** (`dev`).
-- `./bin/gc --help`: **PASS**.
+- `make build`: **PASS**; built `bin/pc` from the reviewed commit.
+- `./bin/pc version`: **PASS** (`dev`).
+- `./bin/pc --help`: **PASS**.
 - `make check-schema`: **PASS**; regenerated reference files remained clean.
 - `make check-docs`: **PASS**.
 - Build log: `/var/tmp/ga-ggx43k-build.out`.
@@ -53,14 +53,14 @@ Test evidence:
 - `test_cmd_scope`: `full-suite`
 - `test_counts`: **37 PASS / 3 FAIL / 0 SKIP jobs**; the three red jobs contain four failing top-level test names
 - `full_log`: `/var/tmp/ga-ggx43k-full-suite.out`
-- `shard_logs`: `/var/tmp/gc-local-tests.DE18B8`
+- `shard_logs`: `/var/tmp/pc-local-tests.DE18B8`
 - `skip_justification`: none; no `--- SKIP:` result was observed in any shard log
 - `ci_lane_run`: n/a; no CI-config change
 - `waiver_ref`: mayor standing authorization on `ga-6bnc42`, limited to the two exact beads#4566 dirty-schema failures below
 
 Diff-owned tests were re-run verbosely after the full matrix:
 
-- `cmd/gc/prompt_delivery_test.go`: `TestPromptDelivery`, `TestPromptDeliveryOversized`, and `TestPromptDeliverySupportFor` — **43/43 top-level/subtest results PASS, 0 FAIL, 0 SKIP**.
+- `cmd/pc/prompt_delivery_test.go`: `TestPromptDelivery`, `TestPromptDeliveryOversized`, and `TestPromptDeliverySupportFor` — **43/43 top-level/subtest results PASS, 0 FAIL, 0 SKIP**.
 - `internal/config/pack_runtimes_test.go`: all 12 changed top-level functions, including validation and conflicting `prompt_delivery` re-declaration — **20/20 top-level/subtest results PASS, 0 FAIL, 0 SKIP**.
 - `diff_tests_executed`: **63/63 PASS, 0 FAIL, 0 SKIP**.
 - Verbose log: `/var/tmp/ga-ggx43k-diff-tests.out`.
@@ -70,22 +70,22 @@ Diff-owned tests were re-run verbosely after the full matrix:
 - `failure_attribution: TestBdFlagManifestCurrent -> ga-f0uceo | clause 3(a), mechanism — attributed`
   - `integration-packages-core-4-of-4` reported the tracker's exact installed-`bd` flag-manifest drift: `--cpu-profile`, `--database`, `--mem-profile`, `--no-color`, and command-specific flags are absent from `internal/bdflags`.
   - The candidate does not touch `internal/bdflags` or the installed CLI. `go list -deps ./internal/bdflags` includes neither changed Go package, and there is no path overlap.
-  - Current sighting appended to the predating open tracker; raw log: `/var/tmp/gc-local-tests.DE18B8/integration-packages-core-4-of-4.log`.
+  - Current sighting appended to the predating open tracker; raw log: `/var/tmp/pc-local-tests.DE18B8/integration-packages-core-4-of-4.log`.
 
 - `failure_attribution: TestE2E_SuspendResume_City -> ga-vkhfnj | clause 3(a), mechanism — attributed`
   - `integration-rest-full-2-of-8` timed out after 93.73 seconds waiting for `citysus.report`, matching the consolidated whole-suite contention signature.
   - This fixture declares no pack runtime and its startup prompt is below the oversized guard. The candidate's new branch is limited to oversized prompts for pack-declared runtimes, so it is not exercised by this path; no `test/integration` file changed and no test-load/resource baseline changed.
-  - Current sighting appended to the predating open tracker; raw log: `/var/tmp/gc-local-tests.DE18B8/integration-rest-full-2-of-8.log`.
+  - Current sighting appended to the predating open tracker; raw log: `/var/tmp/pc-local-tests.DE18B8/integration-rest-full-2-of-8.log`.
 
 - `failure_attribution: TestCleanInstallTutorialPath -> ga-vkhfnj / ga-lpfjhc | clause 3(a), mechanism — raw FAIL-WAIVED by ga-6bnc42`
-  - Fixture `gc init` failed with the exact gastownhall/beads#4566 signature: pending schema migrations altered pre-existing dirty `comments`/`events` tables, followed by the missing `leases` table.
+  - Fixture `pc init` failed with the exact gastownhall/beads#4566 signature: pending schema migrations altered pre-existing dirty `comments`/`events` tables, followed by the missing `leases` table.
   - The failure occurs during Dolt store bootstrap before prompt delivery. The candidate does not change schema migration, store bootstrap, resource census, or test targets.
-  - Current sighting appended to the consolidated open tracker and the standing-authorization record; raw log: `/var/tmp/gc-local-tests.DE18B8/integration-rest-full-2-of-8.log`.
+  - Current sighting appended to the consolidated open tracker and the standing-authorization record; raw log: `/var/tmp/pc-local-tests.DE18B8/integration-rest-full-2-of-8.log`.
 
 - `failure_attribution: TestGCLiveContract_BeadsAndEvents -> ga-vkhfnj / ga-lpfjhc | clause 3(a), mechanism — raw FAIL-WAIVED by ga-6bnc42`
   - The rig-create fixture returned HTTP 500 because `bd init` hit the same beads#4566 pending-dirty-table signature for `issues`.
   - This is store initialization before the candidate's pack-runtime prompt-delivery behavior can run. No migration or store-bootstrap path changed.
-  - Current sighting appended to the consolidated open tracker and the standing-authorization record; raw log: `/var/tmp/gc-local-tests.DE18B8/integration-rest-full-5-of-8.log`.
+  - Current sighting appended to the consolidated open tracker and the standing-authorization record; raw log: `/var/tmp/pc-local-tests.DE18B8/integration-rest-full-5-of-8.log`.
 
 ## Policy and static evidence
 

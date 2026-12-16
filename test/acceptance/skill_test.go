@@ -2,16 +2,16 @@
 
 // Skill materialization acceptance tests (Phase 4B).
 //
-// These tests invoke the gc binary as a black box to prove:
-//   - `gc internal materialize-skills` correctly creates sink
+// These tests invoke the pc binary as a black box to prove:
+//   - `pc internal materialize-skills` correctly creates sink
 //     symlinks at a non-scope-root workdir (stage-2 per-session).
-//   - `gc doctor` flags agent-local skill name collisions.
-//   - `gc skill list` includes bootstrap implicit-import pack skills
+//   - `pc doctor` flags agent-local skill name collisions.
+//   - `pc skill list` includes bootstrap implicit-import pack skills
 //     alongside city-pack skills (Phase 3C wiring).
 //
 // Stage-1 supervisor-tick materialization and the full lifecycle
 // (add/edit/delete/rename) are covered by the unit tests in
-// cmd/gc/skill_supervisor_test.go and the integration test in
+// cmd/pc/skill_supervisor_test.go and the integration test in
 // test/integration/skill_lifecycle_test.go — this acceptance layer
 // focuses on the CLI surfaces operators actually invoke.
 package acceptance_test
@@ -22,10 +22,10 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
-// TestSkillMaterializeCLI runs `gc internal materialize-skills` with
+// TestSkillMaterializeCLI runs `pc internal materialize-skills` with
 // a non-default workdir and asserts the expected symlinks appear.
 // Exercises the Phase 3A + the full config-load-plus-vendor-sink
 // lookup path through the real binary.
@@ -45,7 +45,7 @@ func TestSkillMaterializeCLI(t *testing.T) {
 	}
 
 	// Invoke the internal materializer against a fresh workdir.
-	// `gc init --provider claude` creates an agent named "mayor"
+	// `pc init --provider claude` creates an agent named "mayor"
 	// that inherits provider=claude from the workspace.
 	workdir := t.TempDir()
 	out, err := helpers.RunGC(testEnv, c.Dir,
@@ -54,7 +54,7 @@ func TestSkillMaterializeCLI(t *testing.T) {
 		"--workdir", workdir,
 	)
 	if err != nil {
-		t.Fatalf("gc internal materialize-skills: %v\n%s", err, out)
+		t.Fatalf("pc internal materialize-skills: %v\n%s", err, out)
 	}
 	if !strings.Contains(out, "materialized") {
 		t.Errorf("expected 'materialized' in output: %s", out)
@@ -77,7 +77,7 @@ func TestSkillMaterializeCLI(t *testing.T) {
 
 // TestSkillDoctorFlagsCollision creates two convention-discovered
 // agents whose agent-local skills directories both contribute a
-// skill with the same name. `gc doctor` must surface the collision.
+// skill with the same name. `pc doctor` must surface the collision.
 //
 // Uses agent.toml convention-discovery rather than city.toml
 // [[agent]] entries because SkillsDir is only populated for
@@ -129,7 +129,7 @@ func TestSkillDoctorFlagsCollision(t *testing.T) {
 }
 
 // TestSkillListIncludesBootstrap is the acceptance-level check for
-// Phase 3C: `gc skill list` shows bootstrap implicit-import pack
+// Phase 3C: `pc skill list` shows bootstrap implicit-import pack
 // skills alongside city-pack skills.
 func TestSkillListIncludesBootstrap(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
@@ -148,17 +148,17 @@ func TestSkillListIncludesBootstrap(t *testing.T) {
 
 	out, err := helpers.RunGC(testEnv, c.Dir, "skill", "list")
 	if err != nil {
-		t.Fatalf("gc skill list: %v\n%s", err, out)
+		t.Fatalf("pc skill list: %v\n%s", err, out)
 	}
 	// City-pack skill present.
 	if !strings.Contains(out, "plan") {
 		t.Errorf("skill list missing 'plan' (city-pack):\n%s", out)
 	}
-	// The core bootstrap pack ships gc-work etc. as of Phase 1. When
-	// gc init completes, the implicit-import.toml has core wired in.
+	// The core bootstrap pack ships pc-work etc. as of Phase 1. When
+	// pc init completes, the implicit-import.toml has core wired in.
 	// At least one gc-<topic> entry should show up.
-	if !strings.Contains(out, "gc-work") {
+	if !strings.Contains(out, "pc-work") {
 		t.Logf("skill list output:\n%s", out)
-		t.Error("skill list missing 'gc-work' from core bootstrap pack — Phase 3C wiring may be broken")
+		t.Error("skill list missing 'pc-work' from core bootstrap pack — Phase 3C wiring may be broken")
 	}
 }

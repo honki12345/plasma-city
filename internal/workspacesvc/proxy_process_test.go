@@ -20,13 +20,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/execenv"
-	"github.com/gastownhall/gascity/internal/pidutil"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/supervisor"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/execenv"
+	"github.com/honki12345/plasma-city/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/supervisor"
 )
 
 const proxyProcessPythonHelper = `
@@ -47,7 +47,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps({
-                "GC_SERVICE_PUBLIC_URL": os.environ.get("GC_SERVICE_PUBLIC_URL", ""),
+                "PC_SERVICE_PUBLIC_URL": os.environ.get("PC_SERVICE_PUBLIC_URL", ""),
             }).encode("utf-8"))
             return
         self.send_response(404)
@@ -56,8 +56,8 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         return
 
-sock = os.environ["GC_SERVICE_SOCKET"]
-fail_once = os.environ.get("GC_SERVICE_FAIL_ONCE_FILE", "")
+sock = os.environ["PC_SERVICE_SOCKET"]
+fail_once = os.environ.get("PC_SERVICE_FAIL_ONCE_FILE", "")
 if fail_once and os.path.exists(fail_once):
     try:
         os.unlink(fail_once)
@@ -84,16 +84,16 @@ func requirePython3(t *testing.T) {
 
 // helperPassthroughForTests is the passthrough list proxy_process helper
 // subprocesses need through internal/testenv's scrub: the city identity vars
-// that proxy_process.go intentionally seeds into the helper env. Other GC_*
-// leak vectors stay scrubbed. GC_SERVICE_* vars are not leak vectors so they
+// that proxy_process.go intentionally seeds into the helper env. Other PC_*
+// leak vectors stay scrubbed. PC_SERVICE_* vars are not leak vectors so they
 // flow through untouched without being listed here.
 //
-// GC_DISABLE_USAGE_METRICS is on the list for the same reason: proxy_process.go
+// PC_DISABLE_USAGE_METRICS is on the list for the same reason: proxy_process.go
 // seeds the opt-out into every helper env deliberately, and that seeding is
 // what TestProxyProcessDisablesProductMetrics asserts. It is a leak vector
 // elsewhere — an ambient value silently flips the productmetrics projection —
 // so only this intentional seeding is exempted, by name.
-const helperPassthroughForTests = "GC_CITY,GC_CITY_PATH,GC_CITY_RUNTIME_DIR,GC_CONTROL_DISPATCHER_TRACE_DEFAULT,GC_DISABLE_USAGE_METRICS"
+const helperPassthroughForTests = "PC_CITY,PC_CITY_PATH,PC_CITY_RUNTIME_DIR,PC_CONTROL_DISPATCHER_TRACE_DEFAULT,PC_DISABLE_USAGE_METRICS"
 
 // setHelperPassthrough installs extraHelperEnv so proxy_process.start()
 // appends the passthrough var to the helper subprocess env. Tests run
@@ -101,15 +101,15 @@ const helperPassthroughForTests = "GC_CITY,GC_CITY_PATH,GC_CITY_RUNTIME_DIR,GC_C
 func setHelperPassthrough(t *testing.T) {
 	t.Helper()
 	prev := extraHelperEnv
-	extraHelperEnv = []string{"GC_TESTENV_PASSTHROUGH=" + helperPassthroughForTests}
+	extraHelperEnv = []string{"PC_TESTENV_PASSTHROUGH=" + helperPassthroughForTests}
 	t.Cleanup(func() { extraHelperEnv = prev })
 }
 
 func TestManagerReloadProxyProcessStartsAndProxies(t *testing.T) {
-	t.Setenv("GC_SERVICE_HELPER", "1")
+	t.Setenv("PC_SERVICE_HELPER", "1")
 	// The helper subprocess is the same test binary. proxy_process.go seeds
-	// GC_CITY / GC_CITY_PATH / GC_CITY_RUNTIME_DIR /
-	// GC_CONTROL_DISPATCHER_TRACE_DEFAULT into the child env; without a
+	// PC_CITY / PC_CITY_PATH / PC_CITY_RUNTIME_DIR /
+	// PC_CONTROL_DISPATCHER_TRACE_DEFAULT into the child env; without a
 	// passthrough declaration the child's internal/testenv init() would strip
 	// them.
 	setHelperPassthrough(t)
@@ -145,7 +145,7 @@ func TestManagerReloadProxyProcessStartsAndProxies(t *testing.T) {
 		t.Fatal("service status missing")
 	}
 	if status.LocalState != "ready" {
-		logData, _ := os.ReadFile(filepath.Join(rt.cityPath, ".gc", "services", "bridge", "logs", "service.log"))
+		logData, _ := os.ReadFile(filepath.Join(rt.cityPath, ".pc", "services", "bridge", "logs", "service.log"))
 		t.Fatalf("LocalState = %q, want ready (reason=%q, log=%q)", status.LocalState, status.Reason, string(logData))
 	}
 
@@ -163,12 +163,12 @@ func TestManagerReloadProxyProcessStartsAndProxies(t *testing.T) {
 }
 
 func TestProxyProcessHelper(t *testing.T) {
-	if os.Getenv("GC_SERVICE_HELPER") != "1" {
+	if os.Getenv("PC_SERVICE_HELPER") != "1" {
 		t.Skip("helper process")
 	}
-	socketPath := os.Getenv("GC_SERVICE_SOCKET")
+	socketPath := os.Getenv("PC_SERVICE_SOCKET")
 	if socketPath == "" {
-		t.Fatal("GC_SERVICE_SOCKET not set")
+		t.Fatal("PC_SERVICE_SOCKET not set")
 	}
 	_ = os.Remove(socketPath)
 
@@ -185,21 +185,21 @@ func TestProxyProcessHelper(t *testing.T) {
 	mux.HandleFunc("/env", func(w http.ResponseWriter, _ *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]string{
 			execenv.UsageMetricsDisableEnv:        os.Getenv(execenv.UsageMetricsDisableEnv),
-			"GC_DISABLE_USAGE_METRICS_COUNT":      fmt.Sprintf("%d", countProxyProcessHelperEnvKey(execenv.UsageMetricsDisableEnv)),
+			"PC_DISABLE_USAGE_METRICS_COUNT":      fmt.Sprintf("%d", countProxyProcessHelperEnvKey(execenv.UsageMetricsDisableEnv)),
 			"BD_DISABLE_METRICS":                  os.Getenv("BD_DISABLE_METRICS"),
 			"OTEL_SERVICE_NAME":                   os.Getenv("OTEL_SERVICE_NAME"),
 			"UNRELATED_SERVICE_SENTINEL":          os.Getenv("UNRELATED_SERVICE_SENTINEL"),
-			"GC_CITY":                             os.Getenv("GC_CITY"),
-			"GC_CITY_PATH":                        os.Getenv("GC_CITY_PATH"),
-			"GC_CITY_RUNTIME_DIR":                 os.Getenv("GC_CITY_RUNTIME_DIR"),
-			"GC_CONTROL_DISPATCHER_TRACE_DEFAULT": os.Getenv("GC_CONTROL_DISPATCHER_TRACE_DEFAULT"),
-			"GC_SERVICE_NAME":                     os.Getenv("GC_SERVICE_NAME"),
-			"GC_SERVICE_STATE_ROOT":               os.Getenv("GC_SERVICE_STATE_ROOT"),
-			"GC_SERVICE_SECRETS_DIR":              os.Getenv("GC_SERVICE_SECRETS_DIR"),
-			"GC_SERVICE_URL_PREFIX":               os.Getenv("GC_SERVICE_URL_PREFIX"),
-			"GC_SERVICE_PUBLIC_URL":               os.Getenv("GC_SERVICE_PUBLIC_URL"),
-			"GC_SERVICE_VISIBILITY":               os.Getenv("GC_SERVICE_VISIBILITY"),
-			"GC_PUBLISHED_SERVICES_DIR":           os.Getenv("GC_PUBLISHED_SERVICES_DIR"),
+			"PC_CITY":                             os.Getenv("PC_CITY"),
+			"PC_CITY_PATH":                        os.Getenv("PC_CITY_PATH"),
+			"PC_CITY_RUNTIME_DIR":                 os.Getenv("PC_CITY_RUNTIME_DIR"),
+			"PC_CONTROL_DISPATCHER_TRACE_DEFAULT": os.Getenv("PC_CONTROL_DISPATCHER_TRACE_DEFAULT"),
+			"PC_SERVICE_NAME":                     os.Getenv("PC_SERVICE_NAME"),
+			"PC_SERVICE_STATE_ROOT":               os.Getenv("PC_SERVICE_STATE_ROOT"),
+			"PC_SERVICE_SECRETS_DIR":              os.Getenv("PC_SERVICE_SECRETS_DIR"),
+			"PC_SERVICE_URL_PREFIX":               os.Getenv("PC_SERVICE_URL_PREFIX"),
+			"PC_SERVICE_PUBLIC_URL":               os.Getenv("PC_SERVICE_PUBLIC_URL"),
+			"PC_SERVICE_VISIBILITY":               os.Getenv("PC_SERVICE_VISIBILITY"),
+			"PC_PUBLISHED_SERVICES_DIR":           os.Getenv("PC_PUBLISHED_SERVICES_DIR"),
 		})
 	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -242,7 +242,7 @@ func TestProxyProcessDisablesProductMetrics(t *testing.T) {
 
 func testProxyProcessDisablesProductMetrics(t *testing.T, ambientGC string, lateHostile bool) {
 	t.Helper()
-	t.Setenv("GC_SERVICE_HELPER", "1")
+	t.Setenv("PC_SERVICE_HELPER", "1")
 	t.Setenv(execenv.UsageMetricsDisableEnv, ambientGC)
 	if ambientGC == "" {
 		if err := os.Unsetenv(execenv.UsageMetricsDisableEnv); err != nil {
@@ -253,7 +253,7 @@ func testProxyProcessDisablesProductMetrics(t *testing.T, ambientGC string, late
 	t.Setenv("OTEL_SERVICE_NAME", "keep-otel-setting")
 	previousExtraEnv := extraHelperEnv
 	extraHelperEnv = []string{
-		"GC_TESTENV_PASSTHROUGH=" + helperPassthroughForTests,
+		"PC_TESTENV_PASSTHROUGH=" + helperPassthroughForTests,
 		"UNRELATED_SERVICE_SENTINEL=keep-unrelated-setting",
 	}
 	if lateHostile {
@@ -299,7 +299,7 @@ func testProxyProcessDisablesProductMetrics(t *testing.T, ambientGC string, late
 	}
 	for key, want := range map[string]string{
 		execenv.UsageMetricsDisableEnv:   execenv.UsageMetricsDisableValue,
-		"GC_DISABLE_USAGE_METRICS_COUNT": "1",
+		"PC_DISABLE_USAGE_METRICS_COUNT": "1",
 		"BD_DISABLE_METRICS":             "keep-beads-setting",
 		"OTEL_SERVICE_NAME":              "keep-otel-setting",
 		"UNRELATED_SERVICE_SENTINEL":     "keep-unrelated-setting",
@@ -311,10 +311,10 @@ func testProxyProcessDisablesProductMetrics(t *testing.T, ambientGC string, late
 }
 
 func TestProxyProcessPublishesServiceEnv(t *testing.T) {
-	t.Setenv("GC_SERVICE_HELPER", "1")
+	t.Setenv("PC_SERVICE_HELPER", "1")
 	// The helper subprocess is the same test binary. proxy_process.go seeds
-	// GC_CITY / GC_CITY_PATH / GC_CITY_RUNTIME_DIR /
-	// GC_CONTROL_DISPATCHER_TRACE_DEFAULT into the child env; without a
+	// PC_CITY / PC_CITY_PATH / PC_CITY_RUNTIME_DIR /
+	// PC_CONTROL_DISPATCHER_TRACE_DEFAULT into the child env; without a
 	// passthrough declaration the child's internal/testenv init() would strip
 	// them.
 	setHelperPassthrough(t)
@@ -375,47 +375,47 @@ func TestProxyProcessPublishesServiceEnv(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&env); err != nil {
 		t.Fatalf("decode env: %v", err)
 	}
-	if env["GC_CITY"] != rt.cityPath {
-		t.Fatalf("GC_CITY = %q, want %q", env["GC_CITY"], rt.cityPath)
+	if env["PC_CITY"] != rt.cityPath {
+		t.Fatalf("PC_CITY = %q, want %q", env["PC_CITY"], rt.cityPath)
 	}
-	if env["GC_CITY_PATH"] != rt.cityPath {
-		t.Fatalf("GC_CITY_PATH = %q, want %q", env["GC_CITY_PATH"], rt.cityPath)
+	if env["PC_CITY_PATH"] != rt.cityPath {
+		t.Fatalf("PC_CITY_PATH = %q, want %q", env["PC_CITY_PATH"], rt.cityPath)
 	}
-	if env["GC_CITY_RUNTIME_DIR"] != filepath.Join(rt.cityPath, ".gc", "runtime") {
-		t.Fatalf("GC_CITY_RUNTIME_DIR = %q, want %q", env["GC_CITY_RUNTIME_DIR"], filepath.Join(rt.cityPath, ".gc", "runtime"))
+	if env["PC_CITY_RUNTIME_DIR"] != filepath.Join(rt.cityPath, ".pc", "runtime") {
+		t.Fatalf("PC_CITY_RUNTIME_DIR = %q, want %q", env["PC_CITY_RUNTIME_DIR"], filepath.Join(rt.cityPath, ".pc", "runtime"))
 	}
-	if env["GC_CONTROL_DISPATCHER_TRACE_DEFAULT"] != filepath.Join(rt.cityPath, ".gc", "runtime", "control-dispatcher-trace.log") {
-		t.Fatalf("GC_CONTROL_DISPATCHER_TRACE_DEFAULT = %q, want %q", env["GC_CONTROL_DISPATCHER_TRACE_DEFAULT"], filepath.Join(rt.cityPath, ".gc", "runtime", "control-dispatcher-trace.log"))
+	if env["PC_CONTROL_DISPATCHER_TRACE_DEFAULT"] != filepath.Join(rt.cityPath, ".pc", "runtime", "control-dispatcher-trace.log") {
+		t.Fatalf("PC_CONTROL_DISPATCHER_TRACE_DEFAULT = %q, want %q", env["PC_CONTROL_DISPATCHER_TRACE_DEFAULT"], filepath.Join(rt.cityPath, ".pc", "runtime", "control-dispatcher-trace.log"))
 	}
-	if env["GC_SERVICE_NAME"] != "bridge" {
-		t.Fatalf("GC_SERVICE_NAME = %q, want bridge", env["GC_SERVICE_NAME"])
+	if env["PC_SERVICE_NAME"] != "bridge" {
+		t.Fatalf("PC_SERVICE_NAME = %q, want bridge", env["PC_SERVICE_NAME"])
 	}
-	if env["GC_SERVICE_STATE_ROOT"] != filepath.Join(rt.cityPath, ".gc", "services", "bridge") {
-		t.Fatalf("GC_SERVICE_STATE_ROOT = %q, want %q", env["GC_SERVICE_STATE_ROOT"], filepath.Join(rt.cityPath, ".gc", "services", "bridge"))
+	if env["PC_SERVICE_STATE_ROOT"] != filepath.Join(rt.cityPath, ".pc", "services", "bridge") {
+		t.Fatalf("PC_SERVICE_STATE_ROOT = %q, want %q", env["PC_SERVICE_STATE_ROOT"], filepath.Join(rt.cityPath, ".pc", "services", "bridge"))
 	}
-	if env["GC_SERVICE_SECRETS_DIR"] != filepath.Join(rt.cityPath, ".gc", "services", "bridge", "secrets") {
-		t.Fatalf("GC_SERVICE_SECRETS_DIR = %q, want %q", env["GC_SERVICE_SECRETS_DIR"], filepath.Join(rt.cityPath, ".gc", "services", "bridge", "secrets"))
+	if env["PC_SERVICE_SECRETS_DIR"] != filepath.Join(rt.cityPath, ".pc", "services", "bridge", "secrets") {
+		t.Fatalf("PC_SERVICE_SECRETS_DIR = %q, want %q", env["PC_SERVICE_SECRETS_DIR"], filepath.Join(rt.cityPath, ".pc", "services", "bridge", "secrets"))
 	}
-	if env["GC_SERVICE_PUBLIC_URL"] != "https://bridge--acme--deadbeef.apps.example.com" {
-		t.Fatalf("GC_SERVICE_PUBLIC_URL = %q, want authoritative route", env["GC_SERVICE_PUBLIC_URL"])
+	if env["PC_SERVICE_PUBLIC_URL"] != "https://bridge--acme--deadbeef.apps.example.com" {
+		t.Fatalf("PC_SERVICE_PUBLIC_URL = %q, want authoritative route", env["PC_SERVICE_PUBLIC_URL"])
 	}
-	if env["GC_SERVICE_VISIBILITY"] != "public" {
-		t.Fatalf("GC_SERVICE_VISIBILITY = %q, want public", env["GC_SERVICE_VISIBILITY"])
+	if env["PC_SERVICE_VISIBILITY"] != "public" {
+		t.Fatalf("PC_SERVICE_VISIBILITY = %q, want public", env["PC_SERVICE_VISIBILITY"])
 	}
-	if env["GC_PUBLISHED_SERVICES_DIR"] != citylayout.PublishedServicesDir(rt.cityPath) {
-		t.Fatalf("GC_PUBLISHED_SERVICES_DIR = %q, want %q", env["GC_PUBLISHED_SERVICES_DIR"], citylayout.PublishedServicesDir(rt.cityPath))
+	if env["PC_PUBLISHED_SERVICES_DIR"] != citylayout.PublishedServicesDir(rt.cityPath) {
+		t.Fatalf("PC_PUBLISHED_SERVICES_DIR = %q, want %q", env["PC_PUBLISHED_SERVICES_DIR"], citylayout.PublishedServicesDir(rt.cityPath))
 	}
 	// Must be supervisor-routable; the per-city /svc/<name> form 404s on inbound.
 	wantPrefix := citylayout.PublicServiceMountPath(rt.cityName, "bridge")
-	if env["GC_SERVICE_URL_PREFIX"] != wantPrefix {
-		t.Fatalf("GC_SERVICE_URL_PREFIX = %q, want %q", env["GC_SERVICE_URL_PREFIX"], wantPrefix)
+	if env["PC_SERVICE_URL_PREFIX"] != wantPrefix {
+		t.Fatalf("PC_SERVICE_URL_PREFIX = %q, want %q", env["PC_SERVICE_URL_PREFIX"], wantPrefix)
 	}
 }
 
 func TestProxyProcessReloadRefreshesPublicationEnv(t *testing.T) {
-	t.Setenv("GC_SERVICE_HELPER", "1")
+	t.Setenv("PC_SERVICE_HELPER", "1")
 	// The helper subprocess is the same test binary. proxy_process.go seeds
-	// GC_CITY / GC_CITY_PATH / GC_CITY_RUNTIME_DIR into the child env; without
+	// PC_CITY / PC_CITY_PATH / PC_CITY_RUNTIME_DIR into the child env; without
 	// a passthrough declaration the child's internal/testenv init() would
 	// strip them.
 	setHelperPassthrough(t)
@@ -477,7 +477,7 @@ func TestProxyProcessReloadRefreshesPublicationEnv(t *testing.T) {
 			}
 			if time.Now().After(deadline) {
 				status, _ := mgr.Get("bridge")
-				logData, _ := os.ReadFile(filepath.Join(rt.cityPath, ".gc", "services", "bridge", "logs", "service.log"))
+				logData, _ := os.ReadFile(filepath.Join(rt.cityPath, ".pc", "services", "bridge", "logs", "service.log"))
 				t.Fatalf("timed out waiting for proxy process env endpoint: status=%+v log=%q", status, string(logData))
 			}
 			time.Sleep(20 * time.Millisecond)
@@ -497,11 +497,11 @@ func TestProxyProcessReloadRefreshesPublicationEnv(t *testing.T) {
 	}
 	second := loadEnv()
 
-	if first["GC_SERVICE_PUBLIC_URL"] == second["GC_SERVICE_PUBLIC_URL"] {
-		t.Fatalf("GC_SERVICE_PUBLIC_URL did not change across reload: %q", first["GC_SERVICE_PUBLIC_URL"])
+	if first["PC_SERVICE_PUBLIC_URL"] == second["PC_SERVICE_PUBLIC_URL"] {
+		t.Fatalf("PC_SERVICE_PUBLIC_URL did not change across reload: %q", first["PC_SERVICE_PUBLIC_URL"])
 	}
-	if second["GC_SERVICE_PUBLIC_URL"] != "https://bridge--beta--feedface.apps.example.com" {
-		t.Fatalf("GC_SERVICE_PUBLIC_URL = %q, want updated authoritative route", second["GC_SERVICE_PUBLIC_URL"])
+	if second["PC_SERVICE_PUBLIC_URL"] != "https://bridge--beta--feedface.apps.example.com" {
+		t.Fatalf("PC_SERVICE_PUBLIC_URL = %q, want updated authoritative route", second["PC_SERVICE_PUBLIC_URL"])
 	}
 }
 
@@ -561,7 +561,7 @@ func TestProxyProcessTickRefreshesPublicationEnvFromAuthoritativeStore(t *testin
 			}
 			if time.Now().After(deadline) {
 				status, _ := mgr.Get("bridge")
-				logData, _ := os.ReadFile(filepath.Join(rt.cityPath, ".gc", "services", "bridge", "logs", "service.log"))
+				logData, _ := os.ReadFile(filepath.Join(rt.cityPath, ".pc", "services", "bridge", "logs", "service.log"))
 				t.Fatalf("timed out waiting for proxy process env endpoint: status=%+v log=%q", status, string(logData))
 			}
 			time.Sleep(20 * time.Millisecond)
@@ -587,11 +587,11 @@ func TestProxyProcessTickRefreshesPublicationEnvFromAuthoritativeStore(t *testin
 	mgr.Tick(context.Background(), time.Now().UTC())
 	second := loadEnv()
 
-	if first["GC_SERVICE_PUBLIC_URL"] == second["GC_SERVICE_PUBLIC_URL"] {
-		t.Fatalf("GC_SERVICE_PUBLIC_URL did not change across tick: %q", first["GC_SERVICE_PUBLIC_URL"])
+	if first["PC_SERVICE_PUBLIC_URL"] == second["PC_SERVICE_PUBLIC_URL"] {
+		t.Fatalf("PC_SERVICE_PUBLIC_URL did not change across tick: %q", first["PC_SERVICE_PUBLIC_URL"])
 	}
-	if second["GC_SERVICE_PUBLIC_URL"] != "https://bridge--acme--deadbeef.apps.example.com" {
-		t.Fatalf("GC_SERVICE_PUBLIC_URL = %q, want authoritative route", second["GC_SERVICE_PUBLIC_URL"])
+	if second["PC_SERVICE_PUBLIC_URL"] != "https://bridge--acme--deadbeef.apps.example.com" {
+		t.Fatalf("PC_SERVICE_PUBLIC_URL = %q, want authoritative route", second["PC_SERVICE_PUBLIC_URL"])
 	}
 }
 
@@ -650,7 +650,7 @@ func TestProxyProcessTickRetriesPublicationRefreshWithoutLosingCurrentURL(t *tes
 			}
 			if time.Now().After(deadline) {
 				status, _ := mgr.Get("bridge")
-				logData, _ := os.ReadFile(filepath.Join(rt.cityPath, ".gc", "services", "bridge", "logs", "service.log"))
+				logData, _ := os.ReadFile(filepath.Join(rt.cityPath, ".pc", "services", "bridge", "logs", "service.log"))
 				t.Fatalf("timed out waiting for proxy process env endpoint: status=%+v log=%q", status, string(logData))
 			}
 			time.Sleep(20 * time.Millisecond)
@@ -658,8 +658,8 @@ func TestProxyProcessTickRetriesPublicationRefreshWithoutLosingCurrentURL(t *tes
 	}
 
 	first := loadEnv()
-	failOnce := filepath.Join(rt.cityPath, ".gc", "services", "bridge", "fail-once")
-	t.Setenv("GC_SERVICE_FAIL_ONCE_FILE", failOnce)
+	failOnce := filepath.Join(rt.cityPath, ".pc", "services", "bridge", "fail-once")
+	t.Setenv("PC_SERVICE_FAIL_ONCE_FILE", failOnce)
 	if err := os.MkdirAll(filepath.Dir(failOnce), 0o750); err != nil {
 		t.Fatalf("MkdirAll(%q): %v", filepath.Dir(failOnce), err)
 	}
@@ -679,8 +679,8 @@ func TestProxyProcessTickRetriesPublicationRefreshWithoutLosingCurrentURL(t *tes
 	if !ok {
 		t.Fatal("service status missing after failed tick")
 	}
-	if status.URL != first["GC_SERVICE_PUBLIC_URL"] {
-		t.Fatalf("URL = %q, want current URL %q after failed restart", status.URL, first["GC_SERVICE_PUBLIC_URL"])
+	if status.URL != first["PC_SERVICE_PUBLIC_URL"] {
+		t.Fatalf("URL = %q, want current URL %q after failed restart", status.URL, first["PC_SERVICE_PUBLIC_URL"])
 	}
 	if status.PublicationState != "published" {
 		t.Fatalf("PublicationState = %q, want published after failed restart", status.PublicationState)
@@ -688,33 +688,33 @@ func TestProxyProcessTickRetriesPublicationRefreshWithoutLosingCurrentURL(t *tes
 
 	mgr.Tick(context.Background(), time.Now().UTC())
 	second := loadEnv()
-	if second["GC_SERVICE_PUBLIC_URL"] == first["GC_SERVICE_PUBLIC_URL"] {
-		t.Fatalf("GC_SERVICE_PUBLIC_URL did not change after retry: %q", second["GC_SERVICE_PUBLIC_URL"])
+	if second["PC_SERVICE_PUBLIC_URL"] == first["PC_SERVICE_PUBLIC_URL"] {
+		t.Fatalf("PC_SERVICE_PUBLIC_URL did not change after retry: %q", second["PC_SERVICE_PUBLIC_URL"])
 	}
-	if second["GC_SERVICE_PUBLIC_URL"] != "https://bridge--acme--deadbeef.apps.example.com" {
-		t.Fatalf("GC_SERVICE_PUBLIC_URL = %q, want authoritative route", second["GC_SERVICE_PUBLIC_URL"])
+	if second["PC_SERVICE_PUBLIC_URL"] != "https://bridge--acme--deadbeef.apps.example.com" {
+		t.Fatalf("PC_SERVICE_PUBLIC_URL = %q, want authoritative route", second["PC_SERVICE_PUBLIC_URL"])
 	}
 
 	status, ok = mgr.Get("bridge")
 	if !ok {
 		t.Fatal("service status missing after retry")
 	}
-	if status.URL != second["GC_SERVICE_PUBLIC_URL"] {
-		t.Fatalf("status URL = %q, want %q after retry", status.URL, second["GC_SERVICE_PUBLIC_URL"])
+	if status.URL != second["PC_SERVICE_PUBLIC_URL"] {
+		t.Fatalf("status URL = %q, want %q after retry", status.URL, second["PC_SERVICE_PUBLIC_URL"])
 	}
 }
 
 func TestNewProxyProcessInstanceCleansUpSocketDirOnStartFailure(t *testing.T) {
 	requirePython3(t)
 	cityPath := t.TempDir()
-	failOnce := filepath.Join(cityPath, ".gc", "services", "bridge", "fail-once")
+	failOnce := filepath.Join(cityPath, ".pc", "services", "bridge", "fail-once")
 	if err := os.MkdirAll(filepath.Dir(failOnce), 0o750); err != nil {
 		t.Fatalf("MkdirAll(%q): %v", filepath.Dir(failOnce), err)
 	}
 	if err := os.WriteFile(failOnce, []byte("1"), 0o640); err != nil {
 		t.Fatalf("WriteFile(%q): %v", failOnce, err)
 	}
-	t.Setenv("GC_SERVICE_FAIL_ONCE_FILE", failOnce)
+	t.Setenv("PC_SERVICE_FAIL_ONCE_FILE", failOnce)
 
 	sum := sha256.Sum256([]byte(cityPath))
 	socketDir := filepath.Join(
@@ -758,9 +758,9 @@ func TestNewProxyProcessInstanceCleansUpSocketDirOnStartFailure(t *testing.T) {
 }
 
 func TestProxyProcessTickUsesCachedPublicationRefsOnReadError(t *testing.T) {
-	t.Setenv("GC_SERVICE_HELPER", "1")
+	t.Setenv("PC_SERVICE_HELPER", "1")
 	// The helper subprocess is the same test binary. proxy_process.go seeds
-	// GC_CITY / GC_CITY_PATH / GC_CITY_RUNTIME_DIR into the child env; without
+	// PC_CITY / PC_CITY_PATH / PC_CITY_RUNTIME_DIR into the child env; without
 	// a passthrough declaration the child's internal/testenv init() would
 	// strip them.
 	setHelperPassthrough(t)
@@ -840,8 +840,8 @@ func TestProxyProcessTickUsesCachedPublicationRefsOnReadError(t *testing.T) {
 
 	first := loadEnv()
 	firstSocket := currentSocketPath()
-	if first["GC_SERVICE_PUBLIC_URL"] != "https://bridge--acme--deadbeef.apps.example.com" {
-		t.Fatalf("first public URL = %q, want authoritative route", first["GC_SERVICE_PUBLIC_URL"])
+	if first["PC_SERVICE_PUBLIC_URL"] != "https://bridge--acme--deadbeef.apps.example.com" {
+		t.Fatalf("first public URL = %q, want authoritative route", first["PC_SERVICE_PUBLIC_URL"])
 	}
 	if err := os.WriteFile(rt.PublicationStorePath(), []byte("{"), 0o644); err != nil {
 		t.Fatalf("WriteFile(%q): %v", rt.PublicationStorePath(), err)
@@ -851,8 +851,8 @@ func TestProxyProcessTickUsesCachedPublicationRefsOnReadError(t *testing.T) {
 
 	second := loadEnv()
 	secondSocket := currentSocketPath()
-	if second["GC_SERVICE_PUBLIC_URL"] != first["GC_SERVICE_PUBLIC_URL"] {
-		t.Fatalf("public URL = %q, want cached %q", second["GC_SERVICE_PUBLIC_URL"], first["GC_SERVICE_PUBLIC_URL"])
+	if second["PC_SERVICE_PUBLIC_URL"] != first["PC_SERVICE_PUBLIC_URL"] {
+		t.Fatalf("public URL = %q, want cached %q", second["PC_SERVICE_PUBLIC_URL"], first["PC_SERVICE_PUBLIC_URL"])
 	}
 	if secondSocket != firstSocket {
 		t.Fatalf("socket path changed on publication store read error: %q -> %q", firstSocket, secondSocket)
@@ -860,9 +860,9 @@ func TestProxyProcessTickUsesCachedPublicationRefsOnReadError(t *testing.T) {
 }
 
 func TestProxyProcessSwapAndCloseCleanUpSocketFiles(t *testing.T) {
-	t.Setenv("GC_SERVICE_HELPER", "1")
+	t.Setenv("PC_SERVICE_HELPER", "1")
 	// The helper subprocess is the same test binary. proxy_process.go seeds
-	// GC_CITY / GC_CITY_PATH / GC_CITY_RUNTIME_DIR into the child env; without
+	// PC_CITY / PC_CITY_PATH / PC_CITY_RUNTIME_DIR into the child env; without
 	// a passthrough declaration the child's internal/testenv init() would
 	// strip them.
 	setHelperPassthrough(t)
@@ -1151,12 +1151,12 @@ func proxyProcessInstancePID(t *testing.T, mgr *Manager, name string) int {
 
 // TestProxyProcessHardExitHarness is re-exec'd as a subprocess by
 // TestProxyProcessSurvivesHardParentExit. It starts a real proxy_process
-// child, writes that child's pid to GC_HARD_EXIT_PIDFILE, then calls
+// child, writes that child's pid to PC_HARD_EXIT_PIDFILE, then calls
 // os.Exit directly with zero cleanup — reproducing exactly what the Go
 // test watchdog does on a -timeout kill, deliberately skipping every
 // defer and t.Cleanup in the process (including Manager.Close).
 func TestProxyProcessHardExitHarness(t *testing.T) {
-	if os.Getenv("GC_HARD_EXIT_HARNESS") != "1" {
+	if os.Getenv("PC_HARD_EXIT_HARNESS") != "1" {
 		t.Skip("harness process")
 	}
 	setHelperPassthrough(t)
@@ -1164,13 +1164,13 @@ func TestProxyProcessHardExitHarness(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Executable: %v", err)
 	}
-	cityDir := os.Getenv("GC_HARD_EXIT_CITYDIR")
+	cityDir := os.Getenv("PC_HARD_EXIT_CITYDIR")
 	if cityDir == "" {
-		t.Fatal("GC_HARD_EXIT_CITYDIR not set")
+		t.Fatal("PC_HARD_EXIT_CITYDIR not set")
 	}
-	pidFile := os.Getenv("GC_HARD_EXIT_PIDFILE")
+	pidFile := os.Getenv("PC_HARD_EXIT_PIDFILE")
 	if pidFile == "" {
-		t.Fatal("GC_HARD_EXIT_PIDFILE not set")
+		t.Fatal("PC_HARD_EXIT_PIDFILE not set")
 	}
 
 	rt := &testRuntime{
@@ -1226,10 +1226,10 @@ func TestProxyProcessSurvivesHardParentExit(t *testing.T) {
 
 	cmd := exec.Command(exe, "-test.run=^TestProxyProcessHardExitHarness$", "--")
 	cmd.Env = append(os.Environ(),
-		"GC_HARD_EXIT_HARNESS=1",
-		"GC_SERVICE_HELPER=1",
-		"GC_HARD_EXIT_CITYDIR="+stateDir,
-		"GC_HARD_EXIT_PIDFILE="+pidFile,
+		"PC_HARD_EXIT_HARNESS=1",
+		"PC_SERVICE_HELPER=1",
+		"PC_HARD_EXIT_CITYDIR="+stateDir,
+		"PC_HARD_EXIT_PIDFILE="+pidFile,
 	)
 	out, runErr := cmd.CombinedOutput()
 	var exitErr *exec.ExitError

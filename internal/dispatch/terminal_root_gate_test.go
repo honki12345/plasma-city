@@ -5,37 +5,37 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // newTerminalRootRetryControl builds the minimal graph the retry dispatcher
 // needs to spawn attempt 2: a workflow root, a retry control, and a closed
 // attempt 1 that classifies transient (the INFRA_TIMEOUT shape from
-// gastownhall/gascity#5389). extraControlMetadata is merged onto the control.
+// honki12345/plasma-city#5389). extraControlMetadata is merged onto the control.
 func newTerminalRootRetryControl(t *testing.T, store beads.Store, rootOutcome string, extraControlMetadata map[string]string) (control beads.Bead) {
 	t.Helper()
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
 		Type:     "molecule",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	if rootOutcome != "" {
-		if _, err := store.CloseAll([]string{root.ID}, map[string]string{"gc.outcome": rootOutcome}); err != nil {
+		if _, err := store.CloseAll([]string{root.ID}, map[string]string{"pc.outcome": rootOutcome}); err != nil {
 			t.Fatalf("close root %s: %v", rootOutcome, err)
 		}
 	}
 
 	controlMetadata := map[string]string{
-		"gc.kind":             "retry",
-		"gc.root_bead_id":     root.ID,
-		"gc.root_store_ref":   "rig:gascity",
-		"gc.step_ref":         "mol-test.finalize",
-		"gc.step_id":          "finalize",
-		"gc.max_attempts":     "5",
-		"gc.on_exhausted":     "hard_fail",
-		"gc.source_step_spec": `{"id":"finalize","title":"Finalize","type":"task","retry":{"max_attempts":5}}`,
-		"gc.control_epoch":    "1",
+		"pc.kind":             "retry",
+		"pc.root_bead_id":     root.ID,
+		"pc.root_store_ref":   "rig:plasmacity",
+		"pc.step_ref":         "mol-test.finalize",
+		"pc.step_id":          "finalize",
+		"pc.max_attempts":     "5",
+		"pc.on_exhausted":     "hard_fail",
+		"pc.source_step_spec": `{"id":"finalize","title":"Finalize","type":"task","retry":{"max_attempts":5}}`,
+		"pc.control_epoch":    "1",
 	}
 	for key, value := range extraControlMetadata {
 		controlMetadata[key] = value
@@ -45,12 +45,12 @@ func newTerminalRootRetryControl(t *testing.T, store beads.Store, rootOutcome st
 	attempt := mustCreate(t, store, beads.Bead{
 		Title: "finalize attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id":   root.ID,
-			"gc.step_ref":       "mol-test.finalize.attempt.1",
-			"gc.attempt":        "1",
-			"gc.outcome":        "fail",
-			"gc.failure_class":  "transient",
-			"gc.failure_reason": "INFRA_TIMEOUT",
+			"pc.root_bead_id":   root.ID,
+			"pc.step_ref":       "mol-test.finalize.attempt.1",
+			"pc.attempt":        "1",
+			"pc.outcome":        "fail",
+			"pc.failure_class":  "transient",
+			"pc.failure_reason": "INFRA_TIMEOUT",
 		},
 	})
 	mustClose(t, store, attempt.ID)
@@ -59,8 +59,8 @@ func newTerminalRootRetryControl(t *testing.T, store beads.Store, rootOutcome st
 }
 
 // TestProcessControlStopsControlWhenWorkflowRootTerminallyClosed pins the
-// terminal-root gate reported as gastownhall/gascity#5389: once a workflow root
-// has recorded a terminal gc.outcome and closed_at, control beads under it must
+// terminal-root gate reported as honki12345/plasma-city#5389: once a workflow root
+// has recorded a terminal pc.outcome and closed_at, control beads under it must
 // stop spawning work.
 //
 // processWorkflowFinalize closes the root (runtime.go) BEFORE its bulk
@@ -69,7 +69,7 @@ func newTerminalRootRetryControl(t *testing.T, store beads.Store, rootOutcome st
 // it fails wholesale and the finalizer returns early, leaving the root closed
 // and every control under it still open. Without this gate those controls keep
 // being dispatched and keep minting attempts — the reporter measured a
-// downstream step still retrying 5 hours after its root recorded gc.outcome=fail.
+// downstream step still retrying 5 hours after its root recorded pc.outcome=fail.
 // The gate is per-control and idempotent, so settlement converges even when the
 // bulk sweep never succeeds.
 func TestProcessControlStopsControlWhenWorkflowRootTerminallyClosed(t *testing.T) {
@@ -104,16 +104,16 @@ func TestProcessControlStopsControlWhenWorkflowRootTerminallyClosed(t *testing.T
 			}
 			// Residue closed by the gate must be indistinguishable from residue
 			// closed by the finalizer's own sweep, which stamps skipped.
-			if got := after.Metadata["gc.outcome"]; got != "skipped" {
-				t.Fatalf("gc.outcome = %q, want skipped", got)
+			if got := after.Metadata["pc.outcome"]; got != "skipped" {
+				t.Fatalf("pc.outcome = %q, want skipped", got)
 			}
 			// Residue is not a failure: stamping fail here would pollute
 			// outcome aggregation with beads that never ran.
-			if got := after.Metadata["gc.failure_reason"]; got != "" {
-				t.Fatalf("gc.failure_reason = %q, want empty", got)
+			if got := after.Metadata["pc.failure_reason"]; got != "" {
+				t.Fatalf("pc.failure_reason = %q, want empty", got)
 			}
-			if got := after.Metadata["gc.failure_class"]; got != "" {
-				t.Fatalf("gc.failure_class = %q, want empty", got)
+			if got := after.Metadata["pc.failure_class"]; got != "" {
+				t.Fatalf("pc.failure_class = %q, want empty", got)
 			}
 			if !bytes.Contains(traceBuf.Bytes(), []byte("close reason=root_settled")) {
 				t.Fatalf("trace missing root_settled close reason; got:\n%s", traceBuf.String())
@@ -134,8 +134,8 @@ func TestProcessControlKeepsTeardownTailRunningUnderCanceledRoot(t *testing.T) {
 
 	store := beads.NewMemStore()
 	control := newTerminalRootRetryControl(t, store, "canceled", map[string]string{
-		"gc.scope_ref":  "teardown",
-		"gc.scope_role": "teardown",
+		"pc.scope_ref":  "teardown",
+		"pc.scope_role": "teardown",
 	})
 
 	result, err := ProcessControl(store, mustGet(t, store, control.ID), ProcessOptions{})
@@ -158,14 +158,14 @@ func TestProcessControlKeepsTeardownTailRunningUnderCanceledRoot(t *testing.T) {
 // exempt it too or the adopt-pr settlement deadlock comes straight back.
 //
 // expandRetry mints a retry control via cloneStep, so the control inherits the
-// host step's gc.scope_role; only the first attempt strips it.
+// host step's pc.scope_role; only the first attempt strips it.
 func TestProcessControlKeepsTeardownTailRunningUnderTerminalRoot(t *testing.T) {
 	t.Parallel()
 
 	store := beads.NewMemStore()
 	control := newTerminalRootRetryControl(t, store, "fail", map[string]string{
-		"gc.scope_ref":  "teardown",
-		"gc.scope_role": "teardown",
+		"pc.scope_ref":  "teardown",
+		"pc.scope_role": "teardown",
 	})
 
 	result, err := ProcessControl(store, mustGet(t, store, control.ID), ProcessOptions{})

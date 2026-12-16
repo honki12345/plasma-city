@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // unreadableStore stands in for a named class whose backend is unavailable:
@@ -257,7 +257,7 @@ func TestCandidatesSkipsUnnamedAndTypedNilClasses(t *testing.T) {
 	if len(cands) != 1 {
 		t.Fatalf("candidates = %d (%+v), want only the named convoy handle", len(cands), cands)
 	}
-	if _, _, err := classes.resolveMember("gc-absent"); !errors.Is(err, beads.ErrNotFound) {
+	if _, _, err := classes.resolveMember("pc-absent"); !errors.Is(err, beads.ErrNotFound) {
 		t.Fatalf("resolveMember err = %v, want ErrNotFound", err)
 	}
 }

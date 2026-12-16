@@ -35,7 +35,7 @@ type DashboardSession struct {
 // resolveSessionForTarget resolves a role/assignee/target label to the concrete
 // session that carries it, or (zero, false) when none match. Port of TS
 // resolveSessionForTarget: active sessions outrank non-active; within a tier,
-// first match wins (deterministic given gc's recency-sorted iteration order).
+// first match wins (deterministic given pc's recency-sorted iteration order).
 func resolveSessionForTarget(target string, sessions []DashboardSession) (DashboardSession, bool) {
 	if target == "" || len(sessions) == 0 {
 		return DashboardSession{}, false

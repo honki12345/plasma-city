@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api"
+	"github.com/honki12345/plasma-city/internal/api"
 )
 
 // TestOpenAPISpecInSync enforces that the committed openapi.json file

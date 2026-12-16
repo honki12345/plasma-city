@@ -11,19 +11,19 @@ Grounded by a 14-agent read-only categorization of all 68 test files (~498 real 
 ## Site inventory (~498 codec CALL sites; 8 census-needle string literals excluded)
 | Replacement | occ / files | what it is |
 |---|---|---|
-| **store-read** | ~200 / 40 | bead is ALREADY in a store the test drives → read Info via `sessionFrontDoor(store).Get(id)` / `ListAll`. Includes 34 cmd/gc oracle sites re-routed through the front door (Get runs the codec internally). |
+| **store-read** | ~200 / 40 | bead is ALREADY in a store the test drives → read Info via `sessionFrontDoor(store).Get(id)` / `ListAll`. Includes 34 cmd/pc oracle sites re-routed through the front door (Get runs the codec internally). |
 | **store-create-returns-info** | ~117 / 30 | build the fixture via `Store.CreateSessionInfo(spec)` (persists AND returns Info). |
 | **info-struct-literal** | ~115 / 36 | `session.Info{...}` literal — no store under test, or a deliberately divergent-from-store fixture. |
 | **lowercase-codec-in-package** | ~57 / 19 | internal/session oracles — mechanical `InfoFromPersistedBead`→`infoFromPersistedBead`. |
-| **keep-edge-oracle** | 9 / 5 | raw-vs-Info cmd/gc twin oracles — human call (convert Info side to front-door / retire). |
+| **keep-edge-oracle** | 9 / 5 | raw-vs-Info cmd/pc twin oracles — human call (convert Info side to front-door / retire). |
 
-**Package split:** cmd/gc ~420 (the real smell) · internal/session ~67 (rename-only oracles) ·
+**Package split:** cmd/pc ~420 (the real smell) · internal/session ~67 (rename-only oracles) ·
 internal/api 1 · internal/worker 1 (**the sole cross-package caller that blocks the unexport**).
 **Volume concentration:** 4 files ≈ 60% — `session_lifecycle_parallel_test.go` (105),
 `session_reconcile_test.go` (48), `session_wake_test.go` (~28), `session_reconciler_test.go` (~20).
 
 ## Canonical test-double pattern
-**New package `internal/session/sessiontest`** (for black-box tests in cmd/gc, internal/api,
+**New package `internal/session/sessiontest`** (for black-box tests in cmd/pc, internal/api,
 internal/worker — NOT internal/session white-box, which keeps its existing `seedSessionStore`/
 `sessionBeadFixture` to avoid an import cycle):
 ```go
@@ -34,7 +34,7 @@ func SeedBead(t, b beads.Bead) session.Info                       // VERBATIM se
                                                                   // Status=closed / custom labels / pinned CreatedAt / specific id
 
 ```
-Plus cmd/gc `reconcilerTestEnv` methods (`sessionInfo(id)`, `createSessionInfo(name,template)`)
+Plus cmd/pc `reconcilerTestEnv` methods (`sessionInfo(id)`, `createSessionInfo(name,template)`)
 — collapses ~40 store-read sites in the reconciler-env files.
 
 **Per-category rewrite:**
@@ -45,7 +45,7 @@ Plus cmd/gc `reconcilerTestEnv` methods (`sessionInfo(id)`, `createSessionInfo(n
 
 ## Edge-oracle disposition — nothing forces the codec to stay exported
 - Genuine codec/equivalence oracles STAY in internal/session on `infoFromPersistedBead` (~54). Several feed deliberately non-round-trippable corpora (degraded/whitespace/non-session shapes) → MUST keep the raw codec (a store round-trip would filter/normalize them).
-- cmd/gc oracles can't relocate (their twinned funcs are `package main`) → they DROP the exported codec by reading Info through the front door (`Store.Get` runs the private codec internally, byte-identical).
+- cmd/pc oracles can't relocate (their twinned funcs are `package main`) → they DROP the exported codec by reading Info through the front door (`Store.Get` runs the private codec internally, byte-identical).
 - `internal/api/session_response_wire_test.go` → `Store.GetPersistedResponse(id)` (drops BOTH `InfoFromPersistedBead` + `PersistedResponseFromBead`).
 - `internal/worker/session_record_equiv_test.go` (the sole unexport-blocker) → `Store.Get(id)`.
 
@@ -57,8 +57,8 @@ Plus cmd/gc `reconcilerTestEnv` methods (`sessionInfo(id)`, `createSessionInfo(n
 
 ## Phased execution (worktree-isolated, ≤5 files/agent, disjoint sets; each red-teamed)
 - **Phase 0 — Foundation (land first, blocks all):** add `internal/session/sessiontest/` (+ `scripts/add-testenv-import.go`) + the `reconcilerTestEnv` methods. No conversions. Verify build + `go test ./internal/session/sessiontest/`. Merge before fan-out (shared file → keep off the parallel worktrees).
-- **Phases 1–9 — cmd/gc + api + worker conversions (parallel):** disjoint file groups, one agent each; the 4 big files get a dedicated agent (context-decay). Each wave: convert → `go test` touched packages + `go vet` → confirm the census guard is UNCHANGED (non-test scan unmoved). Red-team each wave (behavior-identical fixtures; divergent fixtures stayed struct-literals; no store round-trip corrupted a degraded corpus).
-- **Phase 10 — rename + unexport + census (LAST, gated):** repo-wide grep gate — `InfoFromPersistedBead`/`PersistedResponseFromBead` external callers MUST be zero before flipping. Then lowercase the internal/session sites + the definition; delete the exported name. Convert the census: `InfoFromPersistedBead(` → hard zero-pin; add `infoFromPersistedBead(` as a needle policed to zero in cmd/gc/api/worker. Full sharded suite + `TestTypedClassCodecCensusRatchet` green.
+- **Phases 1–9 — cmd/pc + api + worker conversions (parallel):** disjoint file groups, one agent each; the 4 big files get a dedicated agent (context-decay). Each wave: convert → `go test` touched packages + `go vet` → confirm the census guard is UNCHANGED (non-test scan unmoved). Red-team each wave (behavior-identical fixtures; divergent fixtures stayed struct-literals; no store round-trip corrupted a degraded corpus).
+- **Phase 10 — rename + unexport + census (LAST, gated):** repo-wide grep gate — `InfoFromPersistedBead`/`PersistedResponseFromBead` external callers MUST be zero before flipping. Then lowercase the internal/session sites + the definition; delete the exported name. Convert the census: `InfoFromPersistedBead(` → hard zero-pin; add `infoFromPersistedBead(` as a needle policed to zero in cmd/pc/api/worker. Full sharded suite + `TestTypedClassCodecCensusRatchet` green.
 
 ## Risks (from the map — the impl agents + red-team must honor)
 1. `CreateSpec` can't express Status(closed)/CreatedAt/custom labels → use `SeedBead` for those; naive `CreateSessionInfo` silently drops load-bearing metadata/labels.

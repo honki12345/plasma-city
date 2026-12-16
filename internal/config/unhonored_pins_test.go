@@ -64,10 +64,10 @@ func TestUnhonoredOptionPinsUnknownValue(t *testing.T) {
 	if args := rp.ResolveDefaultArgs(); len(args) != 0 {
 		t.Errorf("ResolveDefaultArgs() emitted flags for an unhonorable pin: %v", args)
 	}
-	warn := FormatUnhonoredOptionPin("gascity/gasburger.gorkcats", "grok", pins[0])
+	warn := FormatUnhonoredOptionPin("plasmacity/gasburger.gorkcats", "grok", pins[0])
 	for _, want := range []string{
 		"WARNING:",
-		`agent "gascity/gasburger.gorkcats"`,
+		`agent "plasmacity/gasburger.gorkcats"`,
 		`permission_mode="not-a-mode"`,
 		`provider "grok"`,
 		"flag omitted",
@@ -170,8 +170,8 @@ func TestProviderWithoutOptionWarnsOnPin(t *testing.T) {
 				t.Errorf("provider %q: UnhonoredOptionPins() = %+v, want one %s unknown_option pin", name, pins, key)
 				continue
 			}
-			warn := FormatUnhonoredOptionPin("gascity/someagent", name, pins[0])
-			for _, want := range []string{"WARNING:", `agent "gascity/someagent"`, key} {
+			warn := FormatUnhonoredOptionPin("plasmacity/someagent", name, pins[0])
+			for _, want := range []string{"WARNING:", `agent "plasmacity/someagent"`, key} {
 				if !strings.Contains(warn, want) {
 					t.Errorf("provider %q %s warning %q missing %q", name, key, warn, want)
 				}

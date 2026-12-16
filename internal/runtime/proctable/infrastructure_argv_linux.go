@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/pidutil"
 )
 
 // rootArgv reads pid's argv from the same procfs root the scanner enumerates.

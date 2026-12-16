@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { displayLabel, prioritizeAliases, type AliasTier } from './aliasPriority';
 
-// gascity-dashboard-e85 — Mail identity-switcher prioritization rules.
+// plasmacity-dashboard-e85 — Mail identity-switcher prioritization rules.
 //
 // Tiers (top → bottom):
 //   1. you      — the operator alias (always present, always top, always single)

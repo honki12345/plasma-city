@@ -2,18 +2,18 @@
 
 // Convoy command acceptance tests.
 //
-// These exercise gc convoy create, list, status, target, close, check,
+// These exercise pc convoy create, list, status, target, close, check,
 // stranded, and land as a black box. Convoys are batch work tracking
 // containers that group related issues for coordinated delivery.
 //
-// Tests are grouped to minimize gc init calls: one city per group.
+// Tests are grouped to minimize pc init calls: one city per group.
 package acceptance_test
 
 import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 // TestConvoyErrors validates all error paths using a single city.
@@ -25,7 +25,7 @@ func TestConvoyErrors(t *testing.T) {
 	t.Run("NoSubcommand", func(t *testing.T) {
 		out, err := c.GC("convoy")
 		if err == nil {
-			t.Fatal("expected error for bare 'gc convoy', got success")
+			t.Fatal("expected error for bare 'pc convoy', got success")
 		}
 		if !strings.Contains(out, "missing subcommand") {
 			t.Errorf("expected 'missing subcommand' message, got:\n%s", out)
@@ -131,7 +131,7 @@ func TestConvoyLifecycle(t *testing.T) {
 	t.Run("Create_Basic", func(t *testing.T) {
 		out, err := c.GC("convoy", "create", "feature-x")
 		if err != nil {
-			t.Fatalf("gc convoy create: %v\n%s", err, out)
+			t.Fatalf("pc convoy create: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Created convoy") {
 			t.Errorf("expected 'Created convoy' in output, got:\n%s", out)
@@ -149,7 +149,7 @@ func TestConvoyLifecycle(t *testing.T) {
 			"--target", "main",
 		)
 		if err != nil {
-			t.Fatalf("gc convoy create with flags: %v\n%s", err, out)
+			t.Fatalf("pc convoy create with flags: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Created convoy") {
 			t.Errorf("expected 'Created convoy' in output, got:\n%s", out)
@@ -162,7 +162,7 @@ func TestConvoyLifecycle(t *testing.T) {
 		}
 		status, err := c.GC("convoy", "status", flaggedID)
 		if err != nil {
-			t.Fatalf("gc convoy status %s: %v\n%s", flaggedID, err, status)
+			t.Fatalf("pc convoy status %s: %v\n%s", flaggedID, err, status)
 		}
 		for _, want := range []string{"quinn", "mr", "main"} {
 			if !strings.Contains(status, want) {
@@ -174,7 +174,7 @@ func TestConvoyLifecycle(t *testing.T) {
 	t.Run("Create_Owned", func(t *testing.T) {
 		out, err := c.GC("convoy", "create", "owned-convoy", "--owned")
 		if err != nil {
-			t.Fatalf("gc convoy create --owned: %v\n%s", err, out)
+			t.Fatalf("pc convoy create --owned: %v\n%s", err, out)
 		}
 
 		ownedID = parseConvoyID(out)
@@ -185,7 +185,7 @@ func TestConvoyLifecycle(t *testing.T) {
 		// Owned convoys have the "owned" label visible in status.
 		status, err := c.GC("convoy", "status", ownedID)
 		if err != nil {
-			t.Fatalf("gc convoy status: %v\n%s", err, status)
+			t.Fatalf("pc convoy status: %v\n%s", err, status)
 		}
 		if !strings.Contains(status, "owned") {
 			t.Errorf("owned convoy status should mention 'owned', got:\n%s", status)
@@ -195,7 +195,7 @@ func TestConvoyLifecycle(t *testing.T) {
 	t.Run("List_AfterCreate", func(t *testing.T) {
 		out, err := c.GC("convoy", "list")
 		if err != nil {
-			t.Fatalf("gc convoy list: %v\n%s", err, out)
+			t.Fatalf("pc convoy list: %v\n%s", err, out)
 		}
 		if strings.Contains(out, "No open convoys") {
 			t.Error("convoy list should show created convoys, got 'No open convoys'")
@@ -211,7 +211,7 @@ func TestConvoyLifecycle(t *testing.T) {
 		}
 		out, err := c.GC("convoy", "status", basicID)
 		if err != nil {
-			t.Fatalf("gc convoy status: %v\n%s", err, out)
+			t.Fatalf("pc convoy status: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, basicID) {
 			t.Errorf("status should contain convoy ID %q, got:\n%s", basicID, out)
@@ -225,7 +225,7 @@ func TestConvoyLifecycle(t *testing.T) {
 		// Create a dedicated convoy for the target test.
 		createOut, err := c.GC("convoy", "create", "target-test")
 		if err != nil {
-			t.Fatalf("gc convoy create: %v\n%s", err, createOut)
+			t.Fatalf("pc convoy create: %v\n%s", err, createOut)
 		}
 		id := parseConvoyID(createOut)
 		if id == "" {
@@ -234,7 +234,7 @@ func TestConvoyLifecycle(t *testing.T) {
 
 		out, err := c.GC("convoy", "target", id, "main")
 		if err != nil {
-			t.Fatalf("gc convoy target: %v\n%s", err, out)
+			t.Fatalf("pc convoy target: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Set target") {
 			t.Errorf("expected 'Set target' in output, got:\n%s", out)
@@ -247,7 +247,7 @@ func TestConvoyLifecycle(t *testing.T) {
 	t.Run("Close_ClosesConvoy", func(t *testing.T) {
 		createOut, err := c.GC("convoy", "create", "close-test")
 		if err != nil {
-			t.Fatalf("gc convoy create: %v\n%s", err, createOut)
+			t.Fatalf("pc convoy create: %v\n%s", err, createOut)
 		}
 		closeID = parseConvoyID(createOut)
 		if closeID == "" {
@@ -256,7 +256,7 @@ func TestConvoyLifecycle(t *testing.T) {
 
 		out, err := c.GC("convoy", "close", closeID)
 		if err != nil {
-			t.Fatalf("gc convoy close: %v\n%s", err, out)
+			t.Fatalf("pc convoy close: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Closed convoy") {
 			t.Errorf("expected 'Closed convoy' in output, got:\n%s", out)
@@ -265,7 +265,7 @@ func TestConvoyLifecycle(t *testing.T) {
 		// Closed convoy should not appear in list.
 		listOut, err := c.GC("convoy", "list")
 		if err != nil {
-			t.Fatalf("gc convoy list: %v\n%s", err, listOut)
+			t.Fatalf("pc convoy list: %v\n%s", err, listOut)
 		}
 		if strings.Contains(listOut, "close-test") {
 			t.Error("closed convoy should not appear in list")
@@ -275,7 +275,7 @@ func TestConvoyLifecycle(t *testing.T) {
 	t.Run("Land_OwnedConvoy", func(t *testing.T) {
 		createOut, err := c.GC("convoy", "create", "land-test", "--owned")
 		if err != nil {
-			t.Fatalf("gc convoy create --owned: %v\n%s", err, createOut)
+			t.Fatalf("pc convoy create --owned: %v\n%s", err, createOut)
 		}
 		landOwnedID = parseConvoyID(createOut)
 		if landOwnedID == "" {
@@ -284,7 +284,7 @@ func TestConvoyLifecycle(t *testing.T) {
 
 		out, err := c.GC("convoy", "land", landOwnedID)
 		if err != nil {
-			t.Fatalf("gc convoy land: %v\n%s", err, out)
+			t.Fatalf("pc convoy land: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Landed convoy") {
 			t.Errorf("expected 'Landed convoy' in output, got:\n%s", out)
@@ -294,7 +294,7 @@ func TestConvoyLifecycle(t *testing.T) {
 	t.Run("Land_NotOwned", func(t *testing.T) {
 		createOut, err := c.GC("convoy", "create", "not-owned")
 		if err != nil {
-			t.Fatalf("gc convoy create: %v\n%s", err, createOut)
+			t.Fatalf("pc convoy create: %v\n%s", err, createOut)
 		}
 		landNotOwnedID = parseConvoyID(createOut)
 		if landNotOwnedID == "" {
@@ -313,7 +313,7 @@ func TestConvoyLifecycle(t *testing.T) {
 	t.Run("Land_DryRun", func(t *testing.T) {
 		createOut, err := c.GC("convoy", "create", "dry-run-test", "--owned")
 		if err != nil {
-			t.Fatalf("gc convoy create: %v\n%s", err, createOut)
+			t.Fatalf("pc convoy create: %v\n%s", err, createOut)
 		}
 		dryRunID = parseConvoyID(createOut)
 		if dryRunID == "" {
@@ -322,7 +322,7 @@ func TestConvoyLifecycle(t *testing.T) {
 
 		out, err := c.GC("convoy", "land", dryRunID, "--dry-run")
 		if err != nil {
-			t.Fatalf("gc convoy land --dry-run: %v\n%s", err, out)
+			t.Fatalf("pc convoy land --dry-run: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Would land") {
 			t.Errorf("expected 'Would land' in dry-run output, got:\n%s", out)
@@ -331,7 +331,7 @@ func TestConvoyLifecycle(t *testing.T) {
 		// Convoy should still appear in list (not actually closed).
 		listOut, err := c.GC("convoy", "list")
 		if err != nil {
-			t.Fatalf("gc convoy list: %v\n%s", err, listOut)
+			t.Fatalf("pc convoy list: %v\n%s", err, listOut)
 		}
 		if !strings.Contains(listOut, "dry-run-test") {
 			t.Error("dry-run should not close the convoy, but it disappeared from list")
@@ -347,7 +347,7 @@ func TestConvoyEmptyCity(t *testing.T) {
 	t.Run("List_Empty", func(t *testing.T) {
 		out, err := c.GC("convoy", "list")
 		if err != nil {
-			t.Fatalf("gc convoy list: %v\n%s", err, out)
+			t.Fatalf("pc convoy list: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "No open convoys") {
 			t.Errorf("expected 'No open convoys' on fresh city, got:\n%s", out)
@@ -357,7 +357,7 @@ func TestConvoyEmptyCity(t *testing.T) {
 	t.Run("Check_EmptyCity", func(t *testing.T) {
 		out, err := c.GC("convoy", "check")
 		if err != nil {
-			t.Fatalf("gc convoy check: %v\n%s", err, out)
+			t.Fatalf("pc convoy check: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "auto-closed") {
 			t.Errorf("expected 'auto-closed' summary in output, got:\n%s", out)
@@ -367,7 +367,7 @@ func TestConvoyEmptyCity(t *testing.T) {
 	t.Run("Stranded_NoConvoys", func(t *testing.T) {
 		out, err := c.GC("convoy", "stranded")
 		if err != nil {
-			t.Fatalf("gc convoy stranded: %v\n%s", err, out)
+			t.Fatalf("pc convoy stranded: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "No stranded work") {
 			t.Errorf("expected 'No stranded work' on fresh city, got:\n%s", out)

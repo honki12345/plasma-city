@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "nudgepoller",
     srcs = ["poller.go"],
-    importpath = "github.com/gastownhall/gascity/internal/nudgepoller",
+    importpath = "github.com/honki12345/plasma-city/internal/nudgepoller",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/pathutil",

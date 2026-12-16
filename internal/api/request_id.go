@@ -8,7 +8,7 @@ import (
 	"log"
 	"strconv"
 
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 func newRequestID() (string, error) {

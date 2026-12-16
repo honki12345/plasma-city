@@ -10,13 +10,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/promptsafe"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	"github.com/gastownhall/gascity/internal/telemetry"
-	workertranscript "github.com/gastownhall/gascity/internal/worker/transcript"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/promptsafe"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/telemetry"
+	workertranscript "github.com/honki12345/plasma-city/internal/worker/transcript"
 )
 
 // staleKeyDetectDelay is the immutable production window between a keyed
@@ -404,7 +404,7 @@ var (
 	// example the tmux guard against typing into a permission prompt) matches
 	// it too.
 	ErrPendingInteraction = runtime.ErrPendingInteraction
-	// ErrSessionKillPending reports that a `gc session kill` is tearing the
+	// ErrSessionKillPending reports that a `pc session kill` is tearing the
 	// session's runtime down (see KillPendingReason). The caller should retry
 	// once the kill completes and the lifecycle rules have taken over again.
 	ErrSessionKillPending = errors.New("session is being killed")
@@ -492,7 +492,7 @@ func (m *Manager) sessionBead(id string) (beads.Bead, string, error) {
 // start should publish, consuming a pending conversation reset on the way.
 //
 // Starts that do not route through the controller's pre-wake commit — Submit,
-// Send, Attach, Start — rebuilt GC_CONTINUATION_EPOCH verbatim from metadata
+// Send, Attach, Start — rebuilt PC_CONTINUATION_EPOCH verbatim from metadata
 // and never consumed the marker, so a message arriving inside the reconciler's
 // kill-to-wake window restarted the pane on the pre-reset epoch and silently
 // defeated the reset. Providers that carry conversation identity themselves
@@ -585,7 +585,7 @@ func (m *Manager) ensureRunning(ctx context.Context, id string, b beads.Bead, se
 		instanceToken,
 	))
 	if gcProvider := providerKind(b); gcProvider != "" {
-		cfg.Env = mergeEnv(cfg.Env, map[string]string{"GC_PROVIDER": gcProvider})
+		cfg.Env = mergeEnv(cfg.Env, map[string]string{"PC_PROVIDER": gcProvider})
 	}
 	cfg.Env = git.ApplySSHKeepaliveEnv(cfg.Env)
 	cfg = runtime.SyncWorkDirEnv(cfg)
@@ -711,9 +711,9 @@ func (m *Manager) ensureRunningRuntimeOnly(ctx context.Context, id string, b bea
 		instanceToken,
 	))
 	if gcProvider := strings.TrimSpace(b.Metadata["provider_kind"]); gcProvider != "" {
-		cfg.Env = mergeEnv(cfg.Env, map[string]string{"GC_PROVIDER": gcProvider})
+		cfg.Env = mergeEnv(cfg.Env, map[string]string{"PC_PROVIDER": gcProvider})
 	} else if provider := strings.TrimSpace(b.Metadata["provider"]); provider != "" {
-		cfg.Env = mergeEnv(cfg.Env, map[string]string{"GC_PROVIDER": provider})
+		cfg.Env = mergeEnv(cfg.Env, map[string]string{"PC_PROVIDER": provider})
 	}
 	cfg.Env = git.ApplySSHKeepaliveEnv(cfg.Env)
 	cfg = runtime.SyncWorkDirEnv(cfg)
@@ -823,7 +823,7 @@ func formatWaitIdleReminder(source, message string) string {
 	// <system-reminder> block. The deferred-nudge body is sender-supplied, so
 	// without this a sender can embed </system-reminder> sequences to break out
 	// of the reminder and inject a forged operator/system directive.
-	// See gastownhall/gascity#2195 and the ga-vs7 notification-injection incident.
+	// See honki12345/plasma-city#2195 and the ga-vs7 notification-injection incident.
 	source = promptsafe.SanitizeForSystemReminder(source)
 	message = promptsafe.SanitizeForSystemReminder(message)
 	var sb strings.Builder

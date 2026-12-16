@@ -50,7 +50,7 @@ go_library(
         "waits.go",
         "worker_dir.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/session",
+    importpath = "github.com/honki12345/plasma-city/internal/session",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/agent",
@@ -158,10 +158,10 @@ go_test(
     ) + [
         "//:go.mod",
         "//:repo_source_tree",
-        "//cmd/gc:cmd_session.go",
-        "//cmd/gc:doctor_session_model.go",
-        "//cmd/gc:session_beads.go",
-        "//cmd/gc:session_reconcile.go",
+        "//cmd/pc:cmd_session.go",
+        "//cmd/pc:doctor_session_model.go",
+        "//cmd/pc:session_beads.go",
+        "//cmd/pc:session_reconcile.go",
         "//internal/api:handler_sessions.go",
     ],
     embed = [":session"],

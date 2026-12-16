@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 func TestProjectorPreservesFirstSeenOrder(t *testing.T) {
@@ -102,7 +102,7 @@ func TestProjectorCountsDecodeMisses(t *testing.T) {
 // every restart, so without the event the root reads pending forever.
 func TestProjectorIDOnlyDeleteDropsRunFromCensus(t *testing.T) {
 	root := beads.Bead{
-		ID: "gc-wisp-1", Title: "patrol", Type: "molecule", Status: "open",
+		ID: "pc-wisp-1", Title: "patrol", Type: "molecule", Status: "open",
 		Metadata: beads.StringMap{
 			beadmeta.FormulaContractMetadataKey: beadmeta.FormulaContractGraphV2,
 			beadmeta.KindMetadataKey:            beadmeta.KindRun,

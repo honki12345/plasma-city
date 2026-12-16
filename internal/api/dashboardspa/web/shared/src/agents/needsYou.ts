@@ -1,9 +1,9 @@
-import type { AgentResponse } from '../generated/gc-supervisor-client/index.js';
+import type { AgentResponse } from '../generated/pc-supervisor-client/index.js';
 
-// gascity-dashboard-2j8e.4: the agents "needs you" selector. The Agents nav
+// plasmacity-dashboard-2j8e.4: the agents "needs you" selector. The Agents nav
 // badge and the /agents page both read this one projection, so the badge count
 // and the on-page "Needs you" count read the same selector and cannot disagree.
-// It mirrors selectBlockedRuns (gascity-dashboard-2j8e.2): a pure projection of
+// It mirrors selectBlockedRuns (plasmacity-dashboard-2j8e.2): a pure projection of
 // the live roster into operator-actionable rows, with NO clock and NO age
 // threshold, so a borderline read can never flap the count between the nav and
 // the page.

@@ -51,7 +51,7 @@ func TestFindAntigravitySessionFileByID(t *testing.T) {
 func TestFindAntigravitySessionFileByIDRejectsTraversalSessionID(t *testing.T) {
 	parent := t.TempDir()
 	base := filepath.Join(parent, "brain")
-	workDir := "/tmp/gascity/phase1/antigravity"
+	workDir := "/tmp/plasmacity/phase1/antigravity"
 	for _, sessionID := range []string{"../escape", `nested\escape`, "nested/escape"} {
 		logDir := filepath.Join(base, sessionID, ".system_generated", "logs")
 		if err := os.MkdirAll(logDir, 0o755); err != nil {
@@ -79,7 +79,7 @@ func TestFindAntigravitySessionFile(t *testing.T) {
 		t.Fatalf("mkdir setup: %v", err)
 	}
 
-	workDir := "/Users/kevmoo/github/gascity"
+	workDir := "/Users/kevmoo/github/plasmacity"
 	session1 := "ee5e687f-a1aa-4fdf-8e37-36c30a9183c6"
 	session2 := "18e4eb9f-1b1d-4dbc-966b-c06e3646f3c4"
 
@@ -161,7 +161,7 @@ func TestFindAntigravitySessionFileUsesLastConversationsCache(t *testing.T) {
 		t.Fatalf("write transcript: %v", err)
 	}
 
-	workDir := "/tmp/gascity/phase1/antigravity"
+	workDir := "/tmp/plasmacity/phase1/antigravity"
 	cachePath := filepath.Join(fixtureRoot, "cache", "last_conversations.json")
 	if err := os.MkdirAll(filepath.Dir(cachePath), 0o755); err != nil {
 		t.Fatalf("mkdir cache: %v", err)
@@ -176,7 +176,7 @@ func TestFindAntigravitySessionFileUsesLastConversationsCache(t *testing.T) {
 
 	// Current agy writes history rows with workspace/timestamp but no
 	// conversationId; those rows must not block the cache mapping.
-	historyRow := []byte(`{"workspace":"/tmp/gascity/phase1/antigravity","timestamp":1770000300}` + "\n")
+	historyRow := []byte(`{"workspace":"/tmp/plasmacity/phase1/antigravity","timestamp":1770000300}` + "\n")
 	if err := os.WriteFile(filepath.Join(fixtureRoot, "history.jsonl"), historyRow, 0o644); err != nil {
 		t.Fatalf("write history: %v", err)
 	}
@@ -202,8 +202,8 @@ func TestFindAntigravitySessionFileUsesSingleConfiguredBrainTranscriptWhenIndexe
 		t.Fatalf("write transcript: %v", err)
 	}
 
-	workDir := "/tmp/gascity/phase1/antigravity"
-	historyRow := []byte(`{"workspace":"/tmp/gascity/phase1/antigravity","timestamp":1770000300}` + "\n")
+	workDir := "/tmp/plasmacity/phase1/antigravity"
+	historyRow := []byte(`{"workspace":"/tmp/plasmacity/phase1/antigravity","timestamp":1770000300}` + "\n")
 	if err := os.WriteFile(filepath.Join(fixtureRoot, "history.jsonl"), historyRow, 0o644); err != nil {
 		t.Fatalf("write history: %v", err)
 	}
@@ -240,7 +240,7 @@ func TestFindAntigravitySessionFileRequiresWorkspaceEvidenceForSingleTranscriptF
 		t.Fatalf("write transcript: %v", err)
 	}
 
-	workDir := "/tmp/gascity/phase1/antigravity"
+	workDir := "/tmp/plasmacity/phase1/antigravity"
 	otherRow := []byte(`{"workspace":"/tmp/other/project","timestamp":1770000300}` + "\n")
 	if err := os.WriteFile(filepath.Join(fixtureRoot, "history.jsonl"), otherRow, 0o644); err != nil {
 		t.Fatalf("write history: %v", err)
@@ -265,8 +265,8 @@ func TestFindAntigravitySessionFileSingleTranscriptFallbackIsBrainRootBounded(t 
 		t.Fatalf("write transcript: %v", err)
 	}
 
-	workDir := "/tmp/gascity/phase1/antigravity"
-	historyRow := []byte(`{"workspace":"/tmp/gascity/phase1/antigravity","timestamp":1770000300}` + "\n")
+	workDir := "/tmp/plasmacity/phase1/antigravity"
+	historyRow := []byte(`{"workspace":"/tmp/plasmacity/phase1/antigravity","timestamp":1770000300}` + "\n")
 	if err := os.WriteFile(filepath.Join(fixtureRoot, "history.jsonl"), historyRow, 0o644); err != nil {
 		t.Fatalf("write history: %v", err)
 	}
@@ -283,7 +283,7 @@ func TestFindAntigravitySessionFileScansPastLargeHistoryRows(t *testing.T) {
 	cliDir := filepath.Join(tmpHome, ".gemini", "antigravity-cli")
 	brainRoot := filepath.Join(cliDir, "brain")
 	historyPath := filepath.Join(cliDir, "history.jsonl")
-	workDir := "/Users/kevmoo/github/gascity"
+	workDir := "/Users/kevmoo/github/plasmacity"
 	sessionID := "18e4eb9f-1b1d-4dbc-966b-c06e3646f3c4"
 	logDir := filepath.Join(brainRoot, sessionID, ".system_generated", "logs")
 	if err := os.MkdirAll(logDir, 0o755); err != nil {
@@ -648,7 +648,7 @@ func TestFindAntigravitySessionFileHonorsSearchPaths(t *testing.T) {
 		t.Fatalf("write transcript: %v", err)
 	}
 
-	workDir := "/tmp/gascity/phase1/antigravity"
+	workDir := "/tmp/plasmacity/phase1/antigravity"
 	entry := AntigravityHistoryEntry{Workspace: workDir, ConversationID: convID, Timestamp: 1770000000}
 	row, err := json.Marshal(entry)
 	if err != nil {

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 var errTestSessionDirectoryUnavailable = errors.New("session directory unavailable")
@@ -50,7 +50,7 @@ func TestSessionDirectorySplitKeepsExtmsgRecordsInMessaging(t *testing.T) {
 		t.Fatalf("NewServicesWithSessionDirectory: %v", err)
 	}
 
-	oldID := makeSessionBead(t, sessionsStore, "gc-split")
+	oldID := makeSessionBead(t, sessionsStore, "pc-split")
 	ref := testConversationRef()
 	if _, err := fabric.Bindings.Bind(context.Background(), testControllerCaller(), BindInput{
 		Conversation: ref,
@@ -59,7 +59,7 @@ func TestSessionDirectorySplitKeepsExtmsgRecordsInMessaging(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Bind: %v", err)
 	}
-	newID := respawn(t, sessionsStore, oldID, "gc-split")
+	newID := respawn(t, sessionsStore, oldID, "pc-split")
 
 	stats, err := ReapStaleBindingsWithSessionDirectory(context.Background(), messaging, directory, testNow())
 	if err != nil {
@@ -84,7 +84,7 @@ func TestSessionDirectorySplitHealsParticipantsInMessaging(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewServicesWithSessionDirectory: %v", err)
 	}
-	oldID := makeSessionBead(t, sessionsStore, "gc-participant")
+	oldID := makeSessionBead(t, sessionsStore, "pc-participant")
 	group, err := fabric.Groups.EnsureGroup(context.Background(), testControllerCaller(), EnsureGroupInput{
 		RootConversation: testConversationRef(),
 		Mode:             GroupModeLauncher,
@@ -101,7 +101,7 @@ func TestSessionDirectorySplitHealsParticipantsInMessaging(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpsertParticipant: %v", err)
 	}
-	newID := respawn(t, sessionsStore, oldID, "gc-participant")
+	newID := respawn(t, sessionsStore, oldID, "pc-participant")
 
 	stats, err := ReapStaleParticipantsWithSessionDirectory(context.Background(), messaging, directory)
 	if err != nil {
@@ -135,7 +135,7 @@ func TestSessionDirectorySameStorePreservesBindingReap(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewServicesWithSessionDirectory: %v", err)
 	}
-	oldID := makeSessionBead(t, store, "gc-same-store")
+	oldID := makeSessionBead(t, store, "pc-same-store")
 	ref := testConversationRef()
 	if _, err := fabric.Bindings.Bind(context.Background(), testControllerCaller(), BindInput{
 		Conversation: ref,
@@ -144,7 +144,7 @@ func TestSessionDirectorySameStorePreservesBindingReap(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Bind: %v", err)
 	}
-	newID := respawn(t, store, oldID, "gc-same-store")
+	newID := respawn(t, store, oldID, "pc-same-store")
 	stats, err := ReapStaleBindingsWithSessionDirectory(context.Background(), store, directory, testNow())
 	if err != nil {
 		t.Fatalf("ReapStaleBindingsWithSessionDirectory: %v", err)

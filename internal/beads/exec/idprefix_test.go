@@ -3,21 +3,21 @@ package exec //nolint:revive // internal package, always imported with alias
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TestStoreIDPrefixFromEnv verifies the exec store exposes its scope prefix from
-// the projected GC_BEADS_PREFIX, including whitespace trimming and empty/nil env.
+// the projected PC_BEADS_PREFIX, including whitespace trimming and empty/nil env.
 func TestStoreIDPrefixFromEnv(t *testing.T) {
 	cases := []struct {
 		name string
 		env  map[string]string
 		want string
 	}{
-		{name: "set", env: map[string]string{"GC_BEADS_PREFIX": "tr"}, want: "tr"},
-		{name: "trims whitespace", env: map[string]string{"GC_BEADS_PREFIX": "  tr\n"}, want: "tr"},
-		{name: "empty value", env: map[string]string{"GC_BEADS_PREFIX": ""}, want: ""},
-		{name: "absent key", env: map[string]string{"GC_CITY": "x"}, want: ""},
+		{name: "set", env: map[string]string{"PC_BEADS_PREFIX": "tr"}, want: "tr"},
+		{name: "trims whitespace", env: map[string]string{"PC_BEADS_PREFIX": "  tr\n"}, want: "tr"},
+		{name: "empty value", env: map[string]string{"PC_BEADS_PREFIX": ""}, want: ""},
+		{name: "absent key", env: map[string]string{"PC_CITY": "x"}, want: ""},
 		{name: "nil env", env: nil, want: ""},
 	}
 	for _, tc := range cases {
@@ -45,7 +45,7 @@ func TestStoreIDPrefixNilReceiver(t *testing.T) {
 // rather than "(no-prefix)".
 func TestCachingStoreDerivesPrefixFromExecStore(t *testing.T) {
 	s := NewStore("beads-provider")
-	s.SetEnv(map[string]string{"GC_BEADS_PREFIX": "tr"})
+	s.SetEnv(map[string]string{"PC_BEADS_PREFIX": "tr"})
 
 	cache := beads.NewCachingStore(s, nil)
 	if got := cache.IDPrefix(); got != "tr" {

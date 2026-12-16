@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// TestGastown_HandoffRemote validates that gc handoff --target sends
+// TestGastown_HandoffRemote validates that pc handoff --target sends
 // mail to the target agent.
 func TestGastown_HandoffRemote(t *testing.T) {
 	agents := []gasTownAgent{
@@ -19,7 +19,7 @@ func TestGastown_HandoffRemote(t *testing.T) {
 	// Remote handoff from human to mayor.
 	out, err := gc(cityDir, "handoff", "--target", "mayor", "Context refresh", "Check latest status")
 	if err != nil {
-		t.Fatalf("gc handoff failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc handoff failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "Handoff") {
 		t.Errorf("expected 'Handoff' in output:\n%s", out)
@@ -28,7 +28,7 @@ func TestGastown_HandoffRemote(t *testing.T) {
 	// Verify mail was delivered.
 	out, err = gc(cityDir, "mail", "inbox", "mayor")
 	if err != nil {
-		t.Fatalf("gc mail inbox failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail inbox failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "Context refresh") {
 		t.Errorf("expected handoff mail in mayor inbox:\n%s", out)

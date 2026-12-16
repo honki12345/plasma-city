@@ -1,5 +1,5 @@
 import type { RunLane } from 'gas-city-dashboard-shared';
-import type { RunStatusCounts, UsageTotals } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { RunStatusCounts, UsageTotals } from 'gas-city-dashboard-shared/pc-supervisor';
 import { runDetailHref } from '../../supervisor/runHref';
 
 const SEGMENT_FLOOR = 2;

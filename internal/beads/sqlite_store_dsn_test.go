@@ -30,8 +30,8 @@ func TestSQLiteStoreDSNCarriesTuningPragmas(t *testing.T) {
 		dsn      string
 		wantMode string
 	}{
-		{name: "read-write", dsn: sqliteStoreDSN("/city/.gc/store/graph/beads.sqlite", false)},
-		{name: "read-only", dsn: sqliteStoreDSN("/city/.gc/store/graph/beads.sqlite", true), wantMode: "ro"},
+		{name: "read-write", dsn: sqliteStoreDSN("/city/.pc/store/graph/beads.sqlite", false)},
+		{name: "read-only", dsn: sqliteStoreDSN("/city/.pc/store/graph/beads.sqlite", true), wantMode: "ro"},
 		{name: "private recovery", dsn: sqliteStorePrivateRecoveryDSN("/snapshot/.beads/beads.sqlite"), wantMode: "rw"},
 	}
 	for _, tc := range cases {
@@ -77,8 +77,8 @@ var sqliteMeasuredOutPragmas = map[string]string{
 // were each measured to be neutral or harmful at that multiplier.
 func TestSQLiteStoreDSNOmitsMeasuredOutPragmas(t *testing.T) {
 	dsns := []string{
-		sqliteStoreDSN("/city/.gc/store/graph/beads.sqlite", false),
-		sqliteStoreDSN("/city/.gc/store/graph/beads.sqlite", true),
+		sqliteStoreDSN("/city/.pc/store/graph/beads.sqlite", false),
+		sqliteStoreDSN("/city/.pc/store/graph/beads.sqlite", true),
 		sqliteStorePrivateRecoveryDSN("/snapshot/.beads/beads.sqlite"),
 	}
 	for _, dsn := range dsns {

@@ -8,7 +8,7 @@ package workrecord
 // or the same bead passes through one door and is refused at another.
 //
 // The pick is a residency question, and the residency doctrine answers it: the
-// store a row is SERVED from says where it lives, and gc.root_store_ref says who
+// store a row is SERVED from says where it lives, and pc.root_store_ref says who
 // OWNS it. Those diverge for the population a relocated class binding holds —
 // a rig's work step whose commits are on the rig's checkout, living in a
 // city-scope binding — so resolving the repository from the store that answered
@@ -19,9 +19,9 @@ package workrecord
 import (
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/storeref"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/storeref"
 )
 
 // ReachabilityUnverifiedNote is what a door reports when it cannot pose the
@@ -67,7 +67,7 @@ type ScopeDirs interface {
 type ScopeKind string
 
 const (
-	// ScopeWorkDir means the bead recorded its own gc.work_dir.
+	// ScopeWorkDir means the bead recorded its own pc.work_dir.
 	ScopeWorkDir ScopeKind = "work_dir"
 	// ScopeRig means the bead's owner is a rig, and the plane named its
 	// checkout.
@@ -92,8 +92,8 @@ const (
 // RepoDirFor names the repository a shipped bead's commit must be reachable in,
 // and reports which arm of the rule answered.
 //
-// In order: the bead's own gc.work_dir, because the commit was made where the
-// work happened; then its OWNER, read from gc.root_store_ref — a rig-owned bead
+// In order: the bead's own pc.work_dir, because the commit was made where the
+// work happened; then its OWNER, read from pc.root_store_ref — a rig-owned bead
 // answers to that rig's checkout, a city-owned or binding-owned one to the city
 // checkout. An owner the plane can point at no checkout for is ScopeUnknown and
 // never the city: falling back there would ask about a repository that is not

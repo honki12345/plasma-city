@@ -92,14 +92,14 @@ prompt dynamically customized to its deployment context.
 ### Key Types
 
 - **`PromptContext`** — template data struct. Defined in
-  `cmd/gc/prompt.go`.
+  `cmd/pc/prompt.go`.
 - **`renderPrompt()`** — reads, parses, and renders a template.
   Returns empty string if template path is empty or file doesn't
-  exist. Defined in `cmd/gc/prompt.go`.
+  exist. Defined in `cmd/pc/prompt.go`.
 - **`buildTemplateData()`** — merges Env with SDK fields. SDK fields
-  override Env keys. Defined in `cmd/gc/prompt.go`.
+  override Env keys. Defined in `cmd/pc/prompt.go`.
 - **`promptFuncMap()`** — template function registration. Defined in
-  `cmd/gc/prompt.go`.
+  `cmd/pc/prompt.go`.
 
 ## Invariants
 
@@ -132,15 +132,15 @@ prompt dynamically customized to its deployment context.
 
 | Depended on by | How |
 |---|---|
-| `cmd/gc/cmd_prime.go` | `gc prime` outputs rendered prompt |
-| `cmd/gc/providers.go` | Rendered prompt passed to agent on start |
-| Agent hooks | Hook calls `gc prime` to get the prompt |
+| `cmd/pc/cmd_prime.go` | `pc prime` outputs rendered prompt |
+| `cmd/pc/providers.go` | Rendered prompt passed to agent on start |
+| Agent hooks | Hook calls `pc prime` to get the prompt |
 
 ## Code Map
 
-- `cmd/gc/prompt.go` — PromptContext, renderPrompt, buildTemplateData,
+- `cmd/pc/prompt.go` — PromptContext, renderPrompt, buildTemplateData,
   promptFuncMap (141 LOC)
-- `cmd/gc/cmd_prime.go` — `gc prime` command (outputs rendered prompt)
+- `cmd/pc/cmd_prime.go` — `pc prime` command (outputs rendered prompt)
 
 Template files are user-supplied pack content, not SDK code. See the example
 templates in the gastown pack's `prompts/` directory in the
@@ -178,23 +178,23 @@ append_fragments = ["safety"]
 | `WorkQuery` | Work discovery command | `bd ready --assignee=...` |
 | `AssignedInProgressQuery` | Assigned in-progress recovery command | `bd list --include-ephemeral --status in_progress ...` |
 | `AssignedReadyQuery` | Assigned ready-work command | `bd ready --include-ephemeral --assignee=...` |
-| `RoutedPoolQuery` | Unassigned routed pool-work command | `bd ready --metadata-field gc.routed_to=... --unassigned` |
-| `SlingQuery` | Work routing command | `gc sling ...` |
+| `RoutedPoolQuery` | Unassigned routed pool-work command | `bd ready --metadata-field pc.routed_to=... --unassigned` |
+| `SlingQuery` | Work routing command | `pc sling ...` |
 
 ### Claim Identity Convention
 
 The `AssignedInProgressQuery` (Tier 1) and `RoutedPoolQuery` (Tier 3) rows
 above are rendered once, at session start, from Go `text/template`
 variables. But the *literal* prompt text written into `prompts/*.md.tmpl`
-files also references two OS environment variables directly — `$GC_TEMPLATE`
-and `$GC_ALIAS` — which the agent's own shell commands expand at run time,
+files also references two OS environment variables directly — `$PC_TEMPLATE`
+and `$PC_ALIAS` — which the agent's own shell commands expand at run time,
 not at template-render time. These are a separate injection mechanism from
 the table above, and the two env vars are not interchangeable:
 
-- `$GC_TEMPLATE` is the qualified template identity, shared by *every* live
+- `$PC_TEMPLATE` is the qualified template identity, shared by *every* live
   session of that template (the named-session holder and every pool slot
   alike).
-- `$GC_ALIAS` is the current session's own concrete identity — the bare
+- `$PC_ALIAS` is the current session's own concrete identity — the bare
   qualified name for a named holder or canonical singleton slot, or the
   suffixed `-N` identity (e.g. `rig/builder-1`) for a pool slot.
 
@@ -202,10 +202,10 @@ Convention for which one to use in a prompt template's startup section:
 
 | Line | Token | Why |
 |---|---|---|
-| Tier 1 (crash-recovery query) | `${GC_ALIAS:-$GC_TEMPLATE}` | Ownership read — must resolve to *this session's own* prior claim, not a sibling's. |
-| Claim (`bd update <id> --claim --assignee=...`) | `${GC_ALIAS:-$GC_TEMPLATE}` | Ownership write — must stamp *this session's* concrete identity. |
-| Tier 2 (pre-assigned ready-work query) | bare `$GC_TEMPLATE` | Shared role discovery — pre-assigned work is deliberately assigned to the bare template. |
-| Tier 3 (routed-pool queue query) | bare `$GC_TEMPLATE` | Shared queue key — `gc.routed_to` is a role-level routing target, not a per-session claim. |
+| Tier 1 (crash-recovery query) | `${PC_ALIAS:-$PC_TEMPLATE}` | Ownership read — must resolve to *this session's own* prior claim, not a sibling's. |
+| Claim (`bd update <id> --claim --assignee=...`) | `${PC_ALIAS:-$PC_TEMPLATE}` | Ownership write — must stamp *this session's* concrete identity. |
+| Tier 2 (pre-assigned ready-work query) | bare `$PC_TEMPLATE` | Shared role discovery — pre-assigned work is deliberately assigned to the bare template. |
+| Tier 3 (routed-pool queue query) | bare `$PC_TEMPLATE` | Shared queue key — `pc.routed_to` is a role-level routing target, not a per-session claim. |
 
 Getting this wrong is not cosmetic: a template that is both a
 `[[named_session]]` and a multi-slot pool has more than one live identity
@@ -213,17 +213,17 @@ sharing a single template string. If Tier 1 or the claim line uses the bare
 template, two sessions can independently "recover" or adopt the same
 in-progress bead and both complete it — duplicate commits, duplicate PRs,
 duplicate closes. See `engdocs/design/session-model-unification.md` (Runtime
-Environment) for where `GC_ALIAS`/`GC_TEMPLATE` are defined, and the
+Environment) for where `PC_ALIAS`/`PC_TEMPLATE` are defined, and the
 `ga-i1d0tr` architecture decision for the full incident writeup. The
-`${GC_ALIAS:-$GC_TEMPLATE}` fallback form degrades safely to today's
-behavior for sessions where `GC_ALIAS` is unset (pure singleton/named
+`${PC_ALIAS:-$PC_TEMPLATE}` fallback form degrades safely to today's
+behavior for sessions where `PC_ALIAS` is unset (pure singleton/named
 templates, where the two values are identical anyway).
 
 ### Template Functions
 
 | Function | Usage | Returns |
 |---|---|---|
-| `cmd` | `{{cmd}}` | Binary name (`gc`) |
+| `cmd` | `{{cmd}}` | Binary name (`pc`) |
 | `session` | `{{session .AgentName}}` | Session name for agent |
 | `basename` | `{{basename .AgentName}}` | Base name from qualified name |
 
@@ -241,7 +241,7 @@ prompt:
 
 ## Testing
 
-- `cmd/gc/prompt_test.go` — unit tests for renderPrompt, template
+- `cmd/pc/prompt_test.go` — unit tests for renderPrompt, template
   function behavior, Env override semantics
 - `examples/gastown/gastown_test.go` — TestPromptFilesExist,
   TestAllPromptTemplatesExist (validates all referenced templates exist)

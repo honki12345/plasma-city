@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 func TestHistorySnapshotRawMessagesEmitsEachProviderRecordOnce(t *testing.T) {
@@ -164,10 +164,10 @@ func TestAgentOutputConversationUsesConfiguredWorkDir(t *testing.T) {
 	state := newFakeState(t)
 	rigDir := t.TempDir()
 	state.cfg.Rigs = []config.Rig{{Name: "myrig", Path: rigDir}}
-	state.cfg.Agents[0].WorkDir = ".gc/worktrees/{{.Rig}}/{{.AgentBase}}"
+	state.cfg.Agents[0].WorkDir = ".pc/worktrees/{{.Rig}}/{{.AgentBase}}"
 
 	searchBase := t.TempDir()
-	workDir := filepath.Join(state.cityPath, ".gc", "worktrees", "myrig", "worker")
+	workDir := filepath.Join(state.cityPath, ".pc", "worktrees", "myrig", "worker")
 	writeSessionJSONL(t, searchBase, workDir,
 		`{"uuid":"1","parentUuid":"","type":"user","message":"{\"role\":\"user\",\"content\":\"hello\"}","timestamp":"2025-01-01T00:00:00Z"}`,
 		`{"uuid":"2","parentUuid":"1","type":"assistant","message":"{\"role\":\"assistant\",\"content\":\"from workdir\"}","timestamp":"2025-01-01T00:00:01Z"}`,

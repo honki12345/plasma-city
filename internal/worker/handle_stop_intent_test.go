@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
 )
 
 // newDrainingStopHandle builds a handle over a session bead parked in
@@ -59,11 +59,11 @@ func newDrainingStopHandle(t *testing.T) (*SessionHandle, *runtime.Fake, string,
 // reachable from a targeted operator path.
 //
 // Keying the intent on the METHOD Stop leaked it: Stop has targeted callers —
-// `gc session suspend <id>`'s controller-down fallback, idle auto-suspend, and
+// `pc session suspend <id>`'s controller-down fallback, idle auto-suspend, and
 // the legacy API mux — so a draining seat could be torn down with none of the
 // gates the reconciler's escalation insists on for the same class of kill (no
 // assigned-work probe, no instance-token fence, no confirm-dead), and the CLI
-// would print "suspended... Resume with: gc session wake" while the bead stayed
+// would print "suspended... Resume with: pc session wake" while the bead stayed
 // draining and wake could not restore it.
 func TestSessionHandleStopKeepsOperatorIntentOnDrainingSeat(t *testing.T) {
 	handle, sp, sessName, store, id := newDrainingStopHandle(t)
@@ -87,8 +87,8 @@ func TestSessionHandleStopKeepsOperatorIntentOnDrainingSeat(t *testing.T) {
 	}
 }
 
-// The control: the sweep's own seam does carry the latitude, so `gc stop` and
-// `gc restart` stop skipping draining seats and leaving them alive holding their
+// The control: the sweep's own seam does carry the latitude, so `pc stop` and
+// `pc restart` stop skipping draining seats and leaving them alive holding their
 // pool slot names.
 func TestSessionHandleStopForShutdownTearsDownDrainingSeat(t *testing.T) {
 	handle, sp, sessName, store, id := newDrainingStopHandle(t)

@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/cityinit"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/cityinit"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 type fakeInitializer struct {
@@ -122,7 +122,7 @@ func TestSupervisorCityCreateConflictsWhenTargetAlreadyInitialized(t *testing.T)
 func TestSupervisorCityCreateScaffoldsViaInitializer(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityPath := filepath.Join(home, "mc-city")
 	init := &fakeInitializer{
 		scaffoldResult: &cityinit.InitResult{
@@ -165,7 +165,7 @@ func TestSupervisorCityCreateScaffoldsViaInitializer(t *testing.T) {
 func TestSupervisorCityCreateScaffoldsWithStartCommand(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityPath := filepath.Join(home, "mc-city")
 	init := &fakeInitializer{
 		scaffoldResult: &cityinit.InitResult{
@@ -203,7 +203,7 @@ func TestSupervisorCityCreateScaffoldsWithStartCommand(t *testing.T) {
 func TestSupervisorCityCreateReturnsRequestID(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityPath := filepath.Join(home, "mc-city")
 	init := &fakeInitializer{
 		scaffoldResult: &cityinit.InitResult{
@@ -237,7 +237,7 @@ func TestSupervisorCityCreateReturnsRequestID(t *testing.T) {
 func TestSupervisorCityCreateReturnsCurrentEventCursor(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityPath := filepath.Join(home, "mc-city")
 	recorder := events.NewFake()
 	recorder.Record(events.Event{Type: events.SessionWoke, Actor: "seed"})
@@ -273,7 +273,7 @@ func TestSupervisorCityCreateReturnsCurrentEventCursor(t *testing.T) {
 func TestSupervisorCityCreateStoresPendingRequestForReconciler(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityPath := filepath.Join(home, "mc-city")
 	resolver := &fakeCityResolver{
 		cities:             map[string]*fakeState{},
@@ -650,6 +650,6 @@ func TestCityDirAlreadyInitializedAllowsConfigOnlyBootstrap(t *testing.T) {
 	}
 
 	if cityDirAlreadyInitialized(dir) {
-		t.Fatal("config-only city should be left for gc init bootstrap")
+		t.Fatal("config-only city should be left for pc init bootstrap")
 	}
 }

@@ -26,7 +26,7 @@ documented full-suite and policy targets.
 | 4 | No high-severity review findings open | PASS | Fresh review notes record no security finding, no architecture violation, and no unresolved HIGH finding. |
 | 5 | Final branch is clean | PASS | `git status --short` was empty and `git diff --check origin/main...bf50bd19e7d8fcf6c508c96834331c3755be4023` was clean before this checklist was updated. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree --write-tree --messages origin/main bf50bd19e7d8fcf6c508c96834331c3755be4023` exited 0 and produced tree `8d81e3abed5ecf3a8a9b3c36e52474277c19d7bf`. No bounded self-rebase was needed. |
-| 7 | Single feature theme | PASS | The candidate's production and test changes form one startup-health persistence/quarantine feature across `cmd/gc`, `internal/session`, and the Beads Ready-exclusion predicate. The prior gate checklist is the only non-product artifact in the commit range. |
+| 7 | Single feature theme | PASS | The candidate's production and test changes form one startup-health persistence/quarantine feature across `cmd/pc`, `internal/session`, and the Beads Ready-exclusion predicate. The prior gate checklist is the only non-product artifact in the commit range. |
 
 ## Criterion 2: acceptance evidence
 
@@ -81,16 +81,16 @@ This candidate path has no pinned testcontainers image reference. Complete log:
 
 Diff-owned results by file:
 
-- `cmd/gc/startup_health_materialization_test.go`: 2/2 PASS — configured named
+- `cmd/pc/startup_health_materialization_test.go`: 2/2 PASS — configured named
   and pool-expanded real-materialization paths.
-- `cmd/gc/startup_health_reconcile_test.go`: 6/6 PASS — accrual across
+- `cmd/pc/startup_health_reconcile_test.go`: 6/6 PASS — accrual across
   replacement beads, pre-expiry blocking/post-expiry retry, count/kind mirror,
   success clear, mirror clear, and load-error logging.
 - `internal/session/startup_health_test.go`: 19/19 PASS — metadata projection,
   threshold/time/kind/detail transitions, reset/rearm, store round-trip,
   duplicate prevention, errors, read-only load, and listing exclusion.
 - `internal/beads/beads_test.go`: `TestIsReadyExcludedType` PASS.
-- `cmd/gc/session_reconcile_test.go`: the changed shared store fixture was
+- `cmd/pc/session_reconcile_test.go`: the changed shared store fixture was
   exercised by the complete package matrices; it adds no test function and no
   test in that file failed or skipped.
 
@@ -98,7 +98,7 @@ Diff-owned results by file:
 conditions: subprocess helper sentinels, platform/privilege-specific tests,
 live-provider opt-ins, Kubernetes/tmux/network-dependent checks, golden
 regeneration, and pinned integration flags such as
-`GC_INTEGRATION_BD_PERSISTENCE`. None of the 28 diff-owned tests skipped.
+`PC_INTEGRATION_BD_PERSISTENCE`. None of the 28 diff-owned tests skipped.
 
 ### Attributed raw test failures
 
@@ -126,7 +126,7 @@ sighting, and was read back afterward.
 - `go vet ./...` — PASS.
 - `go build ./...` — PASS.
 - `LINT_CHANGED_REF=c9f32fbbfd10070f64de9fbcd3c1c8d3e2965005 LINT_CHANGED_SCOPE=tracked make lint-affected` — **FAIL**:
-  `cmd/gc/session_pending_create_rollback_desired_test.go:25:73` reports
+  `cmd/pc/session_pending_create_rollback_desired_test.go:25:73` reports
   `runDesiredPendingCreateTicks - ticks always receives 30 (unparam)`.
 - Exact merge-base comparison in a disposable worktree:
   `make lint-full` at `c9f32fbbfd10070f64de9fbcd3c1c8d3e2965005` — PASS, 0 issues.

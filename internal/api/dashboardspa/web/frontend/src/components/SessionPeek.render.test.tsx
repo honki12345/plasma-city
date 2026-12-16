@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { SessionPeekContent } from './SessionPeek';
 import type { SessionTranscriptView } from '../supervisor/sessionReads';
 
-// gascity-dashboard-5e5v / xl07: raw terminal control bytes leaked into the
+// plasmacity-dashboard-5e5v / xl07: raw terminal control bytes leaked into the
 // rendered peek transcript (Stephanie saw `... then proceed.^[`). These tests
 // mount the real render path and assert the artifacts never reach the DOM.
 

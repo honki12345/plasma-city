@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/gchome"
 )
 
 func TestRecordOnceAuthorizedDropUpdatesBoundedDiagnostics(t *testing.T) {

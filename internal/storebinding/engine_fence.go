@@ -10,8 +10,8 @@ package storebinding
 // differently for the same assignment.
 
 import (
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // EngineReservedPrefixes returns the id namespaces a binding serving classes may

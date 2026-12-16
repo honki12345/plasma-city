@@ -58,7 +58,7 @@ export function App() {
   // while the first fetch is in flight — see resolveReadOnly. The server proxy
   // gate stays the real enforcement throughout.
   const readOnly = resolveReadOnly(config, configError);
-  // Operator identity from /config (gascity-dashboard-bhvn). Resolved once and
+  // Operator identity from /config (plasmacity-dashboard-bhvn). Resolved once and
   // shared by the AttentionRoot (which computes contributors under the
   // RunSummaryProvider) and the OperatorConfigProvider below.
   const operator = resolveOperatorConfig(config);
@@ -107,7 +107,7 @@ export function App() {
 /**
  * Compute the live attention contributors under the RunSummaryProvider so the
  * Runs badge reads the same shared run-summary source the /runs page renders
- * (gascity-dashboard-2j8e.7), then expose the composed model to the tree.
+ * (plasmacity-dashboard-2j8e.7), then expose the composed model to the tree.
  */
 function AttentionRoot({ operator, children }: { operator: OperatorConfig; children: ReactNode }) {
   const { source } = useRunSummary();
@@ -118,7 +118,7 @@ function AttentionRoot({ operator, children }: { operator: OperatorConfig; child
 /**
  * The routed main column, wrapped in an inner ErrorBoundary so a crashed route
  * degrades in place while the Header, nav, and city-switcher stay live
- * (gascity-dashboard-ux-no-per-route-error-boundary). The root boundary in
+ * (plasmacity-dashboard-ux-no-per-route-error-boundary). The root boundary in
  * main.tsx remains the last-resort catch-all. The boundary's `key` is tied to
  * the location pathname so navigating away from a crashed route remounts a
  * fresh boundary instead of leaving the operator stuck on the fallback.

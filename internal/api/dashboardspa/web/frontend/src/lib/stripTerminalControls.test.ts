@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stripTerminalControls } from './stripTerminalControls';
 
-// gascity-dashboard-5e5v / xl07: raw terminal control bytes leaked into the
+// plasmacity-dashboard-5e5v / xl07: raw terminal control bytes leaked into the
 // rendered session-peek transcript. These cases are anchored on the real leak
 // Stephanie reported (`... then proceed.^[`) plus the OSC / SGR / bare-C1
 // classes that share the same path.

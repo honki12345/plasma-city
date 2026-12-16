@@ -1,9 +1,9 @@
 package rollout
 
-import "github.com/gastownhall/gascity/internal/config"
+import "github.com/honki12345/plasma-city/internal/config"
 
 // KeyBeadsConditionalWrites is the exported registry Key for the beads CAS
-// rollout gate, so composition-root code (cmd/gc, internal/api) can reference
+// rollout gate, so composition-root code (cmd/pc, internal/api) can reference
 // the gate without re-hardcoding the dotted string or matching it back out of
 // the registry by a coincidental axis. keyBeadsConditionalWrites is the
 // package-internal spelling used throughout the resolver and registry.
@@ -15,7 +15,7 @@ const keyBeadsConditionalWrites = KeyBeadsConditionalWrites
 // override name: the registry Spec.EnvOverride, the resolver, and the
 // testenv.LeakVectorVars membership test all reference it, so the three can
 // never drift into a silent break-glass no-op.
-const envBeadsConditionalWrites = "GC_BEADS_CONDITIONAL_WRITES"
+const envBeadsConditionalWrites = "PC_BEADS_CONDITIONAL_WRITES"
 
 // BeadsConditionalWrites returns the resolved beads.conditional_writes mode.
 func (f Flags) BeadsConditionalWrites() Mode {

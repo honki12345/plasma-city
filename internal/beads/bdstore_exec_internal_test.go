@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/processgroup/processgrouptest"
+	"github.com/honki12345/plasma-city/internal/processgroup/processgrouptest"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
@@ -45,7 +45,7 @@ func TestExecCommandRunnerTimesOut(t *testing.T) {
 // context-aware runner binds each command to the caller's context: a parent
 // deadline well below bdCommandTimeout kills a long-running child promptly
 // instead of letting it run to the per-command budget. This is the seam the
-// best-effort claim-time gc.current_run_id write uses so a slow or stuck bd
+// best-effort claim-time pc.current_run_id write uses so a slow or stuck bd
 // update cannot outlast the claim's short mutation budget.
 func TestExecCommandRunnerWithEnvContextHonorsParentDeadline(t *testing.T) {
 	if _, err := exec.LookPath("sleep"); err != nil {
@@ -72,7 +72,7 @@ func TestExecCommandRunnerWithEnvContextHonorsParentDeadline(t *testing.T) {
 // TestExecCommandRunnerWithEnvContextTimeoutReportsCallerDeadline proves the
 // timeout error is attributed to the caller's parent deadline when that budget
 // wins the race, not to the much larger per-command bd timeout. The claim-time
-// gc.current_run_id writer relies on this so a short claim-budget failure is not
+// pc.current_run_id writer relies on this so a short claim-budget failure is not
 // misreported as "timed out after 2m0s".
 func TestExecCommandRunnerWithEnvContextTimeoutReportsCallerDeadline(t *testing.T) {
 	if _, err := exec.LookPath("sleep"); err != nil {
@@ -126,7 +126,7 @@ func TestBDCommandTimeoutForGraphApply(t *testing.T) {
 
 // TestBDCommandTimeoutForQuery pins the dedicated, shorter bound on the
 // ephemeral `bd query` subcommand (#3191). The bound must be below the general
-// timeout so gc reload / gc doctor kill a slow ephemeral child and degrade to
+// timeout so pc reload / pc doctor kill a slow ephemeral child and degrade to
 // the durable tier instead of blocking.
 func TestBDCommandTimeoutForQuery(t *testing.T) {
 	if got := bdCommandTimeoutFor("bd", []string{"query", "--json", "ephemeral=true", "--limit", "1"}); got != bdQueryCommandTimeout {
@@ -156,7 +156,7 @@ sleep 0.08
 printf '[]\n'
 `)
 	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	t.Setenv("GC_ALIAS", "test-agent-1")
+	t.Setenv("PC_ALIAS", "test-agent-1")
 
 	if _, err := ExecCommandRunner()(t.TempDir(), "bd", "list", "--token", "sk-secret"); err != nil {
 		t.Fatalf("ExecCommandRunner bd: %v", err)

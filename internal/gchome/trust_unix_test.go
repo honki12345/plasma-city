@@ -14,7 +14,7 @@ import (
 const testEUID = uint32(1000)
 
 func TestInspectTrustedProductUsagePathPredicate(t *testing.T) {
-	home := "/safe/users/alice/.gc"
+	home := "/safe/users/alice/.pc"
 	root := home + "/product-usage"
 	base := map[string]componentInfo{
 		"/":                 directoryInfo(0, 0o755),
@@ -104,7 +104,7 @@ func TestInspectTrustedProductUsagePathPredicate(t *testing.T) {
 }
 
 func TestRootOwnedStickyExceptionRequiresLaterPrivateHome(t *testing.T) {
-	home := "/tmp/alice-gc"
+	home := "/tmp/alice-pc"
 	root := home + "/product-usage"
 	base := map[string]componentInfo{
 		"/":    directoryInfo(0, 0o755),

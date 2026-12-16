@@ -21,7 +21,7 @@ neither; split it and cross-link.
 
 | Nav group | Directory | Purpose |
 |---|---|---|
-| Getting Started | `docs/getting-started/` (+ `docs/index.mdx`) | Installation, quickstart, how Gas City works (the six-primitive mental model), migration from Gas Town |
+| Getting Started | `docs/getting-started/` (+ `docs/index.mdx`) | Installation, quickstart, how Plasma City works (the six-primitive mental model), migration from Gas Town |
 | Tutorials | `docs/tutorials/` | Learn by doing. Numbered, sequential, every command runnable |
 | Guides | `docs/guides/` | How to think about a subsystem (`understanding-*`) and how to accomplish workflows |
 | Troubleshooting | `docs/troubleshooting/` + `docs/runbooks/` | Fix things: diagnosis walkthroughs and operational runbooks |
@@ -39,7 +39,7 @@ surfaces as a single page inside the first:
 | Internal | `docs/reference/internal/` | Internals-grade reference (`beads-topology.md`), led by `internal/index.md` — implementation topology users need for operations and debugging, but not a public contract |
 
 `docs/reference/schema/` holds generated, downloadable schema artifacts —
-OpenAPI, `gc events` JSONL schema, city/pack JSON Schema — plus the
+OpenAPI, `pc events` JSONL schema, city/pack JSON Schema — plus the
 hand-written `index.md` that links them; no other hand-written pages go
 there. When you add a page to a sub-section, add a row to that section's
 Overview page as well as the `docs.json` nav entry.
@@ -51,8 +51,8 @@ Overview page as well as the `docs.json` nav entry.
 - Specs: `<topic>-spec[-vN].md` (`pack-spec.md`, `formula-spec-v2.md`).
   Versioned contracts get one file per version and both stay live (v1 and
   v2 are peer contracts — see Vocabulary below). Titles name the product
-  and version: "Gas City Formula Specification — v2 (formula_compiler
-  2.0)", "Gas City 1.0 Pack System (PackV2)".
+  and version: "Plasma City Formula Specification — v2 (formula_compiler
+  2.0)", "Plasma City 1.0 Pack System (PackV2)".
 - Mental-model guides: `understanding-<topic>.md` (`understanding-packs.md`,
   `understanding-formulas.md`). Task guides are named for the task
   (`shareable-packs.md`, `using-json-from-gc.md`).
@@ -63,7 +63,7 @@ Overview page as well as the `docs.json` nav entry.
   `internal/docgen/` (`cli_test.go`, `markdown_test.go`); hand-written
   pages follow the same rule.
 - `.md` is the default; `.mdx` only when the page needs MDX
-  (`index.mdx`, `troubleshooting/gc-start-walkthrough.mdx`).
+  (`index.mdx`, `troubleshooting/pc-start-walkthrough.mdx`).
 - Links inside docs/ pages are root-relative without extension
   (`/reference/specs/pack-spec`). Links from engdocs/ into docs/ are
   relative paths with the `.md` extension; `test/docsync` enforces the
@@ -94,7 +94,7 @@ markdown — edit the Go source and regenerate:
 
 | Artifact | Source to edit | Generator |
 |---|---|---|
-| `reference/cli.md` | cobra `Use`/`Short`/`Long`/`Example` strings in `cmd/gc/` | `go run ./cmd/genschema` (shells out to the hidden `gc gen-doc`) |
+| `reference/cli.md` | cobra `Use`/`Short`/`Long`/`Example` strings in `cmd/pc/` | `go run ./cmd/genschema` (shells out to the hidden `pc gen-doc`) |
 | `reference/config.md`, `reference/schema/city-schema.*`, `reference/schema/pack-schema.*` | doc comments on `internal/config` structs; renderers in `internal/docgen/` | `go run ./cmd/genschema` |
 | `reference/schema/openapi.*`, `reference/schema/events.*` | Huma registrations in `internal/api/` (see [Huma Usage Notes](huma-usage.md)) | `go run ./cmd/genspec` |
 
@@ -141,7 +141,7 @@ output. A decorative diagram that restates a sentence adds maintenance cost
 that are exhaustive field tables generally do not need diagrams; concept,
 architecture, and "how the pieces fit" pages usually do.
 
-**Why this matters here specifically.** Gas City's load-bearing concepts are
+**Why this matters here specifically.** Plasma City's load-bearing concepts are
 graph-shaped — formulas compile to bead graphs; convoys *are* graphs of
 related work. Those are exactly the concepts that prose serves worst, so the
 concept/architecture pages and the formula specs are where diagrams pay off
@@ -166,7 +166,7 @@ needs to be shown; keep them current.
 
 | Gate | When it runs | What it checks |
 |---|---|---|
-| `make check-docs` (`go test ./test/docsync`) | per-PR CI; pre-commit on staged docs | Tutorial command/txtar sync (today: tutorial 01 vs `cmd/gc/testdata/01-hello-gas-city.txtar`); schema download-link integrity; generated-page freshness; nav↔file correspondence; file-level link resolution across all doc trees (docs, engdocs, contrib, release-gates); bans on known-stale references |
+| `make check-docs` (`go test ./test/docsync`) | per-PR CI; pre-commit on staged docs | Tutorial command/txtar sync (today: tutorial 01 vs `cmd/pc/testdata/01-hello-gas-city.txtar`); schema download-link integrity; generated-page freshness; nav↔file correspondence; file-level link resolution across all doc trees (docs, engdocs, contrib, release-gates); bans on known-stale references |
 | Tutorial goldens (`make test-tutorial-goldens`; `//go:build acceptance_c`; `test/acceptance/tutorial_goldens/`) | RC-gate CI (sharded); before each release | Executes the tutorial pages end-to-end with real inference. `manifests_test.go` pins the exact command sequence of every tutorial page; the per-tutorial tests assert outcomes. Tutorial edits and golden assertions move in lockstep — change a tutorial command and you must update the manifest and the matching `tutorialNN_test.go` |
 | Anchor hygiene | manual / review | docsync resolves links at file level only (fragments are stripped) — when citing a spec section anchor (`#3-runtime`), verify the heading exists |
 | Local preview | manual | `./mint.sh dev` from the repo root. Mintlify requires Node ≤ 24; the wrapper falls back to Homebrew `node@22` when the ambient Node is too new |
@@ -183,7 +183,7 @@ Formula naming rules, applied corpus-wide:
   of the v2 system.
 - "Deprecated" is reserved for surfaces the specs enumerate as deprecated
   (the `contract = "graph.v2"` opt-in, the `{{issue}}` alias, the
-  `.formula.toml` infix, `gc.output_json_required`, and similar). It never
+  `.formula.toml` infix, `pc.output_json_required`, and similar). It never
   applies to the v1 contract itself.
 
 Spec register, set by `pack-spec.md` and followed by both formula specs:

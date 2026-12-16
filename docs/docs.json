@@ -1,7 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "linden",
-  "name": "Gas City Docs",
+  "name": "Plasma City Docs",
   "logo": {
     "light": "/images/logo-wordmark.svg",
     "dark": "/images/logo-wordmark.svg",
@@ -11,7 +11,7 @@
   "navbar": {
     "links": [
       {
-        "label": "Gas City Hall",
+        "label": "Plasma City Hall",
         "href": "https://gascityhall.com"
       },
       {
@@ -30,7 +30,7 @@
         "label": "GitHub",
         "icon": "github",
         "iconType": "brands",
-        "href": "https://github.com/gastownhall/gascity"
+        "href": "https://github.com/honki12345/plasma-city"
       }
     ]
   },
@@ -190,7 +190,7 @@
               "guides/shareable-packs",
               "guides/registry-showcase",
               "guides/gastown-config-recipes",
-              "guides/using-json-from-gc",
+              "guides/using-json-from-pc",
               "guides/connected-clients",
               "guides/multi-agent-engineering-environment"
             ]
@@ -204,7 +204,7 @@
           {
             "group": "Diagnose",
             "pages": [
-              "troubleshooting/gc-start-walkthrough",
+              "troubleshooting/pc-start-walkthrough",
               "troubleshooting/dolt-bloat-recovery",
               "troubleshooting/bd-backup-cleanup"
             ]

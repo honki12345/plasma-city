@@ -3,8 +3,8 @@ import { reportClientError } from '../lib/clientErrorReporting';
 import { getActiveCity } from '../api/cityBase';
 import { supervisorApi } from '../supervisor/client';
 
-// gascity-dashboard-iew: EventSource against the supervisor's `/v0/...` event
-// stream on the current origin. The gc supervisor serves the SPA and the typed
+// plasmacity-dashboard-iew: EventSource against the supervisor's `/v0/...` event
+// stream on the current origin. The pc supervisor serves the SPA and the typed
 // API same-origin, so the EventSource URL resolves against `location.origin`
 // with no transport proxy. The dashboard no longer owns or parses city event
 // DTOs.
@@ -38,7 +38,7 @@ const CONNECTING_GRACE_MS = 2_000;
 const DEFAULT_COALESCE_MS = 2_500;
 
 /**
- * Subscribe to gc events. When an event whose type starts with any of
+ * Subscribe to pc events. When an event whose type starts with any of
  * `prefixes` arrives, `onMatch` is invoked. Designed for "refresh this
  * panel when its underlying data changed" — pass refresh().
  */
@@ -57,7 +57,7 @@ export function useGcEventRefresh(
   // Stable hash of prefixes for the effect dep array.
   const prefixKey = prefixes.join(',');
 
-  // gascity-dashboard-0sh (ported from upstream cd-tle7m): coalesce
+  // plasmacity-dashboard-0sh (ported from upstream cd-tle7m): coalesce
   // event-driven refetches. A busy city emits many bead.*/session.*
   // events per second; firing onMatch per-event made consumers (e.g. the
   // Kanban) refetch /beads ungated (~1/sec), which both hammered the
@@ -143,7 +143,7 @@ export function useGcEventRefresh(
         setState('open');
         retryDelayMs = 1_000;
       };
-      // gc supervisor sends events with `event: event` (the event NAME
+      // pc supervisor sends events with `event: event` (the event NAME
       // is literally "event"), not the default "message". EventSource
       // routes named events to addEventListener('<name>', ...) — only
       // unnamed events reach .onmessage. Both handlers point to the same
@@ -216,9 +216,9 @@ export function useGcEventRefresh(
 
 function reportMalformedEvent(reason: string): void {
   void reportClientError({
-    component: 'gc-events',
+    component: 'pc-events',
     operation: 'parse event',
-    message: `Malformed gc event payload: ${reason}.`,
+    message: `Malformed pc event payload: ${reason}.`,
   });
 }
 

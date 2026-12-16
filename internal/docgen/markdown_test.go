@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 func TestRenderMarkdownCitySchema(t *testing.T) {
@@ -56,10 +56,10 @@ func TestRenderMarkdownFrontmatter(t *testing.T) {
 	md := buf.String()
 
 	// Mintlify pages carry title+description frontmatter and no body H1.
-	if !strings.HasPrefix(md, "---\ntitle: \"Gas City Configuration\"\ndescription: ") {
+	if !strings.HasPrefix(md, "---\ntitle: \"Plasma City Configuration\"\ndescription: ") {
 		t.Errorf("missing title/description frontmatter; got prefix %q", md[:min(len(md), 80)])
 	}
-	if strings.Contains(md, "# Gas City Configuration") {
+	if strings.Contains(md, "# Plasma City Configuration") {
 		t.Error("body H1 should be replaced by frontmatter title")
 	}
 }

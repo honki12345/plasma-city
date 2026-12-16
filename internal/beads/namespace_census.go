@@ -58,7 +58,7 @@ var ErrNamespaceCensusUnsupported = errors.New("namespace census unsupported")
 // its backing without claiming it when that backing cannot answer.
 //
 // A wrapper needs this precisely when something else forces it to carry
-// HasResidentOutside structurally — cmd/gc's emitting class store is held to
+// HasResidentOutside structurally — cmd/pc's emitting class store is held to
 // every engine method by TestEmittingClassStoreKeepsEveryEngineCapability — so
 // the method's presence stops being evidence that an answer exists behind it.
 type NamespaceCensusHandleProvider interface {

@@ -16,7 +16,7 @@ import (
 
 const (
 	privateUploaderSentinel          = "__gc-product-metrics-uploader-v1"
-	privateUploaderMarkerEnvironment = "GC_PRODUCT_METRICS_PRIVATE_UPLOADER"
+	privateUploaderMarkerEnvironment = "PC_PRODUCT_METRICS_PRIVATE_UPLOADER"
 	privateUploaderMarkerValue       = "1"
 
 	spawnThrottleFileName      = "spawn-throttle"
@@ -449,7 +449,7 @@ func buildPrivateUploaderEnvironment(parent []string, home string) ([]string, er
 			}
 		}
 	}
-	values["GC_HOME"] = normalizedHome
+	values["PC_HOME"] = normalizedHome
 	values[privateUploaderMarkerEnvironment] = privateUploaderMarkerValue
 	names := make([]string, 0, len(values))
 	for name := range values {

@@ -6,15 +6,15 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 func credCtx(t *testing.T) *CheckContext {
 	t.Helper()
 	city := t.TempDir()
-	t.Setenv("GC_HOME", t.TempDir())
-	t.Setenv("GC_GIT_CREDENTIALS_FILE", "")
-	t.Setenv("GC_GIT_CREDENTIAL_COMMAND", "")
+	t.Setenv("PC_HOME", t.TempDir())
+	t.Setenv("PC_GIT_CREDENTIALS_FILE", "")
+	t.Setenv("PC_GIT_CREDENTIAL_COMMAND", "")
 	// Clear the ambient GitHub token so the built-in github.com default rule
 	// stays inert and these checks observe only their own configured rules.
 	t.Setenv("GITHUB_TOKEN", "")
@@ -24,7 +24,7 @@ func credCtx(t *testing.T) *CheckContext {
 
 func writeCityCred(t *testing.T, cityPath, body string, mode os.FileMode) {
 	t.Helper()
-	dir := filepath.Join(cityPath, ".gc")
+	dir := filepath.Join(cityPath, ".pc")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -64,7 +64,7 @@ func TestPackCredentialsCheckUnmatchedRemoteWarns(t *testing.T) {
 	ctx := credCtx(t)
 	writeCityCred(t, ctx.CityPath, "[[credential]]\nmatch=\"gitlab.com\"\nhelper=\"x\"\n", 0o600)
 	imports := map[string]config.Import{
-		"tools": {Source: "https://github.com/gascity/tools", Version: "^1.0"},
+		"tools": {Source: "https://github.com/plasmacity/tools", Version: "^1.0"},
 	}
 	r := NewPackCredentialsCheck(imports).Run(ctx)
 	if r.Status != StatusWarning {
@@ -77,9 +77,9 @@ func TestPackCredentialsCheckUnmatchedRemoteWarns(t *testing.T) {
 
 func TestPackCredentialsCheckMatchedRemoteOK(t *testing.T) {
 	ctx := credCtx(t)
-	writeCityCred(t, ctx.CityPath, "[[credential]]\nmatch=\"github.com/gascity\"\nhelper=\"x\"\n", 0o600)
+	writeCityCred(t, ctx.CityPath, "[[credential]]\nmatch=\"github.com/plasmacity\"\nhelper=\"x\"\n", 0o600)
 	imports := map[string]config.Import{
-		"tools": {Source: "https://github.com/gascity/tools", Version: "^1.0"},
+		"tools": {Source: "https://github.com/plasmacity/tools", Version: "^1.0"},
 	}
 	r := NewPackCredentialsCheck(imports).Run(ctx)
 	if r.Status != StatusOK {
@@ -89,12 +89,12 @@ func TestPackCredentialsCheckMatchedRemoteOK(t *testing.T) {
 
 func TestPackCredentialsCheckSkipsFileAndLocalImports(t *testing.T) {
 	ctx := credCtx(t)
-	writeCityCred(t, ctx.CityPath, "[[credential]]\nmatch=\"github.com/gascity\"\nhelper=\"x\"\n", 0o600)
+	writeCityCred(t, ctx.CityPath, "[[credential]]\nmatch=\"github.com/plasmacity\"\nhelper=\"x\"\n", 0o600)
 	imports := map[string]config.Import{
 		"local-file":  {Source: "file:///home/u/shared-packs/review"},
 		"local-path":  {Source: "/Users/you/shared-packs/packs/review"},
 		"local-rel":   {Source: "./packs/review"},
-		"remote-http": {Source: "https://github.com/gascity/tools", Version: "^1.0"},
+		"remote-http": {Source: "https://github.com/plasmacity/tools", Version: "^1.0"},
 	}
 	r := NewPackCredentialsCheck(imports).Run(ctx)
 	if r.Status != StatusOK {

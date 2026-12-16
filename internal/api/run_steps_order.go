@@ -3,7 +3,7 @@ package api
 import (
 	"sort"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // runStepDependencyEdges returns each member's step-ordering prerequisite
@@ -50,7 +50,7 @@ func runStepDependencyEdges(members []beads.Bead) map[string][]string {
 // topoSortRunSteps orders members into a topological order of their
 // step-ordering dependency edges (runStepDependencyEdges), so the Runs API
 // returns a run's steps in an order readable as a pipeline instead of
-// whatever order the projection fold happened to yield (gascity#4699). Ties
+// whatever order the projection fold happened to yield (plasmacity#4699). Ties
 // — independent steps, or steps with no dependency data at all — break on
 // bead ID, giving a fully deterministic order across repeated calls. A
 // cycle (which a valid formula-produced graph should never contain) cannot

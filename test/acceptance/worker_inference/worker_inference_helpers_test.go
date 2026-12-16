@@ -8,15 +8,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestBdCmdReturnsPureStdoutOnSuccessfulJSONCommand(t *testing.T) {
 	dir := t.TempDir()
-	gcHome := filepath.Join(dir, "gc-home")
+	gcHome := filepath.Join(dir, "pc-home")
 	runtimeDir := filepath.Join(dir, "runtime")
 	if err := os.MkdirAll(gcHome, 0o755); err != nil {
-		t.Fatalf("mkdir gc-home: %v", err)
+		t.Fatalf("mkdir pc-home: %v", err)
 	}
 	if err := os.MkdirAll(runtimeDir, 0o755); err != nil {
 		t.Fatalf("mkdir runtime dir: %v", err)

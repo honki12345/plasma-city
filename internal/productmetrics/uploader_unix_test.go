@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/testutil"
 	"golang.org/x/sys/unix"
 )
 

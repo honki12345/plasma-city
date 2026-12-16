@@ -1,0 +1,4734 @@
+#!/bin/sh
+# pc-beads-bd — exec: beads provider for Dolt-backed beads (bd).
+#
+# Implements the exec beads lifecycle protocol:
+#   pc-beads-bd <operation> [args...]
+#
+# Operations: start, ensure-ready, stop, shutdown, init, health, recover, probe
+# Exit codes: 0 = success, 1 = error, 2 = not needed / not running
+#
+# Environment:
+#   PC_CITY_PATH  — city root directory (required for all operations)
+#   PC_CITY_RUNTIME_DIR — canonical hidden runtime root (optional)
+#   PC_PACK_STATE_DIR — canonical pack runtime root for dolt (optional)
+#   PC_DOLT       — set to "skip" to no-op all operations (exit 2)
+#   PC_BEADS_BACKEND — "dolt" (default) or "doltlite"
+#   PC_DOLT_HOST  — dolt server host (empty = managed local server bound to
+#                   127.0.0.1; 0.0.0.0 = managed local server exposed on all
+#                   interfaces; anything else = remote server GC won't manage)
+#   PC_DOLT_PORT  — dolt server port (default: ephemeral, hashed from city path)
+#   PC_DOLT_USER  — dolt user (default: root)
+#   PC_DOLT_PASSWORD — dolt password (default: empty)
+#   PC_BEADS_PROXY_EXTERNAL_HOST/PORT — adapter-only upstream endpoint for a
+#                   proxied-external bd init; never used by Plasma City's direct
+#                   lifecycle manager.
+#   PC_DOLT_CONCURRENT_START_READY_TIMEOUT_MS — concurrent-start wait budget in
+#       milliseconds (default: 75000 + 2× the lock-release window = 195000 at
+#       defaults, covering the start-flock winner's worst-case stop — 30s
+#       SIGTERM grace + SIGKILL lock gate + post-exit lock wait — plus the
+#       legacy 45s ready allowance)
+#   PC_DOLT_LOCK_RELEASE_TIMEOUT_MS — wait budget for dolt's on-disk exclusive
+#       store locks (<data_dir>/.dolt/noms/LOCK and
+#       <data_dir>/<db>/.dolt/noms/LOCK) to be released before start/stop
+#       fail closed, in milliseconds (default: 60000). pc projects
+#       [dolt].dolt_lock_release_timeout from city.toml into this variable.
+#   PC_DOLT_SCHEMA_SETTLE_TIMEOUT_MS — wall-clock cap, in milliseconds
+#       (default: 120000), on how long wait_for_bd_runtime_schema will go
+#       between observed advances of a mid-migration database's
+#       schema_migrations cursor. The wait is progress-based: every observed
+#       advance resets both the stall counter and this cap, so a live
+#       migration that keeps advancing is waited out in full. A stalled
+#       wait is ended by the stall counter, not this cap: 8 consecutive
+#       cursor reads with no change (about 4.5s at the current backoff)
+#       give up. The cap only bounds a wait whose cursor reads keep
+#       failing outright.
+#   PC_DOLT_INIT_LOCK_DIR — directory holding op_init's cross-process,
+#       per-database advisory locks that serialize a forced reinit's
+#       revalidate-then-force sequence (default: $TMPDIR or /tmp). Not
+#       under PC_CITY_PATH on purpose: two cities/worktrees that share one
+#       managed Dolt server can target the same dolt_database from
+#       different city paths, so the lock must resolve to the same file
+#       for both regardless of which city each process was invoked from.
+#   PC_DOLT_INIT_LOCK_TIMEOUT_MS — wait budget for that lock before op_init
+#       gives up on a concurrent initializer and fails closed instead of
+#       forcing unprotected, in milliseconds (default: 60000).
+
+set -e
+
+# --- Configuration ---
+
+# DOLT_PORT is set after derived paths are resolved (see allocate_port below).
+DOLT_HOST="${PC_DOLT_HOST:-127.0.0.1}"
+DOLT_USER="${PC_DOLT_USER:-root}"
+DOLT_PASSWORD="${PC_DOLT_PASSWORD:-}"
+DOLT_LOGLEVEL="${PC_DOLT_LOGLEVEL:-warning}"
+LSOF_TIMEOUT_SECONDS="${PC_LSOF_TIMEOUT_SECONDS:-2}"
+CONCURRENT_START_READY_TIMEOUT_MS="${PC_DOLT_CONCURRENT_START_READY_TIMEOUT_MS:-}"
+LOCK_RELEASE_TIMEOUT_MS="${PC_DOLT_LOCK_RELEASE_TIMEOUT_MS:-60000}"
+# Deliberately NOT derived from PC_CITY_PATH — see op_init's use of this for
+# why (two cities/worktrees sharing one managed Dolt server must resolve to
+# the same lock file despite having different city paths).
+INIT_LOCK_DIR="${PC_DOLT_INIT_LOCK_DIR:-${TMPDIR:-/tmp}/pc-beads-bd-init-locks}"
+INIT_LOCK_TIMEOUT_MS="${PC_DOLT_INIT_LOCK_TIMEOUT_MS:-60000}"
+BEADS_BACKEND="${PC_BEADS_BACKEND:-${BEADS_BACKEND:-dolt}}"
+
+# Probed once in the parent shell — dolt_data_lock_holder runs in $(...)
+# subshells, so a lazily-set memo there would never persist. Without flock
+# the dolt store lock guard (honki12345/plasma-city#3174) cannot probe and
+# falls back to the legacy fail-open behavior; warn once so the disabled
+# guard is visible — but only for operations that reach the guard.
+# Status-style ops (health, probe, init, store bridge) never probe the
+# lock and would emit the warning on every invocation.
+FLOCK_AVAILABLE=true
+if ! command -v flock >/dev/null 2>&1; then
+    FLOCK_AVAILABLE=false
+    case "${1:-}" in
+        start|ensure-ready|stop|shutdown|recover)
+            echo "warning: flock unavailable; dolt store lock guard disabled (honki12345/plasma-city#3174)" >&2
+            ;;
+    esac
+fi
+
+# Derived paths (set after PC_CITY_PATH validation).
+PC_DIR=""
+PACK_STATE_DIR=""
+DATA_DIR=""
+LOG_FILE=""
+STATE_FILE=""
+PID_FILE=""
+LOCK_FILE=""
+CONFIG_FILE=""
+
+# --- Helpers ---
+
+die() {
+    echo "$@" >&2
+    exit 1
+}
+
+# trace_bd_argv records one bd invocation this script is about to fork, as a
+# single line appended to the file named by $PC_BD_TRACE. No-op when the
+# variable is unset, which is every ordinary run.
+#
+# It exists because this script is a blind spot in pc's own fork accounting.
+# pc records the bd calls it makes in-process, but the provider script is a
+# separate process that writes nothing, so every bd it forks — the ping behind
+# start/ensure-ready/health/probe, the init, the stop — was invisible to the
+# very measurement the proxied topology made worth taking.
+#
+# It deliberately writes the LINE format under $PC_BD_TRACE rather than the
+# JSONL under $PC_BD_TRACE_JSON. The JSONL file is where the fork-count gate
+# counts, and a test that also substitutes a recording BD_BIN shim would have
+# every fork in it twice — once from the shim and once from here. Two formats
+# under two variables keep the census and this breadcrumb trail separate.
+#
+# Best-effort in both directions: an unwritable path is ignored rather than
+# failing the operation it was only observing.
+trace_bd_argv() {
+    # The JSONL trace claims tracing when it is set, exactly as the in-process
+    # writer does (internal/beads/bdstore.go newBDExecTrace): that file is where
+    # the fork-count gate counts, and a run that also substitutes a recording
+    # BD_BIN shim would otherwise have every fork twice, once from the shim and
+    # once from here. Two formats sharing one file is the other half of the same
+    # hazard. The implementer's claim that the formats never interleave rests on
+    # this guard, so the script has to honour it too.
+    [ -z "${PC_BD_TRACE_JSON:-}" ] || return 0
+    [ -n "${PC_BD_TRACE:-}" ] || return 0
+    trace_args=$*
+    # One fork, one line. An argv can carry a newline — a bead title, a JSON
+    # payload on `bd create` — and a raw one here splits the breadcrumb into two
+    # lines, the second with no source= prefix, which any reader counts as a
+    # record it cannot attribute. The fold costs a subshell only when there is
+    # actually a newline to fold, which no pc-built argv has.
+    case $trace_args in
+    *"
+"*) trace_args=$(printf '%s' "$trace_args" | tr '\n\r' '  ') ;;
+    esac
+    printf '%s source=provider-script subcommand=%s pid=%s dir=%s args=%s\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${1:-unknown}" "$$" "$(pwd)" "$trace_args" \
+        >>"$PC_BD_TRACE" 2>/dev/null || true
+}
+
+resolve_gc_helper_bin() {
+    if [ -n "${PC_BIN:-}" ]; then
+        printf '%s\n' "$PC_BIN"
+    fi
+    return 0
+}
+
+is_doltlite_backend() {
+    [ "$BEADS_BACKEND" = "doltlite" ]
+}
+
+resolve_gc_bin() {
+    if [ -n "${PC_BIN:-}" ]; then
+        printf '%s\n' "$PC_BIN"
+        return 0
+    fi
+    command -v pc 2>/dev/null || true
+}
+
+# is_remote returns 0 (true) when PC_DOLT_HOST explicitly names a remote
+# target. Empty, 127.0.0.1 (the default bind), and 0.0.0.0 (the explicit
+# wildcard opt-out for multi-host deployments) all mean GC owns a local
+# managed server.
+is_remote() {
+    case "${PC_DOLT_HOST:-}" in
+        ''|127.0.0.1|0.0.0.0|localhost|"::1"|"[::1]") return 1 ;;
+    esac
+    return 0
+}
+
+# connect_host returns the host to connect to (loopback IPv4 for local servers).
+# Using 127.0.0.1 avoids localhost -> ::1 resolution mismatches when the
+# managed Dolt server is only listening on IPv4.
+connect_host() {
+    if is_remote; then
+        echo "$PC_DOLT_HOST"
+    else
+        echo "127.0.0.1"
+    fi
+}
+
+trim_space() {
+    printf '%s' "$1" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'
+}
+
+normalize_dolt_mode() {
+    # Keep shell mode classification aligned with Go's strings.TrimSpace and
+    # case-insensitive comparisons. YAML's unquoted inline comments are not
+    # part of the value, so discard a comment marker introduced after space.
+    local value
+    value=$(trim_space "$1")
+    value=$(printf '%s' "$value" | sed 's/[[:space:]]\+#.*$//')
+    value=$(trim_space "$value")
+    printf '%s' "$value" | tr '[:upper:]' '[:lower:]'
+}
+
+lower_dolt_database_name() {
+    trim_space "$1" | tr '[:upper:]' '[:lower:]'
+}
+
+is_system_dolt_database_name() {
+    case "$(lower_dolt_database_name "$1")" in
+        information_schema|mysql|dolt|dolt_cluster|performance_schema|sys|__gc_probe) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+is_legacy_managed_probe_database_name() {
+    [ "$(lower_dolt_database_name "$1")" = "__gc_probe" ]
+}
+
+csv_unquote_single_field() {
+    local value
+    value="$1"
+    case "$value" in
+        \"*\")
+            case "$value" in
+                *\") ;;
+                *) return 1 ;;
+            esac
+            value=${value#\"}
+            value=${value%\"}
+            printf '%s\n' "$value" | sed 's/""/"/g'
+            ;;
+        *)
+            printf '%s\n' "$value"
+            ;;
+    esac
+}
+
+first_user_database_from_show_databases_csv() {
+    local line name
+    while IFS= read -r line || [ -n "$line" ]; do
+        name=$(csv_unquote_single_field "$line") || return 1
+        name=$(trim_space "$name")
+        [ -n "$name" ] || continue
+        [ "$(lower_dolt_database_name "$name")" = "database" ] && continue
+        if is_system_dolt_database_name "$name"; then
+            continue
+        fi
+        printf '%s\n' "$name"
+        return 0
+    done <<PC_SHOW_DATABASES_CSV
+$1
+PC_SHOW_DATABASES_CSV
+    return 0
+}
+
+quote_dolt_identifier() {
+    local escaped
+    escaped=$(printf '%s' "$1" | sed 's/`/``/g')
+    printf '`%s`' "$escaped"
+}
+
+# tcp_check_port returns 0 if the given port is reachable.
+tcp_check_port() {
+    local port="$1"
+    local host
+    host=$(connect_host)
+    if command -v nc >/dev/null 2>&1; then
+        nc -z -w 2 "$host" "$port" 2>/dev/null
+    elif command -v bash >/dev/null 2>&1; then
+        bash -c "echo >/dev/tcp/$host/$port" 2>/dev/null
+    else
+        return 1
+    fi
+}
+
+# tcp_check returns 0 if the dolt port is reachable.
+tcp_check() {
+    tcp_check_port "$DOLT_PORT"
+}
+
+run_with_timeout() {
+    local timeout_seconds="$1"
+    shift
+    "$@" &
+    local cmd_pid=$!
+    (
+        sleep "$timeout_seconds" 2>/dev/null || sleep 1
+        kill "$cmd_pid" 2>/dev/null || true
+    ) </dev/null >/dev/null 2>&1 &
+    local watchdog_pid=$!
+    local status=0
+    wait "$cmd_pid" || status=$?
+    kill "$watchdog_pid" 2>/dev/null || true
+    wait "$watchdog_pid" 2>/dev/null || true
+    return "$status"
+}
+
+run_lsof() {
+    command -v lsof >/dev/null 2>&1 || return 127
+    run_with_timeout "$LSOF_TIMEOUT_SECONDS" lsof "$@"
+}
+
+lsof_reports_open() {
+    local status
+    run_lsof "$@" >/dev/null 2>&1
+    status=$?
+    case "$status" in
+        0) return 0 ;;
+        1) return 1 ;;
+        *) return 2 ;;
+    esac
+}
+
+canonical_dir() {
+    local dir="$1"
+    (cd "$dir" 2>/dev/null && pwd -P) || printf '%s\n' "$dir"
+}
+
+same_dir_path() {
+    local left="$1" right="$2" abs_left abs_right
+    [ "$left" = "$right" ] && return 0
+    abs_left=$(canonical_dir "$left")
+    abs_right=$(canonical_dir "$right")
+    [ "$abs_left" = "$abs_right" ]
+}
+
+path_under_data_dir() {
+    local path="$1" abs_data
+    abs_data=$(canonical_dir "$DATA_DIR")
+    case "$path" in
+        "$DATA_DIR"|"$DATA_DIR"/*|"$abs_data"|"$abs_data"/*)
+            return 0
+            ;;
+    esac
+    return 1
+}
+
+# do_query_probe runs a read-only information_schema query against the dolt server.
+do_query_probe() {
+    local host pc_bin
+    host=$(connect_host)
+    pc_bin=$(resolve_gc_helper_bin)
+    if [ -n "$pc_bin" ]; then
+        "$pc_bin" dolt-state query-probe --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" >/dev/null 2>&1
+        return $?
+    fi
+    dolt --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --password "${DOLT_PASSWORD:-}" --no-tls         sql -r csv -q "SELECT COUNT(*) AS cnt FROM information_schema.SCHEMATA" >/dev/null 2>&1
+}
+
+# server_sql runs a SQL query against the running dolt server.
+# Returns 0 on success, 1 on failure. Stdout contains query output,
+# stderr contains error messages (callers must redirect as needed).
+server_sql() {
+    local host
+    host=$(connect_host)
+    dolt --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --password "${DOLT_PASSWORD:-}" --no-tls \
+        sql -q "$1"
+}
+
+# is_retryable_error checks if an error message is a transient Dolt failure worth retrying.
+# Matches the 7 patterns from upstream isDoltRetryableError().
+is_retryable_error() {
+    case "$1" in
+        *"database is read only"*) return 0 ;;
+        *"cannot update manifest"*) return 0 ;;
+        *"optimistic lock"*) return 0 ;;
+        *"serialization failure"*) return 0 ;;
+        *"lock wait timeout"*) return 0 ;;
+        *"try restarting transaction"*) return 0 ;;
+        *"Unknown database"*) return 0 ;;
+    esac
+    return 1
+}
+
+sleep_ms() {
+    local ms="$1"
+    local seconds remainder
+    seconds=$((ms / 1000))
+    remainder=$((ms % 1000))
+    if [ "$remainder" -eq 0 ]; then
+        sleep "$seconds"
+    else
+        sleep "$seconds.$(printf '%03d' "$remainder")"
+    fi
+}
+
+# server_sql_retry wraps server_sql with exponential backoff on transient errors.
+# 5 attempts, backoff 500ms→1s→2s→4s→8s (capped at 15s).
+server_sql_retry() {
+    local query="$1"
+    local attempt=1
+    local max_attempts=5
+    local backoff_ms=500
+    local max_backoff_ms=15000
+    local output
+
+    while [ "$attempt" -le "$max_attempts" ]; do
+        output=$(server_sql "$query" 2>&1) && return 0
+
+        if ! is_retryable_error "$output"; then
+            echo "$output" >&2
+            return 1
+        fi
+
+        if [ "$attempt" -lt "$max_attempts" ]; then
+            sleep_ms "$backoff_ms" 2>/dev/null || sleep 1
+            backoff_ms=$((backoff_ms * 2))
+            if [ "$backoff_ms" -gt "$max_backoff_ms" ]; then
+                backoff_ms=$max_backoff_ms
+            fi
+        fi
+        attempt=$((attempt + 1))
+    done
+
+    echo "after $max_attempts retries: $output" >&2
+    return 1
+}
+
+# managed_backing_store_exists reports whether a Dolt database directory
+# backing SQL name $1 already exists under DATA_DIR. Catalog invisibility is
+# NOT proof of freshness: CREATE DATABASE IF NOT EXISTS adopts an existing
+# on-disk directory (see ensure_database_registered's header), so only the
+# disk answers "did this invocation create it". Dolt normalizes '-' to '_'
+# when exposing a directory as a SQL database, so compare normalized names.
+# Fails closed (reports "exists") when the server's disk is not ours to
+# inspect — a missing witness only re-arms bd's migration guard, while a
+# wrongly-written one bypasses it.
+managed_backing_store_exists() {
+    local want="$1" d base
+    is_remote && return 0
+    [ -n "$DATA_DIR" ] || return 0
+    [ -d "$DATA_DIR" ] || return 1
+    want=$(printf '%s' "$want" | tr '-' '_')
+    for d in "$DATA_DIR"/*/; do
+        [ -d "$d" ] || continue
+        base=$(basename "$d")
+        if [ "$(printf '%s' "$base" | tr '-' '_')" = "$want" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+# ensure_database_registered creates the database on the running server if
+# it doesn't already exist. Dolt's CREATE DATABASE both creates the on-disk
+# directory and registers it in the server's in-memory catalog. If the
+# directory already exists (from bd init), CREATE DATABASE IF NOT EXISTS
+# adopts it. Without this, databases created by bd init on disk are
+# invisible to the running server.
+#
+# After CREATE DATABASE, polls with USE <db> to wait for catalog propagation
+# (CREATE DATABASE returns before the catalog is fully updated).
+ensure_database_registered() {
+    local db="$1"
+    PC_DATABASE_CREATED_BY_ENSURE=false
+
+    # Validate database name before SQL interpolation (upstream 38f7b380).
+    if ! valid_sql_name "$db"; then
+        echo "error: invalid database name: $db" >&2
+        return 1
+    fi
+
+    # Check if already visible.
+    if server_sql "USE \`$db\`" >/dev/null 2>&1; then
+        return 0
+    fi
+
+    # Capture disk state BEFORE CREATE: adoption and creation are
+    # indistinguishable from the catalog's point of view.
+    local backing_absent=false
+    if ! managed_backing_store_exists "$db"; then
+        backing_absent=true
+    fi
+
+    # Register with the server (use retry for lock contention).
+    local reg_err
+    if ! reg_err=$(server_sql_retry "CREATE DATABASE IF NOT EXISTS \`$db\`" 2>&1 >/dev/null); then
+        echo "warning: CREATE DATABASE $db failed: $reg_err" >&2
+        return 1
+    fi
+
+    # Wait for catalog propagation (exponential backoff: 100ms → 200ms → 400ms → 800ms → 1.6s).
+    local attempt backoff_ms
+    backoff_ms=100
+    for attempt in 1 2 3 4 5; do
+        if server_sql "USE \`$db\`" >/dev/null 2>&1; then
+            if [ "$backing_absent" = true ]; then
+                PC_DATABASE_CREATED_BY_ENSURE=true
+            fi
+            return 0
+        fi
+        sleep_ms "$backoff_ms" 2>/dev/null || sleep 1
+        backoff_ms=$((backoff_ms * 2))
+    done
+
+    echo "warning: database $db not visible after 5 catalog probes" >&2
+    return 1
+}
+
+# seed_fresh_managed_bd_version_witness records the bd version that is about
+# to initialize a database created by this invocation. bd 1.2+ uses this
+# bounded witness to distinguish current server-mode workspaces from legacy
+# .beads/dolt layouts. Use BD_BIN when supplied so the witness and the init
+# command cannot disagree about the selected provider binary. Never create or replace it for a pre-existing database:
+# doing so would bypass bd's explicit cross-era migration guard.
+seed_fresh_managed_bd_version_witness() {
+    local dir="$1"
+    local marker="$dir/.beads/.local_version"
+    local raw version major tmp
+
+    [ ! -e "$marker" ] || return 0
+
+    trace_bd_argv version
+    if ! raw=$("${BD_BIN:-bd}" version 2>/dev/null); then
+        die "failed to read bd version while initializing fresh managed Dolt workspace at $dir"
+    fi
+    version=$(printf '%s\n' "$raw" | sed -nE 's/^[Bb][Dd] [Vv]ersion v?([0-9]+(\.[0-9]+)+).*/\1/p' | head -n 1)
+    if [ -z "$version" ]; then
+        die "unrecognized bd version output while initializing fresh managed Dolt workspace at $dir: $raw"
+    fi
+    major=${version%%.*}
+    if [ "$major" -lt 1 ] 2>/dev/null; then
+        die "bd $version cannot initialize the current managed Dolt workspace at $dir (bd 1.0.0 or newer required)"
+    fi
+
+    tmp="$marker.tmp.$$"
+    (umask 077 && printf '%s\n' "$version" > "$tmp") || die "failed to write bd version witness at $marker"
+    mv "$tmp" "$marker" || die "failed to install bd version witness at $marker"
+}
+
+database_exists() {
+    local db="$1"
+    [ -n "$db" ] || return 1
+
+    if ! valid_sql_name "$db"; then
+        return 1
+    fi
+
+    server_sql "USE \`$db\`" >/dev/null 2>&1
+}
+
+database_has_beads_schema() {
+    local db="$1"
+    [ -n "$db" ] || return 1
+
+    if ! valid_sql_name "$db"; then
+        return 1
+    fi
+
+    server_sql "SELECT 1 FROM \`$db\`.issues LIMIT 1" >/dev/null 2>&1
+}
+
+read_existing_dolt_database() {
+    local meta_file="$1"
+    [ -f "$meta_file" ] || return 0
+
+    if command -v jq >/dev/null 2>&1; then
+        jq -r '.dolt_database // empty' "$meta_file" 2>/dev/null || true
+        return 0
+    fi
+
+    grep -o '"dolt_database"[[:space:]]*:[[:space:]]*"[^"]*"' "$meta_file" 2>/dev/null |         sed 's/.*"dolt_database"[[:space:]]*:[[:space:]]*"//;s/"//' || true
+}
+
+read_metadata_string_field() {
+    local meta_file="$1" key="$2"
+    [ -f "$meta_file" ] || return 0
+
+    if command -v jq >/dev/null 2>&1; then
+        jq -r --arg key "$key" '.[$key] // empty' "$meta_file" 2>/dev/null || true
+        return 0
+    fi
+
+    grep -o "\"$key\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" "$meta_file" 2>/dev/null |
+        sed "s/.*\"$key\"[[:space:]]*:[[:space:]]*\"//;s/\"//" || true
+}
+
+metadata_is_doltlite() {
+    local meta_file="$1"
+    [ "$(read_metadata_string_field "$meta_file" backend)" = "doltlite" ] || [ "$(read_metadata_string_field "$meta_file" database)" = "doltlite" ]
+}
+
+scope_backend_is_dolt() {
+    # dolt.mode belongs to the Dolt backend namespace. Scope metadata is the
+    # strongest persisted backend signal; fall back to the process backend for
+    # fresh scopes whose metadata has not been emitted yet. Unknown backends
+    # fail closed so a stale Dolt marker cannot redirect another provider.
+    local scope="$1" metadata_backend metadata_database configured_backend
+    metadata_backend="$(read_metadata_string_field "$scope/.beads/metadata.json" backend)"
+    metadata_backend="$(normalize_dolt_mode "$metadata_backend")"
+    if [ -n "$metadata_backend" ]; then
+        [ "$metadata_backend" = "dolt" ]
+        return $?
+    fi
+    metadata_database="$(read_metadata_string_field "$scope/.beads/metadata.json" database)"
+    metadata_database="$(normalize_dolt_mode "$metadata_database")"
+    case "$metadata_database" in
+        doltlite) return 1 ;;
+        dolt) return 0 ;;
+    esac
+    configured_backend="${PC_BEADS_BACKEND:-${BEADS_BACKEND:-dolt}}"
+    configured_backend="$(normalize_dolt_mode "$configured_backend")"
+    case "$configured_backend" in
+        ""|dolt) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# beads_config_value <config.yaml> <section.field> prints a two-part dotted
+# bd config key's value in either spelling bd reads: the flat top-level
+# `section.field: v` pc writes, or the nested `section:` / `  field: v` that
+# bd >= 1.3.1 writes on `bd config set`. The flat spelling wins when both are
+# present, as it does in viper. Trailing comments and surrounding quotes are
+# stripped; an absent file or key prints nothing. Mirrors findConfigValue in
+# internal/beads/contract/files.go.
+beads_config_value() {
+    [ -f "$1" ] || return 0
+    awk -v key="$2" '
+        function clean(v) {
+            sub(/^[[:space:]]+/, "", v)
+            if (v ~ /^#/) v = ""
+            sub(/[[:space:]]+#.*$/, "", v)
+            sub(/[[:space:]]+$/, "", v)
+            if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
+            return v
+        }
+        BEGIN {
+            dot = index(key, ".")
+            section = substr(key, 1, dot - 1)
+            field = substr(key, dot + 1)
+        }
+        { sub(/\r$/, "") }
+        /^[[:space:]]*(#.*)?$/ { next }
+        /^[^[:space:]]/ {
+            in_section = 0
+            child_indent = -1
+            if (!flat_seen && index($0, key ":") == 1) {
+                flat_seen = 1
+                flat = clean(substr($0, length(key) + 2))
+            }
+            if (index($0, section ":") == 1 && clean(substr($0, length(section) + 2)) == "") in_section = 1
+            next
+        }
+        in_section {
+            match($0, /^[[:space:]]+/)
+            if (child_indent < 0) child_indent = RLENGTH
+            if (RLENGTH == child_indent && nested == "" && index(substr($0, RLENGTH + 1), field ":") == 1)
+                nested = clean(substr($0, RLENGTH + length(field) + 2))
+        }
+        END {
+            if (flat_seen) print flat
+            else if (nested != "") print nested
+        }
+    ' "$1"
+}
+
+scope_is_proxied() {
+    # Persisted scope markers are authoritative. Ambient proxy mode is only a
+    # fallback for an otherwise-unmarked scope and must not override an
+    # explicit direct-server binding.
+    scope_backend_is_dolt "$1" || return 1
+    local metadata_mode config_mode normalized_mode
+    metadata_mode="$(normalize_dolt_mode "$(read_metadata_string_field "$1/.beads/metadata.json" dolt_mode)")"
+    if [ -n "$metadata_mode" ]; then
+        [ "$metadata_mode" = "proxied-server" ] && return 0
+        return 1
+    fi
+    # config.yaml is a legacy compatibility input for the direct/server shapes
+    # only. bd records the proxied binding in metadata.json and writes no
+    # dolt.mode of its own, so a "proxied-server" here is drift and must not
+    # move a scope onto the proxy path.
+    if [ -f "$1/.beads/config.yaml" ]; then
+        config_mode=$(beads_config_value "$1/.beads/config.yaml" dolt.mode)
+        normalized_mode=$(normalize_dolt_mode "$config_mode")
+        if [ -n "$normalized_mode" ]; then
+            return 1
+        fi
+    fi
+    [ "${BEADS_DOLT_PROXIED_SERVER:-}" = "1" ] && return 0
+    return 1
+}
+
+write_doltlite_metadata() {
+    local dir="$1" database="$2" metadata_path tmp project_id
+    metadata_path="$dir/.beads/metadata.json"
+    mkdir -p "$dir/.beads"
+    project_id=$(read_metadata_string_field "$metadata_path" project_id)
+    if [ -z "$project_id" ]; then
+        project_id="$(basename "$dir")"
+    fi
+    tmp="$metadata_path.tmp.$$"
+    cat > "$tmp" <<EOF
+{
+  "backend": "doltlite",
+  "database": "doltlite",
+  "dolt_database": "$database",
+  "project_id": "$project_id"
+}
+EOF
+    chmod 600 "$tmp"
+    mv "$tmp" "$metadata_path"
+}
+
+ensure_doltlite_schema() {
+    local db_path="$1" db_dir
+    db_dir="${db_path%/*}"
+    mkdir -p "$db_dir"
+    command -v sqlite3 >/dev/null 2>&1 || die "sqlite3 is required to initialize doltlite beads"
+
+    sqlite3 "$db_path" <<'SQL' || die "failed to initialize doltlite database schema"
+CREATE TABLE IF NOT EXISTS config (
+  "key" TEXT PRIMARY KEY,
+  value TEXT
+);
+CREATE TABLE IF NOT EXISTS issues (
+  id TEXT PRIMARY KEY,
+  title TEXT,
+  status TEXT,
+  issue_type TEXT,
+  priority INTEGER,
+  created_at TEXT,
+  updated_at TEXT,
+  assignee TEXT,
+  description TEXT,
+  design TEXT,
+  acceptance_criteria TEXT,
+  notes TEXT,
+  metadata TEXT
+);
+CREATE TABLE IF NOT EXISTS wisps (
+  id TEXT PRIMARY KEY,
+  title TEXT,
+  status TEXT,
+  issue_type TEXT,
+  priority INTEGER,
+  created_at TEXT,
+  updated_at TEXT,
+  assignee TEXT,
+  description TEXT,
+  design TEXT,
+  acceptance_criteria TEXT,
+  notes TEXT,
+  metadata TEXT
+);
+CREATE TABLE IF NOT EXISTS labels (
+  issue_id TEXT,
+  label TEXT
+);
+CREATE TABLE IF NOT EXISTS wisp_labels (
+  issue_id TEXT,
+  label TEXT
+);
+CREATE TABLE IF NOT EXISTS dependencies (
+  issue_id TEXT,
+  depends_on_id TEXT,
+  depends_on_issue_id TEXT,
+  depends_on_wisp_id TEXT,
+  depends_on_external TEXT,
+  type TEXT
+);
+CREATE TABLE IF NOT EXISTS wisp_dependencies (
+  issue_id TEXT,
+  depends_on_id TEXT,
+  depends_on_issue_id TEXT,
+  depends_on_wisp_id TEXT,
+  depends_on_external TEXT,
+  type TEXT
+);
+SQL
+    chmod 600 "$db_path" 2>/dev/null || true
+}
+
+identity_toml_present() {
+    local dir="$1"
+    [ -f "$dir/.beads/identity.toml" ]
+}
+
+ensure_project_identity() {
+    local dir="$1" meta_file pc_bin dolt_database host
+    meta_file="$dir/.beads/metadata.json"
+    pc_bin=$(resolve_gc_helper_bin)
+    if [ -z "$pc_bin" ]; then
+        return 0
+    fi
+    dolt_database=$(read_existing_dolt_database "$meta_file")
+    if [ -z "$dolt_database" ]; then
+        return 0
+    fi
+    host=$(connect_host)
+    "$pc_bin" dolt-state ensure-project-id \
+        --city "$PC_CITY_PATH" \
+        --metadata "$meta_file" \
+        --host "$host" \
+        --port "$DOLT_PORT" \
+        --user "$DOLT_USER" \
+        --database "$dolt_database" >/dev/null \
+        || die "failed to ensure project identity for $dir"
+}
+
+ensure_bd_runtime_issue_prefix() {
+    local db="$1"
+    local prefix="$2"
+    ensure_bd_runtime_config_value "$db" "issue_prefix" "$prefix"
+}
+
+# pc_custom_types prints the bd custom bead types Plasma City requires, as the CSV
+# bd's types.custom config takes. Custom bead types were extracted from beads
+# core in v0.46.0. "convergence" is required because pc's convergence handler
+# creates beads with that type; "step" is required for non-root formula step
+# beads (#1039). Must match doctor.RequiredCustomTypes.
+# PC_BEADS_CUSTOM_TYPES overrides the default SDK set.
+pc_custom_types() {
+    printf '%s\n' "${PC_BEADS_CUSTOM_TYPES:-molecule,convoy,message,event,gate,merge-request,agent,role,rig,session,spec,convergence,step,startup-health-episode}"
+}
+
+valid_custom_types_value() {
+    local types="$1" old_ifs typ
+    [ -n "$types" ] || return 1
+    old_ifs=$IFS
+    IFS=','
+    for typ in $types; do
+        [ -n "$typ" ] || { IFS=$old_ifs; return 1; }
+        valid_sql_name "$typ" || { IFS=$old_ifs; return 1; }
+    done
+    IFS=$old_ifs
+    return 0
+}
+
+# ensure_bd_runtime_custom_types registers GC's custom bead types with bd's
+# runtime SQL state, in raw SQL only (ga-5mym: no `bd config set` inside the
+# provider op timeout).
+#
+# bd validates a bead type against the normalized custom_types table first and
+# falls back to the config row's types.custom only when that table is empty;
+# .beads/config.yaml is invisible to the native (library) store. So:
+#
+#   - The config row is MERGED, never overwritten: every missing GC type is
+#     appended and every existing entry, operator extras included, is kept.
+#     A JSON-array row (bd config set's form) is normalized to CSV first so
+#     the append stays well-formed.
+#   - When custom_types is non-empty, the GC types are INSERT IGNOREd into it.
+#     This is what heals an upgraded store whose table an older bd populated
+#     with an older GC list: the row alone never reaches the validator then
+#     (#6495). An empty table is left alone -- bd still validates against the
+#     row, and its backfill copies the row in later. A missing table (a schema
+#     older than bd's custom_types migration) is likewise left to bd.
+#   - Against a remote Dolt server GC does not own the table, so it only
+#     warns about required types missing from it and points at `pc doctor`.
+#     The row merge still happens there, as the row write always has, but it
+#     can no longer narrow the list.
+ensure_bd_runtime_custom_types() {
+    local db="$1"
+    local types="$2"
+    local old_ifs typ row_sql table_sql req_sql output tables_changed missing
+    [ -n "$db" ] || return 0
+    [ -n "$types" ] || return 0
+    valid_sql_name "$db" || die "invalid dolt database name: $db"
+    validate_bd_runtime_config_value "types.custom" "$types"
+
+    row_sql="USE \`$db\`; INSERT INTO config (\`key\`, value) VALUES ('types.custom', '$types') ON DUPLICATE KEY UPDATE value = value; UPDATE config SET value = REPLACE(REPLACE(REPLACE(REPLACE(value, '[', ''), ']', ''), '\"', ''), ' ', '') WHERE \`key\` = 'types.custom' AND TRIM(value) LIKE '[%';"
+    req_sql=""
+    old_ifs=$IFS
+    IFS=','
+    for typ in $types; do
+        row_sql="$row_sql UPDATE config SET value = IF(TRIM(value) = '', '$typ', CONCAT(value, ',$typ')) WHERE \`key\` = 'types.custom' AND FIND_IN_SET('$typ', REPLACE(value, ' ', '')) = 0;"
+        if [ -z "$req_sql" ]; then
+            req_sql="SELECT '$typ' AS n"
+        else
+            req_sql="$req_sql UNION ALL SELECT '$typ'"
+        fi
+    done
+    IFS=$old_ifs
+
+    server_sql_retry "$row_sql" >/dev/null || die "failed to set bd runtime types.custom for $db"
+
+    tables_changed=config
+    if is_remote; then
+        # Read-only on a server GC does not own: report, never write.
+        output=$(server_sql "USE \`$db\`; SELECT CONCAT('pc-missing-custom-types:', COALESCE(GROUP_CONCAT(n), '')) AS r FROM ($req_sql) req WHERE EXISTS (SELECT 1 FROM custom_types) AND n NOT IN (SELECT name FROM custom_types)" 2>&1) || output=""
+        missing=$(printf '%s\n' "$output" | sed -n 's/.*pc-missing-custom-types:\([A-Za-z0-9_,-]*\).*/\1/p' | head -n 1)
+        if [ -n "$missing" ]; then
+            echo "warning: bd custom_types table for $db on external Dolt server is missing required types ($missing); bd will reject beads of those types. Run \`pc doctor\` and, if custom-types fails, \`pc doctor --fix\`." >&2
+        fi
+    else
+        table_sql="USE \`$db\`; INSERT IGNORE INTO custom_types (name) SELECT n FROM ($req_sql) req WHERE EXISTS (SELECT 1 FROM custom_types)"
+        if output=$(server_sql_retry "$table_sql" 2>&1); then
+            tables_changed="config custom_types"
+        else
+            case "$output" in
+                *"table not found"*) ;;
+                *) echo "warning: failed to register required types in bd custom_types table for $db; bd may reject GC bead types until \`pc doctor --fix\` runs: $output" >&2 ;;
+            esac
+        fi
+    fi
+    # shellcheck disable=SC2086 # tables_changed is a word list of table names.
+    commit_bd_runtime_config "$db" "types.custom" $tables_changed
+}
+
+validate_bd_runtime_config_value() {
+    local key="$1"
+    local value="$2"
+    [ -n "$value" ] || return 0
+    case "$key" in
+        issue_prefix)
+            valid_sql_name "$value" || die "invalid beads prefix: $value"
+            ;;
+        types.custom)
+            valid_custom_types_value "$value" || die "invalid custom bead types: $value"
+            ;;
+        *)
+            die "unsupported bd runtime config key: $key"
+            ;;
+    esac
+}
+
+ensure_bd_runtime_config_value() {
+    local db="$1"
+    local key="$2"
+    local value="$3"
+    [ -n "$db" ] || return 0
+    [ -n "$value" ] || return 0
+    valid_sql_name "$db" || die "invalid dolt database name: $db"
+    validate_bd_runtime_config_value "$key" "$value"
+
+    # bd v1.0.3 rejects `bd config set issue_prefix`; GC still needs raw
+    # bd commands to see GC's config in the DB-backed config table.
+    server_sql_retry "USE \`$db\`; INSERT INTO config (\`key\`, value) VALUES ('$key', '$value') ON DUPLICATE KEY UPDATE value = VALUES(value)" >/dev/null || die "failed to set bd runtime $key for $db"
+    commit_bd_runtime_config "$db" "$key"
+}
+
+# commit_bd_runtime_config commits the config row written above. Without it the
+# row lives in the Dolt working set forever: `config` is not registered in
+# dolt_ignore, so the database stays permanently dirty. That is not cosmetic.
+#
+#   - beads refuses to run a schema migration that alters a table holding
+#     pre-existing uncommitted changes. Migration 0030 already issues
+#     `DELETE FROM config`, so the next migration touching `config` blocks
+#     every database GC provisioned. Its documented recovery, `bd dolt commit`,
+#     cannot run against an external Dolt server -- gastownhall/beads#4566
+#     fixed that deadlock for embedded mode only -- so there is no in-band way
+#     out short of hand-committing over a raw SQL connection.
+#   - A table that lives only in the working set is later swept into an
+#     unrelated `DOLT_COMMIT -Am`, drifting the database hash and quarantining
+#     GC for that database (the same hazard the read-only probe table is
+#     registered in dolt_ignore to avoid).
+#
+# Staging is scoped to the tables GC wrote (`config`, plus `custom_types` for
+# the custom-types writer): a blanket DOLT_ADD('.') would sweep
+# whatever else happens to be dirty into GC's commit, which is the hash-drift
+# failure above rather than a fix for it.
+#
+# Fail-open: the value itself is already written, so a commit failure leaves
+# the pre-existing (dirty but functional) state rather than breaking
+# provisioning -- notably on a read-only replica. It is always reported, never
+# swallowed, so the operator knows the working set needs attention.
+#
+# Extra arguments name the tables the caller wrote (default: config). The
+# custom-types writer also stages custom_types, and only when it actually wrote
+# it: DOLT_ADD of a table the schema does not have yet is an error.
+commit_bd_runtime_config() {
+    local db="$1"
+    local key="$2"
+    local output tbl add_args
+    [ -n "$db" ] || return 0
+    if [ "$#" -ge 2 ]; then shift 2; else set --; fi
+    [ "$#" -gt 0 ] || set -- config
+    add_args=""
+    for tbl in "$@"; do
+        valid_sql_name "$tbl" || continue
+        if [ -z "$add_args" ]; then
+            add_args="'$tbl'"
+        else
+            add_args="$add_args, '$tbl'"
+        fi
+    done
+    output=$(server_sql "USE \`$db\`; CALL DOLT_ADD($add_args); CALL DOLT_COMMIT('-m', 'pc: record beads runtime config', '--author', 'plasmacity-builder <builder@plasmacity.local>')" 2>&1) && return 0
+    # An idempotent re-run has nothing to commit; that is success, not failure.
+    case "$output" in
+        *"nothing to commit"*|*"no changes added to commit"*|*"No changes"*) return 0 ;;
+    esac
+    echo "warning: failed to commit bd runtime $key for $db; the Dolt working set is left dirty and a future beads schema migration touching config will refuse to run: $output" >&2
+    return 0
+}
+
+ensure_doltlite_runtime_config_value() {
+    local db_path="$1"
+    local key="$2"
+    local value="$3"
+    local key_sql value_sql
+    [ -n "$db_path" ] || return 0
+    [ -n "$value" ] || return 0
+    [ -f "$db_path" ] || die "missing doltlite database: $db_path"
+    command -v sqlite3 >/dev/null 2>&1 || die "sqlite3 is required to configure doltlite runtime state"
+    validate_bd_runtime_config_value "$key" "$value"
+
+    key_sql=$(printf '%s' "$key" | sed "s/'/''/g")
+    value_sql=$(printf '%s' "$value" | sed "s/'/''/g")
+    sqlite3 "$db_path" <<SQL ||
+.parameter init
+.parameter set @pc_config_key '$key_sql'
+.parameter set @pc_config_value '$value_sql'
+REPLACE INTO config ("key", value) VALUES (@pc_config_key, @pc_config_value);
+SQL
+        die "failed to set doltlite runtime $key for $db_path"
+}
+
+ensure_doltlite_runtime_issue_prefix() {
+    local db_path="$1"
+    local prefix="$2"
+    ensure_doltlite_runtime_config_value "$db_path" "issue_prefix" "$prefix"
+}
+
+ensure_doltlite_runtime_custom_types() {
+    local db_path="$1"
+    local types="$2"
+    ensure_doltlite_runtime_config_value "$db_path" "types.custom" "$types"
+}
+
+bd_runtime_schema_ready() {
+    local db="$1"
+    [ -n "$db" ] || return 1
+    valid_sql_name "$db" || return 1
+    server_sql "USE \`$db\`; SELECT 1 FROM config LIMIT 1" >/dev/null 2>&1
+}
+
+# server_reachable reports whether the managed Dolt server answers a
+# trivial query. Used to distinguish a transient connection failure
+# (port drift, an exclusive lock held by a stale dolt, a slow server
+# start) from a genuinely missing schema/registration before deciding to
+# force a destructive reinit. server_sql carries the connect target, so
+# this stays in lockstep with bd_runtime_schema_ready / ensure_database_registered.
+server_reachable() {
+    server_sql "SELECT 1" >/dev/null 2>&1
+}
+
+# wait_for_bd_runtime_schema waits for bd's schema to become queryable in
+# database $1, tracking real migration progress instead of a fixed attempt
+# count or total-wait ceiling: each attempt re-reads the schema_migrations
+# cursor via bd_runtime_schema_cursor, and both the stall counter and the
+# PC_DOLT_SCHEMA_SETTLE_TIMEOUT_MS deadline reset whenever the cursor has
+# moved since the previous attempt. A slow-but-live concurrent migration
+# keeps resetting both and is waited out in full, however long it
+# ultimately takes; only a gap with no observed advance -- once it reaches
+# STALL_BUDGET consecutive attempts or the settle-timeout cap, whichever
+# comes first -- ends the wait early. The prior fixed 8-attempt/~4.5s
+# budget measured short against a real 66-migration run (7.19s unloaded,
+# worse under a saturated CI host) -- exactly the window that let a racing
+# initializer's database read as "missing schema" in ga-e2z1zb. A cursor
+# read that fails outright (bd_runtime_schema_cursor returns
+# non-numeric/empty) is treated as a stalled attempt rather than progress
+# -- there is no evidence of advancement to reset the counters on.
+wait_for_bd_runtime_schema() {
+    local db="$1"
+    local backoff_ms stalls last_cursor cursor cap_ms now deadline
+    local stall_budget=8
+    [ -n "$db" ] || return 1
+    valid_sql_name "$db" || return 1
+
+    cap_ms="${PC_DOLT_SCHEMA_SETTLE_TIMEOUT_MS:-120000}"
+    case "$cap_ms" in
+        ''|*[!0-9]*) cap_ms=120000 ;;
+    esac
+    now=$(date +%s 2>/dev/null) || now=0
+    deadline=$((now + cap_ms / 1000))
+
+    backoff_ms=100
+    stalls=0
+    last_cursor=""
+    while :; do
+        if bd_runtime_schema_ready "$db"; then
+            return 0
+        fi
+
+        cursor=$(bd_runtime_schema_cursor "$db") || cursor=""
+        case "$cursor" in
+            ''|*[!0-9]*) cursor="" ;;
+        esac
+        if [ -n "$cursor" ] && [ "$cursor" != "$last_cursor" ]; then
+            stalls=0
+            last_cursor="$cursor"
+            now=$(date +%s 2>/dev/null) || now=0
+            deadline=$((now + cap_ms / 1000))
+        else
+            stalls=$((stalls + 1))
+            if [ "$stalls" -ge "$stall_budget" ]; then
+                return 1
+            fi
+
+            now=$(date +%s 2>/dev/null) || now=0
+            if [ "$now" -ge "$deadline" ]; then
+                return 1
+            fi
+        fi
+
+        sleep_ms "$backoff_ms" 2>/dev/null || sleep 1
+        if [ "$backoff_ms" -lt 1000 ]; then
+            backoff_ms=$((backoff_ms * 2))
+            if [ "$backoff_ms" -gt 1000 ]; then
+                backoff_ms=1000
+            fi
+        fi
+    done
+}
+
+# bd_runtime_bd_table_count prints how many of bd's own tables exist in the
+# database. It returns 1 without printing when the query itself fails, so a
+# caller can tell "this database is empty" from "the server did not answer" —
+# the distinction bd_runtime_schema_ready collapses by design, because a bare
+# readiness probe has no reason to care why it came back negative.
+#
+# The table names below are bd's, listed literally. That is a known ceiling on
+# how much the guard protects: if bd renames these or adds others, a populated
+# store whose tables all fall outside the list counts 0 and reads as empty, so
+# the force-reinit gets authorized again. The failure lands on the behaviour
+# that shipped before this guard existed rather than on something worse, and
+# widening the list belongs with whatever change renames the tables.
+bd_runtime_bd_table_count() {
+    local db="$1"
+    local host output
+    [ -n "$db" ] || return 1
+    valid_sql_name "$db" || return 1
+    host=$(connect_host)
+    output=$(dolt --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --password "${DOLT_PASSWORD:-}" --no-tls \
+        sql -r csv -q "SELECT COUNT(*) AS cnt FROM information_schema.tables WHERE table_schema = '$db' AND table_name IN ('issues', 'comments', 'events', 'dependencies')" 2>/dev/null) || return 1
+    # Parse CSV: "cnt\n3\n" — take the last non-empty line, as get_connection_count does.
+    echo "$output" | tail -1 | tr -d '[:space:]'
+}
+
+# bd_runtime_schema_cursor prints the highest schema_migrations.version value
+# recorded in the database, or 0 if the schema_migrations table does not exist
+# yet. This is what tells a zero bd_runtime_bd_table_count apart from a
+# genuinely fresh (never-initialized) store: a concurrent initializer creates
+# schema_migrations and starts advancing its cursor before any of bd's own
+# tables (issues, comments, events, dependencies) exist, so a snapshot taken
+# in that window reads 0 tables yet is not empty. Returns 1 (printing
+# nothing) if either query fails or answers with something unparseable, so a
+# caller can tell "no migration in flight" from "could not tell" and treat
+# the latter as unknown rather than as zero.
+bd_runtime_schema_cursor() {
+    local db="$1"
+    local host exists_output exists cursor_output cursor
+    [ -n "$db" ] || return 1
+    valid_sql_name "$db" || return 1
+    host=$(connect_host)
+    exists_output=$(dolt --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --password "${DOLT_PASSWORD:-}" --no-tls \
+        sql -r csv -q "SELECT COUNT(*) AS cnt FROM information_schema.tables WHERE table_schema = '$db' AND table_name = 'schema_migrations'" 2>/dev/null) || return 1
+    exists=$(echo "$exists_output" | tail -1 | tr -d '[:space:]')
+    case "$exists" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    if [ "$exists" -eq 0 ]; then
+        echo 0
+        return 0
+    fi
+    cursor_output=$(dolt --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --password "${DOLT_PASSWORD:-}" --no-tls \
+        sql -r csv -q "SELECT COALESCE(MAX(version), 0) AS cur FROM \`$db\`.schema_migrations" 2>/dev/null) || return 1
+    cursor=$(echo "$cursor_output" | tail -1 | tr -d '[:space:]')
+    case "$cursor" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    echo "$cursor"
+}
+
+# bd_runtime_schema_migration_count prints how many rows schema_migrations
+# holds, or 0 if the table does not exist yet. bd_runtime_store_holds_bd_tables
+# consults this as a third signal, after bd table count and the migration
+# cursor both read empty: a parked store -- no bd tables, no in-flight
+# migration -- can still carry real migration history left behind by a
+# migrator that has since exited, and that history must not be misread as a
+# genuinely fresh database (ga-m1qxc8). Returns 1 (printing nothing) on any
+# query failure, so a caller can treat "could not tell" as unknown rather
+# than as zero.
+bd_runtime_schema_migration_count() {
+    local db="$1"
+    local host exists_output exists count_output count
+    [ -n "$db" ] || return 1
+    valid_sql_name "$db" || return 1
+    host=$(connect_host)
+    exists_output=$(dolt --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --password "${DOLT_PASSWORD:-}" --no-tls \
+        sql -r csv -q "SELECT COUNT(*) AS cnt FROM information_schema.tables WHERE table_schema = '$db' AND table_name = 'schema_migrations'" 2>/dev/null) || return 1
+    exists=$(echo "$exists_output" | tail -1 | tr -d '[:space:]')
+    case "$exists" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    if [ "$exists" -eq 0 ]; then
+        echo 0
+        return 0
+    fi
+    count_output=$(dolt --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --password "${DOLT_PASSWORD:-}" --no-tls \
+        sql -r csv -q "SELECT COUNT(*) AS cnt FROM \`$db\`.schema_migrations" 2>/dev/null) || return 1
+    count=$(echo "$count_output" | tail -1 | tr -d '[:space:]')
+    case "$count" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    echo "$count"
+}
+
+# bd_runtime_store_holds_bd_tables answers whether the database carries bd's own
+# tables, which is what decides whether `bd init --force` would create schema or
+# migrate over live rows. It has three answers and the call site needs all three:
+#
+#   0  yes, tables are present. A forced reinit re-runs bd's migrations over the
+#      existing working set, and beads refuses to migrate any table holding
+#      uncommitted changes (gastownhall/beads#4566), so the reinit aborts city
+#      init instead of repairing anything.
+#   1  no, the database is genuinely empty: zero bd tables, no schema_migrations
+#      cursor in progress, AND no migration history left behind in
+#      schema_migrations by a migrator that has since exited. This is the fresh
+#      store pc pre-seeds metadata.json for, and reinitializing it is exactly
+#      right. Zero bd tables with a nonzero cursor is NOT this case -- it means
+#      a concurrent initializer has created schema_migrations and started
+#      migrating but hasn't reached bd's own tables yet, and answers 0 here too
+#      (see below), never 1. Neither is zero bd tables with a settled (zero)
+#      cursor but rows still sitting in schema_migrations -- a parked store a
+#      migrator already finished with and exited (ga-m1qxc8) -- for the same
+#      reason: real prior state, not a fresh database.
+#   2  could not tell, because a query did not answer.
+#
+# Collapsing 2 into either of the others is the mistake this exists to prevent.
+# Folding it into 0 turns an unreadable count into a refusal to initialize a
+# fresh city; folding it into 1 re-creates the destructive guess this whole
+# guard was added to stop. The same reasoning extends to the cursor and
+# migration-row-count reads: either one failing on a zero table count is
+# unknown (2), not empty, because there is no way to distinguish "fresh" from
+# "settled state the probe just misread" without both answering.
+bd_runtime_store_holds_bd_tables() {
+    local db="$1"
+    local count cursor mig_count
+    count=$(bd_runtime_bd_table_count "$db") || return 2
+    case "$count" in
+        ''|*[!0-9]*) return 2 ;;
+    esac
+    if [ "$count" -gt 0 ]; then
+        return 0
+    fi
+    cursor=$(bd_runtime_schema_cursor "$db") || return 2
+    case "$cursor" in
+        ''|*[!0-9]*) return 2 ;;
+    esac
+    if [ "$cursor" -gt 0 ]; then
+        return 0
+    fi
+    mig_count=$(bd_runtime_schema_migration_count "$db") || return 2
+    case "$mig_count" in
+        ''|*[!0-9]*) return 2 ;;
+    esac
+    [ "$mig_count" -gt 0 ]
+}
+
+# bd_runtime_reinit_refusal_subject disambiguates the two live states that
+# bd_runtime_store_holds_bd_tables collapses into its single "not empty"
+# return code (0): bd's own tables are present, or the table count is still
+# zero but schema_migrations shows a cursor in flight (a concurrent
+# initializer that hasn't reached bd's tables yet). Echoes "tables" or
+# "migration" so a caller can choose the refusal message that actually
+# matches what is there. Re-queries the table count at the moment of the
+# call -- whatever produced the caller's classification is stale by however
+# long has passed since.
+bd_runtime_reinit_refusal_subject() {
+    local db="$1"
+    local table_count=""
+    table_count=$(bd_runtime_bd_table_count "$db" 2>/dev/null) || table_count=""
+    case "$table_count" in
+        ''|*[!0-9]*) table_count="" ;;
+    esac
+    if [ -n "$table_count" ] && [ "$table_count" -gt 0 ]; then
+        echo "tables"
+    else
+        echo "migration"
+    fi
+}
+
+# --- Robustness Helpers ---
+
+# save_state writes the private provider runtime state atomically (no jq dependency).
+save_state() {
+    local pid="$1" running="$2" pc_bin
+    pc_bin=$(resolve_gc_helper_bin)
+    if [ -n "$pc_bin" ]; then
+        "$pc_bin" dolt-state write-provider \
+            --file "$STATE_FILE" \
+            --pid "$pid" \
+            --running "$running" \
+            --port "$DOLT_PORT" \
+            --data-dir "$DATA_DIR" || die "failed to write provider state via pc helper $pc_bin"
+        return 0
+    fi
+    mkdir -p "$(dirname "$STATE_FILE")"
+    local tmp
+    tmp=$(mktemp "$STATE_FILE.tmp.XXXXXX")
+    printf '{"running":%s,"pid":%s,"port":%s,"data_dir":"%s","started_at":"%s"}\n' \
+        "$running" "$pid" "$DOLT_PORT" "$DATA_DIR" \
+        "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" > "$tmp"
+    mv "$tmp" "$STATE_FILE"
+}
+
+# load_state_field extracts a field from the private provider runtime state (no jq dependency).
+load_state_field() {
+    [ -f "$STATE_FILE" ] || return 0
+    local pc_bin
+    pc_bin=$(resolve_gc_helper_bin)
+    if [ -n "$pc_bin" ]; then
+        "$pc_bin" dolt-state read-provider --file "$STATE_FILE" --field "$1" 2>/dev/null || true
+        return 0
+    fi
+    sed -n 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"\{0,1\}\([^",}]*\)"\{0,1\}.*/\1/p' "$STATE_FILE" | head -1
+}
+load_runtime_layout_from_gc() {
+    local pc_bin output key value
+    pc_bin=$(resolve_gc_helper_bin)
+    [ -n "$pc_bin" ] || return 1
+    output=$("$pc_bin" dolt-state runtime-layout --city "$PC_CITY_PATH" </dev/null 2>/dev/null) || return 1
+    while IFS="$(printf '	')" read -r key value; do
+        case "$key" in
+            PC_PACK_STATE_DIR) PACK_STATE_DIR="$value" ;;
+            PC_DOLT_DATA_DIR) DATA_DIR="$value" ;;
+            PC_DOLT_LOG_FILE) LOG_FILE="$value" ;;
+            PC_DOLT_STATE_FILE) STATE_FILE="$value" ;;
+            PC_DOLT_PID_FILE) PID_FILE="$value" ;;
+            PC_DOLT_LOCK_FILE) LOCK_FILE="$value" ;;
+            PC_DOLT_CONFIG_FILE) CONFIG_FILE="$value" ;;
+        esac
+    done <<EOF
+$output
+EOF
+    [ -n "$PACK_STATE_DIR" ] && [ -n "$DATA_DIR" ] && [ -n "$LOG_FILE" ] && [ -n "$STATE_FILE" ] && [ -n "$PID_FILE" ] && [ -n "$LOCK_FILE" ] && [ -n "$CONFIG_FILE" ]
+}
+
+load_managed_process_inspection_from_gc() {
+    local pc_bin output key value
+    pc_bin=$(resolve_gc_helper_bin)
+    [ -n "$pc_bin" ] || return 1
+    output=$("$pc_bin" dolt-state inspect-managed --city "$PC_CITY_PATH" --port "$DOLT_PORT" </dev/null 2>/dev/null) || return 1
+    PC_MANAGED_PID=""
+    PC_MANAGED_OWNED="false"
+    PC_MANAGED_DELETED="false"
+    PC_PORT_HOLDER_PID=""
+    PC_PORT_HOLDER_OWNED="false"
+    PC_PORT_HOLDER_DELETED="false"
+    while IFS="$(printf '	')" read -r key value; do
+        case "$key" in
+            managed_pid)
+                [ "$value" != "0" ] && PC_MANAGED_PID="$value"
+                ;;
+            managed_owned)
+                PC_MANAGED_OWNED="$value"
+                ;;
+            managed_deleted_inodes)
+                PC_MANAGED_DELETED="$value"
+                ;;
+            port_holder_pid)
+                [ "$value" != "0" ] && PC_PORT_HOLDER_PID="$value"
+                ;;
+            port_holder_owned)
+                PC_PORT_HOLDER_OWNED="$value"
+                ;;
+            port_holder_deleted_inodes)
+                PC_PORT_HOLDER_DELETED="$value"
+                ;;
+        esac
+    done <<EOF
+$output
+EOF
+    return 0
+}
+
+load_probe_managed_from_gc() {
+    local pc_bin host output key value status parsed=false
+    host=$(connect_host)
+    pc_bin=$(resolve_gc_helper_bin)
+    PC_PROBE_USED="false"
+    PC_PROBE_RUNNING="false"
+    PC_PROBE_PORT_HOLDER_PID=""
+    PC_PROBE_PORT_HOLDER_OWNED="false"
+    PC_PROBE_PORT_HOLDER_DELETED="false"
+    PC_PROBE_TCP_REACHABLE="false"
+    [ -n "$pc_bin" ] || return 1
+    PC_PROBE_USED="true"
+    output=$("$pc_bin" dolt-state probe-managed --city "$PC_CITY_PATH" --host "$host" --port "$DOLT_PORT" </dev/null 2>/dev/null)
+    status=$?
+    while IFS="$(printf '	')" read -r key value; do
+        case "$key" in
+            running)
+                PC_PROBE_RUNNING="$value"
+                parsed=true
+                ;;
+            port_holder_pid)
+                [ "$value" != "0" ] && PC_PROBE_PORT_HOLDER_PID="$value"
+                parsed=true
+                ;;
+            port_holder_owned)
+                PC_PROBE_PORT_HOLDER_OWNED="$value"
+                parsed=true
+                ;;
+            port_holder_deleted_inodes)
+                PC_PROBE_PORT_HOLDER_DELETED="$value"
+                parsed=true
+                ;;
+            tcp_reachable)
+                PC_PROBE_TCP_REACHABLE="$value"
+                parsed=true
+                ;;
+        esac
+    done <<EOF
+$output
+EOF
+    if [ "$status" -ne 0 ] && [ "$parsed" != "true" ]; then
+        PC_PROBE_USED="false"
+        return 1
+    fi
+    [ "$status" -eq 0 ]
+}
+
+load_existing_managed_from_gc() {
+    local pc_bin host output key value status parsed=false timeout_ms="${1:-30000}"
+    case "$timeout_ms" in
+        ''|*[!0-9]*)
+            timeout_ms=30000
+            ;;
+    esac
+    if [ "$timeout_ms" -lt 1 ]; then
+        timeout_ms=1
+    fi
+    host=$(connect_host)
+    pc_bin=$(resolve_gc_helper_bin)
+    PC_EXISTING_USED="false"
+    PC_EXISTING_MANAGED_PID=""
+    PC_EXISTING_MANAGED_OWNED="false"
+    PC_EXISTING_DELETED_INODES="false"
+    PC_EXISTING_STATE_PORT=""
+    PC_EXISTING_READY="false"
+    PC_EXISTING_REUSABLE="false"
+    [ -n "$pc_bin" ] || return 1
+    PC_EXISTING_USED="true"
+    output=$("$pc_bin" dolt-state existing-managed --city "$PC_CITY_PATH" --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --timeout-ms "$timeout_ms" </dev/null 2>/dev/null)
+    status=$?
+    while IFS="$(printf '	')" read -r key value; do
+        case "$key" in
+            managed_pid)
+                [ "$value" != "0" ] && PC_EXISTING_MANAGED_PID="$value"
+                parsed=true
+                ;;
+            managed_owned)
+                PC_EXISTING_MANAGED_OWNED="$value"
+                parsed=true
+                ;;
+            deleted_inodes)
+                PC_EXISTING_DELETED_INODES="$value"
+                parsed=true
+                ;;
+            state_port)
+                [ "$value" != "0" ] && PC_EXISTING_STATE_PORT="$value"
+                parsed=true
+                ;;
+            ready)
+                PC_EXISTING_READY="$value"
+                parsed=true
+                ;;
+            reusable)
+                PC_EXISTING_REUSABLE="$value"
+                parsed=true
+                ;;
+        esac
+    done <<EOF
+$output
+EOF
+    if [ "$status" -ne 0 ] && [ "$parsed" != "true" ]; then
+        PC_EXISTING_USED="false"
+        return 1
+    fi
+    [ "$status" -eq 0 ]
+}
+
+current_time_ms() {
+    local pc_bin now
+    pc_bin=$(resolve_gc_helper_bin)
+    if [ -n "$pc_bin" ]; then
+        now=$("$pc_bin" dolt-state now-ms </dev/null 2>/dev/null) || now=""
+        case "$now" in
+            ''|*[!0-9]*)
+                now=""
+                ;;
+        esac
+        if [ -n "$now" ]; then
+            printf '%s\n' "$now"
+            return 0
+        fi
+    fi
+    now=$(date +%s 2>/dev/null) || return 1
+    case "$now" in
+        ''|*[!0-9]*)
+            return 1
+            ;;
+    esac
+    printf '%s000\n' "$now"
+}
+
+run_preflight_cleanup() {
+    local pc_bin
+    pc_bin=$(resolve_gc_helper_bin)
+    if [ -n "$pc_bin" ]; then
+        if "$pc_bin" dolt-state preflight-clean --city "$PC_CITY_PATH" </dev/null 2>/dev/null; then
+            return 0
+        fi
+    fi
+    clean_stale_sockets
+}
+
+# find_port_holder returns the PID of the process listening on DOLT_PORT.
+
+find_port_holder() {
+    run_lsof -nP -t -iTCP:"$DOLT_PORT" -sTCP:LISTEN 2>/dev/null | head -1
+}
+
+# verify_our_server checks if a PID belongs to our server (matching data-dir).
+# Returns 0 if ours, 1 if imposter or unknown.
+verify_our_server() {
+    local pid="$1"
+    [ -n "$pid" ] || return 1
+
+    # Layer 1: State file data-dir comparison.
+    local state_dir
+    state_dir=$(load_state_field data_dir)
+    if [ -n "$state_dir" ] && ! same_dir_path "$state_dir" "$DATA_DIR"; then
+        return 1
+    fi
+
+    # Layer 2: Process args from ps — check --config or --data-dir.
+    local proc_args
+    proc_args=$(ps -p "$pid" -o args= 2>/dev/null) || return 1
+    case "$proc_args" in
+        *"--config $CONFIG_FILE"*|*"--config=$CONFIG_FILE"*)
+            return 0
+            ;;
+        *"--config"*)
+            # --config present but doesn't match our CONFIG_FILE — imposter.
+            return 1
+            ;;
+        *"--data-dir"*)
+            local proc_dir
+            proc_dir=$(echo "$proc_args" | sed -n 's/.*--data-dir[= ]*\([^ ]*\).*/\1/p')
+            if [ -n "$proc_dir" ]; then
+                if same_dir_path "$proc_dir" "$DATA_DIR"; then
+                    return 0
+                fi
+                return 1
+            fi
+            ;;
+    esac
+
+    # Layer 3: /proc/PID/cwd fallback (Linux only).
+    if [ -d "/proc/$pid" ]; then
+        local cwd
+        cwd=$(readlink "/proc/$pid/cwd" 2>/dev/null) || true
+        if [ -n "$cwd" ] && same_dir_path "$cwd" "$DATA_DIR"; then
+            return 0
+        fi
+    fi
+
+    # State file said it's ours (or no state file) and we couldn't disprove it.
+    if [ -n "$state_dir" ] && same_dir_path "$state_dir" "$DATA_DIR"; then
+        return 0
+    fi
+
+    # Cannot verify — treat as unknown (not ours).
+    return 1
+}
+
+has_deleted_data_inodes() {
+    local pid="$1"
+    [ -n "$pid" ] || return 1
+
+    local checked_proc=false
+    if [ -d "/proc/$pid" ]; then
+        checked_proc=true
+        local cwd
+        cwd=$(readlink "/proc/$pid/cwd" 2>/dev/null) || true
+        case "$cwd" in
+            *" (deleted)")
+                return 0
+                ;;
+        esac
+    fi
+
+    if [ -d "/proc/$pid/fd" ]; then
+        checked_proc=true
+        local fd target
+        for fd in /proc/"$pid"/fd/*; do
+            [ -e "$fd" ] || [ -L "$fd" ] || continue
+            target=$(readlink "$fd" 2>/dev/null) || continue
+            case "$target" in
+                *" (deleted)")
+                    target=${target% (deleted)}
+                    if path_under_data_dir "$target"; then
+                        return 0
+                    fi
+                    ;;
+            esac
+        done
+    fi
+
+    if [ "$checked_proc" = "true" ]; then
+        return 1
+    fi
+
+    if command -v lsof >/dev/null 2>&1; then
+        local abs_data
+        abs_data=$(canonical_dir "$DATA_DIR")
+        if run_lsof -a -p "$pid" +L1 -Fnk 2>/dev/null | awk -v data_dir="$DATA_DIR" -v abs_data="$abs_data" '
+            function normalize(path) {
+                gsub(/^[ \t\r\n]+|[ \t\r\n]+$/, "", path)
+                if (path == "/private/tmp") {
+                    return "/tmp"
+                }
+                if (substr(path, 1, 13) == "/private/tmp/") {
+                    return "/tmp/" substr(path, 14)
+                }
+                if (path == "/private/var") {
+                    return "/var"
+                }
+                if (substr(path, 1, 13) == "/private/var/") {
+                    return "/var/" substr(path, 14)
+                }
+                return path
+            }
+            function within(path, root) {
+                path = normalize(path)
+                root = normalize(root)
+                return path == root || substr(path, 1, length(root) + 1) == root "/"
+            }
+            function within_data(path) {
+                return within(path, data_dir) || within(path, abs_data)
+            }
+            function flush() {
+                if (name != "" && deleted && within_data(name)) {
+                    found = 1
+                }
+                name = ""
+                deleted = 0
+            }
+            substr($0, 1, 1) == "f" {
+                flush()
+                next
+            }
+            substr($0, 1, 1) == "k" {
+                if (substr($0, 2) == "0") {
+                    deleted = 1
+                }
+                next
+            }
+            substr($0, 1, 1) == "n" {
+                if (name != "") {
+                    flush()
+                }
+                name = substr($0, 2)
+                if (name ~ / \(deleted\)$/) {
+                    deleted = 1
+                    sub(/ \(deleted\)$/, "", name)
+                }
+                next
+            }
+            END {
+                flush()
+                exit(found ? 0 : 1)
+            }
+        '; then
+            return 0
+        fi
+        if run_lsof -p "$pid" 2>/dev/null | grep ' (deleted)' | grep -F -e "$DATA_DIR" -e "$abs_data" >/dev/null 2>&1; then
+            return 0
+        fi
+    fi
+
+    return 1
+}
+
+wait_deleted_data_inodes() {
+    local pid="$1" attempt=0
+    while [ "$attempt" -lt 6 ]; do
+        if has_deleted_data_inodes "$pid"; then
+            return 0
+        fi
+        sleep 0.05 2>/dev/null || sleep 1
+        attempt=$((attempt + 1))
+    done
+    return 1
+}
+
+# kill_imposter kills a process that isn't our dolt server.
+kill_imposter() {
+    local pid="$1"
+    [ -n "$pid" ] || return 0
+
+    echo "killing imposter dolt server (PID $pid) on port $DOLT_PORT" >&2
+    kill "$pid" 2>/dev/null || return 0
+
+    # Wait up to 5s for graceful shutdown.
+    local waited=0
+    while [ "$waited" -lt 5 ]; do
+        if ! kill -0 "$pid" 2>/dev/null; then
+            return 0
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+
+    # Force kill.
+    kill -9 "$pid" 2>/dev/null || true
+    sleep 1
+}
+
+# dolt_data_lock_holder prints the path of the first dolt exclusive store
+# lock (root-level <data_dir>/.dolt/noms/LOCK or per-database
+# <data_dir>/<db>/.dolt/noms/LOCK) held by a live process and returns 0, or
+# returns 1 when every lock is free. Dolt holds this flock until its chunk
+# journal is flushed and the store is closed — it is the authoritative
+# "safe to bind / safe to force-kill" signal (honki12345/plasma-city#3174).
+# A lock flock cannot probe (exit code other than 0 or 1, e.g. an unreadable
+# file) is skipped with a warning — fail open, matching the pc helper's
+# probe convention. Without the flock binary no lock state can be probed;
+# report free so callers keep the legacy behavior. Unlike the pc helper's
+# probe, the per-database glob does not match dot-prefixed database
+# directories; managed layouts never create them.
+dolt_data_lock_holder() {
+    local lock_file probe_err probe_status
+    [ "$FLOCK_AVAILABLE" = "true" ] || return 1
+    for lock_file in "$DATA_DIR"/.dolt/noms/LOCK "$DATA_DIR"/*/.dolt/noms/LOCK; do
+        [ -f "$lock_file" ] || continue
+        probe_status=0
+        probe_err=$(flock -n "$lock_file" true 2>&1) || probe_status=$?
+        case "$probe_status" in
+            0) ;;
+            1)
+                printf '%s\n' "$lock_file"
+                return 0
+                ;;
+            *)
+                echo "warning: cannot probe dolt store lock $lock_file: ${probe_err:-flock exit status $probe_status}; treating as free (honki12345/plasma-city#3174)" >&2
+                ;;
+        esac
+    done
+    return 1
+}
+
+# lock_release_timeout_ms prints LOCK_RELEASE_TIMEOUT_MS sanitized to a
+# non-negative integer, defaulting to 60000 — matching the pc helper's
+# config.DefaultDoltLockReleaseTimeout (1m).
+lock_release_timeout_ms() {
+    case "$LOCK_RELEASE_TIMEOUT_MS" in
+        ''|*[!0-9]*) printf '60000\n' ;;
+        *) printf '%s\n' "$LOCK_RELEASE_TIMEOUT_MS" ;;
+    esac
+}
+
+# wait_dolt_data_lock_free blocks until no live process holds a dolt
+# exclusive store lock under DATA_DIR, or LOCK_RELEASE_TIMEOUT_MS elapses.
+# Lock release on a clean dolt shutdown happens only after the chunk journal
+# is flushed, so success also means the prior instance finished writing.
+# Returns 1 (fail closed) when a lock is still held at the deadline.
+wait_dolt_data_lock_free() {
+    local timeout_ms deadline_ms now_ms holder
+    timeout_ms=$(lock_release_timeout_ms)
+    holder=$(dolt_data_lock_holder) || return 0
+    now_ms=$(current_time_ms) || return 1
+    deadline_ms=$((now_ms + timeout_ms))
+    while :; do
+        now_ms=$(current_time_ms) || return 1
+        if [ "$now_ms" -ge "$deadline_ms" ]; then
+            echo "dolt exclusive store lock $holder is still held by a live process after ${timeout_ms}ms; a prior dolt sql-server has not released the data dir" >&2
+            return 1
+        fi
+        sleep_ms 250 2>/dev/null || sleep 1
+        holder=$(dolt_data_lock_holder) || return 0
+    done
+}
+
+# graceful_stop_owned_pid stops one of OUR dolt server processes without ever
+# SIGKILLing it mid-journal-write: SIGTERM, wait for exit (60 × 500ms = 30s,
+# matching the pc helper's default dolt_stop_timeout), then force-kill only if
+# the dolt exclusive store lock is free. After exit, blocks until the lock is
+# released so a follow-up start cannot bind the data_dir mid-flush. Returns 1
+# (fail closed) when the process survives while still holding the lock.
+graceful_stop_owned_pid() {
+    local pid="$1" waited=0 holder lock_window_ms lock_deadline_ms now_ms
+    [ -n "$pid" ] || return 0
+    kill "$pid" 2>/dev/null || true
+    while [ "$waited" -lt 60 ] && kill -0 "$pid" 2>/dev/null; do
+        sleep 0.5 2>/dev/null || sleep 1
+        waited=$((waited + 1))
+    done
+    if kill -0 "$pid" 2>/dev/null; then
+        # The process outlived the SIGTERM grace. Extend the wait by the
+        # lock-release window while the store lock is held — the holder is
+        # mid-flush — then force-kill only once the lock is free.
+        lock_window_ms=$(lock_release_timeout_ms)
+        now_ms=$(current_time_ms) || now_ms=0
+        lock_deadline_ms=$((now_ms + lock_window_ms))
+        while kill -0 "$pid" 2>/dev/null && dolt_data_lock_holder >/dev/null; do
+            now_ms=$(current_time_ms) || break
+            [ "$now_ms" -lt "$lock_deadline_ms" ] || break
+            sleep_ms 250 2>/dev/null || sleep 1
+        done
+        if kill -0 "$pid" 2>/dev/null; then
+            if holder=$(dolt_data_lock_holder); then
+                echo "PID $pid did not exit within the SIGTERM grace and a live process still holds dolt exclusive store lock $holder; refusing SIGKILL mid-journal-write (honki12345/plasma-city#3174)" >&2
+                return 1
+            fi
+            kill -9 "$pid" 2>/dev/null || true
+            sleep 1
+        fi
+    fi
+    wait_dolt_data_lock_free
+}
+
+# managed_dolt_user_private_gid prints the gid of the user-private group of
+# uid $1, read from the passwd database $2 and the group database $3: the
+# user's primary group, named after the user, whose only member is the user (no
+# other uid has it as its primary group, and no group entry for it lists anyone
+# else). It prints nothing when there is none, or when either file holds an
+# entry it cannot vouch for (a NIS +/- line, a malformed line). Twin of pc's
+# parseUserPrivateGroup; keep the two in step.
+managed_dolt_user_private_gid() {
+    awk -F: -v uid="$1" '
+        /^[ \t\r]*$/ || /^#/ { next }
+        /^[+-]/ { bad = 1; next }
+        FILENAME == ARGV[1] {
+            if (NF < 4 || $3 !~ /^[0-9]+$/ || $4 !~ /^[0-9]+$/) { bad = 1; next }
+            if ($3 + 0 == uid + 0 && !have_user) { have_user = 1; name = $1; gid = $4 + 0 }
+            accounts++; account_uid[accounts] = $3 + 0; account_gid[accounts] = $4 + 0
+            next
+        }
+        {
+            if (NF < 3 || $3 !~ /^[0-9]+$/) { bad = 1; next }
+            groups++; group_name[groups] = $1; group_gid[groups] = $3 + 0; group_members[groups] = $4
+        }
+        END {
+            if (bad || !have_user) exit
+            for (i = 1; i <= accounts; i++)
+                if (account_gid[i] == gid && account_uid[i] != uid + 0) exit
+            for (i = 1; i <= groups; i++) {
+                if (group_gid[i] != gid) continue
+                if (group_name[i] != name) exit
+                n = split(group_members[i], members, ",")
+                for (j = 1; j <= n; j++)
+                    if (members[j] != "" && members[j] != name) exit
+                found = 1
+            }
+            if (found) print gid
+        }' "$2" "$3"
+}
+
+# managed_dolt_dir_stat prints "<mode> <uid> <gid>" for directory $1: its mode
+# string, owner and group as ls -ldn shows them. It fails when ls fails or
+# prints anything else.
+managed_dolt_dir_stat() {
+    LC_ALL=C ls -ldn -- "$1" 2>/dev/null | awk '
+        NR == 1 && $1 ~ /^.[-r][-w][-xsS][-r][-w][-xsS][-r][-w][-xtT]/ && $3 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/ {
+            print $1, $3, $4; shown = 1
+        }
+        END { exit !shown }'
+}
+
+# managed_dolt_mode_private succeeds when mode string $1 (ls -l form) lets no
+# user but the owner enter the directory: no search permission for other, and
+# none for group unless $2 is non-empty (the group permission counts as the
+# owner's own).
+managed_dolt_mode_private() {
+    case $1 in
+        ?????????[xt]*) return 1 ;;
+    esac
+    case $1 in
+        ??????[xs]*) [ -n "$2" ] ;;
+        *) return 0 ;;
+    esac
+}
+
+# managed_dolt_mode_loose succeeds when mode string $1 (ls -l form) lets another
+# user replace the directory's entries: no sticky bit, and writable by other,
+# or by group unless $2 is non-empty (the group permission counts as the
+# owner's own).
+managed_dolt_mode_loose() {
+    case $1 in
+        ?????????[tT]*) return 1 ;;
+    esac
+    case $1 in
+        ????????w*) return 0 ;;
+        ?????w*) [ -z "$2" ] ;;
+        *) return 1 ;;
+    esac
+}
+
+# managed_dolt_dir_access_acl reports whether directory $1, not following a
+# final symlink, carries a POSIX access ACL (Linux's system.posix_acl_access),
+# read with getfattr from the attr package. It prints "none" only when getfattr
+# reports no such attribute, "present" when it reads one, and otherwise
+# "unknown: " and why it cannot tell: getfattr is missing, the filesystem does
+# not support POSIX ACLs, or getfattr fails another way. Twin of pc's
+# fileHasAccessACL.
+managed_dolt_dir_access_acl() {
+    local out
+    if out=$(LC_ALL=C getfattr -h -n system.posix_acl_access -- "$1" 2>&1); then
+        echo present
+        return 0
+    fi
+    case $out in
+        *': system.posix_acl_access: No such attribute') echo none ;;
+        *) printf 'unknown: %s\n' "${out:-getfattr failed without a message}" ;;
+    esac
+}
+
+# verify_managed_dolt_secure_file_ancestors dies when an ancestor of directory
+# $1 (absolute, symlinks resolved) lets another user replace the subtree that
+# holds it: one writable by others without the sticky bit. It walks from / down
+# and stops, accepted, at the first ancestor private to the current user (one it
+# owns that no other user can enter). Group permission counts as the user's own
+# on the user's directories in its user-private group that carry no POSIX
+# access ACL, so the 0775 directories and 0750 home of a user-private-group
+# layout pass. Under an ACL the group permission bits are the ACL mask, the
+# most that any user or group the ACL names may get. Only getfattr's "no such
+# attribute" shows that a directory has no ACL (managed_dolt_dir_access_acl):
+# where getfattr is missing or cannot read the ACL, as on a filesystem without
+# POSIX ACL support, group permission does not count, as in pc. A "+" that
+# ls -l prints after the mode bits, its mark for an ACL, denies the exception
+# before getfattr runs. GNU ls also prints it for a directory whose only ACL is
+# a default ACL, which grants nothing on the directory itself: this walk denies
+# such a directory the group exception that pc's grants, so it is stricter
+# there, never looser. Twin of pc's verifyManagedDoltSecureFileAncestors; keep
+# the two in step.
+verify_managed_dolt_secure_file_ancestors() {
+    local dir uid private_gid path rest stat mode owner group user_group group_note acl
+    dir=$1
+    uid=$(id -u) || die "failed to read the current uid"
+    private_gid=$(managed_dolt_user_private_gid "$uid" /etc/passwd /etc/group 2>/dev/null) || private_gid=
+    path=/
+    rest=${dir#/}
+    while :; do
+        stat=$(managed_dolt_dir_stat "$path") || die "failed to inspect secure_file_priv ancestor $path"
+        mode=${stat%% *}
+        stat=${stat#* }
+        owner=${stat%% *}
+        group=${stat#* }
+        user_group=
+        group_note=
+        if [ "$owner" = "$uid" ]; then
+            if [ -z "$private_gid" ] || [ "$group" != "$private_gid" ]; then
+                group_note="; its group (gid $group) is not your user-private group${private_gid:+ (gid $private_gid)}"
+            else
+                case $mode in
+                    ??????????+*) acl=present ;;
+                    *) acl=$(managed_dolt_dir_access_acl "$path") ;;
+                esac
+                case $acl in
+                    none) user_group=1 ;;
+                    present) group_note="; its group (gid $group) is your user-private group, but it carries a POSIX ACL, which can give other users that group permission" ;;
+                    *) group_note="; its group (gid $group) is your user-private group, but pc-beads-bd could not check it for a POSIX ACL: ${acl#"unknown: "}" ;;
+                esac
+            fi
+        fi
+        if [ "$owner" = "$uid" ] && managed_dolt_mode_private "$mode" "$user_group"; then
+            return 0
+        fi
+        if managed_dolt_mode_loose "$mode" "$user_group"; then
+            case $mode in
+                ????????w*) group_note= ;;
+            esac
+            die "refusing secure_file_priv directory $dir: ancestor $path is writable by group or other without the sticky bit (mode $mode)$group_note; remove that write permission (chmod go-w $path) or make a directory above it private to you (chmod 700)"
+        fi
+        case $rest in
+            */*) ;;
+            *) return 0 ;;
+        esac
+        path=${path%/}/${rest%%/*}
+        rest=${rest#*/}
+    done
+}
+
+# prepare_managed_dolt_private_dir creates directory $1 (mode 0700) unless it
+# exists, and dies unless it is a real directory, not a symlink, owned by the
+# current user; a looser mode is tightened to 0700. Twin of pc's
+# prepareManagedDoltPrivateDir.
+prepare_managed_dolt_private_dir() {
+    if [ -L "$1" ]; then
+        die "refusing secure_file_priv directory $1: it is a symlink"
+    fi
+    if [ ! -e "$1" ]; then
+        mkdir -m 700 "$1" || die "failed to create secure_file_priv directory $1"
+    fi
+    if [ -L "$1" ] || [ ! -d "$1" ]; then
+        die "refusing secure_file_priv directory $1: not a directory"
+    fi
+    [ -O "$1" ] || die "refusing secure_file_priv directory $1: not owned by the current user"
+    chmod 700 "$1" || die "failed to restrict secure_file_priv directory $1 to 0700"
+}
+
+# write_config_yaml generates a managed dolt-config.yaml with timeouts and GC settings.
+# Overwritten on each server start. Without read/write timeouts, CLOSE_WAIT connections
+# accumulate and the server enters unrecoverable read-only mode.
+write_config_yaml() {
+    local archive_level auto_gc_enabled auto_gc_sysvar pc_bin raw_wait_timeout wait_timeout_line max_connections read_timeout_millis write_timeout_millis secure_file_root secure_file_dir data_dir_resolved secure_file_priv_yaml
+    # Surface the resolved managed-server bind. Since the default flipped from
+    # 0.0.0.0 to loopback, an operator who relied on the old wildcard bind would
+    # otherwise see a bare connection-refused; this line names the bind host and
+    # the override knob.
+    printf 'pc-beads-bd: managed dolt server binding %s:%s (override bind with PC_DOLT_HOST=0.0.0.0)\n' "$DOLT_HOST" "$DOLT_PORT" >&2
+    archive_level=${PC_DOLT_ARCHIVE_LEVEL:-0}
+    case "$archive_level" in
+        ''|*[!0-9]*)
+            archive_level=0
+            ;;
+    esac
+    # Incremental auto-GC defaults to ON; only explicit false-y overrides
+    # disable it. Mirrors parseEnvAutoGCEnabled in cmd/pc/dolt_start_managed.go,
+    # including its whitespace trim.
+    auto_gc_enabled=true
+    auto_gc_sysvar=ON
+    case "$(printf '%s' "${PC_DOLT_AUTO_GC_ENABLED:-}" | tr -d '[:space:]')" in
+        0|[Ff]|[Ff][Aa][Ll][Ss][Ee]|[Oo][Ff][Ff])
+            auto_gc_enabled=false
+            auto_gc_sysvar=OFF
+            ;;
+    esac
+    max_connections=${PC_DOLT_MAX_CONNECTIONS:-256}
+    case "$max_connections" in
+        ''|*[!0-9]*|0)
+            max_connections=256
+            ;;
+    esac
+    # Must track config.DefaultDoltReadTimeoutMillis (internal/config/config.go).
+    # Raised from 15000 to 120000 after #5383 (the Reaper's own maintenance
+    # query was killed mid-production by the old 15s bound) -- see that
+    # constant's comment for the full rationale.
+    read_timeout_millis=${PC_DOLT_READ_TIMEOUT_MILLIS:-120000}
+    case "$read_timeout_millis" in
+        ''|*[!0-9]*|0)
+            read_timeout_millis=120000
+            ;;
+    esac
+    write_timeout_millis=${PC_DOLT_WRITE_TIMEOUT_MILLIS:-300000}
+    case "$write_timeout_millis" in
+        ''|*[!0-9]*|0)
+            write_timeout_millis=300000
+            ;;
+    esac
+    pc_bin=$(resolve_gc_helper_bin)
+    if [ -n "$pc_bin" ]; then
+        "$pc_bin" dolt-config write-managed \
+            --file "$CONFIG_FILE" \
+            --host "$DOLT_HOST" \
+            --port "$DOLT_PORT" \
+            --data-dir "$DATA_DIR" \
+            --log-level "$DOLT_LOGLEVEL" \
+            --archive-level "$archive_level" \
+            --auto-gc-enabled="$auto_gc_enabled" \
+            --max-connections "$max_connections" \
+            --read-timeout-millis "$read_timeout_millis" \
+            --write-timeout-millis "$write_timeout_millis" || die "failed to write managed dolt config via pc helper $pc_bin"
+        return 0
+    fi
+    wait_timeout_line='  wait_timeout: "30"'
+    raw_wait_timeout=${PC_DOLT_WAIT_TIMEOUT:-}
+    case "$raw_wait_timeout" in
+        '' ) ;;
+        -*)
+            case "${raw_wait_timeout#-}" in
+                ''|*[!0-9]* ) ;;
+                * ) wait_timeout_line="" ;;
+            esac
+            ;;
+        *[!0-9]* ) ;;
+        * )
+            if [ "$raw_wait_timeout" -gt 0 ] 2>/dev/null; then
+                wait_timeout_line="  wait_timeout: \"$raw_wait_timeout\""
+            else
+                wait_timeout_line=""
+            fi
+            ;;
+    esac
+    # Fallback twin of pc's prepareManagedDoltSecureFileDir: confine SQL file
+    # access (LOAD_FILE, LOAD DATA INFILE, SELECT ... INTO OUTFILE/DUMPFILE)
+    # to dolt-sql-files/files beside the config, failing closed unless both
+    # are real 0700 directories owned by this user and no ancestor lets
+    # another user replace them. secure_file_priv names the child, not
+    # dolt-sql-files itself, because Dolt matches OUTFILE/DUMPFILE/INFILE
+    # paths by string prefix: every path with the child's prefix stays inside
+    # the private parent.
+    secure_file_root="$(cd "$(dirname "$CONFIG_FILE")" && pwd -P)/dolt-sql-files" ||
+        die "failed to resolve secure_file_priv directory for $CONFIG_FILE"
+    data_dir_resolved=$DATA_DIR
+    if [ -d "$DATA_DIR" ]; then
+        data_dir_resolved=$(cd "$DATA_DIR" && pwd -P) || die "failed to resolve Dolt data_dir $DATA_DIR"
+    fi
+    case "$secure_file_root/" in
+        "${data_dir_resolved%/}"/*) die "refusing secure_file_priv directory $secure_file_root: it is inside the Dolt data_dir $DATA_DIR" ;;
+    esac
+    prepare_managed_dolt_private_dir "$secure_file_root"
+    verify_managed_dolt_secure_file_ancestors "$secure_file_root"
+    secure_file_dir=$secure_file_root/files
+    prepare_managed_dolt_private_dir "$secure_file_dir"
+    # YAML double-quoted scalar, with $ doubled for Dolt's ${VAR} interpolation.
+    secure_file_priv_yaml=$(printf '%s' "$secure_file_dir" | sed -e 's/[\\"]/\\&/g' -e 's/\$/$$/g')
+    local tmp
+    tmp=$(mktemp "$CONFIG_FILE.tmp.XXXXXX")
+    cat > "$tmp" <<YAML
+# Dolt SQL server configuration — managed by pc-beads-bd
+# Do not edit manually; changes are overwritten on each server start.
+# To customize, set environment variables:
+#   PC_DOLT_PORT, PC_DOLT_HOST, PC_DOLT_USER, PC_DOLT_PASSWORD, PC_DOLT_LOGLEVEL
+
+log_level: $DOLT_LOGLEVEL
+
+listener:
+  port: $DOLT_PORT
+  host: $DOLT_HOST
+  max_connections: $max_connections
+  back_log: 50
+  max_connections_timeout_millis: 5000
+  read_timeout_millis: $read_timeout_millis
+  write_timeout_millis: $write_timeout_millis
+
+data_dir: "$DATA_DIR"
+
+# Incremental auto-GC bounds the noms journal so it never reaches GB scale,
+# shrinking both the unclean-stop corruption window and the recovery blast
+# radius (#3176). Historically OFF to work around dolt#10944 (load-avg gating
+# that never fired); fixed upstream in dolt 2.0.3 and the managed floor is
+# 2.1.0+. Scheduled compaction (pc dolt compact) still handles history
+# flattening — see #1918, #1200 for that lineage. Override via city.toml
+# [dolt] auto_gc_enabled or PC_DOLT_AUTO_GC_ENABLED.
+behavior:
+  auto_gc_behavior:
+    enable: $auto_gc_enabled
+    archive_level: $archive_level
+
+# Managed Plasma City workloads generate short-lived probe and metadata queries.
+# Dolt's persistent stats worker can make those tiny databases grow large
+# stats stores and burn CPU, especially on macOS endpoint-managed machines.
+# Keep stats disabled for managed servers; use explicit pc dolt maintenance
+# commands for storage cleanup instead of background workers.
+system_variables:
+  dolt_auto_gc_enabled: "$auto_gc_sysvar"
+  dolt_stats_enabled: "OFF"
+  dolt_stats_gc_enabled: "OFF"
+  dolt_stats_memory_only: "ON"
+  dolt_stats_paused: "ON"
+  secure_file_priv: "$secure_file_priv_yaml"
+$wait_timeout_line
+YAML
+    mv "$tmp" "$CONFIG_FILE"
+}
+
+# get_connection_count queries the active connection count from the dolt server.
+# Prints the count to stdout. Returns 1 on failure.
+get_connection_count() {
+    local host output
+    host=$(connect_host)
+    output=$(dolt --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --password "${DOLT_PASSWORD:-}" --no-tls \
+        sql -r csv -q "SELECT COUNT(*) AS cnt FROM information_schema.PROCESSLIST" 2>/dev/null) || return 1
+    # Parse CSV: "cnt\n5\n" — take last non-empty line.
+    echo "$output" | tail -1 | tr -d '[:space:]'
+}
+
+# drain_connections_before_stop waits briefly for in-flight SQL work to leave
+# before SIGTERM. It is best-effort: an unreachable or wedged server should not
+# block explicit stop/recover forever.
+drain_connections_before_stop() {
+    local count waited
+    waited=0
+    while [ "$waited" -lt 100 ]; do
+        count=$(get_connection_count 2>/dev/null) || return 0
+        case "$count" in
+            ''|*[!0-9]*) return 0 ;;
+        esac
+        [ "$count" -le 1 ] && return 0
+        sleep 0.1 2>/dev/null || sleep 1
+        waited=$((waited + 1))
+    done
+}
+
+# check_read_only tests if the dolt server is in read-only mode.
+# Returns 0 if read-only, 1 if writable, 2 if the write probe is inconclusive.
+check_read_only() {
+    local host pc_bin db quoted_db probe_table ignore_table sql output err_file err_text status
+    host=$(connect_host)
+    pc_bin=$(resolve_gc_helper_bin)
+    if [ -n "$pc_bin" ]; then
+        err_file=$(mktemp "${TMPDIR:-/tmp}/pc-dolt-read-only-check.XXXXXX") || return 2
+        if "$pc_bin" dolt-state read-only-check --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" >/dev/null 2>"$err_file"; then
+            rm -f "$err_file"
+            return 0
+        fi
+        err_text=$(cat "$err_file" 2>/dev/null || true)
+        rm -f "$err_file"
+        if [ -n "$err_text" ]; then
+            echo "$err_text" >&2
+            return 2
+        fi
+        return 1
+    fi
+    err_file=$(mktemp "${TMPDIR:-/tmp}/pc-dolt-show-databases.XXXXXX") || return 2
+    if output=$(dolt --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --password "${DOLT_PASSWORD:-}" --no-tls \
+        sql -r csv -q "SHOW DATABASES" 2>"$err_file"); then
+        status=0
+    else
+        status=$?
+    fi
+    err_text=$(cat "$err_file" 2>/dev/null || true)
+    rm -f "$err_file"
+    if [ "$status" -ne 0 ]; then
+        case "$err_text" in
+            *"read only"*|*"READ ONLY"*|*"Read-only"*)
+                return 0
+                ;;
+        esac
+        [ -n "$err_text" ] && echo "dolt SHOW DATABASES failed: $err_text" >&2
+        return 2
+    fi
+    db=$(first_user_database_from_show_databases_csv "$output") || return 2
+    if [ -z "$db" ]; then
+        echo "dolt read-only probe inconclusive: no user database available" >&2
+        return 2
+    fi
+    quoted_db=$(quote_dolt_identifier "$db")
+    probe_table='`__gc_read_only_probe`'
+    ignore_table='`dolt_ignore`'
+    # The probe table is registered in dolt_ignore so history flattening can
+    # never first-commit it: a non-ignored table that lives only in the working
+    # set is committed by the compaction flatten's DOLT_COMMIT -Am, which drifts
+    # the database hash and quarantines GC for that database (hq June 2026, daa
+    # 2026-08-04). INSERT IGNORE keeps an operator's explicit ignored = 0
+    # override. The probe opens with USE because dolt_ignore is a session-root
+    # backed system table: this remote connection has no default schema, and a
+    # qualified write to dolt_ignore without a current database fails with "no
+    # root value found in session". USE is read-only, so the registration stays
+    # last and a read-only server still fails on the CREATE or REPLACE, which
+    # the classification below keys on. Mirrors cmd/pc/dolt_sql_health.go
+    # managedDoltReadOnlyProbeStatementsFor.
+    sql="USE ${quoted_db}; CREATE TABLE IF NOT EXISTS ${quoted_db}.${probe_table} (k INT PRIMARY KEY); REPLACE INTO ${quoted_db}.${probe_table} VALUES (1); INSERT IGNORE INTO ${quoted_db}.${ignore_table} (pattern, ignored) VALUES ('__gc_read_only_probe', 1);"
+    if output=$(dolt --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --password "${DOLT_PASSWORD:-}" --no-tls \
+        sql -q "$sql" 2>&1); then
+        return 1
+    fi
+    case "$output" in
+        *"read only"*|*"READ ONLY"*|*"Read-only"*)
+            return 0  # Is read-only.
+            ;;
+    esac
+    [ -n "$output" ] && echo "dolt write probe failed: $output" >&2
+    return 2
+}
+
+load_health_check_from_gc() {
+    local pc_bin host output key value
+    host=$(connect_host)
+    pc_bin=$(resolve_gc_helper_bin)
+    [ -n "$pc_bin" ] || return 1
+    output=$("$pc_bin" dolt-state health-check --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --check-read-only </dev/null 2>/dev/null) || return 1
+    PC_HEALTH_QUERY_READY="false"
+    PC_HEALTH_READ_ONLY=""
+    PC_HEALTH_CONNECTION_COUNT=""
+    while IFS="$(printf '	')" read -r key value; do
+        case "$key" in
+            query_ready)
+                PC_HEALTH_QUERY_READY="$value"
+                ;;
+            read_only)
+                PC_HEALTH_READ_ONLY="$value"
+                ;;
+            connection_count)
+                PC_HEALTH_CONNECTION_COUNT="$value"
+                ;;
+        esac
+    done <<EOF
+$output
+EOF
+    return 0
+}
+
+load_wait_ready_from_gc() {
+    local pid="$1" timeout_ms="$2" check_deleted="${3:-false}"
+    local pc_bin host output key value status parsed=false
+    host=$(connect_host)
+    pc_bin=$(resolve_gc_helper_bin)
+    PC_WAIT_READY_USED="false"
+    PC_WAIT_READY="false"
+    PC_WAIT_PID_ALIVE="false"
+    PC_WAIT_DELETED_INODES="false"
+    [ -n "$pc_bin" ] || return 1
+    PC_WAIT_READY_USED="true"
+    if [ "$check_deleted" = "true" ]; then
+        output=$("$pc_bin" dolt-state wait-ready --city "$PC_CITY_PATH" --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --pid "$pid" --timeout-ms "$timeout_ms" --check-deleted </dev/null 2>/dev/null)
+        status=$?
+    else
+        output=$("$pc_bin" dolt-state wait-ready --city "$PC_CITY_PATH" --host "$host" --port "$DOLT_PORT" --user "$DOLT_USER" --pid "$pid" --timeout-ms "$timeout_ms" </dev/null 2>/dev/null)
+        status=$?
+    fi
+    while IFS="$(printf '	')" read -r key value; do
+        case "$key" in
+            ready)
+                PC_WAIT_READY="$value"
+                parsed=true
+                ;;
+            pid_alive)
+                PC_WAIT_PID_ALIVE="$value"
+                parsed=true
+                ;;
+            deleted_inodes)
+                PC_WAIT_DELETED_INODES="$value"
+                parsed=true
+                ;;
+        esac
+    done <<EOF
+$output
+EOF
+    if [ "$status" -ne 0 ] && [ "$parsed" != "true" ]; then
+        PC_WAIT_READY_USED="false"
+        return 1
+    fi
+    [ "$status" -eq 0 ]
+}
+
+wait_for_managed_pid_ready() {
+    local pid="$1" port="$2" timeout_ms="${3:-30000}" check_deleted="${4:-false}"
+    local attempt=0 max_attempts=1
+    [ -n "$pid" ] || return 1
+    [ -n "$port" ] || port="$DOLT_PORT"
+    DOLT_PORT="$port"
+
+    if load_wait_ready_from_gc "$pid" "$timeout_ms" "$check_deleted"; then
+        [ "$PC_WAIT_READY" = "true" ] || return 1
+        if [ "$check_deleted" = "true" ] && [ "$PC_WAIT_DELETED_INODES" = "true" ]; then
+            return 1
+        fi
+        return 0
+    elif [ "$PC_WAIT_READY_USED" = "true" ]; then
+        [ "$PC_WAIT_READY" = "true" ] || return 1
+        if [ "$check_deleted" = "true" ] && [ "$PC_WAIT_DELETED_INODES" = "true" ]; then
+            return 1
+        fi
+        return 0
+    fi
+
+    if [ "$timeout_ms" -gt 0 ] 2>/dev/null; then
+        max_attempts=$((timeout_ms / 500))
+        if [ "$max_attempts" -lt 1 ]; then
+            max_attempts=1
+        fi
+    fi
+
+    while [ "$attempt" -lt "$max_attempts" ]; do
+        if ! kill -0 "$pid" 2>/dev/null; then
+            return 1
+        fi
+        if [ "$check_deleted" = "true" ] && has_deleted_data_inodes "$pid"; then
+            return 1
+        fi
+        if tcp_check_port "$port" && do_query_probe; then
+            if [ "$check_deleted" = "true" ] && has_deleted_data_inodes "$pid"; then
+                return 1
+            fi
+            return 0
+        fi
+        sleep 0.5 2>/dev/null || sleep 1
+        attempt=$((attempt + 1))
+    done
+    return 1
+}
+
+load_start_managed_from_gc() {
+    local pc_bin host output key value status parsed=false err_file
+    host=$(connect_host)
+    pc_bin=$(resolve_gc_helper_bin)
+    PC_START_MANAGED_USED="false"
+    PC_START_READY="false"
+    PC_START_PID=""
+    PC_START_PORT="$DOLT_PORT"
+    PC_START_ADDRESS_IN_USE="false"
+    PC_START_HELPER_ERROR=""
+    [ -n "$pc_bin" ] || return 1
+    PC_START_MANAGED_USED="true"
+    # The helper's stderr carries its reason for a failed start, such as a
+    # refusal that comes before the server log is opened; the caller's error
+    # repeats it. Stdout stays the report parsed below.
+    err_file=$(mktemp "${TMPDIR:-/tmp}/pc-dolt-start-managed.XXXXXX") || err_file=/dev/null
+    output=$("$pc_bin" dolt-state start-managed --city "$PC_CITY_PATH" --host "$DOLT_HOST" --port "$DOLT_PORT" --user "$DOLT_USER" --log-level "$DOLT_LOGLEVEL" --timeout-ms 30000 9>&- </dev/null 2>"$err_file")
+    status=$?
+    if [ "$err_file" != /dev/null ]; then
+        PC_START_HELPER_ERROR=$(cat "$err_file" 2>/dev/null || true)
+        rm -f "$err_file"
+    fi
+    while IFS="$(printf '	')" read -r key value; do
+        case "$key" in
+            ready)
+                PC_START_READY="$value"
+                parsed=true
+                ;;
+            pid)
+                [ "$value" != "0" ] && PC_START_PID="$value"
+                parsed=true
+                ;;
+            port)
+                [ -n "$value" ] && PC_START_PORT="$value"
+                parsed=true
+                ;;
+            address_in_use)
+                PC_START_ADDRESS_IN_USE="$value"
+                parsed=true
+                ;;
+        esac
+    done <<EOF
+$output
+EOF
+    if [ "$status" -ne 0 ] && [ "$parsed" != "true" ]; then
+        PC_START_MANAGED_USED="false"
+        return 1
+    fi
+    [ "$status" -eq 0 ]
+}
+
+wait_for_concurrent_start_ready() {
+    local existing_pid="" existing_port="" holder="" timeout_ms deadline_ms now_ms remaining_ms wait_ms
+    timeout_ms="$CONCURRENT_START_READY_TIMEOUT_MS"
+    case "$timeout_ms" in
+        ''|*[!0-9]*)
+            # The start-flock winner's stop path can spend a 30s SIGTERM
+            # grace plus one lock-release window before SIGKILL and one more
+            # after exit before it launches. Cover that worst case plus the
+            # legacy 45s ready allowance, or a slow-but-recoverable winner
+            # stop hard-fails every concurrent starter
+            # (honki12345/plasma-city#3174).
+            timeout_ms=$((75000 + 2 * $(lock_release_timeout_ms)))
+            ;;
+    esac
+    if [ "$timeout_ms" -lt 500 ]; then
+        timeout_ms=500
+    fi
+    now_ms=$(current_time_ms) || return 1
+    deadline_ms=$((now_ms + timeout_ms))
+    while :; do
+        now_ms=$(current_time_ms) || return 1
+        remaining_ms=$((deadline_ms - now_ms))
+        if [ "$remaining_ms" -le 0 ]; then
+            return 1
+        fi
+        if load_existing_managed_from_gc "$remaining_ms"; then
+            existing_pid="$PC_EXISTING_MANAGED_PID"
+            if [ "$PC_EXISTING_REUSABLE" = "true" ] && [ -n "$PC_EXISTING_STATE_PORT" ] && [ -n "$existing_pid" ]; then
+                DOLT_PORT="$PC_EXISTING_STATE_PORT"
+                echo "$existing_pid" > "$PID_FILE"
+                save_state "$existing_pid" true
+                return 0
+            fi
+        fi
+        if load_probe_managed_from_gc; then
+            holder="$PC_PROBE_PORT_HOLDER_PID"
+            if [ "$PC_PROBE_RUNNING" = "true" ] && [ -n "$holder" ]; then
+                if do_query_probe; then
+                    echo "$holder" > "$PID_FILE"
+                    save_state "$holder" true
+                    return 0
+                fi
+            fi
+        fi
+        if [ "$PC_EXISTING_USED" != "true" ] && [ "$PC_PROBE_USED" != "true" ]; then
+            existing_port=$(load_state_field port)
+            if [ -n "$existing_port" ]; then
+                existing_pid=$(find_dolt_pid)
+                if [ -n "$existing_pid" ] && verify_our_server "$existing_pid"; then
+                    DOLT_PORT="$existing_port"
+                    if tcp_check_port "$existing_port" && do_query_probe; then
+                        echo "$existing_pid" > "$PID_FILE"
+                        save_state "$existing_pid" true
+                        return 0
+                    fi
+                fi
+            fi
+        fi
+        now_ms=$(current_time_ms) || return 1
+        remaining_ms=$((deadline_ms - now_ms))
+        if [ "$remaining_ms" -le 0 ]; then
+            return 1
+        fi
+        wait_ms=500
+        if [ "$remaining_ms" -lt "$wait_ms" ]; then
+            wait_ms="$remaining_ms"
+        fi
+        if [ "$wait_ms" -le 0 ]; then
+            return 1
+        fi
+        sleep_ms "$wait_ms" 2>/dev/null || sleep 1
+    done
+}
+
+load_stop_managed_from_gc() {
+    local pc_bin output key value status parsed=false
+    pc_bin=$(resolve_gc_helper_bin)
+    PC_STOP_MANAGED_USED="false"
+    PC_STOP_HAD_PID="false"
+    PC_STOP_PID=""
+    PC_STOP_FORCED="false"
+    [ -n "$pc_bin" ] || return 1
+    PC_STOP_MANAGED_USED="true"
+    output=$("$pc_bin" dolt-state stop-managed --city "$PC_CITY_PATH" --port "$DOLT_PORT" </dev/null 2>/dev/null)
+    status=$?
+    while IFS="$(printf '	')" read -r key value; do
+        case "$key" in
+            had_pid)
+                PC_STOP_HAD_PID="$value"
+                parsed=true
+                ;;
+            pid)
+                [ "$value" != "0" ] && PC_STOP_PID="$value"
+                parsed=true
+                ;;
+            forced)
+                PC_STOP_FORCED="$value"
+                parsed=true
+                ;;
+        esac
+    done <<EOF
+$output
+EOF
+    if [ "$status" -ne 0 ] && [ "$parsed" != "true" ]; then
+        PC_STOP_MANAGED_USED="false"
+        return 1
+    fi
+    [ "$status" -eq 0 ]
+}
+
+load_recover_managed_from_gc() {
+    local pc_bin output key value status parsed=false err_file
+    pc_bin=$(resolve_gc_helper_bin)
+    PC_RECOVER_MANAGED_USED="false"
+    PC_RECOVER_DIAGNOSED_READ_ONLY="false"
+    PC_RECOVER_HAD_PID="false"
+    PC_RECOVER_FORCED="false"
+    PC_RECOVER_READY="false"
+    PC_RECOVER_PID=""
+    PC_RECOVER_PORT="$DOLT_PORT"
+    PC_RECOVER_HEALTHY="false"
+    PC_RECOVER_RESTARTED="false"
+    PC_RECOVER_HELPER_ERROR=""
+    [ -n "$pc_bin" ] || return 1
+    PC_RECOVER_MANAGED_USED="true"
+    # As in load_start_managed_from_gc: the helper's stderr is the reason the
+    # caller reports for a failed recovery.
+    err_file=$(mktemp "${TMPDIR:-/tmp}/pc-dolt-recover-managed.XXXXXX") || err_file=/dev/null
+    output=$("$pc_bin" dolt-state recover-managed --city "$PC_CITY_PATH" --host "$DOLT_HOST" --port "$DOLT_PORT" --user "$DOLT_USER" --log-level "$DOLT_LOGLEVEL" --timeout-ms 30000 </dev/null 2>"$err_file")
+    status=$?
+    if [ "$err_file" != /dev/null ]; then
+        PC_RECOVER_HELPER_ERROR=$(cat "$err_file" 2>/dev/null || true)
+        rm -f "$err_file"
+    fi
+    while IFS="$(printf '	')" read -r key value; do
+        case "$key" in
+            diagnosed_read_only)
+                PC_RECOVER_DIAGNOSED_READ_ONLY="$value"
+                parsed=true
+                ;;
+            had_pid)
+                PC_RECOVER_HAD_PID="$value"
+                parsed=true
+                ;;
+            forced)
+                PC_RECOVER_FORCED="$value"
+                parsed=true
+                ;;
+            ready)
+                PC_RECOVER_READY="$value"
+                parsed=true
+                ;;
+            pid)
+                [ "$value" != "0" ] && PC_RECOVER_PID="$value"
+                parsed=true
+                ;;
+            port)
+                [ -n "$value" ] && PC_RECOVER_PORT="$value"
+                parsed=true
+                ;;
+            healthy)
+                PC_RECOVER_HEALTHY="$value"
+                parsed=true
+                ;;
+            restarted)
+                PC_RECOVER_RESTARTED="$value"
+                parsed=true
+                ;;
+        esac
+    done <<EOF
+$output
+EOF
+    if [ "$status" -ne 0 ] && [ "$parsed" != "true" ]; then
+        PC_RECOVER_MANAGED_USED="false"
+        return 1
+    fi
+    [ "$status" -eq 0 ]
+}
+
+# find_dolt_pid finds the dolt sql-server process.
+# Priority: PID file → lsof port holder → ps grep fallback.
+find_dolt_pid() {
+    if [ -z "$DATA_DIR" ]; then
+        return
+    fi
+
+    # 1. PID file (most reliable if we wrote it).
+    if [ -f "$PID_FILE" ]; then
+        local file_pid
+        file_pid=$(cat "$PID_FILE" 2>/dev/null)
+        if [ -n "$file_pid" ] && kill -0 "$file_pid" 2>/dev/null; then
+            echo "$file_pid"
+            return
+        fi
+        # Stale PID file — clean up.
+        rm -f "$PID_FILE"
+    fi
+
+    # 2. lsof port holder.
+    local holder
+    holder=$(find_port_holder)
+    if [ -n "$holder" ]; then
+        echo "$holder"
+        return
+    fi
+
+    # 3. ps grep fallback (least reliable) — try --config first, then --data-dir.
+    if [ -n "$CONFIG_FILE" ]; then
+        local config_pid
+        config_pid=$(ps ax -o pid,args 2>/dev/null | grep "dolt sql-server" | grep -- "--config.*$CONFIG_FILE" | grep -v grep | awk '{print $1}' | head -1)
+        if [ -n "$config_pid" ]; then
+            echo "$config_pid"
+            return
+        fi
+    fi
+    ps ax -o pid,args 2>/dev/null | grep "dolt sql-server" | grep -- "--data-dir.*$(basename "$DATA_DIR")" | grep -v grep | awk '{print $1}' | head -1
+}
+
+# allocate_port determines the dolt server port.
+# Resolution order:
+#   1. State file has a reachable port + PID is alive → reuse it
+#   2. PC_DOLT_PORT env var (initial/operator override) → use it
+#   3. Hash PC_CITY_PATH into range 10000–60000, probe with lsof, increment until free
+allocate_port() {
+    local pc_bin helper_port
+    pc_bin=$(resolve_gc_helper_bin)
+    if [ -n "$pc_bin" ]; then
+        helper_port=$("$pc_bin" dolt-state allocate-port --city "$PC_CITY_PATH" --state-file "$STATE_FILE" </dev/null 2>/dev/null || true)
+        if [ -n "$helper_port" ]; then
+            echo "$helper_port"
+            return
+        fi
+    fi
+
+    # 1. Provider state port with live PID. Long-lived agents can inherit a
+    # stale PC_DOLT_PORT after managed Dolt rolls to a new port, so validated
+    # state wins over the inherited environment.
+    if [ -f "$STATE_FILE" ]; then
+        local state_port state_pid
+        state_port=$(load_state_field port)
+        state_pid=$(load_state_field pid)
+        if [ -n "$state_port" ] && [ -n "$state_pid" ] && kill -0 "$state_pid" 2>/dev/null && tcp_check_port "$state_port"; then
+            echo "$state_port"
+            return
+        fi
+    fi
+
+    # 2. Explicit override when no live provider state is available.
+    if [ -n "$PC_DOLT_PORT" ]; then
+        echo "$PC_DOLT_PORT"
+        return
+    fi
+
+    # 3. Deterministic hash of city path, probe until free.
+    local hash_val
+    hash_val=$(printf '%s' "$PC_CITY_PATH" | cksum | awk '{print $1 % 50000 + 10000}')
+    local port="$hash_val"
+    local attempts=0
+    while [ "$attempts" -lt 100 ]; do
+        if ! run_lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+            echo "$port"
+            return
+        fi
+        port=$((port + 1))
+        if [ "$port" -gt 60000 ]; then
+            port=10000
+        fi
+        attempts=$((attempts + 1))
+    done
+
+    # Exhausted probes — fall back to the hash value and hope for the best.
+    echo "$hash_val"
+}
+
+next_available_port() {
+    local port="${1:-10000}"
+    local attempts=0
+    while [ "$attempts" -lt 1000 ]; do
+        if [ "$port" -gt 60000 ]; then
+            port=10000
+        fi
+        if ! run_lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+            echo "$port"
+            return
+        fi
+        port=$((port + 1))
+        attempts=$((attempts + 1))
+    done
+    echo "${1:-10000}"
+}
+
+# --- Operations ---
+
+# valid_sql_name checks that a name is safe for backtick-quoted SQL identifiers.
+# Allows alphanumeric, hyphens, underscores. Rejects empty names and names
+# containing backticks, quotes, or other special characters (upstream 38f7b380).
+valid_sql_name() {
+    case "$1" in
+        "") return 1 ;;
+        *[!a-zA-Z0-9_-]*) return 1 ;;
+    esac
+    return 0
+}
+
+is_reserved_dolt_database_name() {
+    is_system_dolt_database_name "$1"
+}
+
+# clean_stale_sockets removes stale Unix domain sockets left by a crashed
+# dolt server. Without cleanup, "unix socket set up failed: file already in
+# use" prevents clean restarts (upstream 2e058fa1).
+clean_stale_sockets() {
+    local sock
+    for sock in /tmp/dolt*.sock; do
+        [ -S "$sock" ] || continue
+        local open_status
+        set +e
+        lsof_reports_open "$sock"
+        open_status=$?
+        set -e
+        case "$open_status" in
+            0)
+                ;;
+            1)
+                echo "removing stale socket: $sock" >&2
+                rm -f "$sock"
+                ;;
+            *)
+                echo "preserving socket with unknown open-file state: $sock" >&2
+                ;;
+        esac
+    done
+}
+
+# ensure_beads_role ensures beads.role is set in global git config.
+# bd exits non-zero with "beads.role not configured" (gastownhall/beads#2950)
+# when this key is absent. That non-zero exit causes the `run_bd_pinned … ||
+# true` calls in op_init to fail silently, leaving issue_prefix and
+# types.custom unset in the Dolt database and making every subsequent
+# bd-create call fail with "database not initialized". Defaulting to
+# "maintainer" matches the role that pc-managed agents use to create beads.
+ensure_beads_role() {
+    if git config --global beads.role >/dev/null 2>&1; then
+        return 0
+    fi
+    echo "pc-beads-bd: setting git config --global beads.role maintainer" >&2
+    git config --global beads.role maintainer || die "failed to set git config beads.role"
+}
+
+# ensure_dolt_identity ensures dolt has user.name and user.email configured.
+#
+# Resolution order per field, in order of precedence:
+#   1. dolt config --global (returned as-is if already set)
+#   2. git config --global  (copied into dolt config)
+#
+# If a field is missing from BOTH dolt and git, fail with an error that
+# names the specific field(s) the user must set — never instruct the user
+# to set a value they have already configured. Historically this function
+# would report "user.name not available" whenever EITHER field was missing
+# (because the dolt-side guard required both), which left users running
+# `dolt config --add user.name` over and over while the real culprit was
+# user.email.
+ensure_dolt_identity() {
+    # Use dolt's exit code as the canonical "is this field configured?"
+    # signal. Real dolt returns 0 with the value on stdout when the field
+    # is set, non-zero otherwise; some tests stub dolt to return 0 with
+    # empty stdout for any `config` invocation, and we treat that as
+    # configured too (matches historical behavior of this helper).
+    local dolt_has_name=0 dolt_has_email=0
+    local dolt_name="" dolt_email="" git_name git_email
+    if dolt config --global --get user.name >/dev/null 2>&1; then
+        dolt_has_name=1
+        dolt_name=$(dolt config --global --get user.name 2>/dev/null || true)
+    fi
+    if dolt config --global --get user.email >/dev/null 2>&1; then
+        dolt_has_email=1
+        dolt_email=$(dolt config --global --get user.email 2>/dev/null || true)
+    fi
+    if [ "$dolt_has_name" -eq 1 ] && [ "$dolt_has_email" -eq 1 ]; then
+        return 0
+    fi
+
+    git_name=$(git config --global user.name 2>/dev/null || true)
+    git_email=$(git config --global user.email 2>/dev/null || true)
+
+    # Accumulate missing-field hints in a semicolon-joined string rather
+    # than a bash array so this stays runnable under POSIX /bin/sh
+    # (matches the script's shebang). Each branch reports only the field
+    # that is truly missing from BOTH dolt and git — never instruct the
+    # user to set a value they have already configured.
+    local missing=""
+    if [ "$dolt_has_name" -ne 1 ] && [ -z "$git_name" ]; then
+        missing='dolt config --global --add user.name "Your Name"'
+    fi
+    if [ "$dolt_has_email" -ne 1 ] && [ -z "$git_email" ]; then
+        if [ -n "$missing" ]; then
+            missing="$missing; "
+        fi
+        missing="${missing}dolt config --global --add user.email \"you@example.com\""
+    fi
+    if [ -n "$missing" ]; then
+        die "dolt identity incomplete; run: $missing"
+    fi
+
+    # Backfill missing dolt fields from git.
+    if [ "$dolt_has_name" -ne 1 ]; then
+        dolt config --global --add user.name "$git_name" || die "failed to set dolt user.name"
+    fi
+    if [ "$dolt_has_email" -ne 1 ]; then
+        dolt config --global --add user.email "$git_email" || die "failed to set dolt user.email"
+    fi
+}
+
+# journal_corruption_signature filters stdin for the dolt startup errors that
+# indicate a corrupted noms journal ("possible data loss detected in journal
+# file at offset N: corrupted journal", "journal index is malformed"). Used on
+# captured startup output, the managed log tail, and per-database offline
+# probe output.
+journal_corruption_signature() {
+    grep -qiE 'corrupted journal|journal index is malformed|possible data loss detected in journal file'
+}
+
+# log_tail_has_journal_corruption reports whether the recent managed dolt log
+# contains a journal-corruption startup error. Bounded to the log tail so a
+# huge log cannot stall start; stale matches from earlier incidents are
+# harmless because recovery re-verifies each database with an offline probe
+# before touching anything.
+log_tail_has_journal_corruption() {
+    [ -f "$LOG_FILE" ] || return 1
+    tail -c 65536 "$LOG_FILE" 2>/dev/null | journal_corruption_signature
+}
+
+# database_journal_corrupt probes one database directory offline and reports
+# whether dolt refuses to load it with a journal-corruption error. Only safe
+# while the managed server is down — offline dolt commands contend with a
+# running server's file locks. Probe output is spooled to a temp file so stdout
+# and stderr can be scanned together without retaining the diagnostic stream
+# in a shell variable.
+database_journal_corrupt() {
+    local probe_db_dir="$1" probe_out probe_hit=1
+    probe_out=$(mktemp) || {
+        echo "pc-beads-bd: probe tempfile unavailable; treating $probe_db_dir as not corrupt" >&2
+        return 1
+    }
+    (cd "$probe_db_dir" && run_with_timeout 30 dolt status) > "$probe_out" 2>&1 || true
+    if journal_corruption_signature < "$probe_out"; then
+        probe_hit=0
+    fi
+    rm -f "$probe_out"
+    return "$probe_hit"
+}
+
+# backup_remote_url_for_recovery prints the <db>-backup remote URL recorded in
+# a database's repo_state.json. The file is plain JSON, so the URL is readable
+# even when the noms store itself can no longer be opened. Handles both the
+# object form ("backups": {"db-backup": {"url": "..."}}) and the legacy plain
+# string form.
+backup_remote_url_for_recovery() {
+    local recovery_db="$1" recovery_db_dir="$2" repo_state url
+    repo_state="$recovery_db_dir/.dolt/repo_state.json"
+    [ -f "$repo_state" ] || return 1
+    if command -v jq >/dev/null 2>&1; then
+        url=$(jq -r --arg name "${recovery_db}-backup" '.backups[$name].url? // .backups[$name] // empty' "$repo_state" 2>/dev/null)
+    else
+        url=$(tr -d '\n' < "$repo_state" | sed -n "s/.*\"${recovery_db}-backup\"[^}]*\"url\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p")
+        if [ -z "$url" ]; then
+            url=$(tr -d '\n' < "$repo_state" | sed -n "s/.*\"${recovery_db}-backup\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p")
+        fi
+    fi
+    [ -n "$url" ] || return 1
+    printf '%s\n' "$url"
+}
+
+# backup_restore_source_usable reports whether url points at a local backup
+# that actually has content to restore from. Only file:// remotes qualify:
+# remote backups cannot be cheaply verified, and restoring from an unverified
+# source is exactly the kind of silent data movement auto-recovery must not do.
+backup_restore_source_usable() {
+    local usable_url="$1" usable_path
+    case "$usable_url" in
+        file://*) usable_path="${usable_url#file://}" ;;
+        *) return 1 ;;
+    esac
+    [ -d "$usable_path" ] || return 1
+    [ -n "$(ls -A "$usable_path" 2>/dev/null)" ]
+}
+
+# attempt_journal_corruption_recovery scans the data dir for databases whose
+# noms journal dolt refuses to load, preserves each corrupt store under
+# $PACK_STATE_DIR/corrupt-aside/ (never deleted), and restores the database
+# from its local <db>-backup remote (#3176). Fail-closed: when any corrupt
+# database has no usable backup or the restore fails, its store is moved back
+# so the server cannot come up silently missing a database, and the function
+# returns 1. Returns 0 only when at least one database was restored and none
+# were left unrecoverable. Everything is logged loudly — restored copies are
+# missing all writes since the last backup sync, and operators must know that.
+attempt_journal_corruption_recovery() {
+    local aside_root="$PACK_STATE_DIR/corrupt-aside"
+    local ts db_dir db aside url recovered=0
+    ts=$(date -u +%Y%m%dT%H%M%SZ 2>/dev/null || date +%s)
+    echo "pc-beads-bd: journal corruption reported at startup; probing databases in $DATA_DIR" >&2
+    for db_dir in "$DATA_DIR"/*/; do
+        [ -d "$db_dir/.dolt" ] || continue
+        db=$(basename "$db_dir")
+        database_journal_corrupt "$db_dir" || continue
+        echo "pc-beads-bd: journal corruption confirmed in database '$db'" >&2
+        url=$(backup_remote_url_for_recovery "$db" "$db_dir") || url=""
+        if [ -z "$url" ] || ! backup_restore_source_usable "$url"; then
+            echo "pc-beads-bd: NOT auto-recovering '$db': no usable local backup (remote url: ${url:-none})" >&2
+            echo "pc-beads-bd: manual recovery required: move $DATA_DIR/$db aside, then run 'dolt backup restore <url> $db' from $DATA_DIR" >&2
+            return 1
+        fi
+        mkdir -p "$aside_root" || return 1
+        aside="$aside_root/$db.$ts"
+        if ! mv "$DATA_DIR/$db" "$aside"; then
+            echo "pc-beads-bd: could not move corrupt store $DATA_DIR/$db aside to $aside; aborting recovery" >&2
+            return 1
+        fi
+        echo "pc-beads-bd: preserved corrupt store at $aside" >&2
+        if (cd "$DATA_DIR" && run_with_timeout 600 dolt backup restore "$url" "$db") >> "$LOG_FILE" 2>&1; then
+            recovered=$((recovered + 1))
+            echo "pc-beads-bd: RESTORED '$db' from backup $url — writes since the last backup sync are NOT in the restored copy; pre-corruption store kept at $aside" >&2
+        else
+            # Fail closed: put the corrupt store back so the server cannot
+            # start without this database and silently drop it from the
+            # control plane. The partial restore output (if any) is fresh
+            # data written by the failed restore, not original state.
+            rm -rf "${DATA_DIR:?}/${db:?}" 2>/dev/null || true
+            if ! mv "$aside" "$DATA_DIR/$db"; then
+                echo "pc-beads-bd: CRITICAL: restore failed AND corrupt store could not be moved back; original data is at $aside" >&2
+            fi
+            echo "pc-beads-bd: backup restore failed for '$db' (see $LOG_FILE); not retrying" >&2
+            return 1
+        fi
+    done
+    if [ "$recovered" -eq 0 ]; then
+        echo "pc-beads-bd: no corrupt database confirmed by offline probe; not recovering" >&2
+        return 1
+    fi
+    return 0
+}
+
+# op_start starts the dolt server if not already running.
+op_start() {
+    if is_remote; then
+        # Remote server — nothing to start locally.
+        exit 2
+    fi
+
+    local pc_helper_bin
+    pc_helper_bin=$(resolve_gc_helper_bin)
+
+    ensure_dolt_identity
+
+    # Check for required tools before attempting anything.
+    if ! command -v flock >/dev/null 2>&1; then
+        die "flock is required but not installed. Install: brew install flock (macOS) or apt install util-linux (Linux)"
+    fi
+    if ! command -v dolt >/dev/null 2>&1; then
+        die "dolt is required but not installed. Install: https://github.com/dolthub/dolt/releases"
+    fi
+
+    # Create data dir and runtime state dir if needed.
+    mkdir -p "$DATA_DIR" "$(dirname "$LOCK_FILE")"
+
+    # Acquire exclusive start lock (prevents concurrent starts).
+    # Use fd 9 for the lock and keep retrying on the same inode. Deleting and
+    # recreating the lock file after retry exhaustion is unsafe because flock
+    # attaches to the inode, not the pathname, so a second starter could bypass
+    # a live holder by acquiring a brand-new file.
+    exec 9>"$LOCK_FILE"
+    local lock_acquired=false
+    local attempt=0
+    while [ "$attempt" -lt 6 ]; do
+        if flock -n 9 2>/dev/null; then
+            lock_acquired=true
+            break
+        fi
+        sleep 0.5 2>/dev/null || sleep 1
+        attempt=$((attempt + 1))
+    done
+    if [ "$lock_acquired" = "false" ]; then
+        if wait_for_concurrent_start_ready; then
+            exit 0
+        fi
+        die "could not acquire dolt start lock ($LOCK_FILE)"
+    fi
+
+    # Check if a dolt process is already serving our data dir (any port).
+    # This prevents starting a second server that dies on database locks.
+    # If the server is ours, wait for it to become ready before restarting.
+    local existing_pid holder
+    if load_existing_managed_from_gc; then
+        existing_pid="$PC_EXISTING_MANAGED_PID"
+        if [ "$PC_EXISTING_REUSABLE" = "true" ] && [ -n "$PC_EXISTING_STATE_PORT" ]; then
+            DOLT_PORT="$PC_EXISTING_STATE_PORT"
+            echo "$existing_pid" > "$PID_FILE"
+            save_state "$existing_pid" true
+            exit 0
+        fi
+        if [ -n "$existing_pid" ] && [ "$PC_EXISTING_MANAGED_OWNED" = "true" ]; then
+            graceful_stop_owned_pid "$existing_pid" || \
+                die "could not stop existing dolt server (PID $existing_pid) without risking journal corruption (check $LOG_FILE)"
+        fi
+    else
+        if ! load_managed_process_inspection_from_gc; then
+            existing_pid=$(find_dolt_pid)
+        else
+            existing_pid="$PC_MANAGED_PID"
+            holder="$PC_PORT_HOLDER_PID"
+        fi
+        if [ -n "$existing_pid" ] && kill -0 "$existing_pid" 2>/dev/null; then
+            local existing_owned=true
+            local existing_deleted=false
+            if [ -n "${PC_MANAGED_PID:-}" ] && [ "$existing_pid" = "$PC_MANAGED_PID" ]; then
+                existing_owned="$PC_MANAGED_OWNED"
+                existing_deleted="$PC_MANAGED_DELETED"
+            else
+                if verify_our_server "$existing_pid"; then
+                    existing_owned=true
+                else
+                    existing_owned=false
+                fi
+                if wait_deleted_data_inodes "$existing_pid"; then
+                    existing_deleted=true
+                fi
+            fi
+            if [ "$existing_owned" = true ]; then
+                local existing_port
+                existing_port=$(load_state_field port)
+                if [ -n "$existing_port" ]; then
+                    DOLT_PORT="$existing_port"
+                    if wait_for_managed_pid_ready "$existing_pid" "$existing_port" 30000 true; then
+                        echo "$existing_pid" > "$PID_FILE"
+                        save_state "$existing_pid" true
+                        exit 0
+                    fi
+                fi
+
+                # Our server exists but never became ready — restart it.
+                graceful_stop_owned_pid "$existing_pid" || \
+                    die "could not stop unready dolt server (PID $existing_pid) without risking journal corruption (check $LOG_FILE)"
+            fi
+        fi
+    fi
+
+    # Check if a process already holds the port.
+    if load_probe_managed_from_gc; then
+        holder="$PC_PROBE_PORT_HOLDER_PID"
+        if [ "$PC_PROBE_RUNNING" = "true" ] && [ -n "$holder" ]; then
+            # Our server is already running — update state and exit success.
+            echo "$holder" > "$PID_FILE"
+            save_state "$holder" true
+            exit 0
+        fi
+        if [ -n "$holder" ]; then
+            if [ "$PC_PROBE_PORT_HOLDER_OWNED" = "true" ]; then
+                graceful_stop_owned_pid "$holder" || \
+                    die "could not stop dolt server (PID $holder) holding port $DOLT_PORT without risking journal corruption (check $LOG_FILE)"
+            else
+                if [ -z "$pc_helper_bin" ]; then
+                    kill_imposter "$holder"
+                    sleep 1
+                fi
+            fi
+        fi
+    else
+        if [ -z "$holder" ]; then
+            holder=$(find_port_holder)
+        fi
+        if [ -n "$holder" ]; then
+            local holder_owned=false
+            local holder_deleted=false
+            if [ -n "${PC_PORT_HOLDER_PID:-}" ] && [ "$holder" = "$PC_PORT_HOLDER_PID" ]; then
+                holder_owned="$PC_PORT_HOLDER_OWNED"
+                holder_deleted="$PC_PORT_HOLDER_DELETED"
+            else
+                if verify_our_server "$holder"; then
+                    holder_owned=true
+                fi
+                if wait_deleted_data_inodes "$holder"; then
+                    holder_deleted=true
+                fi
+            fi
+            if [ "$holder_owned" = true ] && [ "$holder_deleted" != true ]; then
+                # Our server is already running — update state and exit success.
+                echo "$holder" > "$PID_FILE"
+                save_state "$holder" true
+                exit 0
+            else
+                # Imposter or stale local server on our port — kill it.
+                if [ -z "$pc_helper_bin" ]; then
+                    kill_imposter "$holder"
+                    sleep 1
+                fi
+            fi
+        fi
+    fi
+
+    local journal_recovery_attempted=false
+    while :; do
+        if load_start_managed_from_gc; then
+            DOLT_PORT="$PC_START_PORT"
+            return 0
+        elif [ "$PC_START_MANAGED_USED" = "true" ]; then
+            # Auto-recover from a corrupted noms journal before failing the
+            # whole control plane (#3176). One attempt per start invocation;
+            # the offline probe inside recovery confirms actual corruption
+            # before any store is touched.
+            if [ "$journal_recovery_attempted" != "true" ] && log_tail_has_journal_corruption; then
+                journal_recovery_attempted=true
+                if attempt_journal_corruption_recovery; then
+                    continue
+                fi
+            fi
+            DOLT_PORT="$PC_START_PORT"
+            rm -f "$PID_FILE"
+            save_state 0 false
+            die "dolt server could not start via pc helper (check $LOG_FILE)${PC_START_HELPER_ERROR:+: $PC_START_HELPER_ERROR}"
+        fi
+        break
+    done
+
+    local launch_attempt=0
+    while [ "$launch_attempt" -lt 5 ]; do
+        # Pre-launch cleanup.
+        run_preflight_cleanup
+
+        # Lock-keyed singleton guard (honki12345/plasma-city#3174): never bind a
+        # data_dir whose exclusive store lock is still held. A prior instance
+        # that is shutting down holds the lock until its chunk journal is
+        # flushed; binding before release corrupts the journal. Fail closed
+        # rather than race the holder.
+        wait_dolt_data_lock_free || \
+            die "refusing to start dolt sql-server: a prior instance still holds the data dir exclusive lock (check $LOG_FILE)"
+
+        # Write managed config.yaml with timeouts and GC settings.
+        write_config_yaml
+
+        local log_offset=0
+        if [ -f "$LOG_FILE" ]; then
+            log_offset=$(wc -c < "$LOG_FILE" 2>/dev/null || echo 0)
+        fi
+
+        # Start dolt sql-server with config file. Close the startup lock fd in
+        # the child so the flock is released when this starter exits.
+        nohup sh -c 'exec 9>&-; exec dolt sql-server --config "$1"' sh "$CONFIG_FILE" >> "$LOG_FILE" 2>&1 &
+        local server_pid=$!
+
+        # Write PID file.
+        echo "$server_pid" > "$PID_FILE"
+
+        # Save state.
+        save_state "$server_pid" true
+
+        # Wait for server: combined PID alive + TCP reachable + query-ready check.
+        # 60 iterations × 500ms = 30s max. Large data dirs with many databases
+        # can take 10-20s to start, and the TCP listener can come up before
+        # the SQL layer is ready to answer queries.
+        local ready=false
+        if load_wait_ready_from_gc "$server_pid" 30000 false; then
+            ready="$PC_WAIT_READY"
+        elif [ "$PC_WAIT_READY_USED" != "true" ]; then
+            attempt=0
+            while [ "$attempt" -lt 60 ]; do
+                # Fail fast if process crashed during startup.
+                if ! kill -0 "$server_pid" 2>/dev/null; then
+                    break
+                fi
+
+                # Check TCP reachability and a lightweight query probe.
+                if tcp_check && do_query_probe; then
+                    ready=true
+                    break
+                fi
+                sleep 0.5 2>/dev/null || sleep 1
+                attempt=$((attempt + 1))
+            done
+        fi
+
+        if [ "$ready" = true ]; then
+            return 0
+        fi
+
+        if kill -0 "$server_pid" 2>/dev/null; then
+            # Clean up: kill the stuck server and reset state to prevent double-launch.
+            kill "$server_pid" 2>/dev/null || true
+            rm -f "$PID_FILE"
+            save_state 0 false
+            die "dolt server started (PID $server_pid) but did not become query-ready after 30s (check $LOG_FILE)"
+        fi
+
+        rm -f "$PID_FILE"
+        save_state 0 false
+
+        local startup_output=""
+        if [ -f "$LOG_FILE" ]; then
+            startup_output=$(tail -c +$((log_offset + 1)) "$LOG_FILE" 2>/dev/null || true)
+        fi
+        if printf '%s' "$startup_output" | grep -qi 'address already in use'; then
+            launch_attempt=$((launch_attempt + 1))
+            DOLT_PORT=$(next_available_port $((DOLT_PORT + 1)))
+            continue
+        fi
+
+        # Auto-recover from a corrupted noms journal before failing the whole
+        # control plane (#3176). One attempt per start invocation; the offline
+        # probe inside recovery confirms actual corruption before any store is
+        # touched.
+        if printf '%s' "$startup_output" | journal_corruption_signature; then
+            if [ "$journal_recovery_attempted" != "true" ]; then
+                journal_recovery_attempted=true
+                if attempt_journal_corruption_recovery; then
+                    launch_attempt=$((launch_attempt + 1))
+                    continue
+                fi
+            fi
+            die "dolt server exited during startup: noms journal corruption (check $LOG_FILE; corrupt stores are preserved under $PACK_STATE_DIR/corrupt-aside)"
+        fi
+
+        die "dolt server exited during startup (check $LOG_FILE)"
+    done
+
+    rm -f "$PID_FILE"
+    save_state 0 false
+    die "dolt server could not find a free port after repeated address-in-use failures (check $LOG_FILE)"
+
+}
+
+# op_ensure_ready is a legacy alias for start.
+op_ensure_ready() {
+    if ! is_remote; then
+        local pid state_port
+        pid=$(find_dolt_pid)
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && verify_our_server "$pid"; then
+            state_port=$(load_state_field port)
+            if [ -z "$state_port" ]; then
+                state_port="$DOLT_PORT"
+            fi
+            DOLT_PORT="$state_port"
+            if wait_for_managed_pid_ready "$pid" "$state_port" 30000 true; then
+                echo "$pid" > "$PID_FILE"
+                save_state "$pid" true
+                return 0
+            fi
+        fi
+    fi
+    op_start
+}
+
+# run_bd_pinned executes bd against the already-selected Dolt backend for this
+# provider operation. Without these exports, plain bd commands can rediscover
+# or auto-start a different local server mid-init.
+run_bd_pinned() {
+    local dir="$1"
+    shift
+    local beads_dir="$dir/.beads"
+    local host
+    host=$(connect_host)
+    (
+        cd "$dir" || exit 1
+        export BEADS_DIR="$beads_dir"
+        export PC_DOLT_HOST="$host"
+        export BEADS_DOLT_SERVER_HOST="$host"
+        export PC_DOLT_PORT="$DOLT_PORT"
+        export BEADS_DOLT_SERVER_PORT="$DOLT_PORT"
+        export PC_DOLT_USER="$DOLT_USER"
+        export PC_DOLT_PASSWORD="$DOLT_PASSWORD"
+        export BEADS_DOLT_SERVER_USER="$DOLT_USER"
+        export BEADS_DOLT_PASSWORD="$DOLT_PASSWORD"
+        trace_bd_argv "$@"
+        "${BD_BIN:-bd}" "$@"
+    )
+}
+
+run_bd_init_pinned() {
+    local dir="$1"
+    local prefix="$2"
+    local dolt_database="$3"
+    local host="$4"
+    local force_init="${5:-false}"
+    if [ "$force_init" = "true" ]; then
+        run_bd_pinned "$dir" init --force --quiet --server -p "$prefix" --database "$dolt_database" --skip-hooks --skip-agents \
+            --server-host "$host" --server-port "$DOLT_PORT" "$dir" 8>&- || die "bd init failed for $dir"
+        return 0
+    fi
+
+    run_bd_pinned "$dir" init --quiet --server -p "$prefix" --database "$dolt_database" --skip-hooks --skip-agents \
+        --server-host "$host" --server-port "$DOLT_PORT" "$dir" 8>&- || die "bd init failed for $dir"
+}
+
+# run_bd_init_pinned_over_verified_empty runs a PLAIN bd init (no --force)
+# over a database op_init has just reconfirmed is genuinely empty. There is
+# nothing on a verified-empty store for --force's destructive
+# --reinit-local preflight to protect: pc's own pre-seeded metadata.json
+# stub is the only thing tripping bd's already-initialized guard, so set it
+# aside first, run a plain init, and restore the stub if that init fails so
+# the scope is never left without any metadata.json at all. Using --force
+# here instead is exactly the bug this guards against: --reinit-local runs a
+# writable, wall-clock-bounded countExistingIssues preflight (beads v1.3.0
+# cmd/bd/init.go ~994/~2702) that migrates a cursor-0 database, and on a
+# loaded host that preflight can be cut mid-migration -- bd's own #5920
+# shared-store gate then refuses the resulting partial schema on the very
+# next open (ga-k8l7y9, ga-h8haz6, gastownhall/beads#6746).
+#
+# The plain-init argv below intentionally mirrors run_bd_init_pinned's
+# non-force branch; change both together if either changes.
+run_bd_init_pinned_over_verified_empty() {
+    local dir="$1"
+    local prefix="$2"
+    local dolt_database="$3"
+    local host="$4"
+    local metadata_path="$dir/.beads/metadata.json"
+    local stub_aside="$metadata_path.gc-init-stub"
+    if [ -f "$metadata_path" ]; then
+        mv -f "$metadata_path" "$stub_aside" || die "could not set aside metadata stub for $dir before a plain bd init over a verified-empty store"
+    fi
+    if ! run_bd_pinned "$dir" init --quiet --server -p "$prefix" --database "$dolt_database" --skip-hooks --skip-agents \
+        --server-host "$host" --server-port "$DOLT_PORT" "$dir" 8>&-; then
+        if [ -f "$stub_aside" ]; then
+            mv -f "$stub_aside" "$metadata_path" || die "bd init failed for $dir, and could not restore the metadata stub set aside at $stub_aside; restore it manually before retrying"
+        fi
+        die "bd init failed for $dir"
+    fi
+    rm -f "$stub_aside"
+}
+
+# run_bd_init_proxied initializes a local workspace through beads RC's
+# proxied-server UOW path. Plasma City deliberately does not provide a Dolt
+# host/port here: the RC owns both the proxy and its local Dolt child.
+run_bd_init_proxied() {
+    local dir="$1"
+    local prefix="$2"
+    local dolt_database="$3"
+    local external_host="${PC_BEADS_PROXY_EXTERNAL_HOST:-}"
+    local external_port="${PC_BEADS_PROXY_EXTERNAL_PORT:-}"
+    (
+        cd "$dir" || exit 1
+        export BEADS_DIR="$dir/.beads"
+        export BEADS_DOLT_PROXIED_SERVER=1
+        pin_proxied_shared_server_off
+        unset BEADS_DOLT_AUTO_START
+        unset PC_DOLT PC_DOLT_HOST PC_DOLT_PORT PC_DOLT_USER PC_DOLT_PASSWORD
+        unset PC_DOLT_DATA_DIR PC_DOLT_LOG_FILE PC_DOLT_STATE_FILE PC_DOLT_PID_FILE PC_DOLT_LOCK_FILE PC_DOLT_CONFIG_FILE
+        unset BEADS_DOLT_SERVER_MODE BEADS_DOLT_SERVER_DATABASE BEADS_DOLT_SERVER_HOST BEADS_DOLT_SERVER_PORT BEADS_DOLT_SERVER_SOCKET BEADS_DOLT_SERVER_USER BEADS_DOLT_PASSWORD
+        bd_bin="${BD_BIN:-bd}"
+        # Idle-never is D3, and it applies to every proxied scope GC owns, not
+        # only the ones that arrive through the provider-owned front door:
+        # without it bd retires the proxy and its Dolt child after 30s quiet and
+        # every later command pays a cold start. It is also what makes bd write
+        # the client-info sidecar the lifecycle reads to find the proxy root.
+        set -- init --quiet --proxied-server --proxied-server-idle-timeout 0
+        if [ -n "$external_host" ] || [ -n "$external_port" ]; then
+            [ -n "$external_host" ] && [ -n "$external_port" ] || die "proxied-external init requires both PC_BEADS_PROXY_EXTERNAL_HOST and PC_BEADS_PROXY_EXTERNAL_PORT"
+            set -- "$@" --proxied-server-external-host "$external_host" --proxied-server-external-port "$external_port"
+        fi
+        set -- "$@" -p "$prefix"
+        if [ -n "$dolt_database" ]; then
+            set -- "$@" --database "$dolt_database"
+        fi
+        set -- "$@" --skip-hooks --skip-agents "$dir"
+        trace_bd_argv "$@"
+        "$bd_bin" "$@"
+    )
+}
+
+run_bd_doltlite() {
+    local dir="$1"
+    shift
+    (
+        cd "$dir" || exit 1
+        export BEADS_DIR="$dir/.beads"
+        export BEADS_BACKEND="doltlite"
+        export PC_BEADS_BACKEND="doltlite"
+        unset PC_DOLT_HOST PC_DOLT_PORT PC_DOLT_USER PC_DOLT_PASSWORD PC_DOLT
+        unset BEADS_DOLT_DATABASE BEADS_DOLT_PORT
+        unset BEADS_DOLT_SERVER_DATABASE BEADS_DOLT_SERVER_HOST BEADS_DOLT_SERVER_MODE BEADS_DOLT_SERVER_PORT BEADS_DOLT_SERVER_SOCKET BEADS_DOLT_SERVER_USER BEADS_DOLT_PASSWORD
+        export BEADS_DOLT_AUTO_START=0
+        trace_bd_argv "$@"
+        "${BD_BIN:-bd}" "$@"
+    )
+}
+
+doltlite_bd_issue_prefix() {
+    local dir="$1"
+    run_bd_doltlite "$dir" config get issue_prefix 2>/dev/null | sed 's/[[:space:]]*$//' || true
+}
+
+doltlite_bd_schema_ready() {
+    local dir="$1" prefix="$2"
+    doltlite_bd_issue_prefix "$dir" | grep -Fx "$prefix" >/dev/null 2>&1
+}
+
+run_bd_doltlite_init() {
+    local dir="$1" prefix="$2" database="$3" reinit="${4:-false}"
+    if [ "$reinit" = true ]; then
+        run_bd_doltlite "$dir" init --reinit-local --quiet -p "$prefix" --database "$database" --skip-hooks --skip-agents || die "bd doltlite init failed for $dir"
+        return 0
+    fi
+    run_bd_doltlite "$dir" init --quiet -p "$prefix" --database "$database" --skip-hooks --skip-agents || die "bd doltlite init failed for $dir"
+}
+
+ensure_doltlite_bd_schema() {
+    local dir="$1" prefix="$2" database="$3" reinit=false
+    if doltlite_bd_schema_ready "$dir" "$prefix"; then
+        return 0
+    fi
+    if [ -d "$dir/.beads/embeddeddolt/$database/.dolt" ]; then
+        reinit=true
+    fi
+    run_bd_doltlite_init "$dir" "$prefix" "$database" "$reinit"
+}
+
+doltlite_maintenance_due() {
+    local dir="$1"
+    local stamp="$dir/.beads/doltlite/.gc-maintenance.stamp"
+    local interval="${PC_DOLTLITE_MAINTENANCE_INTERVAL_SECONDS:-86400}"
+    local now last
+    [ "$interval" -gt 0 ] 2>/dev/null || return 0
+    [ -f "$stamp" ] || return 0
+    now=$(date +%s 2>/dev/null || echo 0)
+    last=$(stat -c %Y "$stamp" 2>/dev/null || stat -f %m "$stamp" 2>/dev/null || echo 0)
+    [ $((now - last)) -ge "$interval" ]
+}
+
+# run_doltlite_reindex rebuilds the DoltLite store's SQLite secondary indexes.
+# `bd flatten`/`bd gc` rewrite the store (like a clone/pull) and leave the
+# secondary indexes stale, so index-path reads (count/status/list) silently
+# return wrong results until a REINDEX (ga-7hei). REINDEX is SQLite-specific
+# DDL, so it must run against the physical .beads/doltlite/<db>.db file through
+# pc's in-process SQLite driver (pc dolt-config doltlite-reindex, which resolves
+# the same .db the read path opens from metadata.json). It cannot go through
+# `bd sql`: that surface speaks Dolt/MySQL and rejects REINDEX, and it is
+# refused outright in the embedded mode run_bd_doltlite forces. Best-effort and
+# non-fatal: the caller warns on non-zero exit.
+run_doltlite_reindex() {
+    local dir="$1"
+    local pc_bin
+    pc_bin=$(resolve_gc_helper_bin)
+    if [ -z "$pc_bin" ]; then
+        return 1
+    fi
+    "$pc_bin" dolt-config doltlite-reindex --dir "$dir"
+}
+
+# doltlite_reindex_supported reports whether the resolved pc helper can rebuild
+# the DoltLite SQLite indexes in process. Only a pc built with the native beads
+# SQLite driver can (pc dolt-config doltlite-reindex --check); a default build
+# returns non-zero. The maintenance path probes this BEFORE the stale-index-
+# producing flatten/pc so it never creates index corruption it cannot heal
+# (ga-7hei).
+doltlite_reindex_supported() {
+    local dir="$1"
+    local pc_bin
+    pc_bin=$(resolve_gc_helper_bin)
+    if [ -z "$pc_bin" ]; then
+        return 1
+    fi
+    "$pc_bin" dolt-config doltlite-reindex --dir "$dir" --check >/dev/null 2>&1
+}
+
+run_doltlite_existing_db_maintenance() {
+    local dir="$1"
+    local stamp="$dir/.beads/doltlite/.gc-maintenance.stamp"
+    if ! doltlite_maintenance_due "$dir"; then
+        return 0
+    fi
+    # flatten/pc rewrite the store and leave its SQLite secondary indexes stale;
+    # only a reindex-capable pc build can heal that (ga-7hei). If reindex is
+    # unavailable (e.g. a default, non-native pc binary), do NOT run the
+    # stale-index-producing flatten/pc at all: creating index corruption we
+    # cannot heal and then latching the maintenance stamp "done" is worse than
+    # skipping compaction. Leave the stamp untouched so a later reindex-capable
+    # binary still runs maintenance.
+    if ! doltlite_reindex_supported "$dir"; then
+        echo "warning: skipping doltlite maintenance for $dir: no reindex-capable pc helper (build pc with -tags gascity_native_beads); leaving the store un-flattened to avoid stale indexes (ga-7hei)" >&2
+        return 0
+    fi
+    echo "pc-beads-bd: running doltlite maintenance for $dir" >&2
+    run_bd_doltlite "$dir" flatten --force --json >/dev/null 2>&1 || echo "warning: bd flatten failed for $dir" >&2
+    run_bd_doltlite "$dir" pc --skip-decay --force --json >/dev/null 2>&1 || echo "warning: bd gc failed for $dir" >&2
+    # flatten/pc leave the SQLite secondary indexes stale; rebuild them so
+    # index-path reads don't silently return wrong data (ga-7hei). Only stamp
+    # maintenance complete when the reindex succeeds — a failed reindex (e.g. a
+    # transient SQLite lock) must stay visible and retryable on the next cycle,
+    # not be suppressed for the whole maintenance interval.
+    if ! run_doltlite_reindex "$dir"; then
+        echo "warning: doltlite reindex failed for $dir; leaving maintenance stamp unrefreshed so the next run retries (ga-7hei)" >&2
+        return 0
+    fi
+    mkdir -p "$dir/.beads/doltlite" 2>/dev/null || true
+    date +%s > "$stamp" 2>/dev/null || true
+}
+
+ensure_beads_dir_permissions() {
+    local dir="$1"
+    local beads_dir="$dir/.beads"
+    mkdir -p "$beads_dir" || die "failed to create $beads_dir"
+    chmod 700 "$beads_dir" || die "failed to set $beads_dir permissions to 700"
+}
+
+normalize_scope_after_init() {
+    local dir="$1"
+    local prefix="$2"
+    local dolt_database="$3"
+    local pc_bin
+    pc_bin=$(resolve_gc_helper_bin)
+    if [ -n "$pc_bin" ]; then
+        if [ -n "$dolt_database" ]; then
+            "$pc_bin" dolt-config normalize-scope --city "$PC_CITY_PATH" --dir "$dir" --prefix "$prefix" --dolt-database "$dolt_database" || die "failed to normalize canonical scope state for $dir"
+        else
+            "$pc_bin" dolt-config normalize-scope --city "$PC_CITY_PATH" --dir "$dir" --prefix "$prefix" || die "failed to normalize canonical scope state for $dir"
+        fi
+        return 0
+    fi
+    rm -f "$dir/.beads/dolt-server.pid" "$dir/.beads/dolt-server.lock" "$dir/.beads/dolt-server.log" "$dir/.beads/dolt-server.port"
+}
+
+# op_init initializes beads in a directory.
+# Args: <dir> <prefix> [dolt_database]
+op_init() {
+    local dir="$1"
+    local prefix="$2"
+    local dolt_database="${3:-}"
+    local metadata_path="$dir/.beads/metadata.json"
+    local existing_db=""
+    local allow_reserved_existing=false
+    local bd_init_force=""
+    local bd_init_over_verified_empty=false
+    local database_created_by_gc=false
+    if [ -z "$dir" ] || [ -z "$prefix" ]; then
+        die "usage: pc-beads-bd init <dir> <prefix> [dolt_database]"
+    fi
+
+    if [ -f "$metadata_path" ]; then
+        existing_db=$(read_existing_dolt_database "$metadata_path")
+        if [ -n "$existing_db" ] && is_legacy_managed_probe_database_name "$existing_db"; then
+            allow_reserved_existing=true
+        fi
+    fi
+
+    # Validate prefix before SQL interpolation (upstream 38f7b380).
+    if ! valid_sql_name "$prefix"; then
+        die "invalid beads prefix: $prefix (must be alphanumeric, hyphens, underscores)"
+    fi
+    if [ -n "$dolt_database" ]; then
+        if is_reserved_dolt_database_name "$dolt_database"; then
+            if [ "$allow_reserved_existing" = true ]; then
+                dolt_database="$existing_db"
+            else
+                die "reserved dolt database name: $dolt_database (used internally by pc)"
+            fi
+        fi
+        if ! valid_sql_name "$dolt_database"; then
+            die "invalid dolt database name: $dolt_database (must be alphanumeric, hyphens, underscores)"
+        fi
+    fi
+    # Filter BEADS_DIR from inherited environment to prevent bd from
+    # finding a parent directory's .beads/ database (upstream parity).
+    local beads_dir="$dir/.beads"
+    unset BEADS_DIR
+    export BEADS_DIR="$beads_dir"
+    ensure_beads_dir_permissions "$dir"
+    ensure_beads_role
+
+    if [ -z "$dolt_database" ]; then
+        # Compatibility fallback for direct pc-beads-bd invocations.
+        # GC's canonical path passes dolt_database explicitly.
+        if [ -n "$existing_db" ]; then
+            if is_reserved_dolt_database_name "$existing_db"; then
+                if [ "$allow_reserved_existing" = true ]; then
+                    # Preserve legacy probe metadata for already-initialized
+                    # scopes so startup can recover them into the canonical
+                    # migration flow. Fresh init still rejects this name.
+                    dolt_database="$existing_db"
+                else
+                    die "reserved dolt database name: $existing_db (used internally by pc)"
+                fi
+            elif ! valid_sql_name "$existing_db"; then
+                die "invalid existing dolt database name: $existing_db"
+            else
+                dolt_database="$existing_db"
+            fi
+        else
+            dolt_database="$prefix"
+        fi
+    fi
+    if is_reserved_dolt_database_name "$dolt_database" && [ "$allow_reserved_existing" != true ]; then
+        die "reserved dolt database name: $dolt_database (used internally by pc)"
+    fi
+
+    local custom_types
+    custom_types=$(pc_custom_types)
+
+    # Fresh managed-local scopes use direct/server mode by default. Beads
+    # metadata/config and a pending provider intent are the topology authority;
+    # existing authoritative modes remain unchanged.
+    if scope_is_proxied "$dir"; then
+        ensure_beads_dir_permissions "$dir"
+        # An explicitly opted-in proxied scope may already have config.yaml (pc writes the
+        # canonical mode before invoking this helper) but no metadata.json.
+        # `bd context` can succeed from ambient parent state in that shape, so
+        # use the RC's metadata marker as the initialization witness. Honor
+        # BD_BIN here just as run_bd_init_proxied does; tests and pinned
+        # deployments must not silently invoke an unrelated PATH binary.
+        bd_bin="${BD_BIN:-bd}"
+        # The context probe is a bd fork like any other and has to be recorded
+        # like one: a fork census with a hole in it is worse than none, because
+        # the budget it informs reads as met. The condition is split rather than
+        # traced in place because the original `[ ! -f metadata ] || ! (… bd
+        # context …)` short-circuits — a trace above it would count a fork that
+        # never happened on a scope with no metadata.json, which is the common
+        # case on a first init.
+        proxied_needs_init=true
+        if [ -f "$metadata_path" ]; then
+            trace_bd_argv context
+            if (cd "$dir" && { ! scope_pins_shared_server_off "$dir" || pin_proxied_shared_server_off; } && BEADS_DIR="$dir/.beads" BEADS_DOLT_PROXIED_SERVER=1 "$bd_bin" context >/dev/null 2>&1); then
+                proxied_needs_init=false
+            fi
+        fi
+        if [ "$proxied_needs_init" = true ]; then
+            run_bd_init_proxied "$dir" "$prefix" "$dolt_database" || die "bd proxied-server init failed for $dir"
+        fi
+        ensure_beads_dir_permissions "$dir"
+        normalize_scope_after_init "$dir" "$prefix" "$dolt_database"
+        exit 0
+    fi
+
+    # Hosted beads-gateway: when a credential command is configured, bd
+    # authenticates to the gateway via that command (EIA-as-username over TLS) and
+    # the gateway owns database routing. The managed-local-dolt path below (raw
+    # `dolt --no-tls` reachability probes, server lifecycle, CREATE DATABASE)
+    # cannot reach a TLS+EIA gateway, so defer to bd: it connects over the gateway
+    # and inits/adopts the (provisioner-created) project database itself. Only
+    # engages for hosted scopes; managed cities have no credential command and
+    # fall through to the unchanged path.
+    if [ -n "${BEADS_DOLT_CREDENTIAL_COMMAND:-}" ]; then
+        local hosted_host
+        hosted_host=$(connect_host)
+        if ! run_bd_pinned "$dir" ready >/dev/null 2>&1; then
+            run_bd_init_pinned "$dir" "$prefix" "$dolt_database" "$hosted_host" ""
+        fi
+        ensure_beads_dir_permissions "$dir"
+        exit 0
+    fi
+
+    if is_doltlite_backend; then
+        local database already_ready
+        database="$dolt_database"
+        if [ -z "$database" ]; then
+            database="$prefix"
+        fi
+        if ! valid_sql_name "$database"; then
+            die "invalid doltlite database name: $database (must be alphanumeric, hyphens, underscores)"
+        fi
+        validate_bd_runtime_config_value "types.custom" "$custom_types"
+        ensure_beads_dir_permissions "$dir"
+        already_ready=false
+        if doltlite_bd_schema_ready "$dir" "$prefix"; then
+            already_ready=true
+        fi
+        ensure_doltlite_bd_schema "$dir" "$prefix" "$database"
+        write_doltlite_metadata "$dir" "$database"
+        if [ "$already_ready" = true ]; then
+            run_doltlite_existing_db_maintenance "$dir"
+        fi
+        exit 0
+    fi
+
+    # If already initialized on disk, ensure the database is also registered
+    # with the running server. pc's normalizeCanonicalBdScopeFilesForInit
+    # writes metadata.json (dolt_database/dolt_mode) BEFORE invoking us, so a
+    # fresh init also reaches this branch — that is intentional. The branch
+    # does NOT blindly skip init: it only exits early when the server already
+    # has a live bd schema (bd_runtime_schema_ready). Otherwise it sets
+    # bd_init_force="--force" so the fall-through bd init reinitializes over
+    # the pc-pre-seeded metadata stub instead of aborting with bd's "This
+    # workspace is already initialized" guard. Gating this branch on project_id
+    # instead breaks fresh init: pc-pre-seeded metadata has no project_id, so
+    # --force is never set and bd init aborts.
+    if [ -f "$dir/.beads/metadata.json" ]; then
+        # A pre-existing metadata.json means the store may already be
+        # initialized. Both checks below run SQL against the managed Dolt
+        # server, so a transient server-unreachable blip (port drift, an
+        # exclusive lock held by a stale dolt process, a slow server start)
+        # is indistinguishable from "schema missing" / "not registered" —
+        # and both of those branches react by forcing a DESTRUCTIVE reinit
+        # (--force), which trips bd's remote-history guard and aborts city
+        # init on an otherwise healthy store. Confirm the server actually
+        # answers before trusting a negative result; otherwise fail closed
+        # so the caller's retry loop waits for the server to come up instead
+        # of reinitializing live data.
+        if ! server_reachable; then
+            die "managed Dolt server unreachable while inspecting existing store '$dolt_database'; refusing to force-reinitialize (data-safety). retry once the Dolt server is reachable."
+        fi
+        if ensure_database_registered "$dolt_database"; then
+            local schema_ready=false
+            local holds_bd_tables=0
+            if [ "${PC_DATABASE_CREATED_BY_ENSURE:-false}" = true ]; then
+                database_created_by_gc=true
+            fi
+            if bd_runtime_schema_ready "$dolt_database"; then
+                schema_ready=true
+            else
+                # The probe found no bd schema, and the only response this branch
+                # offers is a destructive --force reinit. One failed probe cannot
+                # separate "the schema is absent" from "the server hiccuped" or
+                # "a concurrent init has not finished writing it": server_reachable
+                # above only proves a database-less SELECT 1 answered a moment
+                # earlier, on a different connection. Ask the database itself
+                # before acting, and skip the extra work entirely when it says it
+                # is empty, which is the ordinary fresh-init path.
+                bd_runtime_store_holds_bd_tables "$dolt_database" || holds_bd_tables=$?
+                if [ "$holds_bd_tables" -ne 1 ]; then
+                    if wait_for_bd_runtime_schema "$dolt_database"; then
+                        schema_ready=true
+                    elif [ "$holds_bd_tables" -eq 0 ]; then
+                        # holds_bd_tables=0 covers two distinct give-up states that
+                        # share one code: bd's own tables are present, or the table
+                        # count is still zero but schema_migrations shows a cursor in
+                        # flight (a concurrent initializer that hasn't reached bd's
+                        # tables yet). Ask which one now, at give-up time -- the
+                        # earlier read that produced holds_bd_tables is stale by
+                        # however long the wait just ran.
+                        if [ "$(bd_runtime_reinit_refusal_subject "$dolt_database")" = "tables" ]; then
+                            die "database '$dolt_database' holds bd tables but its bd schema stayed unreadable across retries; refusing to force-reinitialize (data-safety). a forced reinit re-runs migrations over the existing working set, which beads rejects when a table it migrates carries uncommitted changes (gastownhall/beads#4566). inspect the store with 'bd dolt status' before retrying."
+                        else
+                            die "database '$dolt_database' has a schema_migrations cursor in progress but it never settled; refusing to force-reinitialize (data-safety). this means a concurrent initializer is still migrating '$dolt_database', or a previous migration crashed mid-way. a forced reinit cannot succeed here -- beads refuses to auto-apply pending migrations to a database with existing history -- and would only corrupt the store further. wait for the concurrent init to finish, or inspect the stalled migration with 'bd dolt status' before retrying."
+                        fi
+                    else
+                        # Undetermined: the table count never answered, so there is
+                        # no evidence either way. Keep the pre-existing behaviour
+                        # rather than inventing a new way for init to fail, but say
+                        # so, because this is the one path that still reinitializes
+                        # on an unverified negative.
+                        echo "warning: could not determine whether '$dolt_database' holds bd tables; reinitializing on an unverified schema probe" >&2
+                    fi
+                fi
+            fi
+            if [ "$schema_ready" = true ]; then
+                # GC owns canonical metadata/config normalization after this backend
+                # bridge returns. Keep the backend focused on database registration
+                # and bd-specific bootstrap only.
+                ensure_beads_dir_permissions "$dir"
+                normalize_scope_after_init "$dir" "$prefix" "$dolt_database"
+                ensure_bd_runtime_custom_types "$dolt_database" "$custom_types"
+                ensure_bd_runtime_issue_prefix "$dolt_database" "$prefix"
+                ensure_project_identity "$dir"
+                exit 0
+            fi
+            echo "warning: database '$dolt_database' missing bd schema; re-initializing" >&2
+            bd_init_force="--force"
+        else
+            echo "warning: database '$dolt_database' not registered; re-initializing" >&2
+            bd_init_force="--force"
+        fi
+    fi
+
+    local host
+    host=$(connect_host)
+
+    # Register the database with the running server first. CREATE DATABASE
+    # IF NOT EXISTS both creates the on-disk directory and registers it in
+    # the server's catalog. This is the upstream gastown pattern — when the
+    # server is running, always go through SQL rather than dolt init on disk.
+    #
+    # Failure here is a hard stop: bd init in server mode requires the
+    # database to exist on the server. The previous `|| true` swallowed
+    # CREATE DATABASE failures and let bd init fail later with a cryptic
+    # "database not found" error — root cause of the plasmacity-3 reproducer
+    # where the city's hq database was never created on first start.
+    if ! ensure_database_registered "$dolt_database"; then
+        die "failed to register Dolt database '$dolt_database' on running server (CREATE DATABASE failed); see warnings above. cannot proceed with bd init."
+    fi
+    if [ "${PC_DATABASE_CREATED_BY_ENSURE:-false}" = true ]; then
+        database_created_by_gc=true
+    fi
+
+    # Plasma City creates its managed server root at .beads/dolt before bd init.
+    # For a database proven to have been created above by this invocation,
+    # record the current bd version before bd's legacy-workspace guard runs.
+    # Pre-existing databases deliberately receive no marker here.
+    if [ "$database_created_by_gc" = true ]; then
+        seed_fresh_managed_bd_version_witness "$dir"
+    fi
+
+    # The classification above (whichever branch set bd_init_force) can go
+    # stale before the force actually runs: ensure_database_registered and
+    # seed_fresh_managed_bd_version_witness both do real work in the gap
+    # between that decision and here, during which a concurrent initializer
+    # can create schema_migrations and start advancing its cursor. Revalidate
+    # immediately before forcing rather than acting on a read that is now
+    # however-old -- this is the same probe the classification above used,
+    # just re-run at the moment it actually matters.
+    if [ -n "$bd_init_force" ]; then
+        # Revalidating alone is not enough when the concurrent initializer
+        # is a SEPARATE OS process (e.g. a second city/worktree pointed at
+        # this same dolt_database): two processes can each revalidate
+        # "still empty" and each proceed to force, because neither
+        # process's revalidation can observe the other's in-flight force
+        # until that force has actually landed and mutated visible state
+        # (gastownhall/beads#4566). Take a cross-process advisory lock,
+        # keyed by dolt_database (the one thing guaranteed identical
+        # between such processes — PC_CITY_PATH is not) and rooted outside
+        # any single city's directory tree, so a second process's
+        # revalidation cannot even begin until the first's force (or
+        # refusal) has completed and made its outcome visible.
+        if [ "$FLOCK_AVAILABLE" != true ]; then
+            die "flock is required to safely force-reinitialize database '$dolt_database' (data-safety): without it, two concurrent initializers cannot be serialized and could both force a destructive reinit (gastownhall/beads#4566). Install: brew install flock (macOS) or apt install util-linux (Linux)"
+        fi
+        local init_lock_file="$INIT_LOCK_DIR/$dolt_database.lock"
+        case "$INIT_LOCK_TIMEOUT_MS" in
+            ''|*[!0-9]*) INIT_LOCK_TIMEOUT_MS=60000 ;;
+        esac
+        local init_lock_timeout_s=$((INIT_LOCK_TIMEOUT_MS / 1000))
+        mkdir -p "$INIT_LOCK_DIR"
+        exec 8>"$init_lock_file"
+        if ! flock -w "$init_lock_timeout_s" 8; then
+            die "could not acquire init lock for database '$dolt_database' ($init_lock_file) within ${init_lock_timeout_s}s; a concurrent initializer may be stuck. inspect the store with 'bd dolt status' before retrying, or raise PC_DOLT_INIT_LOCK_TIMEOUT_MS."
+        fi
+
+        local reinit_still_empty=0
+        bd_runtime_store_holds_bd_tables "$dolt_database" || reinit_still_empty=$?
+        if [ "$reinit_still_empty" -eq 0 ]; then
+            if [ "$(bd_runtime_reinit_refusal_subject "$dolt_database")" = "tables" ]; then
+                die "database '$dolt_database' now holds bd tables that were not there moments ago; refusing to force-reinitialize (data-safety). a concurrent initializer completed between the freshness check and this forced reinit; forcing now would re-run migrations over its working set, which beads rejects when a table it migrates carries uncommitted changes (gastownhall/beads#4566). inspect the store with 'bd dolt status' before retrying."
+            else
+                die "database '$dolt_database' now has a schema_migrations cursor in progress that was not there moments ago; refusing to force-reinitialize (data-safety). a concurrent initializer started migrating '$dolt_database' between the freshness check and this forced reinit, and beads refuses to auto-apply pending migrations to a database with existing history. wait for the concurrent init to finish, or inspect the migration with 'bd dolt status' before retrying."
+            fi
+        elif [ "$reinit_still_empty" -eq 2 ]; then
+            echo "warning: could not confirm '$dolt_database' is still empty immediately before forcing; proceeding on the earlier classification" >&2
+        else
+            # reinit_still_empty == 1: freshly reconfirmed genuinely empty --
+            # no bd tables, no schema_migrations history at all, not merely
+            # "not yet visible". Route the fall-through init through the
+            # verified-empty helper instead of --force: see
+            # run_bd_init_pinned_over_verified_empty for why --force has
+            # nothing to protect here and what it breaks instead
+            # (ga-k8l7y9, ga-h8haz6).
+            bd_init_over_verified_empty=true
+        fi
+    fi
+
+    # Run bd init in server mode through the pinned wrapper so the fallback
+    # path uses the same authenticated Dolt target as the rest of init.
+    # Metadata-only scopes already look initialized to bd, so schema-repair
+    # fallback must force reinit to seed the missing tables into the pinned DB
+    # -- UNLESS the revalidation above just reconfirmed the store is
+    # genuinely empty, in which case there is nothing to reinit over and a
+    # plain init through the stub-aside helper avoids --force's destructive
+    # preflight entirely (see run_bd_init_pinned_over_verified_empty).
+    # Always pass the pinned server database explicitly; `-p` controls the
+    # visible issue prefix, while `--database` tells bd which existing Dolt
+    # database to initialize. Without `--database`, bd can seed beads_<prefix>
+    # and leave the pinned database schema-less.
+    if [ "$bd_init_over_verified_empty" = true ]; then
+        run_bd_init_pinned_over_verified_empty "$dir" "$prefix" "$dolt_database" "$host"
+    else
+        run_bd_init_pinned "$dir" "$prefix" "$dolt_database" "$host" "${bd_init_force:+true}"
+    fi
+
+    # Release the init lock (acquired above only when bd_init_force was
+    # set) promptly rather than holding it through the post-init
+    # verification below: once run_bd_init_pinned has returned, the
+    # database's schema is now genuinely present, so whichever process is
+    # next in line for this lock will see that in its own revalidation and
+    # correctly refuse to force again — it does not also need to wait out
+    # this process's own settle/verification below.
+    if [ -n "$bd_init_force" ]; then
+        exec 8>&-
+    fi
+
+    # Re-register post-init: if bd init didn't catalog-register the DB
+    # (server-mode quirk), do it now. After a successful bd init this is a
+    # no-op via the USE check inside ensure_database_registered. Failure
+    # here means bd init claimed success but the server can't see the DB —
+    # equally a hard stop, equally previously swallowed by `|| true`.
+    if ! ensure_database_registered "$dolt_database"; then
+        die "Dolt database '$dolt_database' is unreachable on the server after bd init reported success; see warnings above. probable causes: server crashed mid-init, port collision, or stale catalog state."
+    fi
+
+    # GC owns canonical metadata/config normalization after this backend
+    # bridge returns. Keep bd-specific config/migration here only.
+    ensure_beads_dir_permissions "$dir"
+    if ! wait_for_bd_runtime_schema "$dolt_database"; then
+        if [ "${PC_BD_INIT_RETRY:-0}" != "1" ]; then
+            if [ -n "$bd_init_force" ]; then
+                # Metadata-only scopes can still confuse bd's first forced server init.
+                # Drop the preseeded metadata and retry through a fresh top-level
+                # invocation, matching the successful manual recovery path.
+                rm -f "$dir/.beads/metadata.json"
+            fi
+            echo "warning: bd schema for '$dolt_database' not visible after init; retrying init" >&2
+            PC_BD_INIT_RETRY=1 exec "$0" init "$dir" "$prefix" "$dolt_database"
+            die "failed to re-exec init for $dir"
+        fi
+        die "bd schema not visible for $dolt_database after init"
+    fi
+
+    # Configure custom bead types without invoking `bd config set`, which can
+    # spend tens of seconds in auto-migrate on populated stores. The canonical
+    # .beads/config.yaml types.custom line is now Go-owned (EnsureCanonicalConfig);
+    # here we only register the types in bd's runtime SQL state (the config row
+    # and, when bd has populated it, the custom_types table).
+    ensure_bd_runtime_custom_types "$dolt_database" "$custom_types"
+
+    # Keep bd's runtime config in sync with GC's canonical prefix. This is
+    # compatibility state for raw bd operations, not a second GC authority.
+    ensure_bd_runtime_issue_prefix "$dolt_database" "$prefix"
+
+    ensure_project_identity "$dir"
+
+    # Drop orphan database created by bd init (upstream gt-sv1h) only after
+    # the pinned database schema is visible. Some bd builds appear to stage
+    # schema work before the pinned catalog entry is fully adopted; deleting
+    # beads_<prefix> too early can discard the only initialized schema.
+    local orphan_db="beads_${prefix}"
+    if [ "$orphan_db" != "$dolt_database" ]; then
+        server_sql "DROP DATABASE IF EXISTS \`$orphan_db\`" >/dev/null 2>&1 || true
+    fi
+
+    normalize_scope_after_init "$dir" "$prefix" "$dolt_database"
+}
+
+
+scope_store_dir() {
+    if [ -n "${PC_STORE_ROOT:-}" ]; then
+        printf '%s\n' "$PC_STORE_ROOT"
+        return
+    fi
+    printf '%s\n' "$PC_CITY_PATH"
+}
+
+op_store_bridge() {
+    local scope_dir host pc_bin
+    scope_dir=$(scope_store_dir)
+    host=$(connect_host)
+
+    pc_bin=$(resolve_gc_bin)
+    if [ -z "$pc_bin" ]; then
+        die "pc binary not found for exec store operations"
+    fi
+
+    PC_DOLT_PASSWORD="$DOLT_PASSWORD"     BEADS_DOLT_PASSWORD="$DOLT_PASSWORD"     "$pc_bin" bd-store-bridge         --dir "$scope_dir"         --host "$host"         --port "$DOLT_PORT"         --user "$DOLT_USER"         "$@"
+    return $?
+}
+op_health() {
+    local conn_count="" read_only_status
+
+    # TCP check.
+    if ! tcp_check; then
+        die "dolt server not reachable on $(connect_host):$DOLT_PORT"
+    fi
+
+    if load_health_check_from_gc; then
+        if [ "$PC_HEALTH_QUERY_READY" != "true" ]; then
+            die "dolt query probe failed (information_schema.SCHEMATA)"
+        fi
+        if ! is_remote && [ "$PC_HEALTH_READ_ONLY" = "true" ]; then
+            die "dolt server is in read-only mode"
+        fi
+        if ! is_remote && [ "$PC_HEALTH_READ_ONLY" = "unknown" ]; then
+            echo "warning: dolt read-only probe inconclusive" >&2
+        fi
+        conn_count="$PC_HEALTH_CONNECTION_COUNT"
+    else
+        # Query probe.
+        if ! do_query_probe; then
+            die "dolt query probe failed (information_schema.SCHEMATA)"
+        fi
+
+        # Imposter detection disabled: TCP + query probe passed, server is
+        # healthy. False-positive imposter kills (caused by inherited supervisor
+        # fds and stale state files) were actively harmful — killing the
+        # managed dolt server and losing all in-flight work.
+
+        # Read-only detection (local only).
+        if ! is_remote; then
+            set +e
+            check_read_only
+            read_only_status=$?
+            set -e
+            case "$read_only_status" in
+                0) die "dolt server is in read-only mode" ;;
+                1) ;;
+                *) echo "warning: dolt read-only probe inconclusive" >&2 ;;
+            esac
+        fi
+
+        # Connection capacity warning (non-fatal, single query).
+        conn_count=$(get_connection_count 2>/dev/null) || conn_count=""
+    fi
+
+    if [ -n "$conn_count" ] && [ "$conn_count" -ge 800 ] 2>/dev/null; then
+        echo "warning: connection count ($conn_count) near capacity (80% of 1000)" >&2
+    fi
+}
+
+# op_probe checks if the dolt server is available.
+# Exit 0 = running, exit 2 = not running.
+op_probe() {
+    if is_remote; then
+        # Remote server — check TCP.
+        if tcp_check; then
+            exit 0
+        else
+            exit 2
+        fi
+    fi
+
+    if load_probe_managed_from_gc; then
+        if [ "$PC_PROBE_RUNNING" = "true" ]; then
+            exit 0
+        fi
+        exit 2
+    fi
+
+    # Local server — check port holder and verify identity.
+    local holder
+    if load_managed_process_inspection_from_gc; then
+        holder="$PC_PORT_HOLDER_PID"
+        if [ -n "$holder" ]; then
+            if [ "$PC_PORT_HOLDER_OWNED" = true ] && tcp_check; then
+                exit 0
+            fi
+            exit 2
+        fi
+    fi
+    holder=$(find_port_holder)
+    if [ -z "$holder" ]; then
+        exit 2
+    fi
+
+    # Verify it's our server.
+    if verify_our_server "$holder" && tcp_check; then
+        exit 0
+    fi
+
+    # Imposter or unreachable.
+    exit 2
+}
+
+enospc_helper="$(CDPATH= cd -- "$(dirname "$0")" && pwd)/dolt-enospc.sh"
+if [ -r "$enospc_helper" ]; then
+    . "$enospc_helper"
+else
+    # Some focused shell harnesses execute pc-beads-bd's prelude as a single
+    # temporary file without sibling assets. Keep the production helper as the
+    # canonical copy, but preserve the same detector behavior for those harnesses.
+    recovery_should_skip_due_to_enospc() {
+        [ -n "${LOG_FILE:-}" ] && [ -r "$LOG_FILE" ] || return 1
+        tail -n 1000 "$LOG_FILE" 2>/dev/null \
+            | grep -qE 'no space left on device|copy_file_range:.*no space|ENOSPC' \
+            || return 1
+        return 0
+    }
+fi
+
+# op_recover stops the dolt server, restarts it, and verifies health.
+op_recover() {
+    local read_only_status
+
+    if is_remote; then
+        die "recovery not supported for remote dolt servers"
+    fi
+
+    # Skip auto-recovery when dolt has been failing due to disk exhaustion.
+    # Restarting dolt does not free disk space, and the recovery cycle
+    # itself amplifies the failure: each restart triggers a conjoin/backup
+    # sync that writes another partial table file to the backup remote.
+    # Require manual intervention (free disk space) before recovery
+    # resumes. See honki12345/plasma-city#2158.
+    if recovery_should_skip_due_to_enospc; then
+        echo "skipping dolt recovery: recent dolt log shows ENOSPC — manual intervention required" >&2
+        echo "  free disk space, then re-run health checks" >&2
+        die "dolt recovery skipped: ENOSPC detected"
+    fi
+
+    if load_recover_managed_from_gc; then
+        if [ "$PC_RECOVER_DIAGNOSED_READ_ONLY" = "true" ]; then
+            echo "detected read-only dolt server — restarting" >&2
+        fi
+        DOLT_PORT="$PC_RECOVER_PORT"
+        return 0
+    elif [ "$PC_RECOVER_MANAGED_USED" = "true" ]; then
+        if [ "$PC_RECOVER_DIAGNOSED_READ_ONLY" = "true" ]; then
+            echo "detected read-only dolt server — restarting" >&2
+        fi
+        DOLT_PORT="$PC_RECOVER_PORT"
+        die "dolt recovery via pc helper failed${PC_RECOVER_HELPER_ERROR:+: $PC_RECOVER_HELPER_ERROR}"
+    fi
+
+    # Diagnose: check for read-only before stopping.
+    if tcp_check; then
+        if load_health_check_from_gc; then
+            if [ "$PC_HEALTH_READ_ONLY" = "true" ]; then
+                echo "detected read-only dolt server — restarting" >&2
+            fi
+        else
+            set +e
+            check_read_only
+            read_only_status=$?
+            set -e
+            case "$read_only_status" in
+                0) echo "detected read-only dolt server — restarting" >&2 ;;
+                2) echo "dolt read-only probe inconclusive before recovery" >&2 ;;
+            esac
+        fi
+    fi
+
+    # Stop.
+    op_stop_impl || true
+
+    # Clean startup artifacts before restart.
+    run_preflight_cleanup
+
+    # Wait a moment for cleanup.
+    sleep 1
+
+    # Restart.
+    op_start
+
+    # Verify health.
+    op_health
+}
+
+# op_stop_impl is the internal stop implementation (no exit on "not running").
+op_stop_impl() {
+    PC_STOP_HAD_PID="false"
+    if is_remote; then
+        return 0
+    fi
+
+    if load_stop_managed_from_gc; then
+        return 0
+    elif [ "$PC_STOP_MANAGED_USED" = "true" ]; then
+        return 1
+    fi
+
+    local pid owned holder
+    owned="false"
+    if ! load_managed_process_inspection_from_gc; then
+        pid=$(find_dolt_pid)
+        if [ -n "$pid" ] && verify_our_server "$pid"; then
+            owned="true"
+        else
+            holder=$(find_port_holder)
+            if [ -n "$holder" ] && verify_our_server "$holder"; then
+                pid="$holder"
+                owned="true"
+            else
+                pid=""
+            fi
+        fi
+    else
+        if [ -n "${PC_MANAGED_PID:-}" ] && [ "${PC_MANAGED_OWNED:-false}" = "true" ]; then
+            pid="$PC_MANAGED_PID"
+            owned="true"
+        elif [ -n "${PC_PORT_HOLDER_PID:-}" ] && [ "${PC_PORT_HOLDER_OWNED:-false}" = "true" ]; then
+            pid="$PC_PORT_HOLDER_PID"
+            owned="true"
+        else
+            pid=""
+        fi
+    fi
+    if [ -z "$pid" ] || [ "$owned" != "true" ]; then
+        # No controllable process, but a crashed server's flushing descendant
+        # can still hold the store lock. The stop contract says success means
+        # the data dir is released — fail closed instead of green-lighting a
+        # mid-flush data-dir consumer (honki12345/plasma-city#3174).
+        wait_dolt_data_lock_free || return 1
+        # No process found — clean up state files.
+        save_state 0 false
+        rm -f "$PID_FILE"
+        return 0
+    fi
+    PC_STOP_HAD_PID="true"
+
+    drain_connections_before_stop
+
+    # SIGTERM and wait (60 × 500ms = 30s grace, matching the pc helper's
+    # default dolt_stop_timeout), then a
+    # lock-gated force kill: SIGKILL is only safe when the dolt exclusive
+    # store lock is free — a holder is mid-flush, and killing it tears the
+    # noms journal (honki12345/plasma-city#3174). graceful_stop_owned_pid also
+    # blocks until the lock is released after exit, so a follow-up start
+    # cannot bind the data_dir mid-flush.
+    graceful_stop_owned_pid "$pid" || return 1
+
+    # Clean up state files.
+    save_state 0 false
+    rm -f "$PID_FILE"
+}
+
+# op_stop stops the dolt server.
+op_stop() {
+    if is_remote; then
+        exit 2
+    fi
+
+    if ! op_stop_impl; then
+        die "failed to stop managed dolt server"
+    fi
+    if [ "$PC_STOP_HAD_PID" != "true" ]; then
+        exit 2
+    fi
+}
+
+# op_shutdown is a legacy alias for stop.
+op_shutdown() {
+    op_stop
+}
+
+# provider_owned_scope_dir resolves the scope carried by GC's provider adapter.
+# The legacy wrapper always manages the city-wide Dolt runtime; provider-owned
+# scopes instead let bd own its own server or proxied UOW lifecycle.
+provider_owned_scope_dir() {
+    [ -n "${BEADS_DIR:-}" ] || die "provider-owned beads operation requires BEADS_DIR"
+    dirname "$BEADS_DIR"
+}
+
+provider_owned_transport() {
+    local dir="$1"
+    case "${PC_BEADS_TRANSPORT:-}" in
+        direct|proxied) printf '%s\n' "$PC_BEADS_TRANSPORT" ;;
+        '')
+            if scope_is_proxied "$dir"; then
+                printf '%s\n' proxied
+            else
+                printf '%s\n' direct
+            fi
+            ;;
+        *) die "invalid provider-owned beads transport: $PC_BEADS_TRANSPORT" ;;
+    esac
+}
+
+# provider_owned_scope_is_local reads durable bd topology instead of guessing
+# from a loopback address. PC_BEADS_TARGET is present only while a pending
+# initialization is being completed; ready scopes derive ownership from the
+# binding bd wrote in the scope itself.
+provider_owned_scope_is_local() {
+    local dir="$1" config sidecar metadata
+    case "${PC_BEADS_TARGET:-}" in
+        local) return 0 ;;
+        external) return 1 ;;
+    esac
+    config="$dir/.beads/config.yaml"
+    [ -f "$config" ] || return 1
+
+    # bd persists proxied-external topology in its client-info sidecar. The
+    # endpoint must not be inferred from the loopback proxy listener.
+    if scope_is_proxied "$dir"; then
+        sidecar="$dir/.beads/proxied_server_client_info.json"
+        [ -f "$sidecar" ] && grep -Eq '"external"[[:space:]]*:' "$sidecar" && return 1
+        return 0
+    fi
+
+    # A direct scope bd initialized against someone else's server records that
+    # upstream in its own metadata. That binding is the authority here, the
+    # same way the sidecar is for a proxied one: without it a direct-external
+    # scope read as local and `pc stop` issued a lifecycle command for a Dolt
+    # nobody here started.
+    metadata="$dir/.beads/metadata.json"
+    if [ -f "$metadata" ] && grep -Eq '"dolt_server_(host|socket)"[[:space:]]*:[[:space:]]*"[^"]' "$metadata"; then
+        return 1
+    fi
+
+    # Legacy GC-managed direct scopes deliberately disable bd auto-start to
+    # prevent a competing server, but GC still owns their local lifecycle.
+    local origin
+    origin=$(beads_config_value "$config" pc.endpoint_origin)
+    if [ "$origin" = "managed_city" ]; then
+        return 0
+    fi
+    # A direct canonical endpoint is local only when bd's own persisted
+    # auto-start policy says it owns the process. This keeps transferred local
+    # loopback scopes local without treating external loopback endpoints as
+    # GC-owned.
+    if [ "$origin" = "city_canonical" ]; then
+        [ "$(beads_config_value "$config" dolt.auto-start)" = "true" ]
+        return $?
+    fi
+    if [ "$origin" = "explicit" ] ||
+        [ -n "$(beads_config_value "$config" dolt.host)" ] ||
+        [ -n "$(beads_config_value "$config" dolt.port)" ] ||
+        [ -n "$(beads_config_value "$config" dolt.socket)" ]; then
+        return 1
+    fi
+    return 0
+}
+
+# pin_proxied_shared_server_off keeps a pc-owned proxied scope out of bd's
+# user-level shared-server mode. A `dolt.shared-server: true` in
+# ~/.beads/config.yaml or ~/.config/bd/config.yaml would otherwise root the
+# scope's proxy and Dolt child in ~/.beads/shared-server -- one Dolt root for
+# every city on the host, so two cities' hq stores become one database.
+# BD_DOLT_SHARED_SERVER is bd's env binding for the config key and outranks
+# every config file; BEADS_DOLT_SHARED_SERVER is bd's separate switch, read
+# before config and only for 1/true, so an inherited value is neutralized
+# rather than trusted. Mirrors applyProxiedSharedServerOptOut in cmd/pc.
+# Applied only to scopes pc owns: a scope being initialized through pc, or one
+# whose config.yaml carries pc's pin (scope_pins_shared_server_off). A proxied
+# scope pc merely found keeps the operator's resolution, so this script's bd
+# and an agent's bd never split one store across two Dolt roots.
+pin_proxied_shared_server_off() {
+    export BEADS_DOLT_SHARED_SERVER=0
+    export BD_DOLT_SHARED_SERVER=false
+}
+
+# scope_pins_shared_server_off succeeds when the scope's .beads/config.yaml
+# sets dolt.shared-server: false -- the pin pc writes into every pc-owned
+# proxied scope (nested form), or bd's flat dotted spelling.
+scope_pins_shared_server_off() {
+    local cfg="$1/.beads/config.yaml"
+    [ -f "$cfg" ] || return 1
+    awk '
+        { sub(/\r$/, "") }
+        /^[^[:space:]#]/ { in_dolt = ($0 ~ /^dolt:[[:space:]]*(#.*)?$/) }
+        in_dolt && /^[[:space:]]+shared-server:[[:space:]]*false[[:space:]]*(#.*)?$/ { found = 1 }
+        /^dolt\.shared-server:[[:space:]]*false[[:space:]]*(#.*)?$/ { found = 1 }
+        END { exit(found ? 0 : 1) }
+    ' "$cfg"
+}
+
+run_provider_owned_bd() {
+    local dir="$1"
+    shift
+    (
+        cd "$dir" || exit 1
+        export BEADS_DIR="$dir/.beads"
+        if [ "${PC_BEADS_PROVIDER_INIT:-}" != "1" ] || [ "${PC_BEADS_TARGET:-}" = "local" ]; then
+            # A completed bd binding owns its endpoint. Do not let the legacy
+            # GC-managed projection override it. A direct external init is
+            # the one exception: bd needs its supplied endpoint to write that
+            # binding in the first place.
+            unset PC_DOLT PC_DOLT_HOST PC_DOLT_PORT PC_DOLT_USER PC_DOLT_PASSWORD
+            unset PC_DOLT_DATA_DIR PC_DOLT_LOG_FILE PC_DOLT_STATE_FILE PC_DOLT_PID_FILE PC_DOLT_LOCK_FILE PC_DOLT_CONFIG_FILE
+            unset BEADS_DOLT_SERVER_HOST BEADS_DOLT_SERVER_PORT BEADS_DOLT_SERVER_SOCKET
+            unset BEADS_DOLT_AUTO_START
+        fi
+        if [ "${PC_BEADS_TRANSPORT:-}" = "proxied" ]; then
+            export BEADS_DOLT_PROXIED_SERVER=1
+        else
+            # A direct ready binding must not inherit a proxy selector from
+            # the parent process. The binding determines its own transport.
+            unset BEADS_DOLT_PROXIED_SERVER
+        fi
+        # A scope pc is initializing as proxied is pc-owned by construction.
+        # Any other proxied scope is pinned only when its config.yaml carries
+        # pc's pin (pc-owned); a found workspace keeps its own resolution.
+        # Known corner: a found scope whose own config already says
+        # shared-server: false (e.g. a clone of a pc city) under an explicitly
+        # exported BEADS_DOLT_SHARED_SERVER=1 is neutralized here (local),
+        # while pc's runtime env and an agent's bd honour the =1 (shared).
+        # That split needs the operator to force the mode on by env.
+        if [ "${PC_BEADS_PROVIDER_INIT:-}" = "1" ] && [ "${PC_BEADS_TRANSPORT:-}" = "proxied" ]; then
+            pin_proxied_shared_server_off
+        elif { [ "${PC_BEADS_TRANSPORT:-}" = "proxied" ] || scope_is_proxied "$dir"; } && scope_pins_shared_server_off "$dir"; then
+            pin_proxied_shared_server_off
+        fi
+        trace_bd_argv "$@"
+        "${BD_BIN:-bd}" "$@"
+    )
+}
+
+op_provider_owned_init() {
+    local dir="$1" prefix="$2" database="${3:-}"
+    [ -n "$dir" ] && [ -n "$prefix" ] || die "usage: pc-beads-bd init <dir> <prefix> [dolt_database]"
+    case "${PC_BEADS_TRANSPORT:-}:${PC_BEADS_TARGET:-}" in
+        direct:local|direct:external)
+            set -- init --init-if-missing --quiet --server
+            if [ "${PC_BEADS_TARGET:-}" = "external" ]; then
+                # bd persists the endpoint it is given at init and nowhere
+                # else: --server-host/--server-port land in metadata.json as
+                # dolt_server_host/dolt_server_port, which is the whole
+                # binding. Handing bd only --external left it on its own
+                # default, starting a local sql-server beside the city and
+                # writing a binding that named no upstream — so every later
+                # command talked to that local server while the operator had
+                # asked for someone else's.
+                set -- "$@" --external
+                if [ -n "${BEADS_DOLT_SERVER_SOCKET:-}" ]; then
+                    set -- "$@" --server-socket "$BEADS_DOLT_SERVER_SOCKET"
+                else
+                    [ -n "${PC_DOLT_HOST:-}" ] && [ -n "${PC_DOLT_PORT:-}" ] || die "direct-external init requires PC_DOLT_HOST and PC_DOLT_PORT"
+                    set -- "$@" --server-host "$PC_DOLT_HOST" --server-port "$PC_DOLT_PORT"
+                fi
+            fi
+            ;;
+        proxied:local|proxied:external)
+            # Both targets own a LOCAL proxy and its Dolt child; only the data
+            # upstream differs. bd's default 30s idle timeout retires that pair
+            # after every quiet period, so each later bd command would pay a
+            # proxy plus Dolt cold start (~0.6-6s measured on rc.2). GC keeps
+            # the proxy resident for the city's lifetime instead and retires it
+            # explicitly in the stop op. Idle timeout 0 is bd's
+            # IdleTimeoutNever; it lands in the client-info sidecar as
+            # "idle_timeout": -1.
+            set -- init --init-if-missing --quiet --proxied-server --proxied-server-idle-timeout 0
+            if [ "${PC_BEADS_TARGET:-}" = "external" ]; then
+                if [ -n "${PC_BEADS_PROXY_EXTERNAL_SOCKET:-}" ]; then
+                    set -- "$@" --proxied-server-external-socket-path "$PC_BEADS_PROXY_EXTERNAL_SOCKET"
+                else
+                    [ -n "${PC_BEADS_PROXY_EXTERNAL_HOST:-}" ] && [ -n "${PC_BEADS_PROXY_EXTERNAL_PORT:-}" ] || die "proxied-external init requires PC_BEADS_PROXY_EXTERNAL_HOST and PC_BEADS_PROXY_EXTERNAL_PORT"
+                    set -- "$@" --proxied-server-external-host "$PC_BEADS_PROXY_EXTERNAL_HOST" --proxied-server-external-port "$PC_BEADS_PROXY_EXTERNAL_PORT"
+                fi
+            fi
+            ;;
+        *) die "invalid provider-owned beads transport/target: ${PC_BEADS_TRANSPORT:-}/${PC_BEADS_TARGET:-}" ;;
+    esac
+    set -- "$@" -p "$prefix" --skip-hooks --skip-agents
+    [ -n "$database" ] && set -- "$@" --database "$database"
+    set -- "$@" "$dir"
+    # Registering pc's bead vocabulary with the new store is deliberately NOT
+    # done here. ga-5mym bans `bd config set` from this script because it runs
+    # under the provider op timeout; cmd/pc owns that step (see
+    # registerProviderOwnedScopeCustomTypes) alongside the canonical config it
+    # writes for the same scope.
+    local anchored=false status=0
+    if anchor_fresh_beads_dir "$dir"; then
+        anchored=true
+    fi
+    PC_BEADS_PROVIDER_INIT=1 run_provider_owned_bd "$dir" "$@" || status=$?
+    if [ "$status" -ne 0 ] && [ "$anchored" = true ]; then
+        release_fresh_beads_dir_anchor "$dir"
+    fi
+    return "$status"
+}
+
+# anchor_fresh_beads_dir makes BEADS_DIR authoritative for a scope bd has not
+# initialized yet. bd honors BEADS_DIR only once that directory already holds
+# a project file (metadata.json, config.yaml, dolt/, embeddeddolt/ or *.db —
+# beads internal/beads FindBeadsDir/hasBeadsProjectFiles); an empty or missing
+# .beads is skipped and bd falls back to walking up from the CWD. A scope
+# created anywhere below another bd workspace (a city inside a repo that uses
+# beads, or under a home directory with ~/.beads) then binds that ancestor:
+# `bd init --init-if-missing --database <db>` aborts with "workspace already
+# initialized as database <ancestor>", and without --database it would
+# silently reuse the ancestor's store. An empty config.yaml is the smallest
+# project file that pins resolution to this scope; bd init keeps an existing
+# config.yaml rather than writing its all-comment template, and every setting
+# it persists (dolt.mode, sync.remote, ...) still lands in this file.
+#
+# Returns 0 only when it created the anchor, so a caller whose bd init fails
+# can remove it again: a leftover config.yaml reads as a persisted beads
+# identity to pc (scopeHasPersistedBeadsIdentity) and would misclassify the
+# retry.
+anchor_fresh_beads_dir() {
+    local dir="$1" beads_dir
+    beads_dir="$dir/.beads"
+    if [ -e "$beads_dir/metadata.json" ] || [ -e "$beads_dir/config.yaml" ] ||
+        [ -d "$beads_dir/dolt" ] || [ -d "$beads_dir/embeddeddolt" ]; then
+        return 1
+    fi
+    ensure_beads_dir_permissions "$dir"
+    : > "$beads_dir/config.yaml" || die "failed to create $beads_dir/config.yaml"
+    chmod 600 "$beads_dir/config.yaml" 2>/dev/null || true
+    return 0
+}
+
+# release_fresh_beads_dir_anchor removes the anchor anchor_fresh_beads_dir
+# created, but only while it is still the empty file this script wrote.
+release_fresh_beads_dir_anchor() {
+    local config="$1/.beads/config.yaml"
+    if [ -f "$config" ] && [ ! -s "$config" ] && [ ! -e "$1/.beads/metadata.json" ]; then
+        rm -f "$config"
+    fi
+}
+
+# provider_owned_retire_local_dolt retires the local Dolt lifecycle bd owns for
+# a scope. pc stop must be re-runnable, so "there was nothing to stop" is
+# success: bd's proxied path already reports that as exit 0, but the direct
+# path exits 1 with "dolt server is not running". Any other failure still
+# surfaces with bd's own diagnostics.
+provider_owned_retire_local_dolt() {
+    local dir="$1" out status
+    set +e
+    out=$(run_provider_owned_bd "$dir" dolt stop 2>&1)
+    status=$?
+    set -e
+    if [ "$status" -eq 0 ]; then
+        if [ -n "$out" ]; then
+            printf '%s\n' "$out"
+        fi
+        return 0
+    fi
+    case "$out" in
+        *"not running"*|*"no server"*) return 0 ;;
+    esac
+    printf '%s\n' "$out" >&2
+    return "$status"
+}
+
+# provider_owned_proxy_root prints the physical Dolt root a proxied scope's
+# lifecycle commands act on, or nothing when the scope has no proxied binding
+# yet. bd resolves that root from the client-info sidecar's root_path (see
+# internal/doltserver physical-root resolution: env, then sidecar, then the
+# scope's own data dir), and `bd dolt stop` shuts down whatever is serving it.
+provider_owned_proxy_root() {
+    local dir="$1" sidecar root
+    sidecar="$dir/.beads/proxied_server_client_info.json"
+    [ -f "$sidecar" ] || return 0
+    root=$(sed -n 's/.*"root_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$sidecar" | head -n 1)
+    [ -n "$root" ] || return 0
+    case "$root" in
+        /*) ;;
+        # bd resolves a relative root_path against BEADS_DIR, not the scope
+        # root (internal/configfile resolveSidecarPath -> Join(beadsDir, p)),
+        # and cmd/pc/beads_scope_ownership.go does the same. Joining to the
+        # scope root instead put the answer one directory too high, so a rig
+        # whose sidecar names the city's shared root compared unequal and its
+        # recover ran `bd dolt stop` — which bd resolves the sidecar's way,
+        # retiring the proxy and Dolt child serving hq and every rig.
+        *) root="$dir/.beads/$root" ;;
+    esac
+    # Physical resolution so two spellings of one directory compare equal: a
+    # migrated rig's root_path is the city's, reached through `..` segments.
+    (cd "$root" 2>/dev/null && pwd -P) || printf '%s\n' "$root"
+}
+
+# provider_owned_scope_shares_city_proxy_root reports whether this scope's proxy
+# root is the city's rather than its own.
+#
+# `pc beads city migrate-proxied` points every rig's Dolt data dir at the city's
+# .beads/dolt, so one proxy and one Dolt child serve hq and every rig. bd is
+# given only BEADS_DIR, and it resolves the root to stop from the sidecar, so a
+# rig-scoped `bd dolt stop` in that shape is a city-wide one.
+provider_owned_scope_shares_city_proxy_root() {
+    local dir="$1" scope_dir city_dir scope_root city_root
+    [ -n "${PC_CITY_PATH:-}" ] || return 1
+    scope_dir=$(cd "$dir" 2>/dev/null && pwd -P) || return 1
+    city_dir=$(cd "$PC_CITY_PATH" 2>/dev/null && pwd -P) || return 1
+    # The city scope owns the shared root; it is the one scope allowed to cycle it.
+    [ "$scope_dir" != "$city_dir" ] || return 1
+    scope_root=$(provider_owned_proxy_root "$dir")
+    [ -n "$scope_root" ] || return 1
+    city_root=$(provider_owned_proxy_root "$PC_CITY_PATH")
+    [ -n "$city_root" ] || return 1
+    [ "$scope_root" = "$city_root" ]
+}
+
+op_provider_owned_lifecycle() {
+    local op="$1" dir transport local_scope=false
+    dir=$(provider_owned_scope_dir)
+    # A scope with no store has nothing left to retire. This is the half-built
+    # shape an interrupted `pc rig add` leaves: the ownership journal records a
+    # still-initializing path, and `bd init` then failed, so there is a journaled
+    # root with either no directory at all or a directory with no .beads.
+    #
+    # Both are already-stopped. The missing-directory arm is here because every
+    # bd invocation below starts with `cd "$dir"`. The no-.beads arm is here
+    # because bd ignores a BEADS_DIR that does not exist and walks up from the
+    # cwd instead (FindBeadsDir): for a rig that is its own repository that ends
+    # in "no active beads workspace found", which provider_owned_retire_local_dolt
+    # does not tolerate, so `pc stop` exited 1 on every run for a scope where
+    # nothing was running; and for a rig that is a subdirectory of the city the
+    # walk-up finds the CITY's store and the stop acts on the city's proxy under
+    # the rig's name, which is worse than the wrong exit code.
+    #
+    # A starting op still refuses: initializing a store for a scope that is not
+    # there is not something to do quietly.
+    if [ ! -d "$dir" ] || [ ! -d "$dir/.beads" ]; then
+        case "$op" in
+            stop|shutdown)
+                printf 'scope %s has no beads store; nothing to retire\n' "$dir" >&2
+                return 0
+                ;;
+        esac
+    fi
+    transport=$(provider_owned_transport "$dir")
+    export PC_BEADS_TRANSPORT="$transport"
+    if provider_owned_scope_is_local "$dir"; then
+        local_scope=true
+    fi
+    case "$transport" in
+        direct)
+            case "$op" in
+                start|ensure-ready) run_provider_owned_bd "$dir" ping ;;
+                health|probe) run_provider_owned_bd "$dir" ping ;;
+                recover) [ "$local_scope" != true ] || provider_owned_retire_local_dolt "$dir"; run_provider_owned_bd "$dir" ping ;;
+                stop|shutdown) [ "$local_scope" != true ] || provider_owned_retire_local_dolt "$dir" ;;
+                *) exit 2 ;;
+            esac
+            ;;
+        proxied)
+            case "$op" in
+                # One ping is the whole readiness wait: bd's provider open
+                # already blocks for the proxy endpoint and then for the Dolt
+                # child to report ready (~45s worst case on a cold start). An
+                # outer retry loop would only stack another wait on top of it,
+                # so GC widens the op budget instead (providerOwnedOpTimeout).
+                start|ensure-ready|health|probe) run_provider_owned_bd "$dir" ping ;;
+                # A proxied external scope still owns its local proxy child.
+                # bd dolt stop retires that proxy without issuing a lifecycle
+                # command to the upstream external Dolt server.
+                #
+                # A scope whose proxy root is the CITY's does not own that pair
+                # and must not retire it. `bd dolt stop` resolves the root from
+                # the sidecar, not from BEADS_DIR, so for a migrated rig the
+                # stop takes down the one proxy and Dolt child serving hq and
+                # every other rig, under live agents, to recover one rig — and
+                # the ping that follows cold-starts it while the rig-local cause
+                # is still there, so each health pass does it again. Recovery
+                # for such a rig is a ping; cycling the shared pair belongs to
+                # the city scope, whose own recover op does exactly that.
+                recover)
+                    if provider_owned_scope_shares_city_proxy_root "$dir"; then
+                        printf 'scope %s shares the city proxy root; recovering by ping only\n' "$dir" >&2
+                    else
+                        provider_owned_retire_local_dolt "$dir"
+                    fi
+                    run_provider_owned_bd "$dir" ping
+                    ;;
+                stop|shutdown) provider_owned_retire_local_dolt "$dir" ;;
+                *) exit 2 ;;
+            esac
+            ;;
+        *) die "invalid provider-owned beads transport/target: ${PC_BEADS_TRANSPORT:-}/${PC_BEADS_TARGET:-}" ;;
+    esac
+}
+
+# --- Main ---
+
+# PC_DOLT=skip → no-op for all operations.
+if [ "$PC_DOLT" = "skip" ]; then
+    exit 2
+fi
+
+op="$1"
+shift || true
+
+# Validate PC_CITY_PATH.
+if [ -z "$PC_CITY_PATH" ]; then
+    die "PC_CITY_PATH not set"
+fi
+
+# A fresh scope which GC has explicitly delegated to bd must never reach the
+# historical GC-managed Dolt lifecycle below. The adapter supplies this marker
+# for every operation; init additionally carries the ephemeral selector.
+if [ "${PC_BEADS_PROVIDER_OWNED:-}" = "1" ]; then
+    case "$op" in
+        init) op_provider_owned_init "$@" ;;
+        start|ensure-ready|health|probe|recover|stop|shutdown) op_provider_owned_lifecycle "$op" ;;
+        *) exit 2 ;;
+    esac
+    exit $?
+fi
+
+# Set derived paths.
+PC_DIR="$PC_CITY_PATH/.pc"
+BEADS_DIR_ROOT="$PC_CITY_PATH/.beads"
+
+if scope_is_proxied "$PC_CITY_PATH"; then
+    case "$op" in
+        start|ensure-ready|health|probe|recover|stop|shutdown)
+            exit 2
+            ;;
+    esac
+    # Proxied store bridge operations are handled by bd through the GC bridge;
+    # no managed listener exists from which to derive a port.
+    DOLT_PORT=0
+    DOLT_USER="${PC_DOLT_USER:-root}"
+    case "$op" in
+        init) op_init "$@"; exit $? ;;
+        create|get|update|close|reopen|list|ready|children|list-by-label|set-metadata|delete|dep-add|dep-remove|dep-list)
+            op_store_bridge "$op" "$@"; exit $? ;;
+    esac
+fi
+
+# Prefer GC-owned runtime layout derivation when the current pc binary is
+# available. Fall back to the legacy shell derivation for compatibility.
+if ! load_runtime_layout_from_gc; then
+    if [ -n "$PC_PACK_STATE_DIR" ]; then
+        PACK_STATE_DIR="$PC_PACK_STATE_DIR"
+    elif [ -n "$PC_CITY_RUNTIME_DIR" ]; then
+        PACK_STATE_DIR="$PC_CITY_RUNTIME_DIR/packs/dolt"
+    else
+        PACK_STATE_DIR="$PC_DIR/runtime/packs/dolt"
+    fi
+
+    # All data lives under .beads/dolt by default. Runtime state (logs, PID,
+    # lock) lives under PACK_STATE_DIR. GC may project the fully resolved paths so
+    # this backend bridge does not have to own runtime layout policy.
+    DATA_DIR="${PC_DOLT_DATA_DIR:-$BEADS_DIR_ROOT/dolt}"
+    LOG_FILE="${PC_DOLT_LOG_FILE:-$PACK_STATE_DIR/dolt.log}"
+    STATE_FILE="${PC_DOLT_STATE_FILE:-$PACK_STATE_DIR/dolt-provider-state.json}"
+    PID_FILE="${PC_DOLT_PID_FILE:-$PACK_STATE_DIR/dolt.pid}"
+    LOCK_FILE="${PC_DOLT_LOCK_FILE:-$PACK_STATE_DIR/dolt.lock}"
+    CONFIG_FILE="${PC_DOLT_CONFIG_FILE:-$PACK_STATE_DIR/dolt-config.yaml}"
+fi
+if is_doltlite_backend; then
+    mkdir -p "$PACK_STATE_DIR"
+else
+    mkdir -p "$DATA_DIR" "$PACK_STATE_DIR"
+fi
+
+# Resolve DOLT_PORT now that STATE_FILE is set.
+DOLT_PORT=$(allocate_port)
+
+case "$op" in
+    start)        op_start ;;
+    ensure-ready) op_ensure_ready ;;
+    init)         op_init "$@" ;;
+    create|get|update|close|reopen|list|ready|children|list-by-label|set-metadata|delete|dep-add|dep-remove|dep-list)
+                  op_store_bridge "$op" "$@" ;;
+    health)       op_health ;;
+    probe)        op_probe ;;
+    recover)      op_recover ;;
+    stop)         op_stop ;;
+    shutdown)     op_shutdown ;;
+    *)            exit 2 ;;  # Unknown operation — forward compatible.
+esac

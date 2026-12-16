@@ -3,7 +3,7 @@ package api
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // Regression for ga-b2lpo6: session.Info blanks State on a closed bead and

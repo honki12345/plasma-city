@@ -45,8 +45,8 @@ func TestSemanticNodeIDForIterationStepRef(t *testing.T) {
 			want: "preflight",
 		},
 		{
-			name: "explicit gc.step_id wins over the ref",
-			bead: runSnapshotBead{id: "bead-u", stepRef: "iteration.5", metadata: map[string]string{"gc.step_id": "real-step"}},
+			name: "explicit pc.step_id wins over the ref",
+			bead: runSnapshotBead{id: "bead-u", stepRef: "iteration.5", metadata: map[string]string{"pc.step_id": "real-step"}},
 			want: "real-step",
 		},
 	}
@@ -62,7 +62,7 @@ func TestSemanticNodeIDForIterationStepRef(t *testing.T) {
 // TestIsPositiveIntegerStr pins the JS isPositiveInteger semantics, including the
 // float64 exact-representability boundary (parseInt yields a float64, so values
 // beyond 2^53 only pass when they happen to be exactly representable).
-// TestPresentationStatusCanceled pins that a bead closed with gc.outcome=canceled
+// TestPresentationStatusCanceled pins that a bead closed with pc.outcome=canceled
 // surfaces the distinct "canceled" node status rather than the generic
 // "completed", so a canceled run's steps read as canceled in the run-detail graph.
 func TestPresentationStatusCanceled(t *testing.T) {
@@ -73,7 +73,7 @@ func TestPresentationStatusCanceled(t *testing.T) {
 	}{
 		{
 			name: "closed canceled",
-			bead: runSnapshotBead{status: "closed", metadata: map[string]string{"gc.outcome": "canceled"}},
+			bead: runSnapshotBead{status: "closed", metadata: map[string]string{"pc.outcome": "canceled"}},
 			want: "canceled",
 		},
 		{
@@ -122,18 +122,18 @@ func TestIsPositiveIntegerStr(t *testing.T) {
 }
 
 // attemptFor reports a retry attempt's own counter. Inside a ralph body
-// gc.attempt carries the iteration (the v1.4.2 contract), so the retry counter
-// has to come from gc.retry_attempt; beads minted before that key existed
-// still fall back to gc.attempt.
+// pc.attempt carries the iteration (the v1.4.2 contract), so the retry counter
+// has to come from pc.retry_attempt; beads minted before that key existed
+// still fall back to pc.attempt.
 func TestAttemptForPrefersRetryAttempt(t *testing.T) {
-	inLoop := runSnapshotBead{id: "b1", metadata: map[string]string{"gc.attempt": "3", "gc.iteration": "3", "gc.retry_attempt": "2"}}
+	inLoop := runSnapshotBead{id: "b1", metadata: map[string]string{"pc.attempt": "3", "pc.iteration": "3", "pc.retry_attempt": "2"}}
 	if got, ok := attemptFor(inLoop); !ok || got != 2 {
 		t.Errorf("attemptFor(in loop) = (%d, %v), want (2, true)", got, ok)
 	}
 	if got, ok := iterationFor(inLoop); !ok || got != 3 {
 		t.Errorf("iterationFor(in loop) = (%d, %v), want (3, true)", got, ok)
 	}
-	legacy := runSnapshotBead{id: "b2", metadata: map[string]string{"gc.attempt": "2"}}
+	legacy := runSnapshotBead{id: "b2", metadata: map[string]string{"pc.attempt": "2"}}
 	if got, ok := attemptFor(legacy); !ok || got != 2 {
 		t.Errorf("attemptFor(legacy) = (%d, %v), want (2, true)", got, ok)
 	}

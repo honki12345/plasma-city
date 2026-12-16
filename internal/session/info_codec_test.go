@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // infoFromPersistedBeadFrozen is a verbatim copy of the pre-S09b struct-literal
@@ -200,8 +200,8 @@ func TestInfoCodecProjectionParity(t *testing.T) {
 	}
 	for i, m := range edgeMeta {
 		beadsToCheck = append(beadsToCheck,
-			beads.Bead{ID: "edge-" + strconv.Itoa(i), Type: "gc:session", Status: "open", Title: "E", Labels: []string{"gc:session"}, CreatedAt: created, Metadata: m},
-			beads.Bead{ID: "edge-closed-" + strconv.Itoa(i), Type: "gc:session", Status: "closed", Title: "E", Labels: []string{"gc:session"}, CreatedAt: created, Metadata: m},
+			beads.Bead{ID: "edge-" + strconv.Itoa(i), Type: "pc:session", Status: "open", Title: "E", Labels: []string{"pc:session"}, CreatedAt: created, Metadata: m},
+			beads.Bead{ID: "edge-closed-" + strconv.Itoa(i), Type: "pc:session", Status: "closed", Title: "E", Labels: []string{"pc:session"}, CreatedAt: created, Metadata: m},
 		)
 	}
 

@@ -18,7 +18,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // Factory creates a (provider, config, sessionName) tuple for a single test.
@@ -496,7 +496,7 @@ func RunSessionTests(t *testing.T, sp runtime.Provider, cfg runtime.Config, name
 	// rather than storing it verbatim — tmux maps it onto `set-environment`,
 	// where set-empty and unset are distinct states — so a caller that blanks a
 	// key to retract what it says must be able to rely on the blank landing.
-	// gc's drain-ack binding does exactly that: a pane that cannot prove its
+	// pc's drain-ack binding does exactly that: a pane that cannot prove its
 	// incarnation writes an empty stamp over whatever the previous occupant
 	// left, and if the old value survived it would pair with the new
 	// acknowledgement and read as proof of residue.

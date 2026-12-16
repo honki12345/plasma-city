@@ -20,7 +20,7 @@ func TestGastown_ConfigStartStop(t *testing.T) {
 	// Agent list should show all three agents.
 	out, err := gc(cityDir, "session", "list")
 	if err != nil {
-		t.Fatalf("gc session list failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc session list failed: %v\noutput: %s", err, out)
 	}
 	for _, name := range []string{"mayor", "deacon", "boot"} {
 		if !strings.Contains(out, name) {
@@ -42,7 +42,7 @@ func TestGastown_ConfigWithPool(t *testing.T) {
 	// Session list shows running sessions; config show shows pool config.
 	out, err := gc(cityDir, "session", "list")
 	if err != nil {
-		t.Fatalf("gc session list failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc session list failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "mayor") {
 		t.Errorf("expected 'mayor' in session list:\n%s", out)
@@ -53,7 +53,7 @@ func TestGastown_ConfigWithPool(t *testing.T) {
 	// Pool config annotations are in city.toml, not session beads.
 	cfgOut, err := gc(cityDir, "config", "show")
 	if err != nil {
-		t.Fatalf("gc config show failed: %v\noutput: %s", err, cfgOut)
+		t.Fatalf("pc config show failed: %v\noutput: %s", err, cfgOut)
 	}
 	for _, want := range []string{"min_active_sessions = 0", "max_active_sessions = 3", "scale_check = \"echo 2\""} {
 		if !strings.Contains(cfgOut, want) {
@@ -62,7 +62,7 @@ func TestGastown_ConfigWithPool(t *testing.T) {
 	}
 }
 
-// TestGastown_ConfigValidate validates that gc config show --validate
+// TestGastown_ConfigValidate validates that pc config show --validate
 // passes on a valid gastown config.
 func TestGastown_ConfigValidate(t *testing.T) {
 	agents := []gasTownAgent{
@@ -73,7 +73,7 @@ func TestGastown_ConfigValidate(t *testing.T) {
 
 	out, err := gc(cityDir, "config", "show", "--validate")
 	if err != nil {
-		t.Fatalf("gc config show --validate failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc config show --validate failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "Config valid.") {
 		t.Errorf("expected 'Config valid.' in output:\n%s", out)
@@ -81,7 +81,7 @@ func TestGastown_ConfigValidate(t *testing.T) {
 }
 
 // TestGastown_SuspendedAgentSkipped validates that suspended agents are not
-// started by gc start.
+// started by pc start.
 func TestGastown_SuspendedAgentSkipped(t *testing.T) {
 	agents := []gasTownAgent{
 		{Name: "mayor", StartCommand: "sleep 3600"},
@@ -92,7 +92,7 @@ func TestGastown_SuspendedAgentSkipped(t *testing.T) {
 	// Suspended is a config-level flag, check via config show.
 	out, err := gc(cityDir, "config", "show")
 	if err != nil {
-		t.Fatalf("gc config show failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc config show failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "suspended") {
 		t.Errorf("expected 'suspended' in config show for worker:\n%s", out)

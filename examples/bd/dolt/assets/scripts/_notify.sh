@@ -6,14 +6,14 @@ dolt_notify_script_dir="$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 dolt_resolve_escalate_script() {
     local candidate
     local pack
-    local city_path="${GC_CITY_PATH:-${GC_CITY:-.}}"
-    local system_packs="${GC_SYSTEM_PACKS_DIR:-$city_path/.gc/system/packs}"
+    local city_path="${PC_CITY_PATH:-${PC_CITY:-.}}"
+    local system_packs="${PC_SYSTEM_PACKS_DIR:-$city_path/.pc/system/packs}"
 
-    if [ -n "${GC_ESCALATE_SCRIPT:-}" ]; then
-        printf '%s\n' "$GC_ESCALATE_SCRIPT"
+    if [ -n "${PC_ESCALATE_SCRIPT:-}" ]; then
+        printf '%s\n' "$PC_ESCALATE_SCRIPT"
         return
     fi
-    for pack in ${GC_ESCALATE_SEARCH_PACKS:-gastown maintenance bd core}; do
+    for pack in ${PC_ESCALATE_SEARCH_PACKS:-gastown maintenance bd core}; do
         candidate="$system_packs/$pack/assets/scripts/escalate.sh"
         if [ -x "$candidate" ]; then
             printf '%s\n' "$candidate"
@@ -38,8 +38,8 @@ DOLT_ESCALATE_SCRIPT="${DOLT_ESCALATE_SCRIPT:-$(dolt_resolve_escalate_script)}"
 # (installed, or this checkout's) takes the flags, so no failure of it is read
 # as a refusal.
 dolt_escalate_refused_incident_flags() {
-    local city_path="${GC_CITY_PATH:-${GC_CITY:-.}}"
-    local core_scripts="${GC_SYSTEM_PACKS_DIR:-$city_path/.gc/system/packs}/core/assets/scripts"
+    local city_path="${PC_CITY_PATH:-${PC_CITY:-.}}"
+    local core_scripts="${PC_SYSTEM_PACKS_DIR:-$city_path/.pc/system/packs}/core/assets/scripts"
 
     [ "$1" -ne 0 ] || return 1
     if [ "$DOLT_ESCALATE_SCRIPT" -ef "$core_scripts/escalate.sh" ] \
@@ -106,8 +106,8 @@ dolt_resolve_incident() {
 
 dolt_notify_done() {
     local summary="$1"
-    local target="${GC_MAINTENANCE_DONE_TARGET:-}"
+    local target="${PC_MAINTENANCE_DONE_TARGET:-}"
 
     [ -n "$target" ] || return 0
-    gc session nudge "$target" "MAINTENANCE_DONE: $summary" 2>/dev/null || true
+    pc session nudge "$target" "MAINTENANCE_DONE: $summary" 2>/dev/null || true
 }

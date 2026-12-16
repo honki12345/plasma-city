@@ -16,7 +16,7 @@ unexported) WITHOUT losing any of main's 50 post-fork commits. PR label: `status
 ## State (as of this commit)
 - Our branch: `refactor/store-domain-objects` @ `e4eb1d13b` (W-test-fixture COMPLETE: interior=0,
   tests=0 raw cracks, codec unexported, census hard-pin; batches 0–7 all Fable-red-team approved).
-- Experiment worktree: `/data/projects/gascity-sdo-revertexp`, branch `sdo/revert-exp` =
+- Experiment worktree: `/data/projects/plasmacity-sdo-revertexp`, branch `sdo/revert-exp` =
   origin/main(abbfad090) + 18 reverts + a CRUDE merge (`--ours` on 7 files — MEASUREMENT ONLY,
   must be redone properly; reset to the revert-tip commit before the merge and re-merge).
 - Collision set: `20` commits (list + per-commit stats in commit-analyses.json). Unrevertible: P12

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TrackingDepType is the dependency type used for convoy membership edges.
@@ -25,7 +25,7 @@ func IsTerminalStatus(status string) bool {
 // This is the residual unnamed call shape kept for the consumer packages that
 // have not yet been converted to name their classes (internal/api,
 // internal/dispatch, internal/graphv2, internal/sling and the non-convoy
-// cmd/gc commands). Its memberStores tail is interpreted as Work-class scopes —
+// cmd/pc commands). Its memberStores tail is interpreted as Work-class scopes —
 // the meaning its one non-empty caller already documents
 // (dispatch.ProcessOptions.MemberStores, "the work-class store tail"). New code
 // names its classes and calls TrackItemIn.

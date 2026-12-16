@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Render the worker conformance compatibility grid from report artifacts.
 
-Consumes the JSON reports (schema gc.worker.conformance.v1) that the
-conformance suites write into GC_WORKER_REPORT_DIR and renders the
+Consumes the JSON reports (schema pc.worker.conformance.v1) that the
+conformance suites write into PC_WORKER_REPORT_DIR and renders the
 provider-compatibility grid embedded in internal/worker/builtin/README.md.
 
 Typical regeneration flow:
 
-    GC_WORKER_REPORT_DIR=/tmp/grid/phase1 make test-worker-core
-    GC_WORKER_REPORT_DIR=/tmp/grid/phase2 make test-worker-core-phase2
+    PC_WORKER_REPORT_DIR=/tmp/grid/phase1 make test-worker-core
+    PC_WORKER_REPORT_DIR=/tmp/grid/phase2 make test-worker-core-phase2
     # per provider with live credentials:
-    GC_WORKER_REPORT_DIR=/tmp/grid/live PROFILE=<p>/tmux-cli make test-worker-inference
+    PC_WORKER_REPORT_DIR=/tmp/grid/live PROFILE=<p>/tmux-cli make test-worker-inference
     python3 scripts/worker_conformance_grid.py \
         --report-dir /tmp/grid/phase1 --report-dir /tmp/grid/phase2 \
         --report-dir /tmp/grid/live \
@@ -103,7 +103,7 @@ def load_results(report_dirs):
             except (OSError, json.JSONDecodeError) as err:
                 print(f"skipping {path}: {err}", file=sys.stderr)
                 continue
-            if report.get("schema_version") != "gc.worker.conformance.v1":
+            if report.get("schema_version") != "pc.worker.conformance.v1":
                 continue
             runs += 1
             for result in report.get("results", []):

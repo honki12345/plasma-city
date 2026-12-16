@@ -7,18 +7,18 @@ import (
 )
 
 func TestCommandArgsMatchCmdlineMatcher(t *testing.T) {
-	cityPath := "/tmp/gc-city"
+	cityPath := "/tmp/pc-city"
 	sessionName := "sess-worker"
 	agentName := "agent"
 
-	argv := append([]string{"gc"}, CommandArgs(cityPath, sessionName, agentName)...)
+	argv := append([]string{"pc"}, CommandArgs(cityPath, sessionName, agentName)...)
 	if !CmdlineMatcher(cityPath, sessionName, agentName)(argv) {
 		t.Fatalf("CmdlineMatcher did not match CommandArgs argv: %v", argv)
 	}
 }
 
 func TestCmdlineMatcherRejectsWrongOwnership(t *testing.T) {
-	argv := []string{"gc", "nudge", "poll", "--city", "/tmp/gc-city", "--session", "sess-worker", "agent"}
+	argv := []string{"pc", "nudge", "poll", "--city", "/tmp/pc-city", "--session", "sess-worker", "agent"}
 	cases := []struct {
 		name        string
 		cityPath    string
@@ -26,11 +26,11 @@ func TestCmdlineMatcherRejectsWrongOwnership(t *testing.T) {
 		agentName   string
 	}{
 		{name: "empty city", cityPath: "", sessionName: "sess-worker", agentName: "agent"},
-		{name: "empty session", cityPath: "/tmp/gc-city", sessionName: "", agentName: "agent"},
-		{name: "empty target", cityPath: "/tmp/gc-city", sessionName: "sess-worker", agentName: ""},
+		{name: "empty session", cityPath: "/tmp/pc-city", sessionName: "", agentName: "agent"},
+		{name: "empty target", cityPath: "/tmp/pc-city", sessionName: "sess-worker", agentName: ""},
 		{name: "wrong city", cityPath: "/tmp/other-city", sessionName: "sess-worker", agentName: "agent"},
-		{name: "wrong session", cityPath: "/tmp/gc-city", sessionName: "other-session", agentName: "agent"},
-		{name: "wrong target", cityPath: "/tmp/gc-city", sessionName: "sess-worker", agentName: "session-id"},
+		{name: "wrong session", cityPath: "/tmp/pc-city", sessionName: "other-session", agentName: "agent"},
+		{name: "wrong target", cityPath: "/tmp/pc-city", sessionName: "sess-worker", agentName: "session-id"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -42,8 +42,8 @@ func TestCmdlineMatcherRejectsWrongOwnership(t *testing.T) {
 }
 
 func TestCmdlineMatcherAcceptsFlagEqualsForm(t *testing.T) {
-	argv := []string{"gc", "nudge", "poll", "--session=sess-worker", "--city=/tmp/gc-city", "agent"}
-	if !CmdlineMatcher("/tmp/gc-city", "sess-worker", "agent")(argv) {
+	argv := []string{"pc", "nudge", "poll", "--session=sess-worker", "--city=/tmp/pc-city", "agent"}
+	if !CmdlineMatcher("/tmp/pc-city", "sess-worker", "agent")(argv) {
 		t.Fatalf("CmdlineMatcher did not match equals-form flags: %v", argv)
 	}
 }
@@ -56,42 +56,42 @@ func TestArgvHasPollTargetEdgeCases(t *testing.T) {
 	}{
 		{
 			name: "generated target after flags",
-			argv: []string{"gc", "nudge", "poll", "--city", "/tmp/gc-city", "--session", "sess-worker", "agent"},
+			argv: []string{"pc", "nudge", "poll", "--city", "/tmp/pc-city", "--session", "sess-worker", "agent"},
 			want: true,
 		},
 		{
 			name: "target before flags",
-			argv: []string{"gc", "nudge", "poll", "agent", "--city", "/tmp/gc-city", "--session", "sess-worker"},
+			argv: []string{"pc", "nudge", "poll", "agent", "--city", "/tmp/pc-city", "--session", "sess-worker"},
 			want: true,
 		},
 		{
 			name: "known space form flags before target",
-			argv: []string{"gc", "nudge", "poll", "--interval", "1s", "--quiescence", "2s", "agent"},
+			argv: []string{"pc", "nudge", "poll", "--interval", "1s", "--quiescence", "2s", "agent"},
 			want: true,
 		},
 		{
 			name: "known equals form flags before target",
-			argv: []string{"gc", "nudge", "poll", "--interval=1s", "--quiescence=2s", "agent"},
+			argv: []string{"pc", "nudge", "poll", "--interval=1s", "--quiescence=2s", "agent"},
 			want: true,
 		},
 		{
 			name: "unknown space form flag skips value",
-			argv: []string{"gc", "nudge", "poll", "--future", "value", "agent"},
+			argv: []string{"pc", "nudge", "poll", "--future", "value", "agent"},
 			want: true,
 		},
 		{
 			name: "unknown equals form flag before target",
-			argv: []string{"gc", "nudge", "poll", "--future=value", "agent"},
+			argv: []string{"pc", "nudge", "poll", "--future=value", "agent"},
 			want: true,
 		},
 		{
 			name: "first positional must be target",
-			argv: []string{"gc", "nudge", "poll", "other", "agent"},
+			argv: []string{"pc", "nudge", "poll", "other", "agent"},
 			want: false,
 		},
 		{
 			name: "no target",
-			argv: []string{"gc", "nudge", "poll", "--city", "/tmp/gc-city"},
+			argv: []string{"pc", "nudge", "poll", "--city", "/tmp/pc-city"},
 			want: false,
 		},
 	}
@@ -106,15 +106,15 @@ func TestArgvHasPollTargetEdgeCases(t *testing.T) {
 
 func TestCmdlineMatcherNormalizesCityPath(t *testing.T) {
 	cityPath := t.TempDir()
-	argv := []string{"gc", "nudge", "poll", "--city", cityPath, "--session", "sess-worker", "agent"}
+	argv := []string{"pc", "nudge", "poll", "--city", cityPath, "--session", "sess-worker", "agent"}
 	if !CmdlineMatcher(filepath.Join(cityPath, "."), "sess-worker", "agent")(argv) {
 		t.Fatalf("CmdlineMatcher did not match equivalent city path spelling: %v", argv)
 	}
 }
 
 func TestCmdlineMatcherAcceptsAnyMatchingCityFlag(t *testing.T) {
-	argv := []string{"gc", "nudge", "poll", "--city", "/tmp/other-city", "--city=/tmp/gc-city", "--session", "sess-worker", "agent"}
-	if !CmdlineMatcher("/tmp/gc-city", "sess-worker", "agent")(argv) {
+	argv := []string{"pc", "nudge", "poll", "--city", "/tmp/other-city", "--city=/tmp/pc-city", "--session", "sess-worker", "agent"}
+	if !CmdlineMatcher("/tmp/pc-city", "sess-worker", "agent")(argv) {
 		t.Fatalf("CmdlineMatcher did not match later city flag: %v", argv)
 	}
 }
@@ -160,22 +160,22 @@ func TestSafeFileStemPartTrimsUnsafeEdges(t *testing.T) {
 }
 
 func TestCmdlineMatcherRequiresNudgePollCommand(t *testing.T) {
-	argv := []string{"gc", "nudge", "--city", "/tmp/gc-city", "poll", "--session", "sess-worker", "agent"}
-	if CmdlineMatcher("/tmp/gc-city", "sess-worker", "agent")(argv) {
+	argv := []string{"pc", "nudge", "--city", "/tmp/pc-city", "poll", "--session", "sess-worker", "agent"}
+	if CmdlineMatcher("/tmp/pc-city", "sess-worker", "agent")(argv) {
 		t.Fatalf("CmdlineMatcher matched non-contiguous nudge poll argv: %v", argv)
 	}
 }
 
 func TestFileStemMatcherRecognizesThePollerThatOwnsTheStem(t *testing.T) {
-	cityPath := "/tmp/gc-city"
+	cityPath := "/tmp/pc-city"
 	stem := PollerFileStem("sess-worker", "agent")
 	cases := []struct {
 		name string
 		argv []string
 	}{
-		{name: "generated form", argv: append([]string{"gc"}, CommandArgs(cityPath, "sess-worker", "agent")...)},
-		{name: "equals form", argv: []string{"gc", "nudge", "poll", "--session=sess-worker", "--city=/tmp/gc-city", "agent"}},
-		{name: "interval flag", argv: []string{"/usr/local/bin/gc", "nudge", "poll", "--interval", "1s", "--city", "/tmp/gc-city", "--session", "sess-worker", "agent"}},
+		{name: "generated form", argv: append([]string{"pc"}, CommandArgs(cityPath, "sess-worker", "agent")...)},
+		{name: "equals form", argv: []string{"pc", "nudge", "poll", "--session=sess-worker", "--city=/tmp/pc-city", "agent"}},
+		{name: "interval flag", argv: []string{"/usr/local/bin/pc", "nudge", "poll", "--interval", "1s", "--city", "/tmp/pc-city", "--session", "sess-worker", "agent"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -187,7 +187,7 @@ func TestFileStemMatcherRecognizesThePollerThatOwnsTheStem(t *testing.T) {
 }
 
 func TestFileStemMatcherRejectsProcessesThatDoNotOwnTheStem(t *testing.T) {
-	cityPath := "/tmp/gc-city"
+	cityPath := "/tmp/pc-city"
 	stem := PollerFileStem("sess-worker", "agent")
 	cases := []struct {
 		name     string
@@ -195,15 +195,15 @@ func TestFileStemMatcherRejectsProcessesThatDoNotOwnTheStem(t *testing.T) {
 		stem     string
 		argv     []string
 	}{
-		{name: "other city", cityPath: cityPath, stem: stem, argv: []string{"gc", "nudge", "poll", "--city", "/tmp/other-city", "--session", "sess-worker", "agent"}},
-		{name: "other session", cityPath: cityPath, stem: stem, argv: []string{"gc", "nudge", "poll", "--city", cityPath, "--session", "sess-other", "agent"}},
-		{name: "other target", cityPath: cityPath, stem: stem, argv: []string{"gc", "nudge", "poll", "--city", cityPath, "--session", "sess-worker", "other"}},
+		{name: "other city", cityPath: cityPath, stem: stem, argv: []string{"pc", "nudge", "poll", "--city", "/tmp/other-city", "--session", "sess-worker", "agent"}},
+		{name: "other session", cityPath: cityPath, stem: stem, argv: []string{"pc", "nudge", "poll", "--city", cityPath, "--session", "sess-other", "agent"}},
+		{name: "other target", cityPath: cityPath, stem: stem, argv: []string{"pc", "nudge", "poll", "--city", cityPath, "--session", "sess-worker", "other"}},
 		{name: "not a poller", cityPath: cityPath, stem: stem, argv: []string{"sleep", "60"}},
-		{name: "other gc command", cityPath: cityPath, stem: stem, argv: []string{"gc", "nudge", "status", "--city", cityPath, "--session", "sess-worker", "agent"}},
-		{name: "no session flag", cityPath: cityPath, stem: PollerFileStem("", "agent"), argv: []string{"gc", "nudge", "poll", "--city", cityPath, "agent"}},
-		{name: "no target", cityPath: cityPath, stem: stem, argv: []string{"gc", "nudge", "poll", "--city", cityPath, "--session", "sess-worker"}},
-		{name: "empty city", cityPath: "", stem: stem, argv: append([]string{"gc"}, CommandArgs(cityPath, "sess-worker", "agent")...)},
-		{name: "empty stem", cityPath: cityPath, stem: "", argv: append([]string{"gc"}, CommandArgs(cityPath, "sess-worker", "agent")...)},
+		{name: "other pc command", cityPath: cityPath, stem: stem, argv: []string{"pc", "nudge", "status", "--city", cityPath, "--session", "sess-worker", "agent"}},
+		{name: "no session flag", cityPath: cityPath, stem: PollerFileStem("", "agent"), argv: []string{"pc", "nudge", "poll", "--city", cityPath, "agent"}},
+		{name: "no target", cityPath: cityPath, stem: stem, argv: []string{"pc", "nudge", "poll", "--city", cityPath, "--session", "sess-worker"}},
+		{name: "empty city", cityPath: "", stem: stem, argv: append([]string{"pc"}, CommandArgs(cityPath, "sess-worker", "agent")...)},
+		{name: "empty stem", cityPath: cityPath, stem: "", argv: append([]string{"pc"}, CommandArgs(cityPath, "sess-worker", "agent")...)},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

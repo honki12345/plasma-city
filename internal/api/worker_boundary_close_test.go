@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 // TestAPINonTestFilesCloseSessionsViaWorkerBoundary guards the session close
 // path in internal/api against worker-boundary bypasses (ga-frfj2d), mirroring
-// cmd/gc's TestGCNonTestFilesStayOnWorkerBoundary. Close must go through
+// cmd/pc's TestGCNonTestFilesStayOnWorkerBoundary. Close must go through
 // worker.Handle.CloseDetailed, not a directly constructed session.Manager.
 //
 // internal/api still constructs session.Manager values for other handlers

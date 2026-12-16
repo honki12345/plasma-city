@@ -4,13 +4,13 @@ import (
 	"context"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // TestCachingStoreReadyDefersToAPassedStep checks the cached ready verdict
 // against both shapes of a closed blocker that recorded
-// gc.work_outcome=blocked: alone it withholds its dependent, but when the
-// blocker's control-plane step passed (gc.outcome=pass) the dependent is ready,
+// pc.work_outcome=blocked: alone it withholds its dependent, but when the
+// blocker's control-plane step passed (pc.outcome=pass) the dependent is ready,
 // matching the backing stores.
 func TestCachingStoreReadyDefersToAPassedStep(t *testing.T) {
 	for _, tc := range []struct {

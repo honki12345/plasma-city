@@ -72,7 +72,7 @@ export function beadStatusTone(status: string): StatusTone {
 }
 
 // Single source of truth for session/agent state → tone mapping. Aligned with
-// how the gc supervisor emits agent (and session) states. Unknown states
+// how the pc supervisor emits agent (and session) states. Unknown states
 // default to neutral so we don't lie about them. 'detached' is explicit (not a
 // silent default) so reviewers see the intent. Co-located with the other tone
 // mappers here so display components depend only on StatusBadge, not on the

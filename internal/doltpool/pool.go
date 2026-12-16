@@ -24,7 +24,7 @@ import (
 )
 
 // Per-endpoint connection caps. With S scopes a city consumes at most
-// S×maxOpenConns backend connections from gc's Go-native paths, which the
+// S×maxOpenConns backend connections from pc's Go-native paths, which the
 // supervisor doctor budget (≤0.8×@@max_connections, plan item 2.7) can
 // reason about.
 const (
@@ -38,7 +38,7 @@ const (
 	// which the server accepts, stores and reports but which reaps nothing
 	// on dolt 2.2.3 (measured for #5383; see
 	// config.DefaultDoltWaitTimeoutSeconds and the golden-file guard in
-	// cmd/gc/cmd_dolt_config_test.go). Without a client-side idle bound a
+	// cmd/pc/cmd_dolt_config_test.go). Without a client-side idle bound a
 	// pooled connection lives until connMaxLifetime (an hour), so the
 	// SERVER reaps it first and logs an error per reap:
 	//

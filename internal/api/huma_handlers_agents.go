@@ -11,9 +11,9 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/sse"
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // humaHandleAgentList is the Huma-typed handler for GET /v0/agents.
@@ -115,7 +115,7 @@ func (s *Server) humaHandleAgentList(ctx context.Context, input *AgentListInput)
 				continue
 			}
 
-			// Live per-session env (suspended flag + GC_SESSION_ID) only
+			// Live per-session env (suspended flag + PC_SESSION_ID) only
 			// exists for a running session — a non-running session has no
 			// tmux environment to query, so both reads below are gated
 			// behind running rather than issued unconditionally.
@@ -184,8 +184,8 @@ func (s *Server) humaHandleAgentList(ctx context.Context, input *AgentListInput)
 				}
 				resp.Session = si
 				if env != nil {
-					sessionID = strings.TrimSpace(env["GC_SESSION_ID"])
-				} else if id, err := sp.GetMeta(sessionName, "GC_SESSION_ID"); err == nil {
+					sessionID = strings.TrimSpace(env["PC_SESSION_ID"])
+				} else if id, err := sp.GetMeta(sessionName, "PC_SESSION_ID"); err == nil {
 					sessionID = strings.TrimSpace(id)
 				}
 			}
@@ -332,7 +332,7 @@ func (s *Server) agentByName(ctx context.Context, name string) (*IndexOutput[age
 		}
 		si.Attached = sp.IsAttached(sessionName)
 		resp.Session = si
-		if id, err := sp.GetMeta(sessionName, "GC_SESSION_ID"); err == nil {
+		if id, err := sp.GetMeta(sessionName, "PC_SESSION_ID"); err == nil {
 			sessionID = strings.TrimSpace(id)
 		}
 	}

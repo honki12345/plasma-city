@@ -4,8 +4,8 @@ import (
 	"errors"
 	"reflect"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // Services bundles the Phase 1 fabric services built over a shared lock pool.

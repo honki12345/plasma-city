@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TestEnrichRunSummaryGolden pins the Go EnrichRunSummary port to the TypeScript
@@ -77,7 +77,7 @@ func TestEnrichRunSummaryWarmingPathMarshalsArraysNotNull(t *testing.T) {
 	}
 }
 
-// TestDeriveRunHealthSessionUnavailability ports health.test.ts (gascity-dashboard
+// TestDeriveRunHealthSessionUnavailability ports health.test.ts (plasmacity-dashboard
 // 0gww): without the session list every lane's health collapses to unavailable;
 // with it available, health derives.
 func TestDeriveRunHealthSessionUnavailability(t *testing.T) {
@@ -113,7 +113,7 @@ func TestDeriveRunHealthSessionUnavailability(t *testing.T) {
 	})
 }
 
-// TestIsStaleSessionlessLatch ports liveness.test.ts (gascity-dashboard-s4rp):
+// TestIsStaleSessionlessLatch ports liveness.test.ts (plasmacity-dashboard-s4rp):
 // the sharp session-less demotion predicate.
 func TestIsStaleSessionlessLatch(t *testing.T) {
 	nowMs := mustMillis(t, "2026-06-07T00:00:00Z")

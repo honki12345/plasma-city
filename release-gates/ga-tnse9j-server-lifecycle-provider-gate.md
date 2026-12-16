@@ -3,7 +3,7 @@
 Date: 2026-06-01
 Deploy bead: ga-cv6483
 Source review bead: ga-r3c4az
-PR: https://github.com/gastownhall/gascity/pull/2774
+PR: https://github.com/honki12345/plasma-city/pull/2774
 Branch: builder/ga-yxnz9x.2-server-lifecycle
 Reviewed PR head before this gate refresh: 1682958f5dd16df177969958101bae380c5c0736
 Feature code commit: 7e20af490

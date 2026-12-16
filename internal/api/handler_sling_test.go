@@ -13,14 +13,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/agentutil"
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/formulatest"
-	"github.com/gastownhall/gascity/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/agentutil"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/formulatest"
+	"github.com/honki12345/plasma-city/internal/molecule"
 )
 
 type getErrStore struct {
@@ -96,8 +96,8 @@ func TestSlingWithBead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get(%q): %v", b.ID, err)
 	}
-	if got := updated.Metadata["gc.routed_to"]; got != "myrig/worker" {
-		t.Fatalf("gc.routed_to = %q, want myrig/worker", got)
+	if got := updated.Metadata["pc.routed_to"]; got != "myrig/worker" {
+		t.Fatalf("pc.routed_to = %q, want myrig/worker", got)
 	}
 }
 
@@ -125,7 +125,7 @@ func TestSlingRefusesCityStoreBeadToRigTarget(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&problem); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if problem.Type != "urn:gascity:error:sling-cross-store-route" {
+	if problem.Type != "urn:plasmacity:error:sling-cross-store-route" {
 		t.Fatalf("type = %q, want cross-store discriminator", problem.Type)
 	}
 	for _, want := range []string{"refusing cross-store route", "city:test-city", "myrig/worker", "rig:myrig"} {
@@ -137,15 +137,15 @@ func TestSlingRefusesCityStoreBeadToRigTarget(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get(%q): %v", b.ID, err)
 	}
-	if got := updated.Metadata["gc.routed_to"]; got != "" {
-		t.Fatalf("gc.routed_to = %q, want unset after refusal", got)
+	if got := updated.Metadata["pc.routed_to"]; got != "" {
+		t.Fatalf("pc.routed_to = %q, want unset after refusal", got)
 	}
 }
 
 func TestSlingWithMissingBeadReturnsBadRequest(t *testing.T) {
 	h, state := newSlingTestServer(t)
 
-	body := `{"target":"myrig/worker","bead":"gc-zzzzz"}`
+	body := `{"target":"myrig/worker","bead":"pc-zzzzz"}`
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, newPostRequest(cityURL(state, "/sling"), strings.NewReader(body)))
 
@@ -159,7 +159,7 @@ func TestSlingWithMissingBeadReturnsBadRequest(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&problem); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if problem.Type != "urn:gascity:error:sling-missing-bead" {
+	if problem.Type != "urn:plasmacity:error:sling-missing-bead" {
 		t.Fatalf("type = %q, want missing-bead discriminator", problem.Type)
 	}
 	if !strings.Contains(problem.Detail, "not found") {
@@ -173,7 +173,7 @@ func TestSlingWithMissingBeadReturnsBadRequest(t *testing.T) {
 func TestSlingAttachFormulaMissingBeadReturnsBadRequest(t *testing.T) {
 	h, state := newSlingTestServer(t)
 
-	body := `{"target":"myrig/worker","formula":"code-review","attached_bead_id":"gc-zzzzz"}`
+	body := `{"target":"myrig/worker","formula":"code-review","attached_bead_id":"pc-zzzzz"}`
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, newPostRequest(cityURL(state, "/sling"), strings.NewReader(body)))
 
@@ -187,10 +187,10 @@ func TestSlingAttachFormulaMissingBeadReturnsBadRequest(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&problem); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if problem.Type != "urn:gascity:error:sling-missing-bead" {
+	if problem.Type != "urn:plasmacity:error:sling-missing-bead" {
 		t.Fatalf("type = %q, want missing-bead discriminator", problem.Type)
 	}
-	if !strings.Contains(problem.Detail, "gc-zzzzz") || !strings.Contains(problem.Detail, "not found") {
+	if !strings.Contains(problem.Detail, "pc-zzzzz") || !strings.Contains(problem.Detail, "not found") {
 		t.Fatalf("detail = %s, want attached missing bead diagnostic", problem.Detail)
 	}
 }
@@ -206,7 +206,7 @@ func TestSlingWithLookupFailureReturnsInternalServerError(t *testing.T) {
 	apiSlingStderr = func() io.Writer { return &stderr }
 	t.Cleanup(func() { apiSlingStderr = oldStderr })
 
-	body := `{"target":"myrig/worker","bead":"gc-zzzzz"}`
+	body := `{"target":"myrig/worker","bead":"pc-zzzzz"}`
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, newPostRequest(cityURL(state, "/sling"), strings.NewReader(body)))
 
@@ -227,7 +227,7 @@ func TestSlingWithLookupFailureReturnsInternalServerError(t *testing.T) {
 func TestSlingWithForceBypassesMissingBeadGuard(t *testing.T) {
 	h, state := newSlingTestServer(t)
 
-	body := `{"target":"myrig/worker","bead":"gc-zzzzz","force":true}`
+	body := `{"target":"myrig/worker","bead":"pc-zzzzz","force":true}`
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, newPostRequest(cityURL(state, "/sling"), strings.NewReader(body)))
 
@@ -257,7 +257,7 @@ func TestSlingCrossRigExistingBeadReturnsCrossRigError(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&problem); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if problem.Type != "urn:gascity:error:sling-cross-rig" {
+	if problem.Type != "urn:plasmacity:error:sling-cross-rig" {
 		t.Fatalf("type = %q, want cross-rig discriminator", problem.Type)
 	}
 	if !strings.Contains(problem.Detail, "cross-rig") {
@@ -289,7 +289,7 @@ func TestSlingCrossRigExistingCityBeadReturnsCrossRigError(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&problem); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if problem.Type != "urn:gascity:error:sling-cross-rig" {
+	if problem.Type != "urn:plasmacity:error:sling-cross-rig" {
 		t.Fatalf("type = %q, want cross-rig discriminator", problem.Type)
 	}
 	if strings.Contains(problem.Detail, "not found") {
@@ -330,7 +330,7 @@ func TestSlingPrefixStoreMissingReturnsMissingBead(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&problem); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if problem.Type != "urn:gascity:error:sling-missing-bead" {
+	if problem.Type != "urn:plasmacity:error:sling-missing-bead" {
 		t.Fatalf("type = %q, want missing-bead discriminator", problem.Type)
 	}
 	if !strings.Contains(problem.Detail, "rig:frontend") {
@@ -372,7 +372,7 @@ func TestSlingAttachFormulaForcePrefixStoreMissingDoesNotFallbackToTargetStore(t
 	if err := json.NewDecoder(rec.Body).Decode(&problem); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if problem.Type != "urn:gascity:error:sling-missing-bead" {
+	if problem.Type != "urn:plasmacity:error:sling-missing-bead" {
 		t.Fatalf("type = %q, want missing-bead discriminator; body = %s", problem.Type, rec.Body.String())
 	}
 	if !strings.Contains(problem.Detail, "rig:frontend") {
@@ -403,7 +403,7 @@ func TestSlingDefaultFormulaForcePrefixStoreMissingDoesNotFallbackToTargetStore(
 	if err := json.NewDecoder(rec.Body).Decode(&problem); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if problem.Type != "urn:gascity:error:sling-missing-bead" {
+	if problem.Type != "urn:plasmacity:error:sling-missing-bead" {
 		t.Fatalf("type = %q, want missing-bead discriminator; body = %s", problem.Type, rec.Body.String())
 	}
 	if !strings.Contains(problem.Detail, "rig:frontend") {
@@ -418,9 +418,9 @@ func TestSlingProblemTypesDocumentedInOpenAPI(t *testing.T) {
 		t.Fatalf("marshal components: %v", err)
 	}
 	for _, want := range []string{
-		"urn:gascity:error:sling-missing-bead",
-		"urn:gascity:error:sling-cross-rig",
-		"urn:gascity:error:sling-cross-store-route",
+		"urn:plasmacity:error:sling-missing-bead",
+		"urn:plasmacity:error:sling-cross-rig",
+		"urn:plasmacity:error:sling-cross-store-route",
 	} {
 		if !bytes.Contains(components, []byte(want)) {
 			t.Fatalf("OpenAPI components missing problem type %q", want)
@@ -461,7 +461,7 @@ func TestSlingLogsMalformedCustomSlingQueryWarning(t *testing.T) {
 	srv, state := newSlingTestServer(t)
 	for i := range state.cfg.Agents {
 		if state.cfg.Agents[i].QualifiedName() == "myrig/worker" {
-			state.cfg.Agents[i].SlingQuery = "bd update {} --set-metadata gc.routed_to={{.Rig"
+			state.cfg.Agents[i].SlingQuery = "bd update {} --set-metadata pc.routed_to={{.Rig"
 			break
 		}
 	}
@@ -487,7 +487,7 @@ func TestSlingLogsMalformedCustomSlingQueryWarning(t *testing.T) {
 	if !strings.Contains(stderr.String(), "sling_query") {
 		t.Fatalf("stderr missing field name: %q", stderr.String())
 	}
-	if strings.Contains(stderr.String(), "gc.routed_to={{.Rig") {
+	if strings.Contains(stderr.String(), "pc.routed_to={{.Rig") {
 		t.Fatalf("stderr should redact raw template, got %q", stderr.String())
 	}
 }
@@ -607,7 +607,7 @@ func TestSlingPoolTarget(t *testing.T) {
 
 // TestSlingSlotSuffixedPoolTargetNormalizesRoutedTo is the write-side guard for
 // #2592: slinging to a slot-suffixed pool target must record the base pool
-// qualified name in gc.routed_to so the pool's exact-match work_query (which
+// qualified name in pc.routed_to so the pool's exact-match work_query (which
 // keys on the base template) can see the bead.
 func TestSlingSlotSuffixedPoolTargetNormalizesRoutedTo(t *testing.T) {
 	h, state := newSlingTestServer(t)
@@ -635,8 +635,8 @@ func TestSlingSlotSuffixedPoolTargetNormalizesRoutedTo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get(%q): %v", b.ID, err)
 	}
-	if got := updated.Metadata["gc.routed_to"]; got != "myrig/polecat" {
-		t.Fatalf("gc.routed_to = %q, want myrig/polecat (slot suffix should be normalized away)", got)
+	if got := updated.Metadata["pc.routed_to"]; got != "myrig/polecat" {
+		t.Fatalf("pc.routed_to = %q, want myrig/polecat (slot suffix should be normalized away)", got)
 	}
 }
 
@@ -705,9 +705,9 @@ title = "Do work"
 		Type:   "task",
 		Status: "in_progress",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   source.ID,
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   source.ID,
 		},
 	}); err != nil {
 		t.Fatal(err)
@@ -747,7 +747,7 @@ func (s listFailBeadStore) List(beads.ListQuery) ([]beads.Bead, error) {
 // the launch. The domain keeps every non-source scan failure fatal when the
 // sink is nil (internal/sling/sling_core.go), so before the fix this graph.v2
 // launch failed on the skewed "rig:stale" store — the dominant production path,
-// since a running city routes `gc sling` through this API handler rather than
+// since a running city routes `pc sling` through this API handler rather than
 // the CLI's local sling.
 func TestSlingToleratesDegradedNonSourceStoreScan(t *testing.T) {
 	// Same compile-time flag choreography as
@@ -823,7 +823,7 @@ title = "Do work"
 	}
 	// The degraded-scan warning must also reach the API caller through the
 	// response `warnings` field, not only the server log: a running city routes
-	// `gc sling` through this handler, so the invoking human/agent sees only the
+	// `pc sling` through this handler, so the invoking human/agent sees only the
 	// JSON response and would otherwise be blind to the coverage degradation.
 	var respWarning string
 	for _, w := range resp.Warnings {
@@ -1254,7 +1254,7 @@ title = "Do work"
 
 // seedBindingResidentWorkflowRoot writes a live graph.v2 workflow root into the
 // relocated graph binding, stamped exactly the way doStartGraphWorkflow stamps
-// one: gc.source_bead_id plus the gc.source_store_ref of the WORK store the
+// one: pc.source_bead_id plus the pc.source_store_ref of the WORK store the
 // source bead lives in.
 func seedBindingResidentWorkflowRoot(t *testing.T, graph beads.Store, sourceBeadID string) beads.Bead {
 	t.Helper()

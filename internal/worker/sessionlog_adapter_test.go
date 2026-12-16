@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 func TestSessionLogAdapterTailMetaForProviderUsesCodexSchema(t *testing.T) {
@@ -123,7 +123,7 @@ func TestSessionLogAdapterLoadHistoryCarriesImageBlockMetadata(t *testing.T) {
 	snapshot, err := adapter.LoadHistory(LoadRequest{
 		Provider:       "claude/tmux-cli",
 		TranscriptPath: path,
-		GCSessionID:    "gc-image",
+		GCSessionID:    "pc-image",
 	})
 	if err != nil {
 		t.Fatalf("LoadHistory() error = %v", err)
@@ -323,13 +323,13 @@ func TestSessionLogAdapterLoadHistoryCarriesStructuredCopilotToolResults(t *test
 	snapshot, err := (SessionLogAdapter{}).LoadHistory(LoadRequest{
 		Provider:       "copilot/tmux-cli",
 		TranscriptPath: path,
-		GCSessionID:    "gc-copilot",
+		GCSessionID:    "pc-copilot",
 	})
 	if err != nil {
 		t.Fatalf("LoadHistory() error = %v", err)
 	}
-	if snapshot.ProviderSessionID != "copilot-session" || snapshot.LogicalConversationID != "gc-copilot" {
-		t.Fatalf("snapshot ids = provider %q logical %q, want copilot-session/gc-copilot", snapshot.ProviderSessionID, snapshot.LogicalConversationID)
+	if snapshot.ProviderSessionID != "copilot-session" || snapshot.LogicalConversationID != "pc-copilot" {
+		t.Fatalf("snapshot ids = provider %q logical %q, want copilot-session/pc-copilot", snapshot.ProviderSessionID, snapshot.LogicalConversationID)
 	}
 	if got := len(snapshot.Entries); got != 3 {
 		t.Fatalf("len(Entries) = %d, want assistant plus two results", got)
@@ -396,13 +396,13 @@ func TestSessionLogAdapterLoadHistoryCarriesStructuredKiroToolResults(t *testing
 	snapshot, err := (SessionLogAdapter{}).LoadHistory(LoadRequest{
 		Provider:       "kiro/tmux-cli",
 		TranscriptPath: path,
-		GCSessionID:    "gc-kiro",
+		GCSessionID:    "pc-kiro",
 	})
 	if err != nil {
 		t.Fatalf("LoadHistory() error = %v", err)
 	}
-	if snapshot.ProviderSessionID != "kiro-session" || snapshot.LogicalConversationID != "gc-kiro" {
-		t.Fatalf("snapshot ids = provider %q logical %q, want kiro-session/gc-kiro", snapshot.ProviderSessionID, snapshot.LogicalConversationID)
+	if snapshot.ProviderSessionID != "kiro-session" || snapshot.LogicalConversationID != "pc-kiro" {
+		t.Fatalf("snapshot ids = provider %q logical %q, want kiro-session/pc-kiro", snapshot.ProviderSessionID, snapshot.LogicalConversationID)
 	}
 	if got := len(snapshot.Entries); got != 4 {
 		t.Fatalf("len(Entries) = %d, want two tool uses plus two results", got)
@@ -457,13 +457,13 @@ func TestSessionLogAdapterLoadHistoryCarriesStructuredAmpToolResults(t *testing.
 	snapshot, err := (SessionLogAdapter{}).LoadHistory(LoadRequest{
 		Provider:       "amp/tmux-cli",
 		TranscriptPath: path,
-		GCSessionID:    "gc-amp",
+		GCSessionID:    "pc-amp",
 	})
 	if err != nil {
 		t.Fatalf("LoadHistory() error = %v", err)
 	}
-	if snapshot.ProviderSessionID != "T-amp-session" || snapshot.LogicalConversationID != "gc-amp" {
-		t.Fatalf("snapshot ids = provider %q logical %q, want T-amp-session/gc-amp", snapshot.ProviderSessionID, snapshot.LogicalConversationID)
+	if snapshot.ProviderSessionID != "T-amp-session" || snapshot.LogicalConversationID != "pc-amp" {
+		t.Fatalf("snapshot ids = provider %q logical %q, want T-amp-session/pc-amp", snapshot.ProviderSessionID, snapshot.LogicalConversationID)
 	}
 	if got := len(snapshot.Entries); got != 3 {
 		t.Fatalf("len(Entries) = %d, want assistant plus two results", got)
@@ -522,13 +522,13 @@ func TestSessionLogAdapterLoadHistoryCarriesStructuredGrokACPToolResults(t *test
 	snapshot, err := (SessionLogAdapter{}).LoadHistory(LoadRequest{
 		Provider:       "grok/tmux-cli",
 		TranscriptPath: path,
-		GCSessionID:    "gc-grok",
+		GCSessionID:    "pc-grok",
 	})
 	if err != nil {
 		t.Fatalf("LoadHistory() error = %v", err)
 	}
-	if snapshot.ProviderSessionID != "grok-session" || snapshot.LogicalConversationID != "gc-grok" {
-		t.Fatalf("snapshot ids = provider %q logical %q, want grok-session/gc-grok", snapshot.ProviderSessionID, snapshot.LogicalConversationID)
+	if snapshot.ProviderSessionID != "grok-session" || snapshot.LogicalConversationID != "pc-grok" {
+		t.Fatalf("snapshot ids = provider %q logical %q, want grok-session/pc-grok", snapshot.ProviderSessionID, snapshot.LogicalConversationID)
 	}
 	if got := len(snapshot.Entries); got != 4 {
 		t.Fatalf("len(Entries) = %d, want two tool uses plus two results", got)
@@ -583,13 +583,13 @@ func TestSessionLogAdapterLoadHistoryCarriesStructuredAuggieACPToolResults(t *te
 	snapshot, err := (SessionLogAdapter{}).LoadHistory(LoadRequest{
 		Provider:       "auggie/tmux-cli",
 		TranscriptPath: path,
-		GCSessionID:    "gc-auggie",
+		GCSessionID:    "pc-auggie",
 	})
 	if err != nil {
 		t.Fatalf("LoadHistory() error = %v", err)
 	}
-	if snapshot.ProviderSessionID != "auggie-session" || snapshot.LogicalConversationID != "gc-auggie" {
-		t.Fatalf("snapshot ids = provider %q logical %q, want auggie-session/gc-auggie", snapshot.ProviderSessionID, snapshot.LogicalConversationID)
+	if snapshot.ProviderSessionID != "auggie-session" || snapshot.LogicalConversationID != "pc-auggie" {
+		t.Fatalf("snapshot ids = provider %q logical %q, want auggie-session/pc-auggie", snapshot.ProviderSessionID, snapshot.LogicalConversationID)
 	}
 	if got := len(snapshot.Entries); got != 4 {
 		t.Fatalf("len(Entries) = %d, want two tool uses plus two results", got)
@@ -1073,7 +1073,7 @@ func TestSessionLogAdapterLoadHistoryNormalizesOMPExecutionResults(t *testing.T)
 
 	path := filepath.Join(t.TempDir(), "session.jsonl")
 	writeLines(t, path,
-		`{"type":"session","version":3,"id":"ses-omp","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/gascity/omp"}`,
+		`{"type":"session","version":3,"id":"ses-omp","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/plasmacity/omp"}`,
 		`{"type":"message","id":"msg-bash","parentId":null,"timestamp":"2026-02-02T00:00:01.000Z","message":{"role":"bashExecution","command":"go test ./...","output":"ok ./internal/api","exitCode":0,"canceled":false,"truncated":true,"timestamp":1770000001000}}`,
 		`{"type":"message","id":"msg-python","parentId":"msg-bash","timestamp":"2026-02-02T00:00:02.000Z","message":{"role":"pythonExecution","code":"print('hello')","output":"hello\n","exitCode":0,"canceled":false,"timestamp":1770000002000}}`,
 	)
@@ -1230,7 +1230,7 @@ func TestSessionLogAdapterLoadHistoryGemini(t *testing.T) {
 	snapshot, err := adapter.LoadHistory(LoadRequest{
 		Provider:       "gemini/tmux-cli",
 		TranscriptPath: path,
-		GCSessionID:    "gc-gem",
+		GCSessionID:    "pc-gem",
 	})
 	if err != nil {
 		t.Fatalf("LoadHistory() error = %v", err)
@@ -1305,7 +1305,7 @@ func TestSessionLogAdapterLoadHistoryOpenCodeCarriesInfoMetadata(t *testing.T) {
 
 	path := filepath.Join(t.TempDir(), "session-opencode.json")
 	body := `{
-  "info": {"id":"opencode-metadata","directory":"/tmp/gascity/opencode"},
+  "info": {"id":"opencode-metadata","directory":"/tmp/plasmacity/opencode"},
   "messages": [
     {"info":{"id":"opencode-1","sessionID":"opencode-metadata","role":"assistant","time":{"created":1780272000000},"providerID":"google","modelID":"gemini-2.5-flash","tokens":{"input":12,"output":3,"reasoning":5,"cache":{"read":4,"write":2}}},"parts":[{"id":"part-text","type":"text","text":"metadata ready"}]}
   ]

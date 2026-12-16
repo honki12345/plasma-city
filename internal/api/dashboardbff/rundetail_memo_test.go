@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // warmRunTailer builds a plane over a temp event log for the "alpha" city,
@@ -24,7 +24,7 @@ func warmRunTailer(t *testing.T, evts ...events.Event) (*Plane, *cityRunTailer) 
 	t.Helper()
 	const city = "alpha"
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, evts...)
 
 	p := New(Deps{Resolver: fakeResolver{paths: map[string]string{city: dir}}})
@@ -81,7 +81,7 @@ func TestRunDetailMemoRebuildsOnNewFoldGeneration(t *testing.T) {
 	runTailPollInterval = 15 * time.Millisecond
 
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath,
 		runDetailRootEvent(),
 		runDetailStepEvent(2, "run1.1", "run1", "preflight", "in_progress"),
@@ -136,7 +136,7 @@ func TestRunDetailMemoRebuildsOnSessionsVersionBump(t *testing.T) {
 	defer supervisor.Close()
 
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runDetailRootEvent(),
 		runDetailStepEvent(2, "run1.1", "run1", "preflight", "in_progress"))
 	p := New(Deps{
@@ -370,7 +370,7 @@ func TestRunDetailNewGenerationRefolds(t *testing.T) {
 	runTailPollInterval = 15 * time.Millisecond
 
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath,
 		runDetailRootEvent(),
 		runDetailStepEvent(2, "run1.1", "run1", "preflight", "in_progress"),

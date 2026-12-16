@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/processgroup"
+	"github.com/honki12345/plasma-city/internal/processgroup"
 )
 
 func TestPrepareConditionCommandEscalatesToSIGKILL(t *testing.T) {

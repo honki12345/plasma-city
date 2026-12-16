@@ -323,11 +323,11 @@ func TestBuiltinProvidersKiro(t *testing.T) {
 	if p.Command != "kiro-cli" {
 		t.Errorf("Command = %q, want %q", p.Command, "kiro-cli")
 	}
-	if !reflect.DeepEqual(p.Args, []string{"chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"}) {
-		t.Errorf("Args = %v, want [chat --no-interactive --agent gascity --trust-all-tools]", p.Args)
+	if !reflect.DeepEqual(p.Args, []string{"chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"}) {
+		t.Errorf("Args = %v, want [chat --no-interactive --agent plasmacity --trust-all-tools]", p.Args)
 	}
-	if !reflect.DeepEqual(p.ACPArgs, []string{"acp", "--agent", "gascity"}) {
-		t.Errorf("ACPArgs = %v, want [acp --agent gascity]", p.ACPArgs)
+	if !reflect.DeepEqual(p.ACPArgs, []string{"acp", "--agent", "plasmacity"}) {
+		t.Errorf("ACPArgs = %v, want [acp --agent plasmacity]", p.ACPArgs)
 	}
 	if !derefBool(p.SupportsACP) {
 		t.Error("SupportsACP = false, want true")
@@ -341,7 +341,7 @@ func TestBuiltinProvidersKiro(t *testing.T) {
 }
 
 // TestBuiltinProvidersOpenCodePromptModeRegression guards against switching
-// OpenCode back to argv-based prompt delivery. Gas City renders the startup
+// OpenCode back to argv-based prompt delivery. Plasma City renders the startup
 // prompt as startup material, so OpenCode must not receive it as a bare
 // positional argument at startup.
 func TestBuiltinProvidersOpenCodePromptModeRegression(t *testing.T) {
@@ -403,8 +403,8 @@ func TestBuiltinProvidersResumeFlags(t *testing.T) {
 //
 // Claude Code is the exception: `claude --session-id <uuid>` starts a fresh
 // conversation under a caller-chosen UUID (verified against claude 2.1.233),
-// and it is the only way gc can hand `--resume <uuid>` back on restart —
-// claude has no gc session hook that could persist a provider-side key, so
+// and it is the only way pc can hand `--resume <uuid>` back on restart —
+// claude has no pc session hook that could persist a provider-side key, so
 // without this flag every restart silently starts a new conversation.
 func TestBuiltinProvidersSessionIDFlag(t *testing.T) {
 	providers := BuiltinProviders()
@@ -778,9 +778,9 @@ func TestProviderSessionCreateTransportBuiltinKiroStaysOnCLIByDefault(t *testing
 	rp := &ResolvedProvider{
 		Name:        "kiro",
 		Command:     "kiro-cli",
-		Args:        []string{"chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"},
+		Args:        []string{"chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"},
 		SupportsACP: true,
-		ACPArgs:     []string{"acp", "--agent", "gascity"},
+		ACPArgs:     []string{"acp", "--agent", "plasmacity"},
 	}
 	if got := rp.ProviderSessionCreateTransport(); got != "" {
 		t.Fatalf("ProviderSessionCreateTransport() = %q, want empty default transport", got)
@@ -791,7 +791,7 @@ func TestProviderSessionCreateTransportBuiltinKiroStaysOnCLIByDefault(t *testing
 	if got := ResolveSessionCreateTransport("acp", rp); got != "acp" {
 		t.Fatalf("ResolveSessionCreateTransport(acp) = %q, want acp", got)
 	}
-	if got := rp.ACPCommandString(); got != "kiro-cli acp --agent gascity" {
+	if got := rp.ACPCommandString(); got != "kiro-cli acp --agent plasmacity" {
 		t.Fatalf("ACPCommandString() = %q, want explicit Kiro ACP command", got)
 	}
 }

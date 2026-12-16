@@ -7,7 +7,7 @@ description: |
   equivalent of mock-polecat.sh's claim -> branch -> commit -> handoff.
 
   One process = one turn. The polecat probes its hook once, runs the
-  full handoff, and exits; gc's reconciler re-spawns it while pool work
+  full handoff, and exits; pc's reconciler re-spawns it while pool work
   remains. This replaces mock-polecat.sh's 30-attempt claim loop.
 
 schema_version: v1
@@ -24,8 +24,8 @@ setup:
         printf 'machine github.com login x-access-token password %s\n' "$GITHUB_TOKEN" > "$NETRC";
         chmod 600 "$NETRC";
       fi
-  - shell: "git config --global user.email >/dev/null 2>&1 || git config --global user.email gc-agent@gascity.local"
-  - shell: "git config --global user.name >/dev/null 2>&1 || git config --global user.name gc-agent"
+  - shell: "git config --global user.email >/dev/null 2>&1 || git config --global user.email pc-agent@plasmacity.local"
+  - shell: "git config --global user.name >/dev/null 2>&1 || git config --global user.name pc-agent"
 
 turns:
   - when:
@@ -39,11 +39,11 @@ turns:
       - sleep_ms: 50
       - shell: >
           set -eu;
-          BEAD_ID="${GC_SCRIPT_BEAD_ID:-}";
+          BEAD_ID="${PC_SCRIPT_BEAD_ID:-}";
           case "$BEAD_ID" in
             ""|*[!A-Za-z0-9-]*) echo "unsafe bead id: $BEAD_ID" >&2; exit 1 ;;
           esac;
-          WT="/tmp/gc-scripted-wt/$BEAD_ID";
+          WT="/tmp/pc-scripted-wt/$BEAD_ID";
           BRANCH="polecat/$BEAD_ID";
           if git remote | grep -q '^origin$' &&
              git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
@@ -61,7 +61,7 @@ turns:
           fi
       - shell: >
           set -eu;
-          BEAD_ID="${GC_SCRIPT_BEAD_ID:-}";
+          BEAD_ID="${PC_SCRIPT_BEAD_ID:-}";
           case "$BEAD_ID" in
             ""|*[!A-Za-z0-9-]*) echo "unsafe bead id: $BEAD_ID" >&2; exit 1 ;;
           esac;

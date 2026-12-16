@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 func TestCityLifecycleEventsSharePayloadTypeForOneOfValidation(t *testing.T) {
@@ -34,36 +34,36 @@ func TestWorkflowEventScope(t *testing.T) {
 
 	scopeKind, scopeRef := workflowEventScope(info, beads.Bead{
 		Metadata: map[string]string{
-			"gc.scope_kind": "rig",
-			"gc.scope_ref":  "beta",
+			"pc.scope_kind": "rig",
+			"pc.scope_ref":  "beta",
 		},
-	}, "gascity")
+	}, "plasmacity")
 	if scopeKind != "rig" || scopeRef != "beta" {
 		t.Fatalf("explicit scope = %s:%s, want rig:beta", scopeKind, scopeRef)
 	}
 
-	// A rig-stored root that names its own scope via gc.root_store_ref is
+	// A rig-stored root that names its own scope via pc.root_store_ref is
 	// rig-scoped in the event stream too, so the SSE scope agrees with the
 	// snapshot instead of falling through to the legacy rig->city preference
 	// (ga-dezas). The legacy arm below still covers stamp-less roots.
 	scopeKind, scopeRef = workflowEventScope(info, beads.Bead{
-		Metadata: map[string]string{"gc.root_store_ref": "rig:beads"},
-	}, "gascity")
+		Metadata: map[string]string{"pc.root_store_ref": "rig:beads"},
+	}, "plasmacity")
 	if scopeKind != "rig" || scopeRef != "beads" {
 		t.Fatalf("root store ref scope = %s:%s, want rig:beads", scopeKind, scopeRef)
 	}
 
 	// A class binding names no scope, so the legacy rig->city preference stands.
 	scopeKind, scopeRef = workflowEventScope(info, beads.Bead{
-		Metadata: map[string]string{"gc.root_store_ref": "class:gmnos"},
-	}, "gascity")
-	if scopeKind != "city" || scopeRef != "gascity" {
-		t.Fatalf("class ref scope = %s:%s, want city:gascity", scopeKind, scopeRef)
+		Metadata: map[string]string{"pc.root_store_ref": "class:gmnos"},
+	}, "plasmacity")
+	if scopeKind != "city" || scopeRef != "plasmacity" {
+		t.Fatalf("class ref scope = %s:%s, want city:plasmacity", scopeKind, scopeRef)
 	}
 
-	scopeKind, scopeRef = workflowEventScope(info, beads.Bead{}, "gascity")
-	if scopeKind != "city" || scopeRef != "gascity" {
-		t.Fatalf("legacy scope = %s:%s, want city:gascity", scopeKind, scopeRef)
+	scopeKind, scopeRef = workflowEventScope(info, beads.Bead{}, "plasmacity")
+	if scopeKind != "city" || scopeRef != "plasmacity" {
+		t.Fatalf("legacy scope = %s:%s, want city:plasmacity", scopeKind, scopeRef)
 	}
 
 	scopeKind, scopeRef = workflowEventScope(info, beads.Bead{}, "")
@@ -74,7 +74,7 @@ func TestWorkflowEventScope(t *testing.T) {
 
 func TestProjectWorkflowEventUsesRootStoreRefHint(t *testing.T) {
 	state := newFakeState(t)
-	state.cityName = "gascity"
+	state.cityName = "plasmacity"
 	cityStore := beads.NewMemStore()
 	state.cityBeadStore = cityStore
 
@@ -82,10 +82,10 @@ func TestProjectWorkflowEventUsesRootStoreRefHint(t *testing.T) {
 		Title: "City workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":        "workflow",
-			"gc.workflow_id": "wf_city",
-			"gc.scope_kind":  "city",
-			"gc.scope_ref":   "gascity",
+			"pc.kind":        "workflow",
+			"pc.workflow_id": "wf_city",
+			"pc.scope_kind":  "city",
+			"pc.scope_ref":   "plasmacity",
 		},
 	})
 	if err != nil {
@@ -97,11 +97,11 @@ func TestProjectWorkflowEventUsesRootStoreRefHint(t *testing.T) {
 		Type:   "task",
 		Status: "open",
 		Metadata: map[string]string{
-			"gc.kind":           "workflow",
-			"gc.workflow_id":    "wf_rig",
-			"gc.scope_kind":     "rig",
-			"gc.scope_ref":      "alpha",
-			"gc.root_store_ref": "rig:alpha",
+			"pc.kind":           "workflow",
+			"pc.workflow_id":    "wf_rig",
+			"pc.scope_kind":     "rig",
+			"pc.scope_ref":      "alpha",
+			"pc.root_store_ref": "rig:alpha",
 		},
 	}}, nil)
 	state.stores = map[string]beads.Store{"alpha": rigStore}
@@ -110,9 +110,9 @@ func TestProjectWorkflowEventUsesRootStoreRefHint(t *testing.T) {
 		Title: "Rig step",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id":    cityRoot.ID,
-			"gc.root_store_ref":  "rig:alpha",
-			"gc.logical_bead_id": "node-1",
+			"pc.root_bead_id":    cityRoot.ID,
+			"pc.root_store_ref":  "rig:alpha",
+			"pc.logical_bead_id": "node-1",
 		},
 	})
 	if err != nil {
@@ -146,7 +146,7 @@ func TestProjectWorkflowEventUsesRootStoreRefHint(t *testing.T) {
 
 func TestProjectWorkflowEventDropsAmbiguousLegacyWorkflowWithoutStoreHint(t *testing.T) {
 	state := newFakeState(t)
-	state.cityName = "gascity"
+	state.cityName = "plasmacity"
 	cityStore := beads.NewMemStore()
 	state.cityBeadStore = cityStore
 
@@ -154,10 +154,10 @@ func TestProjectWorkflowEventDropsAmbiguousLegacyWorkflowWithoutStoreHint(t *tes
 		Title: "City workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":        "workflow",
-			"gc.workflow_id": "wf_city",
-			"gc.scope_kind":  "city",
-			"gc.scope_ref":   "gascity",
+			"pc.kind":        "workflow",
+			"pc.workflow_id": "wf_city",
+			"pc.scope_kind":  "city",
+			"pc.scope_ref":   "plasmacity",
 		},
 	})
 	if err != nil {
@@ -169,8 +169,8 @@ func TestProjectWorkflowEventDropsAmbiguousLegacyWorkflowWithoutStoreHint(t *tes
 		Type:   "task",
 		Status: "open",
 		Metadata: map[string]string{
-			"gc.kind":        "workflow",
-			"gc.workflow_id": "wf_rig_legacy",
+			"pc.kind":        "workflow",
+			"pc.workflow_id": "wf_rig_legacy",
 		},
 	}}, nil)
 	state.stores = map[string]beads.Store{"alpha": rigStore}
@@ -179,8 +179,8 @@ func TestProjectWorkflowEventDropsAmbiguousLegacyWorkflowWithoutStoreHint(t *tes
 		Title: "Legacy rig step",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id":    cityRoot.ID,
-			"gc.logical_bead_id": "node-legacy",
+			"pc.root_bead_id":    cityRoot.ID,
+			"pc.logical_bead_id": "node-legacy",
 		},
 	})
 	if err != nil {
@@ -205,7 +205,7 @@ func TestProjectWorkflowEventDropsAmbiguousLegacyWorkflowWithoutStoreHint(t *tes
 
 func TestProjectWorkflowEventUsesLegacyCityScopeForRigStoredWorkflow(t *testing.T) {
 	state := newFakeState(t)
-	state.cityName = "gascity"
+	state.cityName = "plasmacity"
 	state.cityBeadStore = beads.NewMemStore()
 	rigStore := beads.NewMemStore()
 	state.stores = map[string]beads.Store{"alpha": rigStore}
@@ -214,8 +214,8 @@ func TestProjectWorkflowEventUsesLegacyCityScopeForRigStoredWorkflow(t *testing.
 		Title: "Legacy workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":        "workflow",
-			"gc.workflow_id": "wf_legacy",
+			"pc.kind":        "workflow",
+			"pc.workflow_id": "wf_legacy",
 		},
 	})
 	if err != nil {
@@ -225,9 +225,9 @@ func TestProjectWorkflowEventUsesLegacyCityScopeForRigStoredWorkflow(t *testing.
 		Title: "Legacy step",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id":    root.ID,
-			"gc.root_store_ref":  "rig:alpha",
-			"gc.logical_bead_id": "node-legacy",
+			"pc.root_bead_id":    root.ID,
+			"pc.root_store_ref":  "rig:alpha",
+			"pc.logical_bead_id": "node-legacy",
 		},
 	})
 	if err != nil {
@@ -251,8 +251,8 @@ func TestProjectWorkflowEventUsesLegacyCityScopeForRigStoredWorkflow(t *testing.
 	if projection.RootStoreRef != "rig:alpha" {
 		t.Fatalf("root_store_ref = %q, want rig:alpha", projection.RootStoreRef)
 	}
-	if projection.ScopeKind != "city" || projection.ScopeRef != "gascity" {
-		t.Fatalf("scope = %s:%s, want city:gascity", projection.ScopeKind, projection.ScopeRef)
+	if projection.ScopeKind != "city" || projection.ScopeRef != "plasmacity" {
+		t.Fatalf("scope = %s:%s, want city:plasmacity", projection.ScopeKind, projection.ScopeRef)
 	}
 	if !projection.RequiresResync {
 		t.Fatal("requires_resync = false, want true for update event")
@@ -267,7 +267,7 @@ func TestProjectWorkflowEventUsesLegacyCityScopeForRigStoredWorkflow(t *testing.
 
 func TestProjectWorkflowEventFallsBackToSubjectWhenPayloadMissing(t *testing.T) {
 	state := newFakeState(t)
-	state.cityName = "gascity"
+	state.cityName = "plasmacity"
 	state.cityBeadStore = beads.NewMemStore()
 	rigStore := beads.NewMemStore()
 	state.stores = map[string]beads.Store{"alpha": rigStore}
@@ -276,11 +276,11 @@ func TestProjectWorkflowEventFallsBackToSubjectWhenPayloadMissing(t *testing.T) 
 		Title: "Workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":           "workflow",
-			"gc.workflow_id":    "wf_payloadless",
-			"gc.scope_kind":     "rig",
-			"gc.scope_ref":      "alpha",
-			"gc.root_store_ref": "rig:alpha",
+			"pc.kind":           "workflow",
+			"pc.workflow_id":    "wf_payloadless",
+			"pc.scope_kind":     "rig",
+			"pc.scope_ref":      "alpha",
+			"pc.root_store_ref": "rig:alpha",
 		},
 	})
 	if err != nil {
@@ -290,9 +290,9 @@ func TestProjectWorkflowEventFallsBackToSubjectWhenPayloadMissing(t *testing.T) 
 		Title: "Step",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id":    root.ID,
-			"gc.root_store_ref":  "rig:alpha",
-			"gc.logical_bead_id": "node-1",
+			"pc.root_bead_id":    root.ID,
+			"pc.root_store_ref":  "rig:alpha",
+			"pc.logical_bead_id": "node-1",
 		},
 	})
 	if err != nil {
@@ -318,7 +318,7 @@ func TestProjectWorkflowEventFallsBackToSubjectWhenPayloadMissing(t *testing.T) 
 
 func TestProjectWorkflowEventFallsBackToSubjectWhenPayloadIsNotWorkflowShaped(t *testing.T) {
 	state := newFakeState(t)
-	state.cityName = "gascity"
+	state.cityName = "plasmacity"
 	state.cityBeadStore = beads.NewMemStore()
 	rigStore := beads.NewMemStore()
 	state.stores = map[string]beads.Store{"alpha": rigStore}
@@ -327,11 +327,11 @@ func TestProjectWorkflowEventFallsBackToSubjectWhenPayloadIsNotWorkflowShaped(t 
 		Title: "Workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":           "workflow",
-			"gc.workflow_id":    "wf_subject_fallback",
-			"gc.scope_kind":     "rig",
-			"gc.scope_ref":      "alpha",
-			"gc.root_store_ref": "rig:alpha",
+			"pc.kind":           "workflow",
+			"pc.workflow_id":    "wf_subject_fallback",
+			"pc.scope_kind":     "rig",
+			"pc.scope_ref":      "alpha",
+			"pc.root_store_ref": "rig:alpha",
 		},
 	})
 	if err != nil {
@@ -341,9 +341,9 @@ func TestProjectWorkflowEventFallsBackToSubjectWhenPayloadIsNotWorkflowShaped(t 
 		Title: "Step",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id":    root.ID,
-			"gc.root_store_ref":  "rig:alpha",
-			"gc.logical_bead_id": "node-1",
+			"pc.root_bead_id":    root.ID,
+			"pc.root_store_ref":  "rig:alpha",
+			"pc.logical_bead_id": "node-1",
 		},
 	})
 	if err != nil {
@@ -379,7 +379,7 @@ func TestProjectWorkflowEventFallsBackToSubjectWhenPayloadIsNotWorkflowShaped(t 
 
 func TestProjectWorkflowEventDropsNonWorkflowRoot(t *testing.T) {
 	state := newFakeState(t)
-	state.cityName = "gascity"
+	state.cityName = "plasmacity"
 	state.cityBeadStore = beads.NewMemStore()
 	rigStore := beads.NewMemStore()
 	state.stores = map[string]beads.Store{"alpha": rigStore}
@@ -388,9 +388,9 @@ func TestProjectWorkflowEventDropsNonWorkflowRoot(t *testing.T) {
 		Title: "Not a workflow root",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.scope_kind":     "rig",
-			"gc.scope_ref":      "alpha",
-			"gc.root_store_ref": "rig:alpha",
+			"pc.scope_kind":     "rig",
+			"pc.scope_ref":      "alpha",
+			"pc.root_store_ref": "rig:alpha",
 		},
 	})
 	if err != nil {
@@ -400,9 +400,9 @@ func TestProjectWorkflowEventDropsNonWorkflowRoot(t *testing.T) {
 		Title: "Step",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id":    root.ID,
-			"gc.root_store_ref":  "rig:alpha",
-			"gc.logical_bead_id": "node-1",
+			"pc.root_bead_id":    root.ID,
+			"pc.root_store_ref":  "rig:alpha",
+			"pc.logical_bead_id": "node-1",
 		},
 	})
 	if err != nil {
@@ -448,7 +448,7 @@ func TestEventWireBuildersForwardCorrelationFields(t *testing.T) {
 		SessionID: testEventSessionID,
 		StepID:    testEventStepID,
 	}
-	tagged := events.TaggedEvent{Event: base, City: "gascity"}
+	tagged := events.TaggedEvent{Event: base, City: "plasmacity"}
 
 	t.Run("toWireEvent", func(t *testing.T) {
 		wire, ok := toWireEvent(base)
@@ -505,7 +505,7 @@ func TestEventWireBuildersPreserveTopologyTriState(t *testing.T) {
 				StepID:           testEventStepID,
 				DependsOnStepIDs: tc.deps,
 			}
-			tagged := events.TaggedEvent{Event: base, City: "gascity"}
+			tagged := events.TaggedEvent{Event: base, City: "plasmacity"}
 
 			wire, ok := toWireEvent(base)
 			if !ok {
@@ -562,7 +562,7 @@ func TestEventWireBuildersOmitEmptyCorrelationFields(t *testing.T) {
 		Ts:    time.Unix(1711300000, 0).UTC(),
 		Actor: "session",
 	}
-	tagged := events.TaggedEvent{Event: base, City: "gascity"}
+	tagged := events.TaggedEvent{Event: base, City: "plasmacity"}
 
 	wire, ok := toWireEvent(base)
 	if !ok {

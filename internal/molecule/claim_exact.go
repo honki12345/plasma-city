@@ -6,8 +6,8 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // ErrClaimGenerationReserved is returned when onSuccess.Metadata passed to
@@ -86,7 +86,7 @@ const (
 // fails closed with beads.ErrConditionalWriteUnsupported rather than
 // downgrading to an unconditional write.
 //
-// This is the scheduler-owned counterpart to the generic gc hook --claim pool
+// This is the scheduler-owned counterpart to the generic pc hook --claim pool
 // path: it never falls back to an unconditional write when the store lacks
 // conditional-write support, and it never retries against a different bead.
 // A stale or conflicting caller gets ClaimExactStale (or an error, for a store

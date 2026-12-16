@@ -5,7 +5,7 @@ import "fmt"
 // AuthErrorKind classifies a rejected protocol request so the CLI can advise
 // correctly: a bad/expired session (re-login), an authenticated-but-forbidden
 // action (do NOT re-login), or a retryable server failure. This split exists so
-// a caller lacking a scope for some action never loops on "run gc login".
+// a caller lacking a scope for some action never loops on "run pc login".
 type AuthErrorKind int
 
 const (

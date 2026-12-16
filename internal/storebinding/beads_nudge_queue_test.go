@@ -21,9 +21,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/nudgequeue"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/nudgequeue"
 )
 
 const testNudgeAgent = "alpha/polly"
@@ -951,10 +951,10 @@ func TestNudgeLeaseRoundTrips(t *testing.T) {
 }
 
 // deployedNudgeQueuePolicySource is the file that holds the queue policy
-// production actually applies. `gc` still drives the on-disk nudge queue
+// production actually applies. `pc` still drives the on-disk nudge queue
 // directly, so its constants — not any store's copy of them — are the
 // authority this queue must not drift from.
-const deployedNudgeQueuePolicySource = "cmd/gc/cmd_nudge.go"
+const deployedNudgeQueuePolicySource = "cmd/pc/cmd_nudge.go"
 
 // TestBeadsNudgeQueuePolicyMatchesTheDeployedQueue pins this queue's private
 // policy vocabulary to the deployed file queue's own constants.
@@ -964,7 +964,7 @@ const deployedNudgeQueuePolicySource = "cmd/gc/cmd_nudge.go"
 // constant, so halving a retention still passes while the two queues then
 // disagree about when a record is gone.
 //
-// The guard reads cmd/gc's source rather than importing it, because a main
+// The guard reads cmd/pc's source rather than importing it, because a main
 // package cannot be imported. That is not a workaround for a missing
 // dependency — it is the only way to pin against the values production runs.
 // The evaluator below is deliberately strict: a constant respelled into a form

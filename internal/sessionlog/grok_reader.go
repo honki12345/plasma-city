@@ -1,7 +1,7 @@
 package sessionlog
 
 // ReadGrokFile reads a captured Grok ACP JSONL session and converts it to the
-// standard Session format used by GC session logs.
+// standard Session format used by PC session logs.
 func ReadGrokFile(path string, tailCompactions int) (*Session, error) {
 	return readCapturedACPFile(path, tailCompactions, "grok")
 }

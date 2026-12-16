@@ -4,12 +4,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // The required-artifact gate resolves {attempt} from the subject's own
-// gc.attempt, which inside a ralph body is the iteration (the v1.4.2 contract),
-// and the retry counter from gc.retry_attempt via {retry_attempt}.
+// pc.attempt, which inside a ralph body is the iteration (the v1.4.2 contract),
+// and the retry counter from pc.retry_attempt via {retry_attempt}.
 //
 // Worse, the gate is live rather than inert. A census of the maintainer-city
 // graph store found 471 of 542 beads carrying a required-artifact template do
@@ -35,15 +35,15 @@ func TestResolveRequiredArtifactPathResolvesIterationSeparatelyFromAttempt(t *te
 
 	// quality-scorecard is on retry attempt 3 of itself, inside review-loop
 	// iteration 2. Its sibling reviewers never retried, so they wrote
-	// attempt-2/ and the scorecard must read from there. gc.attempt carries the
-	// iteration (the v1.4.2 contract); the retry counter is gc.retry_attempt.
+	// attempt-2/ and the scorecard must read from there. pc.attempt carries the
+	// iteration (the v1.4.2 contract); the retry counter is pc.retry_attempt.
 	subject := beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":       "pass",
-			"gc.root_bead_id":  root.ID,
-			"gc.attempt":       "2",
-			"gc.retry_attempt": "3",
-			"gc.iteration":     "2",
+			"pc.outcome":       "pass",
+			"pc.root_bead_id":  root.ID,
+			"pc.attempt":       "2",
+			"pc.retry_attempt": "3",
+			"pc.iteration":     "2",
 		},
 	}
 	resolve := func(t *testing.T, subject beads.Bead, template string) string {
@@ -55,40 +55,40 @@ func TestResolveRequiredArtifactPathResolvesIterationSeparatelyFromAttempt(t *te
 		return got
 	}
 	dir := func(segment string) string {
-		return filepath.Join(worktree, ".gc/reviews", root.ID, segment, "synthesis.md")
+		return filepath.Join(worktree, ".pc/reviews", root.ID, segment, "synthesis.md")
 	}
 
-	if got := resolve(t, subject, ".gc/reviews/{root}/attempt-{iteration}/synthesis.md"); got != dir("attempt-2") {
+	if got := resolve(t, subject, ".pc/reviews/{root}/attempt-{iteration}/synthesis.md"); got != dir("attempt-2") {
 		t.Errorf("{iteration} resolved %q, want %q", got, dir("attempt-2"))
 	}
 
 	t.Run("{attempt} keeps its v1.4.2 meaning inside a loop: the iteration", func(t *testing.T) {
 		// Packs written for v1.4.2 name the iteration's shared directory with
 		// {attempt}; a retried step must still land in it.
-		if got := resolve(t, subject, ".gc/reviews/{root}/attempt-{attempt}/synthesis.md"); got != dir("attempt-2") {
+		if got := resolve(t, subject, ".pc/reviews/{root}/attempt-{attempt}/synthesis.md"); got != dir("attempt-2") {
 			t.Errorf("resolved %q, want %q", got, dir("attempt-2"))
 		}
 	})
 
 	t.Run("{retry_attempt} resolves the step's own retry counter", func(t *testing.T) {
-		if got := resolve(t, subject, ".gc/reviews/{root}/retry-{retry_attempt}/synthesis.md"); got != dir("retry-3") {
+		if got := resolve(t, subject, ".pc/reviews/{root}/retry-{retry_attempt}/synthesis.md"); got != dir("retry-3") {
 			t.Errorf("resolved %q, want %q", got, dir("retry-3"))
 		}
 	})
 
-	t.Run("{retry_attempt} falls back to gc.attempt on a bead minted before the key", func(t *testing.T) {
+	t.Run("{retry_attempt} falls back to pc.attempt on a bead minted before the key", func(t *testing.T) {
 		legacy := beads.Bead{Metadata: map[string]string{
-			"gc.outcome":      "pass",
-			"gc.root_bead_id": root.ID,
-			"gc.attempt":      "2",
+			"pc.outcome":      "pass",
+			"pc.root_bead_id": root.ID,
+			"pc.attempt":      "2",
 		}}
-		if got := resolve(t, legacy, ".gc/reviews/{root}/retry-{retry_attempt}/synthesis.md"); got != dir("retry-2") {
+		if got := resolve(t, legacy, ".pc/reviews/{root}/retry-{retry_attempt}/synthesis.md"); got != dir("retry-2") {
 			t.Errorf("resolved %q, want %q", got, dir("retry-2"))
 		}
 	})
 }
 
-// A missing gc.iteration must fail loudly. Substituting empty would yield
+// A missing pc.iteration must fail loudly. Substituting empty would yield
 // "attempt-/", a path nobody writes, and the gate would report
 // missing_required_artifact — blaming the step for the resolver's own gap. The
 // existing unresolved-template check is the correct loud failure, so the
@@ -108,11 +108,11 @@ func TestResolveRequiredArtifactPathRefusesToGuessAMissingIteration(t *testing.T
 
 	_, _, reason, err := resolveRequiredArtifactPath(store, beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":      "pass",
-			"gc.root_bead_id": root.ID,
-			"gc.attempt":      "3",
+			"pc.outcome":      "pass",
+			"pc.root_bead_id": root.ID,
+			"pc.attempt":      "3",
 		},
-	}, ".gc/reviews/{root}/attempt-{iteration}/synthesis.md", ProcessOptions{})
+	}, ".pc/reviews/{root}/attempt-{iteration}/synthesis.md", ProcessOptions{})
 	if err != nil {
 		t.Fatalf("resolveRequiredArtifactPath error = %v, want nil", err)
 	}
@@ -122,7 +122,7 @@ func TestResolveRequiredArtifactPathRefusesToGuessAMissingIteration(t *testing.T
 }
 
 // The worktree lookup reads the bare legacy "work_dir" and never the canonical
-// gc.work_dir. beadmeta documents the read contract for this family as
+// pc.work_dir. beadmeta documents the read contract for this family as
 // canonical-then-legacy, and internal/beads/contract implements exactly that
 // for its siblings; this site predates it. Roots that carry only the canonical
 // key resolve to nothing and their attempts go transient forever.
@@ -139,15 +139,15 @@ func TestResolveRequiredArtifactWorktreePrefersCanonicalWorkDir(t *testing.T) {
 		})
 		got, _, reason, err := resolveRequiredArtifactPath(store, beads.Bead{
 			Metadata: map[string]string{
-				"gc.root_bead_id": root.ID,
-				"gc.work_dir":     worktree,
+				"pc.root_bead_id": root.ID,
+				"pc.work_dir":     worktree,
 			},
 		}, "synthesis.md", ProcessOptions{})
 		if err != nil || reason != "" {
 			t.Fatalf("resolveRequiredArtifactPath = (%v, %q), want success", err, reason)
 		}
 		if want := filepath.Join(worktree, "synthesis.md"); got != want {
-			t.Errorf("resolved %q, want %q — the subject's canonical gc.work_dir must win", got, want)
+			t.Errorf("resolved %q, want %q — the subject's canonical pc.work_dir must win", got, want)
 		}
 	})
 
@@ -157,7 +157,7 @@ func TestResolveRequiredArtifactWorktreePrefersCanonicalWorkDir(t *testing.T) {
 		root := mustCreateWorkflowBead(t, store, beads.Bead{
 			Title:    "workflow",
 			Type:     "task",
-			Metadata: map[string]string{"gc.work_dir": worktree},
+			Metadata: map[string]string{"pc.work_dir": worktree},
 		})
 		got, reason, err := resolveRequiredArtifactWorktree(store, root.ID, ProcessOptions{})
 		if err != nil || reason != "" {
@@ -174,12 +174,12 @@ func TestResolveRequiredArtifactWorktreePrefersCanonicalWorkDir(t *testing.T) {
 		source := mustCreateWorkflowBead(t, store, beads.Bead{
 			Title:    "source",
 			Type:     "convoy",
-			Metadata: map[string]string{"gc.work_dir": worktree},
+			Metadata: map[string]string{"pc.work_dir": worktree},
 		})
 		root := mustCreateWorkflowBead(t, store, beads.Bead{
 			Title:    "workflow",
 			Type:     "task",
-			Metadata: map[string]string{"gc.source_bead_id": source.ID},
+			Metadata: map[string]string{"pc.source_bead_id": source.ID},
 		})
 		got, reason, err := resolveRequiredArtifactWorktree(store, root.ID, ProcessOptions{})
 		if err != nil || reason != "" {

@@ -93,7 +93,7 @@ function stubFetch(options: StubFetchOptions = {}) {
         return jsonResponse({
           items: [
             {
-              id: 'gc-2568',
+              id: 'pc-2568',
               session_name: 'mayor',
               state: 'active',
               template: 'mayor',
@@ -108,7 +108,7 @@ function stubFetch(options: StubFetchOptions = {}) {
           total: 1,
         });
       }
-      if (url === '/v0/city/test-city/session/gc-2568/pending' && method === 'GET') {
+      if (url === '/v0/city/test-city/session/pc-2568/pending' && method === 'GET') {
         return jsonResponse({
           supported: true,
           pending: {
@@ -125,15 +125,15 @@ function stubFetch(options: StubFetchOptions = {}) {
       if (url.startsWith('/v0/city/test-city/beads') && method === 'GET') {
         return jsonResponse({ items: [], total: 0 });
       }
-      if (url === '/v0/city/test-city/session/gc-2568/respond' && method === 'POST') {
-        return jsonResponse({ id: 'gc-2568', status: 'accepted' }, { status: 202 });
+      if (url === '/v0/city/test-city/session/pc-2568/respond' && method === 'POST') {
+        return jsonResponse({ id: 'pc-2568', status: 'accepted' }, { status: 202 });
       }
       if (
-        url === '/v0/city/test-city/session/gc-2568/transcript?format=conversation' &&
+        url === '/v0/city/test-city/session/pc-2568/transcript?format=conversation' &&
         method === 'GET'
       ) {
         return jsonResponse({
-          id: 'gc-2568',
+          id: 'pc-2568',
           template: 'mayor',
           provider: 'claude-5',
           format: 'conversation',
@@ -232,7 +232,7 @@ describe('AgentsPage (post-ay6 regressions)', () => {
   });
 
   it('boots with the running checkbox checked and renders in-rig agents as "rig · agent"', async () => {
-    // gascity-dashboard-fgzf: the reverted simple view defaults to the
+    // plasmacity-dashboard-fgzf: the reverted simple view defaults to the
     // actively-running agents (running checkbox ON) and restores the
     // 'rig · agent' label format lost in the table refactor.
     vi.unstubAllGlobals();
@@ -337,18 +337,18 @@ describe('AgentsPage (post-ay6 regressions)', () => {
     const peekButton = await screen.findByRole('button', { name: /peek/i });
     fireEvent.click(peekButton);
 
-    // The peek modal must hit supervisor transcript for gc-2568 — NOT
+    // The peek modal must hit supervisor transcript for pc-2568 — NOT
     // dashboard mirror peek for mayor (the pre-fix bug). We wait for it
     // because the resolution is async (sessions cache).
     await waitFor(() => {
       expect(fetchUrls()).toContain(
-        '/v0/city/test-city/session/gc-2568/transcript?format=conversation',
+        '/v0/city/test-city/session/pc-2568/transcript?format=conversation',
       );
     });
     // Belt-and-suspenders: assert the buggy URL was NEVER attempted.
     expect(fetchUrls()).toContain('/v0/city/test-city/sessions?limit=1000');
     expect(fetchUrls()).not.toContain('/api/city/test-city/sessions');
-    expect(fetchUrls()).not.toContain('/api/city/test-city/sessions/gc-2568/peek');
+    expect(fetchUrls()).not.toContain('/api/city/test-city/sessions/pc-2568/peek');
     expect(fetchUrls()).not.toContain('/api/city/test-city/sessions/mayor/peek');
   });
 
@@ -370,12 +370,12 @@ describe('AgentsPage (post-ay6 regressions)', () => {
     expect(await screen.findByText('needs you')).toBeTruthy();
     // The prompt shows in both the "Needs you" section and the roster row.
     expect(within(screen.getByRole('table')).getByText('Approve deployment?')).toBeTruthy();
-    expect(fetchUrls()).toContain('/v0/city/test-city/session/gc-2568/pending');
+    expect(fetchUrls()).toContain('/v0/city/test-city/session/pc-2568/pending');
 
     fireEvent.click(screen.getByRole('button', { name: /copy attach/i }));
 
     await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith('gc agent attach mayor');
+      expect(writeText).toHaveBeenCalledWith('pc agent attach mayor');
     });
   });
 
@@ -395,7 +395,7 @@ describe('AgentsPage (post-ay6 regressions)', () => {
     await screen.findByText('responded to mayor');
 
     expect(fetchCalls).toContainEqual({
-      url: '/v0/city/test-city/session/gc-2568/respond',
+      url: '/v0/city/test-city/session/pc-2568/respond',
       method: 'POST',
       gcRequest: 'dashboard',
       body: {
@@ -403,10 +403,10 @@ describe('AgentsPage (post-ay6 regressions)', () => {
         request_id: 'req-1',
       },
     });
-    expect(fetchUrls()).not.toContain('/api/city/test-city/sessions/gc-2568/respond');
+    expect(fetchUrls()).not.toContain('/api/city/test-city/sessions/pc-2568/respond');
   });
 
-  it('disables the pending Approve/Deny controls in read-only mode (gascity-dashboard-uzhr)', async () => {
+  it('disables the pending Approve/Deny controls in read-only mode (plasmacity-dashboard-uzhr)', async () => {
     render(
       <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <NowProvider intervalMs={1_000_000}>
@@ -430,7 +430,7 @@ describe('AgentsPage (post-ay6 regressions)', () => {
 
     // The disabled control must not reach the supervisor respond mutation.
     fireEvent.click(deny);
-    expect(fetchUrls()).not.toContain('/v0/city/test-city/session/gc-2568/respond');
+    expect(fetchUrls()).not.toContain('/v0/city/test-city/session/pc-2568/respond');
   });
 
   it('orphan agent name-link carries a different title tooltip than a session-bound one (ay6.2)', async () => {

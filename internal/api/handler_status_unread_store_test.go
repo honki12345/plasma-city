@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // The two ways internal/api reaches BdStore's unread-store notice
@@ -20,12 +20,12 @@ import (
 // rather than a model of it.
 //
 // The API is where it bites hardest: State.ScopedStoreLike hands the status
-// handler a BRAND NEW bd-backed store per request (cmd/gc's
+// handler a BRAND NEW bd-backed store per request (cmd/pc's
 // scopedBdStoreForCity/scopedBdStoreForRig construct one every call), and
 // statusWorkCounts fans that out over the city plus every rig concurrently,
 // all inside statusStoreReadTimeout.
 
-// unreadScope writes the on-disk shape gc's metadata canonicalization leaves
+// unreadScope writes the on-disk shape pc's metadata canonicalization leaves
 // behind: metadata.json naming the server store, and the embedded database it
 // stopped reading still on disk.
 func unreadScope(t *testing.T) string {
@@ -61,7 +61,7 @@ func unreadScope(t *testing.T) string {
 //
 //	statusListStoreWithTimeout(ctx, state, store, ListQuery{AllowScan:true})
 //	  => rows=0 err="list timed out: context deadline exceeded"   (250ms)
-//	control, GC_BD_ALLOW_UNREAD_STORE_READ=1
+//	control, PC_BD_ALLOW_UNREAD_STORE_READ=1
 //	  => rows=0 err=<nil>                                         (72µs)
 //
 // bd had already answered that List successfully. The whole budget went to the

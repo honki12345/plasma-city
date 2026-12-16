@@ -114,12 +114,12 @@ func TestStatusAndDisclosureKeepInstallationIDSeparated(t *testing.T) {
 func TestPolicyMetadataExposesOnlyHostnameAndFixedRetention(t *testing.T) {
 	home := newMetricsTestHome(t)
 	deps := defaultTestServiceDependencies(home, 2)
-	deps.release.endpointHostname = "metrics.gascity.example"
-	deps.release.privacyURL = "https://gascity.example/privacy"
+	deps.release.endpointHostname = "metrics.plasmacity.example"
+	deps.release.privacyURL = "https://plasmacity.example/privacy"
 	policy := mustOpenTestService(t, deps).PolicyMetadata()
 	if policy != (PolicyMetadata{
-		EndpointHostname:         "metrics.gascity.example",
-		PrivacyURL:               "https://gascity.example/privacy",
+		EndpointHostname:         "metrics.plasmacity.example",
+		PrivacyURL:               "https://plasmacity.example/privacy",
 		EdgeLogRetentionDays:     7,
 		RawEventRetentionDays:    90,
 		AggregateRetentionMonths: 13,

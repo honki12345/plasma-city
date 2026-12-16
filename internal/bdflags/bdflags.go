@@ -1,6 +1,6 @@
 // Package bdflags is the single source of truth for bd CLI flag names per
-// subcommand. It backs both the write-mutation ID guard in cmd/gc/cmd_bd.go
-// and the gc lint check that validates bd invocations embedded in prompt
+// subcommand. It backs both the write-mutation ID guard in cmd/pc/cmd_bd.go
+// and the pc lint check that validates bd invocations embedded in prompt
 // templates, so the two call sites cannot drift apart from each other.
 package bdflags
 
@@ -10,7 +10,7 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // globalValueFlags are accepted by every bd subcommand and consume the next
@@ -251,7 +251,7 @@ func Known(sub string) bool {
 // TestGcBdListRefusesAGraphClassProjectionOnASplitCity asserts bd is never
 // invoked on a refused path, and a live discovery probe here would violate
 // that invariant as a side effect of a flag-name lookup. Use
-// ValueFlagsWithDiscovery for text-analysis contexts (the `gc lint` bd-flag
+// ValueFlagsWithDiscovery for text-analysis contexts (the `pc lint` bd-flag
 // check) that may legitimately shell out.
 func ValueFlags(sub string) map[string]bool {
 	subFlags, ok := valueFlagsBySub[sub]
@@ -281,7 +281,7 @@ func BoolFlags(sub string) map[string]bool {
 // too rather than relying on discovery alone.
 //
 // Only for contexts where invoking bd as a side effect is acceptable — the
-// `gc lint` check that validates bd invocations embedded in prompt
+// `pc lint` check that validates bd invocations embedded in prompt
 // templates (ScanUnknownFlags) is pure text analysis, not a guard deciding
 // whether to invoke bd, so a live probe there is safe.
 func ValueFlagsWithDiscovery(sub string) map[string]bool {

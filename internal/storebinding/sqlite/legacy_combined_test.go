@@ -13,15 +13,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 func TestOpenLegacyCombinedSourceUsesOnlyHistoricalInfraPath(t *testing.T) {
 	city := t.TempDir()
-	other, err := beads.OpenSQLiteStore(filepath.Join(city, ".gc"), beads.WithSQLiteStoreIDPrefix("gcg"))
+	other, err := beads.OpenSQLiteStore(filepath.Join(city, ".pc"), beads.WithSQLiteStoreIDPrefix("gcg"))
 	if err != nil {
 		t.Fatalf("opening non-historical source: %v", err)
 	}
@@ -66,7 +66,7 @@ func TestLegacyCombinedSourceClassifiesAndPreservesRecordsWithoutMutatingSource(
 	if _, err := source.Create(beads.Bead{ID: "gcg-5", Title: "order", Type: "task", Labels: []string{"order-tracking"}}); err != nil {
 		t.Fatalf("creating order bead: %v", err)
 	}
-	if _, err := source.Create(beads.Bead{ID: "gcg-6", Title: "nudge", Type: "chore", Labels: []string{"gc:nudge"}}); err != nil {
+	if _, err := source.Create(beads.Bead{ID: "gcg-6", Title: "nudge", Type: "chore", Labels: []string{"pc:nudge"}}); err != nil {
 		t.Fatalf("creating nudge bead: %v", err)
 	}
 	if err := source.CloseStore(); err != nil {
@@ -220,7 +220,7 @@ func TestLegacyCombinedFenceSnapshotCancellationCleansPrivateSnapshotRoot(t *tes
 		t.Fatalf("closing legacy source writer: %v", err)
 	}
 
-	cityGCDir := filepath.Join(city, ".gc")
+	cityGCDir := filepath.Join(city, ".pc")
 	guard, err := storebinding.AcquireMigrationGuard(context.Background(), cityGCDir, 45)
 	if err != nil {
 		t.Fatalf("acquiring migration guard: %v", err)
@@ -453,7 +453,7 @@ func openLegacyCombinedWriter(t *testing.T, city string) *beads.SQLiteStore {
 
 func openTestLegacyCombinedSource(t *testing.T, city string, generation storebinding.Generation, beforeCopy func()) (*LegacyCombinedSource, error) {
 	t.Helper()
-	cityGCDir := filepath.Join(city, ".gc")
+	cityGCDir := filepath.Join(city, ".pc")
 	if err := os.MkdirAll(cityGCDir, 0o700); err != nil {
 		return nil, err
 	}

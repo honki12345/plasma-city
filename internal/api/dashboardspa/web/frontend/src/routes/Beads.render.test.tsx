@@ -105,7 +105,7 @@ describe('BeadsPage supervisor reads', () => {
     // carries aria-label "Close", so locate the action-row Close (its visible
     // text is exactly "Close", unlike the "×" dismiss) and assert the write
     // there is disabled. There is no operator Claim action
-    // (gascity-dashboard-2j8e.8) — the human is never a bead assignee.
+    // (plasmacity-dashboard-2j8e.8) — the human is never a bead assignee.
     const closeButton = within(dialog)
       .getAllByRole('button', { name: /^close$/i })
       .find((button) => button.textContent?.trim() === 'Close') as HTMLButtonElement;
@@ -202,7 +202,7 @@ function stubFetch() {
         return jsonResponse({
           items: [
             {
-              id: 'gc-session-1',
+              id: 'pc-session-1',
               session_name: 'mayor',
               alias: 'mayor',
               template: 'mayor',
@@ -265,7 +265,7 @@ function beadListForQuery(type: string | null): { items: SupervisorBead[]; total
         bead({
           id: 'td-noise-abc123',
           title: 'supervisor noise bead',
-          labels: ['gc:session'],
+          labels: ['pc:session'],
         }),
         bead({
           id: 'td-parent-1',

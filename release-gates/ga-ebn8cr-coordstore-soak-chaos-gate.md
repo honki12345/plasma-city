@@ -4,7 +4,7 @@
 - Deploy bead: ga-ebn8cr
 - Review bead: ga-5n8ssk
 - Prior review/fix bead: ga-54icnb
-- PR: https://github.com/gastownhall/gascity/pull/2670
+- PR: https://github.com/honki12345/plasma-city/pull/2670
 - Branch: feat/coordstore-soak-chaos-slim
 - Evaluated head: 3abeb277070d4f57eb77f2fb158be5868a4d7091
 - Release criteria source: deployer release-gate criteria. `docs/PROJECT_MANIFEST.md` is not present in this checkout.

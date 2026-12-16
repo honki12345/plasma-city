@@ -3,7 +3,7 @@
 # Drained named-session demand release gate
 
 Bead: `ga-6t11ku`. Build: `ga-j4lqwa.1`. Review: `ga-lklarp`.
-Deploy mode: remote. Push remote: fork (`quad341/gascity`).
+Deploy mode: remote. Push remote: fork (`quad341/plasmacity`).
 Isolated branch: `deploy/ga-6t11ku-gate`.
 
 - Reviewed source: `9d4dc7999afb4b3a00233284320d4459d9ce6c9d` (resolved as a commit).
@@ -27,7 +27,7 @@ is provenance; it is not a push target. No rebase or review carryover was used.
 | 4 | No open high-severity findings | PASS | Reviewer PASS has no unresolved HIGH findings. |
 | 5 | Clean deployment checkout | PASS | Exact reviewed source checkout was clean before adding this gate record. The record is the only deployment addition; the gate commit leaves the checkout clean. |
 | 6 | Clean merge with main | PASS | Both pinned full-suite merge and latest-main merge materialize without conflicts and pass `go build ./...` and `go vet ./...`. |
-| 7 | Single feature theme | PASS | (Pre-amendment.) Two source files in `cmd/gc`: the on-demand named-session guard and its regression tests. |
+| 7 | Single feature theme | PASS | (Pre-amendment.) Two source files in `cmd/pc`: the on-demand named-session guard and its regression tests. |
 
 ## Test command and environment
 
@@ -36,7 +36,7 @@ is provenance; it is not a push target. No rebase or review carryover was used.
 `test_cmd: load-gate-run.sh --threshold 15 --max-wait 1800 -- isolated-test-run.sh -- make test-local-full-parallel LOCAL_TEST_JOBS=4`
 
 The wrappers are the canonical files under
-`/home/jaword/projects/gc-management/packs/actual/all/scripts/`.
+`/home/jaword/projects/pc-management/packs/actual/all/scripts/`.
 This is TESTING.md's documented full local sweep, covering fast units,
 process shards, all integration package shards, real tmux shards,
 review-formula basic/retry/recovery, beads, REST smoke/full, runner checks,
@@ -60,7 +60,7 @@ including cached results, not distinct test names. Root events alone:
 
 `diff_tests_executed: (pre-amendment) all three added regressions PASS in both tiers; zero FAIL/SKIP`
 
-`waiver_ref: none (gascity has no waiver path)`
+`waiver_ref: none (plasmacity has no waiver path)`
 
 `ci_lane_run: n/a (no CI configuration change)`
 
@@ -92,7 +92,7 @@ independent untouched-main reproduction and prefix-only repair proof. This
 run rejects valid message `ih-16` and convoy `ge-19`; the work wait prints
 unprocessed `qj-5`. The remaining failures wait for replies from fixtures
 that filter inbox IDs with `^gc-`. `extractBeadID` still accepts only
-`bd/gc/mc` prefixes. The BashAgent failure's removed `gc bead` diagnostic
+`bd/pc/mc` prefixes. The BashAgent failure's removed `pc bead` diagnostic
 command is a secondary dump, not the reason no reply arrived.
 
 All four clauses are satisfied:
@@ -203,9 +203,9 @@ blocked work via `workBeadHasAwakeDemand`.
 `TestNamedOnDemand_DrainedSessionWithReadyAssignedWorkWakes` and
 `TestNamedOnDemand_NamedDemandDoesNotWakeDrainedSessionWithBlockedWork`. The
 counts and shard table above describe the original, pre-amendment diff. The
-targeted tests (`go test ./cmd/gc/ -run
+targeted tests (`go test ./cmd/pc/ -run
 'TestNamedOnDemand|TestComputeAwake|Drain|ResetPending'`), `go build ./...`,
-and `go vet ./cmd/gc/` were re-run on the amended diff and passed.
+and `go vet ./cmd/pc/` were re-run on the amended diff and passed.
 
 A second amendment closed the combined case: when a drained holder has both
 `NamedSessionDemand` (from blocked `in_progress` work) and
@@ -214,5 +214,5 @@ A second amendment closed the combined case: when a drained holder has both
 `routed-demand` for drained beads in that case; precedence for non-drained
 beads is unchanged. Added
 `TestNamedOnDemand_RoutedDemandWakesDrainedSessionDespiteBlockedNamedDemand`.
-Re-run on the amended diff and passed: `go build ./...`, `go vet ./cmd/gc/`,
-`go test ./cmd/gc/ -run 'TestNamedOnDemand|TestComputeAwake|Drain|ResetPending' -count=1`.
+Re-run on the amended diff and passed: `go build ./...`, `go vet ./cmd/pc/`,
+`go test ./cmd/pc/ -run 'TestNamedOnDemand|TestComputeAwake|Drain|ResetPending' -count=1`.

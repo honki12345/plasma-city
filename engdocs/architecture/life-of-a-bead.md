@@ -6,7 +6,7 @@ title: "Life of a Bead"
 
 This document traces a single bead through its entire lifecycle in Gas
 City, from creation to garbage collection. It names every function, file,
-and state transition along the way -- Gas City's analog to CockroachDB's
+and state transition along the way -- Plasma City's analog to CockroachDB's
 "Life of a SQL Query."
 
 **Who this is for.** Contributors debugging a stuck bead, a broken hook,
@@ -36,7 +36,7 @@ empty, and stamps CreatedAt.
 
 ### Path A: Direct CLI creation (bd create)
 
-The most common path. There is no `gc create` -- Gas City delegates to bd
+The most common path. There is no `pc create` -- Plasma City delegates to bd
 directly. `BdStore.Create()` in `internal/beads/bdstore.go` shells out:
 
 ```
@@ -49,9 +49,9 @@ timestamps, and status from its embedded Dolt database.
 
 ### Path B: Sling with --formula (wisp instantiation)
 
-`gc sling` does not create beads -- they already exist. But with
+`pc sling` does not create beads -- they already exist. But with
 `--formula`, sling instantiates a wisp first. `cmdSling()` in
-`cmd/gc/cmd_sling.go` calls `instantiateWisp()`, which delegates to
+`cmd/pc/cmd_sling.go` calls `instantiateWisp()`, which delegates to
 `Store.MolCook()`.
 
 - For `BdStore`, that becomes `bd mol wisp <formula> --json`
@@ -84,14 +84,14 @@ same invariants.
 
 ### Path D: Convoy creation
 
-`doConvoyCreate()` in `cmd/gc/cmd_convoy.go` creates a bead with Type
+`doConvoyCreate()` in `cmd/pc/cmd_convoy.go` creates a bead with Type
 `"convoy"`, then links child beads to it via `Store.Update()` setting
 their ParentID. Sling also creates auto-convoys (line 199 of
-`cmd/gc/cmd_sling.go`) to track individual bead routing.
+`cmd/pc/cmd_sling.go`) to track individual bead routing.
 
 ### Path E: Order dispatch
 
-The controller's order dispatcher (`cmd/gc/order_dispatch.go`)
+The controller's order dispatcher (`cmd/pc/order_dispatch.go`)
 fires due orders. Formula orders call `Store.MolCook()` to
 instantiate wisps, then route the root bead via `buildSlingCommand()`.
 Exec orders run shell scripts directly and may create beads as a
@@ -109,18 +109,18 @@ operation" (forward compatible).
 ## Phase 2: Discovery
 
 A bead exists, but no agent knows about it yet. Discovery is how agents
-find work. Gas City uses the **pull model**: agents poll for available
+find work. Plasma City uses the **pull model**: agents poll for available
 work rather than being pushed assignments. Routed agents normally discover
 work through the claim protocol rendered into the session startup prompt:
-the protocol calls `gc hook`, claims exactly one returned bead with
+the protocol calls `pc hook`, claims exactly one returned bead with
 `bd update --claim`, and then the agent works that claimed bead.
 
-### The hook mechanism (gc hook)
+### The hook mechanism (pc hook)
 
-Every agent has a `work_query` config field. `gc hook`
-(`cmd/gc/cmd_hook.go`) runs that query for plain hook discovery. The flow:
+Every agent has a `work_query` config field. `pc hook`
+(`cmd/pc/cmd_hook.go`) runs that query for plain hook discovery. The flow:
 
-1. `cmdHook()` resolves the agent from `$GC_AGENT` or a positional arg
+1. `cmdHook()` resolves the agent from `$PC_AGENT` or a positional arg
 2. Loads city config, checks suspension status
 3. Calls `a.EffectiveWorkQuery()` (`internal/config/config.go`, line 630)
 4. Delegates to `doHook()` which runs the query via `shellWorkQuery()`
@@ -136,9 +136,9 @@ the bd CLI filters by label server-side.
 
 ### The --inject mode
 
-`gc hook --inject` is legacy Stop-hook compatibility. It exits 0 without
+`pc hook --inject` is legacy Stop-hook compatibility. It exits 0 without
 running the work query and emits no output. Routed discovery belongs in the
-session startup claim protocol or an explicit plain `gc hook` invocation.
+session startup claim protocol or an explicit plain `pc hook` invocation.
 
 ### Ready() and the run-what-you-find rule
 
@@ -148,7 +148,7 @@ exec.Store: the script receives `ready` as its operation argument.
 
 Discovery feeds into the run-what-you-find rule: "If you find work on your
 hook, YOU RUN IT." No confirmation, no waiting. This principle lives in
-prompt templates, not Go code. Gas City ensures the work is visible; the
+prompt templates, not Go code. Plasma City ensures the work is visible; the
 prompt tells the agent what to do.
 
 ## Phase 3: Claiming
@@ -159,7 +159,7 @@ This is a status transition and assignee update.
 ### Sling as the routing mechanism
 
 Before claiming, the bead must be routed to the agent. `doSling()` in
-`cmd/gc/cmd_sling.go` calls `buildSlingCommand(a.EffectiveSlingQuery(),
+`cmd/pc/cmd_sling.go` calls `buildSlingCommand(a.EffectiveSlingQuery(),
 beadID)`. The default sling queries (`EffectiveSlingQuery()` in
 `internal/config/config.go`) are:
 
@@ -174,7 +174,7 @@ matching `pool:<name>` can pick it up.
 For pool agents, claiming happens at the prompt level. The agent runs
 `bd update <id> --claim` (or equivalent) to set itself as assignee and
 transition the status from `open` to `in_progress`. This is not enforced
-by Gas City Go code -- it is prescribed in the agent's prompt template.
+by Plasma City Go code -- it is prescribed in the agent's prompt template.
 The bd CLI handles the atomic compare-and-swap.
 
 For fixed agents, the sling command already sets the assignee. The agent
@@ -194,16 +194,16 @@ store specification.
 
 ### Container expansion
 
-When `gc sling` receives a convoy ID, `doSlingBatch()` expands it. It
+When `pc sling` receives a convoy ID, `doSlingBatch()` expands it. It
 calls `querier.Children(b.ID)` to get child beads, filters to open ones,
 and routes each child individually. Epics are no longer first-class
-containers and are rejected by `gc sling`. The container itself is the
+containers and are rejected by `pc sling`. The container itself is the
 convoy -- no auto-convoy is created.
 
 ## Phase 4: Execution
 
 The bead is now `in_progress` with an assignee. The agent works on it.
-Gas City's infrastructure is mostly hands-off during this phase -- the
+Plasma City's infrastructure is mostly hands-off during this phase -- the
 framework moves work but does not reason about it, so Go code does not
 make decisions about work execution.
 
@@ -212,20 +212,20 @@ make decisions about work execution.
 The agent may update metadata via `Store.SetMetadata()`. For BdStore,
 `BdStore.SetMetadata()` in `internal/beads/bdstore.go` shells out:
 `bd update --json <id> --set-metadata key=value`. Merge strategy metadata
-(set by `gc sling --merge`) uses this path.
+(set by `pc sling --merge`) uses this path.
 
 ### Molecule step progression
 
 For molecule beads (wisps), the agent works through steps sequentially.
 step ordering is handled by the configured bead backend, primarily `bd`
-in production. Gas City routes and labels the molecule root; agents then
+in production. Plasma City routes and labels the molecule root; agents then
 work through the resulting step beads and close them through normal bead
 operations.
 
 ### Health patrol during execution
 
 While the agent works, the controller's bead-driven session reconciler
-(`reconcileSessionBeads()` in `cmd/gc/session_reconciler.go`) monitors
+(`reconcileSessionBeads()` in `cmd/pc/session_reconciler.go`) monitors
 session health.
 If an agent crashes mid-execution, the bead persists in its current state,
 so the system converges because the work itself survives. When the agent
@@ -268,7 +268,7 @@ when a specific event type occurs, enabling reactive order chains.
 ### Convoy auto-close
 
 When a child bead closes, convoy tracking kicks in.
-`doConvoyAutocloseWith()` in `cmd/gc/cmd_convoy.go` (line 579) checks:
+`doConvoyAutocloseWith()` in `cmd/pc/cmd_convoy.go` (line 579) checks:
 
 1. Does the closed bead have a ParentID?
 2. Is the parent a convoy (not closed, not "owned")?
@@ -308,7 +308,7 @@ the bead as a side effect of reading (marking it "read").
 ### Wisp garbage collection
 
 The controller runs a periodic wisp GC for closed molecules.
-`memoryWispGC.runGC()` in `cmd/gc/wisp_gc.go` (line 58):
+`memoryWispGC.runGC()` in `cmd/pc/wisp_gc.go` (line 58):
 
 1. Lists closed molecules: `bd list --json --limit=0 --status=closed --type=molecule`
 2. Compares each molecule's CreatedAt against a TTL cutoff
@@ -336,7 +336,7 @@ the most recent run. If it is younger than the cooldown period, the
 order is suppressed. The tracking bead's afterlife IS the cooldown
 mechanism. Closed tracking history beyond
 `[beads.policies.order_tracking].delete_after_close` is pruned by
-`gc order sweep-tracking` and the maintenance exec order, defaulting
+`pc order sweep-tracking` and the maintenance exec order, defaulting
 to 7d while always keeping at least the latest 10 closed tracking
 beads per order.
 
@@ -367,20 +367,20 @@ also normalized to open.
 | Create | `exec.Store.Create()` | `internal/beads/exec/exec.go` |
 | Create (molecule) | `Store.MolCook()` / `Store.MolCookOn()` | `internal/beads/beads.go` |
 | Create (mail) | `beadmail.Provider.Send()` | `internal/mail/beadmail/beadmail.go` |
-| Create (convoy) | `doConvoyCreate()` | `cmd/gc/cmd_convoy.go` |
-| Discovery | `cmdHook()` / `doHook()` | `cmd/gc/cmd_hook.go` |
+| Create (convoy) | `doConvoyCreate()` | `cmd/pc/cmd_convoy.go` |
+| Discovery | `cmdHook()` / `doHook()` | `cmd/pc/cmd_hook.go` |
 | Discovery | `EffectiveWorkQuery()` | `internal/config/config.go` |
 | Discovery | `BdStore.Ready()` | `internal/beads/bdstore.go` |
-| Routing | `doSling()` / `doSlingBatch()` | `cmd/gc/cmd_sling.go` |
+| Routing | `doSling()` / `doSlingBatch()` | `cmd/pc/cmd_sling.go` |
 | Routing | `EffectiveSlingQuery()` | `internal/config/config.go` |
-| Routing | `instantiateWisp()` | `cmd/gc/cmd_sling.go` |
+| Routing | `instantiateWisp()` | `cmd/pc/cmd_sling.go` |
 | Execution | `BdStore.Update()` | `internal/beads/bdstore.go` |
 | Execution | `BdStore.SetMetadata()` | `internal/beads/bdstore.go` |
 | Execution | provider-managed molecule step beads | `bd` or the configured beads backend |
 | Completion | `BdStore.Close()` | `internal/beads/bdstore.go` |
-| Completion | `doConvoyAutocloseWith()` | `cmd/gc/cmd_convoy.go` |
-| Completion | `doConvoyCheck()` | `cmd/gc/cmd_convoy.go` |
-| Afterlife | `memoryWispGC.runGC()` | `cmd/gc/wisp_gc.go` |
+| Completion | `doConvoyAutocloseWith()` | `cmd/pc/cmd_convoy.go` |
+| Completion | `doConvoyCheck()` | `cmd/pc/cmd_convoy.go` |
+| Afterlife | `memoryWispGC.runGC()` | `cmd/pc/wisp_gc.go` |
 | Afterlife | `BdStore.Purge()` | `internal/beads/bdstore.go` |
 | Afterlife | `beadmail.Provider.Archive()` | `internal/mail/beadmail/beadmail.go` |
 

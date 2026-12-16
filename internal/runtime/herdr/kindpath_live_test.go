@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // TestKindPathNamesAreUnique guards the fix for ga-fh1flg: TestProviderLive-
@@ -55,7 +55,7 @@ func TestKindPathNamesWorkThroughFakeProviderLifecycle(t *testing.T) {
 	ctx := context.Background()
 	cfg := runtime.Config{
 		Command: "claude",
-		Env:     map[string]string{"GC_SESSION_ID": session + "-session"},
+		Env:     map[string]string{"PC_SESSION_ID": session + "-session"},
 	}
 	if err := p.Start(ctx, agent, cfg); err != nil {
 		t.Fatalf("Start: %v", err)
@@ -116,7 +116,7 @@ func TestProviderLiveClaudeKindPath(t *testing.T) {
 	cfg := runtime.Config{
 		WorkDir: t.TempDir(),
 		Command: "claude",
-		Env:     map[string]string{"GC_SESSION_ID": session + "-session"},
+		Env:     map[string]string{"PC_SESSION_ID": session + "-session"},
 	}
 	if err := p.Start(ctx, agent, cfg); err != nil {
 		t.Fatalf("Start: %v", err)

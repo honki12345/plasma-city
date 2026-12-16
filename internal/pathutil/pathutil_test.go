@@ -54,8 +54,8 @@ func TestNormalizePathForCompareResolvesSymlinkAncestorForMissingLeaf(t *testing
 		t.Skip("symlinks not supported")
 	}
 
-	got := NormalizePathForCompare(filepath.Join(linkParent, "missing", "gc-home"))
-	want := filepath.Join(realParent, "missing", "gc-home")
+	got := NormalizePathForCompare(filepath.Join(linkParent, "missing", "pc-home"))
+	want := filepath.Join(realParent, "missing", "pc-home")
 	if got != want {
 		t.Fatalf("NormalizePathForCompare() = %q, want %q", got, want)
 	}
@@ -114,12 +114,12 @@ func TestResolveNearestExistingAncestorSymlinkedAncestor(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	target := filepath.Join(linkParent, "missing", "gc-home")
+	target := filepath.Join(linkParent, "missing", "pc-home")
 	got, err := ResolveNearestExistingAncestor(target)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := filepath.Join(resolvedRealParent, "missing", "gc-home")
+	want := filepath.Join(resolvedRealParent, "missing", "pc-home")
 	if got != want {
 		t.Fatalf("ResolveNearestExistingAncestor(%q) = %q, want %q", target, got, want)
 	}
@@ -138,10 +138,10 @@ func TestResolveNearestExistingAncestorErrorsOnSymlinkLoop(t *testing.T) {
 }
 
 func TestNormalizePathForCompareCollapsesDarwinPrivateVarAlias(t *testing.T) {
-	got := NormalizePathForCompare("/private/var/folders/example/gc-home")
-	want := filepath.Clean("/private/var/folders/example/gc-home")
+	got := NormalizePathForCompare("/private/var/folders/example/pc-home")
+	want := filepath.Clean("/private/var/folders/example/pc-home")
 	if runtime.GOOS == "darwin" {
-		want = filepath.Clean("/var/folders/example/gc-home")
+		want = filepath.Clean("/var/folders/example/pc-home")
 	}
 	if got != want {
 		t.Fatalf("NormalizePathForCompare() = %q, want %q", got, want)
@@ -149,10 +149,10 @@ func TestNormalizePathForCompareCollapsesDarwinPrivateVarAlias(t *testing.T) {
 }
 
 func TestNormalizePathForCompareCollapsesDarwinPrivateTmpAlias(t *testing.T) {
-	got := NormalizePathForCompare("/private/tmp/gc-home")
-	want := filepath.Clean("/private/tmp/gc-home")
+	got := NormalizePathForCompare("/private/tmp/pc-home")
+	want := filepath.Clean("/private/tmp/pc-home")
 	if runtime.GOOS == "darwin" {
-		want = filepath.Clean("/tmp/gc-home")
+		want = filepath.Clean("/tmp/pc-home")
 	}
 	if got != want {
 		t.Fatalf("NormalizePathForCompare() = %q, want %q", got, want)

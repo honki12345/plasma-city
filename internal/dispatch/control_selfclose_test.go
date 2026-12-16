@@ -3,8 +3,8 @@ package dispatch
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/formula"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/formula"
 )
 
 // TestAttemptRecipeNeverMintsSelfClosingControlEdges pins the attempt re-mint
@@ -58,8 +58,8 @@ func TestAttemptRecipeNeverMintsSelfClosingControlEdges(t *testing.T) {
 			control := beads.Bead{
 				ID: "ctrl-1",
 				Metadata: map[string]string{
-					"gc.step_id":  tc.step.ID,
-					"gc.step_ref": "mol-test." + tc.step.ID,
+					"pc.step_id":  tc.step.ID,
+					"pc.step_ref": "mol-test." + tc.step.ID,
 				},
 			}
 			recipe := buildAttemptRecipe(tc.step, control, tc.attempt)
@@ -72,7 +72,7 @@ func TestAttemptRecipeNeverMintsSelfClosingControlEdges(t *testing.T) {
 			// waits on its predecessor's scope-check, not on the raw step.
 			scopeChecks := 0
 			for _, step := range recipe.Steps {
-				if step.Metadata["gc.kind"] == "scope-check" {
+				if step.Metadata["pc.kind"] == "scope-check" {
 					scopeChecks++
 				}
 			}
@@ -82,7 +82,7 @@ func TestAttemptRecipeNeverMintsSelfClosingControlEdges(t *testing.T) {
 			rewritten := false
 			for _, dep := range recipe.Deps {
 				if dep.StepID != recipe.Name && dep.Type == "blocks" {
-					if check := recipe.StepByID(dep.DependsOnID); check != nil && check.Metadata["gc.kind"] == "scope-check" {
+					if check := recipe.StepByID(dep.DependsOnID); check != nil && check.Metadata["pc.kind"] == "scope-check" {
 						rewritten = true
 					}
 				}

@@ -54,7 +54,7 @@ focused_log: /var/tmp/ga-p8dz5d-sqlite-focused.log
 
 test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel
 test_counts: 34 PASS jobs, 6 FAIL jobs, 0 job-level SKIP (40 total)
-full_logs: /var/tmp/gc-local-tests.M7ChZr
+full_logs: /var/tmp/pc-local-tests.M7ChZr
 
 policy_lane: make test-ci-policy — PASS
 static_lane: go vet ./... — PASS
@@ -66,7 +66,7 @@ format_lane: gofmt check on changed Go file — PASS
 The failures below remain failures in the raw output. None is diff-owned. The
 candidate changes only `internal/storebinding/sqlite/sqlite_fence_process_linux_test.go`;
 Go compiles package-local `_test.go` files only into that package's test binary,
-so this diff cannot execute in `cmd/gc`, `internal/bdflags`,
+so this diff cannot execute in `cmd/pc`, `internal/bdflags`,
 `internal/runtime/tmux`, or `test/integration`. The candidate-owned package
 passed both the focused race run and the required union's `unit-core` lane.
 

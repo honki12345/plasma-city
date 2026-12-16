@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared helpers for Gas City release scripts.
+# Shared helpers for Plasma City release scripts.
 #
 # Source this file in other scripts:
 #   SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -15,7 +15,7 @@ import (
 //   - got MAY carry extra object keys only if the key name is in additive
 //     (Move-1 adds fields like molecule_id to result types); an undeclared
 //     extra key is a diff.
-//   - arrays compare as MULTISETS (order-insensitive): gc list commands do not
+//   - arrays compare as MULTISETS (order-insensitive): pc list commands do not
 //     contract element order (the convoy-list pilot proved --json order is
 //     non-deterministic), so a reorder is not a regression, but a changed or
 //     missing element, or a length change, still is.

@@ -113,7 +113,7 @@ func TestBdStdoutErrorDetail(t *testing.T) {
 }
 
 // TestBdCloseArgsAlwaysForce pins --force in the close arg shape. The stale
-// order-wisp batch sweep (cmd/gc closeStaleOrderWispIDs) closes batches
+// order-wisp batch sweep (cmd/pc closeStaleOrderWispIDs) closes batches
 // without in-batch blocks ordering; that is safe only because bd closes
 // blocked beads under --force regardless of order, while a non-forced
 // wrong-order batch silently skips blocked beads and exits 0. Removing

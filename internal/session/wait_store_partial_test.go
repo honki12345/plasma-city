@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // partialWaitListStore returns its seeded rows alongside a beads.PartialResultError
@@ -34,10 +34,10 @@ func (s hardFailWaitListStore) List(_ beads.ListQuery) ([]beads.Bead, error) {
 // surviving rows and folds the error through (mirroring ListAllSessionBeads),
 // instead of discarding reachable waits.
 func TestWaitsForSession_FoldsPartialResultRowsThrough(t *testing.T) {
-	wait := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "ready"})
+	wait := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "ready"})
 	s := waitStoreOver(partialWaitListStore{Store: beads.NewMemStore(), rows: []beads.Bead{wait}})
 
-	got, err := s.WaitsForSession("gc-session")
+	got, err := s.WaitsForSession("pc-session")
 	if !beads.IsPartialResult(err) {
 		t.Fatalf("err = %v, want PartialResultError folded through", err)
 	}
@@ -47,10 +47,10 @@ func TestWaitsForSession_FoldsPartialResultRowsThrough(t *testing.T) {
 }
 
 // TestListWaits_GlobalFoldsPartialResultRowsThrough pins the same fix on the
-// global gc:wait scan behind ListWaits — the path the /waits handler and the CLI
+// global pc:wait scan behind ListWaits — the path the /waits handler and the CLI
 // fallback take when no session filter is set.
 func TestListWaits_GlobalFoldsPartialResultRowsThrough(t *testing.T) {
-	wait := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "ready"})
+	wait := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "ready"})
 	s := waitStoreOver(partialWaitListStore{Store: beads.NewMemStore(), rows: []beads.Bead{wait}})
 
 	got, err := s.ListWaits("", "")
@@ -68,7 +68,7 @@ func TestListWaits_GlobalFoldsPartialResultRowsThrough(t *testing.T) {
 func TestWaitsForSession_HardErrorReturnsNilRows(t *testing.T) {
 	s := waitStoreOver(hardFailWaitListStore{Store: beads.NewMemStore()})
 
-	got, err := s.WaitsForSession("gc-session")
+	got, err := s.WaitsForSession("pc-session")
 	if err == nil || beads.IsPartialResult(err) {
 		t.Fatalf("err = %v, want a hard (non-partial) error", err)
 	}

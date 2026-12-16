@@ -18,7 +18,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/gchome"
 )
 
 const testNotice = "TEST-ONLY product metrics notice\n"
@@ -197,7 +197,7 @@ func TestOpenProductionAndPreparationAreLazyAndNonCreating(t *testing.T) {
 		t.Fatalf("Chmod private parent: %v", err)
 	}
 	homePath := filepath.Join(parent, "not-created")
-	t.Setenv("GC_HOME", homePath)
+	t.Setenv("PC_HOME", homePath)
 	service, err := OpenProduction(ProductionOptions{Home: gchome.ResolveReadOnly(), Release: CurrentReleaseIdentity()})
 	if err != nil {
 		t.Fatalf("OpenProduction() error = %v", err)
@@ -211,11 +211,11 @@ func TestOpenProductionAndPreparationAreLazyAndNonCreating(t *testing.T) {
 		t.Fatalf("read-only preparation created home: %v", err)
 	}
 	status := service.Status(context.Background())
-	// The compiled build passes the build-kind, endpoint, rollout, notice, and
-	// home-stability gates. A read-only, never-created trusted GC_HOME remains
-	// pending notice without creating anything on disk.
-	if status.State != StatePendingNotice || status.Reason != ReasonPreferenceUnset {
-		t.Fatalf("development Status = (%q, %q), want pending-notice preference-unset", status.State, status.Reason)
+	// Plasma City compiles an inert identity (no ingest endpoint, default-off
+	// rollout), so the compiled build fails closed on the endpoint gate before
+	// any first-run notice — and still without creating anything on disk.
+	if status.State != StateFailClosed || status.Reason != ReasonEndpointMissing {
+		t.Fatalf("development Status = (%q, %q), want fail-closed endpoint-missing", status.State, status.Reason)
 	}
 }
 

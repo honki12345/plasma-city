@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
-// Regression coverage for ga-gc16k3: gc agent suspend/resume on an inline
+// Regression coverage for ga-gc16k3: pc agent suspend/resume on an inline
 // [[agent]] currently rewrites the whole of city.toml through a bare
 // struct-marshal round-trip (writeCityAndRigSiteBindingsForEdit), which has
 // no comment model at all -- every comment, and any TOML shape the struct

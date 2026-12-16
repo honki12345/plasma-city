@@ -15,8 +15,8 @@ import (
 const syncScript = "commands/sync/run.sh"
 
 // syncFilteredEnv returns os.Environ() with every env var the sync script reads
-// stripped, so a test's GC_DOLT_* config is exactly what the test sets and never
-// what the developer/CI happens to export. GC_DOLT_SYNC_PUSH_TIMEOUT_SECS is in
+// stripped, so a test's PC_DOLT_* config is exactly what the test sets and never
+// what the developer/CI happens to export. PC_DOLT_SYNC_PUSH_TIMEOUT_SECS is in
 // the set because its validator (run.sh) now runs unconditionally on every
 // invocation and exits 2 on any invalid value — an ambient invalid value would
 // otherwise flip success-path tests red and make the refspec-failure tests pass
@@ -25,15 +25,15 @@ const syncScript = "commands/sync/run.sh"
 // per call site.
 func syncFilteredEnv() []string {
 	return filteredEnv(
-		"PATH", "GC_DOLT_HOST", "GC_DOLT_PORT", "GC_DOLT_USER",
-		"GC_DOLT_PASSWORD", "GC_DOLT_DATA_DIR", "GC_CITY_PATH", "GC_PACK_DIR",
-		"GC_DOLT_SYNC_PUSH_TIMEOUT_SECS", "GC_DOLT_SYNC_FETCH_TIMEOUT_SECS",
+		"PATH", "PC_DOLT_HOST", "PC_DOLT_PORT", "PC_DOLT_USER",
+		"PC_DOLT_PASSWORD", "PC_DOLT_DATA_DIR", "PC_CITY_PATH", "PC_PACK_DIR",
+		"PC_DOLT_SYNC_PUSH_TIMEOUT_SECS", "PC_DOLT_SYNC_FETCH_TIMEOUT_SECS",
 	)
 }
 
 // runSync runs the sync script's CLI-mode path against a fake dolt CLI
 // already installed in binDir for the city rooted at cityPath, with extraEnv
-// appended after the standard CLI-mode env (GC_DOLT_PORT=1 so the script
+// appended after the standard CLI-mode env (PC_DOLT_PORT=1 so the script
 // cannot reach a SQL server and falls back to the dolt CLI), and returns
 // combined output plus the command's error so callers that must assert the
 // sync itself failed (as opposed to merely producing unexpected output) can
@@ -47,12 +47,12 @@ func runSync(t *testing.T, binDir, cityPath string, extraEnv []string, args ...s
 	cmd := exec.Command("sh", append([]string{script}, args...)...)
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		"GC_DOLT_PORT=1",
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		"PC_DOLT_PORT=1",
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	cmd.Env = append(cmd.Env, extraEnv...)
 	out, err := cmd.CombinedOutput()
@@ -396,7 +396,7 @@ exit 1
 
 func writeSyncFakeBeadsBD(t *testing.T, cityPath string) string {
 	t.Helper()
-	scriptDir := filepath.Join(cityPath, ".gc", "scripts")
+	scriptDir := filepath.Join(cityPath, ".pc", "scripts")
 	if err := os.MkdirAll(scriptDir, 0o755); err != nil {
 		t.Fatalf("mkdir fake bd dir: %v", err)
 	}
@@ -405,7 +405,7 @@ func writeSyncFakeBeadsBD(t *testing.T, cityPath string) string {
 printf '%s\n' "$1" >> "` + logPath + `"
 exit 0
 `
-	if err := os.WriteFile(filepath.Join(scriptDir, "gc-beads-bd.sh"), []byte(body), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(scriptDir, "pc-beads-bd.sh"), []byte(body), 0o755); err != nil {
 		t.Fatalf("write fake bd script: %v", err)
 	}
 	return logPath
@@ -431,16 +431,16 @@ func TestSyncUsesLiveSQLWhenManagedServerReachable(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt sync failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync failed: %v\n%s", err, out)
 	}
 
 	// The success line is a parsed contract — assert it byte-for-byte so a
@@ -450,7 +450,7 @@ func TestSyncUsesLiveSQLWhenManagedServerReachable(t *testing.T) {
 	}
 
 	if data, err := os.ReadFile(bdLog); err == nil && strings.TrimSpace(string(data)) != "" {
-		t.Fatalf("sync called gc-beads-bd while server was reachable: %q", data)
+		t.Fatalf("sync called pc-beads-bd while server was reachable: %q", data)
 	}
 
 	data, err := os.ReadFile(doltLog)
@@ -496,16 +496,16 @@ func TestSyncForceUsesSetUpstreamWithLiveSQL(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app", "--force")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt sync --force failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync --force failed: %v\n%s", err, out)
 	}
 
 	data, err := os.ReadFile(doltLog)
@@ -533,22 +533,22 @@ func TestSyncForceUsesResolvedActiveBranchWithLiveSQL(t *testing.T) {
 	}
 
 	binDir := t.TempDir()
-	doltLog := writeSyncFakeDoltActiveBranch(t, binDir, "gascity-3")
+	doltLog := writeSyncFakeDoltActiveBranch(t, binDir, "plasmacity-3")
 	_ = writeSyncFakeBeadsBD(t, cityPath)
 
 	cmd := exec.Command("sh", script, "--db", "app", "--force")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt sync --force failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync --force failed: %v\n%s", err, out)
 	}
 
 	data, err := os.ReadFile(doltLog)
@@ -556,7 +556,7 @@ func TestSyncForceUsesResolvedActiveBranchWithLiveSQL(t *testing.T) {
 		t.Fatalf("read fake dolt log: %v", err)
 	}
 	log := string(data)
-	want := "CALL DOLT_PUSH('--force', '--set-upstream', 'origin', 'gascity-3')"
+	want := "CALL DOLT_PUSH('--force', '--set-upstream', 'origin', 'plasmacity-3')"
 	if !strings.Contains(log, want) {
 		t.Fatalf("force sync should use resolved active branch\nwant %q\nlog:\n%s\noutput:\n%s", want, log, out)
 	}
@@ -582,17 +582,17 @@ func TestSyncForceUsesRefspecEnvOverrideWithLiveSQL(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app", "--force")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_DOLT_REFSPEC_APP=main:gascity-3",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_DOLT_REFSPEC_APP=main:plasmacity-3",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt sync --force failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync --force failed: %v\n%s", err, out)
 	}
 
 	data, err := os.ReadFile(doltLog)
@@ -600,7 +600,7 @@ func TestSyncForceUsesRefspecEnvOverrideWithLiveSQL(t *testing.T) {
 		t.Fatalf("read fake dolt log: %v", err)
 	}
 	log := string(data)
-	want := "CALL DOLT_PUSH('--force', '--set-upstream', 'origin', 'main:gascity-3')"
+	want := "CALL DOLT_PUSH('--force', '--set-upstream', 'origin', 'main:plasmacity-3')"
 	if !strings.Contains(log, want) {
 		t.Fatalf("force sync should use refspec override\nwant %q\nlog:\n%s\noutput:\n%s", want, log, out)
 	}
@@ -620,24 +620,24 @@ func TestSyncDryRunShowsResolvedActiveBranch(t *testing.T) {
 	}
 
 	binDir := t.TempDir()
-	_ = writeSyncFakeDoltActiveBranch(t, binDir, "gascity-3")
+	_ = writeSyncFakeDoltActiveBranch(t, binDir, "plasmacity-3")
 	_ = writeSyncFakeBeadsBD(t, cityPath)
 
 	cmd := exec.Command("sh", script, "--db", "app", "--dry-run")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt sync --dry-run failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync --dry-run failed: %v\n%s", err, out)
 	}
-	want := "app: would push gascity-3 -> origin:gascity-3 (file:///example.invalid/repo)"
+	want := "app: would push plasmacity-3 -> origin:plasmacity-3 (file:///example.invalid/repo)"
 	if !strings.Contains(string(out), want) {
 		t.Fatalf("dry run output should show resolved refspec\nwant %q\ngot:\n%s", want, out)
 	}
@@ -667,16 +667,16 @@ func TestSyncSkipsDatabasesWithNoSyncMarker(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt sync failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync failed: %v\n%s", err, out)
 	}
 
 	if data, err := os.ReadFile(doltLog); err == nil && strings.TrimSpace(string(data)) != "" {
@@ -707,16 +707,16 @@ func TestSyncReportsLiveSQLRemoteLookupFailure(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
-		t.Fatalf("gc dolt sync succeeded despite remote lookup failure:\n%s", out)
+		t.Fatalf("pc dolt sync succeeded despite remote lookup failure:\n%s", out)
 	}
 	if !strings.Contains(string(out), "app: ERROR: failed to query remotes") {
 		t.Fatalf("output missing remote lookup failure:\n%s", out)
@@ -760,16 +760,16 @@ func TestSyncCLIFallbackPushesOriginMain(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		"GC_DOLT_PORT=1",
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		"PC_DOLT_PORT=1",
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt sync failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync failed: %v\n%s", err, out)
 	}
 
 	data, err := os.ReadFile(doltLog)
@@ -783,7 +783,7 @@ func TestSyncCLIFallbackPushesOriginMain(t *testing.T) {
 }
 
 // TestSyncPushesActiveBranchWhenSet verifies that when the live SQL server
-// reports a non-'main' active branch, gc dolt sync pushes that branch (to a
+// reports a non-'main' active branch, pc dolt sync pushes that branch (to a
 // same-named remote ref) rather than the hardcoded 'main' fallback.
 func TestSyncPushesActiveBranchWhenSet(t *testing.T) {
 	root := repoRoot(t)
@@ -799,22 +799,22 @@ func TestSyncPushesActiveBranchWhenSet(t *testing.T) {
 	}
 
 	binDir := t.TempDir()
-	doltLog := writeSyncFakeDoltActiveBranch(t, binDir, "gascity-3")
+	doltLog := writeSyncFakeDoltActiveBranch(t, binDir, "plasmacity-3")
 	_ = writeSyncFakeBeadsBD(t, cityPath)
 
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt sync failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync failed: %v\n%s", err, out)
 	}
 
 	data, err := os.ReadFile(doltLog)
@@ -822,15 +822,15 @@ func TestSyncPushesActiveBranchWhenSet(t *testing.T) {
 		t.Fatalf("read fake dolt log: %v", err)
 	}
 	log := string(data)
-	if !strings.Contains(log, "CALL DOLT_PUSH('origin', 'gascity-3')") {
-		t.Fatalf("expected push of active branch gascity-3, got:\n%s\noutput:\n%s", log, out)
+	if !strings.Contains(log, "CALL DOLT_PUSH('origin', 'plasmacity-3')") {
+		t.Fatalf("expected push of active branch plasmacity-3, got:\n%s\noutput:\n%s", log, out)
 	}
 	if strings.Contains(log, "CALL DOLT_PUSH('origin', 'main')") {
 		t.Fatalf("unexpected fallback to main:\n%s", log)
 	}
 }
 
-// TestSyncRefspecEnvOverride verifies that GC_DOLT_REFSPEC_<DB> overrides the
+// TestSyncRefspecEnvOverride verifies that PC_DOLT_REFSPEC_<DB> overrides the
 // active-branch default with a <local>:<remote> mapping.
 func TestSyncRefspecEnvOverride(t *testing.T) {
 	root := repoRoot(t)
@@ -847,24 +847,24 @@ func TestSyncRefspecEnvOverride(t *testing.T) {
 
 	binDir := t.TempDir()
 	// Active branch from SQL is "main"; the env override should win and map
-	// main -> gascity-3 on the remote.
+	// main -> plasmacity-3 on the remote.
 	doltLog := writeSyncFakeDoltActiveBranch(t, binDir, "main")
 	_ = writeSyncFakeBeadsBD(t, cityPath)
 
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_DOLT_REFSPEC_APP=main:gascity-3",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_DOLT_REFSPEC_APP=main:plasmacity-3",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt sync failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync failed: %v\n%s", err, out)
 	}
 
 	data, err := os.ReadFile(doltLog)
@@ -872,14 +872,14 @@ func TestSyncRefspecEnvOverride(t *testing.T) {
 		t.Fatalf("read fake dolt log: %v", err)
 	}
 	log := string(data)
-	if !strings.Contains(log, "CALL DOLT_PUSH('origin', 'main:gascity-3')") {
-		t.Fatalf("expected refspec push main:gascity-3, got:\n%s\noutput:\n%s", log, out)
+	if !strings.Contains(log, "CALL DOLT_PUSH('origin', 'main:plasmacity-3')") {
+		t.Fatalf("expected refspec push main:plasmacity-3, got:\n%s\noutput:\n%s", log, out)
 	}
 }
 
 // TestSyncRefspecEnvOverrideHyphenInDBName verifies that DB names containing
 // hyphens are correctly translated to env-var keys (hyphens -> underscores,
-// lowercase -> uppercase). The DB "my-app" expects GC_DOLT_REFSPEC_MY_APP.
+// lowercase -> uppercase). The DB "my-app" expects PC_DOLT_REFSPEC_MY_APP.
 func TestSyncRefspecEnvOverrideHyphenInDBName(t *testing.T) {
 	root := repoRoot(t)
 	script := filepath.Join(root, syncScript)
@@ -900,17 +900,17 @@ func TestSyncRefspecEnvOverrideHyphenInDBName(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "my-app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_DOLT_REFSPEC_MY_APP=feat-x:trunk",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_DOLT_REFSPEC_MY_APP=feat-x:trunk",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt sync failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync failed: %v\n%s", err, out)
 	}
 
 	data, err := os.ReadFile(doltLog)
@@ -940,7 +940,7 @@ func TestSyncCLIFallbackReadsRepoStateForActiveBranch(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dbDir, ".dolt", "remotes.json"), []byte(remotes), 0o644); err != nil {
 		t.Fatalf("write remotes: %v", err)
 	}
-	repoState := `{"head":"refs/heads/gascity-3"}`
+	repoState := `{"head":"refs/heads/plasmacity-3"}`
 	if err := os.WriteFile(filepath.Join(dbDir, ".dolt", "repo_state.json"), []byte(repoState), 0o644); err != nil {
 		t.Fatalf("write repo_state: %v", err)
 	}
@@ -952,16 +952,16 @@ func TestSyncCLIFallbackReadsRepoStateForActiveBranch(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		"GC_DOLT_PORT=1",
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		"PC_DOLT_PORT=1",
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt sync failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync failed: %v\n%s", err, out)
 	}
 
 	data, err := os.ReadFile(doltLog)
@@ -969,8 +969,8 @@ func TestSyncCLIFallbackReadsRepoStateForActiveBranch(t *testing.T) {
 		t.Fatalf("read fake dolt log: %v", err)
 	}
 	log := string(data)
-	if !strings.Contains(log, "push origin gascity-3") {
-		t.Fatalf("CLI fallback should push the repo_state head 'gascity-3', got:\n%s\noutput:\n%s", log, out)
+	if !strings.Contains(log, "push origin plasmacity-3") {
+		t.Fatalf("CLI fallback should push the repo_state head 'plasmacity-3', got:\n%s\noutput:\n%s", log, out)
 	}
 }
 
@@ -992,7 +992,7 @@ func TestSyncCLIFallbackIgnoresNestedRepoStateHead(t *testing.T) {
   "working": {
     "head": "refs/heads/wrong"
   },
-  "head": "refs/heads/gascity-3"
+  "head": "refs/heads/plasmacity-3"
 }`
 	if err := os.WriteFile(filepath.Join(dbDir, ".dolt", "repo_state.json"), []byte(repoState), 0o644); err != nil {
 		t.Fatalf("write repo_state: %v", err)
@@ -1005,16 +1005,16 @@ func TestSyncCLIFallbackIgnoresNestedRepoStateHead(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		"GC_DOLT_PORT=1",
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		"PC_DOLT_PORT=1",
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt sync failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync failed: %v\n%s", err, out)
 	}
 
 	data, err := os.ReadFile(doltLog)
@@ -1022,7 +1022,7 @@ func TestSyncCLIFallbackIgnoresNestedRepoStateHead(t *testing.T) {
 		t.Fatalf("read fake dolt log: %v", err)
 	}
 	log := string(data)
-	if !strings.Contains(log, "push origin gascity-3") {
+	if !strings.Contains(log, "push origin plasmacity-3") {
 		t.Fatalf("CLI fallback should push top-level repo_state head, got:\n%s\noutput:\n%s", log, out)
 	}
 	if strings.Contains(log, "push origin wrong") {
@@ -1031,7 +1031,7 @@ func TestSyncCLIFallbackIgnoresNestedRepoStateHead(t *testing.T) {
 }
 
 // TestSyncRefspecInvalidOverrideFails ensures that a malformed
-// GC_DOLT_REFSPEC_<DB> value (e.g. with shell-unsafe characters) causes sync
+// PC_DOLT_REFSPEC_<DB> value (e.g. with shell-unsafe characters) causes sync
 // to fail loudly rather than silently fall back.
 func TestSyncRefspecInvalidOverrideFails(t *testing.T) {
 	root := repoRoot(t)
@@ -1053,13 +1053,13 @@ func TestSyncRefspecInvalidOverrideFails(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_DOLT_REFSPEC_APP=main:bad branch", // space is invalid in branch name
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_DOLT_REFSPEC_APP=main:bad branch", // space is invalid in branch name
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
@@ -1090,13 +1090,13 @@ func TestSyncRefspecOptionShapedOverrideFails(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_DOLT_REFSPEC_APP=--force",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_DOLT_REFSPEC_APP=--force",
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
@@ -1127,16 +1127,16 @@ func TestSyncWarnsWhenActiveBranchFallbacksToMain(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt sync failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync failed: %v\n%s", err, out)
 	}
 	if !strings.Contains(string(out), "WARN: active branch unresolved; falling back to main") {
 		t.Fatalf("expected fallback warning, got:\n%s", out)
@@ -1174,12 +1174,12 @@ func TestSyncSQLPushTimeoutReportsTimeout(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
@@ -1188,7 +1188,7 @@ func TestSyncSQLPushTimeoutReportsTimeout(t *testing.T) {
 	if !strings.Contains(string(out), "TIMEOUT after 1800s") {
 		t.Fatalf("expected TIMEOUT message naming the 1800s ceiling, got:\n%s", out)
 	}
-	if !strings.Contains(string(out), "GC_DOLT_SYNC_PUSH_TIMEOUT_SECS") {
+	if !strings.Contains(string(out), "PC_DOLT_SYNC_PUSH_TIMEOUT_SECS") {
 		t.Fatalf("expected TIMEOUT message to name the env var, got:\n%s", out)
 	}
 	if strings.Contains(string(out), "ERROR: push failed (exit") {
@@ -1218,12 +1218,12 @@ func TestSyncSQLPushReportsExitCode(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
@@ -1260,12 +1260,12 @@ func TestSyncSQLPushReplaysStderr(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
@@ -1305,12 +1305,12 @@ func TestSyncSQLPushReplaysStderrFinalLineWithoutTrailingNewline(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
@@ -1349,12 +1349,12 @@ func TestSyncSQLPushEmptyStderrNoBlankLines(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
@@ -1390,13 +1390,13 @@ func TestSyncSQLPushTimeoutHonorsConfiguredCeiling(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_DOLT_SYNC_PUSH_TIMEOUT_SECS=3600",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_DOLT_SYNC_PUSH_TIMEOUT_SECS=3600",
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
@@ -1439,12 +1439,12 @@ func TestSyncSQLPushReplayDoesNotLeakPassword(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD="+secret,
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD="+secret,
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
@@ -1492,12 +1492,12 @@ func TestSyncSQLPushTimeoutReplaysNoMechanismMarker(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
@@ -1538,12 +1538,12 @@ func TestSyncSQLPushTempFileFailureDegradesPerDb(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
@@ -1555,7 +1555,7 @@ func TestSyncSQLPushTempFileFailureDegradesPerDb(t *testing.T) {
 }
 
 // assertSyncRejectsInvalidPushTimeout drives one invalid-timeout scenario: it
-// runs sync with GC_DOLT_SYNC_PUSH_TIMEOUT_SECS=bad and asserts the script
+// runs sync with PC_DOLT_SYNC_PUSH_TIMEOUT_SECS=bad and asserts the script
 // aborts with exit 2 and a stderr diagnostic before any database is touched —
 // dolt is never invoked (R5 input validation). Parameterized by the bad value
 // so each scenario keeps its own standalone test func (no table-driven block).
@@ -1580,13 +1580,13 @@ func assertSyncRejectsInvalidPushTimeout(t *testing.T, bad string) {
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_DOLT_SYNC_PUSH_TIMEOUT_SECS="+bad,
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_DOLT_SYNC_PUSH_TIMEOUT_SECS="+bad,
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
@@ -1596,7 +1596,7 @@ func assertSyncRejectsInvalidPushTimeout(t *testing.T, bad string) {
 	if !errors.As(err, &ee) || ee.ExitCode() != 2 {
 		t.Fatalf("expected exit code 2 for invalid timeout %q, got %v:\n%s", bad, err, out)
 	}
-	if !strings.Contains(string(out), "invalid GC_DOLT_SYNC_PUSH_TIMEOUT_SECS") {
+	if !strings.Contains(string(out), "invalid PC_DOLT_SYNC_PUSH_TIMEOUT_SECS") {
 		t.Fatalf("expected validation diagnostic for %q, got:\n%s", bad, out)
 	}
 	if data, rerr := os.ReadFile(doltLog); rerr == nil && strings.TrimSpace(string(data)) != "" {
@@ -1605,19 +1605,19 @@ func assertSyncRejectsInvalidPushTimeout(t *testing.T, bad string) {
 }
 
 // TestSyncRejectsNonNumericPushTimeout verifies a non-numeric
-// GC_DOLT_SYNC_PUSH_TIMEOUT_SECS is rejected with exit 2 (R5 input validation).
+// PC_DOLT_SYNC_PUSH_TIMEOUT_SECS is rejected with exit 2 (R5 input validation).
 func TestSyncRejectsNonNumericPushTimeout(t *testing.T) {
 	assertSyncRejectsInvalidPushTimeout(t, "abc")
 }
 
-// TestSyncRejectsZeroPushTimeout verifies a zero GC_DOLT_SYNC_PUSH_TIMEOUT_SECS
+// TestSyncRejectsZeroPushTimeout verifies a zero PC_DOLT_SYNC_PUSH_TIMEOUT_SECS
 // is rejected with exit 2 — a 0s ceiling would SIGKILL the push immediately and
 // emit a misleading TIMEOUT message (R5 input validation).
 func TestSyncRejectsZeroPushTimeout(t *testing.T) {
 	assertSyncRejectsInvalidPushTimeout(t, "0")
 }
 
-// TestSyncRejectsEmptyPushTimeout verifies an empty GC_DOLT_SYNC_PUSH_TIMEOUT_SECS
+// TestSyncRejectsEmptyPushTimeout verifies an empty PC_DOLT_SYNC_PUSH_TIMEOUT_SECS
 // is rejected with exit 2 (R5 input validation).
 func TestSyncRejectsEmptyPushTimeout(t *testing.T) {
 	assertSyncRejectsInvalidPushTimeout(t, "")
@@ -1691,12 +1691,12 @@ func TestSyncCLIForcePushReportsExitCode(t *testing.T) {
 	cmd := exec.Command("sh", script, "--db", "app", "--force")
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		"GC_DOLT_PORT=1",
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		"PC_DOLT_PORT=1",
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {

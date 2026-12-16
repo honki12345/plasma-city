@@ -1,11 +1,11 @@
 #!/bin/sh
-# gc dolt rollback — List or restore from migration backups.
+# pc dolt rollback — List or restore from migration backups.
 #
 # With no arguments, lists all migration backups (newest first).
 # With a backup path or timestamp, restores from that backup.
 # Restore is destructive and requires --force.
 #
-# Environment: GC_CITY_PATH
+# Environment: PC_CITY_PATH
 set -e
 
 force=false
@@ -15,7 +15,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --force) force=true; shift ;;
     -h|--help)
-      echo "Usage: gc dolt rollback [PATH-OR-TIMESTAMP] [--force]"
+      echo "Usage: pc dolt rollback [PATH-OR-TIMESTAMP] [--force]"
       echo ""
       echo "List available migration backups or restore from one."
       echo ""
@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-city="$GC_CITY_PATH"
+city="$PC_CITY_PATH"
 
 # List mode (no target specified).
 if [ -z "$target" ]; then
@@ -51,7 +51,7 @@ fi
 
 # Restore mode.
 if [ "$force" != true ]; then
-  echo "gc dolt rollback: restore is destructive; use --force to confirm" >&2
+  echo "pc dolt rollback: restore is destructive; use --force to confirm" >&2
   exit 1
 fi
 
@@ -60,7 +60,7 @@ backup_path="$target"
 if [ ! -d "$backup_path" ]; then
   backup_path="$city/migration-backup-$target"
   if [ ! -d "$backup_path" ]; then
-    echo "gc dolt rollback: backup not found: $target" >&2
+    echo "pc dolt rollback: backup not found: $target" >&2
     exit 1
   fi
 fi

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api"
+	"github.com/honki12345/plasma-city/internal/api"
 )
 
 // requireIdempotency lists the create operations that MUST accept an

@@ -11,7 +11,7 @@ go_library(
         "slack.go",
         "verify.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/webhookverify",
+    importpath = "github.com/honki12345/plasma-city/internal/webhookverify",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/config",

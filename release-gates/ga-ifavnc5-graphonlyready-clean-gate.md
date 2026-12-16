@@ -27,8 +27,8 @@ Included commits from the clean candidate:
 Scoped file diff from the candidate cut point:
 
 ```text
-A cmd/gc/bead_policy_store_graph_ready.go
-A cmd/gc/bead_policy_store_graph_ready_test.go
+A cmd/pc/bead_policy_store_graph_ready.go
+A cmd/pc/bead_policy_store_graph_ready_test.go
 A internal/beads/caching_store_graph_ready.go
 A internal/beads/caching_store_graph_ready_test.go
 A internal/beads/doltlite_read_store_graph_only_ready.go
@@ -37,8 +37,8 @@ A internal/beads/ready_graph_only.go
 ```
 
 `origin/main` advanced after the clean candidate was cut by `17b016372`
-(`fix(init): seed gascity role pack so fresh cities can launch built-in formulas`).
-That commit touches `cmd/gc` init/suggest tests and `internal/config`; it does
+(`fix(init): seed plasmacity role pack so fresh cities can launch built-in formulas`).
+That commit touches `cmd/pc` init/suggest tests and `internal/config`; it does
 not overlap the seven-file GraphOnlyReadyStore release unit. Merge conflict
 check against current `origin/main` passed with `git merge-tree` exit code 0.
 
@@ -48,7 +48,7 @@ check against current `origin/main` passed with `git merge-tree` exit code 0.
 | --- | --- | --- | --- |
 | 1 | Review PASS present | PASS | Final implementation review `ga-l4ya3q` is closed with PASS for the GraphOnlyReadyStore contract tests and implementation rollup. Focused review beads `ga-hdiar1` and `ga-kgvw46` are also closed with PASS for CachingStore and beadPolicyStore. |
 | 2 | Acceptance criteria met | PASS | The clean candidate includes contract coverage plus DoltLite, CachingStore, and beadPolicyStore implementations; it excludes the unrelated hook/reconciler/docsync commits named in earlier failed gates. Code inspection confirmed DoltLite forces `TierWisps`, CachingStore advertises capability only when its backing does, and beadPolicyStore applies policy expansion before delegating. |
-| 3 | Tests pass | PASS | `go test -tags gascity_native_beads ./internal/beads ./cmd/gc -run 'Test(DoltliteReadStoreReadyGraphOnly\|CachingStoreReadyGraphOnly\|BeadPolicyStore.*GraphOnly)'`; `go build -tags gascity_native_beads ./...`; `go vet -tags gascity_native_beads ./...`; `go vet ./...`; `make test-fast-parallel`. |
+| 3 | Tests pass | PASS | `go test -tags gascity_native_beads ./internal/beads ./cmd/pc -run 'Test(DoltliteReadStoreReadyGraphOnly\|CachingStoreReadyGraphOnly\|BeadPolicyStore.*GraphOnly)'`; `go build -tags gascity_native_beads ./...`; `go vet -tags gascity_native_beads ./...`; `go vet ./...`; `make test-fast-parallel`. |
 | 4 | No high-severity review findings open | PASS | Review notes for `ga-l4ya3q`, `ga-hdiar1`, and `ga-kgvw46` contain PASS verdicts and no unresolved HIGH findings. |
 | 5 | Final branch is clean | PASS | `git status --short --branch` was clean before adding this gate artifact; the gate artifact is the only deployer change and is committed on the deploy gate branch. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree $(git merge-base origin/main origin/deploy/ga-oz3ow5.1-graphonlyready-clean) origin/main origin/deploy/ga-oz3ow5.1-graphonlyready-clean` exited 0 with no conflict markers or conflict diagnostics. |

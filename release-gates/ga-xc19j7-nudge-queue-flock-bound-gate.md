@@ -19,7 +19,7 @@
 | 2 | Acceptance criteria met | PASS | See the acceptance-evidence section below. |
 | 3 | Tests pass | **PASS WITH INDEPENDENT WAIVER** | The documented full-suite command ran all 40 jobs: 27 jobs PASS, 13 jobs FAIL, 0 omitted; test output contains 45,779 PASS, 16 FAIL, and 199 SKIP results. All six diff-owned tests ran twice and PASSed both times with zero FAIL/SKIP. Fifteen failures are attributed to tracked conditions outside the diff. Mayor independently verified that `TestSendReloadControlRequestNoChange` executes none of the changed production statements and granted narrow waiver `mayor-2026-09-10-ga-xc19j7-c3` for its exact five-second initial-reconcile timeout on this exact reviewed source. No other failure is waived. |
 | 3b | Policy/lint lane | PASS | `make test-ci-policy`, `make vet`, `LINT_BASE=origin/main LINT_CHANGED_REF=origin/main LINT_CHANGED_SCOPE=tracked make lint-affected`, and `git diff --check origin/main...HEAD` all exited 0. Affected lint selected the full repository and reported `0 issues`. |
-| 3c | CI-config lane | PASS | `n/a (no CI-config change)`; the candidate changes only two `cmd/gc` files and two `internal/nudgequeue` files. |
+| 3c | CI-config lane | PASS | `n/a (no CI-config change)`; the candidate changes only two `cmd/pc` files and two `internal/nudgequeue` files. |
 | 4 | No unresolved HIGH review findings | PASS | Reviewer recorded no style or security findings and no uncovered acceptance criteria; unresolved HIGH count is 0. |
 | 5 | Final branch clean | PASS | `git status --porcelain` was empty in the detached candidate worktree before this gate record was written. |
 | 6 | Branch diverges cleanly from main | PASS | On resume, `git merge-tree --write-tree --messages origin/main 21b2526cf49e36b0da19751d30e3c97105b133db` exited 0 against refreshed `origin/main@9c974557832facbd82f75175f1a58285fc1bae3f` and produced tree `5556a0d0ef469c3299c98ac431c493225549c648`. The source is 284 commits behind and 4 commits ahead of the refreshed base; no bounded self-rebase was needed. |
@@ -76,7 +76,7 @@ filter or package narrowing was used.
 
 | Failure(s) | Tracker | Attribution evidence |
 |---|---|---|
-| `TestSendReloadControlRequestNoChange` | `ga-vcxrxa` (the internally-authored fix awaiting rebase); prior exact sightings/root cause `ga-movzgb`; waiver `mayor-2026-09-10-ga-xc19j7-c3` | Not diff-owned and the exact raw five-second initial-reconcile poll has failed on unrelated candidates under full-suite contention. The present failure is the canonical `timed out waiting for initial reconcile` at 6.73s. The failing package is `cmd/gc`, so the deployer correctly declined to self-attribute it. Mayor independently ran coverage on this exact source and confirmed the test executes 0 of 89 statements in the candidate's changed production regions, then granted the narrow waiver recorded above. |
+| `TestSendReloadControlRequestNoChange` | `ga-vcxrxa` (the internally-authored fix awaiting rebase); prior exact sightings/root cause `ga-movzgb`; waiver `mayor-2026-09-10-ga-xc19j7-c3` | Not diff-owned and the exact raw five-second initial-reconcile poll has failed on unrelated candidates under full-suite contention. The present failure is the canonical `timed out waiting for initial reconcile` at 6.73s. The failing package is `cmd/pc`, so the deployer correctly declined to self-attribute it. Mayor independently ran coverage on this exact source and confirmed the test executes 0 of 89 statements in the candidate's changed production regions, then granted the narrow waiver recorded above. |
 | `TestCompactScriptRealDoltRemotePush`, `TestRunSnapshot_Integration_RealDoltRoundTrip`, `TestSweep_ReapsRealDoltDataDirAfterSIGKILL`, `TestReaperWorkflowRootCleanupRealDoltSemantics` | `ga-cp7r41` | Each external `dolt init` setup process was killed after 30–69s before the scenario under test began. None of the failing packages overlaps the four-file candidate diff. |
 | `TestBdStoreConditionalWriterConformance` | `ga-vkhfnj` | External `bd init` timed out after 2m under the same full-suite host-contention run; its scaffold subtest and subsequent real-bd release tests passed. Package `internal/beads` has no diff path overlap. |
 | `TestHumaBinary_CityCreateAsync`, `TestGraphWorkflowSuccessPath`, `TestPersonalWorkFormulaCompileAndRun`, `TestAdoptPRFormulaRetriesTransientReviewerStep` | `ga-esyijp` | All failed during external `bd` initialization on pre-existing dirty schema tables (`issues`, `dependencies`, `labels`, `comments`) and cite `gastownhall/beads#4566`, before candidate behavior. No path overlap. |
@@ -94,7 +94,7 @@ recorded above.
 
 ### Pre-push fast-gate attribution
 
-The ordinary push ran the repository's 10-job fast gate. All six `cmd/gc`
+The ordinary push ran the repository's 10-job fast gate. All six `cmd/pc`
 shards, both gate self-tests, and the filesystem cross-compile lane passed.
 `unit-core` raw-failed on exactly two pre-existing conditions:
 
@@ -112,7 +112,7 @@ shards, both gate self-tests, and the filesystem cross-compile lane passed.
 Both sightings were appended to their open trackers and read back. They meet
 all four non-diff-owned attribution clauses via mechanism proof, so the shared
 protocol authorizes a `--no-verify` retry for this exact head. Raw log:
-`/var/tmp/gc-local-tests.AyJDDn/unit-core.log`.
+`/var/tmp/pc-local-tests.AyJDDn/unit-core.log`.
 
 ```text
 pre_push_attribution: TestProviderLiveClaudeKindPath -> ga-iepsvr | clause 3(a) mechanism; no path overlap
@@ -140,6 +140,6 @@ pre_push_attribution: TestCatalogMatchesProductionWiringAndDocumentation -> ga-c
 All release criteria now pass. Cut the isolated `deploy/ga-xc19j7-gate` branch
 from the exact reviewed source, commit this amended checklist, push only that
 isolated branch to the fork, open a pull request against
-`gastownhall/gascity:main`, publish
+`honki12345/plasma-city:main`, publish
 `release-gate/deploy-clearance=success` on the exact pull-request head, and
 route the merge request to mayor. The deployer does not merge.

@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
-// recordingWriteCloser captures the keystrokes gc injects into a hidden attach
+// recordingWriteCloser captures the keystrokes pc injects into a hidden attach
 // client so a test can confirm the hidden-injection branch actually ran.
 type recordingWriteCloser struct {
 	mu  sync.Mutex
@@ -33,9 +33,9 @@ func (w *recordingWriteCloser) written() string {
 
 // TestNudgeNowHiddenAttachedRecordsPoke covers the codex-flagged residual of the
 // #4187 nudge-path poke fix: NudgeNow's hidden-attached-client branch
-// (sendHiddenAttachedText) injects gc's own keystrokes just like NudgeSession,
+// (sendHiddenAttachedText) injects pc's own keystrokes just like NudgeSession,
 // so it must record a poke. Before the fix it returned without one, so
-// GetSessionActivity counted gc's own injected input — e.g. the detached-gemini
+// GetSessionActivity counted pc's own injected input — e.g. the detached-gemini
 // "/rewind" + Enter that ResetInterruptedTurn sends through a hidden client — as
 // the agent responding, masking an unresponsive session.
 //
@@ -75,7 +75,7 @@ func TestNudgeNowHiddenAttachedRecordsPoke(t *testing.T) {
 	pk, ok := tm.pokes[sess]
 	tm.pokeMu.Unlock()
 	if !ok {
-		t.Fatal("NudgeNow via a hidden attached client recorded no poke; gc's own keystrokes will inflate last_active")
+		t.Fatal("NudgeNow via a hidden attached client recorded no poke; pc's own keystrokes will inflate last_active")
 	}
 	if !pk.prior.Equal(genuine) {
 		t.Fatalf("poke prior = %v, want the genuine pre-nudge activity %v", pk.prior, genuine)
@@ -85,8 +85,8 @@ func TestNudgeNowHiddenAttachedRecordsPoke(t *testing.T) {
 	}
 
 	// Behavioral consequence the review requires: once the grace elapses with
-	// only gc's own keystroke echo as window activity, the discount must reveal
-	// the genuine pre-nudge activity, not gc's echo. Drive the pure discount with
+	// only pc's own keystroke echo as window activity, the discount must reveal
+	// the genuine pre-nudge activity, not pc's echo. Drive the pure discount with
 	// the recorded poke and a synthetic now so the assertion stays deterministic.
 	echo := pk.at // window_activity is only the nudge's own keystroke echo
 	if got := discountPokeActivity(echo, pk, pk.at.Add(pokeGrace+time.Second)); !got.Equal(genuine) {
@@ -97,12 +97,12 @@ func TestNudgeNowHiddenAttachedRecordsPoke(t *testing.T) {
 // TestSendKeysHiddenAttachedRecordsPoke covers the post-merge review finding on
 // PR #4497: closing the residual NudgeNow gap poked sendHiddenAttachedText, but
 // the sibling hidden-attached key path (sendHiddenAttachedKeys, driven by
-// SendKeys) still injected gc's own keystrokes without recording a poke.
+// SendKeys) still injected pc's own keystrokes without recording a poke.
 // ResetInterruptedTurn sends "/rewind" through the now-poked text path, then
 // drives the detached Gemini rewind picker with SendKeys ("Up"/"Enter"/"Down"/
 // "Enter"). That picker navigation (waitForPane + sleeps) runs longer than
 // pokeEcho after the "/rewind" poke, so the stale text poke can no longer
-// bracket the final confirming Enter: GetSessionActivity counted gc's own picker
+// bracket the final confirming Enter: GetSessionActivity counted pc's own picker
 // keystroke as the agent responding, masking a woken-but-stuck rewind. The
 // hidden-attached key path must record its own poke (capture prior before the
 // first write, stamp after the last key) so the final keystroke's echo is
@@ -153,7 +153,7 @@ func TestSendKeysHiddenAttachedRecordsPoke(t *testing.T) {
 	pk, ok := tm.pokes[sess]
 	tm.pokeMu.Unlock()
 	if !ok {
-		t.Fatal("SendKeys via a hidden attached client recorded no poke; gc's own picker keystroke will inflate last_active")
+		t.Fatal("SendKeys via a hidden attached client recorded no poke; pc's own picker keystroke will inflate last_active")
 	}
 	if !pk.prior.Equal(genuine) {
 		t.Fatalf("poke prior = %v, want the genuine pre-rewind activity %v", pk.prior, genuine)
@@ -166,8 +166,8 @@ func TestSendKeysHiddenAttachedRecordsPoke(t *testing.T) {
 	}
 
 	// Behavioral consequence the review requires: once grace elapses with only
-	// gc's own picker keystroke echo as window activity, the discount reveals the
-	// genuine pre-rewind activity, not gc's echo. Drive the pure discount with the
+	// pc's own picker keystroke echo as window activity, the discount reveals the
+	// genuine pre-rewind activity, not pc's echo. Drive the pure discount with the
 	// recorded poke and a synthetic now so the assertion stays deterministic.
 	echo := pk.at // window_activity is only the picker keystroke's own echo
 	if got := discountPokeActivity(echo, pk, pk.at.Add(pokeGrace+time.Second)); !got.Equal(genuine) {

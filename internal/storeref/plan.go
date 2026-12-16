@@ -82,7 +82,7 @@ const (
 	RoleShadow
 
 	// RoleResidenceProbe is a binding asked about an id OUTSIDE its reserved
-	// namespace. `gc storage migrate` preserves ids, so a relocated bead keeps
+	// namespace. `pc storage migrate` preserves ids, so a relocated bead keeps
 	// its work-era prefix and the namespace rule cannot decide — nil from the
 	// namespace gate means "cannot decide", never "work owns it" (ga-axin6).
 	RoleResidenceProbe

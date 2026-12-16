@@ -1115,7 +1115,7 @@
             "type": "string"
           },
           "routed_to": {
-            "description": "The gc.routed_to target the bead stays routed to after the reopen, when set.",
+            "description": "The pc.routed_to target the bead stays routed to after the reopen, when set.",
             "type": "string"
           }
         },
@@ -1176,7 +1176,7 @@
             ]
           },
           "membership": {
-            "description": "Rule that decided which beads are in Beads: the root, everything carrying gc.root_bead_id == root, plus the root's convoy members when the root is a convoy, and then the transitive parent-child closure taken over all of those — a convoy member brings its own subtree. Both storage tiers are in scope, so a wisp molecule (whose beads are all ephemeral) returns its members rather than reading as empty. Never dependency reachability, which drops dependency-isolated members such as gc.kind=spec sidecars.",
+            "description": "Rule that decided which beads are in Beads: the root, everything carrying pc.root_bead_id == root, plus the root's convoy members when the root is a convoy, and then the transitive parent-child closure taken over all of those — a convoy member brings its own subtree. Both storage tiers are in scope, so a wisp molecule (whose beads are all ephemeral) returns its members rather than reading as empty. Never dependency reachability, which drops dependency-isolated members such as pc.kind=spec sidecars.",
             "enum": [
               "direct-root-id+parent-closure",
               "direct-root-id+parent-closure+convoy-members"
@@ -2485,100 +2485,100 @@
             "description": "A URI reference to human-readable documentation for the error.",
             "examples": [
               "https://example.com/errors/example",
-              "urn:gascity:error:agent-not-found",
-              "urn:gascity:error:ambiguous-reference",
-              "urn:gascity:error:bad-gateway",
-              "urn:gascity:error:bead-not-found",
-              "urn:gascity:error:city-not-found",
-              "urn:gascity:error:conflict-concurrent-delete",
-              "urn:gascity:error:conflict-concurrent-modify",
-              "urn:gascity:error:conflict-wrong-state",
-              "urn:gascity:error:convoy-not-found",
-              "urn:gascity:error:demand-only-singleton",
-              "urn:gascity:error:extmsg-group-not-found",
-              "urn:gascity:error:forbidden",
-              "urn:gascity:error:formula-not-found",
-              "urn:gascity:error:gateway-timeout",
-              "urn:gascity:error:idempotency-in-flight",
-              "urn:gascity:error:idempotency-mismatch",
-              "urn:gascity:error:internal",
-              "urn:gascity:error:invalid-cursor",
-              "urn:gascity:error:invalid-request",
-              "urn:gascity:error:mail-not-found",
-              "urn:gascity:error:method-not-allowed",
-              "urn:gascity:error:not-implemented",
-              "urn:gascity:error:operation-in-progress",
-              "urn:gascity:error:order-not-found",
-              "urn:gascity:error:pack-credential-required",
-              "urn:gascity:error:pack-not-found",
-              "urn:gascity:error:patch-not-found",
-              "urn:gascity:error:provider-not-found",
-              "urn:gascity:error:rig-not-found",
-              "urn:gascity:error:run-not-found",
-              "urn:gascity:error:scope-not-found",
-              "urn:gascity:error:service-not-found",
-              "urn:gascity:error:service-unavailable",
-              "urn:gascity:error:session-conflict",
-              "urn:gascity:error:session-not-found",
-              "urn:gascity:error:sling-cross-rig",
-              "urn:gascity:error:sling-cross-store-route",
-              "urn:gascity:error:sling-missing-bead",
-              "urn:gascity:error:sling-source-workflow-conflict",
-              "urn:gascity:error:store-unavailable",
-              "urn:gascity:error:transcript-cursor-invalidated",
-              "urn:gascity:error:validation-failed",
-              "urn:gascity:error:wait-not-found",
-              "urn:gascity:error:webhook-rejected",
-              "urn:gascity:error:workflow-not-found"
+              "urn:plasmacity:error:agent-not-found",
+              "urn:plasmacity:error:ambiguous-reference",
+              "urn:plasmacity:error:bad-gateway",
+              "urn:plasmacity:error:bead-not-found",
+              "urn:plasmacity:error:city-not-found",
+              "urn:plasmacity:error:conflict-concurrent-delete",
+              "urn:plasmacity:error:conflict-concurrent-modify",
+              "urn:plasmacity:error:conflict-wrong-state",
+              "urn:plasmacity:error:convoy-not-found",
+              "urn:plasmacity:error:demand-only-singleton",
+              "urn:plasmacity:error:extmsg-group-not-found",
+              "urn:plasmacity:error:forbidden",
+              "urn:plasmacity:error:formula-not-found",
+              "urn:plasmacity:error:gateway-timeout",
+              "urn:plasmacity:error:idempotency-in-flight",
+              "urn:plasmacity:error:idempotency-mismatch",
+              "urn:plasmacity:error:internal",
+              "urn:plasmacity:error:invalid-cursor",
+              "urn:plasmacity:error:invalid-request",
+              "urn:plasmacity:error:mail-not-found",
+              "urn:plasmacity:error:method-not-allowed",
+              "urn:plasmacity:error:not-implemented",
+              "urn:plasmacity:error:operation-in-progress",
+              "urn:plasmacity:error:order-not-found",
+              "urn:plasmacity:error:pack-credential-required",
+              "urn:plasmacity:error:pack-not-found",
+              "urn:plasmacity:error:patch-not-found",
+              "urn:plasmacity:error:provider-not-found",
+              "urn:plasmacity:error:rig-not-found",
+              "urn:plasmacity:error:run-not-found",
+              "urn:plasmacity:error:scope-not-found",
+              "urn:plasmacity:error:service-not-found",
+              "urn:plasmacity:error:service-unavailable",
+              "urn:plasmacity:error:session-conflict",
+              "urn:plasmacity:error:session-not-found",
+              "urn:plasmacity:error:sling-cross-rig",
+              "urn:plasmacity:error:sling-cross-store-route",
+              "urn:plasmacity:error:sling-missing-bead",
+              "urn:plasmacity:error:sling-source-workflow-conflict",
+              "urn:plasmacity:error:store-unavailable",
+              "urn:plasmacity:error:transcript-cursor-invalidated",
+              "urn:plasmacity:error:validation-failed",
+              "urn:plasmacity:error:wait-not-found",
+              "urn:plasmacity:error:webhook-rejected",
+              "urn:plasmacity:error:workflow-not-found"
             ],
             "format": "uri",
             "type": "string",
-            "x-gascity-problem-types": [
-              "urn:gascity:error:agent-not-found",
-              "urn:gascity:error:ambiguous-reference",
-              "urn:gascity:error:bad-gateway",
-              "urn:gascity:error:bead-not-found",
-              "urn:gascity:error:city-not-found",
-              "urn:gascity:error:conflict-concurrent-delete",
-              "urn:gascity:error:conflict-concurrent-modify",
-              "urn:gascity:error:conflict-wrong-state",
-              "urn:gascity:error:convoy-not-found",
-              "urn:gascity:error:demand-only-singleton",
-              "urn:gascity:error:extmsg-group-not-found",
-              "urn:gascity:error:forbidden",
-              "urn:gascity:error:formula-not-found",
-              "urn:gascity:error:gateway-timeout",
-              "urn:gascity:error:idempotency-in-flight",
-              "urn:gascity:error:idempotency-mismatch",
-              "urn:gascity:error:internal",
-              "urn:gascity:error:invalid-cursor",
-              "urn:gascity:error:invalid-request",
-              "urn:gascity:error:mail-not-found",
-              "urn:gascity:error:method-not-allowed",
-              "urn:gascity:error:not-implemented",
-              "urn:gascity:error:operation-in-progress",
-              "urn:gascity:error:order-not-found",
-              "urn:gascity:error:pack-credential-required",
-              "urn:gascity:error:pack-not-found",
-              "urn:gascity:error:patch-not-found",
-              "urn:gascity:error:provider-not-found",
-              "urn:gascity:error:rig-not-found",
-              "urn:gascity:error:run-not-found",
-              "urn:gascity:error:scope-not-found",
-              "urn:gascity:error:service-not-found",
-              "urn:gascity:error:service-unavailable",
-              "urn:gascity:error:session-conflict",
-              "urn:gascity:error:session-not-found",
-              "urn:gascity:error:sling-cross-rig",
-              "urn:gascity:error:sling-cross-store-route",
-              "urn:gascity:error:sling-missing-bead",
-              "urn:gascity:error:sling-source-workflow-conflict",
-              "urn:gascity:error:store-unavailable",
-              "urn:gascity:error:transcript-cursor-invalidated",
-              "urn:gascity:error:validation-failed",
-              "urn:gascity:error:wait-not-found",
-              "urn:gascity:error:webhook-rejected",
-              "urn:gascity:error:workflow-not-found"
+            "x-plasmacity-problem-types": [
+              "urn:plasmacity:error:agent-not-found",
+              "urn:plasmacity:error:ambiguous-reference",
+              "urn:plasmacity:error:bad-gateway",
+              "urn:plasmacity:error:bead-not-found",
+              "urn:plasmacity:error:city-not-found",
+              "urn:plasmacity:error:conflict-concurrent-delete",
+              "urn:plasmacity:error:conflict-concurrent-modify",
+              "urn:plasmacity:error:conflict-wrong-state",
+              "urn:plasmacity:error:convoy-not-found",
+              "urn:plasmacity:error:demand-only-singleton",
+              "urn:plasmacity:error:extmsg-group-not-found",
+              "urn:plasmacity:error:forbidden",
+              "urn:plasmacity:error:formula-not-found",
+              "urn:plasmacity:error:gateway-timeout",
+              "urn:plasmacity:error:idempotency-in-flight",
+              "urn:plasmacity:error:idempotency-mismatch",
+              "urn:plasmacity:error:internal",
+              "urn:plasmacity:error:invalid-cursor",
+              "urn:plasmacity:error:invalid-request",
+              "urn:plasmacity:error:mail-not-found",
+              "urn:plasmacity:error:method-not-allowed",
+              "urn:plasmacity:error:not-implemented",
+              "urn:plasmacity:error:operation-in-progress",
+              "urn:plasmacity:error:order-not-found",
+              "urn:plasmacity:error:pack-credential-required",
+              "urn:plasmacity:error:pack-not-found",
+              "urn:plasmacity:error:patch-not-found",
+              "urn:plasmacity:error:provider-not-found",
+              "urn:plasmacity:error:rig-not-found",
+              "urn:plasmacity:error:run-not-found",
+              "urn:plasmacity:error:scope-not-found",
+              "urn:plasmacity:error:service-not-found",
+              "urn:plasmacity:error:service-unavailable",
+              "urn:plasmacity:error:session-conflict",
+              "urn:plasmacity:error:session-not-found",
+              "urn:plasmacity:error:sling-cross-rig",
+              "urn:plasmacity:error:sling-cross-store-route",
+              "urn:plasmacity:error:sling-missing-bead",
+              "urn:plasmacity:error:sling-source-workflow-conflict",
+              "urn:plasmacity:error:store-unavailable",
+              "urn:plasmacity:error:transcript-cursor-invalidated",
+              "urn:plasmacity:error:validation-failed",
+              "urn:plasmacity:error:wait-not-found",
+              "urn:plasmacity:error:webhook-rejected",
+              "urn:plasmacity:error:workflow-not-found"
             ]
           }
         },
@@ -3567,7 +3567,7 @@
             "type": "string"
           },
           "target": {
-            "description": "Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's gc.routed_to value).",
+            "description": "Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's pc.routed_to value).",
             "minLength": 1,
             "type": "string"
           },
@@ -4849,7 +4849,7 @@
             "type": "string"
           },
           "stage": {
-            "description": "Outcome stage: 'done' on success or 'backup'/'gc'/'smoke-test'/'prune' on failure.",
+            "description": "Outcome stage: 'done' on success or 'backup'/'pc'/'smoke-test'/'prune' on failure.",
             "type": "string"
           },
           "started_at": {
@@ -5014,11 +5014,11 @@
             "type": "string"
           },
           "session_id": {
-            "description": "Resolving session ID from gc.session_id. Empty if unstamped.",
+            "description": "Resolving session ID from pc.session_id. Empty if unstamped.",
             "type": "string"
           },
           "session_name": {
-            "description": "Resolving session name from gc.session_name. Empty if unstamped.",
+            "description": "Resolving session name from pc.session_name. Empty if unstamped.",
             "type": "string"
           },
           "to_status": {
@@ -5031,7 +5031,7 @@
             "type": "string"
           },
           "work_dir": {
-            "description": "Resolving session work dir from gc.work_dir. Empty if unstamped.",
+            "description": "Resolving session work dir from pc.work_dir. Empty if unstamped.",
             "type": "string"
           }
         },
@@ -5449,7 +5449,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Declared [order.params] as key/value dispatch args (parity with 'gc order run --var'). Namespaced into the exec env under GC_WEBHOOK_ARG_ before overlay (R4).",
+            "description": "Declared [order.params] as key/value dispatch args (parity with 'pc order run --var'). Namespaced into the exec env under PC_WEBHOOK_ARG_ before overlay (R4).",
             "type": "object"
           }
         },
@@ -7861,7 +7861,7 @@
         "type": "object"
       },
       "SessionRawMessageFrame": {
-        "description": "Provider-native transcript frame. Gas City forwards the exact JSON the provider wrote to its session log, so the shape is provider-specific and can be any JSON value. The producing provider is identified by the Provider field on the enclosing envelope; consumers dispatch per-provider frame parsing keyed by that identifier.",
+        "description": "Provider-native transcript frame. Plasma City forwards the exact JSON the provider wrote to its session log, so the shape is provider-specific and can be any JSON value. The producing provider is identified by the Provider field on the enclosing envelope; consumers dispatch per-provider frame parsing keyed by that identifier.",
         "title": "Session raw transcript frame"
       },
       "SessionRenameInputBody": {
@@ -8601,13 +8601,13 @@
               "null"
             ]
           },
-          "gc_session_id": {
-            "type": "string"
-          },
           "generation": {
             "$ref": "#/components/schemas/SessionStructuredGeneration"
           },
           "logical_conversation_id": {
+            "type": "string"
+          },
+          "pc_session_id": {
             "type": "string"
           },
           "provider_session_id": {
@@ -11261,11 +11261,11 @@
         "additionalProperties": false,
         "properties": {
           "attached_bead_id": {
-            "description": "Bead or convoy ID to attach formula to, in place of bead (gc sling --on).",
+            "description": "Bead or convoy ID to attach formula to, in place of bead (pc sling --on).",
             "type": "string"
           },
           "bead": {
-            "description": "Bead or convoy ID to sling, like gc sling \u003ctarget\u003e \u003cbead\u003e. The target's default formula is cooked onto the bead unless no_formula is set; a convoy's open children are routed one by one.",
+            "description": "Bead or convoy ID to sling, like pc sling \u003ctarget\u003e \u003cbead\u003e. The target's default formula is cooked onto the bead unless no_formula is set; a convoy's open children are routed one by one.",
             "type": "string"
           },
           "force": {
@@ -11273,7 +11273,7 @@
             "type": "boolean"
           },
           "formula": {
-            "description": "Formula name. Alone, it launches the formula standalone (gc sling --formula). With attached_bead_id, it is attached to that bead (gc sling \u003ctarget\u003e \u003cbead\u003e --on \u003cformula\u003e).",
+            "description": "Formula name. Alone, it launches the formula standalone (pc sling --formula). With attached_bead_id, it is attached to that bead (pc sling \u003ctarget\u003e \u003cbead\u003e --on \u003cformula\u003e).",
             "type": "string"
           },
           "merge": {
@@ -11285,7 +11285,7 @@
             "type": "boolean"
           },
           "no_formula": {
-            "description": "Suppress the target's default_sling_formula and route the raw bead (gc sling --no-formula).",
+            "description": "Suppress the target's default_sling_formula and route the raw bead (pc sling --no-formula).",
             "type": "boolean"
           },
           "owned": {
@@ -11314,14 +11314,14 @@
             "type": "string"
           },
           "title": {
-            "description": "Workflow title (gc sling --title), for an explicit or default formula.",
+            "description": "Workflow title (pc sling --title), for an explicit or default formula.",
             "type": "string"
           },
           "vars": {
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Formula variables (gc sling --var), for an explicit or default formula.",
+            "description": "Formula variables (pc sling --var), for an explicit or default formula.",
             "type": "object"
           }
         },
@@ -11338,13 +11338,13 @@
           },
           "batch": {
             "$ref": "#/components/schemas/SlingBatchSummary",
-            "description": "Per-child outcome counts, present only when the bead was a convoy whose open children were routed one by one (as gc sling does). Matches gc sling --json batch."
+            "description": "Per-child outcome counts, present only when the bead was a convoy whose open children were routed one by one (as pc sling does). Matches pc sling --json batch."
           },
           "bead": {
             "type": "string"
           },
           "convoy_id": {
-            "description": "Auto-convoy tracking the routed bead, when one was created or reused. Matches gc sling --json convoy_id.",
+            "description": "Auto-convoy tracking the routed bead, when one was created or reused. Matches pc sling --json convoy_id.",
             "type": "string"
           },
           "dashboard_url": {
@@ -11358,7 +11358,7 @@
             "type": "string"
           },
           "molecule_id": {
-            "description": "Root of the formula wisp attached to the bead, when a non-graph (v1) formula was attached. Matches gc sling --json molecule_id.",
+            "description": "Root of the formula wisp attached to the bead, when a non-graph (v1) formula was attached. Matches pc sling --json molecule_id.",
             "type": "string"
           },
           "root_bead_id": {
@@ -12579,10 +12579,6 @@
             "extmsg.outbound": "#/components/schemas/TypedEventStreamEnvelopeExtmsgOutbound",
             "extmsg.outbound_channel_mismatch": "#/components/schemas/TypedEventStreamEnvelopeExtmsgOutboundChannelMismatch",
             "extmsg.unbound": "#/components/schemas/TypedEventStreamEnvelopeExtmsgUnbound",
-            "gc.store.disk_critical": "#/components/schemas/TypedEventStreamEnvelopeGcStoreDiskCritical",
-            "gc.store.disk_warn": "#/components/schemas/TypedEventStreamEnvelopeGcStoreDiskWarn",
-            "gc.store.maintenance.done": "#/components/schemas/TypedEventStreamEnvelopeGcStoreMaintenanceDone",
-            "gc.store.maintenance.failed": "#/components/schemas/TypedEventStreamEnvelopeGcStoreMaintenanceFailed",
             "hook.claim.reclaimed_stale": "#/components/schemas/TypedEventStreamEnvelopeHookClaimReclaimedStale",
             "mail.archived": "#/components/schemas/TypedEventStreamEnvelopeMailArchived",
             "mail.deleted": "#/components/schemas/TypedEventStreamEnvelopeMailDeleted",
@@ -12597,6 +12593,10 @@
             "order.fired": "#/components/schemas/TypedEventStreamEnvelopeOrderFired",
             "order.skipped": "#/components/schemas/TypedEventStreamEnvelopeOrderSkipped",
             "order.suppressed": "#/components/schemas/TypedEventStreamEnvelopeOrderSuppressed",
+            "pc.store.disk_critical": "#/components/schemas/TypedEventStreamEnvelopePcStoreDiskCritical",
+            "pc.store.disk_warn": "#/components/schemas/TypedEventStreamEnvelopePcStoreDiskWarn",
+            "pc.store.maintenance.done": "#/components/schemas/TypedEventStreamEnvelopePcStoreMaintenanceDone",
+            "pc.store.maintenance.failed": "#/components/schemas/TypedEventStreamEnvelopePcStoreMaintenanceFailed",
             "project.identity.stamped": "#/components/schemas/TypedEventStreamEnvelopeProjectIdentityStamped",
             "provider.swapped": "#/components/schemas/TypedEventStreamEnvelopeProviderSwapped",
             "request.failed": "#/components/schemas/TypedEventStreamEnvelopeRequestFailed",
@@ -12771,18 +12771,6 @@
             "$ref": "#/components/schemas/TypedEventStreamEnvelopeExtmsgUnbound"
           },
           {
-            "$ref": "#/components/schemas/TypedEventStreamEnvelopeGcStoreDiskCritical"
-          },
-          {
-            "$ref": "#/components/schemas/TypedEventStreamEnvelopeGcStoreDiskWarn"
-          },
-          {
-            "$ref": "#/components/schemas/TypedEventStreamEnvelopeGcStoreMaintenanceDone"
-          },
-          {
-            "$ref": "#/components/schemas/TypedEventStreamEnvelopeGcStoreMaintenanceFailed"
-          },
-          {
             "$ref": "#/components/schemas/TypedEventStreamEnvelopeHookClaimReclaimedStale"
           },
           {
@@ -12823,6 +12811,18 @@
           },
           {
             "$ref": "#/components/schemas/TypedEventStreamEnvelopeOrderSuppressed"
+          },
+          {
+            "$ref": "#/components/schemas/TypedEventStreamEnvelopePcStoreDiskCritical"
+          },
+          {
+            "$ref": "#/components/schemas/TypedEventStreamEnvelopePcStoreDiskWarn"
+          },
+          {
+            "$ref": "#/components/schemas/TypedEventStreamEnvelopePcStoreMaintenanceDone"
+          },
+          {
+            "$ref": "#/components/schemas/TypedEventStreamEnvelopePcStoreMaintenanceFailed"
           },
           {
             "$ref": "#/components/schemas/TypedEventStreamEnvelopeProjectIdentityStamped"
@@ -14455,10 +14455,10 @@
                 "webhook.received",
                 "webhook.rejected",
                 "events.rotated",
-                "gc.store.maintenance.done",
-                "gc.store.maintenance.failed",
-                "gc.store.disk_warn",
-                "gc.store.disk_critical",
+                "pc.store.maintenance.done",
+                "pc.store.maintenance.failed",
+                "pc.store.disk_warn",
+                "pc.store.disk_critical",
                 "backend.credential_resolved",
                 "emergency.signaled",
                 "emergency.acked",
@@ -15514,234 +15514,6 @@
         "title": "TypedEventStreamEnvelope extmsg.unbound",
         "type": "object"
       },
-      "TypedEventStreamEnvelopeGcStoreDiskCritical": {
-        "additionalProperties": false,
-        "properties": {
-          "actor": {
-            "type": "string"
-          },
-          "depends_on_step_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "message": {
-            "type": "string"
-          },
-          "payload": {
-            "$ref": "#/components/schemas/StoreDiskCriticalPayload"
-          },
-          "run_id": {
-            "type": "string"
-          },
-          "seq": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "session_id": {
-            "type": "string"
-          },
-          "step_id": {
-            "type": "string"
-          },
-          "subject": {
-            "type": "string"
-          },
-          "ts": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "type": {
-            "const": "gc.store.disk_critical",
-            "type": "string"
-          },
-          "workflow": {
-            "$ref": "#/components/schemas/WorkflowEventProjection"
-          }
-        },
-        "required": [
-          "seq",
-          "type",
-          "ts",
-          "actor",
-          "payload"
-        ],
-        "title": "TypedEventStreamEnvelope gc.store.disk_critical",
-        "type": "object"
-      },
-      "TypedEventStreamEnvelopeGcStoreDiskWarn": {
-        "additionalProperties": false,
-        "properties": {
-          "actor": {
-            "type": "string"
-          },
-          "depends_on_step_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "message": {
-            "type": "string"
-          },
-          "payload": {
-            "$ref": "#/components/schemas/StoreDiskWarnPayload"
-          },
-          "run_id": {
-            "type": "string"
-          },
-          "seq": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "session_id": {
-            "type": "string"
-          },
-          "step_id": {
-            "type": "string"
-          },
-          "subject": {
-            "type": "string"
-          },
-          "ts": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "type": {
-            "const": "gc.store.disk_warn",
-            "type": "string"
-          },
-          "workflow": {
-            "$ref": "#/components/schemas/WorkflowEventProjection"
-          }
-        },
-        "required": [
-          "seq",
-          "type",
-          "ts",
-          "actor",
-          "payload"
-        ],
-        "title": "TypedEventStreamEnvelope gc.store.disk_warn",
-        "type": "object"
-      },
-      "TypedEventStreamEnvelopeGcStoreMaintenanceDone": {
-        "additionalProperties": false,
-        "properties": {
-          "actor": {
-            "type": "string"
-          },
-          "depends_on_step_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "message": {
-            "type": "string"
-          },
-          "payload": {
-            "$ref": "#/components/schemas/StoreMaintenanceDonePayload"
-          },
-          "run_id": {
-            "type": "string"
-          },
-          "seq": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "session_id": {
-            "type": "string"
-          },
-          "step_id": {
-            "type": "string"
-          },
-          "subject": {
-            "type": "string"
-          },
-          "ts": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "type": {
-            "const": "gc.store.maintenance.done",
-            "type": "string"
-          },
-          "workflow": {
-            "$ref": "#/components/schemas/WorkflowEventProjection"
-          }
-        },
-        "required": [
-          "seq",
-          "type",
-          "ts",
-          "actor",
-          "payload"
-        ],
-        "title": "TypedEventStreamEnvelope gc.store.maintenance.done",
-        "type": "object"
-      },
-      "TypedEventStreamEnvelopeGcStoreMaintenanceFailed": {
-        "additionalProperties": false,
-        "properties": {
-          "actor": {
-            "type": "string"
-          },
-          "depends_on_step_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "message": {
-            "type": "string"
-          },
-          "payload": {
-            "$ref": "#/components/schemas/StoreMaintenanceFailedPayload"
-          },
-          "run_id": {
-            "type": "string"
-          },
-          "seq": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "session_id": {
-            "type": "string"
-          },
-          "step_id": {
-            "type": "string"
-          },
-          "subject": {
-            "type": "string"
-          },
-          "ts": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "type": {
-            "const": "gc.store.maintenance.failed",
-            "type": "string"
-          },
-          "workflow": {
-            "$ref": "#/components/schemas/WorkflowEventProjection"
-          }
-        },
-        "required": [
-          "seq",
-          "type",
-          "ts",
-          "actor",
-          "payload"
-        ],
-        "title": "TypedEventStreamEnvelope gc.store.maintenance.failed",
-        "type": "object"
-      },
       "TypedEventStreamEnvelopeHookClaimReclaimedStale": {
         "additionalProperties": false,
         "properties": {
@@ -16538,6 +16310,234 @@
           "payload"
         ],
         "title": "TypedEventStreamEnvelope order.suppressed",
+        "type": "object"
+      },
+      "TypedEventStreamEnvelopePcStoreDiskCritical": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "depends_on_step_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/StoreDiskCriticalPayload"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "step_id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "const": "pc.store.disk_critical",
+            "type": "string"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowEventProjection"
+          }
+        },
+        "required": [
+          "seq",
+          "type",
+          "ts",
+          "actor",
+          "payload"
+        ],
+        "title": "TypedEventStreamEnvelope pc.store.disk_critical",
+        "type": "object"
+      },
+      "TypedEventStreamEnvelopePcStoreDiskWarn": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "depends_on_step_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/StoreDiskWarnPayload"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "step_id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "const": "pc.store.disk_warn",
+            "type": "string"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowEventProjection"
+          }
+        },
+        "required": [
+          "seq",
+          "type",
+          "ts",
+          "actor",
+          "payload"
+        ],
+        "title": "TypedEventStreamEnvelope pc.store.disk_warn",
+        "type": "object"
+      },
+      "TypedEventStreamEnvelopePcStoreMaintenanceDone": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "depends_on_step_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/StoreMaintenanceDonePayload"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "step_id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "const": "pc.store.maintenance.done",
+            "type": "string"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowEventProjection"
+          }
+        },
+        "required": [
+          "seq",
+          "type",
+          "ts",
+          "actor",
+          "payload"
+        ],
+        "title": "TypedEventStreamEnvelope pc.store.maintenance.done",
+        "type": "object"
+      },
+      "TypedEventStreamEnvelopePcStoreMaintenanceFailed": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "depends_on_step_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/StoreMaintenanceFailedPayload"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "step_id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "const": "pc.store.maintenance.failed",
+            "type": "string"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowEventProjection"
+          }
+        },
+        "required": [
+          "seq",
+          "type",
+          "ts",
+          "actor",
+          "payload"
+        ],
+        "title": "TypedEventStreamEnvelope pc.store.maintenance.failed",
         "type": "object"
       },
       "TypedEventStreamEnvelopeProjectIdentityStamped": {
@@ -19037,10 +19037,6 @@
             "extmsg.outbound": "#/components/schemas/TypedTaggedEventStreamEnvelopeExtmsgOutbound",
             "extmsg.outbound_channel_mismatch": "#/components/schemas/TypedTaggedEventStreamEnvelopeExtmsgOutboundChannelMismatch",
             "extmsg.unbound": "#/components/schemas/TypedTaggedEventStreamEnvelopeExtmsgUnbound",
-            "gc.store.disk_critical": "#/components/schemas/TypedTaggedEventStreamEnvelopeGcStoreDiskCritical",
-            "gc.store.disk_warn": "#/components/schemas/TypedTaggedEventStreamEnvelopeGcStoreDiskWarn",
-            "gc.store.maintenance.done": "#/components/schemas/TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone",
-            "gc.store.maintenance.failed": "#/components/schemas/TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed",
             "hook.claim.reclaimed_stale": "#/components/schemas/TypedTaggedEventStreamEnvelopeHookClaimReclaimedStale",
             "mail.archived": "#/components/schemas/TypedTaggedEventStreamEnvelopeMailArchived",
             "mail.deleted": "#/components/schemas/TypedTaggedEventStreamEnvelopeMailDeleted",
@@ -19055,6 +19051,10 @@
             "order.fired": "#/components/schemas/TypedTaggedEventStreamEnvelopeOrderFired",
             "order.skipped": "#/components/schemas/TypedTaggedEventStreamEnvelopeOrderSkipped",
             "order.suppressed": "#/components/schemas/TypedTaggedEventStreamEnvelopeOrderSuppressed",
+            "pc.store.disk_critical": "#/components/schemas/TypedTaggedEventStreamEnvelopePcStoreDiskCritical",
+            "pc.store.disk_warn": "#/components/schemas/TypedTaggedEventStreamEnvelopePcStoreDiskWarn",
+            "pc.store.maintenance.done": "#/components/schemas/TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone",
+            "pc.store.maintenance.failed": "#/components/schemas/TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed",
             "project.identity.stamped": "#/components/schemas/TypedTaggedEventStreamEnvelopeProjectIdentityStamped",
             "provider.swapped": "#/components/schemas/TypedTaggedEventStreamEnvelopeProviderSwapped",
             "request.failed": "#/components/schemas/TypedTaggedEventStreamEnvelopeRequestFailed",
@@ -19229,18 +19229,6 @@
             "$ref": "#/components/schemas/TypedTaggedEventStreamEnvelopeExtmsgUnbound"
           },
           {
-            "$ref": "#/components/schemas/TypedTaggedEventStreamEnvelopeGcStoreDiskCritical"
-          },
-          {
-            "$ref": "#/components/schemas/TypedTaggedEventStreamEnvelopeGcStoreDiskWarn"
-          },
-          {
-            "$ref": "#/components/schemas/TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone"
-          },
-          {
-            "$ref": "#/components/schemas/TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed"
-          },
-          {
             "$ref": "#/components/schemas/TypedTaggedEventStreamEnvelopeHookClaimReclaimedStale"
           },
           {
@@ -19281,6 +19269,18 @@
           },
           {
             "$ref": "#/components/schemas/TypedTaggedEventStreamEnvelopeOrderSuppressed"
+          },
+          {
+            "$ref": "#/components/schemas/TypedTaggedEventStreamEnvelopePcStoreDiskCritical"
+          },
+          {
+            "$ref": "#/components/schemas/TypedTaggedEventStreamEnvelopePcStoreDiskWarn"
+          },
+          {
+            "$ref": "#/components/schemas/TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone"
+          },
+          {
+            "$ref": "#/components/schemas/TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed"
           },
           {
             "$ref": "#/components/schemas/TypedTaggedEventStreamEnvelopeProjectIdentityStamped"
@@ -21012,10 +21012,10 @@
                 "webhook.received",
                 "webhook.rejected",
                 "events.rotated",
-                "gc.store.maintenance.done",
-                "gc.store.maintenance.failed",
-                "gc.store.disk_warn",
-                "gc.store.disk_critical",
+                "pc.store.maintenance.done",
+                "pc.store.maintenance.failed",
+                "pc.store.disk_warn",
+                "pc.store.disk_critical",
                 "backend.credential_resolved",
                 "emergency.signaled",
                 "emergency.acked",
@@ -22144,250 +22144,6 @@
         "title": "TypedTaggedEventStreamEnvelope extmsg.unbound",
         "type": "object"
       },
-      "TypedTaggedEventStreamEnvelopeGcStoreDiskCritical": {
-        "additionalProperties": false,
-        "properties": {
-          "actor": {
-            "type": "string"
-          },
-          "city": {
-            "type": "string"
-          },
-          "depends_on_step_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "message": {
-            "type": "string"
-          },
-          "payload": {
-            "$ref": "#/components/schemas/StoreDiskCriticalPayload"
-          },
-          "run_id": {
-            "type": "string"
-          },
-          "seq": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "session_id": {
-            "type": "string"
-          },
-          "step_id": {
-            "type": "string"
-          },
-          "subject": {
-            "type": "string"
-          },
-          "ts": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "type": {
-            "const": "gc.store.disk_critical",
-            "type": "string"
-          },
-          "workflow": {
-            "$ref": "#/components/schemas/WorkflowEventProjection"
-          }
-        },
-        "required": [
-          "seq",
-          "type",
-          "ts",
-          "actor",
-          "payload",
-          "city"
-        ],
-        "title": "TypedTaggedEventStreamEnvelope gc.store.disk_critical",
-        "type": "object"
-      },
-      "TypedTaggedEventStreamEnvelopeGcStoreDiskWarn": {
-        "additionalProperties": false,
-        "properties": {
-          "actor": {
-            "type": "string"
-          },
-          "city": {
-            "type": "string"
-          },
-          "depends_on_step_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "message": {
-            "type": "string"
-          },
-          "payload": {
-            "$ref": "#/components/schemas/StoreDiskWarnPayload"
-          },
-          "run_id": {
-            "type": "string"
-          },
-          "seq": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "session_id": {
-            "type": "string"
-          },
-          "step_id": {
-            "type": "string"
-          },
-          "subject": {
-            "type": "string"
-          },
-          "ts": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "type": {
-            "const": "gc.store.disk_warn",
-            "type": "string"
-          },
-          "workflow": {
-            "$ref": "#/components/schemas/WorkflowEventProjection"
-          }
-        },
-        "required": [
-          "seq",
-          "type",
-          "ts",
-          "actor",
-          "payload",
-          "city"
-        ],
-        "title": "TypedTaggedEventStreamEnvelope gc.store.disk_warn",
-        "type": "object"
-      },
-      "TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone": {
-        "additionalProperties": false,
-        "properties": {
-          "actor": {
-            "type": "string"
-          },
-          "city": {
-            "type": "string"
-          },
-          "depends_on_step_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "message": {
-            "type": "string"
-          },
-          "payload": {
-            "$ref": "#/components/schemas/StoreMaintenanceDonePayload"
-          },
-          "run_id": {
-            "type": "string"
-          },
-          "seq": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "session_id": {
-            "type": "string"
-          },
-          "step_id": {
-            "type": "string"
-          },
-          "subject": {
-            "type": "string"
-          },
-          "ts": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "type": {
-            "const": "gc.store.maintenance.done",
-            "type": "string"
-          },
-          "workflow": {
-            "$ref": "#/components/schemas/WorkflowEventProjection"
-          }
-        },
-        "required": [
-          "seq",
-          "type",
-          "ts",
-          "actor",
-          "payload",
-          "city"
-        ],
-        "title": "TypedTaggedEventStreamEnvelope gc.store.maintenance.done",
-        "type": "object"
-      },
-      "TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed": {
-        "additionalProperties": false,
-        "properties": {
-          "actor": {
-            "type": "string"
-          },
-          "city": {
-            "type": "string"
-          },
-          "depends_on_step_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "message": {
-            "type": "string"
-          },
-          "payload": {
-            "$ref": "#/components/schemas/StoreMaintenanceFailedPayload"
-          },
-          "run_id": {
-            "type": "string"
-          },
-          "seq": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "session_id": {
-            "type": "string"
-          },
-          "step_id": {
-            "type": "string"
-          },
-          "subject": {
-            "type": "string"
-          },
-          "ts": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "type": {
-            "const": "gc.store.maintenance.failed",
-            "type": "string"
-          },
-          "workflow": {
-            "$ref": "#/components/schemas/WorkflowEventProjection"
-          }
-        },
-        "required": [
-          "seq",
-          "type",
-          "ts",
-          "actor",
-          "payload",
-          "city"
-        ],
-        "title": "TypedTaggedEventStreamEnvelope gc.store.maintenance.failed",
-        "type": "object"
-      },
       "TypedTaggedEventStreamEnvelopeHookClaimReclaimedStale": {
         "additionalProperties": false,
         "properties": {
@@ -23240,6 +22996,250 @@
           "city"
         ],
         "title": "TypedTaggedEventStreamEnvelope order.suppressed",
+        "type": "object"
+      },
+      "TypedTaggedEventStreamEnvelopePcStoreDiskCritical": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "depends_on_step_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/StoreDiskCriticalPayload"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "step_id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "const": "pc.store.disk_critical",
+            "type": "string"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowEventProjection"
+          }
+        },
+        "required": [
+          "seq",
+          "type",
+          "ts",
+          "actor",
+          "payload",
+          "city"
+        ],
+        "title": "TypedTaggedEventStreamEnvelope pc.store.disk_critical",
+        "type": "object"
+      },
+      "TypedTaggedEventStreamEnvelopePcStoreDiskWarn": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "depends_on_step_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/StoreDiskWarnPayload"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "step_id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "const": "pc.store.disk_warn",
+            "type": "string"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowEventProjection"
+          }
+        },
+        "required": [
+          "seq",
+          "type",
+          "ts",
+          "actor",
+          "payload",
+          "city"
+        ],
+        "title": "TypedTaggedEventStreamEnvelope pc.store.disk_warn",
+        "type": "object"
+      },
+      "TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "depends_on_step_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/StoreMaintenanceDonePayload"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "step_id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "const": "pc.store.maintenance.done",
+            "type": "string"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowEventProjection"
+          }
+        },
+        "required": [
+          "seq",
+          "type",
+          "ts",
+          "actor",
+          "payload",
+          "city"
+        ],
+        "title": "TypedTaggedEventStreamEnvelope pc.store.maintenance.done",
+        "type": "object"
+      },
+      "TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "depends_on_step_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/StoreMaintenanceFailedPayload"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "step_id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "const": "pc.store.maintenance.failed",
+            "type": "string"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowEventProjection"
+          }
+        },
+        "required": [
+          "seq",
+          "type",
+          "ts",
+          "actor",
+          "payload",
+          "city"
+        ],
+        "title": "TypedTaggedEventStreamEnvelope pc.store.maintenance.failed",
         "type": "object"
       },
       "TypedTaggedEventStreamEnvelopeProjectIdentityStamped": {
@@ -26777,7 +26777,7 @@
     }
   },
   "info": {
-    "title": "Gas City Supervisor API",
+    "title": "Plasma City Supervisor API",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
@@ -27732,12 +27732,12 @@
             }
           },
           {
-            "description": "Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though gc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N\u003e0 returns the last N.",
+            "description": "Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though pc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N\u003e0 returns the last N.",
             "explode": false,
             "in": "query",
             "name": "tail",
             "schema": {
-              "description": "Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though gc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N\u003e0 returns the last N.",
+              "description": "Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though pc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N\u003e0 returns the last N.",
               "type": "string"
             }
           },
@@ -28648,12 +28648,12 @@
             }
           },
           {
-            "description": "Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though gc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N\u003e0 returns the last N.",
+            "description": "Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though pc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N\u003e0 returns the last N.",
             "explode": false,
             "in": "query",
             "name": "tail",
             "schema": {
-              "description": "Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though gc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N\u003e0 returns the last N.",
+              "description": "Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though pc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N\u003e0 returns the last N.",
               "type": "string"
             }
           },
@@ -35759,13 +35759,13 @@
             }
           },
           {
-            "description": "Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's gc.routed_to value).",
+            "description": "Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's pc.routed_to value).",
             "explode": false,
             "in": "query",
             "name": "target",
             "required": true,
             "schema": {
-              "description": "Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's gc.routed_to value).",
+              "description": "Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's pc.routed_to value).",
               "type": "string"
             }
           }
@@ -36351,13 +36351,13 @@
             }
           },
           {
-            "description": "Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's gc.routed_to value).",
+            "description": "Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's pc.routed_to value).",
             "explode": false,
             "in": "query",
             "name": "target",
             "required": true,
             "schema": {
-              "description": "Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's gc.routed_to value).",
+              "description": "Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's pc.routed_to value).",
               "type": "string"
             }
           }
@@ -48314,12 +48314,12 @@
             }
           },
           {
-            "description": "Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though gc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N\u003e0 returns the last N.",
+            "description": "Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though pc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N\u003e0 returns the last N.",
             "explode": false,
             "in": "query",
             "name": "tail",
             "schema": {
-              "description": "Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though gc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N\u003e0 returns the last N.",
+              "description": "Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though pc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N\u003e0 returns the last N.",
               "type": "string"
             }
           },
@@ -50080,12 +50080,12 @@
             }
           },
           {
-            "description": "Maximum number of trailing events to return. 0 = no limit. Used by 'gc events --seq' to compute the head cursor cheaply.",
+            "description": "Maximum number of trailing events to return. 0 = no limit. Used by 'pc events --seq' to compute the head cursor cheaply.",
             "explode": false,
             "in": "query",
             "name": "limit",
             "schema": {
-              "description": "Maximum number of trailing events to return. 0 = no limit. Used by 'gc events --seq' to compute the head cursor cheaply.",
+              "description": "Maximum number of trailing events to return. 0 = no limit. Used by 'pc events --seq' to compute the head cursor cheaply.",
               "format": "int64",
               "minimum": 0,
               "type": "integer"

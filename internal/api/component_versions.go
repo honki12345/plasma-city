@@ -3,7 +3,7 @@ package api
 import (
 	"log"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // componentVersions holds the versions of the external binaries the

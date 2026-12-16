@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	worker "github.com/gastownhall/gascity/internal/worker"
+	worker "github.com/honki12345/plasma-city/internal/worker"
 )
 
 func TestStructuredCatalogStaysAligned(t *testing.T) {

@@ -39,7 +39,7 @@ func TestCmdGCIntegrationShardRunsOnlyIntegrationManifest(t *testing.T) {
 		"test",
 		"-tags", "integration",
 		"-timeout", "17s",
-		"./cmd/gc",
+		"./cmd/pc",
 		"-run", "^(" + strings.Join(manifest, "|") + ")$",
 	}
 	if !slices.Equal(got, want) {
@@ -172,10 +172,10 @@ func TestRuntimeTmuxIntegrationShardClearsAmbientManifestOnDynamicFallback(t *te
 func TestCmdGCIntegrationManifestMatchesTaggedDeclarations(t *testing.T) {
 	repo := repoRoot(t)
 	manifest := parseCmdGCIntegrationManifest(t, filepath.Join(repo, "scripts", "test-integration-shard"))
-	declared := discoverCmdGCIntegrationTests(t, filepath.Join(repo, "cmd", "gc"))
+	declared := discoverCmdGCIntegrationTests(t, filepath.Join(repo, "cmd", "pc"))
 
 	if drift := cmdGCIntegrationManifestDrift(manifest, declared); len(drift) != 0 {
-		t.Fatalf("cmd/gc integration manifest drift:\n%s\nupdate cmd_gc_integration_tests in scripts/test-integration-shard", strings.Join(drift, "\n"))
+		t.Fatalf("cmd/pc integration manifest drift:\n%s\nupdate cmd_gc_integration_tests in scripts/test-integration-shard", strings.Join(drift, "\n"))
 	}
 }
 
@@ -183,9 +183,9 @@ func TestCmdGCIntegrationManifestDriftDiagnosesBothDirections(t *testing.T) {
 	manifest := []string{"TestKept", "TestStale", "TestStale"}
 	declared := []string{"TestKept", "TestNew"}
 	want := []string{
-		"duplicate cmd/gc integration manifest entry: TestStale",
-		"unassigned cmd/gc integration test: TestNew",
-		"cmd/gc integration manifest entry is not integration-only: TestStale",
+		"duplicate cmd/pc integration manifest entry: TestStale",
+		"unassigned cmd/pc integration test: TestNew",
+		"cmd/pc integration manifest entry is not integration-only: TestStale",
 	}
 
 	if got := cmdGCIntegrationManifestDrift(manifest, declared); !slices.Equal(got, want) {
@@ -196,7 +196,7 @@ func TestCmdGCIntegrationManifestDriftDiagnosesBothDirections(t *testing.T) {
 func TestCmdGCIntegrationDiscoveryUsesCanonicalLinuxPlatform(t *testing.T) {
 	context := canonicalCmdGCIntegrationBuildContext()
 	if context.GOOS != "linux" || context.GOARCH != "amd64" {
-		t.Fatalf("cmd/gc integration build target = %s/%s, want linux/amd64", context.GOOS, context.GOARCH)
+		t.Fatalf("cmd/pc integration build target = %s/%s, want linux/amd64", context.GOOS, context.GOARCH)
 	}
 
 	dir := t.TempDir()
@@ -261,7 +261,7 @@ func parseCmdGCIntegrationManifest(t *testing.T, path string) []string {
 	t.Helper()
 	content, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("read cmd/gc integration manifest: %v", err)
+		t.Fatalf("read cmd/pc integration manifest: %v", err)
 	}
 
 	const declaration = "cmd_gc_integration_tests=("
@@ -305,7 +305,7 @@ func discoverCmdGCIntegrationTests(t *testing.T, dir string) []string {
 	t.Helper()
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		t.Fatalf("read cmd/gc directory: %v", err)
+		t.Fatalf("read cmd/pc directory: %v", err)
 	}
 
 	withoutIntegration := canonicalCmdGCIntegrationBuildContext()
@@ -321,11 +321,11 @@ func discoverCmdGCIntegrationTests(t *testing.T, dir string) []string {
 		}
 		tagged, err := withIntegration.MatchFile(dir, name)
 		if err != nil {
-			t.Fatalf("match tagged cmd/gc file %s: %v", name, err)
+			t.Fatalf("match tagged cmd/pc file %s: %v", name, err)
 		}
 		untagged, err := withoutIntegration.MatchFile(dir, name)
 		if err != nil {
-			t.Fatalf("match untagged cmd/gc file %s: %v", name, err)
+			t.Fatalf("match untagged cmd/pc file %s: %v", name, err)
 		}
 		if !tagged || untagged {
 			continue
@@ -334,7 +334,7 @@ func discoverCmdGCIntegrationTests(t *testing.T, dir string) []string {
 		path := filepath.Join(dir, name)
 		parsed, err := parser.ParseFile(fileSet, path, nil, 0)
 		if err != nil {
-			t.Fatalf("parse integration-only cmd/gc file %s: %v", name, err)
+			t.Fatalf("parse integration-only cmd/pc file %s: %v", name, err)
 		}
 		for _, declaration := range parsed.Decls {
 			function, ok := declaration.(*ast.FuncDecl)
@@ -351,7 +351,7 @@ func canonicalCmdGCIntegrationBuildContext() build.Context {
 	context := build.Default
 	context.GOOS = "linux"
 	context.GOARCH = "amd64"
-	context.Compiler = "gc"
+	context.Compiler = "pc"
 	context.CgoEnabled = true
 	context.BuildTags = nil
 	context.ToolTags = nil
@@ -429,13 +429,13 @@ func cmdGCIntegrationManifestDrift(manifest, declared []string) []string {
 
 	drift := make([]string, 0, len(duplicates)+len(unassigned)+len(stale))
 	for _, testName := range duplicates {
-		drift = append(drift, "duplicate cmd/gc integration manifest entry: "+testName)
+		drift = append(drift, "duplicate cmd/pc integration manifest entry: "+testName)
 	}
 	for _, testName := range unassigned {
-		drift = append(drift, "unassigned cmd/gc integration test: "+testName)
+		drift = append(drift, "unassigned cmd/pc integration test: "+testName)
 	}
 	for _, testName := range stale {
-		drift = append(drift, "cmd/gc integration manifest entry is not integration-only: "+testName)
+		drift = append(drift, "cmd/pc integration manifest entry is not integration-only: "+testName)
 	}
 	return drift
 }
@@ -490,7 +490,7 @@ case "$1" in
     printf '%s\0' "$@" >> "$capture_path"
     printf '\0' >> "$capture_path"
     if [[ "$is_list" == "1" ]]; then
-      printf '%s\n' TestDarwinAlpha TestDarwinBeta TestDarwinGamma 'ok  github.com/gastownhall/gascity/internal/runtime/tmux  0.001s'
+      printf '%s\n' TestDarwinAlpha TestDarwinBeta TestDarwinGamma 'ok  github.com/honki12345/plasma-city/internal/runtime/tmux  0.001s'
     fi
     ;;
   *)
@@ -526,7 +526,7 @@ func (f integrationShardFixture) runShardWithEnv(t *testing.T, shard string, ext
 	cmd.Env = append([]string{
 		"PATH=" + f.binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 		"HOME=" + f.homeDir,
-		"GC_TEST_NO_SLICE=1",
+		"PC_TEST_NO_SLICE=1",
 		"SYS_USR_CGO_FALLBACK=0",
 		"GO_TEST_TIMEOUT=17s",
 	}, extraEnv...)

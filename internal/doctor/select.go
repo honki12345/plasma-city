@@ -8,7 +8,7 @@ import "strings"
 // registers the beads-role check ahead of every store-dependent check so one
 // root cause reports before the symptoms it causes.
 //
-// An empty names slice selects every check, which is how a plain `gc doctor`
+// An empty names slice selects every check, which is how a plain `pc doctor`
 // run reaches this function. Every name that matches nothing is returned in
 // unmatched, in request order, so the caller can fail the whole invocation
 // rather than report the subset that did match: a caller filtering doctor

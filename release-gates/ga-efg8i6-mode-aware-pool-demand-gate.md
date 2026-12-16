@@ -17,12 +17,12 @@ PR handling: branch already has open PR `#3687`, authored by `quad341`, with no 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | `bd show ga-xl9qx7` records `REVIEW VERDICT: PASS`; reviewer sections Style, Spec compliance, and Coverage are PASS; Blockers: NONE. |
-| 2 | Acceptance criteria met | PASS | `cmd/gc/build_desired_state.go` now tracks `namedSessionMode`, gates default pool-demand targets for `mode="always"`, leaves named partial-retention probes intact, and clamps `mode="on_demand"` named-backed pool demand to one. Focused acceptance tests passed. |
-| 3 | Tests pass | PASS | `go test ./cmd/gc -run 'Test(DefaultNamedSessionDemandRecordsPartialWithoutRoutedDemand\|DefaultNamedSessionDemandIgnoresNamedIdentityRunTargetOnlyWorkflow\|BuildDesiredState_OnDemandNamedSession_DefaultRoutedWorkUsesTemplatePoolDemand\|BuildDesiredState_OnDemandNamedSession_DefaultRoutedTaskWispUsesTemplatePoolDemand\|BuildDesiredState_OnDemandNamedSession_DefaultRoutedTemplateUsesGenericPoolDemand\|BuildDesiredState_NamedBackedPoolPartialRetainsGenericPoolSession\|BuildDesiredState_NamedBackingPoolNoCap_RoutedDemandDoesNotSpawnPhantoms)$'` passed. `make test-fast-parallel` passed all 8 fast jobs. `go vet ./...` passed. |
+| 2 | Acceptance criteria met | PASS | `cmd/pc/build_desired_state.go` now tracks `namedSessionMode`, gates default pool-demand targets for `mode="always"`, leaves named partial-retention probes intact, and clamps `mode="on_demand"` named-backed pool demand to one. Focused acceptance tests passed. |
+| 3 | Tests pass | PASS | `go test ./cmd/pc -run 'Test(DefaultNamedSessionDemandRecordsPartialWithoutRoutedDemand\|DefaultNamedSessionDemandIgnoresNamedIdentityRunTargetOnlyWorkflow\|BuildDesiredState_OnDemandNamedSession_DefaultRoutedWorkUsesTemplatePoolDemand\|BuildDesiredState_OnDemandNamedSession_DefaultRoutedTaskWispUsesTemplatePoolDemand\|BuildDesiredState_OnDemandNamedSession_DefaultRoutedTemplateUsesGenericPoolDemand\|BuildDesiredState_NamedBackedPoolPartialRetainsGenericPoolSession\|BuildDesiredState_NamedBackingPoolNoCap_RoutedDemandDoesNotSpawnPhantoms)$'` passed. `make test-fast-parallel` passed all 8 fast jobs. `go vet ./...` passed. |
 | 4 | No high-severity review findings open | PASS | Reviewer notes list no findings requiring action and `Blockers: NONE`; no HIGH findings are present in the review bead notes. |
 | 5 | Final branch is clean | PASS | Clean deploy worktree used for gate evaluation. Before writing this checklist, `git status --short --branch` returned only the branch header. The gate commit contains only this checklist file. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-base --is-ancestor origin/main HEAD` passed. `git merge-tree --write-tree origin/main HEAD` produced clean tree `67a6ef2a1ade7969efd28fd361075808534d79de`. |
-| 7 | Single feature theme | PASS | The product diff is confined to `cmd/gc` pool/session desired-state behavior and its tests. The reviewed change is one pool-demand theme: prevent named-backed pool templates from spawning generic `{name}-N` sessions while preserving `on_demand` wake behavior. |
+| 7 | Single feature theme | PASS | The product diff is confined to `cmd/pc` pool/session desired-state behavior and its tests. The reviewed change is one pool-demand theme: prevent named-backed pool templates from spawning generic `{name}-N` sessions while preserving `on_demand` wake behavior. |
 
 ## Acceptance Evidence
 
@@ -35,7 +35,7 @@ PR handling: branch already has open PR `#3687`, authored by `quad341`, with no 
 ## Commands Run
 
 ```text
-go test ./cmd/gc -run 'Test(DefaultNamedSessionDemandRecordsPartialWithoutRoutedDemand\|DefaultNamedSessionDemandIgnoresNamedIdentityRunTargetOnlyWorkflow\|BuildDesiredState_OnDemandNamedSession_DefaultRoutedWorkUsesTemplatePoolDemand\|BuildDesiredState_OnDemandNamedSession_DefaultRoutedTaskWispUsesTemplatePoolDemand\|BuildDesiredState_OnDemandNamedSession_DefaultRoutedTemplateUsesGenericPoolDemand\|BuildDesiredState_NamedBackedPoolPartialRetainsGenericPoolSession\|BuildDesiredState_NamedBackingPoolNoCap_RoutedDemandDoesNotSpawnPhantoms)$'
+go test ./cmd/pc -run 'Test(DefaultNamedSessionDemandRecordsPartialWithoutRoutedDemand\|DefaultNamedSessionDemandIgnoresNamedIdentityRunTargetOnlyWorkflow\|BuildDesiredState_OnDemandNamedSession_DefaultRoutedWorkUsesTemplatePoolDemand\|BuildDesiredState_OnDemandNamedSession_DefaultRoutedTaskWispUsesTemplatePoolDemand\|BuildDesiredState_OnDemandNamedSession_DefaultRoutedTemplateUsesGenericPoolDemand\|BuildDesiredState_NamedBackedPoolPartialRetainsGenericPoolSession\|BuildDesiredState_NamedBackingPoolNoCap_RoutedDemandDoesNotSpawnPhantoms)$'
 make test-fast-parallel
 go vet ./...
 git merge-base --is-ancestor origin/main HEAD

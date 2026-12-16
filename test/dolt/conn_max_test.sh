@@ -32,7 +32,7 @@ esac
 
 eval_conn_max() {
   # $1 = mock return value for @@GLOBAL.max_connections ("" means query fails)
-  # $2 = optional GC_DOCTOR_CONN_MAX override
+  # $2 = optional PC_DOCTOR_CONN_MAX override
   mock_server_max="$1"
   override="${2:-}"
 
@@ -46,9 +46,9 @@ eval_conn_max() {
       fi
     }
     if [ -n "$override" ]; then
-      GC_DOCTOR_CONN_MAX="$override"
+      PC_DOCTOR_CONN_MAX="$override"
     else
-      unset GC_DOCTOR_CONN_MAX 2>/dev/null || true
+      unset PC_DOCTOR_CONN_MAX 2>/dev/null || true
     fi
     eval "$CONN_MAX_BLOCK"
     printf '%s\n' "$CONN_MAX"
@@ -79,12 +79,12 @@ else
   bad "server query fails -> expected CONN_MAX=256 (fallback), got $result"
 fi
 
-# Explicit GC_DOCTOR_CONN_MAX override takes precedence over server value.
+# Explicit PC_DOCTOR_CONN_MAX override takes precedence over server value.
 result=$(eval_conn_max "256" "100")
 if [ "$result" = "100" ]; then
-  pass "GC_DOCTOR_CONN_MAX=100 overrides server 256 -> CONN_MAX=100"
+  pass "PC_DOCTOR_CONN_MAX=100 overrides server 256 -> CONN_MAX=100"
 else
-  bad "GC_DOCTOR_CONN_MAX=100 override -> expected CONN_MAX=100, got $result"
+  bad "PC_DOCTOR_CONN_MAX=100 override -> expected CONN_MAX=100, got $result"
 fi
 
 # Legacy 50 is NOT the default anymore.

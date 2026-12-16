@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
-	"github.com/gastownhall/gascity/internal/storehealth"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/storehealth"
 )
 
 // storehealth.Health carries RowsMeasured so a count that failed or timed out

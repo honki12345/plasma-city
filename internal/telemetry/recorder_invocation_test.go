@@ -116,12 +116,12 @@ func TestInvocationInstrumentsActuallyRegisterValues(t *testing.T) {
 	}
 
 	want := map[string]bool{
-		"gc.agent.tokens.input":          false,
-		"gc.agent.tokens.output":         false,
-		"gc.agent.tokens.cache_read":     false,
-		"gc.agent.tokens.cache_creation": false,
-		"gc.agent.invocation.latency_ms": false,
-		"gc.agent.invocation.cost_usd":   false,
+		"pc.agent.tokens.input":          false,
+		"pc.agent.tokens.output":         false,
+		"pc.agent.tokens.cache_read":     false,
+		"pc.agent.tokens.cache_creation": false,
+		"pc.agent.invocation.latency_ms": false,
+		"pc.agent.invocation.cost_usd":   false,
 	}
 	for _, sm := range out.ScopeMetrics {
 		for _, m := range sm.Metrics {
@@ -196,7 +196,7 @@ func TestInvocationInstrumentsCarryExpectedAttributes(t *testing.T) {
 }
 
 // TestRecordAgentStop_DropsBlankAgentLabel verifies the central backstop: a
-// stop with an unresolved (blank) agent identity records no gc.agent.stops.total
+// stop with an unresolved (blank) agent identity records no pc.agent.stops.total
 // datapoint, because a blank "agent" label cannot join the start/crash/kill
 // counters and only pollutes the metric with an unattributable series. A
 // non-blank identity still records normally.
@@ -214,7 +214,7 @@ func TestRecordAgentStop_DropsBlankAgentLabel(t *testing.T) {
 	ctx := context.Background()
 	RecordAgentStop(ctx, "s-blank", "", "drain-ack", nil)
 	RecordAgentStop(ctx, "s-spaces", "   ", "drain-ack", nil)
-	RecordAgentStop(ctx, "s-real", "gascity/gc.worker", "drain-ack", nil)
+	RecordAgentStop(ctx, "s-real", "plasmacity/pc.worker", "drain-ack", nil)
 
 	var out metricdata.ResourceMetrics
 	if err := reader.Collect(ctx, &out); err != nil {
@@ -224,12 +224,12 @@ func TestRecordAgentStop_DropsBlankAgentLabel(t *testing.T) {
 	var agents []string
 	for _, sm := range out.ScopeMetrics {
 		for _, m := range sm.Metrics {
-			if m.Name != "gc.agent.stops.total" {
+			if m.Name != "pc.agent.stops.total" {
 				continue
 			}
 			sum, ok := m.Data.(metricdata.Sum[int64])
 			if !ok {
-				t.Fatalf("gc.agent.stops.total data type = %T", m.Data)
+				t.Fatalf("pc.agent.stops.total data type = %T", m.Data)
 			}
 			for _, dp := range sum.DataPoints {
 				val, _ := dp.Attributes.Value(attribute.Key("agent"))
@@ -238,7 +238,7 @@ func TestRecordAgentStop_DropsBlankAgentLabel(t *testing.T) {
 		}
 	}
 
-	if len(agents) != 1 || agents[0] != "gascity/gc.worker" {
-		t.Fatalf("gc.agent.stops.total agent labels = %+v, want exactly [gascity/gc.worker] (blank identities dropped)", agents)
+	if len(agents) != 1 || agents[0] != "plasmacity/pc.worker" {
+		t.Fatalf("pc.agent.stops.total agent labels = %+v, want exactly [plasmacity/pc.worker] (blank identities dropped)", agents)
 	}
 }

@@ -39,8 +39,8 @@ vi.mock('../contexts/ViewingAsContext', () => ({
   }),
 }));
 
-// Operator identity from /config (gascity-dashboard-bhvn): display alias
-// `stephanie` maps to the gc wire alias `human` for mailbox filtering.
+// Operator identity from /config (plasmacity-dashboard-bhvn): display alias
+// `stephanie` maps to the pc wire alias `human` for mailbox filtering.
 vi.mock('../contexts/OperatorConfigContext', () => ({
   useOperatorConfig: () => ({
     operatorAlias: 'stephanie',
@@ -75,10 +75,10 @@ function stubFetch() {
             }),
             // Unread and addressed to the operator, but pool-worker firehose: it
             // counts as inbox unread yet must NOT count toward "needs you"
-            // (gascity-dashboard-2j8e.5).
+            // (plasmacity-dashboard-2j8e.5).
             mail({
               id: 'mail-firehose',
-              from: '/home/ds/gascity/polecat-2',
+              from: '/home/ds/plasmacity/polecat-2',
               to: 'human',
               subject: 'worker firehose noise',
               body: 'status update preview',
@@ -305,7 +305,7 @@ describe('MailPage supervisor reads', () => {
     expect(screen.queryByText('other inbox')).toBeNull();
   });
 
-  it('foregrounds the operator needs-you count, folding the pool-worker firehose (gascity-dashboard-2j8e.5)', async () => {
+  it('foregrounds the operator needs-you count, folding the pool-worker firehose (plasmacity-dashboard-2j8e.5)', async () => {
     renderMailPage();
 
     await screen.findByText('direct supervisor inbox');
@@ -314,7 +314,7 @@ describe('MailPage supervisor reads', () => {
     expect(screen.getByText(/1 need you of 2 unread/)).toBeTruthy();
   });
 
-  it('the needs-you chip surfaces operator escalations and hides the firehose (gascity-dashboard-2j8e.5)', async () => {
+  it('the needs-you chip surfaces operator escalations and hides the firehose (plasmacity-dashboard-2j8e.5)', async () => {
     renderMailPage();
 
     await screen.findByText('direct supervisor inbox');
@@ -582,7 +582,7 @@ describe('MailPage supervisor reads', () => {
   });
 });
 
-describe('MailPage bulk read-state selection (gascity-dashboard-mp3g)', () => {
+describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () => {
   it('select-all selects the whole visible set, and rows toggle independently', async () => {
     renderMailPage();
     await screen.findByText('direct supervisor inbox');

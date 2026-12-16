@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CityBootstrap } from './CityBootstrap';
-import type { CityInfo } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { CityInfo } from 'gas-city-dashboard-shared/pc-supervisor';
 
 // A lightweight App stand-in: the bootstrap test asserts that the router tree
 // mounts, not the whole dashboard, so a marker beats pulling in every provider.
@@ -121,7 +121,7 @@ describe('CityBootstrap', () => {
     expect(
       await screen.findByText('No cities are registered on this supervisor.'),
     ).toBeTruthy();
-    expect(screen.getByText('gc init ~/my-city')).toBeTruthy();
+    expect(screen.getByText('pc init ~/my-city')).toBeTruthy();
     expect(screen.getByRole('link', { name: /getting-started guide/ })).toBeTruthy();
   });
 

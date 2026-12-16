@@ -12,9 +12,9 @@ import { useNow } from '../contexts/NowContext';
 import { formatRelative } from '../hooks/time';
 import { useRunSummary } from '../runs/runSummarySubscription';
 
-// /runs route (gascity-dashboard-0t6, made live in gascity-dashboard-bqn). The
+// /runs route (plasmacity-dashboard-0t6, made live in plasmacity-dashboard-bqn). The
 // fetch, SSE refresh, and degraded-load retry now live in the shared
-// run-summary subscription (gascity-dashboard-2j8e.7), which the nav badge reads
+// run-summary subscription (plasmacity-dashboard-2j8e.7), which the nav badge reads
 // too — so the page and the badge render the same source by construction. This
 // component is the source's renderer: it owns only the ?history=1 toggle,
 // freshness label, and lane layout.
@@ -30,7 +30,7 @@ export function RunsPage() {
   const attention = useAttentionModel();
   const { source: data, loading, error, refresh, sseState } = useRunSummary();
   const [searchParams, setSearchParams] = useSearchParams();
-  // gascity-dashboard-yh5i: ?history=1 toggles the historical lane
+  // plasmacity-dashboard-yh5i: ?history=1 toggles the historical lane
   // section. Pure render-time state — the summary already carries both
   // active + historical arrays, so the toggle does not trigger a fetch
   // and the shared run-summary subscription stays stable across modes.
@@ -42,7 +42,7 @@ export function RunsPage() {
       ? runs.data
       : null;
   const totalHistorical = runsData?.totalHistorical ?? 0;
-  // gascity-dashboard-n6f1: the backend now degrades (not collapses) when a
+  // plasmacity-dashboard-n6f1: the backend now degrades (not collapses) when a
   // single rig's recent-run query fails, flagging lanesPartial. Surface it
   // so the operator reads a short lane set as "some rigs unavailable" rather
   // than "everything's done." Mirrors the roster-partial signal in Agents.tsx.

@@ -1,4 +1,4 @@
-// Package warmup runs warm-up-eligible doctor checks during `gc start`.
+// Package warmup runs warm-up-eligible doctor checks during `pc start`.
 package warmup
 
 import (
@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/doctor"
-	"github.com/gastownhall/gascity/internal/mail"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/doctor"
+	"github.com/honki12345/plasma-city/internal/mail"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -30,15 +30,15 @@ const (
 )
 
 const (
-	defaultWarmupMailFrom    = "gc-start-warmup"
+	defaultWarmupMailFrom    = "pc-start-warmup"
 	defaultWarmupMailTo      = "mayor"
 	warmupMailBodyLimit      = 4096
-	warmupTruncationSuffix   = "\n(truncated, see gc doctor for full output)\n"
+	warmupTruncationSuffix   = "\n(truncated, see pc doctor for full output)\n"
 	warmupTimeoutMessage     = "warmup-timeout"
 	warmupMissingMailerError = "warmup mailer is required"
 )
 
-// WarmupCheckResult is one check outcome in a `gc start` warm-up scan.
+// WarmupCheckResult is one check outcome in a `pc start` warm-up scan.
 type WarmupCheckResult struct { //nolint:revive // name pinned by design ga-xextj6, referenced externally as warmup.WarmupCheckResult
 	Scope   string
 	Check   string
@@ -57,7 +57,7 @@ type ScopeWarmupResult struct {
 	CheckResults []WarmupCheckResult
 }
 
-// WarmupReport summarizes a `gc start` warm-up scan.
+// WarmupReport summarizes a `pc start` warm-up scan.
 type WarmupReport struct { //nolint:revive // name pinned by design ga-xextj6, referenced externally as warmup.WarmupReport
 	StartedAt           time.Time
 	CompletedAt         time.Time
@@ -83,7 +83,7 @@ type WarmupOpts struct { //nolint:revive // name pinned by design ga-xextj6, ref
 	MailTo           string
 }
 
-// RunWarmupChecks runs warm-up-eligible doctor checks during `gc start`.
+// RunWarmupChecks runs warm-up-eligible doctor checks during `pc start`.
 func RunWarmupChecks(ctx context.Context, cityPath string, cfg *config.City, opts WarmupOpts) (report *WarmupReport, err error) {
 	settings := normalizeWarmupOpts(opts)
 	report = &WarmupReport{StartedAt: settings.Now()}
@@ -95,7 +95,7 @@ func RunWarmupChecks(ctx context.Context, cityPath string, cfg *config.City, opt
 				HighestSeverity: doctor.StatusOK,
 				MailSendError:   fmt.Errorf("warmup runner panic: %v", recovered),
 			}
-			fmt.Fprintf(settings.Stderr, "gc start: warmup: runner panic: %v\n", recovered) //nolint:errcheck // best-effort stderr
+			fmt.Fprintf(settings.Stderr, "pc start: warmup: runner panic: %v\n", recovered) //nolint:errcheck // best-effort stderr
 			err = nil
 		}
 	}()
@@ -397,7 +397,7 @@ func warmupMailBody(report *WarmupReport) string {
 		}
 		b.WriteString("\n")
 	}
-	b.WriteString("\n— see `gc doctor` for full details.\n")
+	b.WriteString("\n— see `pc doctor` for full details.\n")
 	return truncateWarmupMailBody(b.String())
 }
 
@@ -433,10 +433,10 @@ func writeWarmupStderr(stderr io.Writer, mailTo string, report *WarmupReport) {
 		return
 	}
 	if report.MailSendError != nil {
-		fmt.Fprintf(stderr, "gc start: warmup: %d check(s) failed (%s); mail send error: %v\n", len(report.Failures), warmupStatusString(report.HighestSeverity), report.MailSendError) //nolint:errcheck // best-effort stderr
+		fmt.Fprintf(stderr, "pc start: warmup: %d check(s) failed (%s); mail send error: %v\n", len(report.Failures), warmupStatusString(report.HighestSeverity), report.MailSendError) //nolint:errcheck // best-effort stderr
 		return
 	}
-	fmt.Fprintf(stderr, "gc start: warmup: %d check(s) failed (%s); see mail to %s and `gc doctor` for details\n", len(report.Failures), warmupStatusString(report.HighestSeverity), mailTo) //nolint:errcheck // best-effort stderr
+	fmt.Fprintf(stderr, "pc start: warmup: %d check(s) failed (%s); see mail to %s and `pc doctor` for details\n", len(report.Failures), warmupStatusString(report.HighestSeverity), mailTo) //nolint:errcheck // best-effort stderr
 }
 
 func warmupStatusString(status doctor.CheckStatus) string {

@@ -105,7 +105,7 @@ install_binary_with_sudo_fallback() {
 
 if $use_cache; then
   cache_root="${RUNNER_TOOL_CACHE:-$HOME/.local}"
-  bin_dir="${cache_root}/gascity-claude/${version}/${platform}/bin"
+  bin_dir="${cache_root}/plasmacity-claude/${version}/${platform}/bin"
 else
   bin_dir="${CLAUDE_INSTALL_BIN_DIR:-/usr/local/bin}"
 fi

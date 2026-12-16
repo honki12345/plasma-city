@@ -1,9 +1,9 @@
 package api
 
-import "github.com/gastownhall/gascity/internal/api/genclient"
+import "github.com/honki12345/plasma-city/internal/api/genclient"
 
-// RigView is the CLI-facing shape for `gc rig list` rows. It mirrors the
-// subset of fields the CLI formatter reads so cmd/gc/ never imports genclient
+// RigView is the CLI-facing shape for `pc rig list` rows. It mirrors the
+// subset of fields the CLI formatter reads so cmd/pc/ never imports genclient
 // directly.
 type RigView struct {
 	Name          string

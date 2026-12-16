@@ -5,19 +5,19 @@ import (
 	"testing"
 )
 
-// Single-session config-agent graph steps are delivered by gc.routed_to alone:
+// Single-session config-agent graph steps are delivered by pc.routed_to alone:
 // route time stamps the alias and leaves Assignee empty, and a concrete session
 // binds Assignee on claim (#6020). That makes the routed (pool-demand) tier of
 // this agent's own generated work query the ONLY delivery leg, and the leg spans
 // three packages with nothing pinning it end to end:
 //
 //   - the probe target baked in as $1 (poolDemandTarget()) must stay equal to
-//     the value the router stamps in gc.routed_to (agentutil.RoutedToIdentity(),
+//     the value the router stamps in pc.routed_to (agentutil.RoutedToIdentity(),
 //     which is QualifiedName() for a non-pool agent — pinned from the stamping
 //     side by TestGraphRouteBindingForAgent_SingleSessionRoutesToQualifiedName),
 //     and
 //   - the origin gate must fall through for a plain config agent, which carries
-//     no GC_SESSION_ORIGIN.
+//     no PC_SESSION_ORIGIN.
 //
 // Rename either identity, or start stamping an origin on plain config agents,
 // and these beads become unclaimable again — the exact outage #6020 fixes — with
@@ -29,13 +29,13 @@ import (
 // is what selects the non-MetadataOnly (single-session) binding in
 // graphroute.ApplyGraphRouteBinding and dispatch.applyAttemptStepRoute.
 func singleSessionConfigAgent() Agent {
-	return Agent{Name: "run-operator", Dir: "gascity", MaxActiveSessions: ptrInt(1)}
+	return Agent{Name: "run-operator", Dir: "plasmacity", MaxActiveSessions: ptrInt(1)}
 }
 
 // TestSingleSessionConfigAgentProbesItsOwnQualifiedName pins the identity
 // coincidence the routed delivery rests on: this agent's pool-demand probe
 // target is its bare QualifiedName(), the same value the router stamps in
-// gc.routed_to. A slot suffix or any other divergence here routes the seat's
+// pc.routed_to. A slot suffix or any other divergence here routes the seat's
 // probe at an identity nothing stamps.
 func TestSingleSessionConfigAgentProbesItsOwnQualifiedName(t *testing.T) {
 	a := singleSessionConfigAgent()
@@ -47,14 +47,14 @@ func TestSingleSessionConfigAgentProbesItsOwnQualifiedName(t *testing.T) {
 		t.Fatalf("UsesCanonicalSingletonPoolIdentity() = false; the singleton must route under its canonical identity, not a {name}-1 slot")
 	}
 	if got, want := a.poolDemandTarget(), a.QualifiedName(); got != want {
-		t.Fatalf("poolDemandTarget() = %q, want %q (the gc.routed_to identity the router stamps)", got, want)
+		t.Fatalf("poolDemandTarget() = %q, want %q (the pc.routed_to identity the router stamps)", got, want)
 	}
 }
 
 // TestEffectiveWorkQueryForSingleSessionConfigAgentServesRoutedUnassignedWork is
 // the primary pin for the delivery half: the generated work query must probe
-// `gc.routed_to=<QualifiedName>` and must NOT be short-circuited when
-// GC_SESSION_ORIGIN is empty.
+// `pc.routed_to=<QualifiedName>` and must NOT be short-circuited when
+// PC_SESSION_ORIGIN is empty.
 //
 // The fake bd serves the bead only to a read keyed on this seat's own identity,
 // so dropping the route predicate reddens this test; the seat carries a session
@@ -76,9 +76,9 @@ func TestEffectiveWorkQueryForSingleSessionConfigAgentServesRoutedUnassignedWork
 	out := runShellWithFakeBd(t, a.EffectiveWorkQueryFor(QueryTopology{}), map[string]string{
 		// A live single-session seat: concrete session identity, no alias,
 		// and — being a plain config agent, not a [[named_session]] — no
-		// GC_SESSION_ORIGIN.
-		"GC_SESSION_ID":   "gcg-session-6020",
-		"GC_SESSION_NAME": "gascity--run-operator",
+		// PC_SESSION_ORIGIN.
+		"PC_SESSION_ID":   "gcg-session-6020",
+		"PC_SESSION_NAME": "plasmacity--run-operator",
 	}, fakeBDSelfRoutedFrontier(a.QualifiedName(), "gcg-routed-step"))
 
 	if !strings.Contains(out, "gcg-routed-step") {
@@ -102,9 +102,9 @@ func TestEffectiveWorkQueryForSingleSessionConfigAgentSkipsForeignRoutedWork(t *
 	a := singleSessionConfigAgent()
 
 	out := runShellWithFakeBd(t, a.EffectiveWorkQueryFor(QueryTopology{}), map[string]string{
-		"GC_SESSION_ID":   "gcg-session-6020",
-		"GC_SESSION_NAME": "gascity--run-operator",
-	}, fakeBDRoutedFrontier("gascity/other-operator", "gcg-foreign-step", routedReadGlob(a.QualifiedName()), `*"--unassigned"*`))
+		"PC_SESSION_ID":   "gcg-session-6020",
+		"PC_SESSION_NAME": "plasmacity--run-operator",
+	}, fakeBDRoutedFrontier("plasmacity/other-operator", "gcg-foreign-step", routedReadGlob(a.QualifiedName()), `*"--unassigned"*`))
 
 	if strings.Contains(out, "gcg-foreign-step") {
 		t.Fatalf("single-session config agent served work routed to another identity: %q", out)

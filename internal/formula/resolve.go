@@ -71,7 +71,7 @@ func ResolveAll(layers []string) map[string]string {
 // The absolute-path emission semantic of the legacy ResolveAll is
 // preserved when Source is the filesystem; for non-filesystem Sources
 // the returned path is the rig-relative layer path joined with the
-// entry name. Callers that stage symlinks (cmd/gc/formula_resolve.go)
+// entry name. Callers that stage symlinks (cmd/pc/formula_resolve.go)
 // require filesystem-backed sources; ref-stable callers consume the
 // returned map for content reads via ResolveWithSource + ParseFile and
 // do not require absolute working-tree paths.

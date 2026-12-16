@@ -4,7 +4,7 @@
 # Fails if go.mod contains any replace directive targeting an unreleased
 # version: pseudo-version, local filesystem path, or git branch/ref.
 #
-# Policy: gascity is a public project. It must only pin released semver tags.
+# Policy: plasmacity is a public project. It must only pin released semver tags.
 # The only override is an explicit human-operator decision (e.g. an emergency
 # security fix from an unreleased commit). That override is a manual admin
 # bypass of this required CI check — automated workers may NEVER self-authorize
@@ -52,7 +52,7 @@ check_replace_rhs() {
 		echo "check-gomod-replace: BLOCKED — replace directive targets a local path:" >&2
 		echo "  $stripped" >&2
 		echo "" >&2
-		echo "  Policy: gascity is a public project that must only pin released semver deps." >&2
+		echo "  Policy: plasmacity is a public project that must only pin released semver deps." >&2
 		echo "  Local-path replaces (./  ../  /) may not appear in committed go.mod." >&2
 		echo "  Override: human operator must manually bypass this required CI check." >&2
 		return 1
@@ -68,7 +68,7 @@ check_replace_rhs() {
 		echo "check-gomod-replace: BLOCKED — replace directive targets an unreleased version:" >&2
 		echo "  $stripped" >&2
 		echo "" >&2
-		echo "  Policy: gascity is a public project that must only pin released semver deps." >&2
+		echo "  Policy: plasmacity is a public project that must only pin released semver deps." >&2
 		echo "  Only exact vX.Y.Z release tags are allowed; pseudo-versions, prerelease" >&2
 		echo "  labels, and git branch/ref tokens are not. Version seen: $version" >&2
 		echo "  Override: human operator must manually bypass this required CI check." >&2

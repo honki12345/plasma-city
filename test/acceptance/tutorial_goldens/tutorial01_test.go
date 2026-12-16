@@ -22,37 +22,37 @@ func TestTutorial01Cities(t *testing.T) {
 
 		var helloTaskID string
 
-		t.Run("brew install gascity", func(t *testing.T) {
+		t.Run("brew install plasmacity", func(t *testing.T) {
 			if _, err := os.Stat(goldenGCBinary); err != nil {
-				t.Fatalf("gc binary missing: %v", err)
+				t.Fatalf("pc binary missing: %v", err)
 			}
-			ws.noteWarning("tutorial 01 setup: satisfied `brew install gascity` via harness bootstrap")
-			t.Log("workaround: `brew install gascity` is satisfied by the acceptance harness bootstrap")
+			ws.noteWarning("tutorial 01 setup: satisfied `brew install plasmacity` via harness bootstrap")
+			t.Log("workaround: `brew install plasmacity` is satisfied by the acceptance harness bootstrap")
 		})
 
-		t.Run("gc version", func(t *testing.T) {
-			out, err := ws.runShell("gc version", "")
+		t.Run("pc version", func(t *testing.T) {
+			out, err := ws.runShell("pc version", "")
 			if err != nil {
-				t.Fatalf("gc version: %v\n%s", err, out)
+				t.Fatalf("pc version: %v\n%s", err, out)
 			}
 			if strings.TrimSpace(out) == "" {
-				t.Fatal("gc version output is empty")
+				t.Fatal("pc version output is empty")
 			}
 		})
 
-		t.Run("gc init ~/my-city", func(t *testing.T) {
-			ws.noteWarning("tutorial 01 documents the interactive wizard, but the acceptance harness uses the equivalent non-interactive `gc init ~/my-city --default-provider claude --skip-provider-readiness` path because the wizard requires a real TTY and CI does not carry interactive Claude auth")
-			out, err := ws.runShell("gc init ~/my-city --default-provider claude --skip-provider-readiness", "")
+		t.Run("pc init ~/my-city", func(t *testing.T) {
+			ws.noteWarning("tutorial 01 documents the interactive wizard, but the acceptance harness uses the equivalent non-interactive `pc init ~/my-city --default-provider claude --skip-provider-readiness` path because the wizard requires a real TTY and CI does not carry interactive Claude auth")
+			out, err := ws.runShell("pc init ~/my-city --default-provider claude --skip-provider-readiness", "")
 			if err != nil {
-				t.Fatalf("gc init wizard: %v\n%s", err, out)
+				t.Fatalf("pc init wizard: %v\n%s", err, out)
 			}
 			for _, want := range []string{
-				"Welcome to Gas City!",
+				"Welcome to Plasma City!",
 				`Initialized city "my-city" with default provider "claude".`,
 				"Skipping provider readiness checks",
 			} {
 				if !strings.Contains(out, want) {
-					t.Fatalf("gc init output missing %q:\n%s", want, out)
+					t.Fatalf("pc init output missing %q:\n%s", want, out)
 				}
 			}
 			if _, err := os.Stat(filepath.Join(myCity, "city.toml")); err != nil {
@@ -60,29 +60,29 @@ func TestTutorial01Cities(t *testing.T) {
 			}
 		})
 
-		t.Run("gc cities", func(t *testing.T) {
-			out, err := ws.runShell("gc cities", "")
+		t.Run("pc cities", func(t *testing.T) {
+			out, err := ws.runShell("pc cities", "")
 			if err != nil {
-				t.Fatalf("gc cities: %v\n%s", err, out)
+				t.Fatalf("pc cities: %v\n%s", err, out)
 			}
 			if !strings.Contains(out, "my-city") {
-				t.Fatalf("gc cities should list my-city:\n%s", out)
+				t.Fatalf("pc cities should list my-city:\n%s", out)
 			}
 		})
 
-		t.Run("gc init ~/my-city --default-provider claude", func(t *testing.T) {
+		t.Run("pc init ~/my-city --default-provider claude", func(t *testing.T) {
 			wsProvider := newTutorialWorkspace(t)
 			wsProvider.attachDiagnostics(t, "tutorial-01-provider-branch")
 
-			out, err := wsProvider.runShell("gc init ~/my-city --default-provider claude --skip-provider-readiness", "")
+			out, err := wsProvider.runShell("pc init ~/my-city --default-provider claude --skip-provider-readiness", "")
 			if err != nil {
-				t.Fatalf("gc init --default-provider claude: %v\n%s", err, out)
+				t.Fatalf("pc init --default-provider claude: %v\n%s", err, out)
 			}
 			if _, err := os.Stat(filepath.Join(expandHome(wsProvider.home(), "~/my-city"), "city.toml")); err != nil {
 				t.Fatalf("city.toml missing after explicit provider init: %v", err)
 			}
 			if !strings.Contains(strings.ToLower(out), "created") && !strings.Contains(strings.ToLower(out), "registered") {
-				t.Fatalf("gc init --default-provider output missing creation marker:\n%s", out)
+				t.Fatalf("pc init --default-provider output missing creation marker:\n%s", out)
 			}
 		})
 
@@ -123,7 +123,7 @@ func TestTutorial01Cities(t *testing.T) {
 			if strings.Contains(out, "formula_v2") {
 				t.Fatalf("city.toml should omit formula_v2 (default-on):\n%s", out)
 			}
-			if strings.Contains(out, `includes = [".gc/system/packs/core"`) {
+			if strings.Contains(out, `includes = [".pc/system/packs/core"`) {
 				t.Fatalf("city.toml should not carry legacy builtin includes:\n%s", out)
 			}
 		})
@@ -149,25 +149,25 @@ func TestTutorial01Cities(t *testing.T) {
 			}
 		})
 
-		t.Run("gc status", func(t *testing.T) {
-			out, err := ws.runShell("gc status", "")
+		t.Run("pc status", func(t *testing.T) {
+			out, err := ws.runShell("pc status", "")
 			if err != nil {
-				t.Fatalf("gc status: %v\n%s", err, out)
+				t.Fatalf("pc status: %v\n%s", err, out)
 			}
 			for _, want := range []string{"my-city", "Controller:", "Named sessions:", "mayor", "bd.dog", "control-dispatcher"} {
 				if !strings.Contains(out, want) {
-					t.Fatalf("gc status missing %q:\n%s", want, out)
+					t.Fatalf("pc status missing %q:\n%s", want, out)
 				}
 			}
 		})
 
-		t.Run("gc rig add ~/my-project", func(t *testing.T) {
-			out, err := ws.runShell("gc rig add ~/my-project", "")
+		t.Run("pc rig add ~/my-project", func(t *testing.T) {
+			out, err := ws.runShell("pc rig add ~/my-project", "")
 			if err != nil {
-				t.Fatalf("gc rig add: %v\n%s", err, out)
+				t.Fatalf("pc rig add: %v\n%s", err, out)
 			}
 			if !strings.Contains(out, "Rig added") {
-				t.Fatalf("gc rig add output missing success marker:\n%s", out)
+				t.Fatalf("pc rig add output missing success marker:\n%s", out)
 			}
 		})
 
@@ -184,30 +184,30 @@ func TestTutorial01Cities(t *testing.T) {
 			}
 		})
 
-		t.Run("read .gc/site.toml (with rig)", func(t *testing.T) {
-			data, err := os.ReadFile(filepath.Join(myCity, ".gc", "site.toml"))
+		t.Run("read .pc/site.toml (with rig)", func(t *testing.T) {
+			data, err := os.ReadFile(filepath.Join(myCity, ".pc", "site.toml"))
 			if err != nil {
-				t.Fatalf("read .gc/site.toml: %v", err)
+				t.Fatalf("read .pc/site.toml: %v", err)
 			}
 			out := string(data)
 			if !strings.Contains(out, `workspace_name = "my-city"`) {
-				t.Fatalf(".gc/site.toml missing workspace binding:\n%s", out)
+				t.Fatalf(".pc/site.toml missing workspace binding:\n%s", out)
 			}
 			if !strings.Contains(out, `name = "my-project"`) {
-				t.Fatalf(".gc/site.toml missing rig entry:\n%s", out)
+				t.Fatalf(".pc/site.toml missing rig entry:\n%s", out)
 			}
 			if !strings.Contains(out, myProject) {
-				t.Fatalf(".gc/site.toml missing rig path %q:\n%s", myProject, out)
+				t.Fatalf(".pc/site.toml missing rig path %q:\n%s", myProject, out)
 			}
 		})
 
-		t.Run("gc rig list", func(t *testing.T) {
-			out, err := ws.runShell("gc rig list", "")
+		t.Run("pc rig list", func(t *testing.T) {
+			out, err := ws.runShell("pc rig list", "")
 			if err != nil {
-				t.Fatalf("gc rig list: %v\n%s", err, out)
+				t.Fatalf("pc rig list: %v\n%s", err, out)
 			}
 			if !strings.Contains(out, "my-project") {
-				t.Fatalf("gc rig list missing my-project:\n%s", out)
+				t.Fatalf("pc rig list missing my-project:\n%s", out)
 			}
 		})
 
@@ -215,43 +215,43 @@ func TestTutorial01Cities(t *testing.T) {
 			ws.setCWD(myProject)
 		})
 
-		t.Run(`gc sling my-project/claude "Write hello world in python to the file hello.py"`, func(t *testing.T) {
-			out, err := ws.runShell(`gc sling my-project/claude "Write hello world in python to the file hello.py"`, "")
+		t.Run(`pc sling my-project/claude "Write hello world in python to the file hello.py"`, func(t *testing.T) {
+			out, err := ws.runShell(`pc sling my-project/claude "Write hello world in python to the file hello.py"`, "")
 			if err != nil {
-				t.Fatalf("gc sling rig task: %v\n%s", err, out)
+				t.Fatalf("pc sling rig task: %v\n%s", err, out)
 			}
 			for _, want := range []string{"Created ", "Attached workflow ", `formula "mol-do-work"`} {
 				if !strings.Contains(out, want) {
-					t.Fatalf("gc sling output missing %q:\n%s", want, out)
+					t.Fatalf("pc sling output missing %q:\n%s", want, out)
 				}
 			}
 			helloTaskID = firstBeadID(out)
 			if helloTaskID == "" {
-				t.Fatalf("could not parse hello.py task id from gc sling output:\n%s", out)
+				t.Fatalf("could not parse hello.py task id from pc sling output:\n%s", out)
 			}
 		})
 
-		t.Run("gc bd show mp-ff9 --watch", func(t *testing.T) {
+		t.Run("pc bd show mp-ff9 --watch", func(t *testing.T) {
 			if helloTaskID == "" {
 				t.Fatal("missing hello.py task id from prior sling step")
 			}
 			const helloPyReadyTimeout = 3 * time.Minute
-			// On the default proxied transport bd refuses show --watch; gc bd
+			// On the default proxied transport bd refuses show --watch; pc bd
 			// serves the watch itself there, so the tutorial step runs as written.
-			rs, err := ws.startShell(fmt.Sprintf("gc bd show %s --watch", helloTaskID), "")
+			rs, err := ws.startShell(fmt.Sprintf("pc bd show %s --watch", helloTaskID), "")
 			if err != nil {
-				t.Fatalf("gc bd show --watch start: %v", err)
+				t.Fatalf("pc bd show --watch start: %v", err)
 			}
 			defer func() { _ = rs.stop() }()
 
 			if err := rs.waitFor(helloTaskID, 30*time.Second); err != nil {
-				t.Fatalf("gc bd show --watch did not render target bead: %v", err)
+				t.Fatalf("pc bd show --watch did not render target bead: %v", err)
 			}
 			if !waitForCondition(t, helloPyReadyTimeout, 2*time.Second, func() bool {
 				data, err := os.ReadFile(filepath.Join(myProject, "hello.py"))
 				return err == nil && strings.TrimSpace(string(data)) != ""
 			}) {
-				ws.noteWarning("tutorial 01 provider failure: gc sling rendered the visible watch flow but did not create hello.py within the acceptance timeout")
+				ws.noteWarning("tutorial 01 provider failure: pc sling rendered the visible watch flow but did not create hello.py within the acceptance timeout")
 				data, readErr := os.ReadFile(filepath.Join(myProject, "hello.py"))
 				switch {
 				case readErr != nil:

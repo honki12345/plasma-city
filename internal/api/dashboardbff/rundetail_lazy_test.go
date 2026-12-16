@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/runproj"
 )
 
-// seedRunLog writes a minimal one-run event log under dir/.gc/events.jsonl and
+// seedRunLog writes a minimal one-run event log under dir/.pc/events.jsonl and
 // returns dir (the city root the resolver reports).
 func seedRunLog(t *testing.T, city string) string {
 	t.Helper()

@@ -4,15 +4,15 @@ import assert from 'node:assert/strict';
 import { blockedRunReason, blockedRunRemedy, selectBlockedRuns } from './blocked.js';
 import type { RunLane } from '../snapshot/types.js';
 
-// gascity-dashboard-2j8e.2: the single genuinely-blocked-runs selector. Both
+// plasmacity-dashboard-2j8e.2: the single genuinely-blocked-runs selector. Both
 // the Runs nav badge and the /runs page read it, so the badge count and the
 // page count cannot disagree. Input is buildRunSummary's blockedLanes, which is
-// already dangling-root + non-graph.v2 suppressed upstream — the gc-1920-class
+// already dangling-root + non-graph.v2 suppressed upstream — the pc-1920-class
 // phantom never reaches here.
 
 function lane(overrides: Partial<RunLane> = {}): RunLane {
   return {
-    id: 'gc-100',
+    id: 'pc-100',
     title: 'mol-focus-review',
     formula: { status: 'known', name: 'mol-focus-review' },
     scope: { status: 'available', kind: 'rig', ref: 'app', rootStoreRef: 'rig:app' },
@@ -30,7 +30,7 @@ function lane(overrides: Partial<RunLane> = {}): RunLane {
   };
 }
 
-describe('selectBlockedRuns — gascity-dashboard-2j8e.2', () => {
+describe('selectBlockedRuns — plasmacity-dashboard-2j8e.2', () => {
   test('projects one BlockedRun per blocked lane, preserving id/title/scope', () => {
     const scope = {
       status: 'available',
@@ -39,13 +39,13 @@ describe('selectBlockedRuns — gascity-dashboard-2j8e.2', () => {
       rootStoreRef: 'rig:app',
     } as const;
     const runs = selectBlockedRuns([
-      lane({ id: 'gc-1', title: 'Run one', scope }),
-      lane({ id: 'gc-2', title: 'Run two', scope }),
+      lane({ id: 'pc-1', title: 'Run one', scope }),
+      lane({ id: 'pc-2', title: 'Run two', scope }),
     ]);
     assert.equal(runs.length, 2);
     assert.deepEqual(
       runs.map((r) => r.id),
-      ['gc-1', 'gc-2'],
+      ['pc-1', 'pc-2'],
     );
     assert.equal(runs[0]?.title, 'Run one');
     assert.deepEqual(runs[0]?.scope, scope);

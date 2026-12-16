@@ -1,5 +1,5 @@
 import {
-  GC_EVENT_PREFIX,
+  PC_EVENT_PREFIX,
   type RunSummary,
   type SourceAvailableState,
   type SourceState,
@@ -15,7 +15,7 @@ import {
   loadSupervisorRunSummarySource,
 } from '../supervisor/runSummary';
 
-// gascity-dashboard-2j8e.7: ONE shared, SSE-refreshed run-summary subscription.
+// plasmacity-dashboard-2j8e.7: ONE shared, SSE-refreshed run-summary subscription.
 //
 // Before this, the /runs page and the nav attention badge each ran their OWN
 // full run-summary fan-out under separate cache keys (`runs:summary:*` vs
@@ -39,7 +39,7 @@ import {
 // button still triggers a WIDE scan on demand.
 
 const REFRESH_DEBOUNCE_MS = 10_000;
-// gascity-dashboard-4xcv: bounded retry backoff for a degraded first load (error
+// plasmacity-dashboard-4xcv: bounded retry backoff for a degraded first load (error
 // source, or a partial fetch that produced zero lanes). After the budget is
 // spent, SSE events and the manual Refresh button take over.
 const RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
@@ -98,7 +98,7 @@ export function useRunSummarySubscription(): RunSummarySubscription {
     return { ...lastGood, status: 'stale' };
   }, []);
 
-  // gascity-dashboard: the CHEAP SSE-burst refresh. loadSupervisorRunSummaryActiveSource
+  // plasmacity-dashboard: the CHEAP SSE-burst refresh. loadSupervisorRunSummaryActiveSource
   // skips the molecule(all=true) + city feed + per-rig task reads, so a routine
   // bead burst no longer saturates the browser connection pool and queues the
   // run-detail's fast workflowRun read behind it. The active/blocked set is fully
@@ -168,7 +168,7 @@ export function useRunSummarySubscription(): RunSummarySubscription {
     });
   }, [cityName, refresh, runs]);
 
-  // gascity-dashboard-4xcv: bounded auto-retry on a degraded load. An error
+  // plasmacity-dashboard-4xcv: bounded auto-retry on a degraded load. An error
   // source (or a partial fetch with zero lanes) used to latch the page dead;
   // retry a few times with backoff and reset once a healthy load lands.
   //
@@ -233,7 +233,7 @@ export function useRunSummarySubscription(): RunSummarySubscription {
     // Skip when fixtures are serving (supervisor down) — every forced refresh
     // under fixture-fallback re-runs loadFixture(), wasted file IO. An 'error'
     // or 'stale' source is the opposite case: a bead event is exactly the cue
-    // to try loading live data again (gascity-dashboard-4xcv).
+    // to try loading live data again (plasmacity-dashboard-4xcv).
     if (runsStatusRef.current === null || runsStatusRef.current === 'fixture') return;
     // A refresh is already in flight: a fast SSE event can't race it into a
     // last-write-wins overwrite, but it must not be lost either — queue a single
@@ -266,7 +266,7 @@ export function useRunSummarySubscription(): RunSummarySubscription {
     };
   }, [loading, runRefresh]);
 
-  const sseState = useGcEventRefresh([GC_EVENT_PREFIX.bead], onSseMatch);
+  const sseState = useGcEventRefresh([PC_EVENT_PREFIX.bead], onSseMatch);
 
   return { source: data, loading, error, refresh, sseState };
 }

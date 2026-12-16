@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/pricing"
-	worker "github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/pricing"
+	worker "github.com/honki12345/plasma-city/internal/worker"
 )
 
 // NormalizedMessage is the reduced transcript shape asserted by phase-1 tests.

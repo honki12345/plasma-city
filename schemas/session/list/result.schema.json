@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "gc session list --json result",
-  "description": "One JSONL record listing durable Gas City sessions and summary counts.",
+  "title": "pc session list --json result",
+  "description": "One JSONL record listing durable Plasma City sessions and summary counts.",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -30,7 +30,7 @@ go_library(
         "summary.go",
         "types.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/runproj",
+    importpath = "github.com/honki12345/plasma-city/internal/runproj",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beadmeta",

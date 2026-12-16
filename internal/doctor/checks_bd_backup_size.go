@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // bd auto-backup growth thresholds. bd's PersistentPostRun-driven
@@ -17,7 +17,7 @@ import (
 // There is no retention or rotation logic upstream
 // (gastownhall/beads#2993), so the directory grows unbounded.
 //
-// Real-world cascade reference: qlandia gc-p831i, 2026-05-20/21 — the
+// Real-world cascade reference: qlandia pc-p831i, 2026-05-20/21 — the
 // directory reached 34 GB and filled the disk, which broke dolt writes
 // and amplified into a multi-hour outage. Warn well below that.
 const (

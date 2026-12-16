@@ -15,8 +15,8 @@ func TestVerifyReleaseBinaryMetadata(t *testing.T) {
 
 	cleanBuildInfo := strings.Join([]string{
 		"/tmp/gc: go1.26.5",
-		"\tpath\tgithub.com/gastownhall/gascity/cmd/gc",
-		"\tmod\tgithub.com/gastownhall/gascity\tv1.2.3",
+		"\tpath\tgithub.com/honki12345/plasma-city/cmd/pc",
+		"\tmod\tgithub.com/honki12345/plasma-city\tv1.2.3",
 		"\tbuild\tvcs.revision=" + expectedCommit,
 		"\tbuild\tvcs.modified=false",
 	}, "\n")
@@ -96,20 +96,20 @@ func TestVerifyReleaseBinaryMetadata(t *testing.T) {
 				t.Fatalf("create bin directory: %v", err)
 			}
 
-			binary := filepath.Join(tmp, "gc")
+			binary := filepath.Join(tmp, "pc")
 			writeExecutable(t, binary, `#!/usr/bin/env bash
 set -euo pipefail
-printf '%s\n' "$GC_TEST_VERSION_JSON"
+printf '%s\n' "$PC_TEST_VERSION_JSON"
 `)
 			writeExecutable(t, filepath.Join(binDir, "go"), `#!/usr/bin/env bash
 set -euo pipefail
-printf '%s\n' "$GC_TEST_BUILD_INFO"
+printf '%s\n' "$PC_TEST_BUILD_INFO"
 `)
 
 			env := os.Environ()
 			env = replaceScriptEnv(env, "PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
-			env = replaceScriptEnv(env, "GC_TEST_VERSION_JSON", tt.versionJSON)
-			env = replaceScriptEnv(env, "GC_TEST_BUILD_INFO", tt.buildInfo)
+			env = replaceScriptEnv(env, "PC_TEST_VERSION_JSON", tt.versionJSON)
+			env = replaceScriptEnv(env, "PC_TEST_BUILD_INFO", tt.buildInfo)
 
 			cmd := scriptCommand(
 				repoRoot(t),

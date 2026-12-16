@@ -5,17 +5,17 @@ package proctable
 import "testing"
 
 // A tmux server founded by a session's first new-session call inherits that
-// session's GC_SESSION_ID and reparents to launchd. The parent-envelope test
+// session's PC_SESSION_ID and reparents to launchd. The parent-envelope test
 // alone therefore reports it as an agent root, and the orphan sweep kills the
-// one server every agent in the city shares (gastownhall/gascity#5392).
+// one server every agent in the city shares (honki12345/plasma-city#5392).
 //
 // psRecord.command is the first whitespace token of ps's command column, so a
 // real "tmux: server" proctitle reaches these tests as "tmux:"; both spellings
 // are infrastructure, and fixtures below should stay honest about that.
 func TestScanRecordsBySessionIDNeverReportsInfrastructureAsRoot(t *testing.T) {
 	records := map[int]psRecord{
-		100: {pid: 100, ppid: 1, command: "tmux: server", env: map[string]string{"GC_SESSION_ID": "hq-session"}},
-		101: {pid: 101, ppid: 100, command: "claude", env: map[string]string{"GC_SESSION_ID": "hq-session"}},
+		100: {pid: 100, ppid: 1, command: "tmux: server", env: map[string]string{"PC_SESSION_ID": "hq-session"}},
+		101: {pid: 101, ppid: 100, command: "claude", env: map[string]string{"PC_SESSION_ID": "hq-session"}},
 	}
 	got := scanRecordsBySessionID(records, "hq-session")
 	if len(got) != 1 || got[0].PID != 101 {
@@ -25,8 +25,8 @@ func TestScanRecordsBySessionIDNeverReportsInfrastructureAsRoot(t *testing.T) {
 
 func TestIsRecordScanRootRefusesInfrastructure(t *testing.T) {
 	records := map[int]psRecord{
-		100: {pid: 100, ppid: 1, command: "tmux: server", env: map[string]string{"GC_SESSION_ID": "hq-session"}},
-		101: {pid: 101, ppid: 100, command: "claude", env: map[string]string{"GC_SESSION_ID": "hq-session"}},
+		100: {pid: 100, ppid: 1, command: "tmux: server", env: map[string]string{"PC_SESSION_ID": "hq-session"}},
+		101: {pid: 101, ppid: 100, command: "claude", env: map[string]string{"PC_SESSION_ID": "hq-session"}},
 	}
 	if isRecordScanRoot(records, records[100]) {
 		t.Fatal("the tmux server was classified as an agent root")
@@ -41,7 +41,7 @@ func TestIsRecordScanRootRefusesInfrastructure(t *testing.T) {
 // a root the scan hides is a runtime the orphan sweep can never reap.
 func TestScanRecordsBySessionIDReportsTmuxWrapperAsRoot(t *testing.T) {
 	records := map[int]psRecord{
-		200: {pid: 200, ppid: 1, command: "/usr/local/bin/tmux-wrapper", env: map[string]string{"GC_SESSION_ID": "hq-session"}},
+		200: {pid: 200, ppid: 1, command: "/usr/local/bin/tmux-wrapper", env: map[string]string{"PC_SESSION_ID": "hq-session"}},
 	}
 	got := scanRecordsBySessionID(records, "hq-session")
 	if len(got) != 1 || got[0].PID != 200 {
@@ -60,12 +60,12 @@ func TestScanRecordsBySessionIDReportsTmuxWrapperAsRoot(t *testing.T) {
 // report it too.
 func TestScanRecordsBySessionIDReportsParentProviderInfrastructure(t *testing.T) {
 	records := map[int]psRecord{
-		100: {pid: 100, ppid: 1, command: "tmux:", env: map[string]string{"GC_SESSION_ID": "hq-session"}},
+		100: {pid: 100, ppid: 1, command: "tmux:", env: map[string]string{"PC_SESSION_ID": "hq-session"}},
 		// The seat's own pane root: still owned by the server.
-		101: {pid: 101, ppid: 100, command: "claude", env: map[string]string{"GC_SESSION_ID": "hq-session"}},
+		101: {pid: 101, ppid: 100, command: "claude", env: map[string]string{"PC_SESSION_ID": "hq-session"}},
 		// A daemon that merely inherited the seat's environment and was adopted
 		// by launchd after its spawner exited.
-		102: {pid: 102, ppid: 300, command: "gc", env: map[string]string{"GC_SESSION_ID": "hq-session"}},
+		102: {pid: 102, ppid: 300, command: "pc", env: map[string]string{"PC_SESSION_ID": "hq-session"}},
 		300: {pid: 300, ppid: 1, command: "launchd", env: map[string]string{}},
 	}
 

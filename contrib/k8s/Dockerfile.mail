@@ -1,10 +1,10 @@
-# Gas City mcp-agent-mail server image.
+# Plasma City mcp-agent-mail server image.
 #
 # Runs mcp_agent_mail's HTTP MCP server for inter-agent messaging.
 # Agent pods reach it via the mcp-mail ClusterIP service.
 #
 # Build:
-#   docker build -f contrib/k8s/Dockerfile.mail -t gc-mcp-mail:latest .
+#   docker build -f contrib/k8s/Dockerfile.mail -t pc-mcp-mail:latest .
 #
 # The server exposes JSON-RPC on port 8765 and stores messages in SQLite.
 

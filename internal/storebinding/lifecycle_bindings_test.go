@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // programBinding is one opened-binding fixture that counts closes and can be told
@@ -64,12 +64,12 @@ func programDescriptor(t *testing.T, binding BindingName, classes ClassSet) Desc
 	t.Helper()
 	descriptor, err := NewDescriptor(Descriptor{
 		Version:                 1,
-		SemanticContractVersion: "gascity.storage-class.v1",
+		SemanticContractVersion: "plasmacity.storage-class.v1",
 		Provider:                "test-provider",
 		ImplementationVersion:   "1.0.0",
 		Components: []ComponentDescriptor{{
 			ID:               ComponentID(string(binding) + "-main"),
-			Locator:          ComponentLocator("/var/lib/gascity/" + string(binding)),
+			Locator:          ComponentLocator("/var/lib/plasmacity/" + string(binding)),
 			PhysicalIdentity: PhysicalIdentity(string(binding) + "-physical"),
 			Classes:          classes,
 			Format:           "test-format",

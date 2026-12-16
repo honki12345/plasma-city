@@ -14,11 +14,11 @@ import (
 // path every user on the host shares.
 func TestSetMetaWritesOwnerOnlyFiles(t *testing.T) {
 	p := NewProviderWithDir(t.TempDir(), Config{})
-	if err := p.SetMeta("s1", "GC_ALIAS", "kernel"); err != nil {
+	if err := p.SetMeta("s1", "PC_ALIAS", "kernel"); err != nil {
 		t.Fatalf("SetMeta: %v", err)
 	}
 
-	info, err := os.Lstat(p.metaPath("s1", "GC_ALIAS"))
+	info, err := os.Lstat(p.metaPath("s1", "PC_ALIAS"))
 	if err != nil {
 		t.Fatalf("Lstat: %v", err)
 	}
@@ -33,7 +33,7 @@ func TestSetMetaWritesOwnerOnlyFiles(t *testing.T) {
 		t.Errorf("provider dir mode = %04o, want 0700", got)
 	}
 	// Control: the tightening must not cost the write.
-	if got, _ := p.GetMeta("s1", "GC_ALIAS"); got != "kernel" {
+	if got, _ := p.GetMeta("s1", "PC_ALIAS"); got != "kernel" {
 		t.Errorf("GetMeta = %q, want %q", got, "kernel")
 	}
 }
@@ -45,7 +45,7 @@ func TestSetMetaWritesOwnerOnlyFiles(t *testing.T) {
 func TestSetMetaNarrowsPreExistingWideModes(t *testing.T) {
 	dir := t.TempDir()
 	p := NewProviderWithDir(dir, Config{})
-	path := p.metaPath("s1", "GC_ALIAS")
+	path := p.metaPath("s1", "PC_ALIAS")
 	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
 		t.Fatalf("seed sidecar: %v", err)
 	}
@@ -53,7 +53,7 @@ func TestSetMetaNarrowsPreExistingWideModes(t *testing.T) {
 		t.Fatalf("seed dir: %v", err)
 	}
 
-	if err := p.SetMeta("s1", "GC_ALIAS", "kernel"); err != nil {
+	if err := p.SetMeta("s1", "PC_ALIAS", "kernel"); err != nil {
 		t.Fatalf("SetMeta: %v", err)
 	}
 	info, err := os.Lstat(path)
@@ -71,7 +71,7 @@ func TestSetMetaNarrowsPreExistingWideModes(t *testing.T) {
 		t.Errorf("pre-existing dir mode = %04o, want 0700 after narrowing", got)
 	}
 	// Control: narrowing must not cost the write.
-	if got, _ := p.GetMeta("s1", "GC_ALIAS"); got != "kernel" {
+	if got, _ := p.GetMeta("s1", "PC_ALIAS"); got != "kernel" {
 		t.Errorf("GetMeta = %q, want %q", got, "kernel")
 	}
 }
@@ -85,7 +85,7 @@ func TestDefaultProviderDirIsPerEUID(t *testing.T) {
 	// Equality, not a substring: under euid 0 or 1 — root CI, most containers —
 	// any stray digit anywhere in the temp path would satisfy a Contains check
 	// and the assertion would pass on an un-namespaced directory.
-	want := filepath.Join(os.TempDir(), fmt.Sprintf("gc-acp-%d", os.Geteuid()))
+	want := filepath.Join(os.TempDir(), fmt.Sprintf("pc-acp-%d", os.Geteuid()))
 	if got := defaultProviderDir(); got != want {
 		t.Errorf("default provider dir = %q, want %q", got, want)
 	}

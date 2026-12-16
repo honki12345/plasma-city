@@ -10,7 +10,7 @@
 # mode (internal/testpolicy/waiverclock), which warns for 14 days before a lapse
 # blocks anyone. This is the lane that is supposed to spend those 14 days
 # getting the owner's attention. Nothing on the commit or push path may set
-# GC_WAIVER_CLOCK, or a calendar rollover blocks pushes carrying no code change
+# PC_WAIVER_CLOCK, or a calendar rollover blocks pushes carrying no code change
 # all over again -- which is the 2026-08-12 and 2026-08-26 incidents.
 #
 # Two callers, one artifact:
@@ -57,7 +57,7 @@ done
 repo_root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 cd "$repo_root"
 
-routed_to="${WAIVER_CLOCK_ROUTED_TO:-gascity/architect}"
+routed_to="${WAIVER_CLOCK_ROUTED_TO:-plasmacity/architect}"
 alert_label="source:waiver-clock-audit"
 
 if [ "$file_beads" = "1" ]; then
@@ -69,14 +69,14 @@ if [ "$file_beads" = "1" ]; then
     done
 fi
 
-# GC_WAIVER_CLOCK is set on the child process only. Exporting it would leak
+# PC_WAIVER_CLOCK is set on the child process only. Exporting it would leak
 # strict into anything else this shell goes on to run.
 #
 # -v is required, not cosmetic: the warn-window findings arrive as t.Logf lines,
 # which go test hides on a passing run. Without them this audit could only ever
 # see a lapse that is already fatal, which is 14 days too late to be useful.
 set +e
-output=$(env GC_WAIVER_CLOCK=strict go test -count=1 -v \
+output=$(env PC_WAIVER_CLOCK=strict go test -count=1 -v \
     ./internal/testutil/providerledger \
     ./internal/testpolicy/resourcecensus 2>&1)
 test_status=$?
@@ -127,7 +127,7 @@ while IFS= read -r owner; do
     matching=$(printf '%s\n' "$findings" | grep -F "waiver owned by ${owner} ")
 
     metadata=$(jq -n --arg routed_to "$routed_to" --arg owner "$owner" \
-        '{"gc.routed_to": $routed_to, "waiver.owner": $owner}')
+        '{"pc.routed_to": $routed_to, "waiver.owner": $owner}')
 
     description=$(cat <<EOF
 Dated waivers owned by ${owner} have lapsed or are about to.

@@ -1,15 +1,15 @@
 ---
-title: Operate a Direct Hardened City from the gc CLI
-description: Stand up a self-hosted city that accepts remote writes over a signed X-GC-City-Write grant, wire a gc context to it, and run rig add --git-url and sling against it — with the threat posture and accepted residual risks stated up front.
+title: Operate a Direct Hardened City from the pc CLI
+description: Stand up a self-hosted city that accepts remote writes over a signed X-GC-City-Write grant, wire a pc context to it, and run rig add --git-url and sling against it — with the threat posture and accepted residual risks stated up front.
 ---
 
 This runbook is for operators standing up a **direct, self-hosted, hardened
-city** that a `gc` client mutates over the HTTP+SSE control plane — no hosted
+city** that a `pc` client mutates over the HTTP+SSE control plane — no hosted
 edge, no external broker. The capstone it enables is the one-liner:
 
 ```bash
-gc --context prod rig add --git-url https://github.com/org/repo.git --name web \
-  && gc --context prod sling <agent> <bead-id>
+pc --context prod rig add --git-url https://github.com/org/repo.git --name web \
+  && pc --context prod sling <agent> <bead-id>
 ```
 
 `rig add --git-url` drives **server-side** provisioning (the server clones the
@@ -32,32 +32,32 @@ new rig — both authenticated by a fresh, request-bound grant your machine mint
   controller as a single pod: under a Deployment, set `replicas: 1` and
   `strategy: { type: Recreate }`, because the default `RollingUpdate` starts
   the new pod before the old one stops.
-  `contrib/session-scripts/gc-controller-k8s` runs one fixed-name pod and
+  `contrib/session-scripts/pc-controller-k8s` runs one fixed-name pod and
   deletes the old pod before it creates the new one.
 - **The read plane is FULLY UNAUTHENTICATED.** Write-auth gates *mutations*
   only. Anyone who can reach the port can read every bead payload, all mail,
   session peeks and transcripts, and the entire event stream — **including the
   202 rig-provisioning progress**. A network/TLS front (reverse proxy, private
   network, or firewall) is **REQUIRED**, not optional. In-band read auth is later work.
-- **TLS.** `gc` refuses a plain-`http` non-loopback URL at context validation.
+- **TLS.** `pc` refuses a plain-`http` non-loopback URL at context validation.
   Terminate TLS in front of the city and, if the cert is private, pass its CA to
   the context with `--ca-file`.
 
 ## 2. Mint the city keypair
 
 The server holds only the **public** key; the private key stays on the operator
-machine (`0600`). `gc-write-mint` accepts a PEM PKCS#8, or a raw / hex / base64
+machine (`0600`). `pc-write-mint` accepts a PEM PKCS#8, or a raw / hex / base64
 32-byte ed25519 seed.
 
 ```bash
-mkdir -p ~/.gc/keys && chmod 700 ~/.gc/keys
+mkdir -p ~/.pc/keys && chmod 700 ~/.pc/keys
 
 # Generate a PKCS#8 private key.
-openssl genpkey -algorithm ed25519 -out ~/.gc/keys/city.ed25519
-chmod 600 ~/.gc/keys/city.ed25519
+openssl genpkey -algorithm ed25519 -out ~/.pc/keys/city.ed25519
+chmod 600 ~/.pc/keys/city.ed25519
 
 # Extract the raw 32-byte public key and base64 it for the server config.
-openssl pkey -in ~/.gc/keys/city.ed25519 -pubout -outform DER \
+openssl pkey -in ~/.pc/keys/city.ed25519 -pubout -outform DER \
   | tail -c 32 | base64
 # -> <base64 ed25519 pubkey>
 ```
@@ -77,8 +77,8 @@ allow_mutations = true
 write_auth_verify_key = "k1:<base64 ed25519 pubkey>"
 ```
 
-**Exactly one key source.** The `GC_CITY_WRITE_PUBKEY` env **overrides** the
-config key — set one, never both. `GC_CITY_WRITE_EPOCH_FLOOR` is env-only.
+**Exactly one key source.** The `PC_CITY_WRITE_PUBKEY` env **overrides** the
+config key — set one, never both. `PC_CITY_WRITE_EPOCH_FLOOR` is env-only.
 
 **Boot behavior matrix:**
 
@@ -86,7 +86,7 @@ config key — set one, never both. `GC_CITY_WRITE_EPOCH_FLOOR` is env-only.
 |---|---|
 | verify key present | boots hardened; prints the loud read-plane warning (below) |
 | no key, no ack | **refuses to boot** (G10 fail-closed) |
-| no key + `write_auth_allow_unverified = true` (or `GC_CITY_WRITE_ALLOW_UNVERIFIED=1`) | boots with an **unauthenticated write plane** — only ever behind a trusted network front |
+| no key + `write_auth_allow_unverified = true` (or `PC_CITY_WRITE_ALLOW_UNVERIFIED=1`) | boots with an **unauthenticated write plane** — only ever behind a trusted network front |
 
 On any non-loopback bind that allows mutations, boot now emits a **loud
 warning** naming the unauthenticated read surface — this is expected:
@@ -104,40 +104,40 @@ WARNING: 0.0.0.0 is a non-loopback bind with mutations enabled — the READ plan
 With the ack knob instead of a key, the posture line reads `UNVERIFIED — no
 write-auth verify key is set; mutations are gated ONLY by the network front`.
 
-**Supervisor-managed variant.** A `gc supervisor` deployment must list the
+**Supervisor-managed variant.** A `pc supervisor` deployment must list the
 public hostname in `[supervisor] allowed_hosts` or every request dies **421**.
-The standalone `gc controller` allows any host (the network front is the
+The standalone `pc controller` allows any host (the network front is the
 boundary), so it needs no `allowed_hosts`.
 
 ## 4. Configure the client context
 
 ```bash
-gc context add prod \
+pc context add prod \
   --url  https://city.example.com:9443 \
   --city example-city \
-  --grant-command "gc-write-mint --kid k1 --key ~/.gc/keys/city.ed25519 --city example-city" \
-  --ca-file ~/.gc/keys/city-front-ca.pem   # only if the TLS front uses a private CA
+  --grant-command "pc-write-mint --kid k1 --key ~/.pc/keys/city.ed25519 --city example-city" \
+  --ca-file ~/.pc/keys/city-front-ca.pem   # only if the TLS front uses a private CA
 
-gc context current    # dry-run: prints the winning tier and what it shadowed
+pc context current    # dry-run: prints the winning tier and what it shadowed
 ```
 
-The context is stored `0600` in `$GC_HOME/contexts.toml`. **Pin `--city` on the
-minter** — `gc-write-mint` refuses to sign a request for any other city. The
+The context is stored `0600` in `$PC_HOME/contexts.toml`. **Pin `--city` on the
+minter** — `pc-write-mint` refuses to sign a request for any other city. The
 grant command re-validates the audience and city and recomputes the request
-digest before signing; the private key never enters `gc`.
+digest before signing; the private key never enters `pc`.
 
 ## 5. The one-liner
 
 ```bash
-gc --context prod rig add --git-url https://github.com/org/repo.git --name web \
-  && gc --context prod sling <agent> <bead-id>
+pc --context prod rig add --git-url https://github.com/org/repo.git --name web \
+  && pc --context prod sling <agent> <bead-id>
 ```
 
 Expected transcript:
 
 ```text
 # stderr — the resolved target echo
-target: example-city @ https://city.example.com:9443 (context: prod, cred: grant:gc-write-mint …, source: flag --context)
+target: example-city @ https://city.example.com:9443 (context: prod, cred: grant:pc-write-mint …, source: flag --context)
 
 # stdout — streamed provisioning progress, then the terminal line
 Cloning rig working tree from git
@@ -156,12 +156,12 @@ slung → <agent> (<bead-id>)
 Watch the provision live from a second terminal:
 
 ```bash
-gc --context prod events --follow --type rig.provision.progress \
+pc --context prod events --follow --type rig.provision.progress \
   --payload-match request_id=<id>
 ```
 
 **Remote sling contract.** A remote sling is the **2-arg explicit-target,
-existing-bead** shape only: `gc --context prod sling <agent> <bead-id>`. Inline
+existing-bead** shape only: `pc --context prod sling <agent> <bead-id>`. Inline
 text, `--stdin`, and the 1-arg target-inference form are refused (a remote city
 cannot see your local rig config or create a local bead).
 
@@ -177,7 +177,7 @@ The CLI prints these recipes itself; here is what each means.
   watch passively:
 
   ```bash
-  gc --context prod events --watch --type request.result.rig.create \
+  pc --context prod events --watch --type request.result.rig.create \
     --payload-match request_id=<id>
   ```
 
@@ -190,9 +190,9 @@ The CLI prints these recipes itself; here is what each means.
   your body under its id (that 409s).
 
 - **SPA 401 by design.** The dashboard loads fine but **401s on every
-  mutation** — it mints no grant. Operate writes through `gc` with the grant.
+  mutation** — it mints no grant. Operate writes through `pc` with the grant.
 
-- **401 on `gc` mutations.** The context lacks a `grant_command`, the kid/key
+- **401 on `pc` mutations.** The context lacks a `grant_command`, the kid/key
   mismatches the server, or the epoch floor moved. Check the server audit log;
   the client-facing body is deliberately generic (no verification oracle).
 

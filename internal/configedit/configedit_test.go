@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/configedit"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pathutil"
-	"github.com/gastownhall/gascity/internal/suspensionstate"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/configedit"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/suspensionstate"
 )
 
 type failRenameFS struct {
@@ -1998,7 +1998,7 @@ provider = "claude"
 name = "frontend"
 path = "/tmp/frontend"
 `)
-	if err := os.MkdirAll(filepath.Join(dir, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(config.SiteBindingPath(dir), []byte(`[[rig]]
@@ -2133,7 +2133,7 @@ name = "frontend"
 path = "/tmp/frontend"
 `
 	path := writeTOML(t, dir, city)
-	if err := os.MkdirAll(filepath.Join(dir, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(config.SiteBindingPath(dir), []byte(`[[rig]]

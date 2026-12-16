@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 func TestDoltLogSizeCheck_Skipped(t *testing.T) {
@@ -48,7 +48,7 @@ func TestDoltLogSizeCheck_MissingLog(t *testing.T) {
 }
 
 // TestDoltLogSizeCheck_DefaultPath exercises the path resolver rather than
-// the GC_DOLT_LOG_FILE override, so a layout change cannot silently make
+// the PC_DOLT_LOG_FILE override, so a layout change cannot silently make
 // every other case in this file measure a file the server never writes.
 func TestDoltLogSizeCheck_DefaultPath(t *testing.T) {
 	dir := setupManagedDoltCity(t)
@@ -70,7 +70,7 @@ func TestDoltLogSizeCheck_WarnAtThreshold(t *testing.T) {
 	logPath := filepath.Join(t.TempDir(), "dolt.log")
 	// 1 GB — above warn (512 MB), below error (2 GB). Sparse via Truncate.
 	writeFakeFile(t, logPath, 1024*1024*1024)
-	t.Setenv("GC_DOLT_LOG_FILE", logPath)
+	t.Setenv("PC_DOLT_LOG_FILE", logPath)
 
 	c := NewDoltLogSizeCheck(dir, false)
 	r := c.Run(&CheckContext{})
@@ -89,7 +89,7 @@ func TestDoltLogSizeCheck_ErrorAtThreshold(t *testing.T) {
 	dir := setupManagedDoltCity(t)
 	logPath := filepath.Join(t.TempDir(), "dolt.log")
 	writeFakeFile(t, logPath, 3*1024*1024*1024) // 3 GB, above error (2 GB)
-	t.Setenv("GC_DOLT_LOG_FILE", logPath)
+	t.Setenv("PC_DOLT_LOG_FILE", logPath)
 
 	c := NewDoltLogSizeCheck(dir, false)
 	r := c.Run(&CheckContext{})
@@ -105,9 +105,9 @@ func TestDoltLogSizeCheck_EnvThresholdOverride(t *testing.T) {
 	dir := setupManagedDoltCity(t)
 	logPath := filepath.Join(t.TempDir(), "dolt.log")
 	writeFakeFile(t, logPath, 1024) // 1 KB — far below every default
-	t.Setenv("GC_DOLT_LOG_FILE", logPath)
-	t.Setenv("GC_DOLT_LOG_WARN_BYTES", "512")
-	t.Setenv("GC_DOLT_LOG_ERROR_BYTES", "1000000")
+	t.Setenv("PC_DOLT_LOG_FILE", logPath)
+	t.Setenv("PC_DOLT_LOG_WARN_BYTES", "512")
+	t.Setenv("PC_DOLT_LOG_ERROR_BYTES", "1000000")
 
 	c := NewDoltLogSizeCheck(dir, false)
 	r := c.Run(&CheckContext{})
@@ -122,8 +122,8 @@ func TestDoltLogSizeCheck_InvalidEnvThreshold(t *testing.T) {
 	dir := setupManagedDoltCity(t)
 	logPath := filepath.Join(t.TempDir(), "dolt.log")
 	writeFakeFile(t, logPath, 1024*1024) // 1 MB
-	t.Setenv("GC_DOLT_LOG_FILE", logPath)
-	t.Setenv("GC_DOLT_LOG_WARN_BYTES", "not-a-number")
+	t.Setenv("PC_DOLT_LOG_FILE", logPath)
+	t.Setenv("PC_DOLT_LOG_WARN_BYTES", "not-a-number")
 
 	c := NewDoltLogSizeCheck(dir, false)
 	r := c.Run(&CheckContext{})
@@ -135,7 +135,7 @@ func TestDoltLogSizeCheck_InvalidEnvThreshold(t *testing.T) {
 func TestDoltLogSizeCheck_NotAFile(t *testing.T) {
 	dir := setupManagedDoltCity(t)
 	logPath := t.TempDir() // a directory where the log should be
-	t.Setenv("GC_DOLT_LOG_FILE", logPath)
+	t.Setenv("PC_DOLT_LOG_FILE", logPath)
 
 	c := NewDoltLogSizeCheck(dir, false)
 	r := c.Run(&CheckContext{})
@@ -164,8 +164,8 @@ func TestDoltLogSizeCheck_FixHintIsShellSafe(t *testing.T) {
 	dir := setupManagedDoltCity(t)
 	logPath := filepath.Join(t.TempDir(), "my city", "dolt.log")
 	writeFakeFile(t, logPath, 1024)
-	t.Setenv("GC_DOLT_LOG_FILE", logPath)
-	t.Setenv("GC_DOLT_LOG_WARN_BYTES", "512")
+	t.Setenv("PC_DOLT_LOG_FILE", logPath)
+	t.Setenv("PC_DOLT_LOG_WARN_BYTES", "512")
 
 	r := NewDoltLogSizeCheck(dir, false).Run(&CheckContext{})
 	if r.Status != StatusWarning {

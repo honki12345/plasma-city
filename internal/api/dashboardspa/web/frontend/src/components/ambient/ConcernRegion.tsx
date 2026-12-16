@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { RunLane } from 'gas-city-dashboard-shared';
 
-// gascity-dashboard-kb3 PRD §4 — "Concern region". Items needing a
+// plasmacity-dashboard-kb3 PRD §4 — "Concern region". Items needing a
 // decision materialize beneath the sentence on the same page via
 // opacity (reserved space, never animate height; respects
 // prefers-reduced-motion). Each row is the same deep link + an inline

@@ -1,7 +1,7 @@
 package sessionlog
 
 // ReadAuggieFile reads a captured Auggie ACP JSONL session and converts it to
-// the standard Session format used by GC session logs.
+// the standard Session format used by PC session logs.
 func ReadAuggieFile(path string, tailCompactions int) (*Session, error) {
 	return readCapturedACPFile(path, tailCompactions, "auggie")
 }

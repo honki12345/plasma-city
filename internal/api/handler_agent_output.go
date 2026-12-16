@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/session"
-	workdirutil "github.com/gastownhall/gascity/internal/workdir"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/session"
+	workdirutil "github.com/honki12345/plasma-city/internal/workdir"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 // outputTurn is a single conversation turn in the unified output response.
@@ -71,7 +71,7 @@ func (s *Server) resolveAgentTranscript(name string, agentCfg config.Agent) (*ag
 	}
 	if state.sessionID == "" {
 		if sp := s.state.SessionProvider(); sp != nil && state.sessionName != "" {
-			if sessionID, err := sp.GetMeta(state.sessionName, "GC_SESSION_ID"); err == nil {
+			if sessionID, err := sp.GetMeta(state.sessionName, "PC_SESSION_ID"); err == nil {
 				state.sessionID = strings.TrimSpace(sessionID)
 			}
 		}

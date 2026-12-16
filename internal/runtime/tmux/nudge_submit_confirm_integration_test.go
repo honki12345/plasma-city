@@ -13,7 +13,7 @@ import (
 )
 
 // buildBusyOnEnterBinary compiles a fake agent TUI that echoes stdin and, after
-// receiving GC_TEST_BUSY_AFTER Enter keystrokes (default 1), prints an
+// receiving PC_TEST_BUSY_AFTER Enter keystrokes (default 1), prints an
 // "esc to interrupt" busy footer — the same signal paneContainsBusyIndicator
 // uses to detect a live Claude turn. Each Enter also prints an "ENTER#<n>"
 // marker so a test can assert exactly how many submit keystrokes were delivered.
@@ -25,7 +25,7 @@ func buildBusyOnEnterBinary(t *testing.T, dir, name string) string {
 import ("bufio";"fmt";"os";"strconv")
 func main(){
 	busyAfter:=1
-	if v:=os.Getenv("GC_TEST_BUSY_AFTER"); v!=""{ if n,err:=strconv.Atoi(v); err==nil && n>0 { busyAfter=n } }
+	if v:=os.Getenv("PC_TEST_BUSY_AFTER"); v!=""{ if n,err:=strconv.Atoi(v); err==nil && n>0 { busyAfter=n } }
 	enters:=0
 	r:=bufio.NewReader(os.Stdin)
 	for{
@@ -66,8 +66,8 @@ func TestNudgeSessionConfirmsSubmitForClaude(t *testing.T) {
 
 	_ = tm.KillSession(sessionName)
 	if err := tm.NewSessionWithCommandAndEnv(sessionName, dir, fake, map[string]string{
-		"GC_PROVIDER":        "claude",
-		"GC_TEST_BUSY_AFTER": "1",
+		"PC_PROVIDER":        "claude",
+		"PC_TEST_BUSY_AFTER": "1",
 	}); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
@@ -105,8 +105,8 @@ func TestNudgeSessionReEntersUntilSubmittedForClaude(t *testing.T) {
 
 	_ = tm.KillSession(sessionName)
 	if err := tm.NewSessionWithCommandAndEnv(sessionName, dir, fake, map[string]string{
-		"GC_PROVIDER":        "claude",
-		"GC_TEST_BUSY_AFTER": "2", // drop the first Enter, submit on the second
+		"PC_PROVIDER":        "claude",
+		"PC_TEST_BUSY_AFTER": "2", // drop the first Enter, submit on the second
 	}); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
@@ -148,10 +148,10 @@ func TestNudgeSessionReturnsUnconfirmedErrorWhenNeverBusyForClaude(t *testing.T)
 
 	_ = tm.KillSession(sessionName)
 	if err := tm.NewSessionWithCommandAndEnv(sessionName, dir, fake, map[string]string{
-		"GC_PROVIDER": "claude",
+		"PC_PROVIDER": "claude",
 		// Far beyond submitEnterMaxSends * submitConfirmPollsPerSend: busy is
 		// never observed within the confirm budget.
-		"GC_TEST_BUSY_AFTER": "100",
+		"PC_TEST_BUSY_AFTER": "100",
 	}); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}

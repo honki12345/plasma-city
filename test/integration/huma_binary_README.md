@@ -1,9 +1,9 @@
 # Huma binary integration test
 
-`huma_binary_test.go` exercises the whole stack through the real `gc`
-binary: it builds `cmd/gc`, starts `gc supervisor run` in an isolated
-`GC_HOME`, waits for the HTTP listener, fetches `/openapi.json`, and
-then invokes `gc cities` as a subprocess. If the binary compiles,
+`huma_binary_test.go` exercises the whole stack through the real `pc`
+binary: it builds `cmd/pc`, starts `pc supervisor run` in an isolated
+`PC_HOME`, waits for the HTTP listener, fetches `/openapi.json`, and
+then invokes `pc cities` as a subprocess. If the binary compiles,
 the Huma router boots, and the supervisor's HTTP socket is live, the
 test passes.
 

@@ -81,25 +81,25 @@ func TestAuthErrorOrgPrefixAndStrings(t *testing.T) {
 	err128 := exit128(t)
 	out := "fatal: could not read Username for 'https://github.com': terminal prompts disabled"
 
-	unmatched := ClassifyAuthError("https://github.com/gascity/gas-city-inc", Injection{}, out, err128)
+	unmatched := ClassifyAuthError("https://github.com/plasmacity/gas-city-inc", Injection{}, out, err128)
 	var u *AuthError
 	if !errors.As(unmatched, &u) {
 		t.Fatalf("expected AuthError")
 	}
-	if u.OrgPrefix != "github.com/gascity" {
-		t.Fatalf("OrgPrefix = %q, want github.com/gascity", u.OrgPrefix)
+	if u.OrgPrefix != "github.com/plasmacity" {
+		t.Fatalf("OrgPrefix = %q, want github.com/plasmacity", u.OrgPrefix)
 	}
 	if !strings.Contains(u.Error(), "no credential rule matches") {
 		t.Fatalf("unmatched Error() missing phrasing: %q", u.Error())
 	}
 
-	matched := ClassifyAuthError("https://github.com/gascity/repo",
-		Injection{Matched: true, RuleOrigin: "/home/u/city/.gc/credentials.toml"}, out, err128)
+	matched := ClassifyAuthError("https://github.com/plasmacity/repo",
+		Injection{Matched: true, RuleOrigin: "/home/u/city/.pc/credentials.toml"}, out, err128)
 	var m *AuthError
 	if !errors.As(matched, &m) {
 		t.Fatalf("expected AuthError")
 	}
-	if !strings.Contains(m.Error(), "/home/u/city/.gc/credentials.toml was rejected") {
+	if !strings.Contains(m.Error(), "/home/u/city/.pc/credentials.toml was rejected") {
 		t.Fatalf("matched Error() missing origin: %q", m.Error())
 	}
 }

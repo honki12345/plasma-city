@@ -12,7 +12,7 @@ title: "Idle Session Sleep"
 
 ## Summary
 
-Gas City already has a wake/sleep lifecycle for managed sessions, but
+Plasma City already has a wake/sleep lifecycle for managed sessions, but
 the current controller only uses it for explicit holds, waits, and
 work-driven wake-ups. Configured agents stay warm indefinitely, and the
 existing `idle_timeout` knob kills a session and immediately re-wakes it
@@ -25,7 +25,7 @@ keep-warm window, the controller drains it to `state=asleep` with
 `sleep_reason=idle`. The next hard wake reason starts it again on
 demand.
 
-Gas City's recommended starter policy is:
+Plasma City's recommended starter policy is:
 
 - resumable interactive sessions: keep warm for `60s`
 - fresh interactive sessions: keep legacy always-warm behavior unless
@@ -907,7 +907,7 @@ Status output should distinguish at least:
 - awake but blocked from sleeping, with the blocker summary
 - awake with idle sleep configured but masked by `idle_timeout`
 
-Example `gc status` renderings:
+Example `pc status` renderings:
 
 ```text
 mayor     awake    sleep=60s(source=workspace_default capability=full blockers=attached)
@@ -996,7 +996,7 @@ The controller should surface the blockers as data, not just logs.
 Attaching to an idle-asleep interactive session is an explicit hard-wake
 path:
 
-1. `gc attach` (or equivalent UI action) records an explicit operator
+1. `pc attach` (or equivalent UI action) records an explicit operator
    attach intent with a bounded expiry
 2. the controller treats that intent as a hard wake root even while
    config wake is suppressed
@@ -1048,7 +1048,7 @@ attach is already waking the same session, the second caller should see
 `session is already being woken by another attach` rather than a silent
 overwrite or opaque timeout.
 
-`gc attach` only records `attach_intent` for sessions that are asleep due
+`pc attach` only records `attach_intent` for sessions that are asleep due
 to idle policy or already awake. If the session is asleep for a
 non-idle reason such as suspension, the CLI should fail fast with that
 reason instead of trying to wake it.

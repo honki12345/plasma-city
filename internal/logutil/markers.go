@@ -2,13 +2,13 @@ package logutil
 
 import "strings"
 
-// FatalMarker prefixes fatal lines emitted for gc start output proxies.
-const FatalMarker = "gc-fatal:"
+// FatalMarker prefixes fatal lines emitted for pc start output proxies.
+const FatalMarker = "pc-fatal:"
 
 const (
 	ansiBoldRed            = "\x1b[1;31m"
 	ansiReset              = "\x1b[0m"
-	docsBaseURL            = "https://docs.gascityhall.com/"
+	docsBaseURL            = "https://github.com/honki12345/plasma-city/blob/plasma-main/docs/"
 	migrationGuideRepoPath = "docs/guides/shareable-packs.md"
 )
 

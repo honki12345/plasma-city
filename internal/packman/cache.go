@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/config"
-	gitutil "github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/gitcred"
-	"github.com/gastownhall/gascity/internal/remotesource"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/config"
+	gitutil "github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/gitcred"
+	"github.com/honki12345/plasma-city/internal/remotesource"
 )
 
 var (
@@ -29,9 +29,9 @@ var (
 // The bound belongs here rather than at the callers because the invariant it
 // protects is packman-local: EnsureRepoInCache clones while holding
 // WithRepoCacheWriteLock, so a git that never returns holds the machine-wide
-// repo-cache lock forever and every other gc process on the host that touches
+// repo-cache lock forever and every other pc process on the host that touches
 // pack state queues behind it. That is ga-r0epd — one wedged remote taking out
-// `gc help`, `make test` and the pre-push hook for every agent on the machine.
+// `pc help`, `make test` and the pre-push hook for every agent on the machine.
 //
 // Ten minutes is deliberately generous: it is far longer than any healthy pack
 // clone and short enough that a wedge resolves itself within one coffee break
@@ -74,7 +74,7 @@ const networkGitTerminateGrace = 5 * time.Second
 var errNetworkGitTimeout = errors.New("network git call timed out")
 
 // RepoCacheRoot returns the shared machine-local repo cache root,
-// honoring the GC_HOME override via config.GlobalRepoCacheRoot so the
+// honoring the PC_HOME override via config.GlobalRepoCacheRoot so the
 // install and resolve sides always agree on one cache.
 func RepoCacheRoot() (string, error) {
 	return config.GlobalRepoCacheRoot()
@@ -253,7 +253,7 @@ func cachedRepoDirty(cachePath string) (bool, error) {
 	// the cache in place (e.g. Python __pycache__/*.pyc from running a cached
 	// pack's scripts, or a stray .DS_Store) are not local modifications to the
 	// pack's tracked content and must not count as "dirty" — they recur and
-	// would otherwise wedge the city behind a perpetual "run gc import install"
+	// would otherwise wedge the city behind a perpetual "run pc import install"
 	// gate (vp-gny3). A reinstall's `git clean -ffdx` still clears them.
 	status, err := runGit(cachePath, "status", "--porcelain")
 	if err != nil {

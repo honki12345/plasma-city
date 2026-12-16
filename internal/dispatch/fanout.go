@@ -11,11 +11,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/molecule"
 )
 
 var fanoutVarPattern = regexp.MustCompile(`\{([^}]+)\}`)
@@ -45,12 +45,12 @@ func processFanout(store beads.Store, bead beads.Bead, opts ProcessOptions) (Con
 		// some or all child fragments before the control bead could persist its
 		// terminal spawned state.
 	default:
-		return ControlResult{}, fmt.Errorf("%s: unsupported gc.fanout_state %q", bead.ID, bead.Metadata[beadmeta.FanoutStateMetadataKey])
+		return ControlResult{}, fmt.Errorf("%s: unsupported pc.fanout_state %q", bead.ID, bead.Metadata[beadmeta.FanoutStateMetadataKey])
 	}
 
 	rootID := bead.Metadata[beadmeta.RootBeadIDMetadataKey]
 	if rootID == "" {
-		return ControlResult{}, fmt.Errorf("%s: missing gc.root_bead_id", bead.ID)
+		return ControlResult{}, fmt.Errorf("%s: missing pc.root_bead_id", bead.ID)
 	}
 	workflowBeads, err := beads.DirectMembers(store, rootID)
 	if err != nil {
@@ -59,7 +59,7 @@ func processFanout(store beads.Store, bead beads.Bead, opts ProcessOptions) (Con
 
 	sourceRef := bead.Metadata[beadmeta.ControlForMetadataKey]
 	if sourceRef == "" {
-		return ControlResult{}, fmt.Errorf("%s: missing gc.control_for", bead.ID)
+		return ControlResult{}, fmt.Errorf("%s: missing pc.control_for", bead.ID)
 	}
 	blockerIDs, err := controlBlockerIDs(store, bead.ID)
 	if err != nil {
@@ -100,7 +100,7 @@ func processFanout(store beads.Store, bead beads.Bead, opts ProcessOptions) (Con
 
 	bondVars, err := parseFanoutVars(bead.Metadata[beadmeta.BondVarsMetadataKey])
 	if err != nil {
-		return ControlResult{}, fmt.Errorf("%w: %s: parsing gc.bond_vars: %w", ErrControlGraphMalformed, bead.ID, err)
+		return ControlResult{}, fmt.Errorf("%w: %s: parsing pc.bond_vars: %w", ErrControlGraphMalformed, bead.ID, err)
 	}
 	mode := bead.Metadata[beadmeta.FanoutModeMetadataKey]
 	if mode == "" {
@@ -800,11 +800,11 @@ func resolveFanoutItems(source beads.Bead, forEach string) ([]interface{}, error
 	}
 	raw := source.Metadata[beadmeta.OutputJSONMetadataKey]
 	if raw == "" {
-		return nil, fmt.Errorf("source bead %s is missing gc.output_json (required by on_complete fanout; producer must set metadata before close)", source.ID)
+		return nil, fmt.Errorf("source bead %s is missing pc.output_json (required by on_complete fanout; producer must set metadata before close)", source.ID)
 	}
 	var output interface{}
 	if err := json.Unmarshal([]byte(raw), &output); err != nil {
-		return nil, fmt.Errorf("parsing gc.output_json: %w", err)
+		return nil, fmt.Errorf("parsing pc.output_json: %w", err)
 	}
 
 	current := output

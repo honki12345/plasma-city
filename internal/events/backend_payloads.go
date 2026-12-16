@@ -1,9 +1,9 @@
 package events
 
 // Storage-backend event payloads. Defined and registered here rather than
-// beside an emitter because gc no longer owns one: a scope bound to a backend
-// gc does not implement is served by the linked beads library, which runs its
-// own credential ladder behind an environment namespace gc withholds whole.
+// beside an emitter because pc no longer owns one: a scope bound to a backend
+// pc does not implement is served by the linked beads library, which runs its
+// own credential ladder behind an environment namespace pc withholds whole.
 //
 // The type survives that move deliberately. It is a variant of the SSE
 // payload union and a schema in the generated OpenAPI document, so deleting it

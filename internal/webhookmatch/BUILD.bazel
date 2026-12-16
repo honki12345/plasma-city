@@ -8,7 +8,7 @@ go_library(
         "match.go",
         "path.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/webhookmatch",
+    importpath = "github.com/honki12345/plasma-city/internal/webhookmatch",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/config",

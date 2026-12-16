@@ -9,7 +9,7 @@ Date: 2026-06-23
 - Deploy bead: `ga-dfybgu`
 - Review bead: `ga-hs4fqf`
 - Title: `needs-deploy: fail-closed pool creates on partial demand reads`
-- Pull request: https://github.com/gastownhall/gascity/pull/3687
+- Pull request: https://github.com/honki12345/plasma-city/pull/3687
 - Source branch: `builder/ga-4qbgqf.2-partial-demand-create-gate`
 - Candidate commit: `d4c0fa80b8572609e4124504e0c8aafcae8a6f57`
 - Base: `origin/main` at `32ca47acd639b80eee37f4623d0277018b674c06`
@@ -23,10 +23,10 @@ the deployer release criteria and the repository testing guidance in
 
 ## Changed Paths
 
-- `cmd/gc/agent_build_params.go`
-- `cmd/gc/build_desired_state.go`
-- `cmd/gc/build_desired_state_legacy_bound_recovery_test.go`
-- `cmd/gc/build_desired_state_test.go`
+- `cmd/pc/agent_build_params.go`
+- `cmd/pc/build_desired_state.go`
+- `cmd/pc/build_desired_state_legacy_bound_recovery_test.go`
+- `cmd/pc/build_desired_state_test.go`
 - `release-gates/ga-5nf5lm-partial-demand-pool-create-gate.md`
 
 ## Gate Criteria
@@ -58,7 +58,7 @@ the deployer release criteria and the repository testing guidance in
 ## Test Evidence
 
 - `git diff --check origin/main...HEAD`: PASS.
-- `go test ./cmd/gc -run 'TestBuildDesiredState_(ScaleCheckPartialPoolBlocksNewCreates|ProviderRedBlocksNewPoolSessionCreate)|TestRetainScaleCheckPartialPoolDesired_InFlightCreatingBeadRetained'`: PASS (`cmd/gc` in 0.242s).
+- `go test ./cmd/pc -run 'TestBuildDesiredState_(ScaleCheckPartialPoolBlocksNewCreates|ProviderRedBlocksNewPoolSessionCreate)|TestRetainScaleCheckPartialPoolDesired_InFlightCreatingBeadRetained'`: PASS (`cmd/pc` in 0.242s).
 - `make test-fast-parallel`: PASS (`All fast jobs passed`).
 - `go vet ./...`: PASS.
 
@@ -66,4 +66,4 @@ the deployer release criteria and the repository testing guidance in
 
 - `gh auth status` passed for account `quad341`.
 - PR #3687 is open, in-repository, and authored by `quad341`.
-- The normal deployer worktree is in an unrelated interrupted rebase over an external contributor commit. This gate was evaluated in `/tmp/gascity-deploy-ga-dfybgu.hZMjbm` to avoid touching that state.
+- The normal deployer worktree is in an unrelated interrupted rebase over an external contributor commit. This gate was evaluated in `/tmp/plasmacity-deploy-ga-dfybgu.hZMjbm` to avoid touching that state.

@@ -82,7 +82,7 @@ func TestNativeDoltStoreCountTranslatesExactFilterShapes(t *testing.T) {
 	got, err := store.Count(context.Background(), ListQuery{
 		Status:        "closed",
 		Type:          "task",
-		Assignee:      "gascity/builder",
+		Assignee:      "plasmacity/builder",
 		Label:         "sweep",
 		AllowScan:     true,
 		IncludeClosed: true,
@@ -102,8 +102,8 @@ func TestNativeDoltStoreCountTranslatesExactFilterShapes(t *testing.T) {
 	if gotFilter.IssueType == nil || *gotFilter.IssueType != beadslib.IssueType("task") {
 		t.Fatalf("filter.IssueType = %v, want task", gotFilter.IssueType)
 	}
-	if gotFilter.Assignee == nil || *gotFilter.Assignee != "gascity/builder" {
-		t.Fatalf("filter.Assignee = %v, want gascity/builder", gotFilter.Assignee)
+	if gotFilter.Assignee == nil || *gotFilter.Assignee != "plasmacity/builder" {
+		t.Fatalf("filter.Assignee = %v, want plasmacity/builder", gotFilter.Assignee)
 	}
 	if len(gotFilter.Labels) != 1 || gotFilter.Labels[0] != "sweep" {
 		t.Fatalf("filter.Labels = %v, want [sweep]", gotFilter.Labels)
@@ -148,7 +148,7 @@ func TestNativeDoltStoreCountUnsupportedShapes(t *testing.T) {
 		{name: "excludeTypes", query: ListQuery{AllowScan: true, IncludeClosed: true}, excludeTypes: []string{"message"}},
 		{name: "status open exclude-list translation", query: ListQuery{Status: "open", AllowScan: true}},
 		{name: "wisps tier filtered Go-side", query: ListQuery{AllowScan: true, TierMode: TierWisps}},
-		{name: "metadata re-filtered Go-side", query: ListQuery{AllowScan: true, Metadata: map[string]string{"gc.rig": "fc"}}},
+		{name: "metadata re-filtered Go-side", query: ListQuery{AllowScan: true, Metadata: map[string]string{"pc.rig": "fc"}}},
 		{name: "assignees not translated", query: ListQuery{AllowScan: true, Assignees: []string{"a", "b"}}},
 		{name: "parentID Go-side projection", query: ListQuery{AllowScan: true, ParentID: "ga-parent"}},
 		{name: "parentIDs not translated", query: ListQuery{AllowScan: true, ParentIDs: []string{"ga-parent"}}},

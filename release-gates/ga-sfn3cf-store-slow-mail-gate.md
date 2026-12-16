@@ -17,7 +17,7 @@ HEAD `01c871aa6`; this artifact correction changes only this release-gate file.
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | Earlier source review bead `ga-e1kvn6` is closed with `REVIEW VERDICT: PASS`; the post-review fix commit `01c871aa6` resolves the later review-loop blocker/major findings. |
-| 2 | Acceptance criteria met | PASS | Store-slow mail reads are deadline-wrapped for list/count/thread/get, return typed `503 store_slow` responses, map to exported non-fallbackable `IsStoreSlowError`, degrade `gc mail check --inject` without failing, and surface non-inject errors. Focused API/CLI tests pass against `01c871aa6`. |
+| 2 | Acceptance criteria met | PASS | Store-slow mail reads are deadline-wrapped for list/count/thread/get, return typed `503 store_slow` responses, map to exported non-fallbackable `IsStoreSlowError`, degrade `pc mail check --inject` without failing, and surface non-inject errors. Focused API/CLI tests pass against `01c871aa6`. |
 | 3 | Tests pass | PASS | `git diff --check`, focused store-slow API/CLI tests, focused aggregate mail `go test -race`, `make test-fast-parallel`, `go vet ./...`, `make dashboard-check`, and dashboard preview smoke all pass in the adopted PR worktree. |
 | 4 | No high-severity review findings open | PASS | Attempt 5 validated the previous blocker and majors as resolved. The only gating attempt-5 finding was stale release-gate evidence, corrected here. Minor/non-gating follow-ups remain optional. |
 | 5 | Final branch is clean | PASS | `git status --short` was clean after validation and before this gate-file update; `make dashboard-check` regenerated files without leaving a diff. |
@@ -26,19 +26,19 @@ HEAD `01c871aa6`; this artifact correction changes only this release-gate file.
 
 ## Test Runs
 
-Commands run in `/data/projects/gascity/worktrees/ga-qr612` at reviewed code
+Commands run in `/data/projects/plasmacity/worktrees/ga-qr612` at reviewed code
 HEAD `01c871aa6`:
 
 ```text
 $ git diff --check 9cc93c7b44225e3ceeee3efcfc81d6047fc4deb0..HEAD
 (clean)
 
-$ go test ./internal/api ./cmd/gc -run 'Test(MailGetRigStoreSlowReturnsTyped503|MailListRigProviderPanicReturns500|MailListAllRigsProviderPanicReturnsPartial|ClientGetMail_StoreSlowDoesNotFallback|RouteMailPeekStoreSlowDoesNotFallback|RouteMailCheckPartialProviderErrorInjectEmitsDegradedNotice|RouteMailCheckPartialProviderErrorNonInjectReturnsError|MailCountAllRigsStoreSlowAllFailedReturnsTyped503|MailListAllRigsStoreSlowAllFailedReturnsTyped503|MailListAllStatusStoreSlowAllFailedReturnsTyped503|MailCountRigStoreSlowReturnsTyped503|MailListRigStoreSlowReturnsTyped503|MailThreadRigStoreSlowReturnsTyped503)$' -count=1
-ok  	github.com/gastownhall/gascity/internal/api	0.286s
-ok  	github.com/gastownhall/gascity/cmd/gc	2.221s
+$ go test ./internal/api ./cmd/pc -run 'Test(MailGetRigStoreSlowReturnsTyped503|MailListRigProviderPanicReturns500|MailListAllRigsProviderPanicReturnsPartial|ClientGetMail_StoreSlowDoesNotFallback|RouteMailPeekStoreSlowDoesNotFallback|RouteMailCheckPartialProviderErrorInjectEmitsDegradedNotice|RouteMailCheckPartialProviderErrorNonInjectReturnsError|MailCountAllRigsStoreSlowAllFailedReturnsTyped503|MailListAllRigsStoreSlowAllFailedReturnsTyped503|MailListAllStatusStoreSlowAllFailedReturnsTyped503|MailCountRigStoreSlowReturnsTyped503|MailListRigStoreSlowReturnsTyped503|MailThreadRigStoreSlowReturnsTyped503)$' -count=1
+ok  	github.com/honki12345/plasma-city/internal/api	0.286s
+ok  	github.com/honki12345/plasma-city/cmd/pc	2.221s
 
 $ go test -race ./internal/api -run 'Test(MailCountAllRigsStoreSlowAllFailedReturnsTyped503|MailListAllRigsProviderPanicReturnsPartial|MailListRigProviderPanicReturns500|MailGetRigStoreSlowReturnsTyped503|UniqueMailRecipientsDoesNotMutateInput|UniqueNonEmptyMailRecipientsDoesNotMutateInput)$' -count=1
-ok  	github.com/gastownhall/gascity/internal/api	1.514s
+ok  	github.com/honki12345/plasma-city/internal/api	1.514s
 
 $ make test-fast-parallel
 All fast jobs passed
@@ -47,7 +47,7 @@ $ go vet ./...
 (clean)
 
 $ make dashboard-check
-openapi-ts generation, Vite build, TypeScript typecheck, and go test ./cmd/gc/dashboard/... pass
+openapi-ts generation, Vite build, TypeScript typecheck, and go test ./cmd/pc/dashboard/... pass
 
 $ npm run preview -- --host 127.0.0.1 --port 4177
 served http://127.0.0.1:4177/; curl -fsS returned 0
@@ -70,8 +70,8 @@ f80d06e9b test: red store-slow mail handling (refs ga-bqldr7.1)
 ## Files In Scope
 
 ```text
-cmd/gc/cmd_mail.go
-cmd/gc/cmd_mail_test.go
+cmd/pc/cmd_mail.go
+cmd/pc/cmd_mail_test.go
 internal/api/client.go
 internal/api/client_test.go
 internal/api/decode_mail.go

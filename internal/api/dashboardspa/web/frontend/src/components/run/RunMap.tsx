@@ -9,13 +9,13 @@ import {
 import type { BadgeSeverity } from '../../attention/compose';
 import { LaneCard } from './LaneCard';
 
-// Run phase-lane map (gascity-dashboard-0t6). Renders the snapshot's
+// Run phase-lane map (plasmacity-dashboard-0t6). Renders the snapshot's
 // runs source as a typographic block list — count summary up top,
 // hairline-separated lanes below. No card chrome anywhere; hierarchy is
 // carried by space, weight, and tracked-uppercase column heads, matching
 // the Flat Page Rule and Greyscale Test in DESIGN.md.
 //
-// gascity-dashboard-yh5i: the active/historical split is rendered as two
+// plasmacity-dashboard-yh5i: the active/historical split is rendered as two
 // optional sections. Active lanes always show; historical lanes show only
 // when `showHistory` is true (controlled by ?history=1 in the URL,
 // threaded down from /runs). The historical section is labeled and
@@ -40,7 +40,7 @@ const HISTORICAL_LIST_ID = 'runs-historical-list';
 const ACTIVE_LIST_ID = 'runs-active-list';
 // How many completed runs show before the operator opts into the rest.
 // The wire carries up to MAX_HISTORICAL_LANES most-recent historical lanes
-// (gascity-dashboard-l9q9, recency-bounded in gascity-dashboard-9w3k); this
+// (plasmacity-dashboard-l9q9, recency-bounded in plasmacity-dashboard-9w3k); this
 // preview keeps the section ambient by default per DESIGN.md.
 const HISTORICAL_PREVIEW = 5;
 
@@ -91,7 +91,7 @@ function ActiveSection({
   now: number;
   attentionSeverity?: (lane: RunLane) => BadgeSeverity | null;
 }) {
-  // gascity-dashboard: `lanes` now carries the FULL active set; the collapsed
+  // plasmacity-dashboard: `lanes` now carries the FULL active set; the collapsed
   // window (MAX_VISIBLE_ACTIVE_LANES) and its "Show N more runs" expander live
   // here, mirroring HistoricalSection. Collapsed by default keeps the calm
   // density; expansion is opt-in. The hook precedes the empty-state early
@@ -99,7 +99,7 @@ function ActiveSection({
   const [expanded, setExpanded] = useState(false);
 
   if (summary.lanes.length === 0) {
-    // gascity-dashboard-4xcv: a partial fetch with zero lanes is "we could
+    // plasmacity-dashboard-4xcv: a partial fetch with zero lanes is "we could
     // not see the runs", not "there are no runs". Never present a degraded
     // read as an empty store; say so in words instead.
     if (summary.lanesPartial === true) {
@@ -116,7 +116,7 @@ function ActiveSection({
     );
   }
   const shown = expanded ? summary.lanes : summary.lanes.slice(0, MAX_VISIBLE_ACTIVE_LANES);
-  // gascity-dashboard-7hek: organize active lanes by rig (the run-root store).
+  // plasmacity-dashboard-7hek: organize active lanes by rig (the run-root store).
   // A flat list of same-named molecule runs is indistinguishable; grouping
   // under the rig — a section head, no card, per the Flat Page Rule — gives
   // the operator the store context they navigate by. Within a group, lanes
@@ -185,7 +185,7 @@ function LaneList({
 /** Group lanes by their run-root rig, preserving first-seen (pre-sorted)
  *  order so the most-recently-active rig surfaces first.
  *
- *  gascity-dashboard-4xcv: non-rig lanes group under 'city'. A city-scoped
+ *  plasmacity-dashboard-4xcv: non-rig lanes group under 'city'. A city-scoped
  *  run (control-dispatcher work) is not an "unknown rig" — and a lane whose
  *  scope metadata is unavailable still came from the city's bead store, so
  *  the city group is the honest default. */
@@ -212,7 +212,7 @@ function rigLabel(rig: string): string {
   return rig.replace(/^rig:/, '');
 }
 
-/** Blocked runs (gascity-dashboard-4xcv). A blocked lane needs the operator,
+/** Blocked runs (plasmacity-dashboard-4xcv). A blocked lane needs the operator,
  *  so it stays on the page — but in its own labeled section, never mixed
  *  into (or counted with) the Active set. Hidden entirely when nothing is
  *  blocked: the calm room does not announce the absence of trouble. */
@@ -225,7 +225,7 @@ function BlockedSection({
   now: number;
   attentionSeverity?: (lane: RunLane) => BadgeSeverity | null;
 }) {
-  // gascity-dashboard-2j8e.2: selectBlockedRuns is the SAME selector the nav
+  // plasmacity-dashboard-2j8e.2: selectBlockedRuns is the SAME selector the nav
   // badge counts, so the header count here and the badge number are one number.
   // Each row carries why-blocked + how-to-unblock (LaneCard `blocked`), so the
   // destination is a path to action, not just a list. Rendered inline rather
@@ -296,7 +296,7 @@ function HistoricalSection({
               {expanded ? 'Show fewer' : `Show ${lanes.length - HISTORICAL_PREVIEW} more`}
             </button>
           )}
-          {/* gascity-dashboard-9w3k: the wire caps historicalLanes at
+          {/* plasmacity-dashboard-9w3k: the wire caps historicalLanes at
               MAX_HISTORICAL_LANES while totalHistorical keeps the true count.
               Disclose the cap so the operator knows the rendered set is the
               recent window, not the whole history — mirroring the Active

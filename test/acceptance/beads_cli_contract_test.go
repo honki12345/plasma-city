@@ -23,7 +23,7 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 // runBD executes a bd command in dir with BEADS_DIR set to dir/.beads.
@@ -184,7 +184,7 @@ func TestBdBasicCRUD(t *testing.T) {
 
 	t.Run("CreateWithMetadata", func(t *testing.T) {
 		out := requireBD(t, dir, "create", "--json", "metadata bead",
-			"-t", "task", "--metadata", `{"from":"test","gc.routed_to":"agent-1"}`)
+			"-t", "task", "--metadata", `{"from":"test","pc.routed_to":"agent-1"}`)
 
 		idx := strings.Index(out, "{")
 		if idx < 0 {
@@ -460,10 +460,10 @@ func TestBdBasicCRUD(t *testing.T) {
 
 	t.Run("ListByMetadataField", func(t *testing.T) {
 		requireBD(t, dir, "create", "--json", "routed bead",
-			"-t", "task", "--metadata", `{"gc.routed_to":"test-agent"}`)
+			"-t", "task", "--metadata", `{"pc.routed_to":"test-agent"}`)
 
 		out, err := runBD(t, dir, "list", "--json", "--all", "--include-infra",
-			"--limit", "10", "--metadata-field", "gc.routed_to=test-agent")
+			"--limit", "10", "--metadata-field", "pc.routed_to=test-agent")
 		if err != nil {
 			if strings.Contains(out, "unknown flag") {
 				t.Skip("bd version does not support --metadata-field")
@@ -528,11 +528,11 @@ func TestBdBasicCRUD(t *testing.T) {
 		id := createBead(t, dir, "metadata update bead")
 
 		requireBD(t, dir, "update", "--json", id,
-			"--set-metadata", "gc.routed_to=test-agent",
+			"--set-metadata", "pc.routed_to=test-agent",
 			"--set-metadata", "from=mayor")
 
 		out := requireBD(t, dir, "show", "--json", id)
-		if !strings.Contains(out, "gc.routed_to") {
+		if !strings.Contains(out, "pc.routed_to") {
 			t.Fatalf("metadata not set:\n%s", out)
 		}
 	})
@@ -835,7 +835,7 @@ func TestBdWorkflow(t *testing.T) {
 
 	// 4. Update step with routing metadata.
 	requireBD(t, dir, "update", "--json", stepID,
-		"--set-metadata", "gc.routed_to=polecat-1",
+		"--set-metadata", "pc.routed_to=polecat-1",
 		"--assignee", "polecat-1")
 
 	// 5. Verify dep list returns the dependency.
@@ -849,7 +849,7 @@ func TestBdWorkflow(t *testing.T) {
 	// (gastownhall/beads#3734) compares that assignee with the actor as
 	// strings. A close under another actor (here a session's chair name) is
 	// refused; a close under the assignee's exact identity passes without
-	// --force. gc bd's own-claim close relies on exactly this: it switches
+	// --force. pc bd's own-claim close relies on exactly this: it switches
 	// BEADS_ACTOR to the claim's session bead id and nothing else (#6324).
 	// Every bd from v1.3.0 has the guard, but the minimum-supported pin
 	// (BD_PREV_VERSION in deps.env) and v1.2.2 predate it and close under any
@@ -859,7 +859,7 @@ func TestBdWorkflow(t *testing.T) {
 	if !t.Run("cross-actor close refused", func(t *testing.T) {
 		helpers.RequireBDAtLeast(t, helpers.RequireBD(t), "v1.3.0-0", "bd's cross-actor close-authority guard (gastownhall/beads#3734)")
 		if out, err := runBDWithEnv(t, dir, []string{"BEADS_ACTOR=polecat-chair"}, "close", "--json", stepID); err == nil {
-			t.Fatalf("bd close of a bead assigned to polecat-1 succeeded under actor polecat-chair; gc relies on bd refusing it\n%s", out)
+			t.Fatalf("bd close of a bead assigned to polecat-1 succeeded under actor polecat-chair; pc relies on bd refusing it\n%s", out)
 		}
 	}) {
 		return

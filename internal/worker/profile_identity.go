@@ -1,6 +1,6 @@
 package worker
 
-import workerbuiltin "github.com/gastownhall/gascity/internal/worker/builtin"
+import workerbuiltin "github.com/honki12345/plasma-city/internal/worker/builtin"
 
 // ProfileIdentity captures the explicit production identity for a canonical
 // worker profile.

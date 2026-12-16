@@ -11,7 +11,7 @@ import (
 
 func TestBuildProviderLaunchCommandAddsDefaultsAndSettings(t *testing.T) {
 	dir := t.TempDir()
-	runtimeDir := filepath.Join(dir, ".gc")
+	runtimeDir := filepath.Join(dir, ".pc")
 	if err := os.MkdirAll(runtimeDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -27,15 +27,15 @@ func TestBuildProviderLaunchCommandAddsDefaultsAndSettings(t *testing.T) {
 		t.Fatalf("BuildProviderLaunchCommand: %v", err)
 	}
 
-	wantCommand := fmt.Sprintf("claude --dangerously-skip-permissions --effort max --settings %q", filepath.Join(dir, ".gc", "settings.json"))
+	wantCommand := fmt.Sprintf("claude --dangerously-skip-permissions --effort max --settings %q", filepath.Join(dir, ".pc", "settings.json"))
 	if got.Command != wantCommand {
 		t.Fatalf("Command = %q, want %q", got.Command, wantCommand)
 	}
-	if got.SettingsPath != filepath.Join(dir, ".gc", "settings.json") {
-		t.Fatalf("SettingsPath = %q, want %q", got.SettingsPath, filepath.Join(dir, ".gc", "settings.json"))
+	if got.SettingsPath != filepath.Join(dir, ".pc", "settings.json") {
+		t.Fatalf("SettingsPath = %q, want %q", got.SettingsPath, filepath.Join(dir, ".pc", "settings.json"))
 	}
-	if got.SettingsRel != filepath.Join(".gc", "settings.json") {
-		t.Fatalf("SettingsRel = %q, want %q", got.SettingsRel, filepath.Join(".gc", "settings.json"))
+	if got.SettingsRel != filepath.Join(".pc", "settings.json") {
+		t.Fatalf("SettingsRel = %q, want %q", got.SettingsRel, filepath.Join(".pc", "settings.json"))
 	}
 }
 
@@ -168,7 +168,7 @@ func TestBuildProviderLaunchCommandUsesACPCommand(t *testing.T) {
 
 func TestBuildProviderLaunchCommandWithoutOptionsSkipsDefaultsButKeepsSettings(t *testing.T) {
 	dir := t.TempDir()
-	runtimeDir := filepath.Join(dir, ".gc")
+	runtimeDir := filepath.Join(dir, ".pc")
 	if err := os.MkdirAll(runtimeDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -184,21 +184,21 @@ func TestBuildProviderLaunchCommandWithoutOptionsSkipsDefaultsButKeepsSettings(t
 		t.Fatalf("BuildProviderLaunchCommandWithoutOptions: %v", err)
 	}
 
-	wantCommand := fmt.Sprintf("claude --settings %q", filepath.Join(dir, ".gc", "settings.json"))
+	wantCommand := fmt.Sprintf("claude --settings %q", filepath.Join(dir, ".pc", "settings.json"))
 	if got.Command != wantCommand {
 		t.Fatalf("Command = %q, want %q", got.Command, wantCommand)
 	}
-	if got.SettingsPath != filepath.Join(dir, ".gc", "settings.json") {
-		t.Fatalf("SettingsPath = %q, want %q", got.SettingsPath, filepath.Join(dir, ".gc", "settings.json"))
+	if got.SettingsPath != filepath.Join(dir, ".pc", "settings.json") {
+		t.Fatalf("SettingsPath = %q, want %q", got.SettingsPath, filepath.Join(dir, ".pc", "settings.json"))
 	}
-	if got.SettingsRel != filepath.Join(".gc", "settings.json") {
-		t.Fatalf("SettingsRel = %q, want %q", got.SettingsRel, filepath.Join(".gc", "settings.json"))
+	if got.SettingsRel != filepath.Join(".pc", "settings.json") {
+		t.Fatalf("SettingsRel = %q, want %q", got.SettingsRel, filepath.Join(".pc", "settings.json"))
 	}
 }
 
 func TestBuildProviderLaunchCommandWithoutOptionsUsesBuiltinAncestorForSettings(t *testing.T) {
 	dir := t.TempDir()
-	runtimeDir := filepath.Join(dir, ".gc")
+	runtimeDir := filepath.Join(dir, ".pc")
 	if err := os.MkdirAll(runtimeDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +232,7 @@ func TestBuildProviderLaunchCommandWithoutOptionsUsesBuiltinAncestorForSettings(
 
 func TestBuildProviderLaunchCommandWithoutOptionsIgnoresDeprecatedKindForSettings(t *testing.T) {
 	dir := t.TempDir()
-	runtimeDir := filepath.Join(dir, ".gc")
+	runtimeDir := filepath.Join(dir, ".pc")
 	if err := os.MkdirAll(runtimeDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

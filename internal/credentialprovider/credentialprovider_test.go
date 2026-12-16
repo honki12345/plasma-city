@@ -50,7 +50,7 @@ func newRecordingProvider(t *testing.T, output commandOutput, runErr error) (*Pr
 			"no_proxy=localhost", "SSL_CERT_FILE=/etc/ssl/custom.pem", "LD_PRELOAD=must-not-leak",
 			"APPDATA=C:\\Users\\alice\\AppData\\Roaming", "USERPROFILE=C:\\Users\\alice",
 			"SystemRoot=C:\\Windows", "COMSPEC=C:\\Windows\\System32\\cmd.exe",
-			"GC_EXEC_INFO=must-not-leak", "AWS_SECRET_ACCESS_KEY=must-not-leak", "UNRELATED=drop",
+			"PC_EXEC_INFO=must-not-leak", "AWS_SECRET_ACCESS_KEY=must-not-leak", "UNRELATED=drop",
 		}
 	}
 	return provider, runner
@@ -58,7 +58,7 @@ func newRecordingProvider(t *testing.T, output commandOutput, runErr error) (*Pr
 
 func validCredentialOutput() commandOutput {
 	return commandOutput{stdout: []byte(`{
-		"version":"gascity.dev/credential-provider/v1",
+		"version":"plasmacity.dev/credential-provider/v1",
 		"kind":"Credential",
 		"access_token":"opaque-token",
 		"authorization_scheme":"Bearer",
@@ -93,7 +93,7 @@ func TestProviderMintRunsBoundedArgvProtocol(t *testing.T) {
 	if !slices.Equal(runner.argv, []string{"gasworks", "credential-provider"}) {
 		t.Fatalf("argv = %q", runner.argv)
 	}
-	wantStdin := `{"version":"gascity.dev/credential-provider/v1","audience":"manifold","required_scopes":["manifold:pool:acme","manifold:proxy"],"org":"org-acme","force_refresh":false,"interactive":false}`
+	wantStdin := `{"version":"plasmacity.dev/credential-provider/v1","audience":"manifold","required_scopes":["manifold:pool:acme","manifold:proxy"],"org":"org-acme","force_refresh":false,"interactive":false}`
 	if got := string(runner.stdin); got != wantStdin {
 		t.Fatalf("stdin = %s, want %s", got, wantStdin)
 	}
@@ -260,7 +260,7 @@ func repeatedScopes(count int) []string {
 func TestProviderMintRejectsInvalidCredentialResponses(t *testing.T) {
 	valid := func() map[string]any {
 		return map[string]any{
-			"version": "gascity.dev/credential-provider/v1", "kind": "Credential",
+			"version": "plasmacity.dev/credential-provider/v1", "kind": "Credential",
 			"access_token": "opaque-token", "authorization_scheme": "Bearer",
 			"expires_at": "2026-07-16T12:05:00Z", "audience": "manifold",
 			"scopes": []string{"manifold:pool:acme", "manifold:proxy"},
@@ -331,11 +331,11 @@ func TestProviderMintRejectsMalformedResponseShapes(t *testing.T) {
 	tests := []string{
 		`not-json`,
 		`[]`,
-		`{"version":"gascity.dev/credential-provider/v1"}`,
-		`{"version":"gascity.dev/credential-provider/v1","kind":"Credential","access_token":"opaque-token","authorization_scheme":"Bearer","expires_at":"2026-07-16T12:05:00Z","audience":"manifold","scopes":["manifold:pool:acme","manifold:proxy"],"extra":true}`,
-		`{"version":"gascity.dev/credential-provider/v1","kind":"Credential","access_token":"opaque-token","access_token":"forged-token","authorization_scheme":"Bearer","expires_at":"2026-07-16T12:05:00Z","audience":"manifold","scopes":["manifold:pool:acme","manifold:proxy"]}`,
-		`{"Version":"gascity.dev/credential-provider/v1","kind":"Credential","access_token":"opaque-token","authorization_scheme":"Bearer","expires_at":"2026-07-16T12:05:00Z","audience":"manifold","scopes":["manifold:pool:acme","manifold:proxy"]}`,
-		`{"version":"gascity.dev/credential-provider/v1","kind":"Credential","access_token":"opaque-token","authorization_scheme":"Bearer","expires_at":"2026-07-16T12:05:00Z","audience":"manifold","scopes":["manifold:pool:acme","manifold:proxy"]} {}`,
+		`{"version":"plasmacity.dev/credential-provider/v1"}`,
+		`{"version":"plasmacity.dev/credential-provider/v1","kind":"Credential","access_token":"opaque-token","authorization_scheme":"Bearer","expires_at":"2026-07-16T12:05:00Z","audience":"manifold","scopes":["manifold:pool:acme","manifold:proxy"],"extra":true}`,
+		`{"version":"plasmacity.dev/credential-provider/v1","kind":"Credential","access_token":"opaque-token","access_token":"forged-token","authorization_scheme":"Bearer","expires_at":"2026-07-16T12:05:00Z","audience":"manifold","scopes":["manifold:pool:acme","manifold:proxy"]}`,
+		`{"Version":"plasmacity.dev/credential-provider/v1","kind":"Credential","access_token":"opaque-token","authorization_scheme":"Bearer","expires_at":"2026-07-16T12:05:00Z","audience":"manifold","scopes":["manifold:pool:acme","manifold:proxy"]}`,
+		`{"version":"plasmacity.dev/credential-provider/v1","kind":"Credential","access_token":"opaque-token","authorization_scheme":"Bearer","expires_at":"2026-07-16T12:05:00Z","audience":"manifold","scopes":["manifold:pool:acme","manifold:proxy"]} {}`,
 	}
 	for index, response := range tests {
 		t.Run(string(rune('a'+index)), func(t *testing.T) {
@@ -349,7 +349,7 @@ func TestProviderMintRejectsMalformedResponseShapes(t *testing.T) {
 
 func TestProviderMintReturnsTypedSecretSafeProviderError(t *testing.T) {
 	provider, _ := newRecordingProvider(t, commandOutput{stdout: []byte(`{
-		"version":"gascity.dev/credential-provider/v1",
+		"version":"plasmacity.dev/credential-provider/v1",
 		"kind":"Error",
 		"code":"interaction_required",
 		"message":"secret-that-must-not-surface"
@@ -369,11 +369,11 @@ func TestProviderMintReturnsTypedSecretSafeProviderError(t *testing.T) {
 
 func TestProviderMintRejectsMalformedErrorResponses(t *testing.T) {
 	tests := []string{
-		`{"version":"gascity.dev/credential-provider/v1","kind":"Error","code":"interaction_required"}`,
-		`{"version":"gascity.dev/credential-provider/v1","kind":"Error","code":"interaction_required","message":""}`,
-		`{"version":"gascity.dev/credential-provider/v1","kind":"Error","code":"interaction_required","message":"safe","access_token":"secret"}`,
-		`{"version":"gascity.dev/credential-provider/v1","kind":"Error","code":"interaction_required","code":"access_denied","message":"safe"}`,
-		`{"version":"gascity.dev/credential-provider/v1","kind":"Error","Code":"interaction_required","message":"safe"}`,
+		`{"version":"plasmacity.dev/credential-provider/v1","kind":"Error","code":"interaction_required"}`,
+		`{"version":"plasmacity.dev/credential-provider/v1","kind":"Error","code":"interaction_required","message":""}`,
+		`{"version":"plasmacity.dev/credential-provider/v1","kind":"Error","code":"interaction_required","message":"safe","access_token":"secret"}`,
+		`{"version":"plasmacity.dev/credential-provider/v1","kind":"Error","code":"interaction_required","code":"access_denied","message":"safe"}`,
+		`{"version":"plasmacity.dev/credential-provider/v1","kind":"Error","Code":"interaction_required","message":"safe"}`,
 	}
 	for index, response := range tests {
 		t.Run(string(rune('a'+index)), func(t *testing.T) {
@@ -451,7 +451,7 @@ func TestProviderMintUsesShorterParentDeadline(t *testing.T) {
 
 func TestProviderMintRejectsUnknownProviderErrorCode(t *testing.T) {
 	provider, _ := newRecordingProvider(t, commandOutput{stdout: []byte(`{
-		"version":"gascity.dev/credential-provider/v1",
+		"version":"plasmacity.dev/credential-provider/v1",
 		"kind":"Error",
 		"code":"token-secret",
 		"message":"message-secret"

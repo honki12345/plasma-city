@@ -54,8 +54,8 @@ describe('FormulaRunDiagram', () => {
 
 function detailWithInterleavedLaneNodes(): FormulaRunDetail {
   return {
-    runId: 'gc-root',
-    rootBeadId: 'gc-root',
+    runId: 'pc-root',
+    rootBeadId: 'pc-root',
     rootStoreRef: 'city:racoon-city',
     resolvedRootStore: 'city:racoon-city',
     scopeKind: 'city',
@@ -87,8 +87,8 @@ function detailWithInterleavedLaneNodes(): FormulaRunDetail {
 
 function detailWithHistoricalOnlyNode(): FormulaRunDetail {
   return {
-    runId: 'gc-root',
-    rootBeadId: 'gc-root',
+    runId: 'pc-root',
+    rootBeadId: 'pc-root',
     rootStoreRef: 'city:racoon-city',
     resolvedRootStore: 'city:racoon-city',
     scopeKind: 'city',
@@ -111,7 +111,7 @@ function detailWithHistoricalOnlyNode(): FormulaRunDetail {
         kind: 'task',
         constructKind: 'step',
         status: 'completed',
-        currentBeadId: 'gc-old-only-review-i1',
+        currentBeadId: 'pc-old-only-review-i1',
         scope: { kind: 'run' },
         historicalOnly: true,
         visibleInGraph: false,
@@ -122,12 +122,12 @@ function detailWithHistoricalOnlyNode(): FormulaRunDetail {
           control: { kind: 'unknown' },
         },
         attemptSummary: { kind: 'none' },
-        visibleExecutionInstanceId: 'gc-old-only-review-i1',
+        visibleExecutionInstanceId: 'pc-old-only-review-i1',
         executionInstances: [
           {
-            id: 'gc-old-only-review-i1',
+            id: 'pc-old-only-review-i1',
             semanticNodeId: 'old-only-review',
-            beadId: 'gc-old-only-review-i1',
+            beadId: 'pc-old-only-review-i1',
             iteration: { kind: 'loop', value: 1 },
             attempt: { kind: 'untracked' },
             label: 'iteration 1',
@@ -146,7 +146,7 @@ function detailWithHistoricalOnlyNode(): FormulaRunDetail {
         kind: 'task',
         constructKind: 'step',
         status: 'active',
-        currentBeadId: 'gc-current-review-i2',
+        currentBeadId: 'pc-current-review-i2',
         scope: { kind: 'run' },
         historicalOnly: false,
         visibleInGraph: true,
@@ -157,12 +157,12 @@ function detailWithHistoricalOnlyNode(): FormulaRunDetail {
           control: { kind: 'unknown' },
         },
         attemptSummary: { kind: 'none' },
-        visibleExecutionInstanceId: 'gc-current-review-i2',
+        visibleExecutionInstanceId: 'pc-current-review-i2',
         executionInstances: [
           {
-            id: 'gc-current-review-i2',
+            id: 'pc-current-review-i2',
             semanticNodeId: 'current-review',
-            beadId: 'gc-current-review-i2',
+            beadId: 'pc-current-review-i2',
             iteration: { kind: 'loop', value: 2 },
             attempt: { kind: 'untracked' },
             label: 'iteration 2',

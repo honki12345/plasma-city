@@ -16,7 +16,7 @@ import (
 // both — a bead title, a JSON payload on `bd create` — and a line-oriented log
 // silently turns one such invocation into two records, which is a fork count
 // that overreports exactly when the city is doing real work. The two ASCII
-// separators cannot appear in an argument gc or its provider script builds.
+// separators cannot appear in an argument pc or its provider script builds.
 const (
 	fieldSeparator  = "\x1f"
 	recordSeparator = "\x1e"
@@ -25,7 +25,7 @@ const (
 // RecordingBD is a bd that records every invocation and then execs the real
 // one.
 //
-// It exists because gc forks bd from two places and neither one alone is a
+// It exists because pc forks bd from two places and neither one alone is a
 // census. The in-process calls go through internal/beads and are traced there;
 // the provider script's calls come from a separate process that traces nothing.
 // Both resolve the executable through BD_BIN, so substituting it here is the
@@ -36,7 +36,7 @@ const (
 // the shim execs the pinned binary, so the city under test behaves exactly as
 // it would without it.
 type RecordingBD struct {
-	// Path is the shim, to be handed to gc as BD_BIN.
+	// Path is the shim, to be handed to pc as BD_BIN.
 	Path string
 	// Real is the bd the shim execs.
 	Real string
@@ -73,7 +73,7 @@ func NewRecordingBD(t *testing.T, realBD string) *RecordingBD {
 	if strings.TrimSpace(realBD) == "" {
 		t.Fatal("NewRecordingBD needs a resolved bd path")
 	}
-	// The shim lives alone in its own directory and is named "bd": gc carries
+	// The shim lives alone in its own directory and is named "bd": pc carries
 	// BD_BIN into provider script environments verbatim, and a shim named
 	// anything else would make every argv[0] in the process table read as a
 	// binary nobody pinned.
@@ -118,7 +118,7 @@ func NewRecordingBD(t *testing.T, realBD string) *RecordingBD {
 	//     4096-byte chunks. Two concurrent forks whose argv exceeds 4 KiB can
 	//     interleave chunks there.
 	//
-	// gc does build argv over 4 KiB — bead bodies ride `--description`
+	// pc does build argv over 4 KiB — bead bodies ride `--description`
 	// (internal/beads/bdstore.go) — so that is an ordinary size, not an exotic
 	// one. The limitation is therefore stated rather than papered over, and
 	// Invocations() refuses to guess when it meets an interleaved record instead

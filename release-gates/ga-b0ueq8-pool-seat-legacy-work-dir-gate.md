@@ -16,13 +16,13 @@
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
 | 1 | Review PASS present | **PASS** | Review bead `ga-9gscz2` records PASS for exact commit `83185183ea523427edc9efa078b96edc2981beb4`; the provenance branch resolves to that SHA. |
-| 2 | Acceptance criteria met | **PASS** | A `gc.work_dir` stamp with none of the nine ownership keys now returns a nil spec and nil error, preserving unmanaged pool-seat spawning. Partial ownership evidence still returns the existing missing-key error, including the eight-of-nine boundary case. Both work_dir spellings are covered. The four exact behavior tests passed. |
+| 2 | Acceptance criteria met | **PASS** | A `pc.work_dir` stamp with none of the nine ownership keys now returns a nil spec and nil error, preserving unmanaged pool-seat spawning. Partial ownership evidence still returns the existing missing-key error, including the eight-of-nine boundary case. Both work_dir spellings are covered. The four exact behavior tests passed. |
 | 3 | Tests pass (local canonical run) | **PASS WITH ATTRIBUTED FAILURES** | The canonical 40-job run completed: 37 jobs passed and 3 jobs failed on four non-diff-owned tests. All four failures satisfy the project's attribution convention below. The exact changed behavior tests recorded 4 PASS, 0 FAIL, 0 SKIP. |
 | 3a | Pre-existing failures may be attributed | **PASS** | Every raw failure has a predating consolidated tracker plus exact-signature and causal disproof or exact-base evidence. No path-name-only or inconclusive attribution is used. |
 | 3b | Policy/lint lane | **PASS** | CI policy, module policy, native dependency surface, event-export isolation, core boundary, native DoltLite beads, docs sync, build, vet, formatting, and fresh-cache full lint passed; lint reported 0 issues. `waiver_ref: none`; `ci_lane_run: n/a`. |
 | 3c | `Mac / make test` CI lane | **FAIL -- OPEN** | The lane is red on the PR head (run `33339960602`, job `99336852642`), and `Mac regression summary` is red as a consequence. 17 tests failed, none in a package this diff touches. The merge-base comparison this criterion needs has **not** been performed -- see "Mac lane" below. This criterion is not signed off by the local 40-job run. |
 | 4 | No high-severity review findings open | **PASS** | Review records no findings. The change is an internal read-path classification with fixed-format logging and no auth, network, serialization, or secret surface. |
-| 5 | Final branch is clean | **PASS** | Exact reviewed SHA was evaluated in a clean detached worktree; hooks resolve to `/home/jaword/projects/gascity/.githooks`; `git diff --check` passed. |
+| 5 | Final branch is clean | **PASS** | Exact reviewed SHA was evaluated in a clean detached worktree; hooks resolve to `/home/jaword/projects/plasmacity/.githooks`; `git diff --check` passed. |
 | 6 | Branch diverges cleanly from main | **PASS** | Evaluated first and refreshed after the full suite. Candidate is 2 commits ahead and 5 behind current main. `git merge-tree --write-tree origin/main 83185183ea523427edc9efa078b96edc2981beb4` exited 0 with tree `9944d7b8fcea8c7d26f67fcece14844cd81feb97`. The mandatory ancestry guard passed for `ga-b0ueq8`, `ga-uw9mcd`, and `ga-9gscz2`; no PR already carries the reviewed SHA. |
 | 7 | Single feature theme | **PASS** | Three files: the pool desired-state classifier, its TDD coverage, and this gate record. One theme -- classifying a work_dir stamp that carries no ownership evidence. All commits cite build bead `ga-uw9mcd`. |
 
@@ -30,9 +30,9 @@
 
 ```text
 test_cmd_scope: full-suite
-test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=2 LOCAL_TEST_LOG_DIR=/var/tmp/gc-deploy-ga-b0ueq8-eval-logs make test-local-full-parallel
+test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=2 LOCAL_TEST_LOG_DIR=/var/tmp/pc-deploy-ga-b0ueq8-eval-logs make test-local-full-parallel
 test_counts: 37/40 jobs PASS, 3/40 jobs raw FAIL; 4 top-level failing tests
-job_logs: /var/tmp/gc-deploy-ga-b0ueq8-eval-logs
+job_logs: /var/tmp/pc-deploy-ga-b0ueq8-eval-logs
 skip_justification: none claimed
 waiver_ref: none
 ci_lane_run: n/a (no CI configuration change)
@@ -44,7 +44,7 @@ no total PASS/SKIP count is inferred. All 40 expected job logs exist.
 Exact changed behavior execution:
 
 ```text
-go test ./cmd/gc/... -run 'TestWorktreeSpecForBead' -count=1 -v
+go test ./cmd/pc/... -run 'TestWorktreeSpecForBead' -count=1 -v
 
 TestWorktreeSpecForBeadRequiresCompletePublishedEvidence PASS
 TestWorktreeSpecForBeadTreatsWorkDirOnlyAsLegacy PASS
@@ -63,10 +63,10 @@ closed.
 
 | Raw failing test | Predating tracker | Attribution evidence |
 |---|---|---|
-| `TestSessionEventsLive` | `ga-vkhfnj` | Exact `events_live_test.go:77: getAgent evt-a: ok=false err=nil` contention signature. Candidate changes only `cmd/gc` pool worktree metadata classification and its test, with no herdr path or call overlap. |
+| `TestSessionEventsLive` | `ga-vkhfnj` | Exact `events_live_test.go:77: getAgent evt-a: ok=false err=nil` contention signature. Candidate changes only `cmd/pc` pool worktree metadata classification and its test, with no herdr path or call overlap. |
 | `TestBdFlagManifestCurrent` | `ga-he29xi` | Exact installed-`bd` flag-manifest drift signature. Candidate does not touch `internal/bdflags` and cannot change the installed `bd` binary queried by the test. |
 | `TestE2E_SuspendResume_City` | `ga-vkhfnj` (consolidated from `ga-yc0e3a`) | Exact 93-second missing-`citysus.report` signature with prior exact-base reproduction. The fixture renders `citysus` as an always named session with no managed pool; it cannot reach the changed trigger-bead `worktreeSpecForBead` branch. |
-| `TestCleanInstallTutorialPath` | `ga-esyijp` | Exact beads#4566 dirty-schema migration and missing `leases` table signature during `gc rig add`, before pool desired-state evaluation. Candidate does not touch store migration/bootstrap. |
+| `TestCleanInstallTutorialPath` | `ga-esyijp` | Exact beads#4566 dirty-schema migration and missing `leases` table signature during `pc rig add`, before pool desired-state evaluation. Candidate does not touch store migration/bootstrap. |
 
 Occurrences and log paths were appended to the consolidated trackers during
 this gate. None of the four failures exercises a symbol or mechanism changed by
@@ -80,7 +80,7 @@ different platform and does not stand in for it.
 
 ```text
 lane: Mac / make test
-run: https://github.com/gastownhall/gascity/actions/runs/33339960602/job/99336852642
+run: https://github.com/honki12345/plasma-city/actions/runs/33339960602/job/99336852642
 head_result: FAIL (17 tests)
 merge_base_result: NOT RUN
 ```
@@ -96,8 +96,8 @@ Failing tests and their owning packages:
 | `internal/worktree` | `TestEnsureManagedWorktreePersistsAndVerifiesProvenance` |
 
 **Reachability, not attribution.** The candidate changes exactly one production
-symbol: `worktreeSpecForBead`, unexported in `package main` under `cmd/gc`. No
-test above is in `cmd/gc`, so none can call it. That bounds the blast radius; it
+symbol: `worktreeSpecForBead`, unexported in `package main` under `cmd/pc`. No
+test above is in `cmd/pc`, so none can call it. That bounds the blast radius; it
 is not the evidence this criterion requires.
 
 **What is still owed.** `mac-regression.yml` is `workflow_call`-only and is

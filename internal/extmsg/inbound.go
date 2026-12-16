@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // InboundResult captures the outcome of processing an inbound message.
@@ -217,7 +217,7 @@ func HandleInbound(ctx context.Context, deps InboundDeps, key AdapterKey, payloa
 
 	// Step 6: Emit event.
 	// Wake is handled by the caller (HTTP handler calls state.Poke()).
-	// Sessions discover unread entries via gc transcript check --inject.
+	// Sessions discover unread entries via pc transcript check --inject.
 	if deps.EmitEvent != nil {
 		deps.EmitEvent(events.ExtMsgInbound, result.targetSubject(), InboundEventPayload{
 			Provider:       msg.Conversation.Provider,

@@ -10,12 +10,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	convoycore "github.com/gastownhall/gascity/internal/convoy"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sling"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	convoycore "github.com/honki12345/plasma-city/internal/convoy"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sling"
 )
 
 func appendMetadataAttachedChildren(store beads.Store, parent beads.Bead, children []beads.Bead) []beads.Bead {
@@ -27,7 +27,7 @@ func appendMetadataAttachedChildren(store beads.Store, parent beads.Bead, childr
 		seen[child.ID] = struct{}{}
 	}
 	// NOTE: "workflow_id" is the bare (non-prefixed) metadata key, distinct
-	// from beadmeta.WorkflowIDMetadataKey ("gc.workflow_id") — do NOT substitute
+	// from beadmeta.WorkflowIDMetadataKey ("pc.workflow_id") — do NOT substitute
 	// the prefixed constant here or this would surface a different key.
 	for _, key := range []string{beadmeta.MoleculeIDMetadataKey, "workflow_id"} {
 		attachedID := strings.TrimSpace(parent.Metadata[key])
@@ -291,7 +291,7 @@ type BeadGraphResponse struct {
 	Root       beads.Bead            `json:"root"`
 	Beads      []beads.Bead          `json:"beads"`
 	Deps       []workflowDepResponse `json:"deps"`
-	Membership beads.Membership      `json:"membership" enum:"direct-root-id+parent-closure,direct-root-id+parent-closure+convoy-members" doc:"Rule that decided which beads are in Beads: the root, everything carrying gc.root_bead_id == root, plus the root's convoy members when the root is a convoy, and then the transitive parent-child closure taken over all of those — a convoy member brings its own subtree. Both storage tiers are in scope, so a wisp molecule (whose beads are all ephemeral) returns its members rather than reading as empty. Never dependency reachability, which drops dependency-isolated members such as gc.kind=spec sidecars."`
+	Membership beads.Membership      `json:"membership" enum:"direct-root-id+parent-closure,direct-root-id+parent-closure+convoy-members" doc:"Rule that decided which beads are in Beads: the root, everything carrying pc.root_bead_id == root, plus the root's convoy members when the root is a convoy, and then the transitive parent-child closure taken over all of those — a convoy member brings its own subtree. Both storage tiers are in scope, so a wisp molecule (whose beads are all ephemeral) returns its members rather than reading as empty. Never dependency reachability, which drops dependency-isolated members such as pc.kind=spec sidecars."`
 }
 
 // collectBeadGraph resolves the member set of the graph rooted at root and the
@@ -303,7 +303,7 @@ type BeadGraphResponse struct {
 // The root-id arm is what makes this NOT beads.MembershipDepReachable, and the
 // difference is not cosmetic — on the measured live molecule gcg-arn a
 // dependency walk returns 48 of the 61 beads this returns, dropping every
-// gc.kind=spec sidecar, because spec steps are built with no dependency edges.
+// pc.kind=spec sidecar, because spec steps are built with no dependency edges.
 // See beads.Membership.
 //
 // Both list arms read beads.TierBoth because the declared rule has no tier
@@ -311,7 +311,7 @@ type BeadGraphResponse struct {
 // it), so a tier-scoped read here would answer a strictly different question
 // from the one the wire names: a wisp molecule materializes with every node in
 // ephemeral storage (the wisp bead policy maps to ephemeral under bd-1.0.5
-// semantics, and molecule instantiation stamps gc.root_bead_id on every node),
+// semantics, and molecule instantiation stamps pc.root_bead_id on every node),
 // so the default TierIssues would drop every member of one while still
 // answering 200 with an unqualified "direct-root-id+parent-closure" — an empty
 // wisp molecule is indistinguishable from a finished one. The read handle is

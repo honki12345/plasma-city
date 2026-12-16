@@ -3,7 +3,7 @@ package bootstrap
 import (
 	"sort"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // CollidesWithBootstrapPack reports whether any bootstrap pack name is
@@ -15,7 +15,7 @@ import (
 // An empty slice means no collision.
 //
 // The v0.15.1 hotfix adds explicit collision detection (both at
-// gc init / gc import install write time and during city composition) on
+// pc init / pc import install write time and during city composition) on
 // top of the previously-silent shadowing behavior; see
 // engdocs/proposals/skill-materialization.md for the rationale.
 func CollidesWithBootstrapPack(userImports map[string]config.Import, bootstrapNames []string) []string {

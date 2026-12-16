@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 func TestResolveSessionIDMaterializingNamed_DoesNotMaterializeMissingMultiSessionTemplate(t *testing.T) {
@@ -15,7 +15,7 @@ func TestResolveSessionIDMaterializingNamed_DoesNotMaterializeMissingMultiSessio
 		Workspace: config.Workspace{Name: "test-city"},
 		Agents: []config.Agent{{
 			Name:              "claude",
-			Dir:               "gascity",
+			Dir:               "plasmacity",
 			Provider:          "test-agent",
 			MaxActiveSessions: intPtr(5),
 		}},
@@ -25,9 +25,9 @@ func TestResolveSessionIDMaterializingNamed_DoesNotMaterializeMissingMultiSessio
 	}
 	srv := New(fs)
 
-	_, err := srv.resolveSessionIDMaterializingNamed(fs.cityBeadStore, "gascity/claude")
+	_, err := srv.resolveSessionIDMaterializingNamed(fs.cityBeadStore, "plasmacity/claude")
 	if !errors.Is(err, session.ErrSessionNotFound) {
-		t.Fatalf("resolveSessionIDMaterializingNamed(gascity/claude) error = %v, want ErrSessionNotFound", err)
+		t.Fatalf("resolveSessionIDMaterializingNamed(plasmacity/claude) error = %v, want ErrSessionNotFound", err)
 	}
 
 	all, err := fs.cityBeadStore.ListByLabel(session.LabelSession, 0)

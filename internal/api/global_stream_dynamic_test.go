@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 // dynamicCityResolver is a CityResolver whose set of running cities changes

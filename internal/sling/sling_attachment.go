@@ -6,14 +6,14 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/agentutil"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	convoycore "github.com/gastownhall/gascity/internal/convoy"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
+	"github.com/honki12345/plasma-city/internal/agentutil"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	convoycore "github.com/honki12345/plasma-city/internal/convoy"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
 )
 
 // BeadFromGetters tries multiple BeadQuerier implementations and returns
@@ -92,16 +92,16 @@ func CollectAttachedBeads(parent beads.Bead, store beads.Store, childQuerier Bea
 // formulaName that are reachable from beadID through the launch's own
 // synthetic input convoy: every synthetic convoy that tracks beadID
 // (convoycore.TrackingConvoysForItem), filtered to the workflow roots that
-// were launched from that convoy -- identified by gc.input_convoy_id, which
+// were launched from that convoy -- identified by pc.input_convoy_id, which
 // stampGraphV2RootMetadata (sling.go) stamps on every graph.v2 root at
 // instantiation time -- and further filtered to formulaName via
-// gc.formula_name (stamped on every formula's root step unconditionally,
+// pc.formula_name (stamped on every formula's root step unconditionally,
 // formula/compile.go).
 //
 // This is the only durable link a convoy-first `--on` launch leaves behind:
 // attachFormulaToBead deliberately calls doStartGraphWorkflow with an empty
 // sourceBeadID on that path ("the source is tracked through the input
-// convoy, not gc.source_bead_id" -- sling_core.go), and the root is never a
+// convoy, not pc.source_bead_id" -- sling_core.go), and the root is never a
 // DB child of beadID, nor referenced by molecule_id/workflow_id metadata
 // either, so it is invisible to CollectAttachedBeads' three routes (#5420).
 //
@@ -142,12 +142,12 @@ func liveConvoyTrackedWorkflowRoots(convoyStore, rootStore beads.Store, beadID, 
 		// Scope to the launch's OWN synthetic input convoy, which is exactly
 		// the "(formula, this bead)" edge this guard is for:
 		// CreateSingleItemInputConvoy (graphv2/invocation.go) stamps
-		// gc.synthetic=true and tracks exactly one item, so a synthetic
+		// pc.synthetic=true and tracks exactly one item, so a synthetic
 		// tracking convoy means a launch was made against this bead alone.
 		//
 		// A real multi-item convoy that merely happens to track beadID
 		// belongs to a DIFFERENT launch: a convoy-level `--on` stamps
-		// gc.input_convoy_id with that convoy itself (NormalizeInputConvoy
+		// pc.input_convoy_id with that convoy itself (NormalizeInputConvoy
 		// returns a convoy target unchanged), so counting its root here would
 		// block a later per-member-bead `--on` of the same formula and
 		// misattribute the ConflictError to the member bead. Note that the
@@ -187,8 +187,8 @@ func liveConvoyTrackedWorkflowRoots(convoyStore, rootStore beads.Store, beadID, 
 }
 
 // LiveConvoyTrackedWorkflowRoots is the exported form of
-// liveConvoyTrackedWorkflowRoots, for callers outside this package (the `gc
-// sling --dry-run` preview in cmd/gc) that need the same convoy-first
+// liveConvoyTrackedWorkflowRoots, for callers outside this package (the `pc
+// sling --dry-run` preview in cmd/pc) that need the same convoy-first
 // duplicate-detection checkLegacySourceWorkflowConflict performs at launch
 // time, so the dry-run "Pre-check" line reflects real coverage instead of
 // reporting a vacuous "no existing molecule/wisp children" pass (#5420).
@@ -392,7 +392,7 @@ func checkBatchNoMoleculeChildren(q BeadChildQuerier, open []beads.Bead, store b
 	// live workflow. We emit a typed *sourceworkflow.ConflictError for
 	// those so the CLI/API boundary returns exit 3 + the cleanup hint;
 	// without this, users see a generic "cannot use --on" string and
-	// never learn about `gc workflow delete-source`. The first child's
+	// never learn about `pc workflow delete-source`. The first child's
 	// conflict becomes the typed payload; a combined non-typed error
 	// keeps the summary message so "%d/%d" diagnostics stay readable.
 	type workflowConflict struct {
@@ -441,7 +441,7 @@ func checkBatchNoMoleculeChildren(q BeadChildQuerier, open []beads.Bead, store b
 	// Emit one typed ConflictError per conflicted child so cleanup hints
 	// stay correctly attributed. Collapsing into a single error keyed to
 	// the first child misreports which source bead owns each blocking
-	// workflow — users running the suggested `gc workflow delete-source
+	// workflow — users running the suggested `pc workflow delete-source
 	// <first-child>` command would see unrelated workflow IDs and only
 	// clean up part of the batch. Group blocking workflow IDs by child,
 	// then join them alongside the summary; the CLI walks the
@@ -558,7 +558,7 @@ func liveTrackingConvoys(store beads.Store, itemID string) ([]beads.Bead, error)
 
 // AutoConvoyRootTitle is the title finalize mints auto-convoy roots under.
 // The reuse/reap path keys on it so only roots this dispatch path created are
-// eligible — user convoys (gc convoy create), drain unit convoys and graph.v2
+// eligible — user convoys (pc convoy create), drain unit convoys and graph.v2
 // input convoys are all unowned, unlabeled convoys that can track the same
 // bead, and must never be adopted as a dispatch root or reaped as a duplicate.
 func AutoConvoyRootTitle(beadID string) string { return "sling-" + beadID }
@@ -624,7 +624,7 @@ func resolveConvoyRecovery(q BeadQuerier, b beads.Bead, deps SlingDeps, opts Bea
 		}
 	}
 	if needRecovery {
-		// Prior sling set gc.routed_to but left no convoy — let finalize
+		// Prior sling set pc.routed_to but left no convoy — let finalize
 		// re-run to create it and poke the controller.
 		return BeadCheckResult{}
 	}
@@ -659,7 +659,7 @@ func CheckBeadStateWithOptions(q BeadQuerier, beadID string, a config.Agent, dep
 		// (its session bead ID since #6324; "<target>-<suffix>" session_name
 		// on older claims), not under the bare pool target, so bare equality
 		// reads already-claimed pool work as un-slung and mints a second
-		// attempt for it. The original keeps gc.routed_to once wrapped, so
+		// attempt for it. The original keeps pc.routed_to once wrapped, so
 		// both it and its do-work step satisfy the pool work_query: one unit
 		// of work, two dispatchable rows, two sessions. Treat a claim by any of
 		// this pool's own sessions as idempotent (assigneeIsOwnPoolSession); a
@@ -716,7 +716,7 @@ func assigneeIsOwnPoolSession(assignee, target string, getters ...BeadQuerier) b
 }
 
 // routedStateWarnings reports human-readable warnings describing any existing
-// routing state on b (assignee, gc.routed_to metadata, and pool: labels) that
+// routing state on b (assignee, pc.routed_to metadata, and pool: labels) that
 // would collide with a fresh sling of beadID. It returns nil when b carries no
 // such state.
 func routedStateWarnings(b beads.Bead, beadID string) []string {

@@ -1,4 +1,4 @@
-// Bead-ID cross-entity linked view (gascity-dashboard-j4x).
+// Bead-ID cross-entity linked view (plasmacity-dashboard-j4x).
 //
 // Wire shapes for the relation index that joins the dashboard's six
 // entity types (beads, formula runs, sessions, GitHub PRs/issues,

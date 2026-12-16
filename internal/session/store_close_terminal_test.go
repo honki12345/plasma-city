@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // terminalCloseTxStore is closeInterferenceStore plus a Tx that counts calls,
@@ -74,7 +74,7 @@ func TestCloseWithTerminalPatchAcrossBackends(t *testing.T) {
 			}
 			front := NewStore(beads.SessionStore{Store: tracing})
 
-			closed, err := front.CloseWithTerminalPatch(created.ID, failedCreateTerminalPatch(), "gc: close failed-create session "+created.ID, closeTestNow)
+			closed, err := front.CloseWithTerminalPatch(created.ID, failedCreateTerminalPatch(), "pc: close failed-create session "+created.ID, closeTestNow)
 			if err != nil {
 				t.Fatalf("CloseWithTerminalPatch: %v", err)
 			}
@@ -102,7 +102,7 @@ func TestCloseWithTerminalPatchAcrossBackends(t *testing.T) {
 			}
 			// The tracing wrapper carries the method, so it is asked once and
 			// answers unsupported (the backing lacks the capability).
-			if want := []string{"gc: close failed-create session " + created.ID}; tracing.atomicCalls != 1 || !reflect.DeepEqual(tracing.txMsgs, want) {
+			if want := []string{"pc: close failed-create session " + created.ID}; tracing.atomicCalls != 1 || !reflect.DeepEqual(tracing.txMsgs, want) {
 				t.Fatalf("atomic calls = %d, tx commit messages = %q, want 1 and %q (unsupported, then the controller's Tx)", tracing.atomicCalls, tracing.txMsgs, want)
 			}
 		})
@@ -160,7 +160,7 @@ func TestCloseWithTerminalPatchReportsFalseWhenAnotherCloserWins(t *testing.T) {
 		}
 		return backing.Close(id)
 	}
-	closed, err := NewStore(beads.SessionStore{Store: tracing}).CloseWithTerminalPatch(created.ID, failedCreateTerminalPatch(), "gc: close session", closeTestNow)
+	closed, err := NewStore(beads.SessionStore{Store: tracing}).CloseWithTerminalPatch(created.ID, failedCreateTerminalPatch(), "pc: close session", closeTestNow)
 	if err != nil || closed {
 		t.Fatalf("CloseWithTerminalPatch = (%v, %v), want (false, nil) after losing to a competing closer", closed, err)
 	}
@@ -184,7 +184,7 @@ func TestCloseWithTerminalPatchFallsBackToTheTxWhenRefusedAtCallTime(t *testing.
 	backing := beads.NewAtomicCloseMemStore()
 	created := seedOpenSession(t, backing, "s-refused")
 	tracing := &terminalCloseTxStore{closeInterferenceStore: &closeInterferenceStore{Store: backing, unsupported: true}}
-	closed, err := NewStore(beads.SessionStore{Store: tracing}).CloseWithTerminalPatch(created.ID, failedCreateTerminalPatch(), "gc: close session", closeTestNow)
+	closed, err := NewStore(beads.SessionStore{Store: tracing}).CloseWithTerminalPatch(created.ID, failedCreateTerminalPatch(), "pc: close session", closeTestNow)
 	if err != nil || !closed {
 		t.Fatalf("CloseWithTerminalPatch = (%v, %v), want (true, nil) through the fallback", closed, err)
 	}
@@ -201,7 +201,7 @@ func TestCloseWithTerminalPatchFallsBackToTheTxWhenRefusedAtCallTime(t *testing.
 }
 
 // TestCloseWithTerminalPatchYieldsToAKillFence covers #6749's kill fence on the
-// atomic arm. `gc session kill` owns a fenced row until it lifts the fence, and
+// atomic arm. `pc session kill` owns a fenced row until it lifts the fence, and
 // lifecycle passes must not close it. The controller decided to close on an
 // older read, so the fence can appear on the close's own read, or land in the
 // window and win the revision fence. Either way the close must write nothing
@@ -236,7 +236,7 @@ func TestCloseWithTerminalPatchYieldsToAKillFence(t *testing.T) {
 				t.Fatalf("stamping the kill fence: %v", err)
 			}
 
-			closed, err := NewStore(beads.SessionStore{Store: tracing}).CloseWithTerminalPatch(created.ID, ClosePatch(closeTestNow, "dead-runtime"), "gc: close session", closeTestNow.Add(time.Second))
+			closed, err := NewStore(beads.SessionStore{Store: tracing}).CloseWithTerminalPatch(created.ID, ClosePatch(closeTestNow, "dead-runtime"), "pc: close session", closeTestNow.Add(time.Second))
 			if !errors.Is(err, ErrSessionKillPending) || closed {
 				t.Fatalf("CloseWithTerminalPatch = (%v, %v), want (false, ErrSessionKillPending)", closed, err)
 			}
@@ -263,7 +263,7 @@ func TestCloseWithTerminalPatchClosesPastAStaleKillFence(t *testing.T) {
 	if err := backing.SetMetadataBatch(created.ID, map[string]string(KillPendingPatch(closeTestNow))); err != nil {
 		t.Fatalf("stamping the kill fence: %v", err)
 	}
-	closed, err := NewStore(beads.SessionStore{Store: backing}).CloseWithTerminalPatch(created.ID, ClosePatch(closeTestNow, "dead-runtime"), "gc: close session", closeTestNow.Add(KillPendingGrace+time.Second))
+	closed, err := NewStore(beads.SessionStore{Store: backing}).CloseWithTerminalPatch(created.ID, ClosePatch(closeTestNow, "dead-runtime"), "pc: close session", closeTestNow.Add(KillPendingGrace+time.Second))
 	if err != nil || !closed {
 		t.Fatalf("CloseWithTerminalPatch = (%v, %v), want (true, nil) past the kill grace", closed, err)
 	}

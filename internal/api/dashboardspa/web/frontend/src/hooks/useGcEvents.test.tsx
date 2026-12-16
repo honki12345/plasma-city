@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { GC_EVENT_PREFIX } from 'gas-city-dashboard-shared';
+import { PC_EVENT_PREFIX } from 'gas-city-dashboard-shared';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { reportClientError } from '../lib/clientErrorReporting';
 import { useGcEventRefresh } from './useGcEvents';
@@ -24,9 +24,9 @@ describe('useGcEventRefresh', () => {
     vi.useRealTimers();
   });
 
-  it('fires once for a matching named gc event', () => {
+  it('fires once for a matching named pc event', () => {
     const onMatch = vi.fn();
-    const { result } = renderHook(() => useGcEventRefresh([GC_EVENT_PREFIX.bead], onMatch));
+    const { result } = renderHook(() => useGcEventRefresh([PC_EVENT_PREFIX.bead], onMatch));
 
     act(() => eventSources[0]?.open());
     expect(result.current).toBe('open');
@@ -38,7 +38,7 @@ describe('useGcEventRefresh', () => {
   });
 
   it('opens the direct supervisor city event stream instead of the dashboard stream mirror', () => {
-    renderHook(() => useGcEventRefresh([GC_EVENT_PREFIX.bead], vi.fn()));
+    renderHook(() => useGcEventRefresh([PC_EVENT_PREFIX.bead], vi.fn()));
 
     expect(String(eventSources[0]?.url)).toBe(
       `${window.location.origin}/v0/city/test-city/events/stream`,
@@ -48,7 +48,7 @@ describe('useGcEventRefresh', () => {
   it('lets callers ignore prefix-matching events outside their projection', () => {
     const onMatch = vi.fn();
     const { result } = renderHook(() =>
-      useGcEventRefresh([GC_EVENT_PREFIX.bead], onMatch, {
+      useGcEventRefresh([PC_EVENT_PREFIX.bead], onMatch, {
         matches: (event) => event.run?.run_id === 'current-run',
       }),
     );
@@ -81,7 +81,7 @@ describe('useGcEventRefresh', () => {
 
   it('surfaces malformed event payloads as degraded instead of silently swallowing them', () => {
     const onMatch = vi.fn();
-    const { result } = renderHook(() => useGcEventRefresh([GC_EVENT_PREFIX.bead], onMatch));
+    const { result } = renderHook(() => useGcEventRefresh([PC_EVENT_PREFIX.bead], onMatch));
 
     act(() => eventSources[0]?.open());
     act(() => eventSources[0]?.emitNamed('event', 'not json'));
@@ -89,9 +89,9 @@ describe('useGcEventRefresh', () => {
     expect(onMatch).not.toHaveBeenCalled();
     expect(result.current).toBe('degraded');
     expect(mockReportClientError).toHaveBeenCalledWith({
-      component: 'gc-events',
+      component: 'pc-events',
       operation: 'parse event',
-      message: 'Malformed gc event payload: invalid JSON.',
+      message: 'Malformed pc event payload: invalid JSON.',
     });
   });
 
@@ -99,7 +99,7 @@ describe('useGcEventRefresh', () => {
     vi.unstubAllGlobals();
     vi.stubGlobal('EventSource', undefined);
 
-    const { result } = renderHook(() => useGcEventRefresh([GC_EVENT_PREFIX.bead], vi.fn()));
+    const { result } = renderHook(() => useGcEventRefresh([PC_EVENT_PREFIX.bead], vi.fn()));
 
     expect(result.current).toBe('closed');
   });
@@ -107,7 +107,7 @@ describe('useGcEventRefresh', () => {
   it('does not leave a quiet supervisor stream showing connecting indefinitely', () => {
     vi.useFakeTimers();
 
-    const { result } = renderHook(() => useGcEventRefresh([GC_EVENT_PREFIX.bead], vi.fn()));
+    const { result } = renderHook(() => useGcEventRefresh([PC_EVENT_PREFIX.bead], vi.fn()));
 
     expect(result.current).toBe('connecting');
     act(() => {
@@ -133,7 +133,7 @@ describe('useGcEventRefresh', () => {
     });
 
     it('reconnects after an exponentially growing, 30s-capped delay', () => {
-      const { result } = renderHook(() => useGcEventRefresh([GC_EVENT_PREFIX.bead], vi.fn()));
+      const { result } = renderHook(() => useGcEventRefresh([PC_EVENT_PREFIX.bead], vi.fn()));
       expect(eventSources).toHaveLength(1);
 
       // First error schedules a reconnect using the initial 1s delay.
@@ -185,7 +185,7 @@ describe('useGcEventRefresh', () => {
     });
 
     it('resets the backoff delay to 1s once a reconnect opens', () => {
-      renderHook(() => useGcEventRefresh([GC_EVENT_PREFIX.bead], vi.fn()));
+      renderHook(() => useGcEventRefresh([PC_EVENT_PREFIX.bead], vi.fn()));
 
       // Two failures grow the delay to 4s for the third attempt.
       act(() => eventSources[0]?.error());
@@ -213,7 +213,7 @@ describe('useGcEventRefresh', () => {
     });
 
     it('cancels a pending reconnect timer on unmount', () => {
-      const { unmount } = renderHook(() => useGcEventRefresh([GC_EVENT_PREFIX.bead], vi.fn()));
+      const { unmount } = renderHook(() => useGcEventRefresh([PC_EVENT_PREFIX.bead], vi.fn()));
       act(() => eventSources[0]?.error());
       unmount();
       act(() => {
@@ -231,7 +231,7 @@ describe('useGcEventRefresh', () => {
 
     it('fires immediately for the first match, then coalesces a burst into one trailing fire', () => {
       const onMatch = vi.fn();
-      renderHook(() => useGcEventRefresh([GC_EVENT_PREFIX.bead], onMatch));
+      renderHook(() => useGcEventRefresh([PC_EVENT_PREFIX.bead], onMatch));
       act(() => eventSources[0]?.open());
 
       const emit = () =>
@@ -263,7 +263,7 @@ describe('useGcEventRefresh', () => {
 
     it('fires immediately again once the window has elapsed', () => {
       const onMatch = vi.fn();
-      renderHook(() => useGcEventRefresh([GC_EVENT_PREFIX.bead], onMatch));
+      renderHook(() => useGcEventRefresh([PC_EVENT_PREFIX.bead], onMatch));
       act(() => eventSources[0]?.open());
 
       const emit = () =>
@@ -283,7 +283,7 @@ describe('useGcEventRefresh', () => {
 
     it('honors a caller-supplied coalesceMs to widen the trailing window', () => {
       const onMatch = vi.fn();
-      renderHook(() => useGcEventRefresh([GC_EVENT_PREFIX.bead], onMatch, { coalesceMs: 10_000 }));
+      renderHook(() => useGcEventRefresh([PC_EVENT_PREFIX.bead], onMatch, { coalesceMs: 10_000 }));
       act(() => eventSources[0]?.open());
 
       const emit = () =>

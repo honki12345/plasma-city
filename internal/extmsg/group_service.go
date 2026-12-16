@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 type groupService struct {
@@ -91,7 +91,7 @@ func (s *groupService) EnsureGroup(ctx context.Context, caller Caller, input Ens
 			if err := checkContext(ctx); err != nil {
 				return err
 			}
-			if !hasLabel(item, "gc:extmsg-group") || item.Status == "closed" {
+			if !hasLabel(item, "pc:extmsg-group") || item.Status == "closed" {
 				continue
 			}
 			record, err := decodeGroupBead(item)
@@ -117,7 +117,7 @@ func (s *groupService) EnsureGroup(ctx context.Context, caller Caller, input Ens
 		created, err := s.store.Create(beads.Bead{
 			Title:    title,
 			Type:     "task",
-			Labels:   []string{"gc:extmsg-group", labelGroupBase, groupRootLabel(ref)},
+			Labels:   []string{"pc:extmsg-group", labelGroupBase, groupRootLabel(ref)},
 			Metadata: fields,
 		})
 		if err != nil {
@@ -181,7 +181,7 @@ func (s *groupService) UpsertParticipant(ctx context.Context, caller Caller, inp
 			if err := checkContext(ctx); err != nil {
 				return err
 			}
-			if !hasLabel(item, "gc:extmsg-participant") || item.Status == "closed" {
+			if !hasLabel(item, "pc:extmsg-participant") || item.Status == "closed" {
 				continue
 			}
 			record, err := decodeParticipantBead(item)
@@ -221,7 +221,7 @@ func (s *groupService) UpsertParticipant(ctx context.Context, caller Caller, inp
 			}
 			return s.migrateParticipantGroupMembership(ctx, group, item.ID, sessionID, pendingCleanup)
 		}
-		createLabels := []string{"gc:extmsg-participant", labelGroupParticipantBase, groupParticipantLabel(groupID), groupParticipantSessionLabel(sessionID)}
+		createLabels := []string{"pc:extmsg-participant", labelGroupParticipantBase, groupParticipantLabel(groupID), groupParticipantSessionLabel(sessionID)}
 		if sessionName != "" {
 			createLabels = append(createLabels, groupParticipantSessionNameLabel(sessionName))
 		}
@@ -277,7 +277,7 @@ func (s *groupService) RemoveParticipant(ctx context.Context, caller Caller, inp
 		}
 		seenSessionIDs := make(map[string]struct{})
 		for _, item := range items {
-			if !hasLabel(item, "gc:extmsg-participant") {
+			if !hasLabel(item, "pc:extmsg-participant") {
 				continue
 			}
 			record, err := decodeParticipantBead(item)
@@ -503,7 +503,7 @@ func (s *groupService) findGroupByRoot(ref ConversationRef) (*ConversationGroupR
 	}
 	var out *ConversationGroupRecord
 	for _, item := range items {
-		if !hasLabel(item, "gc:extmsg-group") || item.Status == "closed" {
+		if !hasLabel(item, "pc:extmsg-group") || item.Status == "closed" {
 			continue
 		}
 		record, err := decodeGroupBead(item)
@@ -527,7 +527,7 @@ func (s *groupService) getGroupByID(groupID string) (ConversationGroupRecord, er
 	if err != nil {
 		return ConversationGroupRecord{}, fmt.Errorf("get group %s: %w", groupID, err)
 	}
-	if !hasLabel(item, "gc:extmsg-group") || item.Status == "closed" {
+	if !hasLabel(item, "pc:extmsg-group") || item.Status == "closed" {
 		return ConversationGroupRecord{}, ErrGroupNotFound
 	}
 	return decodeGroupBead(item)
@@ -541,7 +541,7 @@ func (s *groupService) listParticipants(groupID string) ([]ConversationGroupPart
 	out := make([]ConversationGroupParticipant, 0, len(items))
 	seen := make(map[string]ConversationGroupParticipant)
 	for _, item := range items {
-		if !hasLabel(item, "gc:extmsg-participant") || item.Status == "closed" {
+		if !hasLabel(item, "pc:extmsg-participant") || item.Status == "closed" {
 			continue
 		}
 		record, err := decodeParticipantBead(item)
@@ -567,7 +567,7 @@ func (s *groupService) activeParticipantSessionCounts(ctx context.Context, group
 		if err := checkContext(ctx); err != nil {
 			return nil, err
 		}
-		if !hasLabel(item, "gc:extmsg-participant") || item.Status == "closed" {
+		if !hasLabel(item, "pc:extmsg-participant") || item.Status == "closed" {
 			continue
 		}
 		record, err := decodeParticipantBead(item)

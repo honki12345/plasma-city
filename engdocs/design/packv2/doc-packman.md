@@ -8,22 +8,22 @@
 
 **GitHub Issue:** TBD
 
-Title: `feat: gc import — import management for schema-2 Gas City packs`
+Title: `feat: pc import — import management for schema-2 Plasma City packs`
 
 Companion to [doc-pack-v2.md](doc-pack-v2.md)
-([gastownhall/gascity#360](https://github.com/gastownhall/gascity/issues/360)),
+([honki12345/plasma-city#360](https://github.com/honki12345/plasma-city/issues/360)),
 which defines the pack/city model and the schema-2 import surface that
-`gc import` operates on.
+`pc import` operates on.
 
 > **Keeping in sync:** This file is the source of truth. When a GitHub
 > issue is created, edit here, then update the issue body with
-> `gh issue edit <N> --repo gastownhall/gascity --body-file <(sed -n '/^---BEGIN ISSUE---$/,/^---END ISSUE---$/{ /^---/d; p; }' issues/doc-packman.md)`.
+> `gh issue edit <N> --repo honki12345/plasma-city --body-file <(sed -n '/^---BEGIN ISSUE---$/,/^---END ISSUE---$/{ /^---/d; p; }' issues/doc-packman.md)`.
 
 ## Status update — 2026-04-19
 
 The launch contract for PackV2 imports is now:
 
-- `gc import` is the schema-2 authoring and remediation surface.
+- `pc import` is the schema-2 authoring and remediation surface.
 - The canonical user-edited surface is `[imports.<binding>]` in the root
   city's `pack.toml`.
 - `packs.lock` is the committed resolution artifact for the full
@@ -31,9 +31,9 @@ The launch contract for PackV2 imports is now:
 - Normal load, start, and config flows are pure readers of declared
   imports, `packs.lock`, and the local cache. They do not fetch or
   self-heal.
-- `gc import check` is the read-only validation surface for declared
+- `pc import check` is the read-only validation surface for declared
   imports, lock state, and local cache state.
-- `gc import install` is the single remediation command. It bootstraps
+- `pc import install` is the single remediation command. It bootstraps
   `packs.lock` from declared imports when needed and restores cache
   state from `packs.lock` when possible.
 - There is no public package-registry, discovery, or implicit-import
@@ -49,7 +49,7 @@ drifted on:
 - whether older docs still used the wrong lock-file name
 - whether runtime entrypoints may fetch or repair imports implicitly
 - whether implicit imports are part of the public model
-- whether package-registry or discovery surfaces are part of `gc import`
+- whether package-registry or discovery surfaces are part of `pc import`
 - whether fresh-clone bootstrap and cache repair share one command path
 
 This document freezes the contract that the rest of the PackV2 docs
@@ -57,8 +57,8 @@ should reference.
 
 ## Launch contract
 
-1. **`gc import` owns schema-2 import management.** Users declare and
-   maintain imported packs through `gc import` and `[imports.<binding>]`
+1. **`pc import` owns schema-2 import management.** Users declare and
+   maintain imported packs through `pc import` and `[imports.<binding>]`
    in the root city's `pack.toml`.
 2. **`packs.lock` is authoritative for resolved state.** It records the
    full transitive graph and the exact git commits used for reproducible
@@ -66,7 +66,7 @@ should reference.
 3. **Normal load/start/config flows are read-only.** They consume
    `pack.toml`, `city.toml`, `packs.lock`, and the local cache. They do
    not clone, resolve, or rewrite imports.
-4. **`gc import install` is the only remediation path.** Users run it
+4. **`pc import install` is the only remediation path.** Users run it
    for fresh clones, missing caches, or lock drift. Error text should
    point to this command.
 5. **There are no implicit imports.** Every imported pack that matters
@@ -117,7 +117,7 @@ Resolution rules:
   version selection
 - git-backed targets may use semver constraints or explicit
   `sha:<commit>` pins
-- `gc import add` is responsible for normalizing stored source strings
+- `pc import add` is responsible for normalizing stored source strings
   and choosing a default constraint when the caller omits one
 
 Remote imports that need reproducible restore semantics must resolve to
@@ -151,9 +151,9 @@ Rules:
 - transitive imports record the introducing binding name in `parent`
 - the loader/runtime use `packs.lock` as input only
 
-## `gc import install`
+## `pc import install`
 
-`gc import install` is both the bootstrap path and the repair path.
+`pc import install` is both the bootstrap path and the repair path.
 
 When `packs.lock` is present and satisfies the declared imports:
 
@@ -170,25 +170,25 @@ declared imports:
 
 Normal load/start/config paths never do this work themselves. If those
 entrypoints detect missing lock or cache state, they fail with a clear
-hint to run `gc import install`.
+hint to run `pc import install`.
 
 ## User-facing command semantics
 
-### `gc import add <source>`
+### `pc import add <source>`
 
 - add or update a direct `[imports.<binding>]` entry
 - resolve the direct and transitive graph
 - write or refresh `packs.lock`
 - materialize required cache entries
 
-### `gc import remove <binding>`
+### `pc import remove <binding>`
 
 - remove the direct import from `[imports.<binding>]`
 - recompute the remaining graph
 - rewrite `packs.lock`
 - prune cache entries that are no longer part of the city graph
 
-### `gc import install`
+### `pc import install`
 
 - bootstrap `packs.lock` from declared imports when needed
 - restore cache state from `packs.lock` when possible
@@ -196,54 +196,54 @@ hint to run `gc import install`.
   and offline-preparation workflows
 - repair managed repo-cache entries in place when they drift from
   `packs.lock`; this may discard local edits or untracked files inside
-  `$HOME/.gc/cache/repos/<key>` because that directory is machine-managed
+  `$HOME/.pc/cache/repos/<key>` because that directory is machine-managed
 
-### `gc import check`
+### `pc import check`
 
 - validate declared imports against `packs.lock` without fetching
 - validate the locked cache entries and cached pack roots already exist
-- report stale lock/cache drift with `gc import install` as the repair
+- report stale lock/cache drift with `pc import install` as the repair
   path
 
-### `gc import upgrade [<binding>]`
+### `pc import upgrade [<binding>]`
 
 - re-resolve one binding or the whole graph within the declared
   constraints
 - rewrite `packs.lock`
 - materialize updated cache entries
 
-### `gc import list`
+### `pc import list`
 
 - read `packs.lock`
 - show direct and transitive imports for the current city
 
-### `gc import migrate`
+### `pc import migrate`
 
 - deprecated compatibility shim for older city layouts
 - no longer performs in-place rewrites
-- `gc doctor` / `gc doctor --fix` own migration and remediation
+- `pc doctor` / `pc doctor --fix` own migration and remediation
 
 ## Fresh clone, cold start, and offline behavior
 
 ### Fresh clone with committed `packs.lock`
 
-Run `gc import install`. It restores the cache from the committed lock.
+Run `pc import install`. It restores the cache from the committed lock.
 
 ### Fresh clone without `packs.lock`
 
-Run `gc import install`. It resolves the declared imports, writes
+Run `pc import install`. It resolves the declared imports, writes
 `packs.lock`, and fills the cache.
 
 ### Normal load/start/config with missing import state
 
-Fail fast and tell the user to run `gc import install`.
+Fail fast and tell the user to run `pc import install`.
 
 ### Checking import state without mutation
 
-Run `gc import check`. It does not resolve versions, fetch, clone, or
+Run `pc import check`. It does not resolve versions, fetch, clone, or
 rewrite files. It reports missing lock entries, missing cache entries,
 cache checkout drift, missing cached `pack.toml` files, and stale lock
-entries. Run `gc import install` to repair the lock/cache state.
+entries. Run `pc import install` to repair the lock/cache state.
 
 ### Offline execution
 
@@ -258,15 +258,15 @@ my-city/
 ├── pack.toml
 ├── city.toml
 ├── packs.lock
-└── .gc/
+└── .pc/
     └── cache/
         └── repos/
             ├── <sha256(normalized-clone-url+commit)>/
             └── ...
 ```
 
-The cache is an implementation detail owned by `gc import`. The loader
-consumes the resolved directories that `gc import install` prepared.
+The cache is an implementation detail owned by `pc import`. The loader
+consumes the resolved directories that `pc import install` prepared.
 
 ## Non-goals
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "gc status --json result",
+  "title": "pc status --json result",
   "description": "One JSONL record describing city identity, controller state, health, agents, rigs, and summary counts.",
   "type": "object",
   "additionalProperties": false,

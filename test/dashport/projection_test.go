@@ -7,15 +7,15 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
-	"github.com/gastownhall/gascity/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/runproj"
 )
 
 // TestAnchorRunProjection is the serve-level analog of the run-view guardrails
 // round-trip: it asserts the seeded run is PRESENT and non-empty at every
 // endpoint the run view consumes. The run is seeded two ways from one corpus —
 // as a store-resident molecule (the /workflow/{id} read) AND as a bead.* event
-// stream in <cityPath>/.gc/events.jsonl (the runproj-backed /api run routes) —
+// stream in <cityPath>/.pc/events.jsonl (the runproj-backed /api run routes) —
 // so a projection break on either path fails here even though every request
 // still returns 200. This is the regression this whole harness exists to catch.
 func TestAnchorRunProjection(t *testing.T) {
@@ -161,7 +161,7 @@ func TestCompletedRunProjection(t *testing.T) {
 			t.Errorf("census completed = %d, want 1 (the closed run-done)", census.StatusCounts.Completed)
 		}
 		if census.StatusCounts.Failed != 0 {
-			t.Errorf("census failed = %d, want 0 (run-done carries no failing gc.outcome)", census.StatusCounts.Failed)
+			t.Errorf("census failed = %d, want 0 (run-done carries no failing pc.outcome)", census.StatusCounts.Failed)
 		}
 	})
 

@@ -15,7 +15,7 @@ import (
 )
 
 // ReadKimiFile reads a legacy Kimi context or native Kimi Code wire journal into
-// the standard Session format used by gc session logs.
+// the standard Session format used by pc session logs.
 func ReadKimiFile(path string, tailCompactions int) (*Session, error) {
 	sess, err := readKimiFile(path)
 	if err != nil {

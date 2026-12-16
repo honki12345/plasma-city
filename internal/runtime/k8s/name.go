@@ -1,8 +1,8 @@
 // Package k8s implements a native Kubernetes session provider using client-go.
 //
-// It provides the same semantics as the exec-based gc-session-k8s script
+// It provides the same semantics as the exec-based pc-session-k8s script
 // but eliminates subprocess overhead by making direct API calls over reused
-// HTTP/2 connections. Pod manifests are compatible with gc-session-k8s
+// HTTP/2 connections. Pod manifests are compatible with pc-session-k8s
 // (same labels, annotations, container names, tmux-inside-pod pattern)
 // so mixed-mode migration works.
 package k8s
@@ -25,7 +25,7 @@ const startupGracePeriod = 360 * time.Second
 
 // SanitizeName converts a session name to a valid K8s resource name.
 // K8s names: lowercase, alphanumeric + '-', max 63 chars, must start/end
-// with alphanumeric. Compatible with gc-session-k8s sanitize_name.
+// with alphanumeric. Compatible with pc-session-k8s sanitize_name.
 func SanitizeName(name string) string {
 	var b strings.Builder
 	for _, r := range strings.ToLower(name) {
@@ -59,7 +59,7 @@ func SanitizeName(name string) string {
 // SanitizeLabel converts a value to a valid K8s label value.
 // Label values: alphanumeric + '-', '_', '.', max 63 chars, must start/end
 // with alphanumeric. Empty returned as "unknown". Compatible with
-// gc-session-k8s sanitize_label.
+// pc-session-k8s sanitize_label.
 func SanitizeLabel(value string) string {
 	var b strings.Builder
 	for _, r := range value {

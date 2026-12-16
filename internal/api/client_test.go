@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/workspacesvc"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/workspacesvc"
 )
 
 func writeSSEEnvelope(t *testing.T, w http.ResponseWriter, typ string, payload any) {
@@ -586,7 +586,7 @@ func TestClientEnumeratedErrorResponseCarriesProblemDetail(t *testing.T) {
 		if r.URL.Path == "/v0/city/alpha/beads" {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
-				"type":   "urn:gascity:error:store-unavailable",
+				"type":   "urn:plasmacity:error:store-unavailable",
 				"code":   "store-unavailable",
 				"title":  "Store Unavailable",
 				"status": http.StatusServiceUnavailable,
@@ -596,7 +596,7 @@ func TestClientEnumeratedErrorResponseCarriesProblemDetail(t *testing.T) {
 		}
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
-			"type":   "urn:gascity:error:bead-not-found",
+			"type":   "urn:plasmacity:error:bead-not-found",
 			"code":   "bead-not-found",
 			"title":  "Bead Not Found",
 			"status": http.StatusNotFound,

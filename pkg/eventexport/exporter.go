@@ -381,13 +381,13 @@ func (e *statusError) Error() string { return fmt.Sprintf("endpoint returned %d"
 // parseRetryAfter reads either RFC 9110 Retry-After form (delay-seconds or an
 // HTTP-date), returning 0 when the header is absent, unparsable, or already past.
 //
-// This is the third Retry-After parser in the repo, alongside cmd/gc's
+// This is the third Retry-After parser in the repo, alongside cmd/pc's
 // parseRetryAfter (remote stream reconnect) and internal/api's
 // parseRigRetryAfter (rig-create wait client), which are maintained as
 // documented twins. Both of those deliberately ignore the HTTP-date form as
 // over-precise for a client backoff; honoring it here is intentional, because an
 // export sink refusing a batch is exactly the case where it can name an absolute
-// time it will be ready. pkg/ cannot import cmd/gc and each caller carries its
+// time it will be ready. pkg/ cannot import cmd/pc and each caller carries its
 // own bound, so unification waits for a fourth consumer.
 func parseRetryAfter(v string) time.Duration {
 	v = strings.TrimSpace(v)

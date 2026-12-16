@@ -1,6 +1,6 @@
 import type { BeadNode } from '../../lib/beadGraph';
 
-// The needs/blocks dependency view for a single bead (gascity-dashboard-14s1).
+// The needs/blocks dependency view for a single bead (plasmacity-dashboard-14s1).
 // Lifted out of the board row, where the tree was cramped into a kanban
 // column, into the detail modal where it has room to read. Upstream
 // (`needs`) and downstream (`blocks`) are separate subsections; each target

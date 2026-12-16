@@ -1,9 +1,9 @@
 ---
 title: Supervisor REST API
-description: The typed HTTP + SSE control plane exposed by the `gc` supervisor.
+description: The typed HTTP + SSE control plane exposed by the `pc` supervisor.
 ---
 
-The `gc` supervisor exposes a single, typed HTTP control plane
+The `pc` supervisor exposes a single, typed HTTP control plane
 described by an OpenAPI 3.1 document. Everything the CLI does, any
 third-party client can do too — there is no hidden surface.
 
@@ -12,12 +12,12 @@ API projects over.
 
 ## Get the spec
 
-- **<a href="https://raw.githubusercontent.com/gastownhall/gascity/main/docs/reference/schema/openapi.json" target="_blank" rel="noopener">openapi.json</a>** —
+- **<a href="https://raw.githubusercontent.com/honki12345/plasma-city/main/docs/reference/schema/openapi.json" target="_blank" rel="noopener">openapi.json</a>** —
   the authoritative contract. Drop it into Stoplight, Postman,
   Swagger UI, or any OpenAPI-aware tool to browse operations
   interactively.
-- **<a href="https://raw.githubusercontent.com/gastownhall/gascity/main/docs/reference/schema/events.json" target="_blank" rel="noopener">events.json</a>** —
-  the `gc events` JSONL line schema. It references DTO components in
+- **<a href="https://raw.githubusercontent.com/honki12345/plasma-city/main/docs/reference/schema/events.json" target="_blank" rel="noopener">events.json</a>** —
+  the `pc events` JSONL line schema. It references DTO components in
   `openapi.json`, so the API remains the source of truth.
 - **The running supervisor** serves the spec for its own version at
   `GET /openapi.json` and `GET /openapi.yaml` (OpenAPI 3.1), with OpenAPI 3.0
@@ -118,13 +118,13 @@ Every error response is an RFC 9457 Problem Details body
 (`application/problem+json`), described by `components.schemas.ErrorModel`.
 
 **Branch on the machine-readable identity, not on prose.** An error carries a
-stable `type` URN of the form `urn:gascity:error:<code>` and a convenience
+stable `type` URN of the form `urn:plasmacity:error:<code>` and a convenience
 `code` member (the URN's final segment) — for example
-`type: "urn:gascity:error:bead-not-found"`, `code: "bead-not-found"`. This is
+`type: "urn:plasmacity:error:bead-not-found"`, `code: "bead-not-found"`. This is
 the canonical identifier to switch on; it never changes between occurrences and
 is independent of the human-readable `title`/`detail`. The full catalog of
 codes the API can return is published in the spec as the
-`x-gascity-problem-types` extension on the `ErrorModel.type` schema.
+`x-plasmacity-problem-types` extension on the `ErrorModel.type` schema.
 
 The `detail` field remains a human-readable, occurrence-specific explanation.
 Some legacy paths still encode a semantic hint as a `code: ` prefix on `detail`
@@ -134,7 +134,7 @@ deprecated. An error whose body omits `code` is an as-yet-unconverted legacy
 path — match it by `status` and `detail` until it gains a code.
 
 The framework's built-in request validation (e.g. a required string posted
-empty, or `limit=-1`) carries `type: "urn:gascity:error:validation-failed"`,
+empty, or `limit=-1`) carries `type: "urn:plasmacity:error:validation-failed"`,
 usually as `422 Unprocessable Entity` — but as `400 Bad Request` for a body it
 cannot parse and `415 Unsupported Media Type` for an unsupported content type;
 the `code`/`type` is the constant across those statuses, and the `errors` array
@@ -218,7 +218,7 @@ Either order works. The recommended flow is:
 **Empty supervisor is fine.** The event stream works even when
 no cities existed before the `POST`. `POST` writes the city to
 the supervisor registry (`cities.toml`) and creates
-`.gc/events.jsonl` synchronously before returning 202, so the
+`.pc/events.jsonl` synchronously before returning 202, so the
 event multiplexer finds the new city on the very next
 `buildMultiplexer` call. Subscribers do **not** need to retry on
 `503 no_providers`; if that error surfaces after a successful
@@ -246,7 +246,7 @@ orchestrator on its next tick and emits the completion event.
 
 The city directory on disk is **not** touched. This operation only
 detaches the city from the supervisor; reattaching it later is a
-simple `gc register`.
+simple `pc register`.
 
 ### Response
 
@@ -286,13 +286,13 @@ wait for the returned `request_id`.
 
 ## Event Contract
 
-The event APIs, the SSE streams, and `gc events` are the same contract
+The event APIs, the SSE streams, and `pc events` are the same contract
 at three different presentation layers. The API is the source of
 truth.
 
 For the explicit CLI output contract, including JSONL framing, empty-output
 behavior, heartbeat suppression, and the `--seq` plain-text cursor format, see
-[gc events Formats](/reference/events).
+[pc events Formats](/reference/events).
 
 ### City Scope
 
@@ -320,11 +320,11 @@ requests.
 - Resume:
   - `Last-Event-ID` or `after_seq`; omit both to start from the
     current city event head.
-- `gc events` in city scope outputs one `TypedEventStreamEnvelope` JSON
+- `pc events` in city scope outputs one `TypedEventStreamEnvelope` JSON
   object per line.
-- `gc events --watch` and `gc events --follow` in city scope output one
+- `pc events --watch` and `pc events --follow` in city scope output one
   `EventStreamEnvelope` JSON object per line.
-- `gc events --seq` in city scope prints the API's `X-GC-Index` value.
+- `pc events --seq` in city scope prints the API's `X-GC-Index` value.
 
 ### Supervisor Scope
 
@@ -340,11 +340,11 @@ requests.
 - Resume:
   - `Last-Event-ID` or `after_cursor`; omit both to start from the
     current supervisor event head.
-- `gc events` in supervisor scope outputs one `TypedTaggedEventStreamEnvelope`
+- `pc events` in supervisor scope outputs one `TypedTaggedEventStreamEnvelope`
   JSON object per line.
-- `gc events --watch` and `gc events --follow` in supervisor scope
+- `pc events --watch` and `pc events --follow` in supervisor scope
   output one `TaggedEventStreamEnvelope` JSON object per line.
-- `gc events --seq` in supervisor scope prints the current composite
+- `pc events --seq` in supervisor scope prints the current composite
   supervisor cursor, suitable for `--after-cursor`.
 
 ### Transport vs Semantic Type

@@ -62,7 +62,7 @@ func openFakeConn(t *testing.T, fake *fakeProbeConnector) *sql.Conn {
 }
 
 // ReadCursorsDirect is the reader behind schema_compat at every native open and
-// every controller stand-down tick (cmd/gc's preflight cursor reader, and the
+// every controller stand-down tick (cmd/pc's preflight cursor reader, and the
 // reader over a binding engine's own handle). With both lanes present it reads
 // them in one round trip, with no existence probe.
 func TestReadCursorsDirectReadsBothLanesInOneRoundTrip(t *testing.T) {
@@ -84,7 +84,7 @@ func TestReadCursorsDirectReadsBothLanesInOneRoundTrip(t *testing.T) {
 // ER_NO_SUCH_TABLE or in Dolt's own words.
 func TestReadCursorsDirectReadsAMissingIgnoredLaneAsZero(t *testing.T) {
 	for name, missing := range map[string]error{
-		"mysql 1146": &mysql.MySQLError{Number: 1146, Message: "Table 'gascity.ignored_schema_migrations' doesn't exist"},
+		"mysql 1146": &mysql.MySQLError{Number: 1146, Message: "Table 'plasmacity.ignored_schema_migrations' doesn't exist"},
 		"dolt":       errors.New("table not found: ignored_schema_migrations"),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -106,7 +106,7 @@ func TestReadCursorsDirectReadsAMissingIgnoredLaneAsZero(t *testing.T) {
 // Any other failure is an error, never a cursor of 0: a cursor misread as 0
 // would read a store ahead of the library as one behind it.
 func TestReadCursorsDirectReturnsOtherErrorsRatherThanZero(t *testing.T) {
-	missing := &mysql.MySQLError{Number: 1146, Message: "Table 'gascity.ignored_schema_migrations' doesn't exist"}
+	missing := &mysql.MySQLError{Number: 1146, Message: "Table 'plasmacity.ignored_schema_migrations' doesn't exist"}
 	for name, fake := range map[string]*fakeProbeConnector{
 		"the combined read": {queryErrs: map[string]error{bothCursorsQuery: &mysql.MySQLError{Number: 1105, Message: "connection reset"}}},
 		"a per-lane read": {

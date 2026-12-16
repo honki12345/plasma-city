@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestResolveLockedRemoteImportAcceptsBundledSyntheticCache(t *testing.T) {
@@ -106,13 +106,16 @@ func TestResolveInstalledRemoteImportAcceptsBundledSyntheticCache(t *testing.T) 
 	}
 }
 
-func TestResolveImportPackRefAcceptsPublicGastownSyntheticCache(t *testing.T) {
+func TestResolveImportPackRefAcceptsBundledTreeURLSyntheticCache(t *testing.T) {
 	home, cityDir := setupBundledImportTest(t)
-	source := PublicGastownPackSource
-	commit := strings.TrimPrefix(PublicGastownPackVersion, "sha:")
+	source, ok := builtinpacks.CanonicalImportSource("dolt")
+	if !ok {
+		t.Fatal("bundled dolt pack not registered")
+	}
+	commit := strings.TrimPrefix(BundledPackImportVersion, "sha:")
 	writeBundledImportLock(t, cityDir, source, commit)
 	cacheDir := bundledRepoCacheDir(home, source, commit)
-	if err := builtinpacks.MaterializeSyntheticRepo(cacheDir, builtinpacks.PublicRepository, commit); err != nil {
+	if err := builtinpacks.MaterializeSyntheticRepo(cacheDir, builtinpacks.Repository, commit); err != nil {
 		t.Fatalf("materialize synthetic repo: %v", err)
 	}
 
@@ -120,7 +123,7 @@ func TestResolveImportPackRefAcceptsPublicGastownSyntheticCache(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolveImportPackRef: %v", err)
 	}
-	want := filepath.Join(cacheDir, "gastown")
+	want := filepath.Join(cacheDir, "examples", "bd", "dolt")
 	if got != want {
 		t.Fatalf("import path = %q, want %q", got, want)
 	}
@@ -136,10 +139,13 @@ func TestResolveImportPackRefAcceptsPublicGastownSyntheticCache(t *testing.T) {
 // of the bundled-aware resolveImportPackRef.
 func TestLoadWithIncludes_RigBundledImportSelfHealsOfflineWithoutLock(t *testing.T) {
 	home, cityDir := setupBundledImportTest(t)
-	source := PublicGastownPackSource
-	commit := strings.TrimPrefix(PublicGastownPackVersion, "sha:")
+	source, ok := builtinpacks.CanonicalImportSource("dolt")
+	if !ok {
+		t.Fatal("bundled dolt pack not registered")
+	}
+	commit := strings.TrimPrefix(BundledPackImportVersion, "sha:")
 	cacheDir := bundledRepoCacheDir(home, source, commit)
-	if err := builtinpacks.MaterializeSyntheticRepo(cacheDir, builtinpacks.PublicRepository, commit); err != nil {
+	if err := builtinpacks.MaterializeSyntheticRepo(cacheDir, builtinpacks.Repository, commit); err != nil {
 		t.Fatalf("materialize synthetic repo: %v", err)
 	}
 
@@ -154,11 +160,11 @@ path = "/tmp/proj"
 [rigs.imports.gs]
 source = %q
 version = %q
-`, source, PublicGastownPackVersion))
+`, source, BundledPackImportVersion))
 
 	// Intentionally no packs.lock: the rig-scoped bundled import must
 	// self-heal from embedded content offline, just like a city import does
-	// before the first `gc import install` writes the lock.
+	// before the first `pc import install` writes the lock.
 	cfg, _, err := LoadWithIncludes(fsys.OSFS{}, filepath.Join(cityDir, "city.toml"))
 	if err != nil {
 		t.Fatalf("LoadWithIncludes with no packs.lock: %v", err)
@@ -175,20 +181,10 @@ version = %q
 	}
 }
 
-func TestPublicGastownPackSourceMapsToBundledGastownPack(t *testing.T) {
-	name, ok := builtinpacks.NameForSource(PublicGastownPackSource)
-	if !ok {
-		t.Fatalf("PublicGastownPackSource %q is not recognized as a bundled pack source", PublicGastownPackSource)
-	}
-	if name != "gastown" {
-		t.Fatalf("PublicGastownPackSource maps to bundled pack %q, want gastown", name)
-	}
-}
-
 func TestResolvePackRefServesLockedImportEvenWithGitRef(t *testing.T) {
 	// Regression test: a workspace.includes entry with an explicit "#ref"
 	// (e.g., "#main") previously bypassed the import lock and required the
-	// city-local .gc/cache/includes/ directory to exist. After the fix,
+	// city-local .pc/cache/includes/ directory to exist. After the fix,
 	// resolvePackRef checks the lock first regardless of the gitRef.
 	home, cityDir := setupBundledImportTest(t)
 	const source = "https://github.com/example/mypack.git"
@@ -205,7 +201,7 @@ fetched = "2026-01-01T00:00:00Z"
 `, source, commit))
 
 	// Populate the shared repo cache with a fake git checkout.
-	cacheRoot := filepath.Join(home, ".gc", "cache", "repos")
+	cacheRoot := filepath.Join(home, ".pc", "cache", "repos")
 	cacheDir := filepath.Join(cacheRoot, RepoCacheKey(source, commit))
 	mustMkdirAll(t, filepath.Join(cacheDir, ".git"), 0o755)
 	writeTestFile(t, cacheDir, ".git/index", "idx")
@@ -242,7 +238,7 @@ func TestResolveLockedRemoteImportSurfacesInvalidBundledMarker(t *testing.T) {
 	cacheDir := bundledRepoCacheDir(home, source, commit)
 	writeTestFile(t, cacheDir, ".gc-bundled-pack-cache.toml", `
 schema = 99
-repository = "https://github.com/gastownhall/gascity.git"
+repository = "https://github.com/honki12345/plasma-city.git"
 commit = "abc123def456abc123def456abc123def456abc123de"
 content_hash = "sha256:deadbeef"
 `)
@@ -287,7 +283,7 @@ func TestResolveLockedRemoteImportPrefersGitCacheOverInvalidBundledMarker(t *tes
 	mustMkdirAll(t, filepath.Join(cacheDir, ".git"), 0o755)
 	writeTestFile(t, cacheDir, ".gc-bundled-pack-cache.toml", `
 schema = 99
-repository = "https://github.com/gastownhall/gascity.git"
+repository = "https://github.com/honki12345/plasma-city.git"
 commit = "different"
 content_hash = "sha256:deadbeef"
 `)
@@ -341,7 +337,7 @@ func setupBundledImportTest(t *testing.T) (home, cityDir string) {
 	dir := t.TempDir()
 	home = filepath.Join(dir, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityDir = filepath.Join(dir, "city")
 	mustMkdirAll(t, cityDir, 0o755)
 	return home, cityDir
@@ -368,7 +364,7 @@ fetched = "2026-04-10T00:00:00Z"
 }
 
 func bundledRepoCacheDir(home, source, commit string) string {
-	return filepath.Join(home, ".gc", "cache", "repos", RepoCacheKey(source, commit))
+	return filepath.Join(home, ".pc", "cache", "repos", RepoCacheKey(source, commit))
 }
 
 // canonicalBundledCommit returns the only commit the running binary
@@ -382,13 +378,13 @@ func canonicalBundledCommit(source string) string {
 // bundled source is served from the binary's embedded content: only the
 // source's canonical pin qualifies. Spellings are normalized per
 // builtinpacks.SourceLayout — public gascity-packs sources carry the
-// public registry pins, while gascity.git sources (including the legacy
-// gascity.git gastown spelling) carry the bundled gascity.git pin.
+// public registry pins, while plasmacity.git sources (including the legacy
+// plasmacity.git gastown spelling) carry the bundled plasmacity.git pin.
 func TestIsBundledSourceAtCanonicalPin(t *testing.T) {
 	coreSource := bundledPackSource()
 	gascityGitCommit := strings.TrimPrefix(BundledPackImportVersion, "sha:")
-	publicGastownCommit := strings.TrimPrefix(PublicGastownPackVersion, "sha:")
-	legacyGastownSource := builtinpacks.MustSource("gastown")
+	doltTreeSource, _ := builtinpacks.CanonicalImportSource("dolt")
+	legacyDoltSource := builtinpacks.Repository + "//examples/dolt"
 
 	tests := []struct {
 		name   string
@@ -396,17 +392,15 @@ func TestIsBundledSourceAtCanonicalPin(t *testing.T) {
 		commit string
 		want   bool
 	}{
-		{"core at canonical gascity.git pin", coreSource, gascityGitCommit, true},
+		{"core at canonical plasmacity.git pin", coreSource, gascityGitCommit, true},
 		{"core at non-canonical commit", coreSource, "abc123def456abc123def456abc123def456abc123de", false},
-		{"public gastown tree URL at public pin", PublicGastownPackSource, publicGastownCommit, true},
-		{"public gastown git subpath spelling at public pin", builtinpacks.PublicRepository + "//gastown", publicGastownCommit, true},
-		{"public gastown at gascity.git pin", PublicGastownPackSource, gascityGitCommit, false},
-		{"legacy gascity.git gastown at gascity.git pin", legacyGastownSource, gascityGitCommit, true},
-		{"legacy gascity.git gastown at public pin", legacyGastownSource, publicGastownCommit, false},
+		{"dolt tree URL at canonical pin", doltTreeSource, gascityGitCommit, true},
+		{"legacy plasmacity.git dolt spelling at canonical pin", legacyDoltSource, gascityGitCommit, true},
+		{"legacy plasmacity.git dolt spelling at non-canonical commit", legacyDoltSource, "abc123def456abc123def456abc123def456abc123de", false},
+		{"upstream gascity-packs gastown is not bundled", "https://github.com/gastownhall/gascity-packs/tree/main/gastown", gascityGitCommit, false},
 		{"non-bundled URL", "https://github.com/example/other.git//pack", gascityGitCommit, false},
 		{"empty commit", coreSource, "", false},
-		{"core at superseded gascity.git canonical pin", coreSource, lastSupersededCommit(SupersededBundledPackImportVersions), true},
-		{"public gastown at superseded public pin", PublicGastownPackSource, lastSupersededCommit(SupersededPublicGastownPackVersions), false},
+		{"core at superseded plasmacity.git canonical pin", coreSource, lastSupersededCommit(SupersededBundledPackImportVersions), true},
 		{"core at abbreviated superseded pin", coreSource, lastSupersededCommit(SupersededBundledPackImportVersions)[:10], true},
 		{"core at uppercase superseded pin", coreSource, strings.ToUpper(lastSupersededCommit(SupersededBundledPackImportVersions)), true},
 		{"core at too-short superseded prefix", coreSource, lastSupersededCommit(SupersededBundledPackImportVersions)[:6], false},
@@ -428,12 +422,12 @@ func lastSupersededCommit(pins []string) string {
 }
 
 // TestSupersededGascityGitPinServesEmbeddedContent pins the upgrade path for
-// a city whose core/bd/dolt imports carry a superseded gascity.git canonical
-// pin (every city created by gc through v1.5.0 carries sha:f895c0ff47). Those
-// pins only ever meant "the pack bundled with gc": the commit itself holds
+// a city whose core/bd/dolt imports carry a superseded plasmacity.git canonical
+// pin (every city created by pc through v1.5.0 carries sha:f895c0ff47). Those
+// pins only ever meant "the pack bundled with pc": the commit itself holds
 // June 2026 content. Config load must keep serving the running binary's
 // embedded content offline, with or without a lock entry, instead of failing
-// until "gc doctor --fix" and pointing at "gc import install", which fetched
+// until "pc doctor --fix" and pointing at "pc import install", which fetched
 // the stale commit from git.
 func TestSupersededGascityGitPinServesEmbeddedContent(t *testing.T) {
 	source := bundledPackSource()
@@ -447,7 +441,7 @@ func TestSupersededGascityGitPinServesEmbeddedContent(t *testing.T) {
 		writeBundledImportLock(t, cityDir, source, superseded)
 		got, err := resolveInstalledRemoteImport(source, "sha:"+superseded, cityDir, false)
 		if err != nil {
-			t.Fatalf("resolveInstalledRemoteImport at superseded gascity.git pin: %v", err)
+			t.Fatalf("resolveInstalledRemoteImport at superseded plasmacity.git pin: %v", err)
 		}
 		if want := bundledRepoCacheDir(home, source, superseded); got != want {
 			t.Fatalf("cacheDir = %q, want %q", got, want)
@@ -472,20 +466,17 @@ func TestSupersededGascityGitPinServesEmbeddedContent(t *testing.T) {
 // TestBundledSourcePinnedVersionNormalizesSpellings pins the canonical-pin
 // lookup across source spellings: every spelling addressing a pack through
 // the public gascity-packs repository resolves to that pack's public
-// registry pin, while gascity.git spellings resolve to the bundled
-// gascity.git pin.
+// registry pin, while plasmacity.git spellings resolve to the bundled
+// plasmacity.git pin.
 func TestBundledSourcePinnedVersionNormalizesSpellings(t *testing.T) {
 	tests := []struct {
 		name   string
 		source string
 		want   string
 	}{
-		{"public gastown tree URL", PublicGastownPackSource, PublicGastownPackVersion},
-		{"public gastown git subpath spelling", builtinpacks.PublicRepository + "//gastown", PublicGastownPackVersion},
-		{"public gascity tree URL", PublicGascityPackSource, PublicGascityPackVersion},
-		{"public gascity canonical source", builtinpacks.MustSource("gascity"), PublicGascityPackVersion},
 		{"core canonical source", bundledPackSource(), BundledPackImportVersion},
-		{"legacy gascity.git gastown spelling", builtinpacks.MustSource("gastown"), BundledPackImportVersion},
+		{"dolt tree URL", mustCanonicalImportSource("dolt"), BundledPackImportVersion},
+		{"legacy plasmacity.git dolt spelling", builtinpacks.Repository + "//examples/dolt", BundledPackImportVersion},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -515,7 +506,7 @@ func TestValidateInstalledRemoteCacheRequiresGitForNonCanonicalBundledPin(t *tes
 	if err == nil {
 		t.Fatal("expected non-canonical bundled pin without cache to fail")
 	}
-	if !strings.Contains(err.Error(), "locked but not cached") || !strings.Contains(err.Error(), `run "gc import install"`) {
+	if !strings.Contains(err.Error(), "locked but not cached") || !strings.Contains(err.Error(), `run "pc import install"`) {
 		t.Fatalf("error = %v, want regular not-cached error", err)
 	}
 	if strings.Contains(err.Error(), "synthetic") {
@@ -561,12 +552,12 @@ func TestResolveInstalledRemoteImportNonBundledStillRequiresLock(t *testing.T) {
 // TestResolveInstalledRemoteImportLockedBundledSelfHealsWhenCacheAbsent pins
 // the fresh/upgraded-binary fix: a LOCKED bundled source at its canonical pin
 // whose synthetic cache dir is ABSENT must rebuild offline from the binary's
-// embedded packs instead of hard-failing with "gc import install". A freshly
+// embedded packs instead of hard-failing with "pc import install". A freshly
 // installed binary resolves a new content-hash cache dir (RepoCacheKey folds
 // the embedded-content hash), so the locked import's cache legitimately does
 // not exist yet — and the embedded content is always available offline, just
-// like the no-lock fallback. Guards the tutorial-blocking gc-fatal a fresh
-// rc binary hit on "gc start".
+// like the no-lock fallback. Guards the tutorial-blocking pc-fatal a fresh
+// rc binary hit on "pc start".
 func TestResolveInstalledRemoteImportLockedBundledSelfHealsWhenCacheAbsent(t *testing.T) {
 	home, cityDir := setupBundledImportTest(t)
 	source := bundledPackSource()
@@ -611,138 +602,6 @@ func TestResolveInstalledRemoteImportRejectsDeclaredNonCanonicalPinWithoutLock(t
 	}
 }
 
-// TestSupersededBundledPinErrorsRecommendDoctorFix pins the upgrade
-// remediation UX: a city pinned at a SUPERSEDED canonical public pin (one an
-// older gc release wrote as canonical) hard-fails config load when nothing
-// is cached for that commit. The error must lead with the offline repair
-// purpose-built for this case — "gc doctor --fix" re-pins to the current
-// canonical and serves embedded content — and keep "gc import install" as
-// the exact-commit network fallback. Without the doctor pointer, every
-// public-pin bump strands such cities on a network-only resolution path,
-// the exact outcome the superseded-pin machinery exists to prevent.
-func TestSupersededBundledPinErrorsRecommendDoctorFix(t *testing.T) {
-	if len(SupersededPublicGastownPackVersions) == 0 {
-		t.Skip("no superseded public gastown pins in this release")
-	}
-	superseded := SupersededPublicGastownPackVersions[0]
-	source, ok := builtinpacks.CanonicalImportSource("gastown")
-	if !ok {
-		t.Fatal("bundled gastown pack not registered")
-	}
-
-	assertDoctorFirstRemediation := func(t *testing.T, err error) {
-		t.Helper()
-		if err == nil {
-			t.Fatal("expected superseded pin without cache to fail")
-		}
-		if !strings.Contains(err.Error(), "superseded canonical") {
-			t.Fatalf("error = %v, want the superseded-pin diagnosis", err)
-		}
-		if !strings.Contains(err.Error(), `run "gc doctor --fix"`) {
-			t.Fatalf("error = %v, want gc doctor --fix as the primary (offline) remediation", err)
-		}
-		if !strings.Contains(err.Error(), `"gc import install"`) {
-			t.Fatalf("error = %v, want gc import install as the exact-commit fallback", err)
-		}
-	}
-
-	t.Run("locked but not cached", func(t *testing.T) {
-		_, cityDir := setupBundledImportTest(t)
-		writeBundledImportLock(t, cityDir, source, strings.TrimPrefix(superseded, "sha:"))
-		_, err := resolveInstalledRemoteImport(source, superseded, cityDir, false)
-		assertDoctorFirstRemediation(t, err)
-	})
-
-	t.Run("missing packs.lock", func(t *testing.T) {
-		_, cityDir := setupBundledImportTest(t)
-		_, err := resolveInstalledRemoteImport(source, superseded, cityDir, false)
-		assertDoctorFirstRemediation(t, err)
-	})
-
-	t.Run("missing packs.lock entry", func(t *testing.T) {
-		_, cityDir := setupBundledImportTest(t)
-		writeBundledImportLock(t, cityDir, "https://github.com/example/other.git", "0123456789abcdef0123456789abcdef01234567")
-		_, err := resolveInstalledRemoteImport(source, superseded, cityDir, false)
-		assertDoctorFirstRemediation(t, err)
-	})
-
-	// A deliberate user pin at a commit that was never canonical keeps the
-	// plain install remediation — the doctor re-pin would not honor it.
-	t.Run("non-superseded pin stays plain", func(t *testing.T) {
-		_, cityDir := setupBundledImportTest(t)
-		_, err := resolveInstalledRemoteImport(source, "sha:0123456789abcdef0123456789abcdef01234567", cityDir, false)
-		if err == nil || !strings.Contains(err.Error(), `run "gc import install"`) {
-			t.Fatalf("err = %v, want the plain gc import install remediation", err)
-		}
-		if strings.Contains(err.Error(), "gc doctor --fix") {
-			t.Fatalf("err = %v, must not recommend the doctor re-pin for a deliberate non-canonical pin", err)
-		}
-	})
-}
-
-// TestGascityRolesSubpackSharesGascityPinAndCache pins ga-73eoo's config side:
-// the gascity template's default rig import (gascity/roles) is a bundled
-// subpack of the gascity pack. It carries the gascity pin, is served from
-// embedded content only at that pin, shares the gascity pack's synthetic
-// cache directory (no second materialization), and moves with the gascity pin
-// when the packv2-import-state doctor fix re-pins a superseded canonical one.
-func TestGascityRolesSubpackSharesGascityPinAndCache(t *testing.T) {
-	roles := PublicGascityRolesPackSource
-	if got := BundledSourcePinnedVersion(roles); got != PublicGascityPackVersion {
-		t.Fatalf("BundledSourcePinnedVersion(roles) = %q, want the gascity pin %q", got, PublicGascityPackVersion)
-	}
-	commit := strings.TrimPrefix(PublicGascityPackVersion, "sha:")
-	if !IsBundledSourceAtCanonicalPin(roles, commit) {
-		t.Fatalf("roles at the gascity pin must be served from embedded content")
-	}
-	const other = "0123456789abcdef0123456789abcdef01234567"
-	if IsBundledSourceAtCanonicalPin(roles, other) {
-		t.Fatalf("roles at a non-canonical commit must stay an ordinary remote import")
-	}
-	if a, b := RepoCacheKey(roles, commit), RepoCacheKey(PublicGascityPackSource, commit); a != b {
-		t.Fatalf("roles cache key %s != gascity cache key %s; the subpack must share its parent's synthetic cache", a, b)
-	}
-	if RepoCacheKey(roles, other) == RepoCacheKey(roles, commit) {
-		t.Fatalf("a non-canonical roles pin must not key into the synthetic cache")
-	}
-	for _, old := range SupersededPublicGascityPackVersions {
-		current, ok := SupersededBundledPinTarget(roles, old)
-		if !ok || current != PublicGascityPackVersion {
-			t.Fatalf("SupersededBundledPinTarget(roles, %s) = (%q, %v), want (%q, true): roles must move with the gascity pin", old, current, ok, PublicGascityPackVersion)
-		}
-	}
-	if _, ok := SupersededBundledPinTarget(roles, "sha:"+other); ok {
-		t.Fatalf("a deliberate non-canonical roles pin must not be rewritten")
-	}
-}
-
-// TestResolveGascityRolesWithoutLockIsOffline pins the ga-73eoo user-facing
-// fix: with no packs.lock (a fresh gc init before install) the roles import
-// resolves from the binary's embedded gascity tree, and the resolved pack
-// root holds the roles pack.toml. No git runs: the cache is synthetic.
-func TestResolveGascityRolesWithoutLockIsOffline(t *testing.T) {
-	home, cityDir := setupBundledImportTest(t)
-	roles := PublicGascityRolesPackSource
-	commit := canonicalBundledCommit(roles)
-
-	got, err := resolveInstalledRemoteImport(roles, PublicGascityPackVersion, cityDir, false)
-	if err != nil {
-		t.Fatalf("resolveInstalledRemoteImport(roles) without lock: %v", err)
-	}
-	if want := bundledRepoCacheDir(home, PublicGascityPackSource, commit); got != want {
-		t.Fatalf("cacheDir = %q, want the gascity pack's synthetic cache %q", got, want)
-	}
-	if err := builtinpacks.ValidateSyntheticRepo(got, builtinpacks.PublicRepository, commit); err != nil {
-		t.Fatalf("roles fallback did not hydrate a valid synthetic cache: %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(got, "gascity", "roles", "pack.toml")); err != nil {
-		t.Fatalf("roles pack root missing from the synthetic cache: %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(got, ".git")); !os.IsNotExist(err) {
-		t.Fatalf("synthetic roles cache must not be a git checkout (stat .git err = %v)", err)
-	}
-}
-
 // TestMatchSupersededPinSpellings pins the spelling tolerance of the
 // superseded-pin match: case-insensitive, "sha:" optional, and an
 // abbreviation of at least 7 hex digits that names exactly one entry. Any
@@ -773,4 +632,12 @@ func TestMatchSupersededPinSpellings(t *testing.T) {
 			t.Errorf("matchSupersededPin(%q) = %v, want %v", tt.version, got, tt.want)
 		}
 	}
+}
+
+func mustCanonicalImportSource(name string) string {
+	source, ok := builtinpacks.CanonicalImportSource(name)
+	if !ok {
+		panic("missing bundled pack " + name)
+	}
+	return source
 }

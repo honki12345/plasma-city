@@ -1,6 +1,6 @@
 package beads
 
-import "github.com/gastownhall/gascity/internal/testutil"
+import "github.com/honki12345/plasma-city/internal/testutil"
 
 // beadsHangBudget bounds the pure hang-detector waits in this package that watch
 // a background goroutine reach a checkpoint or finish (context-cancellation
@@ -15,7 +15,7 @@ import "github.com/gastownhall/gascity/internal/testutil"
 // "Floors, ceilings, and inputs"): it is the minimum safe deadline for a timer
 // racing a goroutine under CI CPU saturation, not a bound tuned for any one
 // package's actual goroutines. Mirrors the precedent in
-// cmd/gc/hangbudget_test.go (hangBudget = 6 * testutil.GoroutineRaceTimeout).
+// cmd/pc/hangbudget_test.go (hangBudget = 6 * testutil.GoroutineRaceTimeout).
 //
 // DO NOT tune beadsHangBudget to make a failing test pass. A test that needs a
 // latency bound or a negative assertion ("nothing arrived within X") must keep

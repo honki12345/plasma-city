@@ -6,16 +6,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/formula"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/formula"
 )
 
 // makeWorkflowRecipe builds a minimal formula recipe with a root and N task steps.
 func makeWorkflowRecipe(name string, stepIDs ...string) *formula.Recipe {
 	steps := []formula.RecipeStep{
 		{ID: name, Title: name, Type: "task", IsRoot: true, Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		}},
 	}
 	var deps []formula.RecipeDep
@@ -45,8 +45,8 @@ func setupWorkflow(t *testing.T, store *beads.MemStore) beads.Bead {
 		Title: "Test Workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	if err != nil {
@@ -63,7 +63,7 @@ func setupWorkflowChild(t *testing.T, store *beads.MemStore, rootID, title strin
 		Type:     "task",
 		ParentID: rootID,
 		Metadata: map[string]string{
-			"gc.root_bead_id": rootID,
+			"pc.root_bead_id": rootID,
 		},
 	})
 	if err != nil {
@@ -87,7 +87,7 @@ func assertBlockingDep(t *testing.T, store *beads.MemStore, fromID, toID string)
 	t.Errorf("expected blocking dep %s -> %s, not found (deps: %+v)", fromID, toID, deps)
 }
 
-// assertAllBeadsHaveRootID verifies every bead in the sub-DAG has the expected gc.root_bead_id.
+// assertAllBeadsHaveRootID verifies every bead in the sub-DAG has the expected pc.root_bead_id.
 func assertAllBeadsHaveRootID(t *testing.T, store *beads.MemStore, idMapping map[string]string, expectedRootID string) {
 	t.Helper()
 	for stepID, beadID := range idMapping {
@@ -95,8 +95,8 @@ func assertAllBeadsHaveRootID(t *testing.T, store *beads.MemStore, idMapping map
 		if err != nil {
 			t.Fatalf("Get(%s) for step %s: %v", beadID, stepID, err)
 		}
-		if got := b.Metadata["gc.root_bead_id"]; got != expectedRootID {
-			t.Errorf("step %s (bead %s): gc.root_bead_id = %q, want %q", stepID, beadID, got, expectedRootID)
+		if got := b.Metadata["pc.root_bead_id"]; got != expectedRootID {
+			t.Errorf("step %s (bead %s): pc.root_bead_id = %q, want %q", stepID, beadID, got, expectedRootID)
 		}
 	}
 }
@@ -124,7 +124,7 @@ func TestAttachBasic(t *testing.T) {
 		t.Errorf("WorkflowRootID = %q, want %q (parent workflow root)", result.WorkflowRootID, root.ID)
 	}
 
-	// All sub-DAG beads should have gc.root_bead_id = workflow root
+	// All sub-DAG beads should have pc.root_bead_id = workflow root
 	assertAllBeadsHaveRootID(t, store, result.IDMapping, root.ID)
 
 	// Leaf should block on sub-DAG root
@@ -154,7 +154,7 @@ func TestAttachBasicGraphApplyPreservesWorkflowRootID(t *testing.T) {
 	assertBlockingDep(t, store, leaf.ID, result.RootID)
 }
 
-// Test 2: Attach to workflow root itself (bead with no gc.root_bead_id)
+// Test 2: Attach to workflow root itself (bead with no pc.root_bead_id)
 func TestAttachToWorkflowRoot(t *testing.T) {
 	store := beads.NewMemStore()
 	root := setupWorkflow(t, store)
@@ -166,7 +166,7 @@ func TestAttachToWorkflowRoot(t *testing.T) {
 		t.Fatalf("Attach: %v", err)
 	}
 
-	// When attaching to the root itself, gc.root_bead_id should be the root's own ID
+	// When attaching to the root itself, pc.root_bead_id should be the root's own ID
 	if result.WorkflowRootID != root.ID {
 		t.Errorf("WorkflowRootID = %q, want %q", result.WorkflowRootID, root.ID)
 	}
@@ -179,7 +179,7 @@ func TestAttachToWorkflowRoot(t *testing.T) {
 // maintainer-city grafted-wisp incident (gcg-wisp-y785sz). A wisp/source bead
 // grafted mid-workflow carries the true top workflow root in its run-chain
 // metadata (workflow_id / molecule_id, written by sling) but NOT its own
-// gc.root_bead_id. The old Attach fallback checked only gc.root_bead_id and
+// pc.root_bead_id. The old Attach fallback checked only pc.root_bead_id and
 // then defaulted to the parent's own id, stamping the whole sub-DAG (attempt
 // container, scope-check, every child) with the WRONG root. Downstream
 // reconciliation then enumerated siblings via beads.DirectMembers(<wrong root>),
@@ -193,12 +193,12 @@ func TestAttachResolvesRootFromRunChainNotOwnID(t *testing.T) {
 	root := setupWorkflow(t, store)
 
 	// A wisp/source bead grafted mid-workflow: it carries the true root in the
-	// run chain (workflow_id) but has no gc.root_bead_id of its own.
+	// run chain (workflow_id) but has no pc.root_bead_id of its own.
 	wisp, err := store.Create(beads.Bead{
 		Title: "grafted wisp",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":     "wisp",
+			"pc.kind":     "wisp",
 			"workflow_id": root.ID,
 		},
 	})
@@ -225,7 +225,7 @@ func TestAttachResolvesRootFromRunChainNotOwnID(t *testing.T) {
 // ga-yov1rr: the common "polecat resume" case where a content bead is
 // re-attached to a fresh formula after its PRIOR molecule fully closed (the
 // ordinary REQUEST_CHANGES round-trip through a review bead). The content
-// bead's run-chain metadata (workflow_id / molecule_id / gc.root_bead_id)
+// bead's run-chain metadata (workflow_id / molecule_id / pc.root_bead_id)
 // still points at that now-closed prior molecule -- a dead pointer, not a
 // live upstream workflow to honor. Unlike
 // TestAttachResolvesRootFromRunChainNotOwnID (gcg-wisp-y785sz), where the
@@ -286,16 +286,16 @@ func TestAttachBlockingDepPreventsClose(t *testing.T) {
 	// Create chain: A -> B -> C (A blocks B, B blocks C)
 	beadA, _ := store.Create(beads.Bead{
 		Title: "A", Type: "task", ParentID: root.ID,
-		Metadata: map[string]string{"gc.root_bead_id": root.ID},
+		Metadata: map[string]string{"pc.root_bead_id": root.ID},
 	})
 	beadB, _ := store.Create(beads.Bead{
 		Title: "B", Type: "task", ParentID: root.ID,
-		Metadata: map[string]string{"gc.root_bead_id": root.ID},
+		Metadata: map[string]string{"pc.root_bead_id": root.ID},
 		Needs:    []string{beadA.ID},
 	})
 	beadC, _ := store.Create(beads.Bead{
 		Title: "C", Type: "task", ParentID: root.ID,
-		Metadata: map[string]string{"gc.root_bead_id": root.ID},
+		Metadata: map[string]string{"pc.root_bead_id": root.ID},
 		Needs:    []string{beadB.ID},
 	})
 	_ = store.DepAdd(beadB.ID, beadA.ID, "blocks")
@@ -376,7 +376,7 @@ func TestAttachMultiple(t *testing.T) {
 		t.Errorf("B3 should have 0 deps, got %d: %+v", len(deps), deps)
 	}
 
-	// All beads across both sub-DAGs share gc.root_bead_id
+	// All beads across both sub-DAGs share pc.root_bead_id
 	assertAllBeadsHaveRootID(t, store, result1.IDMapping, root.ID)
 	assertAllBeadsHaveRootID(t, store, result2.IDMapping, root.ID)
 
@@ -390,14 +390,14 @@ func TestAttachMultiple(t *testing.T) {
 	}
 }
 
-// Test 5: gc.root_store_ref propagates when set
+// Test 5: pc.root_store_ref propagates when set
 func TestAttachPropagatesStoreRef(t *testing.T) {
 	store := beads.NewMemStore()
 	root := setupWorkflow(t, store)
-	_ = store.SetMetadata(root.ID, "gc.root_store_ref", "rig:test-rig")
+	_ = store.SetMetadata(root.ID, "pc.root_store_ref", "rig:test-rig")
 
 	child := setupWorkflowChild(t, store, root.ID, "Child")
-	_ = store.SetMetadata(child.ID, "gc.root_store_ref", "rig:test-rig")
+	_ = store.SetMetadata(child.ID, "pc.root_store_ref", "rig:test-rig")
 
 	recipe := makeWorkflowRecipe("sub-work", "task-a")
 	result, err := Attach(context.Background(), store, recipe, child.ID, AttachOptions{})
@@ -407,8 +407,8 @@ func TestAttachPropagatesStoreRef(t *testing.T) {
 
 	for stepID, beadID := range result.IDMapping {
 		b, _ := store.Get(beadID)
-		if got := b.Metadata["gc.root_store_ref"]; got != "rig:test-rig" {
-			t.Errorf("step %s (bead %s): gc.root_store_ref = %q, want %q", stepID, beadID, got, "rig:test-rig")
+		if got := b.Metadata["pc.root_store_ref"]; got != "rig:test-rig" {
+			t.Errorf("step %s (bead %s): pc.root_store_ref = %q, want %q", stepID, beadID, got, "rig:test-rig")
 		}
 	}
 }
@@ -443,7 +443,7 @@ func TestAttachVarSubstitution(t *testing.T) {
 		Name: "sub-work",
 		Steps: []formula.RecipeStep{
 			{ID: "sub-work", Title: "Work on {{issue}}", Type: "task", IsRoot: true, Metadata: map[string]string{
-				"gc.kind": "workflow",
+				"pc.kind": "workflow",
 			}},
 			{ID: "sub-work.run", Title: "Run {{issue}}", Type: "task"},
 		},
@@ -518,7 +518,7 @@ func TestAttachWithInterStepDeps(t *testing.T) {
 		Name: "sub-work",
 		Steps: []formula.RecipeStep{
 			{ID: "sub-work", Title: "Sub Work", Type: "task", IsRoot: true, Metadata: map[string]string{
-				"gc.kind": "workflow",
+				"pc.kind": "workflow",
 			}},
 			{ID: "sub-work.run", Title: "Run", Type: "task"},
 			{ID: "sub-work.eval", Title: "Eval", Type: "task"},
@@ -596,10 +596,10 @@ func TestAttachIdempotencyFindsEphemeralExistingRoot(t *testing.T) {
 		Type:      "task",
 		Ephemeral: true,
 		Metadata: map[string]string{
-			"gc.kind":            "workflow",
-			"gc.idempotency_key": "attempt:1",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "attempt",
+			"pc.kind":            "workflow",
+			"pc.idempotency_key": "attempt:1",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "attempt",
 		},
 	})
 	if err != nil {
@@ -611,8 +611,8 @@ func TestAttachIdempotencyFindsEphemeralExistingRoot(t *testing.T) {
 		Ephemeral: true,
 		ParentID:  existingRoot.ID,
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "attempt.run",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "attempt.run",
 		},
 	})
 	if err != nil {
@@ -696,7 +696,7 @@ func TestAttachEpochSuccess(t *testing.T) {
 	store := beads.NewMemStore()
 	root := setupWorkflow(t, store)
 	control := setupWorkflowChild(t, store, root.ID, "Control")
-	_ = store.SetMetadata(control.ID, "gc.control_epoch", "1")
+	_ = store.SetMetadata(control.ID, "pc.control_epoch", "1")
 
 	recipe := makeWorkflowRecipe("attempt", "run")
 	_, err := Attach(context.Background(), store, recipe, control.ID, AttachOptions{
@@ -708,7 +708,7 @@ func TestAttachEpochSuccess(t *testing.T) {
 
 	// Epoch should be incremented to 2
 	updated, _ := store.Get(control.ID)
-	if got := updated.Metadata["gc.control_epoch"]; got != "2" {
+	if got := updated.Metadata["pc.control_epoch"]; got != "2" {
 		t.Errorf("epoch after attach = %q, want 2", got)
 	}
 }
@@ -718,7 +718,7 @@ func TestAttachEpochConflict(t *testing.T) {
 	store := beads.NewMemStore()
 	root := setupWorkflow(t, store)
 	control := setupWorkflowChild(t, store, root.ID, "Control")
-	_ = store.SetMetadata(control.ID, "gc.control_epoch", "3")
+	_ = store.SetMetadata(control.ID, "pc.control_epoch", "3")
 
 	recipe := makeWorkflowRecipe("attempt", "run")
 	_, err := Attach(context.Background(), store, recipe, control.ID, AttachOptions{
@@ -743,7 +743,7 @@ func TestAttachEpochWithIdempotency(t *testing.T) {
 	store := beads.NewMemStore()
 	root := setupWorkflow(t, store)
 	control := setupWorkflowChild(t, store, root.ID, "Control")
-	_ = store.SetMetadata(control.ID, "gc.control_epoch", "1")
+	_ = store.SetMetadata(control.ID, "pc.control_epoch", "1")
 
 	recipe := makeWorkflowRecipe("attempt", "run")
 
@@ -778,7 +778,7 @@ func TestAttachDuplicateRecoveryPopulatesIDMappingAndAdvancesEpoch(t *testing.T)
 	base := beads.NewMemStore()
 	root := setupWorkflow(t, base)
 	control := setupWorkflowChild(t, base, root.ID, "Control")
-	_ = base.SetMetadata(control.ID, "gc.control_epoch", "1")
+	_ = base.SetMetadata(control.ID, "pc.control_epoch", "1")
 
 	store := &attachFailOnceDepStore{
 		Store: base,
@@ -797,8 +797,8 @@ func TestAttachDuplicateRecoveryPopulatesIDMappingAndAdvancesEpoch(t *testing.T)
 	if err != nil {
 		t.Fatalf("get control after failed attach: %v", err)
 	}
-	if afterFailedAttach.Metadata["gc.control_epoch"] != "1" {
-		t.Fatalf("epoch after failed attach = %q, want 1", afterFailedAttach.Metadata["gc.control_epoch"])
+	if afterFailedAttach.Metadata["pc.control_epoch"] != "1" {
+		t.Fatalf("epoch after failed attach = %q, want 1", afterFailedAttach.Metadata["pc.control_epoch"])
 	}
 
 	result, err := Attach(context.Background(), base, recipe, control.ID, AttachOptions{
@@ -819,8 +819,8 @@ func TestAttachDuplicateRecoveryPopulatesIDMappingAndAdvancesEpoch(t *testing.T)
 	if err != nil {
 		t.Fatalf("get control after recovery: %v", err)
 	}
-	if afterRecovery.Metadata["gc.control_epoch"] != "2" {
-		t.Fatalf("epoch after duplicate recovery = %q, want 2", afterRecovery.Metadata["gc.control_epoch"])
+	if afterRecovery.Metadata["pc.control_epoch"] != "2" {
+		t.Fatalf("epoch after duplicate recovery = %q, want 2", afterRecovery.Metadata["pc.control_epoch"])
 	}
 }
 
@@ -843,8 +843,8 @@ func TestAttachIdempotencyRejectsFailedPartialSubDAG(t *testing.T) {
 
 	failedRoots, err := base.List(beads.ListQuery{
 		Metadata: map[string]string{
-			"gc.idempotency_key": "attempt:1",
-			"gc.root_bead_id":    root.ID,
+			"pc.idempotency_key": "attempt:1",
+			"pc.root_bead_id":    root.ID,
 			"molecule_failed":    "true",
 		},
 	})

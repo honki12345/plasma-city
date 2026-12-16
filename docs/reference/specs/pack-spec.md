@@ -1,6 +1,6 @@
 ---
-title: Gas City Pack Specification
-description: Authoritative specification for Gas City pack format and loading semantics.
+title: Plasma City Pack Specification
+description: Authoritative specification for Plasma City pack format and loading semantics.
 ---
 
 | Field | Value |
@@ -11,7 +11,7 @@ description: Authoritative specification for Gas City pack format and loading se
 | Primary implementation | `internal/config/pack.go`, `internal/config/config.go`, `internal/config/compose.go` |
 | User-facing guide | `docs/guides/shareable-packs.md` |
 
-This document specifies the Gas City pack system as a data model, file format,
+This document specifies the Plasma City pack system as a data model, file format,
 and loading process. The current pack schema is `2`; this document uses "pack"
 for the authoring surface.
 
@@ -67,7 +67,7 @@ The `version` is pack metadata. Version selection is controlled by import
 constraints and lockfile resolution, not by a loader comparing `[pack].version`
 directly.
 
-The `requires_gc` field is optional metadata for the minimum compatible `gc`
+The `requires_gc` field is optional metadata for the minimum compatible `pc`
 version. It is parsed and preserved as pack metadata. The current loader,
 importer, and doctor surfaces do not enforce the constraint during load,
 import, or validation; enforcement must be introduced by an explicit future
@@ -164,8 +164,8 @@ The following file-system constructs must not be used as public pack format:
 
 | Construct | Rule | Preferred replacement |
 |---|---|---|
-| Cache directories | A checked-in `pack.toml` must not point at Gas City's local cache as a durable dependency. | Use durable `[imports.<binding>].source` plus optional `version`. |
-| Registry handles | A checked-in `pack.toml` must not persist command-time handles such as `main:gascity`. | Use the registry record's durable `source` and optional `version`. |
+| Cache directories | A checked-in `pack.toml` must not point at Plasma City's local cache as a durable dependency. | Use durable `[imports.<binding>].source` plus optional `version`. |
+| Registry handles | A checked-in `pack.toml` must not persist command-time handles such as `main:plasmacity`. | Use the registry record's durable `source` and optional `version`. |
 | Consumer rig names inside reusable packs | A reusable pack must not assume the names of rigs that will import it. | Use `scope = "rig"` and let the loader stamp the consuming rig name. |
 | Top-level `scripts/` | New packs must not place user scripts in top-level `scripts/`. | Put command/doctor entrypoints beside their command/check, or put private scripts under `assets/`. |
 
@@ -201,7 +201,7 @@ The `[pack]` table defines pack metadata.
 
 ```toml
 [pack]
-name = "gascity"
+name = "plasmacity"
 schema = 2
 version = "1.4.0"
 requires_gc = ">=0.13.0"
@@ -212,7 +212,7 @@ requires_gc = ">=0.13.0"
 | `name` | string | yes | Pack identifier and provenance label. Must not be empty. |
 | `schema` | integer | yes | Pack format version. Must be `2` for this specification. |
 | `version` | string | no | Pack version metadata. |
-| `requires_gc` | string | no | Minimum compatible `gc` version metadata. Parsed and preserved; not currently enforced during load/import/doctor. |
+| `requires_gc` | string | no | Minimum compatible `pc` version metadata. Parsed and preserved; not currently enforced during load/import/doctor. |
 | `description` | string | no | Human-readable pack summary. |
 | `requires` | array of tables | no | Agent requirements validated after expansion. |
 
@@ -243,7 +243,7 @@ Pack imports are named dependencies.
 
 ```toml
 [imports.gc]
-source = "https://github.com/gastownhall/gascity-packs/tree/main/gascity"
+source = "https://github.com/gastownhall/gascity-packs/tree/main/plasmacity"
 version = "^1"
 ```
 
@@ -268,7 +268,7 @@ selector are part of the same source string.
 | `version` | string | no | Compatibility constraint for versioned sources. |
 
 Public import TOML must not use fields named `path`, `ref`, `commit`, or
-`hash`. Registry handles such as `main:gascity` are command-time lookup handles
+`hash`. Registry handles such as `main:plasmacity` are command-time lookup handles
 and must not be persisted as `source`.
 
 City-pack imports use the same table shape at the top level of the root
@@ -465,7 +465,7 @@ The `[runtimes]` table declares pack-shipped runtime provider executables. Each
 
 ```toml
 [runtimes.cloudflare]
-command = "gc-runtime-cloudflare"   # bare name, resolved on PATH
+command = "pc-runtime-cloudflare"   # bare name, resolved on PATH
 protocol = 0
 ```
 
@@ -481,16 +481,16 @@ names shell- and TOML-friendly.
 
 `prompt_delivery` controls what happens when a rendered startup prompt is too
 large for an OS `exec()` argv (see the argv-safety guard in
-`cmd/gc/prompt_delivery.go`). A runtime `gc` does not already classify as
+`cmd/pc/prompt_delivery.go`). A runtime `pc` does not already classify as
 argv-safe or nudge-capable hard-fails on an oversized prompt by default —
 unset is that default. Declaring `prompt_delivery = "nudge-fallback"`
 asserts the executable has a working post-start Nudge path (the same RPP
 Nudge operation builtin nudge-fallback runtimes like `tmux` use) that an
 oversized prompt can reroute through instead of argv. Like `command`, this
-is a pack-composition-time assertion: `gc` accepts the declaration as
+is a pack-composition-time assertion: `pc` accepts the declaration as
 written and does not verify it against the runtime executable, at compose
 time or via the `pack-runtimes` doctor check below. Pack authors can
-self-verify ahead of production: `gc runtime check <name>` resolves the
+self-verify ahead of production: `pc runtime check <name>` resolves the
 declaration and smoke-tests it by invoking the runtime's `nudge` operation
 against a throwaway conformance session, failing the run (`required: nudge`)
 when nudge is absent or broken. That smoke-tests the operation, not that an
@@ -502,7 +502,7 @@ City composition registers declared runtimes into a city-wide selection
 registry (`City.Runtimes`), including runtimes declared by rig-imported packs.
 Selection is city-wide: set `city.toml` `[session].provider` to the declared
 name (`provider = "cloudflare"` for the entry above), or override it for one
-invocation with `GC_SESSION`. An agent's `session` field does not select a
+invocation with `PC_SESSION`. An agent's `session` field does not select a
 runtime; it names a session transport (`acp`, `tmux`, or omitted). Name
 collisions with builtin runtimes or other packs are composition errors. The
 only re-declaration that dedupes is the same pack *directory* reached twice
@@ -511,7 +511,7 @@ distinct pack directories collide even when their pack name, command, and
 protocol all coincide, so a runtime's provenance is never silently
 re-attributed.
 
-`gc runtime check <name>` and `gc runtime conformance <name>` both accept a
+`pc runtime check <name>` and `pc runtime conformance <name>` both accept a
 declared name and run against that pack's executable: `check` is the smoke
 test (handshake, lifecycle round-trip, declared capabilities, optional
 probes), and `conformance` is the full requirement-coded RPP suite. A
@@ -578,7 +578,7 @@ doctor/
 ```
 
 The directory name is the default check name. `run.sh` is the default check
-script. `fix.sh`, when present, opts the check into `gc doctor --fix`.
+script. `fix.sh`, when present, opts the check into `pc doctor --fix`.
 `help.md` is optional help text.
 
 An optional `doctor.toml` may override the default script names or provide
@@ -589,7 +589,7 @@ metadata:
 | `description` | string | no | Human-readable description. |
 | `run` | string | no | Check script path relative to the check directory. Defaults to `run.sh`. |
 | `fix` | string | no | Fix script path relative to the check directory. Defaults to sibling `fix.sh` when present. |
-| `warmup` | bool | no | When true, includes this check in the `gc start` warm-up scan. The check still runs on demand through `gc doctor`. |
+| `warmup` | bool | no | When true, includes this check in the `pc start` warm-up scan. The check still runs on demand through `pc doctor`. |
 
 > **Compatibility:** Legacy `pack.toml` `[[doctor]]` entries remain loader
 > compatibility for existing packs. New packs should use `doctor/<name>/`.
@@ -843,18 +843,18 @@ version selection, cache population, and lockfile update occur before or around
 loading. They must produce a concrete pack root directory whose `pack.toml` can
 be loaded by this specification.
 
-The `gc pack` command surface is registry discovery, local registry
-configuration, authentication, and publish submission: `gc pack registry add`,
+The `pc pack` command surface is registry discovery, local registry
+configuration, authentication, and publish submission: `pc pack registry add`,
 `list`, `remove`, `refresh`, `search`, `show`, `login`, `whoami`, and
 `publish`.
 
 Registry handles are not durable dependency coordinates. The shipped registry
-commands may accept a handle such as `main:gascity` while searching or
+commands may accept a handle such as `main:plasmacity` while searching or
 inspecting registry records; persisted pack TOML must store the resolved
 durable `source` and optional `version` constraint instead.
 
 Installing, checking, or repairing the authored import graph is owned by
-`gc import install` and `gc import check`.
+`pc import install` and `pc import check`.
 
 ### 2.3. Recursive Pack Loading
 
@@ -1096,7 +1096,7 @@ The loader must fail when:
 12. Two or more agents from different source directories share a qualified
     name on the same surface.
 13. A declared pack requirement is not satisfied.
-14. A schema-2 `city.toml` or included fragment uses a removed PackV1 surface such as `rigs.includes`, `[packs.*]`, `workspace.includes`, `workspace.default_rig_includes`, or inline agent definitions. Exception: legacy builtin system-pack includes (`.gc/system/packs/<name>` entries written by older `gc init` versions) are tolerated during migration; the `builtin-pack-imports` doctor check converts them to pinned `[imports]` entries.
+14. A schema-2 `city.toml` or included fragment uses a removed PackV1 surface such as `rigs.includes`, `[packs.*]`, `workspace.includes`, `workspace.default_rig_includes`, or inline agent definitions. Exception: legacy builtin system-pack includes (`.pc/system/packs/<name>` entries written by older `pc init` versions) are tolerated during migration; the `builtin-pack-imports` doctor check converts them to pinned `[imports]` entries.
 
 The loader may skip missing remote pack subpaths in compatibility cases where a
 remote source was fetched but the referenced pack directory no longer exists.

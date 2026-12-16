@@ -96,7 +96,7 @@ legality, and a traceable event timeline.
 
 ## Context
 
-Gas City's API layer (everything under `internal/api/` except the
+Plasma City's API layer (everything under `internal/api/` except the
 `/svc/*` proxy) today has 128 typed Huma operations and 4 SSE
 streaming endpoints. Original pre-migration state had ~169 raw
 `net/http` mux routes (including `/svc/*` proxy subpaths and
@@ -758,7 +758,7 @@ authoritative list. Summary:
 - `internal/api/envelope.go` + `envelope_test.go` — deleted (Fix 3h)
 - `internal/session/manager.go`, `state_machine.go` — wire `Transition()`
   (Fix 3j)
-- `cmd/gc/dashboard/api.go`, `api_fetcher.go`, `serve.go`, `handler.go` —
+- `cmd/pc/dashboard/api.go`, `api_fetcher.go`, `serve.go`, `handler.go` —
   replaced by generated Go client (Fix 3a)
 - `.github/workflows/*`, `Makefile` — regeneration + drift CI (Fix 3a)
 
@@ -792,7 +792,7 @@ At each phase:
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Huma SSE keepalive: no built-in comment frames                       | Manual 15s ticker in stream function (unchanged)                                                                                                                                       |
 | Huma SSE string event IDs not supported                              | Phase 3 Fix 3g adds a string-ID variant of `registerSSE` (decided)                                                                                                                     |
-| Response shape changes break dashboard                               | Phase 3 Fix 3a retargets the dashboard Go proxy (all dashboard files under `cmd/gc/dashboard/` that call `/v0/...`) to the generated client so shape changes are compile errors        |
+| Response shape changes break dashboard                               | Phase 3 Fix 3a retargets the dashboard Go proxy (all dashboard files under `cmd/pc/dashboard/` that call `/v0/...`) to the generated client so shape changes are compile errors        |
 | Supervisor Huma API vs per-city Huma API mux conflict                | Phase 3 topology 1 (decided): single supervisor-owned Huma API, per-city operations live at `/v0/city/{name}/...`                                                                      |
 | Generic output types don't work with Huma OpenAPI                    | Verified: Huma reflection handles generics, generates schema names like `ListOutputAgentResponse`                                                                                      |
 | Blocking `?wait=...` handlers conflict with Huma timeouts            | Verified: no built-in timeout, context cancellation works correctly                                                                                                                    |
@@ -839,7 +839,7 @@ OpenAPI 3.0 downgrade output; some generators prefer it.
   Commit the choice by recording it in the Fix 3.0 "Decision:" line
   below.
 - A TypeScript generator is NOT required. The dashboard frontend
-  proxies through Go (`cmd/gc/dashboard/api.go`); Fix 3a's generated
+  proxies through Go (`cmd/pc/dashboard/api.go`); Fix 3a's generated
   Go client is the single source of truth for that proxy. If a
   future audit shows frontend code calling `/v0/...` directly, a TS
   generator can be added then.
@@ -907,7 +907,7 @@ output (not committed).
 **Status:** CLI surface SHIPPED in commit `cdd8e2dc`. Dashboard Go
 HTTP layer carved out of this plan entirely — see "Out of scope" at
 the top of this document. Any text below that references
-`cmd/gc/dashboard/*` is historical — the dashboard migration is now
+`cmd/pc/dashboard/*` is historical — the dashboard migration is now
 a separate follow-up plan and its files, greps, and acceptance
 criteria are NOT part of this plan's authoritative scope.
 
@@ -916,7 +916,7 @@ criteria are NOT part of this plan's authoritative scope.
 not stay in sync with the spec without a code generator.
 
 (Historical: a second hand-written HTTP layer also lives in the
-dashboard package — `cmd/gc/dashboard/api.go` (~1,886 lines),
+dashboard package — `cmd/pc/dashboard/api.go` (~1,886 lines),
 `api_fetcher.go`, `serve.go`, `handler.go`. Those files are still
 hand-written today; migrating them is tracked in the dashboard
 follow-up plan, NOT here.)
@@ -946,16 +946,16 @@ follow-up plan, NOT here.)
 
 **Not in scope for this plan (tracked elsewhere):**
 
-- Rewriting `cmd/gc/dashboard/*` against the generated client. The
+- Rewriting `cmd/pc/dashboard/*` against the generated client. The
   dashboard still hand-writes HTTP to `/v0/...`; that work is a
   separate plan.
 
 **Files:** `internal/api/client.go`, `internal/api/genclient/` (new),
-`cmd/gc/dashboard/api.go`, `cmd/gc/dashboard/api_fetcher.go`,
-`cmd/gc/dashboard/serve.go`, `cmd/gc/dashboard/handler.go`,
-`Makefile`, `.github/workflows/*`, CLI callers in `cmd/gc/...`,
+`cmd/pc/dashboard/api.go`, `cmd/pc/dashboard/api_fetcher.go`,
+`cmd/pc/dashboard/serve.go`, `cmd/pc/dashboard/handler.go`,
+`Makefile`, `.github/workflows/*`, CLI callers in `cmd/pc/...`,
 tests including `internal/api/client_test.go` and
-`cmd/gc/dashboard/sse_proxy_test.go`.
+`cmd/pc/dashboard/sse_proxy_test.go`.
 
 ### Fix 3b: Put the supervisor on Huma
 
@@ -996,7 +996,7 @@ paths.
   events stream all appear in the committed `openapi.json`.
 - Behavioral tests: existing supervisor/scoped-routing tests pass
   after rewrite (see `handler_agent_crud_test.go:177`,
-  `client_test.go:205`, `cmd/gc/dashboard/sse_proxy_test.go:20`).
+  `client_test.go:205`, `cmd/pc/dashboard/sse_proxy_test.go:20`).
 
 **Files:** `internal/api/supervisor.go`, `internal/api/supervisor_*.go`,
 `internal/api/huma_types_supervisor.go` (new),
@@ -1490,8 +1490,8 @@ and behavioral contracts.
 | `json\.Unmarshal\(`                       | none in `huma_handlers_*.go`, `response_cache.go`, `idempotency.go` |
 | `json\.RawMessage`                        | only `huma_handlers_beads.go:348` (documented input decoder)        |
 | `map\[string\]any` as Huma output body    | none                                                                |
-| `http\.NewRequest` / `http\.Client` / `http\.Get`        | none in `internal/api/client.go` or `cmd/gc/dashboard/{api,api_fetcher,serve,handler}.go` |
-| `json\.NewDecoder` / `json\.Unmarshal\(`  | none in `internal/api/client.go` or `cmd/gc/dashboard/{api,api_fetcher,serve,handler}.go` (except hits through the generated client) |
+| `http\.NewRequest` / `http\.Client` / `http\.Get`        | none in `internal/api/client.go` or `cmd/pc/dashboard/{api,api_fetcher,serve,handler}.go` |
+| `json\.NewDecoder` / `json\.Unmarshal\(`  | none in `internal/api/client.go` or `cmd/pc/dashboard/{api,api_fetcher,serve,handler}.go` (except hits through the generated client) |
 | `StatusUnprocessableEntity` override      | none in `internal/api/server.go`                       |
 | `\bapi\.Error\b\|\bapi\.FieldError\b`     | none (legacy types deleted)                            |
 

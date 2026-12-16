@@ -10,8 +10,8 @@ func TestParseMaintenanceDoltFullSection(t *testing.T) {
 [maintenance.dolt]
 enabled = true
 interval = "168h"
-alert_to = "gascity/mayor"
-gc_timeout = "10m"
+alert_to = "plasmacity/mayor"
+pc_timeout = "10m"
 `
 	cfg, err := Parse([]byte(data))
 	if err != nil {
@@ -23,8 +23,8 @@ gc_timeout = "10m"
 	if cfg.Maintenance.Dolt.Interval != "168h" {
 		t.Errorf("expected Interval=168h, got %q", cfg.Maintenance.Dolt.Interval)
 	}
-	if cfg.Maintenance.Dolt.AlertTo != "gascity/mayor" {
-		t.Errorf("expected AlertTo=gascity/mayor, got %q", cfg.Maintenance.Dolt.AlertTo)
+	if cfg.Maintenance.Dolt.AlertTo != "plasmacity/mayor" {
+		t.Errorf("expected AlertTo=plasmacity/mayor, got %q", cfg.Maintenance.Dolt.AlertTo)
 	}
 	if cfg.Maintenance.Dolt.GCTimeout != "10m" {
 		t.Errorf("expected GCTimeout=10m, got %q", cfg.Maintenance.Dolt.GCTimeout)

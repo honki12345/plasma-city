@@ -14,7 +14,7 @@ import (
 
 func TestReadLegacySessionsSnapshotRefusesSourceChangeAfterPrivateCopy(t *testing.T) {
 	city := t.TempDir()
-	path := filepath.Join(city, ".gc", "store", "sessions.db")
+	path := filepath.Join(city, ".pc", "store", "sessions.db")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}

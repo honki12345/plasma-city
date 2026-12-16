@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/gastownhall/gascity/internal/testpolicy/waiverclock"
+	"github.com/honki12345/plasma-city/internal/testpolicy/waiverclock"
 )
 
 func TestScanAttributesResourcesToExactRunnableOwners(t *testing.T) {
@@ -114,7 +114,7 @@ func TestSmallCountExcludesOnlyDeclaredExactOwnerResources(t *testing.T) {
 	t.Parallel()
 
 	census, err := ScanFS(fstest.MapFS{
-		"cmd/gc/resources_test.go": &fstest.MapFile{Data: []byte(`package main
+		"cmd/pc/resources_test.go": &fstest.MapFile{Data: []byte(`package main
 import (
 	"os"
 	"os/exec"
@@ -133,7 +133,7 @@ func helper() {
 	exec.Command("worker")
 }
 `)},
-		"cmd/gc/tagged_test.go": &fstest.MapFile{Data: []byte(`//go:build integration
+		"cmd/pc/tagged_test.go": &fstest.MapFile{Data: []byte(`//go:build integration
 
 package main
 import (
@@ -147,8 +147,8 @@ func TestTagged(t *testing.T) { os.Setenv("TAGGED", "1") }
 		t.Fatalf("ScanFS: %v", err)
 	}
 	medium := []MediumOwner{
-		validMediumOwner("cmd/gc", "main", "TestMain", ResourceEnvironment),
-		validMediumOwner("cmd/gc", "main", "TestOwned", ResourceCWD, ResourceSubprocess),
+		validMediumOwner("cmd/pc", "main", "TestMain", ResourceEnvironment),
+		validMediumOwner("cmd/pc", "main", "TestOwned", ResourceCWD, ResourceSubprocess),
 	}
 
 	assertSmallCount(t, census, medium, ScopeCmdGCUntagged, ResourceEnvironment, 2, 1)

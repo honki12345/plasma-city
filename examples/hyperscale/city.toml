@@ -5,10 +5,10 @@
 # seed 100 beads, watch 100 pods materialize, then drain.
 #
 # Usage:
-#   gc init --from examples/hyperscale ~/hyperscale-demo
-#   gc build-image examples/hyperscale --tag gc-hyperscale:latest
+#   pc init --from examples/hyperscale ~/hyperscale-demo
+#   pc build-image examples/hyperscale --tag pc-hyperscale:latest
 #   ./contrib/demo/seed-hyperscale.sh 100 ~/hyperscale-demo
-#   cd ~/hyperscale-demo && gc start
+#   cd ~/hyperscale-demo && pc start
 
 [workspace]
 name = "hyperscale"
@@ -25,7 +25,7 @@ source = "packs/hyperscale"
 provider = "k8s"
 
 [session.k8s]
-namespace = "gc"
+namespace = "pc"
 cpu_request = "50m"
 mem_request = "128Mi"
 cpu_limit = "200m"
@@ -43,14 +43,14 @@ shutdown_timeout = "10s"
 # rapidly. Recommended starting value when tuning: 500ms.
 tick_debounce = "500ms"
 
-# Builtin packs compose through explicit imports; the gc binary pre-seeds
+# Builtin packs compose through explicit imports; the pc binary pre-seeds
 # these pinned versions offline from its embedded content. Pinning a
 # different commit fetches that commit from git like any remote import.
 # The builtin-pack-imports doctor check repairs missing entries.
 [imports.core]
-source = "https://github.com/gastownhall/gascity.git//internal/bootstrap/packs/core"
+source = "https://github.com/honki12345/plasma-city.git//internal/bootstrap/packs/core"
 version = "sha:5618ef7125124542c1765d6cfe50dfcd975b126a"
 
 [imports.bd]
-source = "https://github.com/gastownhall/gascity.git//examples/bd"
+source = "https://github.com/honki12345/plasma-city.git//examples/bd"
 version = "sha:5618ef7125124542c1765d6cfe50dfcd975b126a"

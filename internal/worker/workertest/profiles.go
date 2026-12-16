@@ -73,7 +73,7 @@ func Phase1Profiles() []Profile {
 		{
 			ID:       ProfileClaudeTmuxCLI,
 			Provider: "claude/tmux-cli",
-			WorkDir:  "/tmp/gascity/phase1/claude",
+			WorkDir:  "/tmp/plasmacity/phase1/claude",
 			Fixtures: ProfileFixtureSet{
 				FreshRoot:        "testdata/fixtures/claude/fresh",
 				ContinuationRoot: "testdata/fixtures/claude/continuation",
@@ -101,7 +101,7 @@ func Phase1Profiles() []Profile {
 		{
 			ID:       ProfileCodexTmuxCLI,
 			Provider: "codex/tmux-cli",
-			WorkDir:  "/tmp/gascity/phase1/codex",
+			WorkDir:  "/tmp/plasmacity/phase1/codex",
 			Fixtures: ProfileFixtureSet{
 				FreshRoot:        "testdata/fixtures/codex/fresh",
 				ContinuationRoot: "testdata/fixtures/codex/continuation",
@@ -126,7 +126,7 @@ func Phase1Profiles() []Profile {
 		{
 			ID:       ProfileCursorTmuxCLI,
 			Provider: "cursor/tmux-cli",
-			WorkDir:  "/tmp/gascity/phase1/cursor",
+			WorkDir:  "/tmp/plasmacity/phase1/cursor",
 			Fixtures: ProfileFixtureSet{
 				FreshRoot:        "testdata/fixtures/cursor/fresh",
 				ContinuationRoot: "testdata/fixtures/cursor/continuation",
@@ -142,7 +142,7 @@ func Phase1Profiles() []Profile {
 		{
 			ID:       ProfileGeminiTmuxCLI,
 			Provider: "gemini/tmux-cli",
-			WorkDir:  "/tmp/gascity/phase1/gemini",
+			WorkDir:  "/tmp/plasmacity/phase1/gemini",
 			Fixtures: ProfileFixtureSet{
 				FreshRoot:        "testdata/fixtures/gemini/fresh/tmp-root",
 				ContinuationRoot: "testdata/fixtures/gemini/continuation/tmp-root",
@@ -162,7 +162,7 @@ func Phase1Profiles() []Profile {
 		{
 			ID:       ProfileKimiTmuxCLI,
 			Provider: "kimi/tmux-cli",
-			WorkDir:  "/tmp/gascity/phase1/kimi",
+			WorkDir:  "/tmp/plasmacity/phase1/kimi",
 			Fixtures: ProfileFixtureSet{
 				FreshRoot:        "testdata/fixtures/kimi/fresh",
 				ContinuationRoot: "testdata/fixtures/kimi/continuation",
@@ -178,7 +178,7 @@ func Phase1Profiles() []Profile {
 		{
 			ID:       ProfileOpenCodeTmuxCLI,
 			Provider: "opencode/tmux-cli",
-			WorkDir:  "/tmp/gascity/phase1/opencode",
+			WorkDir:  "/tmp/plasmacity/phase1/opencode",
 			Fixtures: ProfileFixtureSet{
 				FreshRoot:        "testdata/fixtures/opencode/fresh",
 				ContinuationRoot: "testdata/fixtures/opencode/continuation",
@@ -194,7 +194,7 @@ func Phase1Profiles() []Profile {
 		{
 			ID:       ProfileMimoCodeTmuxCLI,
 			Provider: "mimocode/tmux-cli",
-			WorkDir:  "/tmp/gascity/phase1/mimocode",
+			WorkDir:  "/tmp/plasmacity/phase1/mimocode",
 			Fixtures: ProfileFixtureSet{
 				FreshRoot:        "testdata/fixtures/mimocode/fresh",
 				ContinuationRoot: "testdata/fixtures/mimocode/continuation",
@@ -210,7 +210,7 @@ func Phase1Profiles() []Profile {
 		{
 			ID:       ProfileZCodeTmuxCLI,
 			Provider: "zcode/tmux-cli",
-			WorkDir:  "/tmp/gascity/phase1/zcode",
+			WorkDir:  "/tmp/plasmacity/phase1/zcode",
 			Fixtures: ProfileFixtureSet{
 				FreshRoot:        "testdata/fixtures/zcode/fresh",
 				ContinuationRoot: "testdata/fixtures/zcode/continuation",
@@ -230,7 +230,7 @@ func Phase1Profiles() []Profile {
 		{
 			ID:       ProfilePiTmuxCLI,
 			Provider: "pi/tmux-cli",
-			WorkDir:  "/tmp/gascity/phase1/pi",
+			WorkDir:  "/tmp/plasmacity/phase1/pi",
 			Fixtures: ProfileFixtureSet{
 				FreshRoot:        "testdata/fixtures/pi/fresh",
 				ContinuationRoot: "testdata/fixtures/pi/continuation",
@@ -246,7 +246,7 @@ func Phase1Profiles() []Profile {
 		{
 			ID:       ProfileAntigravityTmuxCLI,
 			Provider: "antigravity/tmux-cli",
-			WorkDir:  "/tmp/gascity/phase1/antigravity",
+			WorkDir:  "/tmp/plasmacity/phase1/antigravity",
 			Fixtures: ProfileFixtureSet{
 				FreshRoot:        "testdata/fixtures/antigravity/fresh/brain",
 				ContinuationRoot: "testdata/fixtures/antigravity/continuation/brain",

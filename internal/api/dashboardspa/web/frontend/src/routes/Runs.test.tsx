@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import {
-  GC_EVENT_PREFIX,
+  PC_EVENT_PREFIX,
   type RunSummary,
   type SourceStatus,
   type RunLane,
@@ -21,14 +21,14 @@ import {
   loadSupervisorRunSummarySource,
 } from '../supervisor/runSummary';
 
-// gascity-dashboard-bqn: regression coverage for the live-updates wiring
+// plasmacity-dashboard-bqn: regression coverage for the live-updates wiring
 // on /runs. The actual SSE / coalesce / reconnect behavior lives in
 // useGcEventRefresh (untested today — separate follow-up bead). These
 // tests pin Runs.tsx's contract with that hook + with the api
 // client's bypass-TTL refresh path.
 //
 // What's pinned here:
-//   - useGcEventRefresh is called with GC_EVENT_PREFIX.bead and a function.
+//   - useGcEventRefresh is called with PC_EVENT_PREFIX.bead and a function.
 //   - <SseIndicator state={...} /> renders inside PageHeader meta.
 //   - The manual Refresh button refetches the direct supervisor run summary,
 //     not the dashboard snapshot facade.
@@ -62,7 +62,7 @@ vi.mock('../hooks/useGcEvents', () => ({
 
 const mockLoadRunSummaryPreview = loadSupervisorRunSummaryPreviewSource as Mock;
 const mockLoadRunSummary = loadSupervisorRunSummarySource as Mock;
-// gascity-dashboard: SSE-driven refreshes route through the CHEAP active source;
+// plasmacity-dashboard: SSE-driven refreshes route through the CHEAP active source;
 // only the manual Refresh button + one-time first upgrade use the wide source.
 const mockLoadRunSummaryActive = loadSupervisorRunSummaryActiveSource as Mock;
 
@@ -222,7 +222,7 @@ async function waitForMount() {
   // (the page renders both "Active" in CountsHeader and "active
   // runs" in the synopsis line).
   //
-  // gascity-dashboard-fc3k: this only proves the preview fetch resolved
+  // plasmacity-dashboard-fc3k: this only proves the preview fetch resolved
   // and the button enabled — the run-summary lanes / rig headers / counts
   // / error banner paint on a LATER state commit, and the full refresh is
   // dispatched from a useEffect that runs after that. So any assertion
@@ -233,7 +233,7 @@ async function waitForMount() {
   await waitFor(() => expect(btn.disabled).toBe(false));
 }
 
-describe('RunsPage — SSE wiring (gascity-dashboard-bqn)', () => {
+describe('RunsPage — SSE wiring (plasmacity-dashboard-bqn)', () => {
   it('paints from the fast preview source before the full run summary resolves', async () => {
     const preview = buildRunSource('fresh');
     const previewRuns = requireRunData(preview);
@@ -265,7 +265,7 @@ describe('RunsPage — SSE wiring (gascity-dashboard-bqn)', () => {
   it('subscribes to useGcEventRefresh with [bead.] prefix', async () => {
     mount();
     await waitForMount();
-    expect(lastHookCall.prefixes).toEqual([GC_EVENT_PREFIX.bead]);
+    expect(lastHookCall.prefixes).toEqual([PC_EVENT_PREFIX.bead]);
     expect(typeof lastHookCall.onMatch).toBe('function');
   });
 
@@ -416,14 +416,14 @@ describe('RunsPage — SSE wiring (gascity-dashboard-bqn)', () => {
     const runs = requireRunData(source);
     const laneA: RunLane = {
       ...completedLane(),
-      id: 'gc-aaa',
+      id: 'pc-aaa',
       phase: 'approval',
       phaseLabel: 'approval',
-      scope: { status: 'available', kind: 'rig', ref: 'gascity', rootStoreRef: 'rig:gascity' },
+      scope: { status: 'available', kind: 'rig', ref: 'plasmacity', rootStoreRef: 'rig:plasmacity' },
     };
     const laneB: RunLane = {
       ...completedLane(),
-      id: 'gc-bbb',
+      id: 'pc-bbb',
       phase: 'approval',
       phaseLabel: 'approval',
       scope: {
@@ -440,11 +440,11 @@ describe('RunsPage — SSE wiring (gascity-dashboard-bqn)', () => {
     mount();
     await waitForMount();
     // Rig section headers (the `rig:` prefix is stripped for display).
-    expect(await screen.findByText('gascity')).toBeTruthy();
+    expect(await screen.findByText('plasmacity')).toBeTruthy();
     expect(await screen.findByText('gascity-packs')).toBeTruthy();
     // Each run's root bead id is rendered so same-formula runs are distinguishable.
-    expect(await screen.findByText('gc-aaa')).toBeTruthy();
-    expect(await screen.findByText('gc-bbb')).toBeTruthy();
+    expect(await screen.findByText('pc-aaa')).toBeTruthy();
+    expect(await screen.findByText('pc-bbb')).toBeTruthy();
   });
 
   it('yh5i: toggle button is disabled when totalHistorical is 0', async () => {
@@ -548,10 +548,10 @@ describe('RunsPage — SSE wiring (gascity-dashboard-bqn)', () => {
   });
 
   it('SSE callback no-ops when runs source status is not fresh', async () => {
-    // First load returns a fixture-status source (gc supervisor is
+    // First load returns a fixture-status source (pc supervisor is
     // down, committed fixtures are serving). SSE-driven force
     // refresh must NOT fire in this state — otherwise we hammer
-    // loadFixture every coalesce-tick during a gc outage.
+    // loadFixture every coalesce-tick during a pc outage.
     mockLoadRunSummary.mockResolvedValue(buildRunSource('fixture'));
     mount();
     await waitForMount();
@@ -568,7 +568,7 @@ describe('RunsPage — SSE wiring (gascity-dashboard-bqn)', () => {
   });
 });
 
-describe('RunsPage — partial lane set (gascity-dashboard-n6f1)', () => {
+describe('RunsPage — partial lane set (plasmacity-dashboard-n6f1)', () => {
   it('surfaces a "runs partial" degraded signal when lanesPartial is set', async () => {
     const source = buildRunSource('fresh');
     requireRunData(source).lanesPartial = true;
@@ -592,10 +592,10 @@ describe('RunsPage — partial lane set (gascity-dashboard-n6f1)', () => {
   });
 });
 
-describe('RunsPage — blocked lanes are not Active (gascity-dashboard-4xcv)', () => {
+describe('RunsPage — blocked lanes are not Active (plasmacity-dashboard-4xcv)', () => {
   function blockedLane(): RunLane {
     return activeLane({
-      id: 'gc-1920',
+      id: 'pc-1920',
       title: 'mol-focus-review latch',
       phase: 'blocked',
       phaseLabel: 'blocked',
@@ -619,7 +619,7 @@ describe('RunsPage — blocked lanes are not Active (gascity-dashboard-4xcv)', (
     runs.totalActive = 1;
     runs.lanes = [
       activeLane({
-        scope: { status: 'available', kind: 'rig', ref: 'gascity', rootStoreRef: 'rig:gascity' },
+        scope: { status: 'available', kind: 'rig', ref: 'plasmacity', rootStoreRef: 'rig:plasmacity' },
       }),
     ];
     runs.blockedLanes = [blockedLane()];
@@ -632,7 +632,7 @@ describe('RunsPage — blocked lanes are not Active (gascity-dashboard-4xcv)', (
     const blockedSection = await screen.findByRole('region', { name: /blocked runs/i });
     expect(blockedSection.textContent).toContain('mol-focus-review latch');
     // The active rig group does not contain the blocked lane.
-    const activeGroupHeading = await screen.findByText('gascity');
+    const activeGroupHeading = await screen.findByText('plasmacity');
     expect(activeGroupHeading.parentElement?.textContent).not.toContain('mol-focus-review latch');
   });
 
@@ -643,13 +643,13 @@ describe('RunsPage — blocked lanes are not Active (gascity-dashboard-4xcv)', (
   });
 });
 
-describe('RunsPage — blocked legibility + partial glyph (gascity-dashboard-2j8e.2)', () => {
+describe('RunsPage — blocked legibility + partial glyph (plasmacity-dashboard-2j8e.2)', () => {
   it('shows why-blocked and how-to-unblock per blocked run, headed by the count', async () => {
     const source = buildRunSource('fresh');
     const runs = requireRunData(source);
     runs.blockedLanes = [
       activeLane({
-        id: 'gc-1920',
+        id: 'pc-1920',
         title: 'mol-focus-review latch',
         phase: 'blocked',
         phaseLabel: 'blocked',
@@ -686,14 +686,14 @@ describe('RunsPage — blocked legibility + partial glyph (gascity-dashboard-2j8
   });
 });
 
-describe('RunsPage — run scope labels (gascity-dashboard-4xcv)', () => {
+describe('RunsPage — run scope labels (plasmacity-dashboard-4xcv)', () => {
   it('groups city-scoped and scope-unavailable lanes under a single "city" header, never "unknown rig"', async () => {
     const source = buildRunSource('fresh');
     const runs = requireRunData(source);
     runs.totalActive = 2;
     runs.lanes = [
       activeLane({
-        id: 'gc-city-run',
+        id: 'pc-city-run',
         scope: {
           status: 'available',
           kind: 'city',
@@ -702,7 +702,7 @@ describe('RunsPage — run scope labels (gascity-dashboard-4xcv)', () => {
         },
       }),
       activeLane({
-        id: 'gc-scopeless-run',
+        id: 'pc-scopeless-run',
         scope: { status: 'unavailable', error: 'run scope metadata unavailable' },
       }),
     ];
@@ -711,14 +711,14 @@ describe('RunsPage — run scope labels (gascity-dashboard-4xcv)', () => {
     mount();
     await waitForMount();
 
-    expect(await screen.findByText('gc-city-run')).toBeTruthy();
-    expect(await screen.findByText('gc-scopeless-run')).toBeTruthy();
+    expect(await screen.findByText('pc-city-run')).toBeTruthy();
+    expect(await screen.findByText('pc-scopeless-run')).toBeTruthy();
     expect(screen.getAllByText('city')).toHaveLength(1);
     expect(screen.queryByText(/unknown rig/i)).toBeNull();
   });
 });
 
-describe('RunsPage — degraded first load recovery (gascity-dashboard-4xcv)', () => {
+describe('RunsPage — degraded first load recovery (plasmacity-dashboard-4xcv)', () => {
   it('renders the partial notice, not the empty state, when a partial fetch yields zero lanes', async () => {
     const source = buildRunSource('fresh');
     requireRunData(source).lanesPartial = true;

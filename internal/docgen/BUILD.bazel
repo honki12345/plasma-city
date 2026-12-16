@@ -7,7 +7,7 @@ go_library(
         "markdown.go",
         "schema.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/docgen",
+    importpath = "github.com/honki12345/plasma-city/internal/docgen",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/config",

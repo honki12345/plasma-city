@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 // Start ensures the worker exists and its runtime is live.
@@ -116,7 +116,7 @@ func (h *SessionHandle) Reset(ctx context.Context) (err error) {
 // Stop suspends the worker runtime while preserving conversation state.
 //
 // This carries OPERATOR intent: it has targeted, single-session callers (the
-// `gc session suspend` controller-down fallback, idle auto-suspend, the legacy
+// `pc session suspend` controller-down fallback, idle auto-suspend, the legacy
 // API mux), so a state the machine cannot suspend still returns the illegal
 // transition rather than tearing a runtime down anyway. The city stop/restart
 // sweep uses StopForShutdown instead.
@@ -141,7 +141,7 @@ func (h *SessionHandle) Stop(ctx context.Context) (err error) {
 // Kept as a separate method rather than a flag on Stop so the latitude cannot
 // reach a targeted operator path by accident — that is exactly how it leaked
 // before: keying the intent on the METHOD Stop handed the same ungated mid-drain
-// teardown to `gc session suspend` whenever the controller was down.
+// teardown to `pc session suspend` whenever the controller was down.
 func (h *SessionHandle) StopForShutdown(ctx context.Context) (err error) {
 	event := h.beginOperationEvent(ctx, workerOperationStop)
 	defer func() { event.finish(err) }()

@@ -7,7 +7,7 @@ go_library(
         "seams.go",
         "subprocess.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/runtime/subprocess",
+    importpath = "github.com/honki12345/plasma-city/internal/runtime/subprocess",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/runtime",

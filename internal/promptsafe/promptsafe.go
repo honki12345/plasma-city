@@ -36,7 +36,7 @@ import "strings"
 // callers that emit user-controlled text outside a reminder block do not
 // need it.
 //
-// See gastownhall/gascity#2195 and the ga-vs7 notification-injection incident,
+// See honki12345/plasma-city#2195 and the ga-vs7 notification-injection incident,
 // which extended this guard to the deferred-nudge reminder paths in
 // internal/session and internal/worker.
 func SanitizeForSystemReminder(s string) string {

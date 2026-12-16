@@ -18,7 +18,7 @@ Changed in this branch:
 
 - `internal/config/config.go`: nil `AutoReapClosedBeadWorktrees` returns false.
 - `internal/config/config_test.go`: default assertion now expects false.
-- `cmd/gc/city_runtime_bead_worktree_reap_test.go`: runtime reaper tick test
+- `cmd/pc/city_runtime_bead_worktree_reap_test.go`: runtime reaper tick test
   requires explicit true to fire the closed-bead worktree reaper.
 - `docs/reference/config.md`, `docs/schema/city-schema.json`,
   `docs/schema/city-schema.txt`: default and description say false/opt-in.
@@ -26,7 +26,7 @@ Changed in this branch:
 Already true before this branch:
 
 - The bead provider default remains `bd`, and an empty bd backend defaults to
-  `dolt` (`cmd/gc/providers.go`, `docs/reference/config.md`).
+  `dolt` (`cmd/pc/providers.go`, `docs/reference/config.md`).
 - `modernc.org/sqlite` was already present in `origin/main`'s dependency graph;
   this branch does not add or remove SQLite provider code.
 - A default local Linux build is CGO-enabled (`go env CGO_ENABLED` -> `1`) and
@@ -47,13 +47,13 @@ Already true before this branch:
 ## Test Log
 
 - PASS: `go test ./internal/config -run TestDaemonAutoReapClosedBeadWorktrees -count=1`
-- PASS: `go test ./cmd/gc -run 'TestCityRuntimeTick_(SkipsClosedBeadWorktreeReapWhenDisabled|AttemptsClosedBeadWorktreeReapWhenEnabled)' -count=1`
+- PASS: `go test ./cmd/pc -run 'TestCityRuntimeTick_(SkipsClosedBeadWorktreeReapWhenDisabled|AttemptsClosedBeadWorktreeReapWhenEnabled)' -count=1`
 - PASS: `make test-fast-parallel`
 - PASS: `go vet ./...`
-- PASS: `go build -o /tmp/gascity-gate-ga-kra05q/gc ./cmd/gc`
-- PASS: `file /tmp/gascity-gate-ga-kra05q/gc` reported a dynamically linked
+- PASS: `go build -o /tmp/plasmacity-gate-ga-kra05q/pc ./cmd/pc`
+- PASS: `file /tmp/plasmacity-gate-ga-kra05q/pc` reported a dynamically linked
   Linux x86-64 executable.
-- PASS: `ldd /tmp/gascity-gate-ga-kra05q/gc` reported ICU/libstdc++/libc
+- PASS: `ldd /tmp/plasmacity-gate-ga-kra05q/pc` reported ICU/libstdc++/libc
   dynamic dependencies.
 
 ## Notes For Mayor

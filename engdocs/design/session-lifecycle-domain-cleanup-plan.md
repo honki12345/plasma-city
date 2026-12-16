@@ -69,9 +69,9 @@ post-restart repair states.
 Likely files:
 
 - `internal/session/lifecycle_projection_test.go`
-- `cmd/gc/compute_awake_bridge_test.go`
-- `cmd/gc/session_reconcile_test.go`
-- `cmd/gc/session_reconciler_test.go`
+- `cmd/pc/compute_awake_bridge_test.go`
+- `cmd/pc/session_reconcile_test.go`
+- `cmd/pc/session_reconciler_test.go`
 
 Acceptance for this phase is a set of focused tests that fail because the typed
 projection API does not exist yet or because existing behavior is not expressed
@@ -100,8 +100,8 @@ the stored metadata contract.
 
 ## Phase 3: Move Awake Input Construction Onto Projection
 
-Keep `cmd/gc/compute_awake_set.go` pure. Change
-`cmd/gc/compute_awake_bridge.go` so it parses bead metadata through the lifecycle
+Keep `cmd/pc/compute_awake_set.go` pure. Change
+`cmd/pc/compute_awake_bridge.go` so it parses bead metadata through the lifecycle
 projection, then adapts the result into the existing awake-set input.
 
 Acceptance for this phase is unchanged awake decisions with fewer duplicated
@@ -136,9 +136,9 @@ drift, idle timeout, close, orphan handling, and quarantine handling.
 
 Likely files:
 
-- `cmd/gc/session_reconcile.go`
-- `cmd/gc/session_reconciler.go`
-- `cmd/gc/session_lifecycle_parallel.go`
+- `cmd/pc/session_reconcile.go`
+- `cmd/pc/session_reconciler.go`
+- `cmd/pc/session_lifecycle_parallel.go`
 - `internal/session/manager.go`
 
 Acceptance for this phase is behavior-preserving migration with the same
@@ -154,10 +154,10 @@ missing.
 
 Likely files:
 
-- `cmd/gc/doctor_session_model.go`
-- `cmd/gc/cmd_session_pin.go`
+- `cmd/pc/doctor_session_model.go`
+- `cmd/pc/cmd_session_pin.go`
 - `internal/api/session_resolution.go`
-- `cmd/gc/session_resolve.go`
+- `cmd/pc/session_resolve.go`
 
 Acceptance for this phase is that user-facing lifecycle explanations come from
 the projection instead of ad hoc metadata reads.
@@ -189,21 +189,21 @@ Remaining direct metadata access is intentional in these categories:
   `internal/session/resolve.go`, `internal/session/names.go`, and
   `internal/session/named_config.go`. These paths create session beads, read
   legacy aliases, or maintain runtime `session_name` compatibility.
-- Controller adapter and reconciler code in `cmd/gc/compute_awake_bridge.go`,
-  `cmd/gc/build_desired_state.go`, `cmd/gc/session_reconcile.go`,
-  `cmd/gc/session_reconciler.go`, and `cmd/gc/session_lifecycle_parallel.go`.
+- Controller adapter and reconciler code in `cmd/pc/compute_awake_bridge.go`,
+  `cmd/pc/build_desired_state.go`, `cmd/pc/session_reconcile.go`,
+  `cmd/pc/session_reconciler.go`, and `cmd/pc/session_lifecycle_parallel.go`.
   These files may read raw metadata while assembling runtime facts or trace
   payloads, but high-risk transitions should use lifecycle patch helpers.
-- Materialization and repair code in `cmd/gc/session_beads.go`,
-  `cmd/gc/session_name_lookup.go`, and `cmd/gc/adoption_barrier.go`. These paths
+- Materialization and repair code in `cmd/pc/session_beads.go`,
+  `cmd/pc/session_name_lookup.go`, and `cmd/pc/adoption_barrier.go`. These paths
   are allowed to write initial storage metadata or apply compatibility repair,
   but retire/archive/wake transitions should use patch builders.
 - Wait and nudge state machines in `internal/session/waits.go`,
-  `cmd/gc/cmd_wait.go`, `cmd/gc/cmd_nudge.go`, and `cmd/gc/nudge_beads.go`.
+  `cmd/pc/cmd_wait.go`, `cmd/pc/cmd_nudge.go`, and `cmd/pc/nudge_beads.go`.
   Their `state` metadata belongs to wait/nudge beads, not session lifecycle
   beads.
 
-The `gc doctor` diagnostic false-negative around already archived
+The `pc doctor` diagnostic false-negative around already archived
 continuity-ineligible beads with legacy identifiers is intentionally out of
 scope for this hardening pass. It is diagnostic-only and does not change the
 session lifecycle transition contract.
@@ -216,7 +216,7 @@ majors before continuing into the next phase. Before the branch is considered
 ready, run:
 
 ```bash
-go test ./internal/config ./internal/session ./internal/docgen ./internal/api ./cmd/gc
+go test ./internal/config ./internal/session ./internal/docgen ./internal/api ./cmd/pc
 ```
 
 Before review, run the PR review/fix loop until no blockers or majors remain.

@@ -1,11 +1,11 @@
 // Package clientcontext is the client-side registry of named remote cities
-// (the kubeconfig analog) that the gc CLI uses to operate a city over the
+// (the kubeconfig analog) that the pc CLI uses to operate a city over the
 // HTTP+SSE control plane. It is pure storage: load, save, look up, and
-// validate ~/.gc/contexts.toml. Precedence resolution (flag > env > local
-// city discovery > sticky default) lives in the cmd/gc resolver, not here,
+// validate ~/.pc/contexts.toml. Precedence resolution (flag > env > local
+// city discovery > sticky default) lives in the cmd/pc resolver, not here,
 // so this package stays a path-parameterized leaf with no dependency on GC
 // home resolution — callers pass an explicit path (DefaultPath lives at the
-// cmd/gc layer where supervisor.DefaultHome is already imported).
+// cmd/pc layer where supervisor.DefaultHome is already imported).
 package clientcontext
 
 import (
@@ -49,9 +49,9 @@ type Context struct {
 	Timeout                  string   `toml:"timeout,omitempty"` // REST overall timeout; never applied to SSE streams
 }
 
-// File is the on-disk shape of ~/.gc/contexts.toml. Default names the sticky
+// File is the on-disk shape of ~/.pc/contexts.toml. Default names the sticky
 // context used only when no local city is discoverable from cwd (Decision 4);
-// it is empty unless set by `gc context use`.
+// it is empty unless set by `pc context use`.
 type File struct {
 	Default  string    `toml:"default,omitempty"`
 	Contexts []Context `toml:"context"`

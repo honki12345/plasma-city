@@ -3,7 +3,7 @@ import { selectColumns } from '../../lib/beadGraph';
 import { BeadBoard } from './BeadBoard';
 import type { BadgeSeverity } from '../../attention/compose';
 
-// One rig's slice of the board (gascity-dashboard-6frc). The board groups
+// One rig's slice of the board (plasmacity-dashboard-6frc). The board groups
 // by rig so a city with hundreds of beads stays parseable — each rig gets a
 // headline + its own status columns, projected from the single shared graph
 // (so cross-rig dependency edges still resolve). Sections are separated by

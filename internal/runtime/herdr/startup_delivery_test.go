@@ -3,8 +3,8 @@ package herdr
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 // TestStartupDeliveryText pins the first-turn delivery decision that keeps named
@@ -15,7 +15,7 @@ import (
 func TestStartupDeliveryText(t *testing.T) {
 	// A real prime is multiline with blank-line separators; exercise the
 	// Quote→Split→parts[0] round-trip on exactly that shape.
-	prime := "# Deacon Context\n\n> Recovery: Run `gc prime`\n\nYou are the heartbeat. Run."
+	prime := "# Deacon Context\n\n> Recovery: Run `pc prime`\n\nYou are the heartbeat. Run."
 
 	tests := []struct {
 		name string
@@ -29,8 +29,8 @@ func TestStartupDeliveryText(t *testing.T) {
 		},
 		{
 			name: "pool slot: claim nudge delivered unchanged",
-			cfg:  runtime.Config{Nudge: "Run gc hook --claim --json now; execute the claimed formula."},
-			want: "Run gc hook --claim --json now; execute the claimed formula.",
+			cfg:  runtime.Config{Nudge: "Run pc hook --claim --json now; execute the claimed formula."},
+			want: "Run pc hook --claim --json now; execute the claimed formula.",
 		},
 		{
 			name: "named session with prime and startup nudge delivers both, prime first",

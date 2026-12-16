@@ -121,7 +121,7 @@ func TestDoltliteCountUnsupportedShapes(t *testing.T) {
 		name  string
 		query ListQuery
 	}{
-		{name: "metadata filter", query: ListQuery{Metadata: map[string]string{"gc.routed_to": "rig/polecat"}}},
+		{name: "metadata filter", query: ListQuery{Metadata: map[string]string{"pc.routed_to": "rig/polecat"}}},
 		{name: "parent filter", query: ListQuery{ParentID: "gc-parent"}},
 		{name: "limited query", query: ListQuery{AllowScan: true, Limit: 1}},
 		{name: "created before", query: ListQuery{AllowScan: true, CreatedBefore: time.Now().Add(time.Hour)}},
@@ -253,7 +253,7 @@ func TestDoltliteCountLegacyWispsSchemaMatchesList(t *testing.T) {
 
 // TestDoltliteBoundedListIsCreatedDescPrefix proves the bounded molecule read
 // returns exactly the created_at-desc prefix the full scan would — the
-// correctness guard for gascity#3253 (no dropped/duplicated roots).
+// correctness guard for plasmacity#3253 (no dropped/duplicated roots).
 func TestDoltliteBoundedListIsCreatedDescPrefix(t *testing.T) {
 	base := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
 	var issues []testDoltliteIssue
@@ -324,7 +324,7 @@ func containsTestString(values []string, target string) bool {
 }
 
 // BenchmarkDoltliteMoleculeRead compares the full-history molecule read against
-// the bounded read + hydration-free Count that backs the gascity#3253 fix. Run:
+// the bounded read + hydration-free Count that backs the plasmacity#3253 fix. Run:
 //
 //	go test -tags gascity_native_beads -run '^$' \
 //	  -bench BenchmarkDoltliteMoleculeRead -benchmem ./internal/beads
@@ -345,7 +345,7 @@ func BenchmarkDoltliteMoleculeRead(b *testing.B) {
 			IssueType: "molecule",
 			CreatedAt: base.Add(time.Duration(i) * time.Second),
 			Labels:    []string{"order-tracking", fmt.Sprintf("run:%d", i)},
-			Metadata:  map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2"},
+			Metadata:  map[string]string{"pc.kind": "workflow", "pc.formula_contract": "graph.v2"},
 		})
 	}
 	store := newDoltliteStoreWithIssues(b, issues)

@@ -3,7 +3,7 @@ package storeref
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // classFixture is the shape every case below routes over: a relocated class
@@ -106,11 +106,11 @@ func TestClassCandidatesRelocated(t *testing.T) {
 // TestClassCandidatesMigratedLegacyIDIsOutOfNamespace pins the limitation the
 // doc now states instead of the coverage it used to claim.
 //
-// `gc storage migrate` preserves ids, so a bead it relocated keeps its HQ/rig-era
+// `pc storage migrate` preserves ids, so a bead it relocated keeps its HQ/rig-era
 // prefix. IDInNamespace gates before the candidate list is built, so such an id
 // gets NIL here however thoroughly the class is relocated — the candidate shape
 // cannot rescue an id it never sees. Covering it needs a residence probe that
-// asks the class store about every id (cmd/gc/cmd_bd_by_id.go does; the
+// asks the class store about every id (cmd/pc/cmd_bd_by_id.go does; the
 // internal/api by-id path does not).
 //
 // If this ever starts returning candidates, the resolver has grown a residence

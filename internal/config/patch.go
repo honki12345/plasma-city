@@ -223,7 +223,7 @@ type RigPatch struct {
 	// DefaultBranch overrides the rig's recorded mainline branch.
 	DefaultBranch *string `toml:"default_branch,omitempty"`
 	// Suspended is the deprecated, pre-runtime-state suspension override.
-	// Parsed for backwards compatibility; `gc doctor` surfaces it as a
+	// Parsed for backwards compatibility; `pc doctor` surfaces it as a
 	// warning and recommends the rename to SuspendedOnStart. No behavioral
 	// code path reads it.
 	Suspended *bool `toml:"suspended,omitempty"`

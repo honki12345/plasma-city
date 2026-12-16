@@ -11,9 +11,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 type statRaceFS struct {
@@ -594,7 +594,7 @@ func TestFileStoreRefreshesReadsAcrossOpenInstances(t *testing.T) {
 	created, err := s1.Create(beads.Bead{
 		Title:  "manual session",
 		Type:   "session",
-		Labels: []string{"gc:session"},
+		Labels: []string{"pc:session"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -611,7 +611,7 @@ func TestFileStoreRefreshesReadsAcrossOpenInstances(t *testing.T) {
 		t.Fatalf("Get(%q) metadata[state] = %q, want %q", created.ID, got.Metadata["state"], "creating")
 	}
 
-	sessions, err := s2.List(beads.ListQuery{Label: "gc:session"})
+	sessions, err := s2.List(beads.ListQuery{Label: "pc:session"})
 	if err != nil {
 		t.Fatalf("List(session label) from second handle: %v", err)
 	}
@@ -779,7 +779,7 @@ func TestFileStoreListByAssigneeRefreshesAcrossOpenInstances(t *testing.T) {
 }
 
 func TestFileStoreRefreshesAfterOpenRace(t *testing.T) {
-	path := "/city/.gc/beads.json"
+	path := "/city/.pc/beads.json"
 	base := fsys.NewFake()
 
 	s1, err := beads.OpenFileStore(base, path)
@@ -817,7 +817,7 @@ func TestFileStoreRefreshesAfterOpenRace(t *testing.T) {
 
 func TestFileStoreSkipsReadReloadWhenFileIsUnchanged(t *testing.T) {
 	f := fsys.NewFake()
-	path := "/city/.gc/beads.json"
+	path := "/city/.pc/beads.json"
 
 	s1, err := beads.OpenFileStore(f, path)
 	if err != nil {
@@ -862,7 +862,7 @@ func TestFileStoreSkipsReadReloadWhenFileIsUnchanged(t *testing.T) {
 
 func TestFileStoreRefreshesSameSizeExternalRewrite(t *testing.T) {
 	f := fsys.NewFake()
-	path := "/city/.gc/beads.json"
+	path := "/city/.pc/beads.json"
 
 	s1, err := beads.OpenFileStore(f, path)
 	if err != nil {
@@ -910,7 +910,7 @@ func TestFileStoreRefreshesSameSizeExternalRewrite(t *testing.T) {
 
 func TestFileStoreMutatorReloadsSameSizeExternalRewriteWithUnchangedFreshness(t *testing.T) {
 	f := fsys.NewFake()
-	path := "/city/.gc/beads.json"
+	path := "/city/.pc/beads.json"
 
 	stale, err := beads.OpenFileStore(f, path)
 	if err != nil {
@@ -1002,7 +1002,7 @@ func rewriteTitleKeepingFileSize(t *testing.T, f *fsys.Fake, path, id string, ta
 
 func TestFileStoreRefreshFallbackReloadsWhenStatFails(t *testing.T) {
 	base := fsys.NewFake()
-	path := "/city/.gc/beads.json"
+	path := "/city/.pc/beads.json"
 
 	writer, err := beads.OpenFileStore(base, path)
 	if err != nil {
@@ -1034,7 +1034,7 @@ func TestFileStoreRefreshFallbackReloadsWhenStatFails(t *testing.T) {
 
 func TestFileStoreRefreshPropagatesReloadErrorAfterExternalRewrite(t *testing.T) {
 	base := fsys.NewFake()
-	path := "/city/.gc/beads.json"
+	path := "/city/.pc/beads.json"
 
 	writer, err := beads.OpenFileStore(base, path)
 	if err != nil {
@@ -1068,7 +1068,7 @@ func TestFileStoreRefreshPropagatesReloadErrorAfterExternalRewrite(t *testing.T)
 
 func TestFileStoreCreateRewarmsAfterFreshnessStatFailure(t *testing.T) {
 	base := fsys.NewFake()
-	path := "/city/.gc/beads.json"
+	path := "/city/.pc/beads.json"
 	fs := &toggledErrorFS{
 		FS:      base,
 		path:    path,
@@ -1108,7 +1108,7 @@ func TestFileStoreCreateRewarmsAfterFreshnessStatFailure(t *testing.T) {
 
 func TestFileStoreReadWrappersPropagateRefreshErrors(t *testing.T) {
 	base := fsys.NewFake()
-	path := "/city/.gc/beads.json"
+	path := "/city/.pc/beads.json"
 	fs := &toggledErrorFS{FS: base, path: path}
 
 	s, err := beads.OpenFileStore(fs, path)
@@ -1202,7 +1202,7 @@ func TestFileStoreReadWrappersPropagateRefreshErrors(t *testing.T) {
 
 func TestFileStoreMutatorsPropagateRefreshErrors(t *testing.T) {
 	base := fsys.NewFake()
-	path := "/city/.gc/beads.json"
+	path := "/city/.pc/beads.json"
 	fs := &toggledErrorFS{FS: base, path: path}
 
 	s, err := beads.OpenFileStore(fs, path)
@@ -1308,7 +1308,7 @@ func TestFileStoreCloseAllRefreshesAcrossOpenInstances(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	closed, err := s1.CloseAll([]string{first.ID, second.ID}, map[string]string{"gc.batch": "done"})
+	closed, err := s1.CloseAll([]string{first.ID, second.ID}, map[string]string{"pc.batch": "done"})
 	if err != nil {
 		t.Fatalf("CloseAll(): %v", err)
 	}
@@ -1324,7 +1324,7 @@ func TestFileStoreCloseAllRefreshesAcrossOpenInstances(t *testing.T) {
 		t.Fatalf("ListOpen() after CloseAll = %+v, want empty", open)
 	}
 
-	got, err := s2.ListByMetadata(map[string]string{"gc.batch": "done"}, 0, beads.IncludeClosed)
+	got, err := s2.ListByMetadata(map[string]string{"pc.batch": "done"}, 0, beads.IncludeClosed)
 	if err != nil {
 		t.Fatalf("ListByMetadata() after CloseAll: %v", err)
 	}
@@ -1335,7 +1335,7 @@ func TestFileStoreCloseAllRefreshesAcrossOpenInstances(t *testing.T) {
 
 func TestFileStoreClearsCacheWhenBackingFileDisappears(t *testing.T) {
 	f := fsys.NewFake()
-	path := "/city/.gc/beads.json"
+	path := "/city/.pc/beads.json"
 
 	s1, err := beads.OpenFileStore(f, path)
 	if err != nil {
@@ -1373,7 +1373,7 @@ func TestFileStoreClearsCacheWhenBackingFileDisappears(t *testing.T) {
 
 func TestFileStoreDeletePersistsAcrossOpenInstances(t *testing.T) {
 	f := fsys.NewFake()
-	path := "/city/.gc/beads.json"
+	path := "/city/.pc/beads.json"
 
 	s1, err := beads.OpenFileStore(f, path)
 	if err != nil {
@@ -1411,7 +1411,7 @@ func TestFileStoreDeletePersistsAcrossOpenInstances(t *testing.T) {
 
 func TestFileStoreDeletePropagatesLockError(t *testing.T) {
 	f := fsys.NewFake()
-	s, err := beads.OpenFileStore(f, "/city/.gc/beads.json")
+	s, err := beads.OpenFileStore(f, "/city/.pc/beads.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1426,7 +1426,7 @@ func TestFileStoreDeletePropagatesLockError(t *testing.T) {
 
 func TestFileStoreDeletePropagatesMemStoreError(t *testing.T) {
 	f := fsys.NewFake()
-	s, err := beads.OpenFileStore(f, "/city/.gc/beads.json")
+	s, err := beads.OpenFileStore(f, "/city/.pc/beads.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1438,7 +1438,7 @@ func TestFileStoreDeletePropagatesMemStoreError(t *testing.T) {
 
 func TestFileStoreDeleteRollsBackWhenSaveFails(t *testing.T) {
 	f := fsys.NewFake()
-	path := "/city/.gc/beads.json"
+	path := "/city/.pc/beads.json"
 
 	s1, err := beads.OpenFileStore(f, path)
 	if err != nil {
@@ -1600,21 +1600,21 @@ func TestFileStoreListByMetadataRequiresIncludeClosed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetMetadata(open.ID, "gc.root_bead_id", "root-1"); err != nil {
+	if err := s.SetMetadata(open.ID, "pc.root_bead_id", "root-1"); err != nil {
 		t.Fatal(err)
 	}
 	closed, err := s.Create(beads.Bead{Title: "closed"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetMetadata(closed.ID, "gc.root_bead_id", "root-1"); err != nil {
+	if err := s.SetMetadata(closed.ID, "pc.root_bead_id", "root-1"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Close(closed.ID); err != nil {
 		t.Fatal(err)
 	}
 
-	got, err := s.ListByMetadata(map[string]string{"gc.root_bead_id": "root-1"}, 0)
+	got, err := s.ListByMetadata(map[string]string{"pc.root_bead_id": "root-1"}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1622,7 +1622,7 @@ func TestFileStoreListByMetadataRequiresIncludeClosed(t *testing.T) {
 		t.Fatalf("ListByMetadata() = %+v, want only %s", got, open.ID)
 	}
 
-	got, err = s.ListByMetadata(map[string]string{"gc.root_bead_id": "root-1"}, 0, beads.IncludeClosed)
+	got, err = s.ListByMetadata(map[string]string{"pc.root_bead_id": "root-1"}, 0, beads.IncludeClosed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1714,9 +1714,9 @@ func TestFileStoreOpenUnreadable(t *testing.T) {
 
 func TestFileStoreOpenMkdirFails(t *testing.T) {
 	f := fsys.NewFake()
-	f.Errors["/city/.gc"] = fmt.Errorf("permission denied")
+	f.Errors["/city/.pc"] = fmt.Errorf("permission denied")
 
-	_, err := beads.OpenFileStore(f, "/city/.gc/beads.json")
+	_, err := beads.OpenFileStore(f, "/city/.pc/beads.json")
 	if err == nil {
 		t.Fatal("expected error when MkdirAll fails")
 	}
@@ -1727,9 +1727,9 @@ func TestFileStoreOpenMkdirFails(t *testing.T) {
 
 func TestFileStoreOpenReadFileFails(t *testing.T) {
 	f := fsys.NewFake()
-	f.Errors["/city/.gc/beads.json"] = fmt.Errorf("disk error")
+	f.Errors["/city/.pc/beads.json"] = fmt.Errorf("disk error")
 
-	_, err := beads.OpenFileStore(f, "/city/.gc/beads.json")
+	_, err := beads.OpenFileStore(f, "/city/.pc/beads.json")
 	if err == nil {
 		t.Fatal("expected error when ReadFile fails")
 	}
@@ -1740,9 +1740,9 @@ func TestFileStoreOpenReadFileFails(t *testing.T) {
 
 func TestFileStoreOpenCorruptedJSONFake(t *testing.T) {
 	f := fsys.NewFake()
-	f.Files["/city/.gc/beads.json"] = []byte("{not json!!!")
+	f.Files["/city/.pc/beads.json"] = []byte("{not json!!!")
 
-	_, err := beads.OpenFileStore(f, "/city/.gc/beads.json")
+	_, err := beads.OpenFileStore(f, "/city/.pc/beads.json")
 	if err == nil {
 		t.Fatal("expected error for corrupted JSON")
 	}
@@ -1753,13 +1753,13 @@ func TestFileStoreOpenCorruptedJSONFake(t *testing.T) {
 
 func TestFileStoreSaveWriteFails(t *testing.T) {
 	f := fsys.NewFake()
-	s, err := beads.OpenFileStore(f, "/city/.gc/beads.json")
+	s, err := beads.OpenFileStore(f, "/city/.pc/beads.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Inject error on the temp file write.
-	f.Errors["/city/.gc/beads.json.tmp"] = fmt.Errorf("disk full")
+	f.Errors["/city/.pc/beads.json.tmp"] = fmt.Errorf("disk full")
 
 	_, err = s.Create(beads.Bead{Title: "test"})
 	if err == nil {
@@ -1772,13 +1772,13 @@ func TestFileStoreSaveWriteFails(t *testing.T) {
 
 func TestFileStoreSaveRenameFails(t *testing.T) {
 	f := fsys.NewFake()
-	s, err := beads.OpenFileStore(f, "/city/.gc/beads.json")
+	s, err := beads.OpenFileStore(f, "/city/.pc/beads.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Inject error on the rename (atomic commit step).
-	f.Errors["/city/.gc/beads.json.tmp"] = fmt.Errorf("rename failed")
+	f.Errors["/city/.pc/beads.json.tmp"] = fmt.Errorf("rename failed")
 
 	_, err = s.Create(beads.Bead{Title: "test"})
 	if err == nil {
@@ -1927,7 +1927,7 @@ func TestFileStoreConcurrentCreateUsesDefaultLock(t *testing.T) {
 
 func TestFileStoreCloseWriteFails(t *testing.T) {
 	f := fsys.NewFake()
-	s, err := beads.OpenFileStore(f, "/city/.gc/beads.json")
+	s, err := beads.OpenFileStore(f, "/city/.pc/beads.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1939,7 +1939,7 @@ func TestFileStoreCloseWriteFails(t *testing.T) {
 	}
 
 	// Now inject error on the next save (Close flushes).
-	f.Errors["/city/.gc/beads.json.tmp"] = fmt.Errorf("disk full")
+	f.Errors["/city/.pc/beads.json.tmp"] = fmt.Errorf("disk full")
 
 	err = s.Close(b.ID)
 	if err == nil {

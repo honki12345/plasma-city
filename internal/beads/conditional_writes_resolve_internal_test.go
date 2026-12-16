@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 )
 
 // stampedNoCASStore is a purpose-built minimal store shape for the seam matrix:
@@ -361,7 +361,7 @@ func TestConditionalStoreKindFallsBackToTypeName(t *testing.T) {
 		&stampedNoCASStore{Store: NewMemStore()},
 		valueKindStore{Store: NewMemStore()},
 	} {
-		// Exactly the %T spelling: cmd/gc's conditionalWritesEventStoreKind
+		// Exactly the %T spelling: cmd/pc's conditionalWritesEventStoreKind
 		// matches it verbatim for the build-tagged *beads.DoltliteReadStore.
 		if got, want := conditionalStoreKind(s), fmt.Sprintf("%T", s); got != want {
 			t.Fatalf("conditionalStoreKind = %q, want the %%T spelling %q", got, want)

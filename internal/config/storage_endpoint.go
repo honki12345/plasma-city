@@ -11,7 +11,7 @@ import (
 const (
 	// StorageAuthCredentialProvider is the `auth` reference that delegates
 	// credential minting to the configured credential-provider command (the
-	// `gasworks credential-provider` default, or whatever GC_CREDENTIAL_PROVIDER
+	// `gasworks credential-provider` default, or whatever PC_CREDENTIAL_PROVIDER
 	// names). It is spelled after that command, not after any hosted service:
 	// the reference selects the mechanism, and the mechanism resolves whatever
 	// endpoint the operator configured.

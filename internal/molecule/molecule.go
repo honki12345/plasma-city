@@ -1,6 +1,6 @@
 // Package molecule instantiates compiled formula recipes as bead molecules
 // in a Store. It composes the formula compilation layer (Layer 2) with the
-// bead store (Layer 1) to implement Gas City's mechanism #7.
+// bead store (Layer 1) to implement Plasma City's mechanism #7.
 //
 // The primary entry points are Cook (compile + instantiate) and Instantiate
 // (instantiate a pre-compiled Recipe).
@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/formula"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/formula"
 )
 
 // Options configures molecule instantiation.
@@ -69,11 +69,11 @@ const (
 	// molecule creation. Activating the molecule restores the value as Assignee.
 	DeferredAssigneeMetadataKey = beadmeta.DeferredAssigneeMetadataKey
 
-	// DeferredRoutedToMetadataKey stores gc.routed_to withheld during
+	// DeferredRoutedToMetadataKey stores pc.routed_to withheld during
 	// speculative molecule creation.
 	DeferredRoutedToMetadataKey = beadmeta.DeferredRoutedToMetadataKey
 
-	// DeferredExecutionRoutedToMetadataKey stores gc.execution_routed_to withheld
+	// DeferredExecutionRoutedToMetadataKey stores pc.execution_routed_to withheld
 	// during speculative molecule creation.
 	DeferredExecutionRoutedToMetadataKey = beadmeta.DeferredExecutionRoutedToMetadataKey
 
@@ -91,7 +91,7 @@ const (
 // an existing workflow root.
 type FragmentOptions struct {
 	// RootID is the existing workflow root bead ID to stamp onto all created
-	// beads as gc.root_bead_id.
+	// beads as pc.root_bead_id.
 	RootID string
 
 	// Vars provides variable values for {{placeholder}} substitution.
@@ -176,7 +176,7 @@ func Cook(ctx context.Context, store beads.Store, formulaName string, searchPath
 // require reordering the steps above: deriving Options from the compiled recipe
 // (an idempotency key computed off the recipe), holding a lock past the return,
 // and decorating the recipe through the chosen store. One live call site needs
-// all three — the graph.v2 arm of `gc formula cook` — and it writes the sequence
+// all three — the graph.v2 arm of `pc formula cook` — and it writes the sequence
 // out rather than calling this.
 func CookChoosingStore(ctx context.Context, formulaName string, searchPaths []string, opts Options, choose StoreChooser) (*Result, beads.Store, error) {
 	if choose == nil {
@@ -223,11 +223,11 @@ type AttachOptions struct {
 
 	// IdempotencyKey prevents duplicate Attach calls. If non-empty, Attach
 	// checks for an existing sub-DAG root with this key before creating beads.
-	// Stored as gc.idempotency_key on the sub-DAG root bead.
+	// Stored as pc.idempotency_key on the sub-DAG root bead.
 	IdempotencyKey string
 
 	// ExpectedEpoch enables optimistic concurrency control. If > 0, Attach
-	// reads gc.control_epoch from the attach bead and aborts with
+	// reads pc.control_epoch from the attach bead and aborts with
 	// ErrEpochConflict if it doesn't match. On success, the epoch is
 	// incremented atomically with the dep wiring.
 	//
@@ -237,7 +237,7 @@ type AttachOptions struct {
 }
 
 // ErrEpochConflict is returned when AttachOptions.ExpectedEpoch does not match
-// the attach bead's gc.control_epoch. This indicates another processor already
+// the attach bead's pc.control_epoch. This indicates another processor already
 // advanced the control bead.
 var ErrEpochConflict = errors.New("attach epoch conflict")
 
@@ -246,7 +246,7 @@ type AttachResult struct {
 	// RootID is the store-assigned ID of the sub-DAG root bead.
 	RootID string
 
-	// WorkflowRootID is the gc.root_bead_id inherited from the parent workflow.
+	// WorkflowRootID is the pc.root_bead_id inherited from the parent workflow.
 	WorkflowRootID string
 
 	// Created is the total number of beads created in the sub-DAG.
@@ -263,13 +263,13 @@ type AttachResult struct {
 // Attach grafts a compiled recipe as a sub-DAG onto an existing workflow bead.
 // The attach bead gains a blocking dependency on the sub-DAG root, preventing
 // it from closing until the sub-DAG completes. All sub-DAG beads inherit the
-// parent workflow's gc.root_bead_id.
+// parent workflow's pc.root_bead_id.
 //
 // This is the core primitive for late-bound DAG expansion — any agent, script,
 // or workflow step can call it to expand a bead into a sub-workflow at runtime.
 //
 // NOTE: Attach mutates the input recipe's Steps metadata in-place, stamping
-// gc.root_bead_id, gc.root_store_ref, and gc.idempotency_key onto steps.
+// pc.root_bead_id, pc.root_store_ref, and pc.idempotency_key onto steps.
 // Callers must not reuse the recipe after calling Attach.
 //
 // Idempotency: if IdempotencyKey is set and a sub-DAG root with that key
@@ -277,7 +277,7 @@ type AttachResult struct {
 // returned with Duplicate=true and no new beads are created.
 //
 // Fencing: if ExpectedEpoch is set, Attach verifies the attach bead's
-// gc.control_epoch matches before proceeding. On success, the epoch is
+// pc.control_epoch matches before proceeding. On success, the epoch is
 // incremented. This prevents concurrent processors from spawning duplicate
 // attempts.
 func Attach(ctx context.Context, store beads.Store, recipe *formula.Recipe, attachBeadID string, opts AttachOptions) (*AttachResult, error) {
@@ -294,11 +294,11 @@ func Attach(ctx context.Context, store beads.Store, recipe *formula.Recipe, atta
 	}
 
 	// Resolve the sub-DAG's workflow root through the canonical run chain
-	// (workflow_id -> molecule_id -> gc.root_bead_id -> the parent's own id),
-	// not gc.root_bead_id alone. A wisp/source bead grafted mid-workflow carries
+	// (workflow_id -> molecule_id -> pc.root_bead_id -> the parent's own id),
+	// not pc.root_bead_id alone. A wisp/source bead grafted mid-workflow carries
 	// the true top root in workflow_id/molecule_id (written by sling) but no
-	// gc.root_bead_id of its own; the old fallback ignored those keys and rooted
-	// the whole sub-DAG at the parent's own id, stamping a WRONG gc.root_bead_id
+	// pc.root_bead_id of its own; the old fallback ignored those keys and rooted
+	// the whole sub-DAG at the parent's own id, stamping a WRONG pc.root_bead_id
 	// onto the attempt container, scope-check, and every child. Downstream
 	// reconciliation then enumerated siblings via
 	// beads.DirectMembers(<wrong root>) and burned ralph attempts
@@ -682,7 +682,7 @@ func advanceAttachEpochIfNeeded(store beads.Store, attachBeadID string, expected
 	return casErr
 }
 
-// advanceAttachEpochFence advances gc.control_epoch after the sub-DAG and its
+// advanceAttachEpochFence advances pc.control_epoch after the sub-DAG and its
 // blocking edge exist. The fence is deliberately CAS-LAST: fencing first
 // would burn the epoch on a crash between the fence and Instantiate, leaving
 // no idempotency record for the retry to converge on and permanently skewing
@@ -1561,7 +1561,7 @@ func ensureBeadMetadata(b *beads.Bead) {
 const formulaVarMetadataPrefix = beadmeta.FormulaVarPrefix
 
 // stampFormulaVars records non-empty formula input vars on the root bead as
-// gc.var.<name> metadata so they are discoverable from the parent alone
+// pc.var.<name> metadata so they are discoverable from the parent alone
 // without traversing sub-step descriptions.
 func stampFormulaVars(vars map[string]string, b *beads.Bead) {
 	if len(vars) == 0 {
@@ -1792,9 +1792,9 @@ func logicalRecipeStepID(step formula.RecipeStep) (string, bool) {
 		}
 
 		// v2 patterns: attempt/iteration suffix stripping.
-		// v2 beads keep their original kind but have gc.attempt set. A retry
+		// v2 beads keep their original kind but have pc.attempt set. A retry
 		// attempt's ".attempt.<n>" suffix names its retry counter, which inside
-		// a ralph body differs from gc.attempt (the iteration).
+		// a ralph body differs from pc.attempt (the iteration).
 		if trimmed, ok := trimAttemptSuffix(step.ID, ".attempt."+beadmeta.RetryAttemptValue(step.Metadata)); ok {
 			return trimmed, true
 		}

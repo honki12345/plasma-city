@@ -12,7 +12,7 @@ title: "Session Model Unification"
 
 ## Summary
 
-Gas City should expose one runtime model:
+Plasma City should expose one runtime model:
 
 - `[[agent]]` is a session-producing config and policy object
 - sessions are the only runtime identities
@@ -32,7 +32,7 @@ demand, and lifecycle semantics behind a single session model.
 
 ## Problem
 
-The named-session refactor moved Gas City in the right direction, but
+The named-session refactor moved Plasma City in the right direction, but
 the codebase still carries a surviving semantic split that is bigger
 than a naming problem:
 
@@ -40,12 +40,12 @@ than a naming problem:
   control routing and identity behavior
 - bare names sometimes mean a concrete session and sometimes mean
   "materialize from config"
-- `gc.routed_to`, `assignee`, `work_query`, and status all partially
+- `pc.routed_to`, `assignee`, `work_query`, and status all partially
   encode the old pool/non-pool distinction
 - controller-owned retirement still leaks through `closed` and reopen
   behavior
 - prompts and hooks still infer semantics from overloaded variables like
-  `GC_AGENT`
+  `PC_AGENT`
 
 The result is a major footgun: users cannot tell whether a config name
 is a session, a factory, a singleton, an elastic worker class, or all of
@@ -154,7 +154,7 @@ Rules:
 
 ## Namespace Model
 
-Gas City now has two separate namespaces:
+Plasma City now has two separate namespaces:
 
 ### Session Namespace
 
@@ -323,7 +323,7 @@ Ambient-rig source by surface family:
 
 - CLI arguments whose command family is factory-targeting
 - metadata fields whose contract is config-targeted, such as
-  `gc.routed_to` and `gc.execution_routed_to`
+  `pc.routed_to` and `pc.execution_routed_to`
 
 It is not a session-targeting token and it is not a separate identity
 syntax inside config-managed session metadata.
@@ -334,8 +334,8 @@ Configured named-session aliases intentionally shadow config names in
 the session namespace. That means:
 
 - bare `mayor` in a session-targeting command means the named session
-- `template:mayor`, `gc session new mayor`, `gc.routed_to=mayor`, and
-  `gc.execution_routed_to=mayor` mean the config
+- `template:mayor`, `pc session new mayor`, `pc.routed_to=mayor`, and
+  `pc.execution_routed_to=mayor` mean the config
 
 Manual session aliases may not collide with config names. Config-name
 shadowing is reserved for configured named sessions.
@@ -386,13 +386,13 @@ infer, or retry surface class dynamically.
 
 Examples:
 
-- `gc session attach`
-- `gc session wake`
-- `gc session suspend`
-- `gc session close`
-- `gc mail`
-- `gc session nudge`
-- bare `gc sling <target>`
+- `pc session attach`
+- `pc session wake`
+- `pc session suspend`
+- `pc session close`
+- `pc mail`
+- `pc session nudge`
+- bare `pc sling <target>`
 
 These resolve through the session namespace. If they target a
 configured named session, they may materialize its canonical bead.
@@ -401,11 +401,11 @@ configured named session, they may materialize its canonical bead.
 
 Examples:
 
-- `gc session new <config>`
+- `pc session new <config>`
 - `template:<name>`
-- `gc sling template:<config> <work>`
-- `gc.routed_to=<config>`
-- `gc.execution_routed_to=<config>`
+- `pc sling template:<config> <work>`
+- `pc.routed_to=<config>`
+- `pc.execution_routed_to=<config>`
 
 These resolve through the config namespace only.
 
@@ -422,13 +422,13 @@ Unclassified bare-token resolution is not allowed.
 
 | Surface class | Examples | Resolution family | Historical alias | Notes |
 |---|---|---|---|---|
-| session-targeting CLI | `gc session attach`, `gc session wake`, `gc session suspend`, `gc session close`, `gc mail`, `gc session nudge`, bare `gc sling` | session namespace | no | materialize named session if needed |
-| factory-targeting CLI | `gc session new`, `gc sling template:<config>`, explicit `template:` args | config namespace | no | generic dispatch/config creation |
+| session-targeting CLI | `pc session attach`, `pc session wake`, `pc session suspend`, `pc session close`, `pc mail`, `pc session nudge`, bare `pc sling` | session namespace | no | materialize named session if needed |
+| factory-targeting CLI | `pc session new`, `pc sling template:<config>`, explicit `template:` args | config namespace | no | generic dispatch/config creation |
 | session-targeting API/workflow | direct session-targeted workflow `assignee`, session action APIs mirroring attach/wake/close/suspend/mail/nudge | session namespace | no | concrete session delivery only |
-| factory-targeting API/workflow | provider/agent create surfaces normalized to config identity, workflow `gc.routed_to`, `gc.execution_routed_to` | config namespace | no | config-backed execution only |
-| stored metadata | `assignee`, `gc.routed_to`, `gc.execution_routed_to` | field-defined | restricted | `assignee` = session; routed fields = config |
+| factory-targeting API/workflow | provider/agent create surfaces normalized to config identity, workflow `pc.routed_to`, `pc.execution_routed_to` | config namespace | no | config-backed execution only |
+| stored metadata | `assignee`, `pc.routed_to`, `pc.execution_routed_to` | field-defined | restricted | `assignee` = session; routed fields = config |
 | compatibility readers | legacy `assignee`, older stored references | compatibility-only | restricted | may resolve only through explicit compatibility rules |
-| session-context execution | `gc hook` | non-target-bearing | n/a | may query `gc.routed_to=$GC_TEMPLATE` explicitly; this is not namespace fallback |
+| session-context execution | `pc hook` | non-target-bearing | n/a | may query `pc.routed_to=$PC_TEMPLATE` explicitly; this is not namespace fallback |
 | inspection surfaces | `status`, `doctor` | non-target-bearing unless separately declared | n/a | render/diagnose, not target resolution |
 
 Phase 0 tests must pin every currently shipped target-bearing surface to
@@ -442,18 +442,18 @@ that must be classified and tested:
 
 | Surface | Class | Notes |
 |---|---|---|
-| `gc session attach` | session-targeting | may materialize named |
-| `gc session wake` | session-targeting | may materialize named |
-| `gc session suspend` | session-targeting | may materialize named into held state |
-| `gc session close` | session-targeting | concrete session lifecycle only |
-| `gc mail` | session-targeting | delivery-only; may materialize named |
-| `gc session nudge` | session-targeting | delivery-only; may materialize named |
-| bare `gc sling <target>` | session-targeting | concrete session delivery |
-| `gc session new <config>` | factory-targeting | explicit config factory |
-| `gc sling template:<config> <work>` | factory-targeting | explicit config routing |
+| `pc session attach` | session-targeting | may materialize named |
+| `pc session wake` | session-targeting | may materialize named |
+| `pc session suspend` | session-targeting | may materialize named into held state |
+| `pc session close` | session-targeting | concrete session lifecycle only |
+| `pc mail` | session-targeting | delivery-only; may materialize named |
+| `pc session nudge` | session-targeting | delivery-only; may materialize named |
+| bare `pc sling <target>` | session-targeting | concrete session delivery |
+| `pc session new <config>` | factory-targeting | explicit config factory |
+| `pc sling template:<config> <work>` | factory-targeting | explicit config routing |
 | workflow/API direct `assignee` target | session-targeting | concrete session ownership |
-| workflow/API `gc.routed_to` | factory-targeting | generic config execution |
-| workflow/API `gc.execution_routed_to` | factory-targeting | control-dispatch preserved config lane |
+| workflow/API `pc.routed_to` | factory-targeting | generic config execution |
+| workflow/API `pc.execution_routed_to` | factory-targeting | control-dispatch preserved config lane |
 | provider-create boundary (`kind=provider`, provider name) | factory-targeting compatibility shim | boundary-only sugar before factory resolution |
 | stored legacy ownership/session-reference readers | compatibility-only | translation only |
 | doctor/debug/migration identity readers | compatibility-only | inspection/repair only |
@@ -534,11 +534,11 @@ Direct session-targeted writes set only:
 
 - `assignee=<session-bead-id>`
 
-They do not also stamp `gc.routed_to`.
+They do not also stamp `pc.routed_to`.
 
-### `gc.routed_to`
+### `pc.routed_to`
 
-`gc.routed_to` is only for generic config-targeted execution and stores
+`pc.routed_to` is only for generic config-targeted execution and stores
 the resolved qualified config identity.
 
 It is not:
@@ -547,28 +547,28 @@ It is not:
 - a named-session alias
 - a direct-session delivery hint
 
-### `gc.execution_routed_to`
+### `pc.execution_routed_to`
 
-`gc.execution_routed_to` remains only as a narrow internal escape hatch
-for control-dispatch flows that temporarily repoint `gc.routed_to` at
+`pc.execution_routed_to` remains only as a narrow internal escape hatch
+for control-dispatch flows that temporarily repoint `pc.routed_to` at
 the control dispatcher while preserving the real config execution lane.
 It must not become a second general-purpose routing channel.
 
-### `gc.run_target` (compile-time only)
+### `pc.run_target` (compile-time only)
 
-`gc.run_target` is a formula-authoring hint, not a persisted routing field.
+`pc.run_target` is a formula-authoring hint, not a persisted routing field.
 It declares a step's intended config/pool target in recipe metadata, for
 steps where `assignee` cannot be used (e.g. check and control-dispatch
-steps). The stampers resolve it into `gc.routed_to` before a bead is
+steps). The stampers resolve it into `pc.routed_to` before a bead is
 persisted, so no runtime demand/claim/scale reader consults it:
-`gc.routed_to` is the sole persisted routing key (ga-eld2x). A bare
-`gc.run_target` left on a stored bead is inert authoring provenance;
-`gc doctor --fix` backfills `gc.routed_to` for any pre-migration workflow
-root that still carries only `gc.run_target`.
+`pc.routed_to` is the sole persisted routing key (ga-eld2x). A bare
+`pc.run_target` left on a stored bead is inert authoring provenance;
+`pc doctor --fix` backfills `pc.routed_to` for any pre-migration workflow
+root that still carries only `pc.run_target`.
 
 ### Claiming Generic Work
 
-Generic config-routed work may keep `gc.routed_to` as provenance after a
+Generic config-routed work may keep `pc.routed_to` as provenance after a
 session claims it, but once it is claimed:
 
 - `assignee` becomes the concrete session bead ID
@@ -583,7 +583,7 @@ forms, not raw user input:
 - rig-scoped config identities are stored as `<rig>/<name>`
 - city-scoped config identities are stored as `<name>`
 - configured named identities are stored in the same qualified form
-- `template`, `gc.routed_to`, and `gc.execution_routed_to` always carry
+- `template`, `pc.routed_to`, and `pc.execution_routed_to` always carry
   backing config identity, never a session alias or user-entered token
 
 Legacy unqualified rig-scoped tokens may be normalized only when the
@@ -596,7 +596,7 @@ only at explicitly listed boundary readers and never participate in
 normal session-targeting or factory-targeting lookup.
 
 Low-level raw assign surfaces may remain permissive in Phase 1 for
-compatibility. `gc doctor` reports invalid or stale ownership instead of
+compatibility. `pc doctor` reports invalid or stale ownership instead of
 making the controller guess.
 
 ## Demand Model
@@ -617,7 +617,7 @@ It does not encode:
 
 `work_query` remains useful for:
 
-- `gc hook`
+- `pc hook`
 - prompt-side work pickup
 - running-session introspection
 
@@ -630,10 +630,10 @@ The synthesized default remains, but becomes origin-aware at runtime:
 
 - all sessions check assigned `in_progress`
 - all sessions check assigned ready work
-- only `origin=ephemeral` checks unassigned `gc.routed_to=$GC_TEMPLATE`
+- only `origin=ephemeral` checks unassigned `pc.routed_to=$PC_TEMPLATE`
 
 The assigned `in_progress` check (Tier 1) is an ownership read and must key
-off `${GC_ALIAS:-$GC_TEMPLATE}`, not the bare template — see "Claim Identity
+off `${PC_ALIAS:-$PC_TEMPLATE}`, not the bare template — see "Claim Identity
 Convention" in `engdocs/architecture/prompt-templates.md` and the
 `ga-i1d0tr` decision for why a bare-template Tier 1 query lets one session
 cross-adopt another live session's in-progress claim on templates with more
@@ -649,20 +649,20 @@ Custom `work_query` and `scale_check` remain escape hatches.
 Every config-backed session start should receive explicit env that
 matches the unified model:
 
-- `GC_SESSION_ID` = concrete session bead ID
-- `GC_SESSION_NAME` = current runtime session handle
-- `GC_ALIAS` = current public alias, if any
-- `GC_TEMPLATE` = qualified backing agent-config identity
-- `GC_SESSION_ORIGIN` = `named`, `ephemeral`, or `manual`
-- `GC_AGENT` = temporary compatibility mirror of `BEADS_ACTOR`
+- `PC_SESSION_ID` = concrete session bead ID
+- `PC_SESSION_NAME` = current runtime session handle
+- `PC_ALIAS` = current public alias, if any
+- `PC_TEMPLATE` = qualified backing agent-config identity
+- `PC_SESSION_ORIGIN` = `named`, `ephemeral`, or `manual`
+- `PC_AGENT` = temporary compatibility mirror of `BEADS_ACTOR`
 - `BEADS_ACTOR` = exact ownership string the running session presents to `bd`
 
-New prompt and hook logic should key config semantics off `GC_TEMPLATE`
-and lifecycle semantics off `GC_SESSION_ORIGIN`, not off `GC_AGENT`.
+New prompt and hook logic should key config semantics off `PC_TEMPLATE`
+and lifecycle semantics off `PC_SESSION_ORIGIN`, not off `PC_AGENT`.
 
 ### Token relationships by origin
 
-| Origin | `configured_named_identity` | `alias` | `session_name` | `GC_ALIAS` | `GC_AGENT` |
+| Origin | `configured_named_identity` | `alias` | `session_name` | `PC_ALIAS` | `PC_AGENT` |
 |---|---|---|---|---|---|
 | `named` | present; immutable fully qualified named identity | always equals `configured_named_identity` while config-managed | deterministic runtime handle derived from the named identity and workspace naming policy | same as `alias` | same as `alias` |
 | `ephemeral` | absent | optional, mutable if non-conflicting | opaque runtime handle | alias if present | alias if present; otherwise the session bead ID |
@@ -679,24 +679,24 @@ Configured named-session alias vocabulary:
 - bead `alias` mirrors `configured_named_identity` for config-managed
   named sessions
 
-`GC_AGENT` remains compatibility-only: it mirrors the value
+`PC_AGENT` remains compatibility-only: it mirrors the value
 `AssigneeIdentifier` selects, which is also what `BEADS_ACTOR` carries, so it
 does happen to hold the current ownership string. New logic must still not read
-it — key config semantics off `GC_TEMPLATE`, lifecycle semantics off
-`GC_SESSION_ORIGIN`, and ownership off `BEADS_ACTOR` or the typed session
+it — key config semantics off `PC_TEMPLATE`, lifecycle semantics off
+`PC_SESSION_ORIGIN`, and ownership off `BEADS_ACTOR` or the typed session
 projection — because the mirror is transitional and may stop tracking the
 selector without notice.
 
-Phase 1 `GC_AGENT` contract is exact:
+Phase 1 `PC_AGENT` contract is exact:
 
-- `named`: identical to `GC_ALIAS`, which is the configured named
+- `named`: identical to `PC_ALIAS`, which is the configured named
   identity
 - `ephemeral` (and any pool-managed session, i.e. `pool_managed` or
-  `pool_slot` set): `GC_ALIAS` if present, otherwise the session bead ID
-- `manual`: `GC_ALIAS` if present, otherwise raw persisted `session_name`,
+  `pool_slot` set): `PC_ALIAS` if present, otherwise the session bead ID
+- `manual`: `PC_ALIAS` if present, otherwise raw persisted `session_name`,
   falling back to the session bead ID when name metadata is absent
 
-No Phase 1 path may interpret `GC_AGENT` as backing config identity or
+No Phase 1 path may interpret `PC_AGENT` as backing config identity or
 factory target. Its value equals the ownership string only because it mirrors
 `BEADS_ACTOR`; the durable ownership field is the stored `assignee`, written
 from that selector, and that is what ownership logic must read.
@@ -720,9 +720,9 @@ select the current ownership string in this order:
 5. session bead ID when no name metadata exists
 
 `BEADS_ACTOR`, API assignment normalization, hook claims, and scripted claims
-must all use that selector. One known divergence remains: `gc hook --claim` is
-origin-blind — it records a claim under the first non-empty of `GC_ALIAS` then
-`GC_SESSION_ID`, so it selects the session bead ID whenever `GC_SESSION_ID` is
+must all use that selector. One known divergence remains: `pc hook --claim` is
+origin-blind — it records a claim under the first non-empty of `PC_ALIAS` then
+`PC_SESSION_ID`, so it selects the session bead ID whenever `PC_SESSION_ID` is
 exported. For every pool-managed and `ephemeral` session that is the selector's
 own answer (step 3), but an unaliased **manual** session in template context
 claims under its bead ID while its actor stays `session_name` (step 4).
@@ -731,9 +731,9 @@ spelling would make it differ from the actor bd checks. Making
 `hookClaimAssigneeIdentity` origin-aware is the fix; until then this paragraph
 is the contract.
 
-`GC_AGENT` mirrors the selected value only for compatibility; new ownership
+`PC_AGENT` mirrors the selected value only for compatibility; new ownership
 logic reads `BEADS_ACTOR` or the typed session projection rather than treating
-`GC_AGENT` as a durable field.
+`PC_AGENT` as a durable field.
 
 Runtime metadata updates do not rewrite the environment of an already-running
 agent process. Deploying a change to this projection therefore requires those
@@ -1088,7 +1088,7 @@ inputs only and may participate only in translation/diagnostic paths.
 
 ### Explicit wake
 
-`gc session wake` becomes a real liveness trigger:
+`pc session wake` becomes a real liveness trigger:
 
 - materializes the canonical bead for configured named sessions if
   needed
@@ -1251,7 +1251,7 @@ For generic config demand:
 Explicit continuity-targeted actions may soft exceed the cap:
 
 - explicit user-targeted wake/attach
-- explicit `gc session new`
+- explicit `pc session new`
 - inbound external event on an active binding for a concrete session
 - durable `pin_awake`
 - rematerialization of a policy-required `mode=always` named session if
@@ -1301,7 +1301,7 @@ Generic dependency satisfaction rules:
 
 Named sessions may satisfy generic dependencies. Dependency wake is its
 own wake cause and does not require synthetic `assignee` or
-`gc.routed_to`.
+`pc.routed_to`.
 
 Phase 1 may defer the explicit "default dependency satisfier" config
 field unless a real city requires it immediately. Until that field
@@ -1313,7 +1313,7 @@ satisfaction only.
 
 ### Explicit close
 
-`gc session close` is terminal for the bead being closed.
+`pc session close` is terminal for the bead being closed.
 
 It must:
 
@@ -1535,10 +1535,10 @@ Bead-oriented listings remain bead-only.
 
 ### Diagnostics
 
-`gc doctor` should report, without auto-fixing:
+`pc doctor` should report, without auto-fixing:
 
 - work beads whose `assignee` points at a missing or closed session bead
-- stale or unknown `gc.routed_to` identities
+- stale or unknown `pc.routed_to` identities
 - alias/config conflicts that leave a reserved identity or manual alias
   unresolved
 - other migration-visible identity drift introduced by permissive
@@ -1566,14 +1566,14 @@ Phase 1 surfaces should converge on this public error set:
 
 | Surface | Requires existing concrete session? | May materialize configured named session? | Must synchronously ensure liveness? |
 |---|---|---|---|
-| `gc session attach` | no for named; yes otherwise | yes | yes |
-| `gc session wake` | no for named; yes otherwise | yes | yes |
-| `gc session suspend` | no for named; yes otherwise | yes, into held state | no |
-| `gc mail` | no for named; yes otherwise | yes | no |
-| `gc session nudge` | no for named; yes otherwise | yes | no |
-| bare `gc sling <target>` / direct session-targeted workflow ownership | no for named; yes otherwise | yes | no |
-| `gc session close` | yes | no | n/a |
-| `gc session new <config>` / factory create | no | n/a | follows create surface contract |
+| `pc session attach` | no for named; yes otherwise | yes | yes |
+| `pc session wake` | no for named; yes otherwise | yes | yes |
+| `pc session suspend` | no for named; yes otherwise | yes, into held state | no |
+| `pc mail` | no for named; yes otherwise | yes | no |
+| `pc session nudge` | no for named; yes otherwise | yes | no |
+| bare `pc sling <target>` / direct session-targeted workflow ownership | no for named; yes otherwise | yes | no |
+| `pc session close` | yes | no | n/a |
+| `pc session new <config>` / factory create | no | n/a | follows create surface contract |
 
 Compatibility-only readers are not normal operator surfaces. Their only
 allowed materialization side effect is the exact configured named
@@ -1599,7 +1599,7 @@ least:
 
 ### Doctor contract
 
-Every `gc doctor` identity/routing finding should include at least:
+Every `pc doctor` identity/routing finding should include at least:
 
 - finding kind
 - affected object ID (`work` bead or `session` bead)
@@ -1639,8 +1639,8 @@ Canonical behavior must follow field-specific rules:
 | `assignee` | open bead ID, current alias, current `session_name`, exact configured named identity, limited template-era exact-to-named token | concrete session bead ID | any ownership mutation or compatibility rewrite | token is ambiguous or resolves only through config/factory namespace |
 | `template` | legacy qualified/unqualified config identity | canonical qualified config identity | any session-bead rewrite or create | rig-scoped legacy token is not uniquely mappable |
 | `configured_named_identity` | implicit `name=template` compatibility shape | canonical qualified named identity | named-session create/reconcile | multiple configured identities would result |
-| `gc.routed_to` | older config tokens | canonical qualified config identity | any workflow/config-routing mutation | no unique config target exists |
-| `gc.execution_routed_to` | older config tokens | canonical qualified config identity | control-dispatch mutation | no unique config target exists |
+| `pc.routed_to` | older config tokens | canonical qualified config identity | any workflow/config-routing mutation | no unique config target exists |
+| `pc.execution_routed_to` | older config tokens | canonical qualified config identity | control-dispatch mutation | no unique config target exists |
 | `session_origin` | legacy marker combinations | `named`, `ephemeral`, or `manual` | session create or touched-bead normalization | canonical fields are absent and legacy inputs conflict |
 
 Canonical fields always govern runtime behavior. When canonical and
@@ -1648,7 +1648,7 @@ legacy hints disagree on the same record:
 
 - canonical fields drive behavior
 - legacy fields survive only for diagnostics or compatibility rewrite
-- `gc doctor` must report the divergence explicitly
+- `pc doctor` must report the divergence explicitly
 
 Compatibility-triggered named-session materialization used for ownership
 rewrite must be retry-safe. One normalized legacy owner token must
@@ -1659,7 +1659,7 @@ rewrite outcome under concurrent readers.
 
 Allowed ownership/routing states:
 
-| Work state | `assignee` | `gc.routed_to` | Meaning |
+| Work state | `assignee` | `pc.routed_to` | Meaning |
 |---|---|---|---|
 | generic unclaimed | absent | config identity present | generic config demand |
 | generic claimed | bead ID present | config identity may remain as provenance | continuity belongs to `assignee`; route is non-operative provenance |
@@ -1671,12 +1671,12 @@ Atomic claim invariant:
 - once a valid concrete `assignee` is present, generic-demand accounting
   must exclude that work item regardless of preserved provenance fields
 - retry/continuity follows `assignee` only
-- retained `gc.routed_to` must not re-activate generic routing unless an
+- retained `pc.routed_to` must not re-activate generic routing unless an
   explicit unassign/requeue action clears ownership
 
 Low-level permissive assignment APIs may still store malformed data in
 Phase 1, but the controller must never derive ownership by reconciling
-`assignee` and `gc.routed_to` together. Invalid combinations are
+`assignee` and `pc.routed_to` together. Invalid combinations are
 diagnostic problems, not alternate routing instructions.
 
 ## Provider Boundary Contract
@@ -1687,7 +1687,7 @@ config-backed session creation with these exact rules:
 - resulting `session_origin` is `manual`
 - provider-create is fresh-session factory creation only; it does not
   silently resume prior sessions by provider identity
-- provider-create and `gc session new <config>` must converge on the
+- provider-create and `pc session new <config>` must converge on the
   same persisted session schema (`template`, `session_origin`,
   configured named metadata if applicable, lifecycle intent metadata,
   and option/override persistence)
@@ -1822,9 +1822,9 @@ logic.
 
 Worked ambiguity cases:
 
-- `gc sling mayor ...` where named session `mayor` shadows config
+- `pc sling mayor ...` where named session `mayor` shadows config
   `mayor`: session-targeting, resolves to the named session
-- `gc sling template:mayor ...` in the same city: factory-targeting,
+- `pc sling template:mayor ...` in the same city: factory-targeting,
   resolves to config `mayor`
 - stored legacy `assignee=mayor` while both named session `mayor` and
   config `mayor` exist: compatibility reader stays in the session

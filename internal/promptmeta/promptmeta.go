@@ -8,7 +8,7 @@
 //     rendered prompt, computed after text/template substitution.
 //
 // Both fields are propagated through session metadata into WorkerOperation
-// payloads (1a) so dashboards and `gc analyze` can group by version and
+// payloads (1a) so dashboards and `pc analyze` can group by version and
 // spot drift between two runs that claim the same version.
 package promptmeta
 

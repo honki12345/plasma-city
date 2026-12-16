@@ -60,14 +60,14 @@ func TestLookupAndURN(t *testing.T) {
 	if !ok || pt.Status != http.StatusNotFound {
 		t.Fatalf("Lookup(bead-not-found) = %+v,%v", pt, ok)
 	}
-	if pt.URN() != "urn:gascity:error:bead-not-found" {
+	if pt.URN() != "urn:plasmacity:error:bead-not-found" {
 		t.Fatalf("URN = %q", pt.URN())
 	}
-	got, ok := LookupURN("urn:gascity:error:bead-not-found")
+	got, ok := LookupURN("urn:plasmacity:error:bead-not-found")
 	if !ok || got != pt {
 		t.Fatalf("LookupURN = %+v,%v", got, ok)
 	}
-	if _, ok := LookupURN("urn:gascity:error:nope"); ok {
+	if _, ok := LookupURN("urn:plasmacity:error:nope"); ok {
 		t.Fatal("LookupURN of unregistered code should be false")
 	}
 	if _, ok := LookupURN("bead-not-found"); ok {
@@ -76,12 +76,12 @@ func TestLookupAndURN(t *testing.T) {
 }
 
 // The three original sling URNs must stay byte-identical — they are already
-// public in the OpenAPI spec via x-gascity-problem-types.
+// public in the OpenAPI spec via x-plasmacity-problem-types.
 func TestFrozenSlingURNs(t *testing.T) {
 	for _, want := range []string{
-		"urn:gascity:error:sling-missing-bead",
-		"urn:gascity:error:sling-cross-rig",
-		"urn:gascity:error:sling-cross-store-route",
+		"urn:plasmacity:error:sling-missing-bead",
+		"urn:plasmacity:error:sling-cross-rig",
+		"urn:plasmacity:error:sling-cross-store-route",
 	} {
 		if _, ok := LookupURN(want); !ok {
 			t.Fatalf("frozen URN %q missing from the registry", want)
@@ -100,7 +100,7 @@ func TestRegisteredIsSorted(t *testing.T) {
 
 func TestConstructorsStampTypeCodeStatusTitle(t *testing.T) {
 	e := BeadNotFound.Msg("bead bd-1 not found")
-	if e.Type != "urn:gascity:error:bead-not-found" || e.Code != "bead-not-found" {
+	if e.Type != "urn:plasmacity:error:bead-not-found" || e.Code != "bead-not-found" {
 		t.Fatalf("Msg type/code = %q/%q", e.Type, e.Code)
 	}
 	if e.Status != http.StatusNotFound || e.Title != "Bead Not Found" || e.Detail != "bead bd-1 not found" {
@@ -136,7 +136,7 @@ func TestErrorModelJSONShape(t *testing.T) {
 		t.Fatalf("unmarshal: %v", err)
 	}
 	for k, want := range map[string]any{
-		"type":   "urn:gascity:error:bead-not-found",
+		"type":   "urn:plasmacity:error:bead-not-found",
 		"code":   "bead-not-found",
 		"title":  "Bead Not Found",
 		"detail": "nope",

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-// gascity-dashboard-kb3 R8: the favicon is the ambient-tab "alarm of last
+// plasmacity-dashboard-kb3 R8: the favicon is the ambient-tab "alarm of last
 // resort" — visible in peripheral vision when the dashboard is in a
 // non-focused tab. PRD R8: require the failing predicate to hold for two
 // consecutive snapshot cycles before flipping (alarm-fatigue gate), and

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // NudgeLookupLimit bounds recovery lookups by the durable nudge ID label.

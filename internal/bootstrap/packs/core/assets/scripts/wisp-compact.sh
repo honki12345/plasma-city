@@ -9,22 +9,22 @@
 #
 # TTL by wisp_type label:
 #   heartbeat, ping: 6h
-#   patrol, gc_report: 24h
+#   patrol, pc_report: 24h
 #   recovery, error, escalation: 7d
 #   default (untyped): 24h
 #
 # Runs as an exec order (no LLM, no agent, no wisp).
 set -euo pipefail
 
-# Trace bd invocations to $GC_BD_TRACE when set (no-op otherwise).
+# Trace bd invocations to $PC_BD_TRACE when set (no-op otherwise).
 __SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 . "$__SCRIPT_DIR/_bd_trace.sh" "wisp-compact"
 
-CITY="${GC_CITY:-.}"
+CITY="${PC_CITY:-.}"
 
 # Get all ephemeral beads.
-ALL=$(gc bd list --json --all -n 0 2>/dev/null) || exit 0
+ALL=$(pc bd list --json --all -n 0 2>/dev/null) || exit 0
 EPHEMERALS=$(echo "$ALL" | jq '[.[] | select(.ephemeral == true)]' 2>/dev/null) || exit 0
 
 if [ -z "$EPHEMERALS" ] || [ "$EPHEMERALS" = "[]" ]; then
@@ -55,7 +55,7 @@ while IFS= read -r bead; do
     for label in $labels; do
         case "$label" in
             wisp_type:heartbeat|wisp_type:ping) TTL_SECONDS=$((6 * 3600)) ;;
-            wisp_type:patrol|wisp_type:gc_report) TTL_SECONDS=$((24 * 3600)) ;;
+            wisp_type:patrol|wisp_type:pc_report) TTL_SECONDS=$((24 * 3600)) ;;
             wisp_type:recovery|wisp_type:error|wisp_type:escalation) TTL_SECONDS=$((7 * 24 * 3600)) ;;
             keep) TTL_SECONDS=0 ;;  # force promote
         esac
@@ -80,14 +80,14 @@ while IFS= read -r bead; do
     if [ "$comment_count" -gt 0 ] || echo "$labels" | grep -q '^keep$' || [ "$status" != "closed" ]; then
         REASON="proven value"
         [ "$status" != "closed" ] && REASON="open past TTL (stuck detection)"
-        gc bd update "$id" --persistent 2>/dev/null || true
-        gc bd comment "$id" "Promoted from wisp: $REASON" 2>/dev/null || true
+        pc bd update "$id" --persistent 2>/dev/null || true
+        pc bd comment "$id" "Promoted from wisp: $REASON" 2>/dev/null || true
         PROMOTED=$((PROMOTED + 1))
         continue
     fi
 
     # Closed + past TTL + no special attributes → delete.
-    gc bd delete "$id" --force 2>/dev/null || true
+    pc bd delete "$id" --force 2>/dev/null || true
     DELETED=$((DELETED + 1))
 done <<< "$BEADS"
 

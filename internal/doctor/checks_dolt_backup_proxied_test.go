@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // Every healthy proxied rig used to collect a `rig:<name>:dolt-backup` warning
 // whose fix hint prescribed a managed-Dolt `dolt backup` invocation against a
-// server gc does not own. Neither signal the check looks for can ever exist on
-// a bd-owned proxy root — gc writes no <city>/.dolt-backup for it, and only bd
+// server pc does not own. Neither signal the check looks for can ever exist on
+// a bd-owned proxy root — pc writes no <city>/.dolt-backup for it, and only bd
 // can back it up (a bd older than v1.3.1 refuses `bd backup` on the proxied
 // path outright).
 func TestDoltBackupCheckReportsNotRequiredOnProxiedRig(t *testing.T) {
@@ -37,7 +37,7 @@ func TestDoltBackupCheckReportsNotRequiredOnProxiedRig(t *testing.T) {
 	if !strings.Contains(result.Message, "proxied") {
 		t.Errorf("message does not say why the check does not apply: %q", result.Message)
 	}
-	// "not gc's to register" on its own implies somebody else registers it.
+	// "not pc's to register" on its own implies somebody else registers it.
 	// Nobody does on a bd older than v1.3.1, so the message names the refusal and points at
 	// the city-level check that asks bd whether a backup exists.
 	for _, want := range []string{"only bd can back it up", "proxied-backup-coverage"} {
@@ -51,9 +51,9 @@ func TestDoltBackupCheckReportsNotRequiredOnProxiedRig(t *testing.T) {
 }
 
 // The same is true of a bd-owned DIRECT rig, which the transport selector
-// produces: its Dolt repository lives under bd's root, gc writes no
+// produces: its Dolt repository lives under bd's root, pc writes no
 // <city>/.dolt-backup for it, and the fix hint would prescribe a `dolt backup`
-// against a server gc does not own. Only the transport differs from the
+// against a server pc does not own. Only the transport differs from the
 // proxied case; the ownership — the thing the check is actually about — is the
 // same, and it is the city's ownership journal that records it.
 func TestDoltBackupCheckReportsNotRequiredOnBdOwnedDirectRig(t *testing.T) {
@@ -80,7 +80,7 @@ func TestDoltBackupCheckReportsNotRequiredOnBdOwnedDirectRig(t *testing.T) {
 	}
 }
 
-// A legacy direct rig — one with no ownership record, whose Dolt is gc's own
+// A legacy direct rig — one with no ownership record, whose Dolt is pc's own
 // managed server — still warns: the check must not go quiet for every rig.
 func TestDoltBackupCheckStillWarnsOnDirectRig(t *testing.T) {
 	city := t.TempDir()

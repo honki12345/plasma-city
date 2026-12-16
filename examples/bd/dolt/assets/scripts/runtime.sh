@@ -1,10 +1,10 @@
 #!/bin/sh
 
-: "${GC_CITY_PATH:?GC_CITY_PATH must be set}"
+: "${PC_CITY_PATH:?PC_CITY_PATH must be set}"
 
-CITY_RUNTIME_DIR="${GC_CITY_RUNTIME_DIR:-$GC_CITY_PATH/.gc/runtime}"
-PACK_STATE_DIR="${GC_PACK_STATE_DIR:-$CITY_RUNTIME_DIR/packs/dolt}"
-LEGACY_GC_DIR="$GC_CITY_PATH/.gc"
+CITY_RUNTIME_DIR="${PC_CITY_RUNTIME_DIR:-$PC_CITY_PATH/.pc/runtime}"
+PACK_STATE_DIR="${PC_PACK_STATE_DIR:-$CITY_RUNTIME_DIR/packs/dolt}"
+LEGACY_GC_DIR="$PC_CITY_PATH/.pc"
 
 if [ -d "$PACK_STATE_DIR" ] || [ ! -d "$LEGACY_GC_DIR/dolt-data" ]; then
   DOLT_STATE_DIR="$PACK_STATE_DIR"
@@ -12,35 +12,35 @@ else
   DOLT_STATE_DIR="$LEGACY_GC_DIR"
 fi
 
-# Data lives under .beads/dolt (gc-beads-bd canonical path). Honor
-# GC_DOLT_DATA_DIR first so shell pack commands target the same managed data
+# Data lives under .beads/dolt (pc-beads-bd canonical path). Honor
+# PC_DOLT_DATA_DIR first so shell pack commands target the same managed data
 # directory as the Go lifecycle and doctor code.
-DOLT_BEADS_DATA_DIR="${GC_DOLT_DATA_DIR:-$GC_CITY_PATH/.beads/dolt}"
-if [ -n "${GC_DOLT_DATA_DIR:-}" ]; then
-  DOLT_DATA_DIR="$GC_DOLT_DATA_DIR"
+DOLT_BEADS_DATA_DIR="${PC_DOLT_DATA_DIR:-$PC_CITY_PATH/.beads/dolt}"
+if [ -n "${PC_DOLT_DATA_DIR:-}" ]; then
+  DOLT_DATA_DIR="$PC_DOLT_DATA_DIR"
 elif [ -d "$DOLT_BEADS_DATA_DIR" ]; then
   DOLT_DATA_DIR="$DOLT_BEADS_DATA_DIR"
 else
   DOLT_DATA_DIR="$DOLT_STATE_DIR/dolt-data"
 fi
 
-DOLT_LOG_FILE="${GC_DOLT_LOG_FILE:-$DOLT_STATE_DIR/dolt.log}"
-DOLT_PID_FILE="${GC_DOLT_PID_FILE:-$DOLT_STATE_DIR/dolt.pid}"
-if [ -n "${GC_DOLT_STATE_FILE:-}" ]; then
-  DOLT_STATE_FILE="$GC_DOLT_STATE_FILE"
+DOLT_LOG_FILE="${PC_DOLT_LOG_FILE:-$DOLT_STATE_DIR/dolt.log}"
+DOLT_PID_FILE="${PC_DOLT_PID_FILE:-$DOLT_STATE_DIR/dolt.pid}"
+if [ -n "${PC_DOLT_STATE_FILE:-}" ]; then
+  DOLT_STATE_FILE="$PC_DOLT_STATE_FILE"
 else
   DOLT_STATE_FILE="$DOLT_STATE_DIR/dolt-state.json"
 fi
 DOLT_PROVIDER_STATE_FILE="$DOLT_STATE_DIR/dolt-provider-state.json"
 
-GC_BEADS_BD_SCRIPT="$GC_CITY_PATH/.gc/scripts/gc-beads-bd.sh"
+PC_BEADS_BD_SCRIPT="$PC_CITY_PATH/.pc/scripts/pc-beads-bd.sh"
 
 # is_local_dolt_host returns 0 (true) when the argument names the local managed
 # Dolt server — loopback, the unspecified address, or an unset/empty host — and
 # 1 (false) for a configured external endpoint. The health, status, and logs
 # commands share it so they agree on whether GC owns a local managed process or
 # is merely pointed at a remote server it cannot inspect on-disk. Mirrors the
-# gc-beads-bd `is_remote` classification (gastownhall/gascity su-deol8).
+# pc-beads-bd `is_remote` classification (honki12345/plasma-city su-deol8).
 is_local_dolt_host() {
   case "$1" in
     ""|127.0.0.1|0.0.0.0|localhost|::1|"[::1]") return 0 ;;
@@ -50,12 +50,12 @@ is_local_dolt_host() {
 
 # beads_config_value <config.yaml> <section.field> prints a two-part dotted
 # bd config key's value in either spelling bd reads: the flat top-level
-# `section.field: v` gc writes, or the nested `section:` / `  field: v` that
+# `section.field: v` pc writes, or the nested `section:` / `  field: v` that
 # bd >= 1.3.1 writes on `bd config set`. The flat spelling wins when both are
 # present, as it does in viper. Trailing comments and surrounding quotes are
 # stripped; an absent file or key prints nothing. Mirrors findConfigValue in
 # internal/beads/contract/files.go and beads_config_value in the bd pack's
-# gc-beads-bd.sh.
+# pc-beads-bd.sh.
 beads_config_value() {
   [ -f "$1" ] || return 0
   awk -v key="$2" '
@@ -264,43 +264,43 @@ managed_runtime_port() (
   printf '%s\n' "$port"
 )
 
-. "${GC_PACK_DIR:-${PACK_DIR:-${GC_SYSTEM_PACKS_DIR:-$GC_CITY_PATH/.gc/system/packs}/dolt}}/assets/scripts/port_resolve.sh"
-. "${GC_PACK_DIR:-${PACK_DIR:-${GC_SYSTEM_PACKS_DIR:-$GC_CITY_PATH/.gc/system/packs}/dolt}}/assets/scripts/proxied_scope.sh"
+. "${PC_PACK_DIR:-${PACK_DIR:-${PC_SYSTEM_PACKS_DIR:-$PC_CITY_PATH/.pc/system/packs}/dolt}}/assets/scripts/port_resolve.sh"
+. "${PC_PACK_DIR:-${PACK_DIR:-${PC_SYSTEM_PACKS_DIR:-$PC_CITY_PATH/.pc/system/packs}/dolt}}/assets/scripts/proxied_scope.sh"
 
-# On a bd-owned proxied scope there is no gc-managed Dolt server: bd starts,
+# On a bd-owned proxied scope there is no pc-managed Dolt server: bd starts,
 # supervises and stops it. Every command in this pack is a typed no-op there,
 # and there is no managed runtime port to resolve. A command that shapes its
-# own output (health, cleanup) sets GC_DOLT_PROXIED_HANDLED=1 before sourcing
+# own output (health, cleanup) sets PC_DOLT_PROXIED_HANDLED=1 before sourcing
 # this file and emits its own skip document instead.
 #
 # The guard runs before the commands parse their own flags, so it has to
 # honour --json itself: status, cleanup, compact and sync all have machine
 # consumers, and a plain sentence on stdout would break every one of them.
 if bd_owns_proxied_scope; then
-  GC_DOLT_SCOPE_BD_PROXIED=1
-  if [ "${GC_DOLT_PROXIED_HANDLED:-0}" != "1" ]; then
+  PC_DOLT_SCOPE_BD_PROXIED=1
+  if [ "${PC_DOLT_PROXIED_HANDLED:-0}" != "1" ]; then
     case " $* " in
       *" --json "*) print_proxied_skip_json ;;
-      *) printf '%s\n' "$GC_DOLT_PROXIED_NOOP_MESSAGE" ;;
+      *) printf '%s\n' "$PC_DOLT_PROXIED_NOOP_MESSAGE" ;;
     esac
     exit 0
   fi
-  GC_DOLT_PORT=""
+  PC_DOLT_PORT=""
 else
-  GC_DOLT_SCOPE_BD_PROXIED=0
-  # Resolve GC_DOLT_PORT. The shared helper prefers validated live managed
-  # runtime state over stale inherited env, then falls back to GC_DOLT_PORT as
+  PC_DOLT_SCOPE_BD_PROXIED=0
+  # Resolve PC_DOLT_PORT. The shared helper prefers validated live managed
+  # runtime state over stale inherited env, then falls back to PC_DOLT_PORT as
   # an operator seed, and exits 78 if neither yields a port.
-  GC_DOLT_PORT=$(resolve_dolt_port_or_die "$DOLT_STATE_FILE" "$DOLT_PROVIDER_STATE_FILE" "$DOLT_DATA_DIR" "$GC_CITY_PATH") || exit $?
+  PC_DOLT_PORT=$(resolve_dolt_port_or_die "$DOLT_STATE_FILE" "$DOLT_PROVIDER_STATE_FILE" "$DOLT_DATA_DIR" "$PC_CITY_PATH") || exit $?
 fi
 
-. "${GC_PACK_DIR:-${PACK_DIR:-${GC_SYSTEM_PACKS_DIR:-$GC_CITY_PATH/.gc/system/packs}/dolt}}/assets/scripts/_bounded.sh"
+. "${PC_PACK_DIR:-${PACK_DIR:-${PC_SYSTEM_PACKS_DIR:-$PC_CITY_PATH/.pc/system/packs}/dolt}}/assets/scripts/_bounded.sh"
 
-# Wall-clock bound (seconds) for `gc rig list --json` rig discovery, shared
+# Wall-clock bound (seconds) for `pc rig list --json` rig discovery, shared
 # by the compact and health commands and tunable via
-# GC_DOLT_RIG_LIST_TIMEOUT_SECS. The bound must absorb a slow-but-healthy gc
+# PC_DOLT_RIG_LIST_TIMEOUT_SECS. The bound must absorb a slow-but-healthy pc
 # on a busy host (~16s observed): discovery callers degrade to a city-only
 # filesystem scan on timeout, which silently drops external rig databases
-# (gascity#2740).
-GC_DOLT_RIG_LIST_TIMEOUT_SECS="${GC_DOLT_RIG_LIST_TIMEOUT_SECS:-30}"
+# (plasmacity#2740).
+PC_DOLT_RIG_LIST_TIMEOUT_SECS="${PC_DOLT_RIG_LIST_TIMEOUT_SECS:-30}"
 

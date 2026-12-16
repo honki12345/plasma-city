@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // fakeRunner captures the remote argv it is asked to run and returns a

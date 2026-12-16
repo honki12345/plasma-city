@@ -12,7 +12,7 @@
 //	internal/api/openapi.json   — drift-check source of truth
 //	docs/reference/schema/openapi.json    — committed docs copy
 //	docs/reference/schema/openapi.txt     — compatibility mirror kept in sync
-//	docs/reference/schema/events.json     — gc events JSONL line schema
+//	docs/reference/schema/events.json     — pc events JSONL line schema
 //	docs/reference/schema/events.txt      — compatibility mirror kept in sync
 //
 // Pass -out <path> to write a single file instead, or -stdout to
@@ -33,7 +33,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api"
+	"github.com/honki12345/plasma-city/internal/api"
 )
 
 func main() {
@@ -94,11 +94,11 @@ func main() {
 func eventsSpec() ([]byte, error) {
 	schema := map[string]any{
 		"$schema": "https://json-schema.org/draft/2020-12/schema",
-		"$id":     "https://docs.gascityhall.com/reference/schema/events.json",
-		"title":   "gc events JSONL line schema",
-		"description": "Validates one JSON object line emitted by `gc events`, `gc events --watch`, or `gc events --follow`. " +
+		"$id":     "https://github.com/honki12345/plasma-city/raw/plasma-main/docs/reference/schema/events.json",
+		"title":   "pc events JSONL line schema",
+		"description": "Validates one JSON object line emitted by `pc events`, `pc events --watch`, or `pc events --follow`. " +
 			"The referenced DTO schemas live in the supervisor OpenAPI document; the API remains the source of truth. " +
-			"`gc events --seq` emits a plain-text cursor and is documented in /reference/events.",
+			"`pc events --seq` emits a plain-text cursor and is documented in /reference/events.",
 		"anyOf": []any{
 			map[string]any{"$ref": "openapi.json#/components/schemas/TypedEventStreamEnvelope"},
 			map[string]any{"$ref": "openapi.json#/components/schemas/TypedTaggedEventStreamEnvelope"},
@@ -107,19 +107,19 @@ func eventsSpec() ([]byte, error) {
 		},
 		"$defs": map[string]any{
 			"cityListLine": map[string]any{
-				"description": "A JSONL line from `gc events` when a city is in scope.",
+				"description": "A JSONL line from `pc events` when a city is in scope.",
 				"$ref":        "openapi.json#/components/schemas/TypedEventStreamEnvelope",
 			},
 			"cityStreamLine": map[string]any{
-				"description": "A JSONL line from `gc events --watch` or `gc events --follow` when a city is in scope.",
+				"description": "A JSONL line from `pc events --watch` or `pc events --follow` when a city is in scope.",
 				"$ref":        "openapi.json#/components/schemas/EventStreamEnvelope",
 			},
 			"supervisorListLine": map[string]any{
-				"description": "A JSONL line from `gc events` when no city is in scope.",
+				"description": "A JSONL line from `pc events` when no city is in scope.",
 				"$ref":        "openapi.json#/components/schemas/TypedTaggedEventStreamEnvelope",
 			},
 			"supervisorStreamLine": map[string]any{
-				"description": "A JSONL line from `gc events --watch` or `gc events --follow` when no city is in scope.",
+				"description": "A JSONL line from `pc events --watch` or `pc events --follow` when no city is in scope.",
 				"$ref":        "openapi.json#/components/schemas/TaggedEventStreamEnvelope",
 			},
 		},
@@ -128,7 +128,7 @@ func eventsSpec() ([]byte, error) {
 			"listMode":             []string{"TypedEventStreamEnvelope", "TypedTaggedEventStreamEnvelope"},
 			"streamMode":           []string{"EventStreamEnvelope", "TaggedEventStreamEnvelope"},
 			"heartbeatSuppression": "HeartbeatEvent SSE frames are consumed internally and are not written to stdout.",
-			"cursorMode":           "`gc events --seq` is not JSONL; it writes the current city index or supervisor composite cursor as text.",
+			"cursorMode":           "`pc events --seq` is not JSONL; it writes the current city index or supervisor composite cursor as text.",
 		},
 	}
 

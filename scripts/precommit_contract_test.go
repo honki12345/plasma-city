@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 func TestPreCommitFormatterPreservesFileMode(t *testing.T) {
@@ -63,17 +63,17 @@ func TestTestFastParallelUsesSanitizedEnvironmentAndMachineAwareConcurrency(t *t
 	baseEnv := make([]string, 0, len(os.Environ()))
 	for _, entry := range os.Environ() {
 		if strings.HasPrefix(entry, "LOCAL_TEST_JOBS=") ||
-			strings.HasPrefix(entry, "GC_TEST_LOCAL_CPUS=") ||
-			strings.HasPrefix(entry, "GC_TEST_LOCAL_MEMORY_KIB=") ||
-			strings.HasPrefix(entry, "GC_TEST_LOCAL_MEMINFO=") ||
-			strings.HasPrefix(entry, "GC_TEST_LOCAL_PROC_CGROUP=") ||
-			strings.HasPrefix(entry, "GC_TEST_LOCAL_CGROUP_ROOT=") ||
-			strings.HasPrefix(entry, "GC_PUSH_GATE_NO_CAP=") ||
+			strings.HasPrefix(entry, "PC_TEST_LOCAL_CPUS=") ||
+			strings.HasPrefix(entry, "PC_TEST_LOCAL_MEMORY_KIB=") ||
+			strings.HasPrefix(entry, "PC_TEST_LOCAL_MEMINFO=") ||
+			strings.HasPrefix(entry, "PC_TEST_LOCAL_PROC_CGROUP=") ||
+			strings.HasPrefix(entry, "PC_TEST_LOCAL_CGROUP_ROOT=") ||
+			strings.HasPrefix(entry, "PC_PUSH_GATE_NO_CAP=") ||
 			strings.HasPrefix(entry, "PUSH_GATE_MAX_CONCURRENT=") ||
 			strings.HasPrefix(entry, "PUSH_GATE_MAX_WAIT_SECONDS=") ||
 			strings.HasPrefix(entry, "PUSH_GATE_POLL_SECONDS=") ||
 			strings.HasPrefix(entry, "PUSH_GATE_UNRELATED_SENTINEL=") ||
-			strings.HasPrefix(entry, "GC_TEST_LOCAL_LOADAVG=") {
+			strings.HasPrefix(entry, "PC_TEST_LOCAL_LOADAVG=") {
 			continue
 		}
 		baseEnv = append(baseEnv, entry)
@@ -110,16 +110,16 @@ func TestTestFastParallelUsesSanitizedEnvironmentAndMachineAwareConcurrency(t *t
 			// so a live host's real /proc/loadavg can't shrink the expected job
 			// count out from under an unrelated case (ga-04m84s).
 			cmd.Env = append(append([]string(nil), baseEnv...),
-				"GC_TEST_LOCAL_CPUS="+tt.cpus,
-				"GC_TEST_LOCAL_LOADAVG=0",
-				"GC_PUSH_GATE_NO_CAP=1",
+				"PC_TEST_LOCAL_CPUS="+tt.cpus,
+				"PC_TEST_LOCAL_LOADAVG=0",
+				"PC_PUSH_GATE_NO_CAP=1",
 				"PUSH_GATE_MAX_CONCURRENT=7",
 				"PUSH_GATE_MAX_WAIT_SECONDS=13",
 				"PUSH_GATE_POLL_SECONDS=2",
 				"PUSH_GATE_UNRELATED_SENTINEL=must-not-leak",
 			)
 			if tt.memoryKiB != "" {
-				cmd.Env = append(cmd.Env, "GC_TEST_LOCAL_MEMORY_KIB="+tt.memoryKiB)
+				cmd.Env = append(cmd.Env, "PC_TEST_LOCAL_MEMORY_KIB="+tt.memoryKiB)
 			}
 			if tt.cgroup != "" {
 				cmd.Env = append(cmd.Env, localTestCgroupEnv(t, tt.cgroup, tt.limit, tt.current)...)
@@ -140,7 +140,7 @@ func TestTestFastParallelUsesSanitizedEnvironmentAndMachineAwareConcurrency(t *t
 				t.Fatalf("test-fast-parallel job count should be %s:\n%s", tt.wantJobs, command)
 			}
 			for _, key := range []string{
-				"GC_PUSH_GATE_NO_CAP",
+				"PC_PUSH_GATE_NO_CAP",
 				"PUSH_GATE_MAX_CONCURRENT",
 				"PUSH_GATE_MAX_WAIT_SECONDS",
 				"PUSH_GATE_POLL_SECONDS",
@@ -194,9 +194,9 @@ func localTestCgroupEnv(t *testing.T, version, limit, current string) []string {
 	writeTestFile(t, filepath.Join(controllerRoot, "parent", currentFile), current+"\n")
 
 	return []string{
-		"GC_TEST_LOCAL_MEMINFO=" + meminfo,
-		"GC_TEST_LOCAL_PROC_CGROUP=" + procCgroup,
-		"GC_TEST_LOCAL_CGROUP_ROOT=" + cgroupRoot,
+		"PC_TEST_LOCAL_MEMINFO=" + meminfo,
+		"PC_TEST_LOCAL_PROC_CGROUP=" + procCgroup,
+		"PC_TEST_LOCAL_CGROUP_ROOT=" + cgroupRoot,
 	}
 }
 
@@ -255,7 +255,7 @@ func TestPreCommitRegeneratesDashboardClientOnSpecChange(t *testing.T) {
 			"doesn't match the new spec fails typecheck immediately instead of silently building against stale types")
 	}
 
-	clientAddNeedle := "git add internal/api/dashboardspa/web/shared/src/generated/gc-supervisor-client"
+	clientAddNeedle := "git add internal/api/dashboardspa/web/shared/src/generated/pc-supervisor-client"
 	genClientAddIdx := strings.Index(npmBlock, clientAddNeedle)
 	if genClientAddIdx < 0 {
 		t.Fatal("pre-commit hook must stage the regenerated dashboard client so a spec-only commit includes it")
@@ -293,7 +293,7 @@ func TestPreCommitReachesDashboardBlockWhenOnlySpecFileStaged(t *testing.T) {
 	}
 
 	specPath := filepath.Join(tmpRepo, "internal", "api", "openapi.json")
-	clientPath := filepath.Join(tmpRepo, "internal", "api", "dashboardspa", "web", "shared", "src", "generated", "gc-supervisor-client")
+	clientPath := filepath.Join(tmpRepo, "internal", "api", "dashboardspa", "web", "shared", "src", "generated", "pc-supervisor-client")
 	distPath := filepath.Join(tmpRepo, "internal", "api", "dashboardspa", "dist", "placeholder")
 
 	// The hook resolves its beads chain relative to `git rev-parse
@@ -672,7 +672,7 @@ func TestLocalParallelAllowlistIncludesObservableEnv(t *testing.T) {
 			t.Fatalf("test-local-parallel job env should pass through %s", key)
 		}
 	}
-	for _, key := range []string{"GC_CITY", "GC_HOME", "GC_SESSION_ID"} {
+	for _, key := range []string{"PC_CITY", "PC_HOME", "PC_SESSION_ID"} {
 		if strings.Contains(content, key+"=") {
 			t.Fatalf("test-local-parallel job env must not pass through live session env %s", key)
 		}

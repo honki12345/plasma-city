@@ -3,7 +3,7 @@ import type { EntityLinkView } from 'gas-city-dashboard-shared';
 import { formatApiError } from '../api/client';
 import { loadSupervisorEntityLinks } from '../supervisor/entityLinks';
 
-// Fetch the bead-ID linked view for a focus ref (gascity-dashboard-j4x).
+// Fetch the bead-ID linked view for a focus ref (plasmacity-dashboard-j4x).
 //
 // Relations change slowly, so this is static-with-implicit-refresh: it
 // refetches only when the ref changes (OQ#6 — the calm choice; no SSE

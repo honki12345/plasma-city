@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -274,7 +274,7 @@ func (c *StateCache) refresh() {
 			return nil, err
 		}
 
-		verbose := os.Getenv("GC_LOG_TMUX_CACHE") == "true"
+		verbose := os.Getenv("PC_LOG_TMUX_CACHE") == "true"
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		if startGeneration < c.publishedGeneration {
@@ -407,7 +407,7 @@ func (f *tmuxFetcher) FetchState(ctx context.Context) (runtimeStateSnapshot, err
 	out, err := f.tm.runCtx(ctx, "list-panes", "-a", "-F", "#{session_name}\t#{pane_dead}\t#{pane_current_command}\t#{pane_pid}")
 	if err != nil {
 		if errors.Is(err, ErrNoCurrentTarget) {
-			// The server ANSWERED and holds zero sessions. gc configures
+			// The server ANSWERED and holds zero sessions. pc configures
 			// exit-empty off, so an empty-but-alive server is a normal steady
 			// state for any city between agents, and tmux replies to a
 			// target-taking command like list-panes with "no current target"
@@ -864,13 +864,13 @@ func isNoServerError(err error) bool {
 	return errors.Is(err, ErrNoServer) || (err != nil && strings.Contains(err.Error(), "no server running"))
 }
 
-// cacheTTLFromEnv reads GC_TMUX_CACHE_TTL from the environment and parses
+// cacheTTLFromEnv reads PC_TMUX_CACHE_TTL from the environment and parses
 // it as a duration. Returns defaultCacheTTL if the env var is unset, empty,
 // or cannot be parsed. Accepts:
 //   - integer: interpreted as milliseconds (e.g., "2000" = 2s)
 //   - Go duration string: (e.g., "2s", "500ms")
 func cacheTTLFromEnv() time.Duration {
-	v := os.Getenv("GC_TMUX_CACHE_TTL")
+	v := os.Getenv("PC_TMUX_CACHE_TTL")
 	if v == "" {
 		return defaultCacheTTL
 	}
@@ -887,6 +887,6 @@ func cacheTTLFromEnv() time.Duration {
 		}
 	}
 
-	log.Printf("tmux state cache: invalid GC_TMUX_CACHE_TTL=%q, using default %v", v, defaultCacheTTL)
+	log.Printf("tmux state cache: invalid PC_TMUX_CACHE_TTL=%q, using default %v", v, defaultCacheTTL)
 	return defaultCacheTTL
 }

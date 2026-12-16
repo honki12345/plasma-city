@@ -127,7 +127,7 @@ func TestScanWithRootStatVanished(t *testing.T) {
 		t.Fatalf("mkdir: %v", err)
 	}
 	// Write environ but no stat file (process died between environ read and stat check).
-	env := []byte("GC_SESSION_ID=ga-test\x00")
+	env := []byte("PC_SESSION_ID=ga-test\x00")
 	if err := os.WriteFile(filepath.Join(dir, "environ"), env, 0o644); err != nil {
 		t.Fatalf("write environ: %v", err)
 	}
@@ -159,9 +159,9 @@ func TestScanWithRootEmptyReturnsNonNilSlice(t *testing.T) {
 func TestScanWithRootFiltersBySessionID(t *testing.T) {
 	root := t.TempDir()
 	// pid 100: parent 1 (init), session ga-abc
-	buildFakeProc(t, root, 100, map[string]string{"GC_SESSION_ID": "ga-abc"})
+	buildFakeProc(t, root, 100, map[string]string{"PC_SESSION_ID": "ga-abc"})
 	// pid 200: parent 1 (init), session ga-xyz
-	buildFakeProc(t, root, 200, map[string]string{"GC_SESSION_ID": "ga-xyz"})
+	buildFakeProc(t, root, 200, map[string]string{"PC_SESSION_ID": "ga-xyz"})
 
 	got, err := scanWithRoot(root, "ga-abc")
 	if err != nil {
@@ -174,8 +174,8 @@ func TestScanWithRootFiltersBySessionID(t *testing.T) {
 
 func TestScanWithRootEmptyIDReturnsAll(t *testing.T) {
 	root := t.TempDir()
-	buildFakeProc(t, root, 100, map[string]string{"GC_SESSION_ID": "ga-abc"})
-	buildFakeProc(t, root, 200, map[string]string{"GC_SESSION_ID": "ga-xyz"})
+	buildFakeProc(t, root, 100, map[string]string{"PC_SESSION_ID": "ga-abc"})
+	buildFakeProc(t, root, 200, map[string]string{"PC_SESSION_ID": "ga-xyz"})
 
 	got, err := scanWithRoot(root, "")
 	if err != nil {
@@ -189,8 +189,8 @@ func TestScanWithRootEmptyIDReturnsAll(t *testing.T) {
 func TestScanWithRootParsesEpoch(t *testing.T) {
 	root := t.TempDir()
 	buildFakeProc(t, root, 300, map[string]string{
-		"GC_SESSION_ID":    "ga-epoch",
-		"GC_RUNTIME_EPOCH": "42",
+		"PC_SESSION_ID":    "ga-epoch",
+		"PC_RUNTIME_EPOCH": "42",
 	})
 
 	got, err := scanWithRoot(root, "ga-epoch")
@@ -208,9 +208,9 @@ func TestScanWithRootParsesEpoch(t *testing.T) {
 func TestScanWithRootPopulatesCityFromGCPath(t *testing.T) {
 	root := t.TempDir()
 	buildFakeProc(t, root, 310, map[string]string{
-		"GC_SESSION_ID": "ga-city",
-		"GC_CITY_PATH":  "/tmp/primary-city",
-		"GC_CITY":       "/tmp/fallback-city",
+		"PC_SESSION_ID": "ga-city",
+		"PC_CITY_PATH":  "/tmp/primary-city",
+		"PC_CITY":       "/tmp/fallback-city",
 	})
 
 	got, err := scanWithRoot(root, "ga-city")
@@ -221,15 +221,15 @@ func TestScanWithRootPopulatesCityFromGCPath(t *testing.T) {
 		t.Fatalf("got %d entries, want 1", len(got))
 	}
 	if got[0].City != "/tmp/primary-city" {
-		t.Fatalf("City = %q, want GC_CITY_PATH value", got[0].City)
+		t.Fatalf("City = %q, want PC_CITY_PATH value", got[0].City)
 	}
 }
 
 func TestScanWithRootPopulatesCityFromGCCityFallback(t *testing.T) {
 	root := t.TempDir()
 	buildFakeProc(t, root, 320, map[string]string{
-		"GC_SESSION_ID": "ga-city",
-		"GC_CITY":       "/tmp/fallback-city",
+		"PC_SESSION_ID": "ga-city",
+		"PC_CITY":       "/tmp/fallback-city",
 	})
 
 	got, err := scanWithRoot(root, "ga-city")
@@ -240,7 +240,7 @@ func TestScanWithRootPopulatesCityFromGCCityFallback(t *testing.T) {
 		t.Fatalf("got %d entries, want 1", len(got))
 	}
 	if got[0].City != "/tmp/fallback-city" {
-		t.Fatalf("City = %q, want GC_CITY fallback value", got[0].City)
+		t.Fatalf("City = %q, want PC_CITY fallback value", got[0].City)
 	}
 }
 
@@ -261,13 +261,13 @@ func TestScanWithRootMissingEnvironSkipped(t *testing.T) {
 }
 
 // A tmux server founded by a session's first new-session call inherits that
-// session's GC_SESSION_ID and reparents to init, so the parent test alone
+// session's PC_SESSION_ID and reparents to init, so the parent test alone
 // reports it as an agent root — and the orphan sweep then kills the one server
-// every agent in the city shares (gastownhall/gascity#5392). The agent running
+// every agent in the city shares (honki12345/plasma-city#5392). The agent running
 // beneath that server must still be reported: it is the root the sweep is for.
 func TestScanWithRootNeverReportsInfrastructureAsRoot(t *testing.T) {
 	root := t.TempDir()
-	env := map[string]string{"GC_SESSION_ID": "hq-session"}
+	env := map[string]string{"PC_SESSION_ID": "hq-session"}
 	buildFakeProcUnder(t, root, 100, 1, "tmux: server", env)
 	buildFakeProcUnder(t, root, 101, 100, "claude", env)
 
@@ -286,7 +286,7 @@ func TestIsScanRootNeverReportsInfrastructureAsRoot(t *testing.T) {
 	root := t.TempDir()
 	restore := SetScanRootForTesting(root)
 	defer restore()
-	env := map[string]string{"GC_SESSION_ID": "hq-session"}
+	env := map[string]string{"PC_SESSION_ID": "hq-session"}
 	buildFakeProcUnder(t, root, 100, 1, "tmux: server", env)
 	buildFakeProcUnder(t, root, 101, 100, "claude", env)
 
@@ -303,7 +303,7 @@ func TestIsScanRootNeverReportsInfrastructureAsRoot(t *testing.T) {
 // hides is a runtime the orphan sweep can never reap.
 func TestScanWithRootReportsTmuxWrapperAsRoot(t *testing.T) {
 	root := t.TempDir()
-	buildFakeProcUnder(t, root, 200, 1, "tmux-wrapper", map[string]string{"GC_SESSION_ID": "hq-session"})
+	buildFakeProcUnder(t, root, 200, 1, "tmux-wrapper", map[string]string{"PC_SESSION_ID": "hq-session"})
 
 	got, err := scanWithRoot(root, "hq-session")
 	if err != nil {
@@ -316,11 +316,11 @@ func TestScanWithRootReportsTmuxWrapperAsRoot(t *testing.T) {
 
 // TestScanWithRootExcludesLiveParentSessionDescendant pins the SCAN-LAYER half
 // of the two-layer protection around processes that merely inherited an agent's
-// GC_SESSION_ID.
+// PC_SESSION_ID.
 //
 // A daemon spawned from an agent pane (the managed-Dolt scope watchdog is the
-// in-tree instance) carries the seat's GC_SESSION_ID verbatim. While its
-// spawning `gc` is still alive, the ONLY thing keeping it out of the escalation's
+// in-tree instance) carries the seat's PC_SESSION_ID verbatim. While its
+// spawning `pc` is still alive, the ONLY thing keeping it out of the escalation's
 // kill set is this envelope rule: its parent carries the same session id and is
 // not infrastructure, so it is not a root and never reaches the fence. Nothing
 // downstream would save it — the tmux adapter stamps IsTracked/ProviderName by
@@ -342,16 +342,16 @@ func TestScanWithRootExcludesLiveParentSessionDescendant(t *testing.T) {
 		otherSession = "ga-other"
 	)
 	root := t.TempDir()
-	sessionEnv := map[string]string{"GC_SESSION_ID": sessionID, "GC_CITY_PATH": "/city"}
+	sessionEnv := map[string]string{"PC_SESSION_ID": sessionID, "PC_CITY_PATH": "/city"}
 
 	// The tmux server: infrastructure, and carries no session id of its own.
-	buildFakeProcUnder(t, root, tmuxServer, 1, "tmux", map[string]string{"GC_SESSION_ID": otherSession})
+	buildFakeProcUnder(t, root, tmuxServer, 1, "tmux", map[string]string{"PC_SESSION_ID": otherSession})
 	// The pane's root process — the ONLY legitimate runtime for this seat.
 	buildFakeProcUnder(t, root, paneRoot, tmuxServer, "claude", sessionEnv)
-	// A live `gc` the agent invoked, still running, same session id.
-	buildFakeProcUnder(t, root, liveGC, paneRoot, "gc", sessionEnv)
-	// The scope watchdog it spawned, still parented to that live `gc`.
-	buildFakeProcUnder(t, root, watchdog, liveGC, "gc", sessionEnv)
+	// A live `pc` the agent invoked, still running, same session id.
+	buildFakeProcUnder(t, root, liveGC, paneRoot, "pc", sessionEnv)
+	// The scope watchdog it spawned, still parented to that live `pc`.
+	buildFakeProcUnder(t, root, watchdog, liveGC, "pc", sessionEnv)
 
 	found, err := scanWithRoot(root, sessionID)
 	if err != nil {
@@ -379,15 +379,15 @@ func TestScanWithRootExcludesLiveParentSessionDescendant(t *testing.T) {
 func TestScanWithRootReportsWhetherTheParentIsProviderInfrastructure(t *testing.T) {
 	root := t.TempDir()
 	const sessionID = "ga-parentage"
-	// The tmux server, which inherits the GC_SESSION_ID of the session that
+	// The tmux server, which inherits the PC_SESSION_ID of the session that
 	// founded it. Infrastructure is never a root itself.
-	buildFakeProcUnder(t, root, 400, 1, "tmux: server", map[string]string{"GC_SESSION_ID": sessionID})
+	buildFakeProcUnder(t, root, 400, 1, "tmux: server", map[string]string{"PC_SESSION_ID": sessionID})
 	// A pane root the server still owns: the seat's actual runtime.
-	buildFakeProcUnder(t, root, 401, 400, "claude", map[string]string{"GC_SESSION_ID": sessionID})
+	buildFakeProcUnder(t, root, 401, 400, "claude", map[string]string{"PC_SESSION_ID": sessionID})
 	// A daemon that merely INHERITED the seat's environment and, once its
 	// spawner exited, was adopted by `systemd --user` — a large, LIVE ppid that
 	// no `ppid <= 1` test reads as an orphan.
-	buildFakeProcUnder(t, root, 402, 3117, "gc", map[string]string{"GC_SESSION_ID": sessionID})
+	buildFakeProcUnder(t, root, 402, 3117, "pc", map[string]string{"PC_SESSION_ID": sessionID})
 	buildFakeProcUnder(t, root, 3117, 1, "systemd", nil)
 
 	got, err := scanWithRoot(root, sessionID)

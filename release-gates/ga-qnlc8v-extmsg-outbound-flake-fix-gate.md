@@ -3,11 +3,11 @@
 Bead: ga-qnlc8v
 Source implementation bead: ga-cu8z0x
 Source review bead: ga-jwck43
-PR: https://github.com/gastownhall/gascity/pull/3099
+PR: https://github.com/honki12345/plasma-city/pull/3099
 Branch: fix/ga-6d3g9c-drain-ack-poke
 Reviewed commit: c52f6b8b969288b84f27b56fb1c62a60b49d68c8 (rebased equivalent: dbfe49e3e3fb9c232cbfc446731a522230bcc966)
 Current main: dd3ee8524b22e1882d16a8e3f2e0900025ef8b1c (rebase gate: 2026-06-04)
-Gate worktree: /home/jaword/projects/gc-management/.gc/worktrees/gascity/builder
+Gate worktree: /home/jaword/projects/pc-management/.pc/worktrees/plasmacity/builder
 Gate date: 2026-06-04
 
 Note: docs/PROJECT_MANIFEST.md is not present in this checkout. This gate uses
@@ -50,7 +50,7 @@ out by the reviewer are already present on `origin/main` by patch identity:
 - 9565551d87bec72566d40a618ac9b842a49f5d6c Bead leaks: follow graph deps for order wisp checks (#2922)
 - 9f149768d252f552f7157e360d4a5bd7ec2e21ff fix(dispatch): wait for retry attempts before scope close (#3083)
 - 900d9447557e06866e2b96b4fb3b1a6b171b659b fix(reconciler): count assigned sessions for active scale slots (#3084)
-- 86b86a51a207bae8f5b6a14c41edff3ebca720d0 fix(dispatch): convoy reopen pre-routes to gc.run_target atomically (#3060)
+- 86b86a51a207bae8f5b6a14c41edff3ebca720d0 fix(dispatch): convoy reopen pre-routes to pc.run_target atomically (#3060)
 ```
 
 ## Conflict evidence

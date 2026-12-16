@@ -1,5 +1,5 @@
 // Package orderdispatch defines the reusable seam through which any caller fires
-// a resolved Gas City order — the controller tick loop today, and the supervisor
+// a resolved Plasma City order — the controller tick loop today, and the supervisor
 // webhook receiver (E3/E6) next — so there is one dispatch core, not a per-caller
 // reimplementation.
 //
@@ -7,7 +7,7 @@
 // can enforce its own policy — required-param validation, trigger and rig
 // scoping — before anything fires) and hands the whole order to a [Dispatcher].
 // The Dispatcher performs store resolution, tracking-bead creation, and the
-// formula/exec dispatch itself. The concrete Dispatcher lives in cmd/gc, where it
+// formula/exec dispatch itself. The concrete Dispatcher lives in cmd/pc, where it
 // wraps the controller's live order dispatcher and reuses the same dispatchOne
 // core the tick loop uses; this package holds only the contract so downstream
 // packages (internal/webhooksink, internal/api) can depend on it without
@@ -17,7 +17,7 @@ package orderdispatch
 import (
 	"context"
 
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 // Source identifies what triggered a dispatch routed through the seam. It is
@@ -28,7 +28,7 @@ type Source string
 const (
 	// SourceTick is the controller trigger-evaluation loop.
 	SourceTick Source = "tick"
-	// SourceManual is an operator-invoked `gc order run`.
+	// SourceManual is an operator-invoked `pc order run`.
 	SourceManual Source = "manual"
 	// SourceWebhook is the supervisor webhook receiver.
 	SourceWebhook Source = "webhook"
@@ -67,7 +67,7 @@ type DispatchResult struct {
 	Reason string
 }
 
-// Dispatcher fires a pre-resolved order. cmd/gc implements it over the same
+// Dispatcher fires a pre-resolved order. cmd/pc implements it over the same
 // dispatchOne core the controller tick loop uses; tests inject a fake.
 type Dispatcher interface {
 	Dispatch(ctx context.Context, req DispatchRequest) (DispatchResult, error)

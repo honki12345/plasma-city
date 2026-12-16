@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // writeRecord writes rec into root the way bd does.
@@ -52,7 +52,7 @@ func TestReadDecodesEveryFieldBdWrites(t *testing.T) {
 		t.Fatalf("Read: %v", err)
 	}
 	if got != want {
-		t.Fatalf("Read() = %+v, want %+v — a field this package drops is a field gc cannot use to identify a generation", got, want)
+		t.Fatalf("Read() = %+v, want %+v — a field this package drops is a field pc cannot use to identify a generation", got, want)
 	}
 }
 
@@ -189,7 +189,7 @@ func TestValidateFieldTable(t *testing.T) {
 			field:  "root_id",
 		},
 		{
-			// "absent" is not "mine". gc has no IDENT exchange to fall back on,
+			// "absent" is not "mine". pc has no IDENT exchange to fall back on,
 			// so a record with no root identity has no proof behind it.
 			name:   "absent root id",
 			mutate: func(r *Record) { r.RootID = "" },
@@ -377,14 +377,14 @@ func TestReadOwnershipToleratesFieldsItDoesNotRead(t *testing.T) {
 		{
 			// No pid is no process to check an argv against, so there is
 			// nothing to protect and nothing to guess.
-			name:          "a pid gc cannot read at all",
+			name:          "a pid pc cannot read at all",
 			body:          `{"pid":{"value":7701},"schema":2,"kind":"db-proxy"}`,
 			strictRefuses: true,
 		},
 		{
-			// Without a readable kind gc cannot tell the proxy's own record
+			// Without a readable kind pc cannot tell the proxy's own record
 			// from its Dolt child's.
-			name:          "a kind gc cannot read at all",
+			name:          "a kind pc cannot read at all",
 			body:          `{"pid":7701,"schema":2,"kind":{"name":"db-proxy"}}`,
 			strictRefuses: true,
 		},
@@ -436,15 +436,15 @@ func TestReadOwnershipToleratesFieldsItDoesNotRead(t *testing.T) {
 }
 
 // TestProviderRootMirrorsBdDoltDirResolution states the whole resolution as one
-// table, because every arm of it is a directory gc would look for proxy.pid in.
+// table, because every arm of it is a directory pc would look for proxy.pid in.
 //
 // The rows that matter most are the metadata ones. `<scope>/.beads/dolt` is not
 // merely a default with exotic overrides: bd resolves a scope's Dolt data
 // directory through BEADS_DOLT_DATA_DIR and metadata.json's dolt_data_dir first
-// (internal/doltserver/physical_root.go), and gc's own `gc beads city migrate
+// (internal/doltserver/physical_root.go), and pc's own `pc beads city migrate
 // proxied` WRITES dolt_data_dir on every rig so the rig's proxy roots at the
 // city's data dir. A reader that hardcoded the default answered a directory bd
-// never publishes into for exactly the scopes gc created.
+// never publishes into for exactly the scopes pc created.
 func TestProviderRootMirrorsBdDoltDirResolution(t *testing.T) {
 	cases := []struct {
 		name string
@@ -496,7 +496,7 @@ func TestProviderRootMirrorsBdDoltDirResolution(t *testing.T) {
 		{
 			// R1-F3: bd joins a relative BEADS_PROXIED_SERVER_ROOT_PATH to the
 			// scope's .beads directory. Resolving it against the reader's
-			// working directory would name a path that depends on where gc was
+			// working directory would name a path that depends on where pc was
 			// invoked from.
 			name:    "a relative BEADS_PROXIED_SERVER_ROOT_PATH joins .beads, not the working directory",
 			sidecar: `{"root_path":"sidecar/dolt"}`,
@@ -543,7 +543,7 @@ func TestProviderRootMirrorsBdDoltDirResolution(t *testing.T) {
 		},
 		{
 			// bd's IsSharedServerMode compares the raw value, so " 1" is not on;
-			// a trim here would turn shared-server mode on for gc alone.
+			// a trim here would turn shared-server mode on for pc alone.
 			name:     "a padded BEADS_DOLT_SHARED_SERVER is off for bd and off here",
 			metadata: `{"dolt_mode":"proxied-server","dolt_data_dir":"elsewhere/dolt"}`,
 			env:      map[string]string{SharedServerModeEnv: " 1", SharedServerDirEnv: "/srv/shared-server"},
@@ -580,10 +580,10 @@ func TestProviderRootMirrorsBdDoltDirResolution(t *testing.T) {
 	}
 }
 
-// TestProviderRootFollowsARigOntoItsCitysRoot is the shape gc's own migration
+// TestProviderRootFollowsARigOntoItsCitysRoot is the shape pc's own migration
 // creates, spelled out end to end.
 //
-// `gc beads city migrate proxied` records a RELATIVE dolt_data_dir on each rig
+// `pc beads city migrate proxied` records a RELATIVE dolt_data_dir on each rig
 // pointing at the city's Dolt root, because beads drops an absolute one on save.
 // bd then roots that rig's proxy in the city's directory, where exactly one
 // proxy.pid lives for both scopes, and the pool key distinguishes them by
@@ -675,7 +675,7 @@ func TestProviderRootPrecedence(t *testing.T) {
 			t.Fatalf("ProviderRoot: %v", err)
 		}
 		if got != override {
-			t.Fatalf("ProviderRoot = %q, want the environment's %q — bd reads it first, so a root gc resolved differently is a root nothing writes", got, override)
+			t.Fatalf("ProviderRoot = %q, want the environment's %q — bd reads it first, so a root pc resolved differently is a root nothing writes", got, override)
 		}
 	})
 }

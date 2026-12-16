@@ -3,14 +3,14 @@ title: "Gap Analysis"
 ---
 
 Created 2026-02-26 after deep-diving all gastown packages (`upstream/main`)
-and comparing against Gas City's current implementation.
+and comparing against Plasma City's current implementation.
 
 **Purpose:** Decision record for every significant gastown feature that
-doesn't have a Gas City parallel. Each item gets a verdict: PORT, DEFER,
+doesn't have a Plasma City parallel. Each item gets a verdict: PORT, DEFER,
 or EXCLUDE — with rationale.
 
 **Ground rules:**
-- Gas City has ZERO hardcoded roles. Anything role-specific is config.
+- Plasma City has ZERO hardcoded roles. Anything role-specific is config.
 - The Primitive Test (`engdocs/contributors/primitive-test.md`) applies: Atomicity +
   Bitter Lesson + ZFC.
 - "Worth porting" means it's infrastructure that ANY pack needs.
@@ -25,7 +25,7 @@ or EXCLUDE — with rationale.
 | **PORT** | Infrastructure primitive. Should be built. |
 | **DEFER** | Useful but not needed until a specific use case arises. |
 | **EXCLUDE** | Gastown-specific, fails Primitive Test, or deployment concern. |
-| **DONE** | Already implemented in Gas City. |
+| **DONE** | Already implemented in Plasma City. |
 
 ---
 
@@ -38,10 +38,10 @@ that appear in Claude Code's `/resume` picker. Format:
 `[GAS TOWN] recipient <- sender • timestamp • topic`. Helps agents
 find predecessor sessions after crash/restart.
 
-**Gas City status:** Implemented. `session.FormatBeacon()` generates
+**Plasma City status:** Implemented. `session.FormatBeacon()` generates
 `[city-name] agent-name • timestamp` prepended to every agent's
 prompt at startup. Non-hook agents (detected via `config.AgentHasHooks`)
-also get a "Run `gc prime`" instruction. Wired into both `buildAgents`
+also get a "Run `pc prime`" instruction. Wired into both `buildAgents`
 and `poolAgents`.
 
 
@@ -55,9 +55,9 @@ matches before killing (prevents killing recycled PIDs). Defense-in-depth
 for when `tmux kill-session` fails or tmux itself dies.
 
 **Why EXCLUDE:** PID files are status files that violate ZFC — they go
-stale on crash and require validation logic in Go. Gas City's
+stale on crash and require validation logic in Go. Plasma City's
 `KillSessionWithProcesses` handles the normal case. If tmux itself
-dies, the processes are orphaned at the OS level, not a Gas City
+dies, the processes are orphaned at the OS level, not a Plasma City
 concern.
 
 
@@ -68,7 +68,7 @@ concern.
 **Gastown:** `session/stale.go` — Compares message timestamp against
 session creation time. If the message predates the session, it's stale.
 
-**Gas City status:** Sufficient. `Tmux.GetSessionCreatedUnix()` and
+**Plasma City status:** Sufficient. `Tmux.GetSessionCreatedUnix()` and
 `GetSessionInfo()` (which includes `session_created`) already exist.
 The comparison logic (`StaleReasonForTimes`) is a trivial timestamp
 comparison that any consumer can inline. No dedicated function needed.
@@ -81,7 +81,7 @@ comparison that any consumer can inline. No dedicated function needed.
 `sleep 3 && respawn-pane -k && set remain-on-exit on`. The "let it
 crash" mechanism — tmux restarts the agent process automatically.
 
-**Why EXCLUDE:** Gas City's controller already handles restarts via
+**Why EXCLUDE:** Plasma City's controller already handles restarts via
 reconciliation with crash-loop backoff. tmux-level respawn bypasses
 the controller's crash tracking, quarantine, and event recording.
 Controller reconciliation is the single restart mechanism.
@@ -97,7 +97,7 @@ directory. Required for multi-rig orchestration.
 
 **Why EXCLUDE:** Gastown needed a runtime registry because it had
 multiple session naming conventions with variable-length prefixes.
-Gas City has one naming convention (`gc-{city}-{agent}`) and bead
+Plasma City has one naming convention (`gc-{city}-{agent}`) and bead
 prefixes are config data on the rig (`rig.EffectivePrefix()`). Any
 code that needs prefix↔rig can iterate `cfg.Rigs`. No runtime
 registry needed.
@@ -112,7 +112,7 @@ registry needed.
 rig, name. Knows about Mayor, Deacon, Witness, etc.
 
 **Why EXCLUDE:** Deeply entangled with gastown's hardcoded role names.
-Gas City agents have names and session names — that's sufficient.
+Plasma City agents have names and session names — that's sufficient.
 Address parsing is a gastown deployment concern.
 
 ---
@@ -125,7 +125,7 @@ Address parsing is a gastown deployment concern.
 (`.locks/agent-{id}.lock`). Prevents concurrent read-modify-write
 races when multiple agents touch the same bead.
 
-**Why DEFER:** Gas City's default bead backend is bd (Dolt), which
+**Why DEFER:** Plasma City's default bead backend is bd (Dolt), which
 provides ACID transactions. Work claiming is solved by `bd update
 --claim` with compare-and-swap. Molecule operations are likely
 single-actor, but revisit if concurrent molecule attach/detach
@@ -153,11 +153,11 @@ claim semantics. No SDK support needed.
 Represent persistent agent state: "what am I working on right now?"
 The hook checks the handoff bead to find current work.
 
-**Why EXCLUDE:** Gas City's design eliminates the need for a separate
+**Why EXCLUDE:** Plasma City's design eliminates the need for a separate
 handoff bead. The work bead itself IS the handoff: its status
 (in-progress) and assignee are the state. The invariant "one
-in-progress bead per assignee" means `gc hook` can find current work
-by querying for in-progress beads assigned to `$GC_AGENT`. No
+in-progress bead per assignee" means `pc hook` can find current work
+by querying for in-progress beads assigned to `$PC_AGENT`. No
 indirection through a pinned bead needed.
 
 
@@ -169,8 +169,8 @@ indirection through a pinned bead needed.
 `.beads/` directories. Enables multi-rig: bead `gt-123` routes to
 gastown rig, `bd-456` routes to beads rig.
 
-**Why EXCLUDE:** Gas City agents run in their rig's working directory
-(`GC_DIR`), so `bd` operates on the correct database implicitly.
+**Why EXCLUDE:** Plasma City agents run in their rig's working directory
+(`PC_DIR`), so `bd` operates on the correct database implicitly.
 Worktree agents follow the beads redirect (see 2.5). No prefix-based
 routing table needed — the agent's directory IS the routing.
 
@@ -182,8 +182,8 @@ routing table needed — the agent's directory IS the routing.
 **Gastown:** `beads_redirect.go` — `.beads/redirect` symlink enables
 shared beads across agents. Follows redirect, detects circular refs.
 
-**Gas City status:** Implemented. `setupBeadsRedirect` in
-`cmd/gc/worktree.go` creates redirect files for worktree-isolated
+**Plasma City status:** Implemented. `setupBeadsRedirect` in
+`cmd/pc/worktree.go` creates redirect files for worktree-isolated
 agents, pointing back to the rig's shared bead database.
 
 
@@ -206,7 +206,7 @@ operations (squash, detach). Premature before formulas exist.
 levels (town → rig → project), later overrides earlier. JSONL
 serialization, in-memory caching.
 
-**Why DEFER:** Gas City already has `internal/formula` with TOML-based
+**Why DEFER:** Plasma City already has `internal/formula` with TOML-based
 formulas loaded from config. The hierarchical override pattern becomes
 relevant with multi-rig.
 
@@ -308,7 +308,7 @@ grouping, or a separate primitive? Needs design work before building.
 - `expansion` — template-based step generation
 - `aspect` — multi-aspect parallel analysis
 
-**Gas City status:** Has `workflow` steps only (sequential with
+**Plasma City status:** Has `workflow` steps only (sequential with
 dependencies). No convoy/expansion/aspect types.
 
 **Why DEFER:** Workflow type is sufficient for current use cases.
@@ -322,7 +322,7 @@ dependencies). No convoy/expansion/aspect types.
 with `Needs:`, tier hints (haiku/sonnet/opus), `WaitsFor:` gates,
 backoff config. Includes cycle detection (DFS).
 
-**Gas City status:** Formulas are TOML. Molecule instantiation creates
+**Plasma City status:** Formulas are TOML. Molecule instantiation creates
 child beads but doesn't parse markdown step descriptions.
 
 **Why DEFER:** TOML formulas are working. Markdown parsing is an
@@ -337,7 +337,7 @@ alternative authoring format. Not needed until formulas are mature.
 
 **Gastown:** Uses `flock` for event file writes.
 
-**Gas City status:** Sufficient. `FileRecorder` uses `O_APPEND` which
+**Plasma City status:** Sufficient. `FileRecorder` uses `O_APPEND` which
 provides atomic writes up to `PIPE_BUF` (4096 bytes on Linux) — well
 above the size of a single JSON event line. `sync.Mutex` handles
 in-process goroutine serialization. Flock would add overhead without
@@ -352,7 +352,7 @@ processes, which is benign — seq is for ordering, not uniqueness).
 events are for debugging; feed events appear in user-facing activity
 stream.
 
-**Why DEFER:** Gas City currently logs all events equally. Tiers
+**Why DEFER:** Plasma City currently logs all events equally. Tiers
 matter when there's a user-facing feed with multiple agents.
 
 
@@ -364,7 +364,7 @@ matter when there's a user-facing feed with multiple agents.
 `HookPayload`, `DonePayload`, etc. Enables filtering and querying
 by payload fields.
 
-**Gas City status:** Events have a `Message` string field. No
+**Plasma City status:** Events have a `Message` string field. No
 structured payloads.
 
 **Why DEFER:** String messages are sufficient for logging. Structured
@@ -381,12 +381,12 @@ payloads matter when code needs to react to specific event fields
 **Gastown:** `config/agents.go` — 9 hardcoded agent presets (claude,
 gemini, codex, cursor, etc.) with 20+ capability fields each. 500 lines.
 
-**Why EXCLUDE:** Gas City already handles this via `config.Provider`
+**Why EXCLUDE:** Plasma City already handles this via `config.Provider`
 structs in city.toml. Presets are a convenience that hardcodes provider
 knowledge into Go — fails Bitter Lesson (new providers require code
 changes). Config-driven provider specs are more flexible.
 
-**Gas City equivalent:** `[providers.<name>]` sections in city.toml
+**Plasma City equivalent:** `[providers.<name>]` sections in city.toml
 with command, args, env, process_names, ready_prompt_prefix, etc.
 
 ---
@@ -407,7 +407,7 @@ config decision, not an SDK primitive. A city.toml section can express
 **Gastown:** `config/overseer.go` — Detects human operator from git
 config, GitHub CLI, environment. 92 lines.
 
-**Why EXCLUDE:** Deployment convenience. Gas City agents know their
+**Why EXCLUDE:** Deployment convenience. Plasma City agents know their
 operator via config (`[city] owner = "..."`) or environment. Auto-
 detection is nice-to-have polish, not infrastructure.
 
@@ -419,7 +419,7 @@ detection is nice-to-have polish, not infrastructure.
 with OTEL context, safety guards (NODE_OPTIONS sanitization,
 CLAUDECODE clearance), shell quoting utilities. 389 lines.
 
-**Gas City status:** Env is set via `-e` flags from agent config.
+**Plasma City status:** Env is set via `-e` flags from agent config.
 No safety guards or OTEL injection.
 
 **Why DEFER:** Most env vars are set by config today. Safety guards
@@ -445,7 +445,7 @@ and autoprune. 25 KB across 3 files.
 **Gastown:** `telemetry/` — OTLP export to VictoriaMetrics/Logs.
 
 **Why EXCLUDE:** Deployment concern. Observability integration is
-valuable but belongs in the deployment layer, not the SDK. A Gas City
+valuable but belongs in the deployment layer, not the SDK. A Plasma City
 user can add OTEL via agent env vars without SDK support.
 
 ---
@@ -465,7 +465,7 @@ log without SDK changes.
 **Gastown:** `checkpoint/` — Save/restore session state for crash
 recovery.
 
-**Gas City status:** GUPP + beads already provide crash recovery:
+**Plasma City status:** GUPP + beads already provide crash recovery:
 work survives in beads, agent restarts and finds it via hook. Explicit
 checkpoints are an optimization.
 
@@ -480,10 +480,10 @@ checkpoints unnecessary. Evaluate when daemon mode is mature.
 6 event types, matcher system, merge logic with field preservation.
 665 lines.
 
-**Gas City status:** Simple embedded hook file writer. No
+**Plasma City status:** Simple embedded hook file writer. No
 base/override system, no matcher, no event type structure.
 
-**Why DEFER:** Gas City's hook installation (`internal/hooks/`) is
+**Why DEFER:** Plasma City's hook installation (`internal/hooks/`) is
 config-driven and works today. The full lifecycle
 (base + override + merge + discover) matters when hooks need to
 compose from multiple sources.

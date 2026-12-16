@@ -31,22 +31,22 @@ class SummarizeTest(unittest.TestCase):
     def test_advisory_failure_does_not_fail_the_matrix(self):
         self.put(cell("b-proxied", "pass"))
         self.put(cell("c-upgrade-managed", "fail", [
-            {"name": "gc-start-first", "status": "fail", "kind": "required", "detail": "exit 1"}]))
+            {"name": "pc-start-first", "status": "fail", "kind": "required", "detail": "exit 1"}]))
         s = summarize.summarize(summarize.load_results(self.dir),
                                 [{"id": "b-proxied"}, {"id": "c-upgrade-managed", "advisory": True}])
         self.assertEqual(s["verdict"], "pass")
-        self.assertEqual(s["cells"][1]["required_failures"][0]["name"], "gc-start-first")
+        self.assertEqual(s["cells"][1]["required_failures"][0]["name"], "pc-start-first")
         self.assertIn("c-upgrade-managed (advisory) | fail", summarize.markdown(s))
 
     def test_required_failure_fails_and_is_named(self):
         self.put(cell("neg-fake", "fail", [
-            {"name": "gc-init-refuses-bd-1.5.0", "status": "fail", "kind": "required", "detail": "exit 0 | x"},
-            {"name": "gc-bd-list", "status": "fail", "kind": "observe", "detail": ""}]))
+            {"name": "pc-init-refuses-bd-1.5.0", "status": "fail", "kind": "required", "detail": "exit 0 | x"},
+            {"name": "pc-bd-list", "status": "fail", "kind": "observe", "detail": ""}]))
         s = summarize.summarize(summarize.load_results(self.dir), [{"id": "neg-fake"}])
         self.assertEqual(s["verdict"], "fail")
         md = summarize.markdown(s)
-        self.assertIn("`gc-init-refuses-bd-1.5.0`: exit 0 \\| x", md)
-        self.assertIn("observed `gc-bd-list`", md)
+        self.assertIn("`pc-init-refuses-bd-1.5.0`: exit 0 \\| x", md)
+        self.assertIn("observed `pc-bd-list`", md)
 
 
 

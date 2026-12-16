@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // beadEvent builds a bead.* event with the real producer payload shape: a raw
@@ -116,7 +116,7 @@ func TestApplyCountsDecodeMisses(t *testing.T) {
 // bead's metadata lacks them, Apply backfills them onto the bead metadata so
 // run/step grouping survives the spine work removing the metadata duplication.
 func TestApplyBackfillsEnvelopeCorrelationIDs(t *testing.T) {
-	// Bead payload deliberately omits gc.step_id / gc.session_id from metadata.
+	// Bead payload deliberately omits pc.step_id / pc.session_id from metadata.
 	raw, _ := json.Marshal(beads.Bead{ID: "b1", Status: "open", Type: "task"})
 	state := map[string]beads.Bead{}
 	Apply(state, []events.Event{{
@@ -128,10 +128,10 @@ func TestApplyBackfillsEnvelopeCorrelationIDs(t *testing.T) {
 	}})
 	got := state["b1"]
 	if got.Metadata[beadmeta.StepIDMetadataKey] != "gcg-step-9" {
-		t.Errorf("gc.step_id = %q, want gcg-step-9 (backfilled from envelope)", got.Metadata[beadmeta.StepIDMetadataKey])
+		t.Errorf("pc.step_id = %q, want gcg-step-9 (backfilled from envelope)", got.Metadata[beadmeta.StepIDMetadataKey])
 	}
 	if got.Metadata[beadmeta.SessionIDMetadataKey] != "sess-9" {
-		t.Errorf("gc.session_id = %q, want sess-9 (backfilled from envelope)", got.Metadata[beadmeta.SessionIDMetadataKey])
+		t.Errorf("pc.session_id = %q, want sess-9 (backfilled from envelope)", got.Metadata[beadmeta.SessionIDMetadataKey])
 	}
 }
 
@@ -148,6 +148,6 @@ func TestApplyEnvelopeBackfillDoesNotClobberPayloadMetadata(t *testing.T) {
 		Seq: 1, Type: events.BeadCreated, Payload: raw, StepID: "envelope-step",
 	}})
 	if got := state["b2"].Metadata[beadmeta.StepIDMetadataKey]; got != "payload-step" {
-		t.Errorf("gc.step_id = %q, want payload-step (payload metadata wins over envelope)", got)
+		t.Errorf("pc.step_id = %q, want payload-step (payload metadata wins over envelope)", got)
 	}
 }

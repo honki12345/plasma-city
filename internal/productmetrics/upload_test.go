@@ -132,7 +132,7 @@ func TestDecodeUploadAcknowledgementRequiresExactCompleteSet(t *testing.T) {
 		{name: "duplicate", status: 409, action: "duplicate", want: uploadResponseDuplicate},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			body := []byte(fmt.Sprintf(`{"schema_version":1,"app":"gascity","action":%q,"event_ids":[%q,%q]}`, test.action, second, first))
+			body := []byte(fmt.Sprintf(`{"schema_version":1,"app":"plasmacity","action":%q,"event_ids":[%q,%q]}`, test.action, second, first))
 			got, err := decodeUploadAcknowledgement(test.status, "application/json", body, []string{first, second})
 			if err != nil {
 				t.Fatalf("decodeUploadAcknowledgement: %v", err)
@@ -147,7 +147,7 @@ func TestDecodeUploadAcknowledgementRequiresExactCompleteSet(t *testing.T) {
 func TestDecodeUploadAcknowledgementFailsClosed(t *testing.T) {
 	first := fixedEvent().EventID
 	second := secondFixedEvent().EventID
-	accepted := `{"schema_version":1,"app":"gascity","action":"accepted","event_ids":["` + first + `","` + second + `"]}`
+	accepted := `{"schema_version":1,"app":"plasmacity","action":"accepted","event_ids":["` + first + `","` + second + `"]}`
 	duplicate := strings.Replace(accepted, `"accepted"`, `"duplicate"`, 1)
 
 	tests := map[string]struct {
@@ -167,10 +167,10 @@ func TestDecodeUploadAcknowledgementFailsClosed(t *testing.T) {
 		"wrong content type":     {status: 200, contentType: "application/json; charset=utf-8", body: accepted, submitted: []string{first, second}},
 		"missing content type":   {status: 200, body: accepted, submitted: []string{first, second}},
 		"unknown field":          {status: 200, contentType: "application/json", body: strings.Replace(accepted, `}`, `,"extra":true}`, 1), submitted: []string{first, second}},
-		"duplicate key":          {status: 200, contentType: "application/json", body: strings.Replace(accepted, `"app":"gascity"`, `"app":"gascity","app":"gascity"`, 1), submitted: []string{first, second}},
+		"duplicate key":          {status: 200, contentType: "application/json", body: strings.Replace(accepted, `"app":"plasmacity"`, `"app":"plasmacity","app":"plasmacity"`, 1), submitted: []string{first, second}},
 		"case-folded field":      {status: 200, contentType: "application/json", body: strings.Replace(accepted, `"app"`, `"APP"`, 1), submitted: []string{first, second}},
 		"wrong schema":           {status: 200, contentType: "application/json", body: strings.Replace(accepted, `"schema_version":1`, `"schema_version":2`, 1), submitted: []string{first, second}},
-		"wrong app":              {status: 200, contentType: "application/json", body: strings.Replace(accepted, `"gascity"`, `"beads"`, 1), submitted: []string{first, second}},
+		"wrong app":              {status: 200, contentType: "application/json", body: strings.Replace(accepted, `"plasmacity"`, `"beads"`, 1), submitted: []string{first, second}},
 		"invalid response ID":    {status: 200, contentType: "application/json", body: strings.Replace(accepted, first, strings.ToUpper(first), 1), submitted: []string{first, second}},
 		"trailing JSON":          {status: 200, contentType: "application/json", body: accepted + `{}`, submitted: []string{first, second}},
 		"oversized response":     {status: 200, contentType: "application/json", body: accepted + strings.Repeat(" ", maxUploadResponseBytes-len(accepted)+1), submitted: []string{first, second}},

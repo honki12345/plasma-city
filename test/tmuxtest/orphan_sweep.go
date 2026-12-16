@@ -14,11 +14,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/pidutil"
 )
 
 // SocketParentDirPrefix is the shared prefix for the tmux Unix-socket parent
-// directories created by cmd/gc, internal/runtime/tmux, and test/integration
+// directories created by cmd/pc, internal/runtime/tmux, and test/integration
 // TestMains. All three use the same root ("/tmp", for macOS socket-path
 // length reasons -- see each call site) and prefix so a sweep triggered by
 // any one of them reaps orphans left by any of the others.
@@ -29,9 +29,9 @@ const SocketParentDirPrefix = "gct-"
 // lifetime; SweepOrphanPIDPrefixedDirs probes the lock instead of trusting
 // PID visibility, which lies across PID namespaces (ga-djbcqt: bwrap
 // --unshare-pid sandboxes see every host PID as dead while sharing the host
-// /tmp). Ported from cmd/gc's identical test-temp-root sentinel mechanism
-// (cmd/gc/test_orphan_sweep_test.go) so all three tmux socket parent
-// creation sites share one policy instead of cmd/gc's copy being
+// /tmp). Ported from cmd/pc's identical test-temp-root sentinel mechanism
+// (cmd/pc/test_orphan_sweep_test.go) so all three tmux socket parent
+// creation sites share one policy instead of cmd/pc's copy being
 // reimplemented per package -- package main cannot be imported, so this is
 // the shared home.
 const socketParentAliveSentinelName = ".gc-test-alive.lock"
@@ -122,8 +122,8 @@ func pidFromPrefixedDirName(name, prefix string) (int, bool) {
 }
 
 // SweepOrphanPIDPrefixedDirs removes <root>/<prefix><PID>-<random> dirs
-// whose creator is gone. Best-effort; ignores errors. Ported from cmd/gc's
-// sweepOrphanPIDPrefixedDirs (test_orphan_sweep_test.go) so cmd/gc,
+// whose creator is gone. Best-effort; ignores errors. Ported from cmd/pc's
+// sweepOrphanPIDPrefixedDirs (test_orphan_sweep_test.go) so cmd/pc,
 // internal/runtime/tmux, and test/integration share one policy for their
 // tmux socket parent dirs instead of each reimplementing it.
 //
@@ -223,8 +223,8 @@ const killTmuxServerPollInterval = 20 * time.Millisecond
 var errNoTmuxServerAtSocket = errors.New("no tmux server answering at socket")
 
 // isTmuxArgv reports whether argv belongs to a tmux process, matching on the
-// basename of argv[0] the way cmd/gc's leak guard attributes a PID before
-// signaling it (cmd/gc/tmux_leak_guard_test.go, readTmuxArgv).
+// basename of argv[0] the way cmd/pc's leak guard attributes a PID before
+// signaling it (cmd/pc/tmux_leak_guard_test.go, readTmuxArgv).
 func isTmuxArgv(argv []string) bool {
 	return len(argv) > 0 && filepath.Base(argv[0]) == "tmux"
 }

@@ -60,7 +60,7 @@
 // [MatchResult.Vars] is keyed by the raw declared arg name, which is the order
 // param namespace consumed by orders.Order.MissingRequiredParams and by the
 // formula ExpandVars channel. For the exec-env overlay (where an un-namespaced
-// key could shadow a controller-owned variable like GC_CITY), the caller must
+// key could shadow a controller-owned variable like PC_CITY), the caller must
 // route vars through [ExecEnvVars], which prefixes every key with
 // [ExecEnvArgPrefix] so a payload can never inject a control key. As a second
 // line of defense, config.ValidateWebhooks rejects a rule arg whose name is a

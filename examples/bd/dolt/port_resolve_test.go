@@ -17,7 +17,7 @@ func TestPortResolveOrDieEnvOverride(t *testing.T) {
 		stateFile: filepath.Join(t.TempDir(), "missing-state.json"),
 		dataDir:   filepath.Join(t.TempDir(), "data"),
 		cityPath:  t.TempDir(),
-		env:       []string{"GC_DOLT_PORT=4242"},
+		env:       []string{"PC_DOLT_PORT=4242"},
 	})
 
 	assertPortResolveResult(t, result, 0, "4242\n", "")
@@ -83,7 +83,7 @@ func TestPortResolveOrDieExplicitStateSkipsProviderFallback(t *testing.T) {
 		dataDir:             filepath.Join(t.TempDir(), "data"),
 		cityPath:            cityPath,
 		providerManagedPort: "47824",
-		env:                 []string{"GC_DOLT_STATE_FILE=" + stateFile},
+		env:                 []string{"PC_DOLT_STATE_FILE=" + stateFile},
 	})
 
 	assertPortResolveResult(t, result, 78, "", expectedPortResolveError(stateFile, cityPath, "missing"))
@@ -183,7 +183,7 @@ fi
 `, shellQuote(filepath.Join(root, "assets", "scripts", "port_resolve.sh")))
 
 	cmd := exec.Command("sh", "-c", driver)
-	cmd.Env = filteredEnv("GC_DOLT_PORT", "GC_DOLT_STATE_FILE", "STATE_FILE", "PROVIDER_STATE_FILE", "DATA_DIR", "CITY_PATH", "TEST_MANAGED_PORT", "TEST_PROVIDER_MANAGED_PORT")
+	cmd.Env = filteredEnv("PC_DOLT_PORT", "PC_DOLT_STATE_FILE", "STATE_FILE", "PROVIDER_STATE_FILE", "DATA_DIR", "CITY_PATH", "TEST_MANAGED_PORT", "TEST_PROVIDER_MANAGED_PORT")
 	cmd.Env = append(cmd.Env,
 		"STATE_FILE="+tc.stateFile,
 		"PROVIDER_STATE_FILE="+tc.providerStateFile,
@@ -228,23 +228,23 @@ func assertPortResolveResult(t *testing.T, got portResolveResult, wantCode int, 
 }
 
 func expectedPortResolveError(stateFile, cityPath, stateStatus string) string {
-	return fmt.Sprintf(`gc dolt: cannot resolve runtime port
+	return fmt.Sprintf(`pc dolt: cannot resolve runtime port
   state_file: %s (%s)
   city_path:  %s
-  consulted:  GC_DOLT_PORT (unset), GC_DOLT_STATE_FILE
-  remediation: run `+"`"+`gc start`+"`"+` to bring up the city, or set
-               GC_DOLT_PORT explicitly to an already-running
+  consulted:  PC_DOLT_PORT (unset), PC_DOLT_STATE_FILE
+  remediation: run `+"`"+`pc start`+"`"+` to bring up the city, or set
+               PC_DOLT_PORT explicitly to an already-running
                server.
 `, stateFile, stateStatus, cityPath)
 }
 
 func expectedPortResolveErrorWithProvider(stateFile, cityPath, stateStatus string) string {
-	return fmt.Sprintf(`gc dolt: cannot resolve runtime port
+	return fmt.Sprintf(`pc dolt: cannot resolve runtime port
   state_file: %s (%s)
   city_path:  %s
-  consulted:  GC_DOLT_PORT (unset), GC_DOLT_STATE_FILE, dolt-provider-state.json
-  remediation: run `+"`"+`gc start`+"`"+` to bring up the city, or set
-               GC_DOLT_PORT explicitly to an already-running
+  consulted:  PC_DOLT_PORT (unset), PC_DOLT_STATE_FILE, dolt-provider-state.json
+  remediation: run `+"`"+`pc start`+"`"+` to bring up the city, or set
+               PC_DOLT_PORT explicitly to an already-running
                server.
 `, stateFile, stateStatus, cityPath)
 }

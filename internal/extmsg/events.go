@@ -1,6 +1,6 @@
 package extmsg
 
-import "github.com/gastownhall/gascity/internal/events"
+import "github.com/honki12345/plasma-city/internal/events"
 
 // Extmsg event payloads. Each type implements events.Payload so it
 // flows through the bus's central registry and emerges on the typed
@@ -39,7 +39,7 @@ func (OutboundEventPayload) IsEventPayload() {}
 // conversation owned by a different session. PostingSession is the caller
 // that attempted the publish; OwnerSession is the session that actually owns
 // the target conversation's binding. The publish is rejected — this payload
-// makes the cross-wire observable rather than silent (RCA gc-5aie6).
+// makes the cross-wire observable rather than silent (RCA pc-5aie6).
 type OutboundChannelMismatchPayload struct {
 	Provider       string `json:"provider"`
 	ConversationID string `json:"conversation_id"`

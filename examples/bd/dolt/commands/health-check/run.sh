@@ -1,25 +1,25 @@
 #!/bin/sh
-# gc dolt health-check — Parse `gc dolt health --json` for order outcomes.
+# pc dolt health-check — Parse `pc dolt health --json` for order outcomes.
 #
 # Reads a health JSON report from stdin, echoes it to stdout for diagnostics,
 # and exits nonzero with a concise stderr message for critical data-plane
 # failures. This lets the generic order runner record `order.failed` with a
-# useful message without making `gc dolt health --json` itself fail before
+# useful message without making `pc dolt health --json` itself fail before
 # programmatic consumers can parse the report.
 set -e
 
-PACK_DIR="${GC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)}"
+PACK_DIR="${PC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)}"
 . "$PACK_DIR/assets/scripts/proxied_scope.sh"
 
 report=$(cat)
 printf '%s\n' "$report"
 
-# A bd-owned proxied scope has no gc-managed server, so `gc dolt health` sends
+# A bd-owned proxied scope has no pc-managed server, so `pc dolt health` sends
 # a skip document instead of a server section. Recognize both the document and
 # the scope itself: the order pipes the two commands together, and either end
 # alone is enough to prove there is nothing to fail on.
 case "$report" in
-  *'"'"$GC_DOLT_PROXIED_SKIP_REASON"'"'*) exit 0 ;;
+  *'"'"$PC_DOLT_PROXIED_SKIP_REASON"'"'*) exit 0 ;;
 esac
 if bd_owns_proxied_scope; then
   exit 0

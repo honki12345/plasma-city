@@ -15,7 +15,7 @@ import {
 } from '../supervisor/runSummary';
 import { RunSummaryProvider, useRunSummary } from './runSummarySubscription';
 
-// gascity-dashboard-2j8e.7: the nav badge and the /runs page used to run two
+// plasmacity-dashboard-2j8e.7: the nav badge and the /runs page used to run two
 // separate run-summary fan-outs (separate cache keys) and the badge never
 // SSE-refreshed, so it double-fetched on /runs and drifted after mount. This
 // pins the unification: ONE provider-owned subscription serves every consumer
@@ -42,7 +42,7 @@ vi.mock('../hooks/useGcEvents', () => ({
 
 const mockPreview = loadSupervisorRunSummaryPreviewSource as Mock;
 const mockFull = loadSupervisorRunSummarySource as Mock;
-// gascity-dashboard: SSE-driven refreshes route through the CHEAP active source,
+// plasmacity-dashboard: SSE-driven refreshes route through the CHEAP active source,
 // not the wide one — only the manual button + one-time first upgrade are wide.
 const mockActive = loadSupervisorRunSummaryActiveSource as Mock;
 
@@ -165,7 +165,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('useRunSummarySubscription / RunSummaryProvider (gascity-dashboard-2j8e.7)', () => {
+describe('useRunSummarySubscription / RunSummaryProvider (plasmacity-dashboard-2j8e.7)', () => {
   it('serves many consumers from a single fan-out (no double fetch)', async () => {
     render(
       <RunSummaryProvider>
@@ -282,7 +282,7 @@ describe('useRunSummarySubscription / RunSummaryProvider (gascity-dashboard-2j8e
     mockActive.mockResolvedValue({
       source: 'runs',
       status: 'error',
-      error: 'gc supervisor request timed out after 5000ms',
+      error: 'pc supervisor request timed out after 5000ms',
     } satisfies SourceState<RunSummary>);
     await act(async () => {
       lastHookCall.onMatch?.();
@@ -304,7 +304,7 @@ describe('useRunSummarySubscription / RunSummaryProvider (gascity-dashboard-2j8e
 
     // A CHEAP refresh that rejects (rather than resolving to an error source)
     // must also retain the last-good snapshot rather than latching the view dead.
-    mockActive.mockRejectedValue(new Error('gc supervisor request timed out after 5000ms'));
+    mockActive.mockRejectedValue(new Error('pc supervisor request timed out after 5000ms'));
     await act(async () => {
       lastHookCall.onMatch?.();
     });
@@ -326,7 +326,7 @@ describe('useRunSummarySubscription / RunSummaryProvider (gascity-dashboard-2j8e
     // Preview paints good data (blocked=4 stands in for preview-grade).
     mockPreview.mockResolvedValue(buildRunSource('fresh', 4));
     // The one-time full upgrade times out the FIRST time it is called...
-    mockFull.mockRejectedValueOnce(new Error('gc supervisor request timed out after 5000ms'));
+    mockFull.mockRejectedValueOnce(new Error('pc supervisor request timed out after 5000ms'));
     // ...and every later attempt lands the full session-enriched snapshot.
     mockFull.mockResolvedValue(buildRunSource('fresh', 7));
 
@@ -356,7 +356,7 @@ describe('useRunSummarySubscription / RunSummaryProvider (gascity-dashboard-2j8e
   it('does not leak the recovery timer on unmount', async () => {
     vi.useFakeTimers();
     mockPreview.mockResolvedValue(buildRunSource('fresh', 4));
-    mockFull.mockRejectedValue(new Error('gc supervisor request timed out after 5000ms'));
+    mockFull.mockRejectedValue(new Error('pc supervisor request timed out after 5000ms'));
 
     const { unmount } = render(
       <RunSummaryProvider>
@@ -408,8 +408,8 @@ describe('useRunSummarySubscription / RunSummaryProvider (gascity-dashboard-2j8e
     // the subscription publishes it directly — NO borrowing history from the last
     // wide snapshot, no client-side reconciliation. The discriminating assertion:
     // an active read with empty history publishes empty history (a borrow would
-    // have re-surfaced gc-2 from the seeded wide snapshot).
-    mockFull.mockResolvedValue(buildLaneSource({ active: [], historical: ['gc-1', 'gc-2'] }));
+    // have re-surfaced pc-2 from the seeded wide snapshot).
+    mockFull.mockResolvedValue(buildLaneSource({ active: [], historical: ['pc-1', 'pc-2'] }));
 
     render(
       <RunSummaryProvider>
@@ -417,20 +417,20 @@ describe('useRunSummarySubscription / RunSummaryProvider (gascity-dashboard-2j8e
       </RunSummaryProvider>,
     );
 
-    // Wide upgrade landed: gc-1 + gc-2 are historical, nothing live.
+    // Wide upgrade landed: pc-1 + pc-2 are historical, nothing live.
     await waitFor(() =>
-      expect(screen.getByTestId('page').textContent).toBe('live=[] hist=[gc-1,gc-2] totalHist=2'),
+      expect(screen.getByTestId('page').textContent).toBe('live=[] hist=[pc-1,pc-2] totalHist=2'),
     );
 
     // A bead event lands; the cheap active read returns its OWN complete snapshot
-    // (gc-1 active, no historical). Published verbatim — gc-2 is NOT borrowed back.
-    mockActive.mockResolvedValue(buildLaneSource({ active: ['gc-1'], historical: [] }));
+    // (pc-1 active, no historical). Published verbatim — pc-2 is NOT borrowed back.
+    mockActive.mockResolvedValue(buildLaneSource({ active: ['pc-1'], historical: [] }));
     await act(async () => {
       lastHookCall.onMatch?.();
     });
 
     await waitFor(() =>
-      expect(screen.getByTestId('page').textContent).toBe('live=[gc-1] hist=[] totalHist=0'),
+      expect(screen.getByTestId('page').textContent).toBe('live=[pc-1] hist=[] totalHist=0'),
     );
   });
 
@@ -441,7 +441,7 @@ describe('useRunSummarySubscription / RunSummaryProvider (gascity-dashboard-2j8e
     vi.useFakeTimers();
     mockPreview.mockResolvedValue(buildRunSource('fresh', 4));
     // The one-time wide upgrade fails the first time, arming the retry...
-    mockFull.mockRejectedValueOnce(new Error('gc supervisor request timed out after 5000ms'));
+    mockFull.mockRejectedValueOnce(new Error('pc supervisor request timed out after 5000ms'));
     // ...and the retried wide refresh succeeds.
     mockFull.mockResolvedValue(buildRunSource('fresh', 7));
     // A cheap SSE refresh in between succeeds — it must not be treated as recovery.

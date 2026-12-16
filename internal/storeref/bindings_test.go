@@ -2,7 +2,7 @@ package storeref
 
 // The shared binding builder, at the level it is now shared.
 //
-// The plane tests (cmd/gc, internal/api) pin what each plane ASKS FOR. These
+// The plane tests (cmd/pc, internal/api) pin what each plane ASKS FOR. These
 // pin the answer, and they cover the two properties neither plane test could
 // reach while the body was written out twice: a city with more than one binding
 // (both plane fixtures carry exactly one), and the standing refusal, which the
@@ -12,9 +12,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // bindingTestRefusal is a store that declares itself a standing refusal.

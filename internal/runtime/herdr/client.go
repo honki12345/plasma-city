@@ -1,4 +1,4 @@
-// Package herdr implements a gascity runtime.Provider backed by herdr
+// Package herdr implements a plasmacity runtime.Provider backed by herdr
 // (https://herdr.dev) — a terminal workspace manager for AI coding agents.
 //
 // It shells out to the `herdr` CLI (which wraps herdr's local JSON socket API),
@@ -7,10 +7,10 @@
 // the default. See herdr-provider-design.md for the full interface mapping and
 // the 0.7.1 validation notes.
 //
-// Model: one shared herdr *session* per city (≈ the tmux `-L gc` server). Within
+// Model: one shared herdr *session* per city (≈ the tmux `-L pc` server). Within
 // that session agents are grouped one *workspace* per rig (or per town) and one
-// *tab* per agent, so each gascity session is its own switchable space rather
-// than a tiled pane. Agents are addressable by name, 1:1 with gascity session
+// *tab* per agent, so each plasmacity session is its own switchable space rather
+// than a tiled pane. Agents are addressable by name, 1:1 with plasmacity session
 // names.
 package herdr
 
@@ -978,7 +978,7 @@ func (c *client) startServer() error {
 	cmd := exec.Command(c.bin, "--session", c.session, "server")
 	cmd.Stdout, cmd.Stderr = devnull, devnull
 	// Launch the shared daemon in the city root, not the inherited cwd (which is
-	// often $HOME when gc is invoked from a login shell). Sessions whose --cwd is
+	// often $HOME when pc is invoked from a login shell). Sessions whose --cwd is
 	// empty/nonexistent fall back to this server cwd, so a $HOME-rooted server
 	// stranded ephemeral pool spawns in $HOME (unprimed, re-prompted for trust).
 	// Empty cityRoot (city-less construction) leaves cwd inherited, as before.

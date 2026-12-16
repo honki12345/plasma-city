@@ -3,7 +3,7 @@ package beadmail
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // BenchmarkArchiveMany measures the cost of an N-message eager-delete path

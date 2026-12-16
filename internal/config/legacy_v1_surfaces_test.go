@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestDetectLegacyV1Surfaces(t *testing.T) {
@@ -365,14 +365,14 @@ func TestDetectLegacyV1Surfaces_PointsAtDoctorWithoutPromisingInPlaceUpgrade(t *
 			t.Errorf("warning %d = %q, want surface %q", i, w, wantSurfaces[i])
 		}
 		if strings.Contains(w, "[packs] is deprecated") {
-			if !strings.Contains(w, "Run `gc doctor` to inspect; `gc doctor --fix` migrates entries referenced by legacy workspace include lists, then migrate or remove any remaining [packs] entries manually.") {
+			if !strings.Contains(w, "Run `pc doctor` to inspect; `pc doctor --fix` migrates entries referenced by legacy workspace include lists, then migrate or remove any remaining [packs] entries manually.") {
 				t.Errorf("warning %d = %q, expected [packs] cleanup guidance", i, w)
 			}
-		} else if !strings.Contains(w, "Run `gc doctor` to inspect; `gc doctor --fix` handles the safe mechanical rewrites available in this wave.") {
-			t.Errorf("warning %d = %q, expected gc doctor guidance", i, w)
+		} else if !strings.Contains(w, "Run `pc doctor` to inspect; `pc doctor --fix` handles the safe mechanical rewrites available in this wave.") {
+			t.Errorf("warning %d = %q, expected pc doctor guidance", i, w)
 		}
-		if strings.Contains(w, "gc import migrate") {
-			t.Errorf("warning %d = %q, should not recommend gc import migrate", i, w)
+		if strings.Contains(w, "pc import migrate") {
+			t.Errorf("warning %d = %q, should not recommend pc import migrate", i, w)
 		}
 	}
 }
@@ -422,13 +422,13 @@ func TestIsBuiltinSystemPackInclude(t *testing.T) {
 		entry string
 		want  bool
 	}{
-		{entry: ".gc/system/packs/core", want: true},
-		{entry: ".gc/system/packs/bd", want: true},
-		{entry: "./.gc/system/packs/core", want: true},
-		{entry: " .gc/system/packs/core ", want: true},
-		{entry: ".gc/system/packs", want: false},
-		{entry: ".gc/system/packs/", want: false},
-		{entry: ".gc/system/packs/core/agents", want: false},
+		{entry: ".pc/system/packs/core", want: true},
+		{entry: ".pc/system/packs/bd", want: true},
+		{entry: "./.pc/system/packs/core", want: true},
+		{entry: " .pc/system/packs/core ", want: true},
+		{entry: ".pc/system/packs", want: false},
+		{entry: ".pc/system/packs/", want: false},
+		{entry: ".pc/system/packs/core/agents", want: false},
 		{entry: "packs/gastown", want: false},
 		{entry: "", want: false},
 	} {
@@ -439,11 +439,11 @@ func TestIsBuiltinSystemPackInclude(t *testing.T) {
 }
 
 // TestLegacyV1Surfaces_BuiltinSystemPackIncludesExempt pins the carve-out for
-// the canonical builtin includes that gc init writes: they must not trip the
+// the canonical builtin includes that pc init writes: they must not trip the
 // PackV1 workspace.includes deprecation warning or the Wave 2 hard error.
 func TestLegacyV1Surfaces_BuiltinSystemPackIncludesExempt(t *testing.T) {
 	builtinOnly := &City{Workspace: Workspace{
-		Includes: []string{".gc/system/packs/core", ".gc/system/packs/bd"},
+		Includes: []string{".pc/system/packs/core", ".pc/system/packs/bd"},
 	}}
 	if warnings := DetectLegacyV1Surfaces(builtinOnly, "city.toml"); len(warnings) != 0 {
 		t.Fatalf("DetectLegacyV1Surfaces = %v, want none for builtin includes", warnings)
@@ -453,7 +453,7 @@ func TestLegacyV1Surfaces_BuiltinSystemPackIncludesExempt(t *testing.T) {
 	}
 
 	mixed := &City{Workspace: Workspace{
-		Includes: []string{".gc/system/packs/core", "packs/legacy"},
+		Includes: []string{".pc/system/packs/core", "packs/legacy"},
 	}}
 	if warnings := DetectLegacyV1Surfaces(mixed, "city.toml"); len(warnings) != 1 {
 		t.Fatalf("DetectLegacyV1Surfaces = %v, want 1 warning for mixed includes", warnings)

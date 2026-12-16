@@ -19,7 +19,7 @@ func TestShellEnvFileExportsSortedEntries(t *testing.T) {
 // file could be corrupted (or worse, terminated early so the rest of the value
 // executes as shell): a value containing what looks like a heredoc terminator.
 func TestStagingScriptHeredocSurvivesHostileValues(t *testing.T) {
-	body := "K='GC_EOF_DEADBEEF\nnot the end'\nexport K\n"
+	body := "K='PC_EOF_DEADBEEF\nnot the end'\nexport K\n"
 	script, err := stagingScript(body, "")
 	if err != nil {
 		t.Fatalf("stagingScript: %v", err)
@@ -99,7 +99,7 @@ func TestStageSecretEnvReadsTheLastLineOfTheScriptOutput(t *testing.T) {
 	// A chatty remote profile can write to stdout ahead of mktemp's answer.
 	f := &fakeRunner{respond: func(argv []string) ([]byte, int, error) {
 		if len(argv) == 1 && argv[0] == "sh" {
-			return []byte("Welcome to the box\n/tmp/gc-session-abc123\n"), 0, nil
+			return []byte("Welcome to the box\n/tmp/pc-session-abc123\n"), 0, nil
 		}
 		return nil, 0, nil
 	}}
@@ -108,7 +108,7 @@ func TestStageSecretEnvReadsTheLastLineOfTheScriptOutput(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stageSecretEnv: %v", err)
 	}
-	if staged.dir != "/tmp/gc-session-abc123" {
+	if staged.dir != "/tmp/pc-session-abc123" {
 		t.Errorf("dir = %q, want the last line of the script output", staged.dir)
 	}
 	if staged.tmuxPath != "" {
@@ -121,9 +121,9 @@ func TestStageSecretEnvRejectsOutputThatIsNotAStagedDir(t *testing.T) {
 	// recognizably one of ours has to be refused rather than acted on.
 	for name, out := range map[string]string{
 		"mktemp failed":     "mktemp: failed\n",
-		"relative path":     "gc-session-abc\n",
+		"relative path":     "pc-session-abc\n",
 		"unrelated absdir":  "/etc\n",
-		"trailing chatter":  "/tmp/gc-session-abc\nhave a nice day\n",
+		"trailing chatter":  "/tmp/pc-session-abc\nhave a nice day\n",
 		"empty script exit": "",
 	} {
 		f := &fakeRunner{respond: func([]string) ([]byte, int, error) { return []byte(out), 0, nil }}

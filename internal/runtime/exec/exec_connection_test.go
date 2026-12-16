@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // writeExecOpScript writes a minimal RPP script whose case body is `caseBody`
 // (e.g. `exec) sh -c "$(cat)" ;;`). Unlisted ops exit 2.
 func writeExecOpScript(t *testing.T, caseBody string) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "gc-runtime-exec")
+	path := filepath.Join(t.TempDir(), "pc-runtime-exec")
 	script := "#!/bin/sh\nop=\"$1\"; name=\"$2\"\ncase \"$op\" in\n" + caseBody + "\n  *) exit 2 ;;\nesac\n"
 	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
 		t.Fatal(err)

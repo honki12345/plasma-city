@@ -43,7 +43,7 @@ Environment: rootless Podman 5.8.4 via `DOCKER_HOST=unix:///run/user/1000/podman
 
 ### Failure attribution
 
-Every tracker predates this run, each current sighting was appended and read back, no failing test file overlaps the diff, and `go list -deps -test` confirms the failing `cmd/gc`, `internal/runtime/acp`, `internal/runtime/tmux`, and integration packages do not import `scripts/cipolicy`.
+Every tracker predates this run, each current sighting was appended and read back, no failing test file overlaps the diff, and `go list -deps -test` confirms the failing `cmd/pc`, `internal/runtime/acp`, `internal/runtime/tmux`, and integration packages do not import `scripts/cipolicy`.
 
 - `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix`, `TestAdoptPRFormulaCompileAndRun`, `TestPersonalWorkFormulaCompileAndRun`, `TestAdoptPRFormulaRetriesTransientReviewerStep`, `TestAdoptPRFormulaSoftFailsGeminiAfterTransientRetries`, `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash`, `TestHumaBinary_CityCreateAsync`, and `TestGCLiveContract_BeadsAndEvents` -> `ga-esyijp`. Proof: each failed during fixture bootstrap on the exact shared-server pending-schema-migration refusal before scenario behavior ran. The workflow/policy diff cannot affect Dolt schema migration or `bd init`.
 - `TestE2E_SuspendResume_City` -> `ga-dc9utn`. Proof: exact 93.83-second missing `citysus.report` signature; the tracker documents the independently proven reconciler suspend/wake defect and its fix bead. This diff cannot reach that path.
@@ -54,6 +54,6 @@ The diff adds one ordinary policy test function, not a new suite target and not 
 
 ### CI-config lane evidence
 
-`ci_lane_run: https://github.com/gastownhall/gascity/actions/runs/34691635307/job/103547835124 — PASS`
+`ci_lane_run: https://github.com/honki12345/plasma-city/actions/runs/34691635307/job/103547835124 — PASS`
 
 The diff modifies `.github/workflows/ci.yml`, specifically the real Dashboard SPA job. Draft PR #6305 supplied the required first real execution on CI run `34691635307` at head `755e45653747019231ece91d2fd36998b05554b1`. Job `103547835124` ran from `2026-09-12T11:40:21Z` through `2026-09-12T11:41:53Z` and concluded `success`; every step passed, including `Install Playwright Chromium` and `Playwright render smoke (Layer B)`.

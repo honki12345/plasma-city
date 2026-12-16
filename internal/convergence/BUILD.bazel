@@ -26,7 +26,7 @@ go_library(
         "token.go",
         "trigger.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/convergence",
+    importpath = "github.com/honki12345/plasma-city/internal/convergence",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beads",

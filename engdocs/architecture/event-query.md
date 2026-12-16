@@ -25,10 +25,10 @@ Zero values are always ignored, so existing callers that set only `Type` or
 
 ### Subject filter
 
-The most common diagnostic query: "what happened to bead gc-42?"
+The most common diagnostic query: "what happened to bead pc-42?"
 
 ```go
-evts, err := provider.List(events.Filter{Subject: "gc-42"})
+evts, err := provider.List(events.Filter{Subject: "pc-42"})
 ```
 
 ### Until filter

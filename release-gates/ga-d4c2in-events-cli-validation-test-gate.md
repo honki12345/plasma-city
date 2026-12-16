@@ -15,19 +15,19 @@ Criterion 6 was evaluated first per deployer instructions.
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | Review bead `ga-edh5gn` is closed with `Reviewer verdict: PASS`. The reviewer independently verified the root cause, deterministic replacement failure path, formatting, static checks, and coverage intent. |
-| 2 | Acceptance criteria met | PASS | The branch changes only `cmd/gc/metrics_lifecycle_test.go`, replacing the ambient `gc events --json` failure case with mutually exclusive `gc events --after 1 --after-cursor x` flags. Code inspection confirmed `cmd/gc/cmd_events.go` checks that mutual exclusion at the start of `RunE`, before seq/follow/watch/plain branches can touch city or supervisor state. `GC_CITY=/home/jaword/projects/gc-management go test ./cmd/gc -run '^TestProductMetricsLifecycleCommandPathMatrixAttemptsOnce$' -count=5` passed. `gofmt -l cmd/gc/metrics_lifecycle_test.go` produced no output. `git grep -n -E 'jsonl failure|jsonl_failure' -- '*.go'` produced no output. |
+| 2 | Acceptance criteria met | PASS | The branch changes only `cmd/pc/metrics_lifecycle_test.go`, replacing the ambient `pc events --json` failure case with mutually exclusive `pc events --after 1 --after-cursor x` flags. Code inspection confirmed `cmd/pc/cmd_events.go` checks that mutual exclusion at the start of `RunE`, before seq/follow/watch/plain branches can touch city or supervisor state. `PC_CITY=/home/jaword/projects/pc-management go test ./cmd/pc -run '^TestProductMetricsLifecycleCommandPathMatrixAttemptsOnce$' -count=5` passed. `gofmt -l cmd/pc/metrics_lifecycle_test.go` produced no output. `git grep -n -E 'jsonl failure|jsonl_failure' -- '*.go'` produced no output. |
 | 3 | Tests pass | PASS | `TMPDIR=/var/tmp/gd4 make test-fast-parallel` passed all fast jobs. `TMPDIR=/var/tmp/gd4 go vet ./...` passed. A prior fast run with a long deployer TMPDIR failed from Unix socket path length (`bind/connect: invalid argument`); rerunning with the short `/var/tmp/gd4` path passed. |
 | 4 | No high-severity review findings open | PASS | Review bead notes contain a PASS verdict and no open HIGH findings. The deployer inspection found no additional high-severity issue in this test-only change. |
-| 5 | Final branch is clean | PASS | Before adding this gate file, `git status --short --branch` in `/var/tmp/gascity-builder-ga-m1uo4w` showed a clean `builder/ga-m1uo4w-fix-events-json-deprecation-test` branch tracking `origin/builder/ga-m1uo4w-fix-events-json-deprecation-test`. The only pending change before commit is this release-gate file. |
+| 5 | Final branch is clean | PASS | Before adding this gate file, `git status --short --branch` in `/var/tmp/plasmacity-builder-ga-m1uo4w` showed a clean `builder/ga-m1uo4w-fix-events-json-deprecation-test` branch tracking `origin/builder/ga-m1uo4w-fix-events-json-deprecation-test`. The only pending change before commit is this release-gate file. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree --write-tree origin/main origin/builder/ga-m1uo4w-fix-events-json-deprecation-test` returned `rc=0` and tree `1841cb3761b30e20ad599a7e7640bb03798a60f5`. |
-| 7 | Single feature theme | PASS | The effective diff from `origin/main` is a one-line test-case replacement in `cmd/gc/metrics_lifecycle_test.go`, scoped to the product-metrics lifecycle matrix for the `gc events` command path. |
+| 7 | Single feature theme | PASS | The effective diff from `origin/main` is a one-line test-case replacement in `cmd/pc/metrics_lifecycle_test.go`, scoped to the product-metrics lifecycle matrix for the `pc events` command path. |
 
 ## Test Commands
 
 ```bash
-TMPDIR=/var/tmp/gascity-deployer-ga-d4c2in-tmp GC_CITY=/home/jaword/projects/gc-management go test ./cmd/gc -run '^TestProductMetricsLifecycleCommandPathMatrixAttemptsOnce$' -count=5
+TMPDIR=/var/tmp/plasmacity-deployer-ga-d4c2in-tmp PC_CITY=/home/jaword/projects/pc-management go test ./cmd/pc -run '^TestProductMetricsLifecycleCommandPathMatrixAttemptsOnce$' -count=5
 TMPDIR=/var/tmp/gd4 make test-fast-parallel
 TMPDIR=/var/tmp/gd4 go vet ./...
-gofmt -l cmd/gc/metrics_lifecycle_test.go
+gofmt -l cmd/pc/metrics_lifecycle_test.go
 git grep -n -E 'jsonl failure|jsonl_failure' -- '*.go'
 ```

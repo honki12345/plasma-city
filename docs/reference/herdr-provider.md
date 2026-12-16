@@ -3,7 +3,7 @@ title: "herdr Session Provider"
 ---
 
 [herdr](https://herdr.dev) is a terminal workspace manager built for AI coding
-agents. Gas City ships a native **herdr** session-provider backend as an
+agents. Plasma City ships a native **herdr** session-provider backend as an
 **opt-in** alternative to tmux: one shared herdr session-server per city, one
 workspace per rig (and one for the town), and one tab per agent. tmux stays the
 default backend and the fallback — herdr is additive, selected through the same
@@ -37,7 +37,7 @@ The adapter reads 0.8's spelling now. One gap is known and tracked: 0.8.0 made
 herdr's agent registry detection-based, so the live journey that drives herdr's
 session-event stream waives itself when the installed herdr reports 0.8 or later
 rather than asserting against a registry it no longer matches
-([#5808](https://github.com/gastownhall/gascity/issues/5808)). That waiver reads
+([#5808](https://github.com/honki12345/plasma-city/issues/5808)). That waiver reads
 the version, not the registry: a herdr whose version cannot be read or parsed
 runs the journey, and on 0.8 its registry assertions then fail. The other
 real-herdr journeys (provider lifecycle, pane binding, activity, and the runtime
@@ -55,7 +55,7 @@ trusting it.
 
 `herdr` is selected with the same runtime selector used for every other
 backend. That selector is city-wide (`[session] provider`) or, for a one-off
-run, process-wide (`GC_SESSION`); herdr cannot be selected for individual
+run, process-wide (`PC_SESSION`); herdr cannot be selected for individual
 agents.
 
 ### City default
@@ -74,7 +74,7 @@ which route to the separate ACP backend instead (see below).
 ### Per-agent / per-rig
 
 herdr cannot be selected for individual agents. The runtime backend is chosen
-city-wide by `[session] provider` (above) or process-wide by `GC_SESSION`
+city-wide by `[session] provider` (above) or process-wide by `PC_SESSION`
 (below); no patch puts an agent onto herdr when the city default is something
 else.
 
@@ -104,11 +104,11 @@ to the city's base provider, which is herdr. Two consequences follow:
 For a quick local trial without editing config, export the selector:
 
 ```bash
-export GC_SESSION=herdr
-gc start <city>
+export PC_SESSION=herdr
+pc start <city>
 ```
 
-`GC_SESSION` overrides the effective provider name for that process, the same
+`PC_SESSION` overrides the effective provider name for that process, the same
 way it selects `exec:<script>` or any other backend.
 
 ## Piloting safely
@@ -122,7 +122,7 @@ path:
    untouched:
 
    ```bash
-   GC_SESSION=herdr gc start <scratch-city>
+   PC_SESSION=herdr pc start <scratch-city>
    ```
 
    Every agent in that process runs under herdr, except agents on the ACP
@@ -145,10 +145,10 @@ path:
 
 ## Applying and verifying
 
-- Reload or restart the city to apply a selector change (`gc reload`, or restart
+- Reload or restart the city to apply a selector change (`pc reload`, or restart
   the city). Agents launched after the switch run under herdr; already-running
   sessions keep their current backend until they next restart.
-- Confirm the effective selector with `gc config show` (the `[session]`
+- Confirm the effective selector with `pc config show` (the `[session]`
   `provider` value, plus any agent `session` overrides).
 - Once agents are on herdr, their workspaces and tabs are visible through
   herdr's own UI (`herdr` lists the per-rig/town workspaces and per-agent tabs).
@@ -167,7 +167,7 @@ controller stretches it. That is the thing to watch during a pilot.
 
 ## Layout
 
-Within the single per-city herdr session-server, gc places agents so the
+Within the single per-city herdr session-server, pc places agents so the
 workspace/tab structure mirrors the town:
 
 - **One workspace per rig**, plus one for the town (mayor and town-level

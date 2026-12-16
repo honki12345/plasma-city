@@ -33,7 +33,7 @@ artifacts from the stacked builder branch.
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | `ga-km7pwx` is closed with `PASS (reviewer: gascity/reviewer)` for commit `105d0224d`; parent `ga-tftexi` records the reviewed PASS and PM split into this isolated deploy child. |
+| 1 | Review PASS present | PASS | `ga-km7pwx` is closed with `PASS (reviewer: plasmacity/reviewer)` for commit `105d0224d`; parent `ga-tftexi` records the reviewed PASS and PM split into this isolated deploy child. |
 | 2 | Acceptance criteria met | PASS | `ListQuery.Assignees` is mutually exclusive with `Assignee` via `Validate`, participates in `HasFilter`, and `Matches` accepts any listed assignee. Tests cover all three behaviors, including the exact mutual-exclusion error. |
 | 3 | Tests pass | PASS | Focused `TestListQuery` passed; `internal/beads` and `internal/beads/exec` passed; `make test-fast-parallel` passed all fast shards; `go vet ./...` exited clean. |
 | 4 | No high-severity review findings open | PASS | The review notes on `ga-km7pwx` state security clean and list no HIGH findings. Unresolved HIGH count is 0. |
@@ -58,7 +58,7 @@ artifacts from the stacked builder branch.
 ```text
 gh auth status
 git fetch origin main
-git worktree add -b release/ga-tftexi-1-listquery-assignees-v7 /tmp/gascity-deploy-ga-tftexi-1-v7 origin/main
+git worktree add -b release/ga-tftexi-1-listquery-assignees-v7 /tmp/plasmacity-deploy-ga-tftexi-1-v7 origin/main
 git cherry-pick 105d0224d
 git status --short --branch
 git diff --stat origin/main...HEAD
@@ -76,11 +76,11 @@ git config core.hooksPath
 
 ```text
 go test ./internal/beads -run TestListQuery -count=1
-ok  	github.com/gastownhall/gascity/internal/beads	0.040s
+ok  	github.com/honki12345/plasma-city/internal/beads	0.040s
 
 go test ./internal/beads ./internal/beads/exec -count=1
-ok  	github.com/gastownhall/gascity/internal/beads	5.936s
-ok  	github.com/gastownhall/gascity/internal/beads/exec	7.155s
+ok  	github.com/honki12345/plasma-city/internal/beads	5.936s
+ok  	github.com/honki12345/plasma-city/internal/beads/exec	7.155s
 
 make test-fast-parallel
 All fast jobs passed

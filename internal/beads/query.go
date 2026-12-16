@@ -138,7 +138,7 @@ type ListQuery struct {
 	Sort SortOrder
 	// AllowBackingCreatedLimit lets a backing store satisfy a bounded
 	// SortCreatedDesc read with its own native row limit even though the backing
-	// breaks created_at ties by id ASC while Gas City's canonical order
+	// breaks created_at ties by id ASC while Plasma City's canonical order
 	// (sortBeadsForQuery) and cursor continuation (SeekBoundary.After) break them
 	// by id DESC. A native desc limit can therefore keep the smaller-id tie
 	// members at the boundary and drop the larger-id ties an exact or

@@ -17,21 +17,21 @@ func TestTutorial06Beads(t *testing.T) {
 	myProject := expandHome(ws.home(), "~/my-project")
 	mustMkdirAll(t, myProject)
 
-	out, err := ws.runShell("gc init ~/my-city --provider claude --skip-provider-readiness", "")
+	out, err := ws.runShell("pc init ~/my-city --provider claude --skip-provider-readiness", "")
 	if err != nil {
 		t.Fatalf("seed city init: %v\n%s", err, out)
 	}
 	ws.setCWD(myCity)
 
-	if out, err := ws.runShell("gc rig add ~/my-project", ""); err != nil {
+	if out, err := ws.runShell("pc rig add ~/my-project", ""); err != nil {
 		t.Fatalf("seed rig add: %v\n%s", err, out)
 	}
 	ws.noteWarning("tutorial 06 continuity workaround: the page assumes helper/worker/reviewer agents already exist from earlier tutorials, so the page driver seeds those agent definitions explicitly before querying beads state")
 	ws.noteWarning("TODO(issue #632): tutorial 06 still documents explicit rig-qualified reviewer examples; once rig-local shorthand is reliable in acceptance-style paths, simplify those examples where the user is already operating inside the rig context")
 	for _, cmd := range []string{
-		"gc agent add --name helper",
-		"gc agent add --name worker",
-		"gc agent add --name reviewer",
+		"pc agent add --name helper",
+		"pc agent add --name worker",
+		"pc agent add --name reviewer",
 	} {
 		if out, err := ws.runShell(cmd, ""); err != nil {
 			t.Fatalf("seed agent scaffold %q: %v\n%s", cmd, err, out)
@@ -47,7 +47,7 @@ func TestTutorial06Beads(t *testing.T) {
 		t.Fatalf("seed tutorial 05 pancakes formula: %v\n%s", err, out)
 	}
 
-	if out, err := ws.runShell("gc formula cook pancakes", ""); err != nil {
+	if out, err := ws.runShell("pc formula cook pancakes", ""); err != nil {
 		t.Fatalf("seed pancakes cook: %v\n%s", err, out)
 	}
 
@@ -234,10 +234,10 @@ func TestTutorial06Beads(t *testing.T) {
 		}
 	})
 
-	t.Run(`gc convoy create "Sprint 42" mc-ykp mc-a4l mc-xp7`, func(t *testing.T) {
-		out, err := ws.runShell(fmt.Sprintf(`gc convoy create "Sprint 42" %s %s %s`, loginBugID, refactorID, updateAPIID), "")
+	t.Run(`pc convoy create "Sprint 42" mc-ykp mc-a4l mc-xp7`, func(t *testing.T) {
+		out, err := ws.runShell(fmt.Sprintf(`pc convoy create "Sprint 42" %s %s %s`, loginBugID, refactorID, updateAPIID), "")
 		if err != nil {
-			t.Fatalf("gc convoy create Sprint 42: %v\n%s", err, out)
+			t.Fatalf("pc convoy create Sprint 42: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "tracking 3 issue(s)") {
 			t.Fatalf("convoy create should report tracks-based membership:\n%s", out)
@@ -248,10 +248,10 @@ func TestTutorial06Beads(t *testing.T) {
 		}
 	})
 
-	t.Run("gc convoy status mc-d4g", func(t *testing.T) {
-		out, err := ws.runShell(fmt.Sprintf("gc convoy status %s", sprintConvoyID), "")
+	t.Run("pc convoy status mc-d4g", func(t *testing.T) {
+		out, err := ws.runShell(fmt.Sprintf("pc convoy status %s", sprintConvoyID), "")
 		if err != nil {
-			t.Fatalf("gc convoy status %s: %v\n%s", sprintConvoyID, err, out)
+			t.Fatalf("pc convoy status %s: %v\n%s", sprintConvoyID, err, out)
 		}
 		for _, want := range []string{"Sprint 42", "Fix the login bug", "Refactor auth module", "Update API docs"} {
 			if !strings.Contains(out, want) {
@@ -260,10 +260,10 @@ func TestTutorial06Beads(t *testing.T) {
 		}
 	})
 
-	t.Run(`gc convoy create "Auth rewrite" --owned --target integration/auth`, func(t *testing.T) {
-		out, err := ws.runShell(`gc convoy create "Auth rewrite" --owned --target integration/auth`, "")
+	t.Run(`pc convoy create "Auth rewrite" --owned --target integration/auth`, func(t *testing.T) {
+		out, err := ws.runShell(`pc convoy create "Auth rewrite" --owned --target integration/auth`, "")
 		if err != nil {
-			t.Fatalf("gc convoy create Auth rewrite: %v\n%s", err, out)
+			t.Fatalf("pc convoy create Auth rewrite: %v\n%s", err, out)
 		}
 		ownedConvoyID = firstBeadID(out)
 		if ownedConvoyID == "" {
@@ -271,50 +271,50 @@ func TestTutorial06Beads(t *testing.T) {
 		}
 	})
 
-	t.Run("gc convoy land mc-0ud", func(t *testing.T) {
-		out, err := ws.runShell(fmt.Sprintf("gc convoy land %s", ownedConvoyID), "")
+	t.Run("pc convoy land mc-0ud", func(t *testing.T) {
+		out, err := ws.runShell(fmt.Sprintf("pc convoy land %s", ownedConvoyID), "")
 		if err != nil {
-			t.Fatalf("gc convoy land %s: %v\n%s", ownedConvoyID, err, out)
+			t.Fatalf("pc convoy land %s: %v\n%s", ownedConvoyID, err, out)
 		}
 		if !strings.Contains(out, "Landed convoy") || !strings.Contains(out, `"Auth rewrite"`) {
 			t.Fatalf("convoy land should print the quoted title:\n%s", out)
 		}
 	})
 
-	t.Run("gc convoy add mc-d4g mc-xp7", func(t *testing.T) {
-		out, err := ws.runShell(fmt.Sprintf("gc convoy add %s %s", sprintConvoyID, updateAPIID), "")
+	t.Run("pc convoy add mc-d4g mc-xp7", func(t *testing.T) {
+		out, err := ws.runShell(fmt.Sprintf("pc convoy add %s %s", sprintConvoyID, updateAPIID), "")
 		if err != nil {
-			t.Fatalf("gc convoy add %s %s: %v\n%s", sprintConvoyID, updateAPIID, err, out)
+			t.Fatalf("pc convoy add %s %s: %v\n%s", sprintConvoyID, updateAPIID, err, out)
 		}
 		if !strings.Contains(out, "Added") {
 			t.Fatalf("convoy add output mismatch:\n%s", out)
 		}
 	})
 
-	t.Run("gc convoy check", func(t *testing.T) {
-		out, err := ws.runShell("gc convoy check", "")
+	t.Run("pc convoy check", func(t *testing.T) {
+		out, err := ws.runShell("pc convoy check", "")
 		if err != nil {
-			t.Fatalf("gc convoy check: %v\n%s", err, out)
+			t.Fatalf("pc convoy check: %v\n%s", err, out)
 		}
 		if strings.TrimSpace(out) == "" {
-			t.Fatal("gc convoy check output is empty")
+			t.Fatal("pc convoy check output is empty")
 		}
 	})
 
-	t.Run("gc convoy stranded", func(t *testing.T) {
-		out, err := ws.runShell("gc convoy stranded", "")
+	t.Run("pc convoy stranded", func(t *testing.T) {
+		out, err := ws.runShell("pc convoy stranded", "")
 		if err != nil {
-			t.Fatalf("gc convoy stranded: %v\n%s", err, out)
+			t.Fatalf("pc convoy stranded: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "CONVOY") {
 			t.Fatalf("convoy stranded output missing header:\n%s", out)
 		}
 	})
 
-	t.Run(`gc convoy create "Deploy v2" --owner mayor --merge mr --target main`, func(t *testing.T) {
-		out, err := ws.runShell(`gc convoy create "Deploy v2" --owner mayor --merge mr --target main`, "")
+	t.Run(`pc convoy create "Deploy v2" --owner mayor --merge mr --target main`, func(t *testing.T) {
+		out, err := ws.runShell(`pc convoy create "Deploy v2" --owner mayor --merge mr --target main`, "")
 		if err != nil {
-			t.Fatalf("gc convoy create Deploy v2: %v\n%s", err, out)
+			t.Fatalf("pc convoy create Deploy v2: %v\n%s", err, out)
 		}
 		deployConvoyID = firstBeadID(out)
 		if deployConvoyID == "" {
@@ -322,20 +322,20 @@ func TestTutorial06Beads(t *testing.T) {
 		}
 	})
 
-	t.Run("gc convoy target mc-zk1 develop", func(t *testing.T) {
-		out, err := ws.runShell(fmt.Sprintf("gc convoy target %s develop", deployConvoyID), "")
+	t.Run("pc convoy target mc-zk1 develop", func(t *testing.T) {
+		out, err := ws.runShell(fmt.Sprintf("pc convoy target %s develop", deployConvoyID), "")
 		if err != nil {
-			t.Fatalf("gc convoy target %s develop: %v\n%s", deployConvoyID, err, out)
+			t.Fatalf("pc convoy target %s develop: %v\n%s", deployConvoyID, err, out)
 		}
 		if !strings.Contains(out, "develop") {
 			t.Fatalf("convoy target output mismatch:\n%s", out)
 		}
 	})
 
-	t.Run("bd ready --metadata-field gc.routed_to=my-project/worker --unassigned --limit=1", func(t *testing.T) {
-		out, err := ws.runShell("bd ready --metadata-field gc.routed_to=my-project/worker --unassigned --limit=1", "")
+	t.Run("bd ready --metadata-field pc.routed_to=my-project/worker --unassigned --limit=1", func(t *testing.T) {
+		out, err := ws.runShell("bd ready --metadata-field pc.routed_to=my-project/worker --unassigned --limit=1", "")
 		if err != nil {
-			t.Fatalf("bd ready --metadata-field gc.routed_to=my-project/worker --unassigned --limit=1: %v\n%s", err, out)
+			t.Fatalf("bd ready --metadata-field pc.routed_to=my-project/worker --unassigned --limit=1: %v\n%s", err, out)
 		}
 	})
 

@@ -11,16 +11,16 @@ import (
 
 const statusScript = "commands/status/run.sh"
 
-// writeFakeBeadsBD installs a fake gc-beads-bd.sh at the path the status command
-// resolves (GC_CITY_PATH/.gc/scripts/gc-beads-bd.sh) whose `probe` op exits with
+// writeFakeBeadsBD installs a fake pc-beads-bd.sh at the path the status command
+// resolves (PC_CITY_PATH/.pc/scripts/pc-beads-bd.sh) whose `probe` op exits with
 // probeExit.
 func writeFakeBeadsBD(t *testing.T, cityPath string, probeExit int) {
 	t.Helper()
-	scriptsDir := filepath.Join(cityPath, ".gc", "scripts")
+	scriptsDir := filepath.Join(cityPath, ".pc", "scripts")
 	if err := os.MkdirAll(scriptsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writeExecutable(t, filepath.Join(scriptsDir, "gc-beads-bd.sh"),
+	writeExecutable(t, filepath.Join(scriptsDir, "pc-beads-bd.sh"),
 		fmt.Sprintf("#!/bin/sh\ncase \"$1\" in\n  probe) exit %d ;;\nesac\nexit 0\n", probeExit))
 }
 
@@ -28,11 +28,11 @@ func runStatus(t *testing.T, cityPath, host, port string) (string, error) {
 	t.Helper()
 	root := repoRoot(t)
 	cmd := exec.Command("sh", filepath.Join(root, statusScript))
-	cmd.Env = append(filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT", "PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_HOST="+host,
-		"GC_DOLT_PORT="+port,
+	cmd.Env = append(filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT", "PATH"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_HOST="+host,
+		"PC_DOLT_PORT="+port,
 		"PATH="+os.Getenv("PATH"),
 	)
 	out, err := cmd.CombinedOutput()
@@ -40,7 +40,7 @@ func runStatus(t *testing.T, cityPath, host, port string) (string, error) {
 }
 
 // TestStatusScriptExternalReachablePrintsEndpointText is the su-deol8 guard for
-// `gc dolt status` producing meaningful text for a reachable external endpoint
+// `pc dolt status` producing meaningful text for a reachable external endpoint
 // instead of exiting 0 silently.
 func TestStatusScriptExternalReachablePrintsEndpointText(t *testing.T) {
 	cityPath := t.TempDir()

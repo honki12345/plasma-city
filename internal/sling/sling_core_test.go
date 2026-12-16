@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // TestAttachFormulaToBeadEntryShapes exercises the two attachment entry points
@@ -97,9 +97,9 @@ func TestAttachFormulaToBeadEntryShapes(t *testing.T) {
 // the bead already has a live attached molecule from an unrelated workflow --
 // the caller never asked for a formula attach, so the implicit default should
 // yield to plain routing (and warn) instead of blocking the sling and leaving
-// gc.routed_to unset. An explicit --on/--formula request must keep
+// pc.routed_to unset. An explicit --on/--formula request must keep
 // hard-failing in this situation (TestOnFormulaExistingMoleculeErrors in
-// cmd/gc/cmd_sling_test.go) -- only the implicit default-formula path falls
+// cmd/pc/cmd_sling_test.go) -- only the implicit default-formula path falls
 // back.
 func TestDoSlingDefaultFormulaFallsBackToPlainRouteWhenMoleculeAttached(t *testing.T) {
 	store := beads.NewMemStoreFrom(0, []beads.Bead{
@@ -125,7 +125,7 @@ func TestDoSlingDefaultFormulaFallsBackToPlainRouteWhenMoleculeAttached(t *testi
 		t.Errorf("FormulaName = %q, want empty (formula was not attached)", result.FormulaName)
 	}
 	if len(runner.calls) != 1 {
-		t.Fatalf("runner calls = %d, want 1 (plain route must still execute, so gc.routed_to gets set)", len(runner.calls))
+		t.Fatalf("runner calls = %d, want 1 (plain route must still execute, so pc.routed_to gets set)", len(runner.calls))
 	}
 
 	var warned bool
@@ -196,7 +196,7 @@ func TestDoSlingDefaultFormulaFallsBackToPlainRouteWhenMoleculeAttachedGraphV2Fo
 		t.Errorf("FormulaName = %q, want empty (formula was not attached)", result.FormulaName)
 	}
 	if len(runner.calls) != 1 {
-		t.Fatalf("runner calls = %d, want 1 (plain route must still execute, so gc.routed_to gets set)", len(runner.calls))
+		t.Fatalf("runner calls = %d, want 1 (plain route must still execute, so pc.routed_to gets set)", len(runner.calls))
 	}
 
 	var warned bool

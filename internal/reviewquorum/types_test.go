@@ -159,7 +159,7 @@ func TestLaneOutputJSONMatchesFormulaRequiredKeys(t *testing.T) {
 
 func TestSummaryJSONMatchesFormulaRequiredKeys(t *testing.T) {
 	out := Summary{
-		Subject:       "gh:gastownhall/gascity#1694",
+		Subject:       "gh:honki12345/plasma-city#1694",
 		BaseRef:       "origin/main",
 		Verdict:       VerdictPass,
 		Summary:       "clean",
@@ -184,7 +184,7 @@ func TestSummaryJSONMatchesFormulaRequiredKeys(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Marshal() error = %v", err)
 	}
-	want := `{"subject":"gh:gastownhall/gascity#1694","base_ref":"origin/main","verdict":"pass","summary":"clean","findings_count":0,"findings":[],"evidence":[],"usage":null,"read_only_enforcement":{"observed":true,"enabled":true,"passed":true,"baseline_command":"git status --porcelain=v1 -z","after_command":"git status --porcelain=v1 -z"},"mutations_delta":{},"failure_class":"none","failure_reason":"","lanes":[]}`
+	want := `{"subject":"gh:honki12345/plasma-city#1694","base_ref":"origin/main","verdict":"pass","summary":"clean","findings_count":0,"findings":[],"evidence":[],"usage":null,"read_only_enforcement":{"observed":true,"enabled":true,"passed":true,"baseline_command":"git status --porcelain=v1 -z","after_command":"git status --porcelain=v1 -z"},"mutations_delta":{},"failure_class":"none","failure_reason":"","lanes":[]}`
 	if string(got) != want {
 		t.Fatalf("Summary JSON = %s, want %s", got, want)
 	}

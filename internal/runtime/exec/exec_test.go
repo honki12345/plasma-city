@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/runtime/runtimetest"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime/runtimetest"
 )
 
 const (
@@ -349,7 +349,7 @@ func TestStartCollisionPhrasingsSkipTeardown(t *testing.T) {
 }
 
 // TestStartTearsDownBoxWhenStartOpIsCanceled covers the production failure path:
-// the adapter creates the box and then blocks past gc's own start deadline. The
+// the adapter creates the box and then blocks past pc's own start deadline. The
 // teardown must still run even though the caller's context is already dead.
 func TestStartTearsDownBoxWhenStartOpIsCanceled(t *testing.T) {
 	dir := t.TempDir()
@@ -1804,7 +1804,7 @@ type execConformanceFixture struct {
 func execConformanceScript(caseT, ownerT *testing.T, fixture *execConformanceFixture) string {
 	caseT.Helper()
 	fixture.once.Do(func() {
-		fixtureRoot, err := os.MkdirTemp("", "gc-exec-conformance-")
+		fixtureRoot, err := os.MkdirTemp("", "pc-exec-conformance-")
 		if err != nil {
 			fixture.err = fmt.Errorf("create exec conformance fixture: %w", err)
 			return

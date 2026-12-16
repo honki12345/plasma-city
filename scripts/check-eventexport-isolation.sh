@@ -23,7 +23,7 @@ cd "$(dirname "$0")/.."
 SURFACE=(
   pkg/eventexport
   internal/eventfeed
-  cmd/gc/event_export.go
+  cmd/pc/event_export.go
   internal/supervisor/config.go
 )
 
@@ -31,12 +31,12 @@ fail() { echo "check-eventexport-isolation: FAIL: $1" >&2; exit 1; }
 
 # 1. Brand-free. run_id/session_id are transported as JSON envelope FIELDS, never
 # HTTP headers, so x-gc-* must not appear either — header transport is the
-# commercial fabric that lives OUTSIDE the OSS. The 'gascity\.com' token is the
+# commercial fabric that lives OUTSIDE the OSS. The 'plasmacity\.com' token is the
 # FQDN (literal .com): test fixtures intentionally carry path-shaped
-# 'gascity/...' / 'gascity-packs/...' leak-bait, which do not match it, and the
-# module path github.com/gastownhall/gascity has no '.com' after 'gascity', so
+# 'plasmacity/...' / 'gascity-packs/...' leak-bait, which do not match it, and the
+# module path github.com/honki12345/plasma-city has no '.com' after 'plasmacity', so
 # neither false-positives.
-BRAND='gasworks|works\.gascity|gascity\.com|manifold|events-ingest|x-gc-'
+BRAND='gasworks|works\.plasmacity|plasmacity\.com|manifold|events-ingest|x-gc-'
 hits=$(grep -rniE "$BRAND" "${SURFACE[@]}" 2>/dev/null || true)
 if [ -n "$hits" ]; then
   echo "$hits" >&2
@@ -46,14 +46,14 @@ fi
 # 2. One source of truth: each projection primitive defined exactly once in
 # non-test code across the surface.
 for sym in 'allowedTypes = map' 'func ActorHash' 'func CityHash' 'func safeRef'; do
-  files=$(grep -rl "$sym" pkg/eventexport internal/eventfeed cmd/gc/event_export.go 2>/dev/null || true)
+  files=$(grep -rl "$sym" pkg/eventexport internal/eventfeed cmd/pc/event_export.go 2>/dev/null || true)
   n=$(printf '%s\n' "$files" | grep -v '_test.go' | grep -c . || true)
   [ "$n" = "1" ] || fail "expected exactly one definition of '$sym' in the surface, found $n"
 done
 
 # 3. Module boundary: the published package must not import internal/.
-if go list -deps ./pkg/eventexport 2>/dev/null | grep -q 'gastownhall/gascity/internal'; then
-  go list -deps ./pkg/eventexport | grep 'gastownhall/gascity/internal' >&2
+if go list -deps ./pkg/eventexport 2>/dev/null | grep -q 'honki12345/plasma-city/internal'; then
+  go list -deps ./pkg/eventexport | grep 'honki12345/plasma-city/internal' >&2
   fail "pkg/eventexport must import nothing from internal/ (see above)"
 fi
 

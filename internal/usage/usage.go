@@ -1,16 +1,16 @@
-// Package usage defines usage facts emitted by gascity workers and runtimes,
+// Package usage defines usage facts emitted by plasmacity workers and runtimes,
 // plus a narrow write-only [Sink] for recording them.
 //
 // A [Fact] accounts for one unit of resource use - either model tokens for
 // a single invocation or compute wall-seconds for one awake interval — and is
 // keyed by a run id so facts can be grouped per execution for local cost
-// insight (see the gc costs reader). A [Sink] may instead forward facts to an
+// insight (see the pc costs reader). A [Sink] may instead forward facts to an
 // external aggregator.
 //
 // This package is deliberately dependency-free (standard library only) and holds
 // no identity or pricing logic: cost is computed by the emitter and stored on
 // the fact as a plain estimate. It lives under internal/ — like every other
-// gascity package it stays private to the gc binary until the API stabilizes
+// plasmacity package it stays private to the pc binary until the API stabilizes
 // (see AGENTS.md "internal/ packages for now"). The stdlib-only constraint keeps
 // this low-level accounting substrate free of upward dependencies; it is not a
 // promise of an out-of-module public API.

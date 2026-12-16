@@ -8,11 +8,11 @@ import (
 	"path/filepath"
 )
 
-// TokenFile is the filename for the controller token within .gc/.
+// TokenFile is the filename for the controller token within .pc/.
 const TokenFile = "controller.token"
 
 // TokenEnvVar is the environment variable name for the controller token.
-const TokenEnvVar = "GC_CONTROLLER_TOKEN"
+const TokenEnvVar = "PC_CONTROLLER_TOKEN"
 
 // GenerateToken generates a cryptographically random 32-byte hex token.
 func GenerateToken() (string, error) {
@@ -23,10 +23,10 @@ func GenerateToken() (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
-// WriteToken writes the controller token to .gc/controller.token with mode 0600.
+// WriteToken writes the controller token to .pc/controller.token with mode 0600.
 // Uses atomic temp-file + rename to prevent partial reads on crash.
 func WriteToken(cityPath, token string) error {
-	dir := filepath.Join(cityPath, ".gc")
+	dir := filepath.Join(cityPath, ".pc")
 	path := filepath.Join(dir, TokenFile)
 	tmp, err := os.CreateTemp(dir, ".token-*.tmp")
 	if err != nil {
@@ -59,9 +59,9 @@ func WriteToken(cityPath, token string) error {
 	return nil
 }
 
-// ReadToken reads the controller token from .gc/controller.token.
+// ReadToken reads the controller token from .pc/controller.token.
 func ReadToken(cityPath string) (string, error) {
-	path := filepath.Join(cityPath, ".gc", TokenFile)
+	path := filepath.Join(cityPath, ".pc", TokenFile)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return "", fmt.Errorf("reading controller token: %w", err)
@@ -71,7 +71,7 @@ func ReadToken(cityPath string) (string, error) {
 
 // RemoveToken removes the controller token file.
 func RemoveToken(cityPath string) error {
-	path := filepath.Join(cityPath, ".gc", TokenFile)
+	path := filepath.Join(cityPath, ".pc", TokenFile)
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("removing controller token: %w", err)
 	}

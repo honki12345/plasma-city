@@ -13,7 +13,7 @@ then the spec and implementation plan it references.
 ## Where you are
 
 - **Branch:** `release/v0.15.1` (off `v0.15.0` tag).
-- **Worktree:** `/data/projects/gascity/.claude/worktrees/skills-mcp`.
+- **Worktree:** `/data/projects/plasmacity/.claude/worktrees/skills-mcp`.
 - **State:** Phase 1 complete + its review loop approved. Changes are
   **uncommitted** in the worktree — the user reviews and commits
   themselves.
@@ -23,7 +23,7 @@ then the spec and implementation plan it references.
 ### Sanity check commands on resume
 
 ```bash
-cd /data/projects/gascity/.claude/worktrees/skills-mcp
+cd /data/projects/plasmacity/.claude/worktrees/skills-mcp
 git status                              # should show ~30 changes on release/v0.15.1
 git log --oneline v0.15.0..HEAD          # should be empty (no commits yet)
 go build ./... && go test ./... | tail
@@ -57,17 +57,17 @@ something specific. The spec + plan capture everything you need.
    `AgentOverride.*` field variants are kept TOML-parseable but
    completely inert. A one-time deprecation warning fires per load if
    any tombstone field is populated. All apply/consume paths deleted.
-   All associated test fixtures updated. Surface: `cmd/gc/pool.go`,
-   `cmd/gc/cmd_skill.go`, `cmd/gc/cmd_mcp.go`,
+   All associated test fixtures updated. Surface: `cmd/pc/pool.go`,
+   `cmd/pc/cmd_skill.go`, `cmd/pc/cmd_mcp.go`,
    `internal/config/{config,patch,pack,compose}.go`,
    `internal/migrate/migrate.go`, plus their `_test.go` files.
 
 2. **`core` bootstrap pack** (task 2). New
    `internal/bootstrap/packs/core/` with `pack.toml` +
    `skills/gc-<topic>/SKILL.md` × 7. Content migrated from
-   `cmd/gc/skills/*.md` with real YAML frontmatter. Registered in
+   `cmd/pc/skills/*.md` with real YAML frontmatter. Registered in
    `BootstrapPacks` with `Source:
-   "github.com/gastownhall/gc-core"`.
+   "github.com/gastownhall/pc-core"`.
 
 3. **Implicit-import collision detection** (task 3). New
    `internal/bootstrap/collision.go` with `CollidesWithBootstrapPack` +
@@ -84,7 +84,7 @@ something specific. The spec + plan capture everything you need.
    `internal/validation/skill_collision.go` with
    `ValidateSkillCollisions(cfg) []SkillCollision`. New
    `internal/doctor/skill_checks.go` registering
-   `NewSkillCollisionCheck`. **Wiring into `gc start` /
+   `NewSkillCollisionCheck`. **Wiring into `pc start` /
    supervisor tick is deferred to Phase 4A.**
 
 ### Phase 1 review fixes applied
@@ -107,8 +107,8 @@ in a separate commit):
 | Task | Subject | Key files |
 |------|---------|-----------|
 | 6 | Materializer core library | `internal/materialize/skills.go` (new), vendor map, source discovery, cleanup, legacy-stub migration |
-| 7 | Delete `gc skills` command + stub materializer | Delete `cmd/gc/skill_stubs.go`, `cmd_skills.go`, `cmd/gc/skills/*.md`; remove call sites |
-| 8 | `gc doctor --fix` rule for deprecated attachment fields | `internal/doctor/autofix_skills.go` (new) |
+| 7 | Delete `pc skills` command + stub materializer | Delete `cmd/pc/skill_stubs.go`, `cmd_skills.go`, `cmd/pc/skills/*.md`; remove call sites |
+| 8 | `pc doctor --fix` rule for deprecated attachment fields | `internal/doctor/autofix_skills.go` (new) |
 
 Task 9 is the Phase 2 review boundary — run `/review-pr` and iterate.
 
@@ -121,9 +121,9 @@ do 6 → 7 → 8.
 
 | Task | Subject |
 |------|---------|
-| 10 | `gc internal materialize-skills` CLI (thin cobra wrapper over task 6's library) |
+| 10 | `pc internal materialize-skills` CLI (thin cobra wrapper over task 6's library) |
 | 11 | `BuildDesiredState` integration + `FingerprintExtra["skills:<name>"]` population |
-| 12 | Update `gc skill list` to include bootstrap catalogs |
+| 12 | Update `pc skill list` to include bootstrap catalogs |
 
 Task 13 = Phase 3 review boundary.
 
@@ -171,7 +171,7 @@ Non-obvious lessons the future you should know:
    `<gcHome>/cache/repos/<GlobalRepoCacheDirName(source, commit)>/` — a
    **single** directory component keyed by `config.RepoCacheKey` (not
    `<gcHome>/cache/packs/<name>/` as an earlier spec draft said). The key
-   includes a separate bundled-synthetic namespace for built-in Gas City pack
+   includes a separate bundled-synthetic namespace for built-in Plasma City pack
    imports so those caches do not collide with ordinary same-repo git
    checkouts. Use `config.ReadImplicitImports` + `config.GlobalRepoCachePath`
    from the materializer (Phase 2A).
@@ -182,10 +182,10 @@ Non-obvious lessons the future you should know:
    line range — they do, but future edits to the codebase may shift
    line numbers. Use `grep` with field names, not line numbers.
 
-6. **`gc doctor` registration.** The doctor-check registration happens
-   in `cmd/gc/cmd_doctor.go` inside the `cfgErr == nil` block. Phase 4A
+6. **`pc doctor` registration.** The doctor-check registration happens
+   in `cmd/pc/cmd_doctor.go` inside the `cfgErr == nil` block. Phase 4A
    will need to add the skill collision check as a blocking gate at
-   `gc start`, which is a **different** integration point — the
+   `pc start`, which is a **different** integration point — the
    doctor check surface doesn't block start today. Don't confuse these.
 
 7. **Agent-collision validator: rig-scoped expansion.** A rig-scoped
@@ -243,12 +243,12 @@ Part of v0.15.1 hotfix per engdocs/proposals/skill-materialization.md.
   Fields parse but are inert; one-time deprecation warning per load.
   Hard parse error lands in v0.16.
 - New core bootstrap pack at internal/bootstrap/packs/core/ with 7
-  gc-topic SKILL.md files. Implicit-imported into every city.
+  pc-topic SKILL.md files. Implicit-imported into every city.
 - Implicit-import collision detection for bootstrap pack names (core,
   import, registry). Non-bootstrap implicit imports retain silent-shadow
   semantics.
 - Skill collision validator (internal/validation) + doctor check. Not
-  yet wired into gc start / supervisor tick (Phase 4A).
+  yet wired into pc start / supervisor tick (Phase 4A).
 ```
 
 Don't commit on behalf of the user unless asked.
@@ -271,7 +271,7 @@ Don't commit on behalf of the user unless asked.
 - `internal/validation/skill_collision_test.go`
 
 **Modified files (22):**
-- `cmd/gc/cmd_doctor.go`, `cmd_mcp.go`, `cmd_skill.go`,
+- `cmd/pc/cmd_doctor.go`, `cmd_mcp.go`, `cmd_skill.go`,
   `cmd_skill_test.go`, `init_provider_readiness.go`, `pool.go`,
   `pool_test.go`
 - `docs/reference/cli.md`, `config.md`, `docs/reference/schema/city-schema.json`

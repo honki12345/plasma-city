@@ -4,8 +4,8 @@ import type { RunLaneScope } from 'gas-city-dashboard-shared';
 import { runDetailHref } from './runHref';
 
 describe('runDetailHref', () => {
-  it('appends scope query for an available rig scope (gascity-dashboard-km0w)', () => {
-    // A lane whose scope was derived from gc.root_store_ref:'rig:gascity-packs'
+  it('appends scope query for an available rig scope (plasmacity-dashboard-km0w)', () => {
+    // A lane whose scope was derived from pc.root_store_ref:'rig:gascity-packs'
     // must deep-link to the correctly-scoped detail fetch, not the default
     // (city) scope that triggers the 12-14s full-store scan + 404.
     const scope: RunLaneScope = {

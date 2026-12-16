@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func sharedServerCheckScope(t *testing.T, cityPath, rel, config string) string {
@@ -38,7 +38,7 @@ func newTestSharedServerCheck(cityPath string, userOn bool, roots ...string) *Pr
 
 func TestProxiedSharedServerCheckIsOnlyRegisteredForProxiedScopes(t *testing.T) {
 	if c := NewProxiedSharedServerCheck(t.TempDir(), nil, nil); c != nil {
-		t.Fatalf("check registered for a city with no gc-owned proxied scope: %+v", c)
+		t.Fatalf("check registered for a city with no pc-owned proxied scope: %+v", c)
 	}
 }
 

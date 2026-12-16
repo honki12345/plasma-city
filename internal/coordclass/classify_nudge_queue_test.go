@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/nudgequeue"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/nudgequeue"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // queueRecords drives the real queue through its three durable lifecycle states
@@ -78,7 +78,7 @@ func queueRecords(t *testing.T) []beads.Bead {
 	return records
 }
 
-// TestQueueBeadClassifiesToItsOwningClass pins the gc:nudge-queue arm against
+// TestQueueBeadClassifiesToItsOwningClass pins the pc:nudge-queue arm against
 // the queue's own writes, in every durable state it stores.
 func TestQueueBeadClassifiesToItsOwningClass(t *testing.T) {
 	for _, record := range queueRecords(t) {
@@ -91,11 +91,11 @@ func TestQueueBeadClassifiesToItsOwningClass(t *testing.T) {
 
 // TestQueueLabelIsNotTheShadowLabel states the reason the arm has to exist at
 // all: the two families are different strings, and the nudge arm matches
-// exactly. A future edit that made gc:nudge a PREFIX match would pass the test
-// above while also swallowing any other gc:nudge* family invented later, so the
+// exactly. A future edit that made pc:nudge a PREFIX match would pass the test
+// above while also swallowing any other pc:nudge* family invented later, so the
 // disjointness is pinned in its own right.
 func TestQueueLabelIsNotTheShadowLabel(t *testing.T) {
-	const shadowLabel = "gc:nudge"
+	const shadowLabel = "pc:nudge"
 	for _, record := range queueRecords(t) {
 		for _, label := range record.Labels {
 			if label == shadowLabel {
@@ -105,8 +105,8 @@ func TestQueueLabelIsNotTheShadowLabel(t *testing.T) {
 	}
 	// A bead carrying neither family is still work: the arm widened by exactly
 	// one label, not into a prefix.
-	near := beads.Bead{Type: "chore", Labels: []string{"gc:nudger"}}
+	near := beads.Bead{Type: "chore", Labels: []string{"pc:nudger"}}
 	if got := coordclass.Classify(near); got != coordclass.ClassWork {
-		t.Errorf("a bead labeled gc:nudger classifies as %s; the nudge arms must stay exact", got)
+		t.Errorf("a bead labeled pc:nudger classifies as %s; the nudge arms must stay exact", got)
 	}
 }

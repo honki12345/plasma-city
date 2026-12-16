@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // sessionBeadFixture builds a persisted session bead with the given id, status,
@@ -44,7 +44,7 @@ func TestStoreGetSpeaksInfo(t *testing.T) {
 		"__title":      "My Session",
 		"template":     "polecat",
 		"state":        "asleep",
-		"alias":        "pc-1",
+		"alias":        "gc-1",
 		"agent_name":   "polecat-7",
 		"provider":     "claude",
 		"command":      "claude --foo",
@@ -64,7 +64,7 @@ func TestStoreGetSpeaksInfo(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("Get returned Info mismatch:\n got = %+v\nwant = %+v", got, want)
 	}
-	if got.ID != "s-get-1" || got.Title != "My Session" || got.Alias != "pc-1" {
+	if got.ID != "s-get-1" || got.Title != "My Session" || got.Alias != "gc-1" {
 		t.Fatalf("Get returned unexpected scalar fields: %+v", got)
 	}
 	if got.State != StateAsleep {

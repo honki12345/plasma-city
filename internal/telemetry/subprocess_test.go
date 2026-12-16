@@ -7,10 +7,10 @@ import (
 )
 
 func TestBuildGCResourceAttrs_Empty(t *testing.T) {
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 
 	result := buildGCResourceAttrs()
 	if result != "" {
@@ -19,13 +19,13 @@ func TestBuildGCResourceAttrs_Empty(t *testing.T) {
 }
 
 func TestBuildGCResourceAttrs_AllVars(t *testing.T) {
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "mayor")
-	t.Setenv("GC_RIG", "tower")
-	t.Setenv("GC_CITY", "/tmp/bright-lights")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "mayor")
+	t.Setenv("PC_RIG", "tower")
+	t.Setenv("PC_CITY", "/tmp/bright-lights")
 
 	result := buildGCResourceAttrs()
-	for _, want := range []string{"gc.agent=mayor", "gc.rig=tower", "gc.city=/tmp/bright-lights"} {
+	for _, want := range []string{"pc.agent=mayor", "pc.rig=tower", "pc.city=/tmp/bright-lights"} {
 		if !strings.Contains(result, want) {
 			t.Errorf("expected %q in result, got %q", want, result)
 		}
@@ -33,10 +33,10 @@ func TestBuildGCResourceAttrs_AllVars(t *testing.T) {
 }
 
 func TestBuildGCResourceAttrs_Comma(t *testing.T) {
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "a")
-	t.Setenv("GC_RIG", "b")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "a")
+	t.Setenv("PC_RIG", "b")
+	t.Setenv("PC_CITY", "")
 
 	result := buildGCResourceAttrs()
 	if !strings.Contains(result, ",") {
@@ -45,17 +45,17 @@ func TestBuildGCResourceAttrs_Comma(t *testing.T) {
 }
 
 func TestBuildGCResourceAttrs_PrefersAlias(t *testing.T) {
-	t.Setenv("GC_ALIAS", "mayor")
-	t.Setenv("GC_AGENT", "bl-9jl")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "mayor")
+	t.Setenv("PC_AGENT", "bl-9jl")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 
 	result := buildGCResourceAttrs()
-	if !strings.Contains(result, "gc.agent=mayor") {
-		t.Errorf("expected gc.agent=mayor (from GC_ALIAS), got %q", result)
+	if !strings.Contains(result, "pc.agent=mayor") {
+		t.Errorf("expected pc.agent=mayor (from PC_ALIAS), got %q", result)
 	}
 	if strings.Contains(result, "bl-9jl") {
-		t.Errorf("gc.agent should not contain bead ID, got %q", result)
+		t.Errorf("pc.agent should not contain bead ID, got %q", result)
 	}
 }
 
@@ -66,12 +66,12 @@ func TestStripGCResourceAttrs(t *testing.T) {
 		want string
 	}{
 		{"empty", "", ""},
-		{"no gc pairs", "team=platform,deployment.environment=prod", "team=platform,deployment.environment=prod"},
-		{"only gc pairs", "gc.agent=a,gc.rig=r,gc.city=c", ""},
-		{"mixed", "team=platform,gc.agent=a,env=prod,gc.rig=r", "team=platform,env=prod"},
+		{"no pc pairs", "team=platform,deployment.environment=prod", "team=platform,deployment.environment=prod"},
+		{"only pc pairs", "pc.agent=a,pc.rig=r,pc.city=c", ""},
+		{"mixed", "team=platform,pc.agent=a,env=prod,pc.rig=r", "team=platform,env=prod"},
 		{"malformed trailing comma preserved", "team=platform,", "team=platform,"},
-		{"gc key without value preserved", "gc.agent,team=platform", "gc.agent,team=platform"},
-		{"spaced gc key stripped", "team=platform, gc.agent=a", "team=platform"},
+		{"pc key without value preserved", "pc.agent,team=platform", "pc.agent,team=platform"},
+		{"spaced pc key stripped", "team=platform, pc.agent=a", "team=platform"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -86,13 +86,13 @@ func TestResourceAttrsForChildren_ReplacesInheritedSpawnerIdentity(t *testing.T)
 	// A session env created by another agent carries that agent's identity
 	// labels; the merge must replace them with this process's own labels
 	// instead of appending duplicates or forwarding the spawner's identity.
-	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "team=platform,gc.agent=mayor,gc.rig=tower")
-	t.Setenv("GC_ALIAS", "polecat-1")
-	t.Setenv("GC_AGENT", "")
-	t.Setenv("GC_RIG", "refinery")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "team=platform,pc.agent=mayor,pc.rig=tower")
+	t.Setenv("PC_ALIAS", "polecat-1")
+	t.Setenv("PC_AGENT", "")
+	t.Setenv("PC_RIG", "refinery")
+	t.Setenv("PC_CITY", "")
 
-	want := "team=platform,gc.agent=polecat-1,gc.rig=refinery"
+	want := "team=platform,pc.agent=polecat-1,pc.rig=refinery"
 	if got := resourceAttrsForChildren(); got != want {
 		t.Errorf("resourceAttrsForChildren() = %q, want %q", got, want)
 	}
@@ -112,10 +112,10 @@ func TestOTELEnvMap_StandardEndpointOnly(t *testing.T) {
 	t.Setenv(EnvMetricsURL, "")
 	t.Setenv(EnvLogsURL, "")
 	t.Setenv(EnvOTLPEndpoint, "http://collector:4318")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 
 	m := OTELEnvMap()
 	if m == nil {
@@ -135,10 +135,10 @@ func TestOTELEnvMap_StandardEndpointOnly(t *testing.T) {
 func TestOTELEnvMap_Enabled(t *testing.T) {
 	t.Setenv(EnvMetricsURL, "http://localhost:8428/opentelemetry/api/v1/push")
 	t.Setenv(EnvLogsURL, "http://localhost:9428/insert/opentelemetry/v1/logs")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 
 	m := OTELEnvMap()
 	if m == nil {
@@ -157,13 +157,13 @@ func TestOTELEnvMap_Enabled(t *testing.T) {
 
 func TestOTELEnvMap_NoLogsURL_FallsBackToDefault(t *testing.T) {
 	// The resolved logs endpoint mirrors what the main provider uses, so bd
-	// emits to the same collector as gc when GC_OTEL_LOGS_URL is unset.
+	// emits to the same collector as pc when PC_OTEL_LOGS_URL is unset.
 	t.Setenv(EnvMetricsURL, "http://localhost:8428/opentelemetry/api/v1/push")
 	t.Setenv(EnvLogsURL, "")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 
 	m := OTELEnvMap()
 	if got := m["BD_OTEL_LOGS_URL"]; got != DefaultLogsURL {
@@ -174,15 +174,15 @@ func TestOTELEnvMap_NoLogsURL_FallsBackToDefault(t *testing.T) {
 func TestOTELEnvMap_WithResourceAttrs(t *testing.T) {
 	t.Setenv(EnvMetricsURL, "http://localhost:8428/opentelemetry/api/v1/push")
 	t.Setenv(EnvLogsURL, "")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "mayor")
-	t.Setenv("GC_RIG", "tower")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "mayor")
+	t.Setenv("PC_RIG", "tower")
+	t.Setenv("PC_CITY", "")
 
 	m := OTELEnvMap()
 	attrs := m["OTEL_RESOURCE_ATTRIBUTES"]
-	if !strings.Contains(attrs, "gc.agent=mayor") {
-		t.Errorf("expected gc.agent in OTEL_RESOURCE_ATTRIBUTES, got %q", attrs)
+	if !strings.Contains(attrs, "pc.agent=mayor") {
+		t.Errorf("expected pc.agent in OTEL_RESOURCE_ATTRIBUTES, got %q", attrs)
 	}
 }
 
@@ -190,13 +190,13 @@ func TestOTELEnvMap_MergesExistingResourceAttrs(t *testing.T) {
 	t.Setenv(EnvMetricsURL, "http://localhost:8428/opentelemetry/api/v1/push")
 	t.Setenv(EnvLogsURL, "")
 	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "team=platform,deployment.environment=prod")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "mayor")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "mayor")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 
 	m := OTELEnvMap()
-	want := "team=platform,deployment.environment=prod,gc.agent=mayor"
+	want := "team=platform,deployment.environment=prod,pc.agent=mayor"
 	if got := m["OTEL_RESOURCE_ATTRIBUTES"]; got != want {
 		t.Errorf("OTEL_RESOURCE_ATTRIBUTES = %q, want %q", got, want)
 	}
@@ -206,10 +206,10 @@ func TestOTELEnvMap_PreservesUserAttrsWithoutGCContext(t *testing.T) {
 	t.Setenv(EnvMetricsURL, "http://localhost:8428/opentelemetry/api/v1/push")
 	t.Setenv(EnvLogsURL, "")
 	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "team=platform")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 
 	m := OTELEnvMap()
 	if got := m["OTEL_RESOURCE_ATTRIBUTES"]; got != "team=platform" {
@@ -232,10 +232,10 @@ func TestOTELEnvForSubprocess_StandardEndpointOnly(t *testing.T) {
 	t.Setenv(EnvLogsURL, "")
 	t.Setenv(EnvOTLPEndpoint, "http://collector:4318")
 	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "team=platform")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "mayor")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "mayor")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 
 	env := OTELEnvForSubprocess()
 	if env == nil {
@@ -244,7 +244,7 @@ func TestOTELEnvForSubprocess_StandardEndpointOnly(t *testing.T) {
 	want := map[string]bool{
 		"BD_OTEL_METRICS_URL=http://collector:4318/v1/metrics":  false,
 		"BD_OTEL_LOGS_URL=http://collector:4318/v1/logs":        false,
-		"OTEL_RESOURCE_ATTRIBUTES=team=platform,gc.agent=mayor": false,
+		"OTEL_RESOURCE_ATTRIBUTES=team=platform,pc.agent=mayor": false,
 		"CLAUDE_CODE_ENABLE_TELEMETRY=1":                        false,
 	}
 	for _, e := range env {
@@ -262,10 +262,10 @@ func TestOTELEnvForSubprocess_StandardEndpointOnly(t *testing.T) {
 func TestOTELEnvForSubprocess_BothURLs(t *testing.T) {
 	t.Setenv(EnvMetricsURL, "http://localhost:8428/opentelemetry/api/v1/push")
 	t.Setenv(EnvLogsURL, "http://localhost:9428/insert/opentelemetry/v1/logs")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 
 	env := OTELEnvForSubprocess()
 	if len(env) == 0 {
@@ -310,10 +310,10 @@ func TestSetProcessOTELAttrs_StandardEndpointOnly(t *testing.T) {
 	t.Setenv("BD_OTEL_METRICS_URL", "")
 	t.Setenv("BD_OTEL_LOGS_URL", "")
 	t.Setenv("CLAUDE_CODE_ENABLE_TELEMETRY", "")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 
 	SetProcessOTELAttrs()
 
@@ -333,10 +333,10 @@ func TestSetProcessOTELAttrs_Enabled(t *testing.T) {
 	logsURL := "http://localhost:9428/insert/opentelemetry/v1/logs"
 	t.Setenv(EnvMetricsURL, metricsURL)
 	t.Setenv(EnvLogsURL, logsURL)
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 
 	SetProcessOTELAttrs()
 
@@ -354,10 +354,10 @@ func TestSetProcessOTELAttrs_Enabled(t *testing.T) {
 func TestSetProcessOTELAttrs_SetsResourceAttrs(t *testing.T) {
 	t.Setenv(EnvMetricsURL, "http://localhost:8428/opentelemetry/api/v1/push")
 	t.Setenv(EnvLogsURL, "")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "mayor")
-	t.Setenv("GC_RIG", "tower")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "mayor")
+	t.Setenv("PC_RIG", "tower")
+	t.Setenv("PC_CITY", "")
 	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "")
 
 	SetProcessOTELAttrs()
@@ -366,23 +366,23 @@ func TestSetProcessOTELAttrs_SetsResourceAttrs(t *testing.T) {
 	if got == "" {
 		t.Error("expected OTEL_RESOURCE_ATTRIBUTES to be set")
 	}
-	if !strings.Contains(got, "gc.agent=mayor") {
-		t.Errorf("expected gc.agent in OTEL_RESOURCE_ATTRIBUTES, got %q", got)
+	if !strings.Contains(got, "pc.agent=mayor") {
+		t.Errorf("expected pc.agent in OTEL_RESOURCE_ATTRIBUTES, got %q", got)
 	}
 }
 
 func TestSetProcessOTELAttrs_MergesExistingResourceAttrs(t *testing.T) {
 	t.Setenv(EnvMetricsURL, "http://localhost:8428/opentelemetry/api/v1/push")
 	t.Setenv(EnvLogsURL, "")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "mayor")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "mayor")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "team=platform")
 
 	SetProcessOTELAttrs()
 
-	want := "team=platform,gc.agent=mayor"
+	want := "team=platform,pc.agent=mayor"
 	if got := os.Getenv("OTEL_RESOURCE_ATTRIBUTES"); got != want {
 		t.Errorf("OTEL_RESOURCE_ATTRIBUTES = %q, want merged %q", got, want)
 	}
@@ -394,23 +394,23 @@ func TestSetProcessOTELAttrs_RepeatedMergeIsIdempotent(t *testing.T) {
 	t.Setenv("BD_OTEL_METRICS_URL", "")
 	t.Setenv("BD_OTEL_LOGS_URL", "")
 	t.Setenv("CLAUDE_CODE_ENABLE_TELEMETRY", "")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "mayor")
-	t.Setenv("GC_RIG", "tower")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "mayor")
+	t.Setenv("PC_RIG", "tower")
+	t.Setenv("PC_CITY", "")
 	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "team=platform")
 
 	SetProcessOTELAttrs()
 	SetProcessOTELAttrs()
 
-	want := "team=platform,gc.agent=mayor,gc.rig=tower"
+	want := "team=platform,pc.agent=mayor,pc.rig=tower"
 	if got := os.Getenv("OTEL_RESOURCE_ATTRIBUTES"); got != want {
 		t.Errorf("OTEL_RESOURCE_ATTRIBUTES after repeated merge = %q, want %q", got, want)
 	}
 }
 
 func TestSetProcessOTELAttrs_ThenOTELEnvMap_NoDuplicateLabels(t *testing.T) {
-	// gc startup calls SetProcessOTELAttrs, then the session-env path calls
+	// pc startup calls SetProcessOTELAttrs, then the session-env path calls
 	// OTELEnvMap in the same process; the map value must not accumulate a
 	// second copy of the GC labels from the already-mutated process env.
 	t.Setenv(EnvMetricsURL, "http://localhost:8428/opentelemetry/api/v1/push")
@@ -418,16 +418,16 @@ func TestSetProcessOTELAttrs_ThenOTELEnvMap_NoDuplicateLabels(t *testing.T) {
 	t.Setenv("BD_OTEL_METRICS_URL", "")
 	t.Setenv("BD_OTEL_LOGS_URL", "")
 	t.Setenv("CLAUDE_CODE_ENABLE_TELEMETRY", "")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "mayor")
-	t.Setenv("GC_RIG", "tower")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "mayor")
+	t.Setenv("PC_RIG", "tower")
+	t.Setenv("PC_CITY", "")
 	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "team=platform")
 
 	SetProcessOTELAttrs()
 	m := OTELEnvMap()
 
-	want := "team=platform,gc.agent=mayor,gc.rig=tower"
+	want := "team=platform,pc.agent=mayor,pc.rig=tower"
 	if got := m["OTEL_RESOURCE_ATTRIBUTES"]; got != want {
 		t.Errorf("OTEL_RESOURCE_ATTRIBUTES = %q, want %q", got, want)
 	}
@@ -436,10 +436,10 @@ func TestSetProcessOTELAttrs_ThenOTELEnvMap_NoDuplicateLabels(t *testing.T) {
 func TestSetProcessOTELAttrs_PreservesUserAttrsWithoutGCContext(t *testing.T) {
 	t.Setenv(EnvMetricsURL, "http://localhost:8428/opentelemetry/api/v1/push")
 	t.Setenv(EnvLogsURL, "")
-	t.Setenv("GC_ALIAS", "")
-	t.Setenv("GC_AGENT", "")
-	t.Setenv("GC_RIG", "")
-	t.Setenv("GC_CITY", "")
+	t.Setenv("PC_ALIAS", "")
+	t.Setenv("PC_AGENT", "")
+	t.Setenv("PC_RIG", "")
+	t.Setenv("PC_CITY", "")
 	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "team=platform")
 
 	SetProcessOTELAttrs()

@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 	sqlite "modernc.org/sqlite"
 )
 
@@ -25,7 +25,7 @@ func TestDoltliteReadStoreListsSessionBeads(t *testing.T) {
 	defer closeStore()
 
 	rows, err := store.List(ListQuery{
-		Label: "gc:session",
+		Label: "pc:session",
 		Sort:  SortCreatedDesc,
 	})
 	if err != nil {
@@ -38,8 +38,8 @@ func TestDoltliteReadStoreListsSessionBeads(t *testing.T) {
 	if got.ID != "gc-session" || got.Type != "session" || got.Metadata["session_name"] != "session-1" {
 		t.Fatalf("session bead = %#v", got)
 	}
-	if !slices.Contains(got.Labels, "gc:session") {
-		t.Fatalf("labels = %v, missing gc:session", got.Labels)
+	if !slices.Contains(got.Labels, "pc:session") {
+		t.Fatalf("labels = %v, missing pc:session", got.Labels)
 	}
 }
 
@@ -48,7 +48,7 @@ func TestDoltliteReadStoreSkipLabels(t *testing.T) {
 	defer closeStore()
 
 	rows, err := store.List(ListQuery{
-		Label:      "gc:session",
+		Label:      "pc:session",
 		SkipLabels: true,
 	})
 	if err != nil {
@@ -689,7 +689,7 @@ func TestDoltliteReadStoreListsQueuedNudgeBeads(t *testing.T) {
 	defer closeStore()
 
 	rows, err := store.List(ListQuery{
-		Label: "gc:nudge",
+		Label: "pc:nudge",
 	})
 	if err != nil {
 		t.Fatalf("List queued nudge beads: %v", err)
@@ -1298,7 +1298,7 @@ func TestDoltliteReadStoreBoundedHydrationChunksLargeIDSet(t *testing.T) {
 // durable task issues inside one transaction (autocommit would fsync per row,
 // which is far too slow for the tens of thousands of rows the variable-cap
 // regression needs) and returns a read store over it. Rows are id-ordered
-// gc-bulk-NNNNNN with strictly increasing created_at so the bounded read order
+// pc-bulk-NNNNNN with strictly increasing created_at so the bounded read order
 // is deterministic.
 func newDoltliteStoreWithBulkIssues(t testing.TB, n int) *DoltliteReadStore {
 	t.Helper()
@@ -1484,7 +1484,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			Status:      "open",
 			IssueType:   "session",
 			CreatedAt:   now,
-			Labels:      []string{"gc:session", "agent:test"},
+			Labels:      []string{"pc:session", "agent:test"},
 			Metadata:    map[string]string{"session_name": "session-1"},
 			Description: "session bead",
 		},
@@ -1535,7 +1535,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			Status:    "open",
 			IssueType: "task",
 			CreatedAt: now,
-			Metadata:  map[string]string{"gc.routed_to": "rig/polecat"},
+			Metadata:  map[string]string{"pc.routed_to": "rig/polecat"},
 		},
 		{
 			ID:        "gc-blocker",
@@ -1561,7 +1561,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			Status:    "open",
 			IssueType: "chore",
 			CreatedAt: now,
-			Labels:    []string{"gc:nudge", "agent:gastown/polecat", "nudge:nudge-1", "source:wait"},
+			Labels:    []string{"pc:nudge", "agent:gastown/polecat", "nudge:nudge-1", "source:wait"},
 			Metadata: map[string]string{
 				"agent":          "gastown/polecat",
 				"message":        "wait satisfied; continue",
@@ -1578,7 +1578,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			Status:    "open",
 			IssueType: "task",
 			CreatedAt: now,
-			Labels:    []string{"gc:wait"},
+			Labels:    []string{"pc:wait"},
 			Metadata: map[string]string{
 				"nudge_id": "nudge-1",
 				"state":    "ready",
@@ -1590,7 +1590,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			Status:    "closed",
 			IssueType: "task",
 			CreatedAt: now.Add(time.Second),
-			Labels:    []string{"order-run:rig/sweep", "gc:order-tracking"},
+			Labels:    []string{"order-run:rig/sweep", "pc:order-tracking"},
 		},
 		{
 			ID:        "gc-order-open",
@@ -1598,7 +1598,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			Status:    "open",
 			IssueType: "task",
 			CreatedAt: now.Add(2 * time.Second),
-			Labels:    []string{"order-run:rig/active", "gc:order-tracking"},
+			Labels:    []string{"order-run:rig/active", "pc:order-tracking"},
 		},
 		{
 			ID:        "gc-tier-issue",
@@ -1747,7 +1747,7 @@ func createTestDoltliteSchemaWithRowColumns(t testing.TB, db *sql.DB, extraRowCo
 			depends_on_external TEXT,
 			type TEXT
 		)`,
-		`INSERT INTO config (key, value) VALUES ('issue_prefix', 'gc')`,
+		`INSERT INTO config (key, value) VALUES ('issue_prefix', 'pc')`,
 		`INSERT INTO config (key, value) VALUES ('types.custom', 'session,agent,role,rig,message,convoy,molecule,gate,merge-request')`,
 	} {
 		if _, err := db.Exec(stmt); err != nil {

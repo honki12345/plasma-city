@@ -1,4 +1,4 @@
-// Package mail defines the pluggable mail provider interface for Gas City.
+// Package mail defines the pluggable mail provider interface for Plasma City.
 // The primary extension point is the exec script protocol (see
 // internal/mail/exec); the Go interface exists for code organization and
 // testability.
@@ -18,12 +18,12 @@ var ErrAlreadyArchived = errors.New("already archived")
 var ErrNotFound = errors.New("message not found")
 
 const (
-	// AutoHandoffLabel marks mail created by gc handoff --auto for provider
+	// AutoHandoffLabel marks mail created by pc handoff --auto for provider
 	// context-cycle delivery.
-	AutoHandoffLabel = "gc:auto-handoff"
+	AutoHandoffLabel = "pc:auto-handoff"
 	// ArchiveAfterInjectLabel marks system mail that should be archived after
 	// successful hook injection.
-	ArchiveAfterInjectLabel = "gc:archive-after-inject"
+	ArchiveAfterInjectLabel = "pc:archive-after-inject"
 	// FromSessionIDMetadataKey stores the stable session bead ID used for
 	// reply routing when a message's display sender may later be renamed.
 	FromSessionIDMetadataKey = "mail.from_session_id"
@@ -63,7 +63,7 @@ type Message struct {
 }
 
 // HandoffIntent is the domain-shaped request for handoff mail. It lets the
-// gc handoff command express a message in mail terms — sender, recipient,
+// pc handoff command express a message in mail terms — sender, recipient,
 // subject, body — plus the two handoff-specific routing details that ordinary
 // [Provider.Send] does not surface: an explicit thread ID (so a handoff thread
 // is stable and addressable) and extra labels (the auto-handoff / archive-after-

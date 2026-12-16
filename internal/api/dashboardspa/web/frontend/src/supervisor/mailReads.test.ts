@@ -12,15 +12,15 @@ import {
   type SupervisorMailItem,
 } from './mailReads';
 
-// Test operator identity: display alias maps to the gc wire alias for mailbox
-// filtering (gascity-dashboard-bhvn). Mirrors the production operator config.
+// Test operator identity: display alias maps to the pc wire alias for mailbox
+// filtering (plasmacity-dashboard-bhvn). Mirrors the production operator config.
 const operator: MailOperatorIdentity = {
   operatorAlias: 'stephanie',
   operatorWireAlias: 'human',
 };
 
 const baseApi: SupervisorApi = {
-  baseUrl: '/gc-supervisor',
+  baseUrl: '/pc-supervisor',
   health: vi.fn(),
   cityHealth: vi.fn(),
   cityStatus: vi.fn(),

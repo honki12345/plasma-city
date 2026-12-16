@@ -41,10 +41,10 @@ func TestBDVersionRangeCheck(t *testing.T) {
 			name: "out of range under the guard override",
 			report: BDVersionRangeReport{
 				Version: "1.5.0", Parsed: true, Series: "1.5",
-				Message: "bd v1.5.0 is not supported", GuardOverride: "GC_BD_VERSION_GUARD=warn",
+				Message: "bd v1.5.0 is not supported", GuardOverride: "PC_BD_VERSION_GUARD=warn",
 			},
 			wantStatus:  StatusWarning,
-			wantMessage: "bd v1.5.0 is not supported (allowed by GC_BD_VERSION_GUARD=warn)",
+			wantMessage: "bd v1.5.0 is not supported (allowed by PC_BD_VERSION_GUARD=warn)",
 		},
 		{
 			name:        "unparseable",

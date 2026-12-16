@@ -68,32 +68,32 @@ func TestApplyRalph_IterationOneStampsIterationAndPreservesChildAttempts(t *test
 			"review-loop.iteration.1.scorecard.attempt.1",
 			"review-loop.iteration.1.publish",
 		} {
-			if iteration := mustGet(t, id).Metadata["gc.iteration"]; iteration != "1" {
-				t.Errorf("%s: gc.iteration = %q, want 1", id, iteration)
+			if iteration := mustGet(t, id).Metadata["pc.iteration"]; iteration != "1" {
+				t.Errorf("%s: pc.iteration = %q, want 1", id, iteration)
 			}
 		}
 	})
 
-	t.Run("retry attempt carries its own counter under gc.retry_attempt", func(t *testing.T) {
+	t.Run("retry attempt carries its own counter under pc.retry_attempt", func(t *testing.T) {
 		// Trivially equal while iteration 1 is the only compile-time iteration,
 		// since both counters read 1 — but it is the same rule the runtime path
 		// applies at iteration 3, and the two must not drift apart.
 		control := mustGet(t, "review-loop.iteration.1.scorecard")
-		if kind := control.Metadata["gc.kind"]; kind != "retry" {
-			t.Fatalf("gc.kind = %q, want retry — the fixture is not exercising a retry control", kind)
+		if kind := control.Metadata["pc.kind"]; kind != "retry" {
+			t.Fatalf("pc.kind = %q, want retry — the fixture is not exercising a retry control", kind)
 		}
-		if attempt := control.Metadata["gc.attempt"]; attempt != "1" {
-			t.Errorf("retry control gc.attempt = %q, want 1", attempt)
+		if attempt := control.Metadata["pc.attempt"]; attempt != "1" {
+			t.Errorf("retry control pc.attempt = %q, want 1", attempt)
 		}
 		first := mustGet(t, "review-loop.iteration.1.scorecard.attempt.1")
-		if attempt := first.Metadata["gc.attempt"]; attempt != "1" {
-			t.Errorf("first attempt gc.attempt = %q, want 1", attempt)
+		if attempt := first.Metadata["pc.attempt"]; attempt != "1" {
+			t.Errorf("first attempt pc.attempt = %q, want 1", attempt)
 		}
-		if retryAttempt := first.Metadata["gc.retry_attempt"]; retryAttempt != "1" {
-			t.Errorf("first attempt gc.retry_attempt = %q, want 1", retryAttempt)
+		if retryAttempt := first.Metadata["pc.retry_attempt"]; retryAttempt != "1" {
+			t.Errorf("first attempt pc.retry_attempt = %q, want 1", retryAttempt)
 		}
-		if _, ok := control.Metadata["gc.retry_attempt"]; ok {
-			t.Errorf("retry control carries gc.retry_attempt; only attempt roots count retries")
+		if _, ok := control.Metadata["pc.retry_attempt"]; ok {
+			t.Errorf("retry control carries pc.retry_attempt; only attempt roots count retries")
 		}
 	})
 }
@@ -101,9 +101,9 @@ func TestApplyRalph_IterationOneStampsIterationAndPreservesChildAttempts(t *test
 // TestRalphBodyChildAttempt pins the shared rule directly, at the iteration
 // numbers the compile-time path can never reach. dispatch.buildAttemptRecipe
 // calls this for every ralph body child on iterations 2+, which is where the
-// two counters actually diverge. gc.attempt is the iteration on EVERY body
+// two counters actually diverge. pc.attempt is the iteration on EVERY body
 // child (the v1.4.2 contract pack gates join on); only a retry attempt root has
-// a retry counter, and it lives in gc.retry_attempt.
+// a retry counter, and it lives in pc.retry_attempt.
 func TestRalphBodyChildAttempt(t *testing.T) {
 	tests := []struct {
 		name          string
@@ -120,12 +120,12 @@ func TestRalphBodyChildAttempt(t *testing.T) {
 		},
 		{
 			name:          "expanded attempt keeps the retry counter its spec carries",
-			child:         &Step{ID: "scorecard.attempt.1", Metadata: map[string]string{"gc.attempt": "1", "gc.retry_attempt": "1", "gc.control_for": "scorecard"}},
+			child:         &Step{ID: "scorecard.attempt.1", Metadata: map[string]string{"pc.attempt": "1", "pc.retry_attempt": "1", "pc.control_for": "scorecard"}},
 			wantRetryAttr: "1",
 		},
 		{
-			name:          "attempt frozen before gc.retry_attempt existed reads it from its ID",
-			child:         &Step{ID: "scorecard.attempt.1", Metadata: map[string]string{"gc.attempt": "1", "gc.control_for": "scorecard"}},
+			name:          "attempt frozen before pc.retry_attempt existed reads it from its ID",
+			child:         &Step{ID: "scorecard.attempt.1", Metadata: map[string]string{"pc.attempt": "1", "pc.control_for": "scorecard"}},
 			wantRetryAttr: "1",
 		},
 		{

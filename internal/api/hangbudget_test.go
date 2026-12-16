@@ -1,6 +1,6 @@
 package api
 
-import "github.com/gastownhall/gascity/internal/testutil"
+import "github.com/honki12345/plasma-city/internal/testutil"
 
 // hangBudget is the single wall-clock ceiling shared by every test-side wait in
 // this package that is a pure hang detector, including waits that bound an
@@ -31,7 +31,7 @@ import "github.com/gastownhall/gascity/internal/testutil"
 //
 // RELATIONSHIP TO testutil.GoroutineRaceTimeout — these are not competing
 // constants, which is why hangBudget is derived from GoroutineRaceTimeout
-// rather than declared independently, matching the cmd/gc/hangbudget_test.go
+// rather than declared independently, matching the cmd/pc/hangbudget_test.go
 // reference implementation (and internal/credentialprovider/hangbudget_test.go)
 // and keeping one source of truth across the migration program. TESTING.md's
 // "Test deadline rule" makes GoroutineRaceTimeout the MINIMUM safe deadline

@@ -15,8 +15,8 @@ func TestLoadConfigMissing(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Defaults should apply.
-	if cfg.Supervisor.PortOrDefault() != 8372 {
-		t.Errorf("expected default port 8372, got %d", cfg.Supervisor.PortOrDefault())
+	if cfg.Supervisor.PortOrDefault() != 8373 {
+		t.Errorf("expected default port 8373, got %d", cfg.Supervisor.PortOrDefault())
 	}
 	if cfg.Supervisor.BindOrDefault() != "127.0.0.1" {
 		t.Errorf("expected default bind 127.0.0.1, got %s", cfg.Supervisor.BindOrDefault())
@@ -28,7 +28,7 @@ func TestLoadConfigMissing(t *testing.T) {
 
 func TestLoadConfigSeedsIsolatedGCHomeConfig(t *testing.T) {
 	gcHome := t.TempDir()
-	t.Setenv("GC_HOME", gcHome)
+	t.Setenv("PC_HOME", gcHome)
 
 	path := ConfigPath()
 	cfg, err := LoadConfig(path)
@@ -38,8 +38,8 @@ func TestLoadConfigSeedsIsolatedGCHomeConfig(t *testing.T) {
 	if cfg.Supervisor.Port <= 0 {
 		t.Fatalf("expected seeded supervisor port, got %d", cfg.Supervisor.Port)
 	}
-	if cfg.Supervisor.Port == 8372 {
-		t.Fatalf("expected isolated GC_HOME to avoid global default port 8372")
+	if cfg.Supervisor.Port == 8373 {
+		t.Fatalf("expected isolated PC_HOME to avoid global default port 8373")
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -59,7 +59,7 @@ func TestLoadConfigSeedsIsolatedGCHomeConfig(t *testing.T) {
 }
 
 func TestShouldSeedIsolatedSupervisorConfigFalseForCanonicalDefaultUnderSymlinkedHome(t *testing.T) {
-	setProgramName(t, "gc")
+	setProgramName(t, "pc")
 
 	root := t.TempDir()
 	realHome := filepath.Join(root, "real-home")
@@ -72,32 +72,32 @@ func TestShouldSeedIsolatedSupervisorConfigFalseForCanonicalDefaultUnderSymlinke
 	}
 
 	t.Setenv("HOME", linkHome)
-	t.Setenv("GC_HOME", filepath.Join(realHome, ".gc"))
-	t.Setenv("GC_ISOLATED", "")
+	t.Setenv("PC_HOME", filepath.Join(realHome, ".pc"))
+	t.Setenv("PC_ISOLATED", "")
 	if shouldSeedIsolatedSupervisorConfig(ConfigPath()) {
-		t.Fatal("shouldSeedIsolatedSupervisorConfig() = true, want false for canonical default GC_HOME under symlinked HOME")
+		t.Fatal("shouldSeedIsolatedSupervisorConfig() = true, want false for canonical default PC_HOME under symlinked HOME")
 	}
 }
 
 func TestShouldSeedIsolatedSupervisorConfigFalseForNonTestBinaryWithoutGCIsolated(t *testing.T) {
-	setProgramName(t, "gc")
+	setProgramName(t, "pc")
 
-	t.Setenv("GC_ISOLATED", "")
-	t.Setenv("GC_HOME", filepath.Join(t.TempDir(), ".gc"))
+	t.Setenv("PC_ISOLATED", "")
+	t.Setenv("PC_HOME", filepath.Join(t.TempDir(), ".pc"))
 
 	if shouldSeedIsolatedSupervisorConfig(ConfigPath()) {
-		t.Fatal("shouldSeedIsolatedSupervisorConfig() = true, want false for non-test binary without GC_ISOLATED=1")
+		t.Fatal("shouldSeedIsolatedSupervisorConfig() = true, want false for non-test binary without PC_ISOLATED=1")
 	}
 }
 
 func TestShouldSeedIsolatedSupervisorConfigTrueForNonTestBinaryWithGCIsolated(t *testing.T) {
-	setProgramName(t, "gc")
+	setProgramName(t, "pc")
 
-	t.Setenv("GC_ISOLATED", "1")
-	t.Setenv("GC_HOME", filepath.Join(t.TempDir(), ".gc"))
+	t.Setenv("PC_ISOLATED", "1")
+	t.Setenv("PC_HOME", filepath.Join(t.TempDir(), ".pc"))
 
 	if !shouldSeedIsolatedSupervisorConfig(ConfigPath()) {
-		t.Fatal("shouldSeedIsolatedSupervisorConfig() = false, want true for non-test binary with GC_ISOLATED=1")
+		t.Fatal("shouldSeedIsolatedSupervisorConfig() = false, want true for non-test binary with PC_ISOLATED=1")
 	}
 }
 
@@ -221,23 +221,23 @@ cities = ["north", " south "]
 }
 
 func TestDefaultHomeWithEnv(t *testing.T) {
-	t.Setenv("GC_HOME", "/custom/gc")
-	if got := DefaultHome(); got != "/custom/gc" {
-		t.Errorf("expected /custom/gc, got %s", got)
+	t.Setenv("PC_HOME", "/custom/pc")
+	if got := DefaultHome(); got != "/custom/pc" {
+		t.Errorf("expected /custom/pc, got %s", got)
 	}
 }
 
 func TestDefaultHomeCanonicalizesSymlinkOverride(t *testing.T) {
 	homeDir := t.TempDir()
-	canonicalHome := filepath.Join(homeDir, "canonical-gc")
+	canonicalHome := filepath.Join(homeDir, "canonical-pc")
 	if err := os.MkdirAll(canonicalHome, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	symlinkHome := filepath.Join(homeDir, "gc-link")
+	symlinkHome := filepath.Join(homeDir, "pc-link")
 	if err := os.Symlink(canonicalHome, symlinkHome); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("GC_HOME", symlinkHome)
+	t.Setenv("PC_HOME", symlinkHome)
 	if got := DefaultHome(); got != canonicalHome {
 		t.Fatalf("DefaultHome() = %q, want canonical %q", got, canonicalHome)
 	}
@@ -245,7 +245,7 @@ func TestDefaultHomeCanonicalizesSymlinkOverride(t *testing.T) {
 
 func TestDefaultHomeCanonicalizesRelativeOverride(t *testing.T) {
 	homeDir := t.TempDir()
-	canonicalHome := filepath.Join(homeDir, "relative-gc")
+	canonicalHome := filepath.Join(homeDir, "relative-pc")
 	if err := os.MkdirAll(canonicalHome, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +261,7 @@ func TestDefaultHomeCanonicalizesRelativeOverride(t *testing.T) {
 			t.Fatalf("restore cwd: %v", err)
 		}
 	})
-	t.Setenv("GC_HOME", "relative-gc")
+	t.Setenv("PC_HOME", "relative-pc")
 	if got := DefaultHome(); got != canonicalHome {
 		t.Fatalf("DefaultHome() = %q, want canonical %q", got, canonicalHome)
 	}
@@ -269,8 +269,8 @@ func TestDefaultHomeCanonicalizesRelativeOverride(t *testing.T) {
 
 func TestRuntimeDirWithXDG(t *testing.T) {
 	t.Setenv("XDG_RUNTIME_DIR", "/run/user/1000")
-	if got := RuntimeDir(); got != "/run/user/1000/gc" {
-		t.Errorf("expected /run/user/1000/gc, got %s", got)
+	if got := RuntimeDir(); got != "/run/user/1000/pc" {
+		t.Errorf("expected /run/user/1000/pc, got %s", got)
 	}
 }
 
@@ -278,27 +278,27 @@ func TestRuntimeDirUsesIsolatedGCHomeWhenOverrideDiffersFromDefault(t *testing.T
 	homeDir := t.TempDir()
 	gcHome := filepath.Join(t.TempDir(), "isolated-home")
 	t.Setenv("HOME", homeDir)
-	t.Setenv("GC_HOME", gcHome)
+	t.Setenv("PC_HOME", gcHome)
 	t.Setenv("XDG_RUNTIME_DIR", "/run/user/1000")
 	if got := RuntimeDir(); got != gcHome {
-		t.Fatalf("RuntimeDir() = %q, want isolated GC_HOME %q", got, gcHome)
+		t.Fatalf("RuntimeDir() = %q, want isolated PC_HOME %q", got, gcHome)
 	}
 }
 
 func TestRuntimeDirUsesXDGWhenGCHomeMatchesDefaultHome(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
-	t.Setenv("GC_HOME", filepath.Join(homeDir, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(homeDir, ".pc"))
 	t.Setenv("XDG_RUNTIME_DIR", "/run/user/1000")
-	if got := RuntimeDir(); got != "/run/user/1000/gc" {
-		t.Fatalf("RuntimeDir() = %q, want /run/user/1000/gc", got)
+	if got := RuntimeDir(); got != "/run/user/1000/pc" {
+		t.Fatalf("RuntimeDir() = %q, want /run/user/1000/pc", got)
 	}
 }
 
 func TestUsesIsolatedGCHomeOverride(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
-	t.Setenv("GC_HOME", filepath.Join(t.TempDir(), "isolated-home"))
+	t.Setenv("PC_HOME", filepath.Join(t.TempDir(), "isolated-home"))
 	if !UsesIsolatedGCHomeOverride() {
 		t.Fatal("UsesIsolatedGCHomeOverride() = false, want true")
 	}
@@ -307,7 +307,7 @@ func TestUsesIsolatedGCHomeOverride(t *testing.T) {
 func TestUsesIsolatedGCHomeOverrideFalseForDefaultHome(t *testing.T) {
 	homeDir := t.TempDir()
 	t.Setenv("HOME", homeDir)
-	t.Setenv("GC_HOME", filepath.Join(homeDir, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(homeDir, ".pc"))
 	if UsesIsolatedGCHomeOverride() {
 		t.Fatal("UsesIsolatedGCHomeOverride() = true, want false")
 	}
@@ -315,7 +315,7 @@ func TestUsesIsolatedGCHomeOverrideFalseForDefaultHome(t *testing.T) {
 
 func TestUsesIsolatedGCHomeOverrideFalseForSymlinkedDefaultHome(t *testing.T) {
 	homeDir := t.TempDir()
-	defaultHome := filepath.Join(homeDir, ".gc")
+	defaultHome := filepath.Join(homeDir, ".pc")
 	if err := os.MkdirAll(defaultHome, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +324,7 @@ func TestUsesIsolatedGCHomeOverrideFalseForSymlinkedDefaultHome(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("HOME", homeDir)
-	t.Setenv("GC_HOME", symlinkHome)
+	t.Setenv("PC_HOME", symlinkHome)
 	if UsesIsolatedGCHomeOverride() {
 		t.Fatal("UsesIsolatedGCHomeOverride() = true, want false for symlinked default home")
 	}
@@ -332,7 +332,7 @@ func TestUsesIsolatedGCHomeOverrideFalseForSymlinkedDefaultHome(t *testing.T) {
 
 func TestUsesIsolatedGCHomeOverrideFalseForRelativeDefaultHome(t *testing.T) {
 	homeDir := t.TempDir()
-	defaultHome := filepath.Join(homeDir, ".gc")
+	defaultHome := filepath.Join(homeDir, ".pc")
 	if err := os.MkdirAll(defaultHome, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -349,7 +349,7 @@ func TestUsesIsolatedGCHomeOverrideFalseForRelativeDefaultHome(t *testing.T) {
 		}
 	})
 	t.Setenv("HOME", homeDir)
-	t.Setenv("GC_HOME", ".gc")
+	t.Setenv("PC_HOME", ".pc")
 	if UsesIsolatedGCHomeOverride() {
 		t.Fatal("UsesIsolatedGCHomeOverride() = true, want false for relative default home")
 	}
@@ -357,7 +357,7 @@ func TestUsesIsolatedGCHomeOverrideFalseForRelativeDefaultHome(t *testing.T) {
 
 func TestRuntimeDirFallback(t *testing.T) {
 	t.Setenv("XDG_RUNTIME_DIR", "")
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 	got := RuntimeDir()
 	expected := DefaultHome()
 	if got != expected {
@@ -366,25 +366,25 @@ func TestRuntimeDirFallback(t *testing.T) {
 }
 
 func TestPublicationsPath(t *testing.T) {
-	t.Setenv("GC_HOME", "/custom/gc")
-	if got := PublicationsPath("/tmp/demo-city"); got != "/tmp/demo-city/.gc/supervisor/publications.json" {
-		t.Errorf("PublicationsPath(city) = %q, want /tmp/demo-city/.gc/supervisor/publications.json", got)
+	t.Setenv("PC_HOME", "/custom/pc")
+	if got := PublicationsPath("/tmp/demo-city"); got != "/tmp/demo-city/.pc/supervisor/publications.json" {
+		t.Errorf("PublicationsPath(city) = %q, want /tmp/demo-city/.pc/supervisor/publications.json", got)
 	}
-	if got := PublicationsPath(""); got != "/custom/gc/supervisor/publications.json" {
-		t.Errorf("PublicationsPath(\"\") = %q, want /custom/gc/supervisor/publications.json", got)
+	if got := PublicationsPath(""); got != "/custom/pc/supervisor/publications.json" {
+		t.Errorf("PublicationsPath(\"\") = %q, want /custom/pc/supervisor/publications.json", got)
 	}
 }
 
 func TestDefaultHomePanicsWithoutGCHome(t *testing.T) {
-	// Verify the test guard fires when GC_HOME is unset in a test binary.
-	t.Setenv("GC_HOME", "")
+	// Verify the test guard fires when PC_HOME is unset in a test binary.
+	t.Setenv("PC_HOME", "")
 	defer func() {
 		r := recover()
 		if r == nil {
-			t.Fatal("expected panic when GC_HOME is unset in test binary")
+			t.Fatal("expected panic when PC_HOME is unset in test binary")
 		}
 		msg, ok := r.(string)
-		if !ok || !strings.Contains(msg, "GC_HOME must be set during tests") {
+		if !ok || !strings.Contains(msg, "PC_HOME must be set during tests") {
 			t.Fatalf("unexpected panic message: %v", r)
 		}
 	}()
@@ -397,7 +397,7 @@ func TestRegistryRegisterPanicsOnHostPath(t *testing.T) {
 	if err != nil {
 		t.Skip("cannot determine home dir")
 	}
-	hostRegistry := filepath.Join(home, ".gc", "cities.toml")
+	hostRegistry := filepath.Join(home, ".pc", "cities.toml")
 	reg := NewRegistry(hostRegistry)
 	defer func() {
 		r := recover()

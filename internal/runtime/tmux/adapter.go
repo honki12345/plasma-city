@@ -15,12 +15,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/execgrace"
-	"github.com/gastownhall/gascity/internal/overlay"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/runtime/proctable"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/execgrace"
+	"github.com/honki12345/plasma-city/internal/overlay"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime/proctable"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 // Provider adapts [Tmux] to the [runtime.Provider] interface.
@@ -143,19 +143,19 @@ func ensureInstanceToken(env map[string]string) (map[string]string, error) {
 	for k, v := range env {
 		cloned[k] = v
 	}
-	if strings.TrimSpace(cloned["GC_INSTANCE_TOKEN"]) == "" {
+	if strings.TrimSpace(cloned["PC_INSTANCE_TOKEN"]) == "" {
 		token, err := newInstanceToken()
 		if err != nil {
 			return nil, err
 		}
-		cloned["GC_INSTANCE_TOKEN"] = token
+		cloned["PC_INSTANCE_TOKEN"] = token
 	}
-	// Keep BEADS_HOLDER_TOKEN aligned to GC_INSTANCE_TOKEN. Managed starts set
+	// Keep BEADS_HOLDER_TOKEN aligned to PC_INSTANCE_TOKEN. Managed starts set
 	// both via session.RuntimeEnv, but this backstop is the unmanaged/legacy path
-	// where GC_INSTANCE_TOKEN can be minted (or arrive) without a matching holder
+	// where PC_INSTANCE_TOKEN can be minted (or arrive) without a matching holder
 	// token — a divergent or absent holder token is a silent actor-only downgrade
 	// the template-inspecting gate cannot see (ownership-fencing DESIGN §2.4).
-	cloned["BEADS_HOLDER_TOKEN"] = cloned["GC_INSTANCE_TOKEN"]
+	cloned["BEADS_HOLDER_TOKEN"] = cloned["PC_INSTANCE_TOKEN"]
 	return cloned, nil
 }
 
@@ -164,8 +164,8 @@ func injectSessionRuntimeHintsEnv(env map[string]string, cfg runtime.Config) map
 	for k, v := range env {
 		cloned[k] = v
 	}
-	if provider := strings.TrimSpace(cfg.ProviderName); provider != "" && strings.TrimSpace(cloned["GC_PROVIDER"]) == "" {
-		cloned["GC_PROVIDER"] = provider
+	if provider := strings.TrimSpace(cfg.ProviderName); provider != "" && strings.TrimSpace(cloned["PC_PROVIDER"]) == "" {
+		cloned["PC_PROVIDER"] = provider
 	}
 	if prompt := strings.TrimSpace(cfg.ReadyPromptPrefix); prompt != "" {
 		cloned[sessionReadyPromptEnvKey] = cfg.ReadyPromptPrefix
@@ -204,13 +204,13 @@ func newInstanceToken() (string, error) {
 }
 
 func (p *Provider) cleanupFailedStart(name string, cfg runtime.Config) {
-	instanceToken := strings.TrimSpace(cfg.Env["GC_INSTANCE_TOKEN"])
+	instanceToken := strings.TrimSpace(cfg.Env["PC_INSTANCE_TOKEN"])
 	if instanceToken == "" {
 		// Best-effort safety guard: only managed session starts carry the
 		// instance token we can use to prove ownership before killing by name.
 		return
 	}
-	liveToken, err := p.tm.GetEnvironment(name, "GC_INSTANCE_TOKEN")
+	liveToken, err := p.tm.GetEnvironment(name, "PC_INSTANCE_TOKEN")
 	if err != nil {
 		return
 	}
@@ -258,7 +258,7 @@ func (p *Provider) Relaunch(ctx context.Context, name string, cfg runtime.Config
 // IsRunning calls see the updated state immediately.
 func (p *Provider) Stop(name string) error {
 	p.tm.CloseHiddenAttachClient(name)
-	// Exclude the calling process from the kill set. When `gc session close`
+	// Exclude the calling process from the kill set. When `pc session close`
 	// runs from inside the pane it is tearing down (the self-close path), the
 	// caller is a descendant of the pane leader; without exclusion it would be
 	// SIGTERMed mid-cleanup, leaving the agent alive and the bead un-closed.
@@ -345,14 +345,14 @@ func (p *Provider) FindRuntimesBySessionID(id string) ([]runtime.LiveRuntime, er
 	running, listErr := p.ListRunning("")
 	if listErr != nil {
 		// Fail CLOSED: without the live-session list we cannot prove which
-		// scanned roots are gc-tracked. Marking them all tracked (the previous
+		// scanned roots are pc-tracked. Marking them all tracked (the previous
 		// behavior) told killExistingOrphans to skip every one, so an escaped
 		// old process for this exact session survived alongside its
 		// replacement. Leave IsTracked=false instead: the caller then targets
 		// the same-session, same-city roots the /proc scan surfaced, and only
 		// starts once they are confirmed dead.
 		//
-		// TRADE-OFF (gascity D1 / MEDIUM-2): when listErr is a *transient*
+		// TRADE-OFF (plasmacity D1 / MEDIUM-2): when listErr is a *transient*
 		// tmux-list hiccup rather than a truly-gone server, a still-live
 		// session's root can land here untracked and be targeted for kill —
 		// the same tmux machinery backs ensureRunning's !IsRunning gate, so a
@@ -373,7 +373,7 @@ func (p *Provider) FindRuntimesBySessionID(id string) ([]runtime.LiveRuntime, er
 
 	tracked := make(map[string]string)
 	for _, name := range running {
-		sessionID, err := p.GetMeta(name, "GC_SESSION_ID")
+		sessionID, err := p.GetMeta(name, "PC_SESSION_ID")
 		if err == nil && strings.TrimSpace(sessionID) != "" {
 			tracked[sessionID] = name
 		}
@@ -402,7 +402,7 @@ func (p *Provider) TerminateRuntime(r runtime.LiveRuntime) error {
 // process. Tests use this to simulate an OS-live process orphaned from the
 // provider's registry.
 func (p *Provider) ForgetSession(name string) {
-	_ = p.RemoveMeta(name, "GC_SESSION_ID")
+	_ = p.RemoveMeta(name, "PC_SESSION_ID")
 }
 
 // ObserveLiveness reports both pane presence and agent-process presence for a
@@ -969,7 +969,7 @@ func (o *tmuxStartOps) createSession(name, workDir, command string, env map[stri
 // global environment as filtered by the SESSION environment, so a withheld
 // credential has to already be marked removed there. NewSessionWithCommandAndEnv
 // does that at provision time, and this re-asserts it because a warm box is
-// explicitly long-lived — one provisioned by an older gc, whose create path only
+// explicitly long-lived — one provisioned by an older pc, whose create path only
 // built the one-shot `env -u` prefix, would otherwise hand the respawned agent
 // the controller's real value for the rest of the box's life. Re-marking a key
 // already marked is a no-op, and only controller-scope keys are marked, so a
@@ -1114,7 +1114,7 @@ func writeDiagnosticTextBlock(b *strings.Builder, label, text string) {
 
 // writeSessionDiagnosticFile writes a per-session diagnostic artifact under
 // the city's session-diagnostics directory, as <dir>/<name>/<filename>. The
-// directory comes from citylayout so the writers and gc doctor's
+// directory comes from citylayout so the writers and pc doctor's
 // nudge-unconfirmed check resolve one path rather than two literals; they did
 // not, and every artifact this function wrote was invisible to that check.
 //
@@ -1206,7 +1206,7 @@ func (o *tmuxStartOps) runSetupCommand(ctx context.Context, cmd string, env map[
 		defer cancel()
 	}
 	c := exec.CommandContext(runCtx, "sh", "-c", cmd)
-	if workDir := strings.TrimSpace(env["GC_DIR"]); workDir != "" {
+	if workDir := strings.TrimSpace(env["PC_DIR"]); workDir != "" {
 		c.Dir = workDir
 	}
 	c.Env = os.Environ()
@@ -1214,9 +1214,9 @@ func (o *tmuxStartOps) runSetupCommand(ctx context.Context, cmd string, env map[
 		c.Env = append(c.Env, k+"="+v)
 	}
 	// Expose the tmux socket name so session_setup scripts can use
-	// "tmux -L $GC_TMUX_SOCKET" to reach the correct server.
+	// "tmux -L $PC_TMUX_SOCKET" to reach the correct server.
 	if o.tm.cfg.SocketName != "" {
-		c.Env = append(c.Env, "GC_TMUX_SOCKET="+o.tm.cfg.SocketName)
+		c.Env = append(c.Env, "PC_TMUX_SOCKET="+o.tm.cfg.SocketName)
 	}
 	stdout := newCommandOutputTail(setupCommandOutputLimit)
 	stderr := newCommandOutputTail(setupCommandOutputLimit)
@@ -1618,7 +1618,7 @@ func launchOrchestration(ctx context.Context, ops startOps, name string, cfg run
 			// session output is not retained), so an unconfirmed startup
 			// nudge would otherwise vanish with nothing to reconcile against
 			// afterward. Persist a diagnostic artifact alongside the
-			// warning so a later observer (gc trace, a human, or an
+			// warning so a later observer (pc trace, a human, or an
 			// automated sweep) can find and act on it.
 			fmt.Fprintf(os.Stderr, "warning: startup nudge to %q delivered but not confirmed after retries: %v\n", name, err)
 			ops.recordUnconfirmedNudge(name, cfg.Nudge, err)
@@ -1675,7 +1675,7 @@ const startupNudgeRetryBudgetFraction = 0.5
 // send's C-u/paste/submit cycle: Claude Code queues input typed mid-turn
 // rather than rejecting it, so a resend against an already-busy pane risks
 // enqueueing a second copy of the nudge behind the one that just landed
-// (gastownhall/gascity#5019 review discussion). busy may be nil, in which
+// (honki12345/plasma-city#5019 review discussion). busy may be nil, in which
 // case this check is skipped and the ladder behaves as before. A busy
 // check's own error is treated the same as "not busy" — best-effort, never
 // a reason to fail the retry loop itself.
@@ -1760,19 +1760,19 @@ func runSessionSetup(ctx context.Context, ops startOps, name string, cfg runtime
 	for k, v := range cfg.Env {
 		setupEnv[k] = v
 	}
-	setupEnv["GC_SESSION"] = name
+	setupEnv["PC_SESSION"] = name
 
 	// Run inline commands in order.
 	for i, cmd := range cfg.SessionSetup {
 		if err := ops.runSetupCommand(ctx, cmd, setupEnv, setupTimeout); err != nil {
-			_, _ = fmt.Fprintf(stderr, "gc: session_setup[%d] warning: %v\n", i, err)
+			_, _ = fmt.Fprintf(stderr, "pc: session_setup[%d] warning: %v\n", i, err)
 		}
 	}
 
 	// Run script if configured.
 	if cfg.SessionSetupScript != "" {
 		if err := ops.runSetupCommand(ctx, cfg.SessionSetupScript, setupEnv, setupTimeout); err != nil {
-			_, _ = fmt.Fprintf(stderr, "gc: session_setup_script warning: %v\n", err)
+			_, _ = fmt.Fprintf(stderr, "pc: session_setup_script warning: %v\n", err)
 		}
 	}
 }
@@ -1790,11 +1790,11 @@ func runSessionLive(ctx context.Context, ops startOps, name string, cfg runtime.
 	for k, v := range cfg.Env {
 		setupEnv[k] = v
 	}
-	setupEnv["GC_SESSION"] = name
+	setupEnv["PC_SESSION"] = name
 
 	for i, cmd := range cfg.SessionLive {
 		if err := ops.runSetupCommand(ctx, cmd, setupEnv, setupTimeout); err != nil {
-			_, _ = fmt.Fprintf(stderr, "gc: session_live[%d] warning: %v\n", i, err)
+			_, _ = fmt.Fprintf(stderr, "pc: session_live[%d] warning: %v\n", i, err)
 		}
 	}
 }
@@ -1985,11 +1985,11 @@ func recreateSessionAfterCleanup(ops startOps, name, workDir, command string, en
 // the raw prompt text (unquoted) so shell expansion yields a single argv
 // element.
 //
-// Preferred location is <workDir>/.gc/tmp (visible from inside the worktree
+// Preferred location is <workDir>/.pc/tmp (visible from inside the worktree
 // and cleaned up with the agent's scratch space). A non-empty WorkDir must
 // exist and be a directory, because tmux may otherwise start the pane in the
-// wrong checkout. If WorkDir is empty, or WorkDir exists but its .gc/tmp path
-// is unusable, this falls back to a gc-scoped directory under os.TempDir().
+// wrong checkout. If WorkDir is empty, or WorkDir exists but its .pc/tmp path
+// is unusable, this falls back to a pc-scoped directory under os.TempDir().
 // The fallback is load-bearing: without it a failed MkdirAll used to trigger
 // a silent "inline the prompt into the tmux command line" path that produced
 // "cannot execute: File name too long" pane deaths for large prompts.
@@ -2013,7 +2013,7 @@ func writePromptFile(workDir, agentName, shellQuotedPrompt string) (string, erro
 		if !info.IsDir() {
 			return "", fmt.Errorf("workdir %q is not a directory", workDir)
 		}
-		dir := filepath.Join(workDir, ".gc", "tmp")
+		dir := filepath.Join(workDir, ".pc", "tmp")
 		path, err := writePromptToDir(dir, agentName, raw)
 		if err == nil {
 			return path, nil

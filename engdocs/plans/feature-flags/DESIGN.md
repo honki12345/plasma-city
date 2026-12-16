@@ -1,12 +1,12 @@
 # Feature-Flag Subsystem — Design (`internal/rollout`)
 
-_Status: DESIGN for review — no code yet. Produced by a multi-agent workflow (Opus explore · Fable design/synthesize/red-team/harden), 31 agents. First consumer: gating gascity's adoption of the beads compare-and-swap APIs._
+_Status: DESIGN for review — no code yet. Produced by a multi-agent workflow (Opus explore · Fable design/synthesize/red-team/harden), 31 agents. First consumer: gating plasmacity's adoption of the beads compare-and-swap APIs._
 
 **Winning approach:** DESIGN 2: Capability-Resolved Rollout Gates (internal/rollout)
 
 ## Why this approach
 
-Design 2 wins on the two axes that matter most for THIS flag: robustness and CAS fit. Its Off/Auto/Require Mode is the only model that matches how gascity actually rolls out correctness changes (the GC_WORK_RECORD_ENFORCE warn-then-enforce and GC_WISP_GC_* dry-run-then-act precedents) and the only one that lets a mixed fleet adopt CAS without choosing between 'off' and 'refused writes' — while still making Require a hard fail-closed contract and making silent unconditional fallback structurally impossible. Its domain-local config placement ([beads] conditional_writes beside bd_compatibility) inherits the existing fragment-merge machinery with zero new layering code and honors progressive-activation-by-section, where D1's and D3's central [features] tables fight the native idiom and need new merge wiring. Its ResolveConditionalWriter seam puts the enable-AND-capable product in exactly one tested function, and its per-store capability model (interface assert + memoized probe + authoritative exit-13 latch) is the only correct answer for the multi-store reality (graphBeadStore vs drainMemberOwningStore vs the deployed sqlite graph store). All three designs tie at 5 on principle_fit and testability — they share the same defensible line (the exclusion bans agent-behavior toggles that smarter models obviate; infra rollout gates select mechanical transport paths invisible to prompts) and the same DI-value test seam. D2's genuine weakness is lifecycle softness, which is exactly where the runners-up are strongest, so the synthesis grafts D3's teeth (mandatory Expires with past-due CI failure, soft cap on active non-Stable flags, tombstones with their own expiry, the prompt-package import-boundary test, the bd-help-text interim probe, test-failure-not-panic registration) and D1's precision (typed Origin tracking end-to-end, per-FIELD merge discipline with a registry-driven coverage test, EXECUTED machine-checkable removal predicates wired into the TestBDVersionPins lockstep, per-flag Latch metadata, RetiredKeys tombstones in undecoded.go). The result is concrete and buildable in staged PRs: (1) internal/rollout + registry + BeadsConfig field + Resolve at both composition roots; (2) beads.ConditionalWriter + typed errors + BdStore exit-9/13 classifier + dedicated retry policy + Mem/File/Caching/sqlite implementations; (3) C4+C6 CAS call sites; (4) library bump + C2 wire change; (5) formula_v2 migration deleting the global-setter anti-pattern.
+Design 2 wins on the two axes that matter most for THIS flag: robustness and CAS fit. Its Off/Auto/Require Mode is the only model that matches how plasmacity actually rolls out correctness changes (the PC_WORK_RECORD_ENFORCE warn-then-enforce and PC_WISP_GC_* dry-run-then-act precedents) and the only one that lets a mixed fleet adopt CAS without choosing between 'off' and 'refused writes' — while still making Require a hard fail-closed contract and making silent unconditional fallback structurally impossible. Its domain-local config placement ([beads] conditional_writes beside bd_compatibility) inherits the existing fragment-merge machinery with zero new layering code and honors progressive-activation-by-section, where D1's and D3's central [features] tables fight the native idiom and need new merge wiring. Its ResolveConditionalWriter seam puts the enable-AND-capable product in exactly one tested function, and its per-store capability model (interface assert + memoized probe + authoritative exit-13 latch) is the only correct answer for the multi-store reality (graphBeadStore vs drainMemberOwningStore vs the deployed sqlite graph store). All three designs tie at 5 on principle_fit and testability — they share the same defensible line (the exclusion bans agent-behavior toggles that smarter models obviate; infra rollout gates select mechanical transport paths invisible to prompts) and the same DI-value test seam. D2's genuine weakness is lifecycle softness, which is exactly where the runners-up are strongest, so the synthesis grafts D3's teeth (mandatory Expires with past-due CI failure, soft cap on active non-Stable flags, tombstones with their own expiry, the prompt-package import-boundary test, the bd-help-text interim probe, test-failure-not-panic registration) and D1's precision (typed Origin tracking end-to-end, per-FIELD merge discipline with a registry-driven coverage test, EXECUTED machine-checkable removal predicates wired into the TestBDVersionPins lockstep, per-flag Latch metadata, RetiredKeys tombstones in undecoded.go). The result is concrete and buildable in staged PRs: (1) internal/rollout + registry + BeadsConfig field + Resolve at both composition roots; (2) beads.ConditionalWriter + typed errors + BdStore exit-9/13 classifier + dedicated retry policy + Mem/File/Caching/sqlite implementations; (3) C4+C6 CAS call sites; (4) library bump + C2 wire change; (5) formula_v2 migration deleting the global-setter anti-pattern.
 
 ## Design scores (1–5)
 
@@ -19,7 +19,7 @@ Design 2 wins on the two axes that matter most for THIS flag: robustness and CAS
 <details><summary>Per-design scoring notes</summary>
 
 - **DESIGN 1: Config-Native Feature Gates ([features] section + registry in internal/config)** — Best origin-tracking story (GateValue{Enabled,Origin}), best tombstone/RetiredFeatureKeys handling, and the per-FIELD fragment-merge insight (whole-section replacement resets sibling flags — the exact daemon.formula_v2 footgun) is load-bearing and must survive into any winner. Executable RemovalConditions (version predicates run by a lifecycle test) are the sharpest anti-rot teeth of the three. Weaknesses: bool-only enable gives operators no observe/degrade middle state — on a mixed fleet (one stale bd) the choice is 'off' or 'brick that store's writes', which will stall real rollouts; the registry living inside internal/config bloats an already 4000+-line package; a central [features] table drifts from the progressive-activation-by-owning-section idiom that BDCompatibility already established for exactly this kind of bd-semantics opt-in.
-- **DESIGN 2: Capability-Resolved Rollout Gates (internal/rollout, Off/Auto/Require Mode on owning config section)** — The tri-state Mode (Off|Auto|Require) is the single best idea in the set: it matches the in-tree warn-then-enforce precedents (GC_WORK_RECORD_ENFORCE, GC_WISP_GC_* dry-run), gives mixed fleets a loud-degrade path that never silently converts a refused CAS into an unconditional write, and makes graduation a default walk (Off→Auto→Require) instead of a cliff. Domain-local placement ([beads] conditional_writes beside bd_compatibility) inherits the existing IsDefined("beads") fragment merge with ZERO new merge code and honors section-presence activation. ResolveConditionalWriter(store, mode) puts the enable∧capable product in exactly one tested function. Per-store capability (interface assert + memoized probe + exit-13 latch) is correct for the multi-store reality (graphBeadStore vs drainMemberOwningStore vs sqlite). Weaknesses: lifecycle enforcement is softer than Design 3 (GraduationCriterion/RemovalTrigger are fields, not executed predicates; no Expires date, no cap); the Enable-as-closure registry field is awkward; discoverability of domain-scattered fields depends entirely on the registry+doctor.
+- **DESIGN 2: Capability-Resolved Rollout Gates (internal/rollout, Off/Auto/Require Mode on owning config section)** — The tri-state Mode (Off|Auto|Require) is the single best idea in the set: it matches the in-tree warn-then-enforce precedents (PC_WORK_RECORD_ENFORCE, PC_WISP_GC_* dry-run), gives mixed fleets a loud-degrade path that never silently converts a refused CAS into an unconditional write, and makes graduation a default walk (Off→Auto→Require) instead of a cliff. Domain-local placement ([beads] conditional_writes beside bd_compatibility) inherits the existing IsDefined("beads") fragment merge with ZERO new merge code and honors section-presence activation. ResolveConditionalWriter(store, mode) puts the enable∧capable product in exactly one tested function. Per-store capability (interface assert + memoized probe + exit-13 latch) is correct for the multi-store reality (graphBeadStore vs drainMemberOwningStore vs sqlite). Weaknesses: lifecycle enforcement is softer than Design 3 (GraduationCriterion/RemovalTrigger are fields, not executed predicates; no Expires date, no cap); the Enable-as-closure registry field is awkward; discoverability of domain-scattered fields depends entirely on the registry+doctor.
 - **DESIGN 3: Rollout Registry (internal/rollout, descriptor-first with Expires/soft-cap/tombstone-expiry)** — The strongest lifecycle machinery of the three: mandatory Expires on every non-Stable flag with past-due failing CI, a soft cap (~8 active non-Stable flags) that forces cleanup before addition, tombstones that carry their OWN expiry, and the TestBDVersionPins lockstep wiring that makes CI itself demand the default flip. The prompt-package import-boundary test and the 'no scope field can express per-agent' type-system argument are the crispest structural enforcement of the capability-flag line. The `bd update --help` grep for --if-revision is the only workable capability detector for today's untagged beads#4682. Weaknesses: Bool-only for CAS surrenders the Auto degrade mode (its 'CAS has no dry-run' argument conflates observe-the-write with tolerate-the-incapable-store — the latter is what mixed fleets need); mustRegister panics collide with the no-panics-in-library convention; descriptor-keyed Get is marginally weaker than a typed method per flag for compiler-enforced removal; help-text probe fragility is real (mitigated by the exit-13 latch but converts misdetection into runtime refusals).
 
 </details>
@@ -30,7 +30,7 @@ Design 2 wins on the two axes that matter most for THIS flag: robustness and CAS
 
 Two deliverables, one design — the second is how the first ships safely:
 
-1. **Beads CAS adoption.** beads PR gastownhall/beads#4682 gives every bead an opaque `revision int64` nonce and conditional writes: `--if-revision N` on `bd update/close/assign/delete` (exit 9 = precondition failed with a machine JSON body `{code, expected_revision, current_revision}`; exit 13 = refusal, never a silent unconditional fallback) and a library `ConditionalWriter` surface. gascity adopts it for its three known lost-update consumers — the C4 dispatch epoch fence, the C6 drain reservation, and C2 API optimistic concurrency — behind one operator knob:
+1. **Beads CAS adoption.** beads PR gastownhall/beads#4682 gives every bead an opaque `revision int64` nonce and conditional writes: `--if-revision N` on `bd update/close/assign/delete` (exit 9 = precondition failed with a machine JSON body `{code, expected_revision, current_revision}`; exit 13 = refusal, never a silent unconditional fallback) and a library `ConditionalWriter` surface. plasmacity adopts it for its three known lost-update consumers — the C4 dispatch epoch fence, the C6 drain reservation, and C2 API optimistic concurrency — behind one operator knob:
 
    ```toml
    # city.toml
@@ -71,20 +71,20 @@ The governing invariant: **effective behavior = operator intent AND runtime capa
 
 The CAS APIs exist on beads `main` but not in a tagged release. Waiting for the tag — and then for the bundled-`bd` version pin in `deps.env` to cross the floor — would leave three known TOCTOU races open for an unbounded interval:
 
-- **C4:** `molecule.Attach`'s read-compare-`SetMetadata` on `gc.control_epoch` (molecule.go:262–310) lets two processors both win the epoch fence.
-- **C6:** `reserveDrainMember`'s read-then-write on `gc.drain.reserved_by` (drain.go:1222–1246) lets two drains claim one member.
+- **C4:** `molecule.Attach`'s read-compare-`SetMetadata` on `pc.control_epoch` (molecule.go:262–310) lets two processors both win the epoch fence.
+- **C6:** `reserveDrainMember`'s read-then-write on `pc.drain.reserved_by` (drain.go:1222–1246) lets two drains claim one member.
 - **C2:** API bead mutations have no optimistic-concurrency story at all.
 
 Operators who run "beads latest" (the maintainer fleet does) can close these races **today** if the code path exists and is gated. The flag decouples when the code lands from what any given fleet's `bd` supports. Two consequences shape the whole design:
 
 - **A new knob, orthogonal to `bd_compatibility`.** Opting into CAS on an untagged `bd` must not buy any other future bd-1.1.x semantics. The knobs re-converge at graduation, when the version pin absorbs the floor.
-- **Capability is per resolved store, not per process.** One city writes through the bundled `bd` CLI (versioned by `deps.env`), the native Dolt library (versioned by `go.mod`), *and* — on the deployed controller topology that actually holds `gc.control_epoch` and `gc.drain.reserved_by` — a **sqlite graph store**. These upgrade independently; a sqlite `CompareAndSetMetadataKey` is therefore an in-scope blocking deliverable, not a footnote, and capability is probed live per store (never persisted — restart re-probes, per "no status files").
+- **Capability is per resolved store, not per process.** One city writes through the bundled `bd` CLI (versioned by `deps.env`), the native Dolt library (versioned by `go.mod`), *and* — on the deployed controller topology that actually holds `pc.control_epoch` and `pc.drain.reserved_by` — a **sqlite graph store**. These upgrade independently; a sqlite `CompareAndSetMetadataKey` is therefore an in-scope blocking deliverable, not a footnote, and capability is probed live per store (never persisted — restart re-probes, per "no status files").
 
 ### 1.3 Why a subsystem and not a ninth env var
 
-The tree already contains the counterfactual: `GC_DOLT_AUTO_GC_ENABLED` (env fills only when config is nil), `GC_EVENTS_ROTATION_ENABLED`, `GC_ALLOW_PROD_DOLT_PORT_IN_TESTS`, and the formula_v2 apparatus — a config field wired through `applyFeatureFlags` at 8 scattered `cmd/gc` call sites, a duplicate `syncFeatureFlags` root in the API server, two package-level `atomic.Bool`s, a process-wide test mutex, and ~20 save/restore blocks in `molecule_test.go`. Roughly eight divergent truthy parsers and two contradictory precedence rules. Every new gate copies one of these at random.
+The tree already contains the counterfactual: `PC_DOLT_AUTO_GC_ENABLED` (env fills only when config is nil), `PC_EVENTS_ROTATION_ENABLED`, `PC_ALLOW_PROD_DOLT_PORT_IN_TESTS`, and the formula_v2 apparatus — a config field wired through `applyFeatureFlags` at 8 scattered `cmd/pc` call sites, a duplicate `syncFeatureFlags` root in the API server, two package-level `atomic.Bool`s, a process-wide test mutex, and ~20 save/restore blocks in `molecule_test.go`. Roughly eight divergent truthy parsers and two contradictory precedence rules. Every new gate copies one of these at random.
 
-The repo's own rule — no abstraction until two implementations exist — is honored by contract, not deferral: the registry ships in stage 1 with **two** Specs registered on day one (beads CAS as `infra-rollout`, formula_v2 as `infra-migration`, each with owner, version anchor, and expiry), plus freeze tests that make the legacy mechanism un-copyable (golden-list boundary test on `SetFormulaV2Enabled`/`applyFeatureFlags`/`syncFeatureFlags` call sites; frozen baseline on new `GC_*` env reads). The formula_v2 code migration is a committed blocking bead in the same milestone; its slippage trips its own registered Spec's lifecycle teeth.
+The repo's own rule — no abstraction until two implementations exist — is honored by contract, not deferral: the registry ships in stage 1 with **two** Specs registered on day one (beads CAS as `infra-rollout`, formula_v2 as `infra-migration`, each with owner, version anchor, and expiry), plus freeze tests that make the legacy mechanism un-copyable (golden-list boundary test on `SetFormulaV2Enabled`/`applyFeatureFlags`/`syncFeatureFlags` call sites; frozen baseline on new `PC_*` env reads). The formula_v2 code migration is a committed blocking bead in the same milestone; its slippage trips its own registered Spec's lifecycle teeth.
 
 ### 1.4 The principle line, stated once
 
@@ -98,7 +98,7 @@ AGENTS.md's permanent exclusion — "No capability flags — a sentence in the p
 
 - Zero package-level mutable flag state: no `atomic.Bool`, no `SetX()`, no singleton. `Flags` is an immutable value threaded by DI; the mode has exactly one home (the beads factory stamps it onto every store it opens).
 - Tests build flag state per instance via typed options — `rollout.ForTest(t, rollout.WithBeadsConditionalWrites(rollout.Require))` — so deleting a flag breaks tests at **compile time**. No string-keyed override path exists.
-- `Resolve` takes an injected `LookupEnv`; no `t.Setenv` anywhere; `GC_BEADS_CONDITIONAL_WRITES` is registered in testenv `LeakVectorVars` (registry-test enforced). Everything is `t.Parallel`-safe by construction, not discipline.
+- `Resolve` takes an injected `LookupEnv`; no `t.Setenv` anywhere; `PC_BEADS_CONDITIONAL_WRITES` is registered in testenv `LeakVectorVars` (registry-test enforced). Everything is `t.Parallel`-safe by construction, not discipline.
 - Capability-absent is an instance toggle on fake stores (interface set intact), and a store-agnostic `ConditionalWriter` conformance suite passes over MemStore, FileStore, CachingStore-over-MemStore, and sqlite in unit CI, plus BdStore against real `bd` under `//go:build integration`.
 
 **Robust** — merged only if:
@@ -128,7 +128,7 @@ For orientation, resolution precedence (exact semantics are pinned in the resolu
 |---|---|---|
 | 1 | built-in default (`Spec.Default`) | CAS: `off` |
 | 2 | merged config (pack → city → fragment → patch) | existing loader chain, untouched |
-| 3 | env override (`GC_BEADS_CONDITIONAL_WRITES`) | break-glass; per-process; strict grammar |
+| 3 | env override (`PC_BEADS_CONDITIONAL_WRITES`) | break-glass; per-process; strict grammar |
 | 4 | per-store capability | veto only — can never raise a mode |
 | 5 | test override (`rollout.ForTest`) | structural; tests never call `Resolve` |
 
@@ -137,18 +137,18 @@ For orientation, resolution precedence (exact semantics are pinned in the resolu
 Each exclusion is a decision with a reopening condition, not an omission.
 
 - **Per-layer origin provenance.** Origin is collapsed to the three values recoverable with zero loader changes: `builtin | config | env`. That answers the one audit question that matters ("is a forgotten env var pinning this?"). "Which fragment set this" requires new per-field provenance plumbing through `mergeFragment`; deferred until someone asks, costed honestly as compose.go surgery then.
-- **`/v0/config/explain` extension.** Rides on per-layer origin; deferred with it. Slice 1 observability is `gc doctor` only; the typed status-wire surface arrives in stage 4, riding the `go.mod`-bump PR that already forces the OpenAPI/dashboard regen for `Bead.Revision`.
-- **Hot-reload / reload-tolerant flags.** v1 is **process-latched for all flags**; the `Latch` Spec field does not exist. The reload path carries the boot-resolved snapshot into all later-constructed components — never a re-resolved mode — because a legacy writer racing a CAS writer on `gc.control_epoch` inside one process is the exact corruption the flag prevents. Reload tolerance returns only when a concrete reload-tolerant flag exists.
+- **`/v0/config/explain` extension.** Rides on per-layer origin; deferred with it. Slice 1 observability is `pc doctor` only; the typed status-wire surface arrives in stage 4, riding the `go.mod`-bump PR that already forces the OpenAPI/dashboard regen for `Bead.Revision`.
+- **Hot-reload / reload-tolerant flags.** v1 is **process-latched for all flags**; the `Latch` Spec field does not exist. The reload path carries the boot-resolved snapshot into all later-constructed components — never a re-resolved mode — because a legacy writer racing a CAS writer on `pc.control_epoch` inside one process is the exact corruption the flag prevents. Reload tolerance returns only when a concrete reload-tolerant flag exists.
 - **Per-rig scope.** City-global only. No planned gate needs per-rig granularity; scope machinery waits for a concrete consumer.
 - **Per-agent scope.** Refused by the registry (no scope field), guarded by a reflection test on `config.Agent`/`AgentPatch`/`AgentOverride`, and documented as the forbidden shape regardless of declaration site. This one is permanent, not v1.
 - **A dynamic flag service.** No percentage rollouts, no runtime toggling, no remote config, no persisted flag or capability state. Capability is probed from live state and cached only in-process; restart re-probes.
-- **Wholesale absorption of legacy env vars.** `GC_DOLT_AUTO_GC_ENABLED` and `GC_EVENTS_ROTATION_ENABLED` migrate in stage 5 with their existing precedence preserved per-Spec (`EnvSemantics: fills-nil`); any precedence unification is a separate, release-noted breaking change — never a migration side effect.
+- **Wholesale absorption of legacy env vars.** `PC_DOLT_AUTO_GC_ENABLED` and `PC_EVENTS_ROTATION_ENABLED` migrate in stage 5 with their existing precedence preserved per-Spec (`EnvSemantics: fills-nil`); any precedence unification is a separate, release-noted breaking change — never a migration side effect.
 - **Fleet-wide writer coordination.** CAS mutual exclusion holds only when every writer to a ledger is CAS-active or exactly one writer exists. v1 documents that invariant in the runbook and warns in doctor under declared multi-writer topologies; it does not enforce single-writer fleets.
 - **Speculative machinery.** No generic merge-coverage reflection harness (hand-written per-flag merge tests, per the `daemon.formula_v2` template), no removal-predicate DSL (one ~20-line Go test), no flag-count cap (deleted; the anti-rot teeth are expiry anchors and owners, not a ceiling).
 
 ## 2. Principle reconciliation: rollout gates are not capability flags
 
-AGENTS.md lists "No capability flags — a sentence in the prompt is sufficient" under **What Gas City does NOT contain**. Every member of that list — no skills system, no MCP registration, no decision logic in Go, no hardcoded roles — governs the same thing: what a *reasoning agent* may do. And every member is justified by one criterion, stated in the same section: each excluded thing becomes **less** useful as models improve. A Go-side toggle over agent behavior is banned because a smarter model makes it redundant — the prompt already carries the intent, and the toggle is a heuristic crutch that rots.
+AGENTS.md lists "No capability flags — a sentence in the prompt is sufficient" under **What Plasma City does NOT contain**. Every member of that list — no skills system, no MCP registration, no decision logic in Go, no hardcoded roles — governs the same thing: what a *reasoning agent* may do. And every member is justified by one criterion, stated in the same section: each excluded thing becomes **less** useful as models improve. A Go-side toggle over agent behavior is banned because a smarter model makes it redundant — the prompt already carries the intent, and the toggle is a heuristic crutch that rots.
 
 A rollout gate is a different object. It selects between two **mechanical transports** — for beads CAS, between `bd update --if-revision N` and today's unconditional `bd update` — based on a deployment fact: which bd binary is installed, whether a store implements `ConditionalWriter`, whether the operator has scheduled the migration. No prompt, template, or agent can observe the difference; both branches move the same bytes to the same ledger with different concurrency guarantees.
 
@@ -159,7 +159,7 @@ Two questions, asked of every proposed flag. They are printed in the header of `
 1. **Would a 10x-smarter model make this flag unnecessary?** If yes, it is an agent-capability flag. Delete it and move the sentence to the prompt.
 2. **Do both branches move bytes rather than make decisions?** If either branch encodes a judgment call (`if idle > N then nudge`), it is decision logic in Go wearing infra clothes — also banned, by a different clause of the same list.
 
-Applied to beads CAS, the answer to (1) is *no* on every leg: no model improvement changes whether the operator's installed bd parses `--if-revision`, whether the sqlite graph store holding `gc.control_epoch` implements `CompareAndSetMetadataKey`, or whether the fleet has finished its migration window. The answer to (2) is *yes*: the gate is `mode != off && store satisfies ConditionalWriter` — interface satisfaction ANDed with a static operator input, the same mechanics as the existing `bdReadyProjectionEnabled` version gate. No heuristic, no threshold, no reasoning.
+Applied to beads CAS, the answer to (1) is *no* on every leg: no model improvement changes whether the operator's installed bd parses `--if-revision`, whether the sqlite graph store holding `pc.control_epoch` implements `CompareAndSetMetadataKey`, or whether the fleet has finished its migration window. The answer to (2) is *yes*: the gate is `mode != off && store satisfies ConditionalWriter` — interface satisfaction ANDed with a static operator input, the same mechanics as the existing `bdReadyProjectionEnabled` version gate. No heuristic, no threshold, no reasoning.
 
 This is not a novel carve-out. `daemon.formula_v2` and `beads.bd_compatibility` are in-tree, accepted flags of exactly this kind. The subsystem standardizes settled practice; it does not open a new category.
 
@@ -205,7 +205,7 @@ type Spec struct {
     Key            string
     Category       Category   // closed enum, no agent-capability member
     ConfigPath     string     // reflection-verified against config.City toml tags
-    EnvOverride    string     // "" or one GC_* name in testenv LeakVectorVars
+    EnvOverride    string     // "" or one PC_* name in testenv LeakVectorVars
     EnvSemantics   EnvSemantics
     Default        string
     Owner          Owner      // bead ID + GitHub handle/team
@@ -220,9 +220,9 @@ type Spec struct {
 
 **No scope field, plus the Agent-struct reflection guard.** The registry's refusal of per-agent scope is real but insufficient on its own — `config.Agent` is a routine extension point with a documented field-sync checklist. So a reflection test fails the build if `config.Agent`, `AgentPatch`, or `AgentOverride` ever gains a field typed `rollout.Mode` (or an accessor returning it). The honest statement: the *registry* makes per-agent flags inexpressible; the *config system* could still express one, and that shape is forbidden by review rule regardless of declaration site (§2.4).
 
-**The import boundary actually exists.** Today prompt rendering (`renderPrompt`, `buildTemplateData`, `PromptContext`) lives in `package main` of `cmd/gc` — the same package as the composition root that calls `rollout.Resolve`, so a naive "prompt packages must not import rollout" test would be vacuous or permanently red. PR-1a extracts rendering into `internal/prompt` (a mechanical move that also fixes the rendering-in-CLI layering smell). Only then is the forbidden edge testable, and a build-failing test asserts it: **`internal/prompt` imports `internal/rollout` → red**. The instant a flag value would flow into a prompt through the type system's front door, the build blocks it.
+**The import boundary actually exists.** Today prompt rendering (`renderPrompt`, `buildTemplateData`, `PromptContext`) lives in `package main` of `cmd/pc` — the same package as the composition root that calls `rollout.Resolve`, so a naive "prompt packages must not import rollout" test would be vacuous or permanently red. PR-1a extracts rendering into `internal/prompt` (a mechanical move that also fixes the rendering-in-CLI layering smell). Only then is the forbidden edge testable, and a build-failing test asserts it: **`internal/prompt` imports `internal/rollout` → red**. The instant a flag value would flow into a prompt through the type system's front door, the build blocks it.
 
-**Registry-driven AST lint.** Import analysis cannot see a value smuggled through `cmd/gc`, which legitimately imports both packages — and `PromptContext.Env` is an open `map[string]string` that flows wholesale into template data. So an AST-level lint (same mechanism as `TestNoLeakVectorReadsAtPackageInit`) asserts, repo-wide:
+**Registry-driven AST lint.** Import analysis cannot see a value smuggled through `cmd/pc`, which legitimately imports both packages — and `PromptContext.Env` is an open `map[string]string` that flows wholesale into template data. So an AST-level lint (same mechanism as `TestNoLeakVectorReadsAtPackageInit`) asserts, repo-wide:
 
 - no `PromptContext` construction site references any `rollout.Flags` accessor;
 - no write to `PromptContext.Env` references any `rollout.Flags` accessor;
@@ -257,7 +257,7 @@ We deliberately do not overclaim. `Justification` is checked only for presence; 
 
 The subsystem admits exactly two flag value kinds. There is no generic `map[string]bool` "features" bag: an open map would defeat the unknown-key typo detection in `internal/config/undecoded.go` (which is reflection-driven over typed structs), the jsonschema doc generation, and the existing field-sync tests. Every flag is a typed field on its owning config section, and every read is a typed accessor.
 
-**Kind 1: `rollout.Mode`** — a three-state enum for correctness and migration gates that need an observe/degrade middle state between "off" and "hard contract" (in-tree precedents for the shape: `GC_WORK_RECORD_ENFORCE` warn→enforce, `GC_WISP_GC_*` dry-run→act):
+**Kind 1: `rollout.Mode`** — a three-state enum for correctness and migration gates that need an observe/degrade middle state between "off" and "hard contract" (in-tree precedents for the shape: `PC_WORK_RECORD_ENFORCE` warn→enforce, `PC_WISP_GC_*` dry-run→act):
 
 ```go
 package rollout
@@ -344,7 +344,7 @@ type Spec struct {
 	Key            string       // canonical dotted name, e.g. "beads.conditional_writes"
 	Category       Category
 	ConfigPath     string       // toml path on config.City; reflection-verified (§3.6)
-	EnvOverride    string       // "" or exactly one GC_*-prefixed var
+	EnvOverride    string       // "" or exactly one PC_*-prefixed var
 	EnvSemantics   EnvSemantics // meaningful only when EnvOverride != ""
 	Default        Default
 	Owner          Owner
@@ -367,7 +367,7 @@ Per-field rationale — what each field costs and what enforces it:
 | `Key` | canonical identity; names the flag in doctor, events, notices | non-empty, unique (`Validate`) |
 | `Category` | selects enforced lifecycle rules; the closed enum is the structural half of the principle line | member of closed enum; per-category rules in §3.6.2 |
 | `ConfigPath` | binds the Spec to its owning config field | reflection-resolved against `config.City` toml tags; type must match kind |
-| `EnvOverride` | the one sanctioned break-glass surface | `""` or `GC_*`-prefixed, unique, and registered in `testenv.LeakVectorVars` |
+| `EnvOverride` | the one sanctioned break-glass surface | `""` or `PC_*`-prefixed, unique, and registered in `testenv.LeakVectorVars` |
 | `EnvSemantics` | prevents absorption of a legacy flag from silently inverting its shipped precedence | member of closed enum; absorbed flags must declare `fills-nil` unless a release-noted breaking change says otherwise |
 | `Default` | the built-in value, in ONE home | exactly one arm set; zero-value-config equality test (§3.6.3) closes the two-homes drift |
 | `Owner` | who the radar files beads against, who review pings | both parts non-empty; GitHub part matches `@handle`/`@org/team`; the real gate is CODEOWNERS (§3.5) |
@@ -410,7 +410,7 @@ func Validate(reg []Spec) []error
 
 ```
 # .github/CODEOWNERS
-/internal/rollout/registry.go @gastownhall/gascity-admin
+/internal/rollout/registry.go @honki12345/plasma-city-admin
 ```
 
 Every new Spec, every `Expires` extension, every `FlipDueBy` deferral, and every category claim is a diff to `registry.go` and therefore requires a named-human review. This is stated plainly: the semantic classification of a flag — "is this really an infra gate, or a judgment call wearing infra clothes?" — is **enforced by review-with-teeth, not by CI**. CI blocks the naive paths (closed enum, no scope field, parity walks); the CODEOWNERS gate plus the `SelectsBetween` articulation and the file-header litmus questions ("would a 10x-smarter model obviate this?" / "do both branches move bytes rather than make decisions?") are the enforcement for everything a test cannot judge.
@@ -419,12 +419,12 @@ Every new Spec, every `Expires` extension, every `FlipDueBy` deferral, and every
 
 `registry_test.go` lives in-package (it can see `specs` and the unexported resolved values without any stringly public API) and fails the build — not panics at init — on violation. Every check is deterministic per commit; no wall-clock comparison appears anywhere in the merge-blocking path.
 
-1. **Shape and completeness.** Unique non-empty `Key`s; `Category` in the closed enum; exactly one `Default` arm set; `SelectsBetween` entries non-empty and distinct; `Owner.Bead` and `Owner.GitHub` non-empty with the GitHub part matching `@handle`/`@org/team`; `EnvOverride` either `""` or `GC_*`-prefixed and unique across Specs.
+1. **Shape and completeness.** Unique non-empty `Key`s; `Category` in the closed enum; exactly one `Default` arm set; `SelectsBetween` entries non-empty and distinct; `Owner.Bead` and `Owner.GitHub` non-empty with the GitHub part matching `@handle`/`@org/team`; `EnvOverride` either `""` or `PC_*`-prefixed and unique across Specs.
 2. **Per-category lifecycle rules.** `infra-rollout` and `infra-migration` MUST carry `Expires` and `VersionAnchor` — these categories may never be immortal; their legal terminal state is deletion. `infra-killswitch` MUST carry neither — it is the only legitimately long-lived category, and immortality is a property of the category, not an editable tier.
-3. **Default equality (the two-homes drift closer).** `Resolve` over a zero-value `config.City` with an empty injected `LookupEnv` must yield exactly `Spec.Default` for every flag. This is the test that makes a graduation PR atomic: flipping the accessor's `""`→default mapping in `internal/config` without updating `Spec.Default` (or vice versa) is a red build, so `gc doctor` can never render a default the binary doesn't have.
+3. **Default equality (the two-homes drift closer).** `Resolve` over a zero-value `config.City` with an empty injected `LookupEnv` must yield exactly `Spec.Default` for every flag. This is the test that makes a graduation PR atomic: flipping the accessor's `""`→default mapping in `internal/config` without updating `Spec.Default` (or vice versa) is a red build, so `pc doctor` can never render a default the binary doesn't have.
 4. **ConfigPath forward parity.** A reflection walk over `config.City`'s toml tags resolves every `Spec.ConfigPath` to a real field, and the field's type must match the Spec's kind: Mode-kind flags land on a `string` field carrying exactly the `enum=off,enum=auto,enum=require` jsonschema tag; bool-kind flags land on a `*bool`.
-5. **Reverse parity — the mechanical half only.** The same walk fails on: (a) any field anywhere in `config.City` typed `rollout.Mode` without a Spec (a tripwire — today's import direction makes such a field impossible, and this test keeps it that way); (b) any `string` config field whose jsonschema enum is exactly the Mode spellings but which has no Spec — this signature is how a Mode flag actually manifests in config, so a shadow tri-state gate can't hide in a typed field; (c) any `rollout.Mode`-typed field in `config.Agent`/`AgentPatch`/`AgentOverride`, unconditionally (the per-agent guard from §3.2). What this test cannot do is stated honestly: a `*bool` kill-switch is mechanically indistinguishable from ordinary optional config, so `*bool` classification is review-governed — the frozen `GC_*` env-read baseline and the legacy-mechanism golden list (freeze section) are what make the *bypass* loud, not this walk.
-6. **Env hygiene.** Every non-`""` `EnvOverride` must appear in `internal/testenv`'s `LeakVectorVars`, so a live agent-session `GC_BEADS_CONDITIONAL_WRITES=require` can never leak into test processes and flip a test's resolution.
+5. **Reverse parity — the mechanical half only.** The same walk fails on: (a) any field anywhere in `config.City` typed `rollout.Mode` without a Spec (a tripwire — today's import direction makes such a field impossible, and this test keeps it that way); (b) any `string` config field whose jsonschema enum is exactly the Mode spellings but which has no Spec — this signature is how a Mode flag actually manifests in config, so a shadow tri-state gate can't hide in a typed field; (c) any `rollout.Mode`-typed field in `config.Agent`/`AgentPatch`/`AgentOverride`, unconditionally (the per-agent guard from §3.2). What this test cannot do is stated honestly: a `*bool` kill-switch is mechanically indistinguishable from ordinary optional config, so `*bool` classification is review-governed — the frozen `PC_*` env-read baseline and the legacy-mechanism golden list (freeze section) are what make the *bypass* loud, not this walk.
+6. **Env hygiene.** Every non-`""` `EnvOverride` must appear in `internal/testenv`'s `LeakVectorVars`, so a live agent-session `PC_BEADS_CONDITIONAL_WRITES=require` can never leak into test processes and flip a test's resolution.
 
 ### 3.7 Day-one contents: born at N=2
 
@@ -436,10 +436,10 @@ var specs = []Spec{
 		Key:          "beads.conditional_writes",
 		Category:     InfraRollout,
 		ConfigPath:   "beads.conditional_writes",
-		EnvOverride:  "GC_BEADS_CONDITIONAL_WRITES", // named consumer: deployments with
+		EnvOverride:  "PC_BEADS_CONDITIONAL_WRITES", // named consumer: deployments with
 		EnvSemantics: EnvOverrides,                  // baked/immutable config
 		Default:      Default{Mode: ptr(Off)},
-		Owner:        Owner{Bead: "<stage-1 bead>", GitHub: "@gastownhall/gascity-admin"},
+		Owner:        Owner{Bead: "<stage-1 bead>", GitHub: "@honki12345/plasma-city-admin"},
 		Expires:      "2027-01-15", // radar/doctor WARN signal, never a merge-blocking date
 		VersionAnchor: "bdConditionalWritesMinVersion", // lands in deps.env when beads tags #4682
 		SelectsBetween: [2]string{
@@ -457,9 +457,9 @@ var specs = []Spec{
 		ConfigPath:   "daemon.formula_v2",
 		EnvOverride:  "", // the legacy mechanism has no env var; none is being added
 		Default:      Default{Bool: ptr(true)}, // matches today's FormulaV2Enabled() nil⇒true
-		Owner:        Owner{Bead: "<migration bead>", GitHub: "@gastownhall/gascity-admin"},
+		Owner:        Owner{Bead: "<migration bead>", GitHub: "@honki12345/plasma-city-admin"},
 		Expires:      "2026-12-31",
-		VersionAnchor: "gcFormulaV2RemovalFloor", // in-repo gc version anchor for legacy-path deletion
+		VersionAnchor: "gcFormulaV2RemovalFloor", // in-repo pc version anchor for legacy-path deletion
 		SelectsBetween: [2]string{
 			"formula compiler v2 graph workflow infrastructure",
 			"formula v1 sequential in-session execution",
@@ -471,7 +471,7 @@ var specs = []Spec{
 }
 ```
 
-Two details worth pinning: the CAS `VersionAnchor` names an anchor that does **not** yet exist in `deps.env` — that is the correct representation of the untagged-#4682 reality, and the two-stage graduation test (lifecycle section) arms itself the day the anchor lands; and formula_v2's registration precedes its code migration by design — the descriptor is the commitment device, the freeze tests (two-consumers section) make the old mechanism un-copyable, and the migration's completion is what deletes `cmd/gc/feature_flags.go` rather than this registry growing a third home for the same flag.
+Two details worth pinning: the CAS `VersionAnchor` names an anchor that does **not** yet exist in `deps.env` — that is the correct representation of the untagged-#4682 reality, and the two-stage graduation test (lifecycle section) arms itself the day the anchor lands; and formula_v2's registration precedes its code migration by design — the descriptor is the commitment device, the freeze tests (two-consumers section) make the old mechanism un-copyable, and the migration's completion is what deletes `cmd/pc/feature_flags.go` rather than this registry growing a third home for the same flag.
 
 ## 4. Config placement and fragment-merge safety
 
@@ -516,7 +516,7 @@ Why the owning section and not a central `[features]` table:
 
 - **Progressive activation is section-presence.** `[beads]` is where an operator already declares beads behavior; a CAS opt-in appearing anywhere else breaks the "config section = capability" model the loader is built around.
 - **Layering is inherited, not rebuilt.** pack → city → fragment → patch resolution for `[beads]` already exists; a new table would need its own merge wiring.
-- **Discoverability is recovered elsewhere.** Central listing is the registry's job (`internal/rollout/registry.go`, rendered by `gc doctor`), not the TOML file's.
+- **Discoverability is recovered elsewhere.** Central listing is the registry's job (`internal/rollout/registry.go`, rendered by `pc doctor`), not the TOML file's.
 
 The registry entry binds the two homes: the CAS Spec's `ConfigPath` is `"beads.conditional_writes"`, and registry_test reflection-resolves it against `City`'s toml tags, so renaming or deleting the field without touching the Spec (or vice versa) fails the build. A second registry assertion constructs a zero-value `config.City` and requires `ConditionalWritesMode() == Spec.Default`, closing the two-homes default drift.
 
@@ -696,7 +696,7 @@ func (f Flags) Notices() []Notice
 func (f Flags) Origin(key string) Origin
 ```
 
-`Resolve` is folded into the shared config loaders (`loadCityConfig` and its `loadCityConfig*` variants in `cmd/gc/cmd_agent.go`), so `cfg` and `Flags` travel together as one value into every command path — resolution correctness does not depend on per-command discipline across the ~30 load sites. (Threading from there into stores is section 6; this section only pins that there is exactly one `Resolve` call per process, at config-load time.)
+`Resolve` is folded into the shared config loaders (`loadCityConfig` and its `loadCityConfig*` variants in `cmd/pc/cmd_agent.go`), so `cfg` and `Flags` travel together as one value into every command path — resolution correctness does not depend on per-command discipline across the ~30 load sites. (Threading from there into stores is section 6; this section only pins that there is exactly one `Resolve` call per process, at config-load time.)
 
 ### 5.3 Origin: three values, honestly scoped
 
@@ -712,11 +712,11 @@ const (
 
 These are the only three values recoverable from `Resolve`'s inputs with **zero loader changes**: the merged `config.City` plus one env lookup. Per-layer provenance (`pack` vs `city` vs `fragment`) does not exist in the compose pipeline today — `mergeFragment` is destructive last-writer-wins and `Provenance` tracks only imports/agents/rigs — so claiming finer origins would require new `compose.go` plumbing for a diagnostic nicety. We defer it (and the `/v0/config/explain` extension that would render it) until an operator actually asks "which fragment set this," and cost it as new provenance plumbing then. `builtin|config|env` answers the one break-glass audit question that matters: *is a forgotten env var pinning this flag?*
 
-Origin travels with the value: every refusal, degrade diagnostic, doctor row, and (later) status-wire entry carries `mode` + `origin` together, e.g. `conditional_writes=off (env: GC_BEADS_CONDITIONAL_WRITES)`.
+Origin travels with the value: every refusal, degrade diagnostic, doctor row, and (later) status-wire entry carries `mode` + `origin` together, e.g. `conditional_writes=off (env: PC_BEADS_CONDITIONAL_WRITES)`.
 
 ### 5.4 Env grammar: mode names only, fail-fast on garbage
 
-Each Spec declares at most one override var (`Spec.EnvOverride`, `GC_*`-prefixed, registered in `testenv.LeakVectorVars` — enforced by a registry test so a live agent-session value can never leak into test processes).
+Each Spec declares at most one override var (`Spec.EnvOverride`, `PC_*`-prefixed, registered in `testenv.LeakVectorVars` — enforced by a registry test so a live agent-session value can never leak into test processes).
 
 **Grammar is per value-kind, and deliberately narrow:**
 
@@ -728,11 +728,11 @@ Each Spec declares at most one override var (`Spec.EnvOverride`, `GC_*`-prefixed
 - **Correctness categories (`infra-rollout`, `infra-migration`): unparseable env value ⇒ the process refuses to start.** `Resolve` returns an error naming the variable, the raw value, and the accepted grammar:
 
   ```
-  rollout: GC_BEADS_CONDITIONAL_WRITES="disable" is not a valid value; accepted: off|auto|require
+  rollout: PC_BEADS_CONDITIONAL_WRITES="disable" is not a valid value; accepted: off|auto|require
   ```
 
   Rationale: the env var on these flags exists as break-glass (5.5). A break-glass that silently no-ops at 2am — one ignored warning line in a journal nobody is tailing while the operator believes the flag flipped — is a failed break-glass. Starting in the wrong mode is strictly worse than not starting.
-- **`infra-killswitch`**: an unparseable value records an `invalid-env-ignored` Notice and keeps the config-resolved value (the existing `GC_EVENTS_ROTATION_ENABLED` behavior at `cmd/gc/providers.go:998-1002`). Kill-switches gate non-correctness machinery; refusing startup over them is disproportionate.
+- **`infra-killswitch`**: an unparseable value records an `invalid-env-ignored` Notice and keeps the config-resolved value (the existing `PC_EVENTS_ROTATION_ENABLED` behavior at `cmd/pc/providers.go:998-1002`). Kill-switches gate non-correctness machinery; refusing startup over them is disproportionate.
 
 This is the *env* grammar only. Invalid values in **config** never reach `Resolve` at all: load-time enum validation (section 4) rejects them fatally, so accessors and the resolver only ever see `""` or a validated member.
 
@@ -747,11 +747,11 @@ const (
 )
 ```
 
-The codebase today ships both precedences and they contradict each other: `GC_DOLT_AUTO_GC_ENABLED` fills only when config is nil (`cmd/gc/dolt_start_managed.go:973` — explicit config wins), while `GC_EVENTS_ROTATION_ENABLED` overrides. We do **not** "unify" these as a migration side effect. Absorbing a legacy flag into the registry preserves its existing precedence via its Spec's `EnvSemantics` — `GC_DOLT_AUTO_GC_ENABLED` registers as `fills-nil` — because flipping a live operator's precedence silently is exactly the class of behavior change this subsystem exists to prevent (an operator with `auto_gc_enabled = false` in `city.toml` and a stale `=1` in a supervisor wrapper would get auto-GC re-enabled on upgrade with zero config diff). Unifying a legacy flag onto `overrides` is a separate, release-noted breaking change with a doctor callout, never a migration footnote.
+The codebase today ships both precedences and they contradict each other: `PC_DOLT_AUTO_GC_ENABLED` fills only when config is nil (`cmd/pc/dolt_start_managed.go:973` — explicit config wins), while `PC_EVENTS_ROTATION_ENABLED` overrides. We do **not** "unify" these as a migration side effect. Absorbing a legacy flag into the registry preserves its existing precedence via its Spec's `EnvSemantics` — `PC_DOLT_AUTO_GC_ENABLED` registers as `fills-nil` — because flipping a live operator's precedence silently is exactly the class of behavior change this subsystem exists to prevent (an operator with `auto_gc_enabled = false` in `city.toml` and a stale `=1` in a supervisor wrapper would get auto-GC re-enabled on upgrade with zero config diff). Unifying a legacy flag onto `overrides` is a separate, release-noted breaking change with a doctor callout, never a migration footnote.
 
 New flags default to `overrides`, because for them env exists only as break-glass, and a break-glass that cannot override explicit config isn't one.
 
-**The CAS flag keeps its env var, with a named consumer.** `GC_BEADS_CONDITIONAL_WRITES` (`overrides`) is justified not by local operators — for a process-latched flag, exporting a var and restarting costs the same as editing `city.toml` and restarting — but by deployments with baked, immutable config, where the unit environment is the only injectable surface. That consumer is real today; the var ships in slice 1.
+**The CAS flag keeps its env var, with a named consumer.** `PC_BEADS_CONDITIONAL_WRITES` (`overrides`) is justified not by local operators — for a process-latched flag, exporting a var and restarting costs the same as editing `city.toml` and restarting — but by deployments with baked, immutable config, where the unit environment is the only injectable surface. That consumer is real today; the var ships in slice 1.
 
 ```toml
 # city.toml — the operator's declared intent
@@ -761,7 +761,7 @@ conditional_writes = "require"
 
 ```bash
 # incident break-glass in the controller's unit env — wins, per-process, until restart-with-cleanup
-GC_BEADS_CONDITIONAL_WRITES=off
+PC_BEADS_CONDITIONAL_WRITES=off
 ```
 
 ### 5.6 Env-contradicts-config is push-loud, and Notices outlive startup
@@ -769,14 +769,14 @@ GC_BEADS_CONDITIONAL_WRITES=off
 When a **valid** env override changes the value of a flag that is **explicitly set in any config layer** (origin would have been `config`), `Resolve` does three things:
 
 1. Records an `env-override-contradicts-config` Notice on the `Flags` value, carrying key, config value, env value, and var name.
-2. The composition root emits a **startup structured log line** echoing the effective resolution: `conditional_writes=off (env GC_BEADS_CONDITIONAL_WRITES) overriding explicit city.toml value "require"`.
+2. The composition root emits a **startup structured log line** echoing the effective resolution: `conditional_writes=off (env PC_BEADS_CONDITIONAL_WRITES) overriding explicit city.toml value "require"`.
 3. The daemon fires a **typed registered event** (`events.RegisterPayload`) so the divergence lands in event history and is alertable — not merely discoverable by an operator who thinks to run doctor.
 
 Env override set but config silent (origin would have been `builtin`) records a plain `env-override-active` Notice with no event — nothing was contradicted.
 
 **Notice lifetime is part of the contract**: `Resolve`'s Notices live on the `Flags` value held by `controllerState` for the whole process lifetime, and doctor/status render them verbatim. A journal rotation three weeks after boot must not erase the only record of *why* the effective mode is what it is. Boundary test: start with a contradicting env var, query doctor against the running daemon, assert the notice renders.
 
-**Break-glass scope is per-process, and we say so.** `gc` is a multi-process system (controller daemon, agent-invoked `gc hook --claim`, supervisor children with curated env); an env override affects only the process that reads it. The supported whole-city change is config edit + restart. We make cross-process divergence *visible* rather than impossible: every refusal and degrade diagnostic carries `mode` + `origin`, so a controller writing at `off (env)` while a CLI path refuses at `require (config)` is attributable from the first log line of either side. (Restricting `EnvOverride` to the daemon entry point was considered and rejected for v1 — it complicates the resolver with entry-point awareness for a divergence the above already surfaces; revisit if a real bifurcated incident occurs.)
+**Break-glass scope is per-process, and we say so.** `pc` is a multi-process system (controller daemon, agent-invoked `pc hook --claim`, supervisor children with curated env); an env override affects only the process that reads it. The supported whole-city change is config edit + restart. We make cross-process divergence *visible* rather than impossible: every refusal and degrade diagnostic carries `mode` + `origin`, so a controller writing at `off (env)` while a CLI path refuses at `require (config)` is attributable from the first log line of either side. (Restricting `EnvOverride` to the daemon entry point was considered and rejected for v1 — it complicates the resolver with entry-point awareness for a divergence the above already surfaces; revisit if a real bifurcated incident occurs.)
 
 ### 5.7 Latching: v1 is process-latched, everywhere
 
@@ -785,7 +785,7 @@ Env override set but config silent (origin would have been `builtin`) records a 
 The operational definition, pinned so the reload path cannot subvert it:
 
 - `controllerState` retains the boot-resolved `Flags` value.
-- The config hot-reload path (`controllerState.loadCurrentConfigSnapshot`, `cmd/gc/api_state.go:1803`) **carries the boot snapshot forward into every later-constructed component**. It never hands a re-`Resolve`d mode to a store or consumer constructed after reload. Stores are born lazily and continuously in the controller (per-rig stores, drain member stores); without whole-process latching, one routine `city.toml` edit would put a legacy (unconditional) writer and a CAS writer inside the same process racing on `gc.control_epoch` — the precise mid-run mode flip the latch exists to make impossible. "Epoch-fence semantics never change under in-flight work" is only true if *process* is the latching unit.
+- The config hot-reload path (`controllerState.loadCurrentConfigSnapshot`, `cmd/pc/api_state.go:1803`) **carries the boot snapshot forward into every later-constructed component**. It never hands a re-`Resolve`d mode to a store or consumer constructed after reload. Stores are born lazily and continuously in the controller (per-rig stores, drain member stores); without whole-process latching, one routine `city.toml` edit would put a legacy (unconditional) writer and a CAS writer inside the same process racing on `pc.control_epoch` — the precise mid-run mode flip the latch exists to make impossible. "Epoch-fence semantics never change under in-flight work" is only true if *process* is the latching unit.
 - When the on-disk config now diverges from the latched value, the reload records a persistent `pending-restart` Notice:
 
   ```
@@ -801,14 +801,14 @@ When a concrete reload-tolerant flag eventually exists, reload semantics come ba
 
 ## 6. Caller API and threading
 
-The failure mode this section exists to kill is *wiring drift*: a resolution API that is correct in every unit test but skipped on one production path, silently yielding the zero value. cmd/gc has no `run()` choke point — config is loaded independently at ~30 sites (`cmd_hook.go`, `cmd_sling.go`, `cmd_formula.go` ×6, `beads_provider_lifecycle.go` ×4, `apiroute.go`, ...), which is exactly how `applyFeatureFlags` grew 8 scattered call sites. So the design does not ask commands to remember anything. Resolution happens inside the shared loaders, the mode is stamped where stores are born, and consumers hold no mode at all.
+The failure mode this section exists to kill is *wiring drift*: a resolution API that is correct in every unit test but skipped on one production path, silently yielding the zero value. cmd/pc has no `run()` choke point — config is loaded independently at ~30 sites (`cmd_hook.go`, `cmd_sling.go`, `cmd_formula.go` ×6, `beads_provider_lifecycle.go` ×4, `apiroute.go`, ...), which is exactly how `applyFeatureFlags` grew 8 scattered call sites. So the design does not ask commands to remember anything. Resolution happens inside the shared loaders, the mode is stamped where stores are born, and consumers hold no mode at all.
 
 ### 6.1 Resolve lives in the shared config loaders
 
-`rollout.Resolve` is folded into the loader family in `cmd/gc` (`loadCityConfig`, `loadCityConfigFS`, `loadCityConfigWithBuiltinPacks`, `loadCityConfigWithoutBuiltinPackRefresh*`, `loadCityConfigForEditFS`, `loadCityConfigAllowMissingProviderReferences` — all funnel through one internal helper). The loader return signature changes so cfg and Flags travel as one value:
+`rollout.Resolve` is folded into the loader family in `cmd/pc` (`loadCityConfig`, `loadCityConfigFS`, `loadCityConfigWithBuiltinPacks`, `loadCityConfigWithoutBuiltinPackRefresh*`, `loadCityConfigForEditFS`, `loadCityConfigAllowMissingProviderReferences` — all funnel through one internal helper). The loader return signature changes so cfg and Flags travel as one value:
 
 ```go
-// cmd/gc — the ONLY production call path into rollout.Resolve.
+// cmd/pc — the ONLY production call path into rollout.Resolve.
 func loadCityConfig(cityPath string, warningWriter ...io.Writer) (*config.City, rollout.Flags, error)
 
 func loadCityConfigWithBuiltinPacks(cityPath string, includes ...string) (*config.City, rollout.Flags, *config.Provenance, error)
@@ -907,7 +907,7 @@ write-back; where it contradicts §6.3/§6.4/§7.3/§12.2 above, this section wi
 4. **The factory's unset→Off default is logged at debug, not recorded on
    `BeadsDiagnostic`** — that struct is on the HTTP wire (`StatusResponse`),
    and in the inert stage every open is unthreaded, so §6.3's diagnostic
-   record would stamp a transitional condition onto every `gc status`
+   record would stamp a transitional condition onto every `pc status`
    fleet-wide as permanent wire vocabulary. Wire visibility for per-store
    verdicts lands with §12.5. The SEAM's returned diagnostic reuses the
    existing PreflightGate/PreflightReason fields on a fresh value and never
@@ -924,7 +924,7 @@ Stage 3 as built (same change series):
 
 - **Wrappers declare resolution targets** instead of forwarding the carrier:
   the exported `ConditionalWritesResolveTargeter` lets an interface-embedding
-  wrapper (the typed class wrappers, the cmd/gc policy store) point the seam
+  wrapper (the typed class wrappers, the cmd/pc policy store) point the seam
   at its inner store; the seam follows targets bounded and cycle-safe, and
   CachingStore's forwarding follows its backing's target too (the production
   sandwich is cache → policy wrapper → stamped store). The mode stays
@@ -975,7 +975,7 @@ as-built pass. Where these contradict §6.4.1 or earlier sections, these win.
    inexpressible.
 3. **Attach candidates are created SPECULATIVELY under an active fence.**
    Steps instantiate with `DeferAssignees` and the
-   `gc.attach_fence_pending` marker; only the fence winner activates
+   `pc.attach_fence_pending` marker; only the fence winner activates
    (`activateAttachCandidate`), the loser is neutralized with propagated
    errors, and `findExistingAttach` recovers pending-only states
    deterministically (smallest bead ID wins). No candidate is runnable
@@ -1024,7 +1024,7 @@ happened; C2 is still blocked on the beads lib bump):
   unexercised store honestly reports `probe=unprobed`. Probe and latch stay
   independent so §12.6's skew states render as written
   (probe=capable latch=incapable → "restart to re-probe").
-- `gc status` renders the block (silent when off with no notices) and
+- `pc status` renders the block (silent when off with no notices) and
   includes it verbatim in `--json`. The local no-controller fallback path
   carries no block — a stopped daemon has no latched state to show; doctor's
   §12.1 local re-resolve remains that path's surface. The §12.5
@@ -1059,7 +1059,7 @@ the binding engine through the provider's `EngineOpener`, not the factory.
 
 | Layer | Holds | Never holds |
 |---|---|---|
-| cmd/gc loaders | `cfg` + `Flags` (resolved once, together) | — |
+| cmd/pc loaders | `cfg` + `Flags` (resolved once, together) | — |
 | beads factory | `Mode` (from `Flags`, stamped per store) | the full `Flags` |
 | stores | latched mode, instance state, dies with the store | config, env |
 | dispatch / molecule / API consumers | store handles (`graphBeadStore()`, `drainMemberOwningStore(member)`) | any mode value |
@@ -1155,7 +1155,7 @@ type ResolveOptions struct {
 ```
 
 ```go
-env := map[string]string{"GC_BEADS_CONDITIONAL_WRITES": "require"}
+env := map[string]string{"PC_BEADS_CONDITIONAL_WRITES": "require"}
 flags, notices, err := rollout.Resolve(cfg, rollout.ResolveOptions{
     LookupEnv: func(k string) (string, bool) { v, ok := env[k]; return v, ok },
 })
@@ -1173,8 +1173,8 @@ Unit tests against the map fake cover the full precedence and grammar matrix wit
 
 Two enforcement tests close the leak vectors:
 
-- **`LeakVectorVars` registration.** `GC_BEADS_CONDITIONAL_WRITES` is registered in `internal/testenv`'s `LeakVectorVars`, so the testenv gate scrubs it from every test process — a live agent-session export can never silently flip a test's resolution. A registry test asserts the invariant generically: *every non-empty `Spec.EnvOverride` appears in `LeakVectorVars`*, so a future flag cannot forget it.
-- **Frozen `GC_*` baseline.** The stage-1 inventory test fails on any new `os.Getenv`/`os.LookupEnv` site matching `"GC_"` outside testenv gates, registry `EnvOverride`s, and the checked-in baseline — so a shadow env flag cannot appear without a loud, reviewed baseline diff.
+- **`LeakVectorVars` registration.** `PC_BEADS_CONDITIONAL_WRITES` is registered in `internal/testenv`'s `LeakVectorVars`, so the testenv gate scrubs it from every test process — a live agent-session export can never silently flip a test's resolution. A registry test asserts the invariant generically: *every non-empty `Spec.EnvOverride` appears in `LeakVectorVars`*, so a future flag cannot forget it.
+- **Frozen `PC_*` baseline.** The stage-1 inventory test fails on any new `os.Getenv`/`os.LookupEnv` site matching `"PC_"` outside testenv gates, registry `EnvOverride`s, and the checked-in baseline — so a shadow env flag cannot appear without a loud, reviewed baseline diff.
 
 ### 7.3 Capability seam: instance toggles, never interface-stripping wrappers
 
@@ -1306,10 +1306,10 @@ func TestConditionalWritesLatchSurvivesReload(t *testing.T) {
 
 ### 7.8 Entry-point tests: threading completeness is tested where it breaks
 
-Seam tests cannot catch an un-threaded production path — the `routeReadCmd` lesson. Since cmd/gc has no single `run()` choke point (config loads at ~30 sites), each CAS-relevant entry point gets a test that goes in through the front door:
+Seam tests cannot catch an un-threaded production path — the `routeReadCmd` lesson. Since cmd/pc has no single `run()` choke point (config loads at ~30 sites), each CAS-relevant entry point gets a test that goes in through the front door:
 
 ```go
-// Pattern, one per entry point: controller, gc hook --claim, gc sling, api server.
+// Pattern, one per entry point: controller, pc hook --claim, pc sling, api server.
 // 1. Temp city with conditional_writes = "require" in city.toml.
 // 2. Invoke the command's real entry path (fake CommandRunner / capability-
 //    disabled store behind it).
@@ -1482,7 +1482,7 @@ func (s *BdStore) conditionalWritesCapable() (bool, error) {
 
 Design points, each answering a specific red-team finding:
 
-- **Lazy, not construction-time.** Short-lived CLI paths (`gc hook`) open stores constantly; four `--help` subprocesses at every store open is an unacceptable tax for mode=off or read-only invocations. The probe fires on the first conditional write and is memoized under the mutex, mirroring `readyProjectionChecked`.
+- **Lazy, not construction-time.** Short-lived CLI paths (`pc hook`) open stores constantly; four `--help` subprocesses at every store open is an unacceptable tax for mode=off or read-only invocations. The probe fires on the first conditional write and is memoized under the mutex, mirroring `readyProjectionChecked`.
 - **All four verbs.** The consumers use update, close, assign, and delete; a dev bd mid-merge of #4682 can support one but not another. A single-verb probe would report capable and then eat runtime refusals with doctor showing a clean probe.
 - **Help-grep is the interim detector only.** The day beads tags the release containing #4682, the probe switches to `ProbeBDVersion` + `deps.CompareVersions` against a new `bdConditionalWritesMinVersion` anchor in deps.env (added under the `TestBDVersionPins` lockstep) — exactly the `bdReadyProjectionMinVersion` shape. The runtime latch stays authoritative either way; correctness never rests on a version string or help text alone.
 - **Nothing is persisted.** Per "no status files — query live state", the probe result and the latch are instance state that dies with the store; a restart re-probes the live bd. Operators upgrading bd in place restart to re-evaluate — doctor's DEGRADED explanation says so explicitly.
@@ -1573,7 +1573,7 @@ Rows in the matrix:
 | FileStore | unit CI | native implementation |
 | CachingStore over MemStore | unit CI | forwarding + both eviction cases (§8.5) |
 | sqlite graph store | unit CI | the conditional-UPDATE implementation; same suite, no special-casing |
-| BdStore against real bd | `//go:build integration` | the authority row; slots into the existing Beads↔GasCity contract-test system (PR #3714) so a bd version bump that changes bump discipline fails *here*, not in a production drain |
+| BdStore against real bd | `//go:build integration` | the authority row; slots into the existing Beads↔PlasmaCity contract-test system (PR #3714) so a bd version bump that changes bump discipline fails *here*, not in a production drain |
 
 The doc comment is normative and the integration row verifies bd complies with it; if a future bd diverges, the suite goes red and the contract is amended **consciously** — in the interface comment, in the fakes, and in every consumer's retry assumptions, in one reviewed diff. Divergent granularity (BdStore's emulation vs sqlite's value-CAS) is exercised by the suite only through the caller-visible result surface, matching the granularity contract: no conformance case may assert interference behavior the contract says is undefined.
 
@@ -1594,7 +1594,7 @@ Two rules the seam guarantees to every consumer, stated once here:
 
 Today's `reserveDrainMember` (internal/dispatch/drain.go:1223–1246) is a read-then-write with **three outcomes**, and the CAS port must preserve all three — drains are level-triggered and re-entered, so "already mine" is a normal, frequent state:
 
-| current owner of `gc.exclusive_drain_reservation` | today (legacy) | must remain |
+| current owner of `pc.exclusive_drain_reservation` | today (legacy) | must remain |
 |---|---|---|
 | `""` | `SetMetadata(member, key, control.ID)` — claim | claim |
 | `== control.ID` | `return nil` — idempotent re-entry | success |
@@ -1659,7 +1659,7 @@ ok, err := cw.CompareAndSetMetadataKey(attachBeadID, beadmeta.ControlEpochMetada
 4. **Loser path** (`ok == false` / `PreconditionFailed`, after side effects exist): Attach itself neutralizes what it just created, because only Attach knows the IDs — (a) stamp the just-created sub-DAG via the existing `markFailed` walk (molecule.go:1291, sets `molecule_failed=true` on all created beads), which makes the orphan root discoverable by `failedAttemptAttachRootID`'s query (control.go:569: idempotency key + root bead + `molecule_failed:true`) and skippable by `findExistingAttach`'s existing `molecule_failed` guard (molecule.go:343); (b) `DepRemove(attachBeadID, result.RootID)` to detach the blocking edge so the attach bead cannot wedge on an orphan root no processor will ever run; (c) return `ErrEpochConflict` wrapped in the dispatch layer's `partialAttemptAttachError` shape so `markControllerSpawnError` (control.go:321) classifies it hard-for-this-attempt rather than transient-retry. The next level-triggered pass re-enters, `findExistingAttach` returns the **winner's** sub-DAG, and the system converges with zero new recovery machinery.
 5. `syncControlEpochToAttempt` collapses onto the same helper: `CompareAndSetMetadataKey(control.ID, key, itoa(current), itoa(attemptNum))`. Its exit-9 is benign by construction — another processor advanced the epoch first — so the contract is: re-read; if `current >= attemptNum`, return nil; else re-issue once.
 
-Capability is asserted on the **graph-class store** that actually holds `gc.control_epoch` — on the deployed topology that is the sqlite graph store, which is why §10's sqlite `CompareAndSetMetadataKey` is a blocking deliverable of this same PR, not a follow-up.
+Capability is asserted on the **graph-class store** that actually holds `pc.control_epoch` — on the deployed topology that is the sqlite graph store, which is why §10's sqlite `CompareAndSetMetadataKey` is a blocking deliverable of this same PR, not a follow-up.
 
 **Test (integration, stage-3 merge gate):** two concurrent `Attach` calls sharing an idempotency key and `ExpectedEpoch`; assert exactly one sub-DAG survives live, the loser's root carries `molecule_failed=true` with no inbound blocking edge from the attach bead, and a third re-entrant call returns the winner via `findExistingAttach`.
 
@@ -1678,11 +1678,11 @@ Mechanically: CAS calls are **never** routed through the `isBdTransientWriteErro
 
 ### 9.4 The fleet-scoped mixed-writer invariant
 
-CAS provides mutual exclusion **only among CAS writers**. A single legacy writer to the same ledger — a second gc node at `off`, an older binary, an Auto-degraded node with a stale bd — still blind-`SetMetadata`s over CAS-won values, and the CAS node's doctor reads ACTIVE while the race it paid for is open. The invariant, stated verbatim in the design doc and the runbook:
+CAS provides mutual exclusion **only among CAS writers**. A single legacy writer to the same ledger — a second pc node at `off`, an older binary, an Auto-degraded node with a stale bd — still blind-`SetMetadata`s over CAS-won values, and the CAS node's doctor reads ACTIVE while the race it paid for is open. The invariant, stated verbatim in the design doc and the runbook:
 
 > CAS mutual exclusion on a ledger holds only when **every writer to that ledger is CAS-active**, or **exactly one writer exists**.
 
-Within one process this is guaranteed by construction: the mode is process-latched (§5) and factory-stamped (§6), so one process cannot mix write disciplines on one store. Across processes it cannot be guaranteed, only surfaced: `gc doctor` warns when the resolved mode is `auto` but any store's verdict is DEGRADED under a declared multi-writer topology, and the `beads.conditional_writes.degraded` event (§11) makes the degraded node visible fleet-wide rather than only to whoever runs doctor on it. Until the sqlite `ConditionalWriter` integration test soaks against the deployed store shape, the runbook forbids `require` on the deployed topology (§10).
+Within one process this is guaranteed by construction: the mode is process-latched (§5) and factory-stamped (§6), so one process cannot mix write disciplines on one store. Across processes it cannot be guaranteed, only surfaced: `pc doctor` warns when the resolved mode is `auto` but any store's verdict is DEGRADED under a declared multi-writer topology, and the `beads.conditional_writes.degraded` event (§11) makes the degraded node visible fleet-wide rather than only to whoever runs doctor on it. Until the sqlite `ConditionalWriter` integration test soaks against the deployed store shape, the runbook forbids `require` on the deployed topology (§10).
 
 ### 9.5 C2 — API optimistic concurrency: ETag / If-Match / 412
 
@@ -1727,9 +1727,9 @@ Note the asymmetry with C4/C6: the API consumer performs **no re-read and no sel
 
 ## 10. The sqlite graph store (deployed reality)
 
-Everything in this design that talks about the epoch fence and the drain reservation is, on the fleet that motivated the work, talking about **one SQLite file**. The deployed controller runs the `deploy/sqlite-b36-probe-attribution` lineage, where `[beads] graph_store = "sqlite"` routes the graph coordination class to an embedded pure-Go SQLite store (`modernc.org/sqlite`, CGO_ENABLED=0) at `<city>/.gc/beads.sqlite`, minting `gcg-` bead IDs. That store — not Dolt, not bd — holds `beadmeta.ControlEpochMetadataKey` (`gc.control_epoch`) and `beadmeta.ExclusiveDrainReservationMetadataKey` (`gc.exclusive_drain_reservation`, the drain "reserved_by" key). Two facts follow, and they set this section's scope:
+Everything in this design that talks about the epoch fence and the drain reservation is, on the fleet that motivated the work, talking about **one SQLite file**. The deployed controller runs the `deploy/sqlite-b36-probe-attribution` lineage, where `[beads] graph_store = "sqlite"` routes the graph coordination class to an embedded pure-Go SQLite store (`modernc.org/sqlite`, CGO_ENABLED=0) at `<city>/.pc/beads.sqlite`, minting `gcg-` bead IDs. That store — not Dolt, not bd — holds `beadmeta.ControlEpochMetadataKey` (`pc.control_epoch`) and `beadmeta.ExclusiveDrainReservationMetadataKey` (`pc.exclusive_drain_reservation`, the drain "reserved_by" key). Two facts follow, and they set this section's scope:
 
-1. **`origin/main` has no `SQLiteStore` at all** (verified: `internal/beads/` on this lineage contains `bdstore*`, `caching_store*`, `memstore`, `doltlite_read_store` — no sqlite files; `resolveClassStore` in `cmd/gc/class_store.go` is an identity seam that returns the work store for every class). The C4/C6 code lands on main, but the fence it guards executes on the deploy lineage.
+1. **`origin/main` has no `SQLiteStore` at all** (verified: `internal/beads/` on this lineage contains `bdstore*`, `caching_store*`, `memstore`, `doltlite_read_store` — no sqlite files; `resolveClassStore` in `cmd/pc/class_store.go` is an identity seam that returns the work store for every class). The C4/C6 code lands on main, but the fence it guards executes on the deploy lineage.
 2. Without a sqlite `ConditionalWriter`, the flag is dead on arrival exactly where it matters: under `auto` the graph store fails the interface assert → permanent DEGRADED → zero correctness gain on the deployed fleet while a dev laptop's doctor shows ACTIVE; under `require`, every `molecule.Attach` epoch advance and every exclusive-drain reservation returns a typed refusal → the hottest control path stalls fleet-wide.
 
 The sqlite `CompareAndSetMetadataKey` plus an integration test against the deployed store shape is therefore a **blocking deliverable of the C4/C6 PR** — a merge-gate checklist item, not a risks footnote.
@@ -1739,7 +1739,7 @@ The sqlite `CompareAndSetMetadataKey` plus an integration test against the deplo
 The deployed store's shape (read from `deploy/sqlite-b36-probe-attribution:internal/beads/sqlite_store.go`) dictates the CAS design:
 
 - **Dual representation.** `bead_json` on the `beads` table is canonical for reads (`getTx` does `SELECT bead_json FROM beads WHERE id=?`); the `metadata(bead_id, meta_key, meta_value)` table with `PRIMARY KEY(bead_id, meta_key)` is a query index (`idx_metadata_key_value`). Every write (`Update` → `upsertBeadTx`) rewrites both. A CAS that updates only the index row leaves reads serving the stale value from `bead_json`; a CAS that updates only `bead_json` breaks `ListByMetadata`. **Both representations move in one transaction or the store is corrupt.**
-- **Concurrency model.** One write connection (`MaxOpenConns=1`) serializes in-process writers; WAL mode + `busy_timeout=5000` + the application-level `retryOnBusy` (3 × 150 ms) handle cross-process contention — and cross-process contention is real: the controller and every short-lived `gc` CLI invocation on the host (`gc ready`, order dispatch, sweeps) open the same file, sharing an in-process handle via `graphStoreHandleCache`.
+- **Concurrency model.** One write connection (`MaxOpenConns=1`) serializes in-process writers; WAL mode + `busy_timeout=5000` + the application-level `retryOnBusy` (3 × 150 ms) handle cross-process contention — and cross-process contention is real: the controller and every short-lived `pc` CLI invocation on the host (`pc ready`, order dispatch, sweeps) open the same file, sharing an in-process handle via `graphStoreHandleCache`.
 - **Snapshot-upgrade safety.** Mutations use the `ReleaseIfCurrent` template: deferred `BeginTx` → `getTx` → mutate in Go → `upsertBeadTx` → `Commit`, inside `retryOnBusy`. Under WAL, a deferred transaction that read a snapshot and then writes fails with `SQLITE_BUSY_SNAPSHOT` if **any** other commit intervened; `isSQLiteBusy` matches that error string (`"database is locked"`), so `retryOnBusy` re-runs the whole closure against a fresh read. This is what makes read-compare-write inside one deferred tx sound — but we do not lean on it alone: the CAS guard below lives in the WHERE clause of the committing statement, so the verdict is evaluated by SQLite at write time, never by Go against a possibly-stale snapshot.
 - **Local commits are unambiguous.** Unlike the bd subprocess transport, a local WAL `COMMIT` either returns nil or the transaction rolled back. The ambiguous-outcome self-win contract (consumer-contracts section) is a bd-transport artifact; consumers keep it because the interface is store-agnostic, but the sqlite implementation never manufactures that state.
 
@@ -1831,7 +1831,7 @@ func (s *SQLiteStore) DeleteIssueIfMatch(id string, expected int64) error
 ```
 
 - **Schema migration, idempotent on the live deployed file:** `applySchema` (already run on every open) gains a `pragma table_info(beads)` column check and, when absent, `ALTER TABLE beads ADD COLUMN revision INTEGER NOT NULL DEFAULT 0`. `ADD COLUMN` is schema-only (no row rewrite) — safe against a WAL file other processes hold open. Existing rows start at 0; `upsertBeadTx` bumps via the `ON CONFLICT` arm (`revision = beads.revision + 1`), the insert arm starts at 1; reads stamp `Bead.Revision` from the column (column authoritative, `bead_json` never carries it) once the Stage-4 library bump adds the field — until then the conformance suite reads `Current` off `PreconditionFailedError`, which is the revision oracle the interface already guarantees.
-- **Mixed-binary ABA — the sharp edge that justifies the settled scoping.** During a deploy window, an *old* gc binary writing the same file mutates beads through the pre-revision `upsertBeadTx`, which never names the column — mutations that **don't bump revision**. A revision-keyed CAS by the new controller can then pass its guard despite an intervening write: classic ABA. `CompareAndSetMetadataKey` is immune (it compares the value itself), **and C4/C6 consume only `CompareAndSetMetadataKey`** — which is exactly why the value-CAS method is the blocking correctness core and the revision trio is trustworthy on this file only once every gc binary on the host runs a revision-bumping build. The runbook carries this rule verbatim.
+- **Mixed-binary ABA — the sharp edge that justifies the settled scoping.** During a deploy window, an *old* pc binary writing the same file mutates beads through the pre-revision `upsertBeadTx`, which never names the column — mutations that **don't bump revision**. A revision-keyed CAS by the new controller can then pass its guard despite an intervening write: classic ABA. `CompareAndSetMetadataKey` is immune (it compares the value itself), **and C4/C6 consume only `CompareAndSetMetadataKey`** — which is exactly why the value-CAS method is the blocking correctness core and the revision trio is trustworthy on this file only once every pc binary on the host runs a revision-bumping build. The runbook carries this rule verbatim.
 
 ### 10.4 Wrapper transparency on the resolved path
 
@@ -1851,9 +1851,9 @@ Forwarding rule for `lazyGraphStore`: while unhealed, `CompareAndSetMetadataKey`
 `test/integration/graph_store_sqlite_cas_test.go`, `//go:build integration`, staged where `SQLiteStore` exists — the deploy lineage today (`test/integration/graph_store_sqlite_convergence_test.go` and `test/agents/graph-store-sqlite-worker.sh` on that branch are the templates for topology and the second-process harness). Legs, each a named subtest:
 
 1. **Resolved-path capability** — temp city with `[beads] graph_store = "sqlite"`; resolve through the controller's registration path; assert `ConditionalWriter` satisfaction on the resolved store; assert an unhealed lazy store returns the open error, not `ErrConditionalWriteUnsupported`.
-2. **Epoch-fence exclusion (in-process)** — seed a `gcg-` control bead with `gc.control_epoch = "3"` plus sibling metadata; 8 goroutines CAS `"3" → "4"`; exactly one `true`; final value `"4"`; sibling keys byte-identical; revision advanced exactly once for the CAS.
-3. **Drain-reservation exclusion (cross-process)** — the deployed contention is controller-vs-CLI on one `.gc/beads.sqlite`: a second OS process hammers `CompareAndSetMetadataKey(member, gc.exclusive_drain_reservation, "", <its control ID>)` across M members while the test process competes with its own ID; assert exactly one owner per member, losers observed `false`, no `SQLITE_BUSY` leaks through `retryOnBusy`, and index-vs-`bead_json` agreement on re-read (`Get` and `ListByMetadata` return the same owner).
-4. **Deployed-file migration** — open a fixture `beads.sqlite` created with the pre-revision schema verbatim and populated rows carrying `gc.control_epoch`; assert the open migrates idempotently (open twice), CAS works against pre-existing rows, revisions start at 0.
+2. **Epoch-fence exclusion (in-process)** — seed a `gcg-` control bead with `pc.control_epoch = "3"` plus sibling metadata; 8 goroutines CAS `"3" → "4"`; exactly one `true`; final value `"4"`; sibling keys byte-identical; revision advanced exactly once for the CAS.
+3. **Drain-reservation exclusion (cross-process)** — the deployed contention is controller-vs-CLI on one `.pc/beads.sqlite`: a second OS process hammers `CompareAndSetMetadataKey(member, pc.exclusive_drain_reservation, "", <its control ID>)` across M members while the test process competes with its own ID; assert exactly one owner per member, losers observed `false`, no `SQLITE_BUSY` leaks through `retryOnBusy`, and index-vs-`bead_json` agreement on re-read (`Get` and `ListByMetadata` return the same owner).
+4. **Deployed-file migration** — open a fixture `beads.sqlite` created with the pre-revision schema verbatim and populated rows carrying `pc.control_epoch`; assert the open migrates idempotently (open twice), CAS works against pre-existing rows, revisions start at 0.
 5. **Busy/snapshot retry** — pin the WAL write lock past `busy_timeout` from a helper connection; assert the CAS converges to a correct verdict after retry, never a false win.
 
 The store-agnostic conformance suite additionally runs `SQLiteStore` in **unit** CI (`t.TempDir()`, pure-Go driver — no build-tag excuse; only the multi-process leg needs the integration tag).
@@ -1864,23 +1864,23 @@ The store-agnostic conformance suite additionally runs `SQLiteStore` in **unit**
 
 Until the deliverable lands and soaks, the four-cell matrix instantiates on the deployed topology as:
 
-| `conditional_writes` | Deployed gc (no sqlite ConditionalWriter) | After the deliverable |
+| `conditional_writes` | Deployed pc (no sqlite ConditionalWriter) | After the deliverable |
 |---|---|---|
 | `off` | legacy, byte-identical to today | legacy |
-| `auto` | graph class **DEGRADED**: interface assert fails, once-per-store `beads.conditional_writes.degraded` event, legacy writes — zero gain on the fence keys | CAS on `gc.control_epoch` / `gc.exclusive_drain_reservation` |
+| `auto` | graph class **DEGRADED**: interface assert fails, once-per-store `beads.conditional_writes.degraded` event, legacy writes — zero gain on the fence keys | CAS on `pc.control_epoch` / `pc.exclusive_drain_reservation` |
 | `require` | typed refusal on **every** epoch advance and drain reservation → controller-wide stall; doctor ERROR, nonzero exit | CAS |
 
-`gc doctor` renders the graph-class store's verdict specifically (`store=graph kind=sqlite capable=false reason="SQLiteStore predates ConditionalWriter"`), per the observability section's per-store array — never folded into an aggregate boolean.
+`pc doctor` renders the graph-class store's verdict specifically (`store=graph kind=sqlite capable=false reason="SQLiteStore predates ConditionalWriter"`), per the observability section's per-store array — never folded into an aggregate boolean.
 
 Runbook text (verbatim, shipped with the C4/C6 PR):
 
 ```markdown
 ### conditional_writes where [beads] graph_store = "sqlite" — interim rules
 
-- `require` is FORBIDDEN while the running gc predates the sqlite
+- `require` is FORBIDDEN while the running pc predates the sqlite
   ConditionalWriter. Every molecule.Attach epoch advance and every
   exclusive-drain reservation would refuse → controller-wide stall.
-  gc doctor renders this ERROR (nonzero exit) before you deploy it. Believe it.
+  pc doctor renders this ERROR (nonzero exit) before you deploy it. Believe it.
 - `auto` is safe but a no-op for graph-class writes: DEGRADED, typed event,
   today's TOCTOU behavior retained. You gain nothing on the fence keys.
 - Lift the prohibition only when ALL hold:
@@ -1891,14 +1891,14 @@ Runbook text (verbatim, shipped with the C4/C6 PR):
   (3) >= 1 week soak on the reference deployment at `auto` with zero degraded events
       from the graph store and doctor showing graph=capable.
 - Revision-keyed CAS (UpdateIssueIfMatch et al.) on this file is trustworthy
-  only when every gc binary on the host runs a revision-bumping build —
+  only when every pc binary on the host runs a revision-bumping build —
   an old binary's writes do not bump the column (ABA). Value-CAS
   (CompareAndSetMetadataKey) is immune; C4/C6 use only value-CAS.
-- Mixed writers on one .gc/beads.sqlite are the controller PLUS every
-  short-lived gc CLI process on the host. CAS mutual exclusion holds only
+- Mixed writers on one .pc/beads.sqlite are the controller PLUS every
+  short-lived pc CLI process on the host. CAS mutual exclusion holds only
   when every writer is CAS-active or exactly one writer exists. Flip modes
   via city.toml + controller restart only; a per-process env override
-  (GC_BEADS_CONDITIONAL_WRITES) splits the writer set on a single file —
+  (PC_BEADS_CONDITIONAL_WRITES) splits the writer set on a single file —
   exactly the mixed-writer topology doctor warns about.
 ```
 
@@ -1942,7 +1942,7 @@ Owner beads get closed and bulk-purged in this project (the cache-reconcile inci
 
 ```
 # .github/CODEOWNERS
-/internal/rollout/registry.go @gastownhall/gascity-admins
+/internal/rollout/registry.go @honki12345/plasma-city-admins
 ```
 
 Every Spec addition, `Expires` extension, `FlipDueBy` deferral, and category claim now requires a named-human review. In an agent-authored repo this is the only real tooth for semantic judgments ("is this genuinely a killswitch?"); the design says so plainly rather than pretending a test can read a justification string.
@@ -1997,9 +1997,9 @@ Wall-clock `Expires` moves **entirely** out of the merge path. A scheduled night
 - Tombstone past its version window (§11.5).
 - `Owner.Bead` closed or purged — the radar re-files a fresh bead and names `Owner.GitHub`, so a fired trigger can never point at a tombstoned bead with nobody attached.
 
-The same findings feed `gc doctor`'s Rollout Flags section: approaching/announced items render as WARN; radar-surfaced *past-due* items render per the doctor exit contract pinned in §10 (ERROR, nonzero exit). Operators see the debt; the merge pipeline never stalls on it.
+The same findings feed `pc doctor`'s Rollout Flags section: approaching/announced items render as WARN; radar-surfaced *past-due* items render per the doctor exit contract pinned in §10 (ERROR, nonzero exit). Operators see the debt; the merge pipeline never stalls on it.
 
-**The one exception:** past-due `Expires` *does* hard-fail PR CI when `internal/rollout/registry.go` itself is in the diff — you must confront the registry's debt to touch the registry. Mechanically: the Check workflow sets `GC_ROLLOUT_EXPIRY_GATE=1` only when the PR's changed-files list includes `registry.go`, and the expiry assertion in `registry_test.go` is gated on that env var. A commit's verdict still never changes without a diff *to this file*, so bisect and unrelated PRs stay green.
+**The one exception:** past-due `Expires` *does* hard-fail PR CI when `internal/rollout/registry.go` itself is in the diff — you must confront the registry's debt to touch the registry. Mechanically: the Check workflow sets `PC_ROLLOUT_EXPIRY_GATE=1` only when the PR's changed-files list includes `registry.go`, and the expiry assertion in `registry_test.go` is gated on that env var. A commit's verdict still never changes without a diff *to this file*, so bisect and unrelated PRs stay green.
 
 ### 11.4 Per-category immortality rules
 
@@ -2051,7 +2051,7 @@ Tombstone lifetime is **version-anchored, never wall-clock, never "one release"*
 One PR, four places, each with a test that fails if skipped:
 
 1. **Config field + pure accessor** on the *owning* section struct (e.g. `BeadsConfig.ConditionalWrites` with jsonschema enum tags, accessor mapping `""`→default). If the section is whole-table LWW in `mergeFragment`, the per-field `IsDefined` preservation branch **and its hand-written merge regression test** (the `daemon.formula_v2` template) land here (§5). Load-time enum validation is registry-driven and comes for free.
-2. **The Spec** in `internal/rollout/registry.go`. `registry_test.go` gates, all deterministic: Category in the closed enum; `ConfigPath` reflection-resolves against `config.City`'s toml tags; `EnvOverride` is `""` or a `GC_*` name registered in testenv `LeakVectorVars`; **`Default` equals the typed accessor's value over a zero-value `config.City`** (closing the two-homes drift where doctor renders the registry while the binary behaves per the accessor — a half-landed graduation PR fails here); dual Owner non-empty; per-category `Expires`/`VersionAnchor` rules (§11.4); `SelectsBetween` names both mechanical code paths.
+2. **The Spec** in `internal/rollout/registry.go`. `registry_test.go` gates, all deterministic: Category in the closed enum; `ConfigPath` reflection-resolves against `config.City`'s toml tags; `EnvOverride` is `""` or a `PC_*` name registered in testenv `LeakVectorVars`; **`Default` equals the typed accessor's value over a zero-value `config.City`** (closing the two-homes drift where doctor renders the registry while the binary behaves per the accessor — a half-landed graduation PR fails here); dual Owner non-empty; per-category `Expires`/`VersionAnchor` rules (§11.4); `SelectsBetween` names both mechanical code paths.
 3. **Typed accessor on `Flags`** plus the generated `rollout.With<FlagName>(...)` ForTest option, always as a pair.
 4. **DI threading**: factory stamping for store-mediated flags, options-struct fields for consumers, plus the entry-point test asserting a temp-`city.toml` value is observed by a probe (§7).
 
@@ -2071,12 +2071,12 @@ The operating principle for this section: **the running daemon is the source of 
 
 | Surface | Stage | Mechanism | What it answers |
 |---|---|---|---|
-| `gc doctor` — Rollout Flags section | 1 | Registry-rendered, local resolution with mandatory banner | "What would this shell resolve, and is any store incapable?" |
+| `pc doctor` — Rollout Flags section | 1 | Registry-rendered, local resolution with mandatory banner | "What would this shell resolve, and is any store incapable?" |
 | `beads.conditional_writes.degraded` typed event | registered 2, emitted 3 | Event bus, latched once per store | "Did any store silently fall back to legacy writes, ever?" (push, alertable) |
 | Status wire + live-API doctor | 4 | Huma-typed aggregate + per-store array, rides the go.mod-bump regen | "What is the daemon *actually* running, including its latches and notices?" |
 | `/v0/config/explain` per-layer origin | deferred | New compose.go provenance plumbing | "Which fragment set this?" — built when someone asks, costed honestly then |
 
-### 12.1 `gc doctor` (slice 1)
+### 12.1 `pc doctor` (slice 1)
 
 Doctor gains a **Rollout Flags** section rendered by iterating the registry — a new flag gets its row for free from its `Spec` (Key, Owner, Expires, ConfigPath) plus the resolved `Flags` value and, for capability-gated flags, the per-store verdicts.
 
@@ -2087,7 +2087,7 @@ Rollout Flags
   ! city not running — values resolved from this shell's env and PATH
     and may differ from the daemon
 
-  beads.conditional_writes   mode=require   origin=config   owner=ga-c4cas / @gastownhall/gascity-flags
+  beads.conditional_writes   mode=require   origin=config   owner=ga-c4cas / @honki12345/plasma-city-flags
     expires: 2027-01-15 (radar-tracked)
     stores:
       graph (sqlite)        probe=capable    latch=unlatched   ACTIVE
@@ -2165,7 +2165,7 @@ Require-mode refusals do **not** get their own event type: each refusal is a typ
 - **Every refusal and degrade line carries `mode` and `origin`.** Break-glass scope is per-process, so two processes of one city can legitimately resolve opposite modes; the first log line must make that visible without correlation work: `conditional_writes refused: store=rig/gastown gate=drain_reservation mode=require origin=env reason="bd 1.1.0 lacks --if-revision"`.
 - **Store-open veto** (auto ∧ incapable) emits the factory-style `BeadsDiagnostic{PreflightGate:"conditional_writes", PreflightReason:...}` and one `conditional_writes_unavailable` structured log per store — the `native_store_unavailable` vocabulary operators already grep for.
 - **Contention forensics:** every `PreconditionFailedError` carries `Expected` and `Current` revisions, so a genuinely contended key versus the CachingStore stale-revision livelock versus BdStore cross-key revision interference are distinguishable from the error text alone.
-- **Startup is where env problems surface, fatally or loudly.** An unparseable `GC_BEADS_CONDITIONAL_WRITES` value fails startup naming the var, the raw value, and the grammar (`off|auto|require` — nothing else). A *valid* env value that contradicts an explicitly-set config value starts up but emits a startup structured log plus a typed event and a retained notice: `conditional_writes=off (env GC_BEADS_CONDITIONAL_WRITES) overriding require (config)`.
+- **Startup is where env problems surface, fatally or loudly.** An unparseable `PC_BEADS_CONDITIONAL_WRITES` value fails startup naming the var, the raw value, and the grammar (`off|auto|require` — nothing else). A *valid* env value that contradicts an explicitly-set config value starts up but emits a startup structured log plus a typed event and a retained notice: `conditional_writes=off (env PC_BEADS_CONDITIONAL_WRITES) overriding require (config)`.
 
 ### 12.4 Notice retention
 
@@ -2219,7 +2219,7 @@ type ConditionalWriteStoreVerdict struct {
 }
 ```
 
-This is the daemon's **own latched snapshot** — boot-resolved mode, real per-store latches, retained notices — not a re-derivation. From this stage, `gc doctor` queries the live API whenever the city is up and renders that snapshot verbatim (probe *and* latch columns now both real); local re-resolution with the 12.1 banner becomes the fallback for a stopped city only. Doctor and the dashboard agree by construction because they render the same array.
+This is the daemon's **own latched snapshot** — boot-resolved mode, real per-store latches, retained notices — not a re-derivation. From this stage, `pc doctor` queries the live API whenever the city is up and renders that snapshot verbatim (probe *and* latch columns now both real); local re-resolution with the 12.1 banner becomes the fallback for a stopped city only. Doctor and the dashboard agree by construction because they render the same array.
 
 ### 12.6 Runbook entries
 
@@ -2232,7 +2232,7 @@ The supported whole-city rollback is a config edit plus restart — the flag is 
 conditional_writes = "off"   # was "require"; restart the city to apply
 ```
 
-`GC_BEADS_CONDITIONAL_WRITES` exists for deployments where config is baked and immutable — its named consumer. Its scope is **per-process**: it affects only processes that read it at start. Setting it in the controller's unit does *not* change what an operator shell or an agent-invoked `gc hook` resolves — expect the two vantage points to disagree, and read the `origin=` field in the first log line before concluding anything. Grammar is exactly `off|auto|require`; any other spelling (`disable`, `false`, `Require `) **fails the process at startup** naming the var, the raw value, and the grammar — a break-glass that silently no-ops at 2am is a failed break-glass. After the incident, remove the var: the `env_overrides_config` notice in doctor/status is the standing indicator that you forgot.
+`PC_BEADS_CONDITIONAL_WRITES` exists for deployments where config is baked and immutable — its named consumer. Its scope is **per-process**: it affects only processes that read it at start. Setting it in the controller's unit does *not* change what an operator shell or an agent-invoked `pc hook` resolves — expect the two vantage points to disagree, and read the `origin=` field in the first log line before concluding anything. Grammar is exactly `off|auto|require`; any other spelling (`disable`, `false`, `Require `) **fails the process at startup** naming the var, the raw value, and the grammar — a break-glass that silently no-ops at 2am is a failed break-glass. After the incident, remove the var: the `env_overrides_config` notice in doctor/status is the standing indicator that you forgot.
 
 **Restart after a bd upgrade (or downgrade).**
 Capability is probed lazily and latched per store instance; nothing is persisted (restart re-probes live state — no status files). Upgrading bd in place does **not** clear an existing incapable latch: the store stays DEGRADED (auto) or refusing (require) until the process restarts. Doctor makes this legible as `probe=capable latch=incapable` — the fix line it prints is "restart to re-probe", not "reinstall bd". A downgrade in place trips the unknown-flag classifier on the next CAS write, flips the latch incapable mid-run, and fires the degraded event once; fix PATH/version, then restart.
@@ -2245,24 +2245,24 @@ Forbidden until the sqlite `CompareAndSetMetadataKey` integration test (a blocki
 
 ## 13. Migration of existing ad-hoc flags
 
-Stages 1–4 unavoidably leave two flag mechanisms in the tree: `internal/rollout` and the legacy pile (`cmd/gc/feature_flags.go`, `internal/api` `syncFeatureFlags`, two package-global `atomic.Bool`s, and ~8 divergent `GC_*` env parsers). The failure mode is not that the old code exists — it is that the old code keeps *recruiting*: an agent adding flag #3 greps for "feature flag", finds `applyFeatureFlags` with seven call sites versus `internal/rollout` with one consumer, and copies the global-setter pattern. This section makes the old mechanisms frozen at stage 1, absorbed on a committed schedule, and un-copyable in between.
+Stages 1–4 unavoidably leave two flag mechanisms in the tree: `internal/rollout` and the legacy pile (`cmd/pc/feature_flags.go`, `internal/api` `syncFeatureFlags`, two package-global `atomic.Bool`s, and ~8 divergent `PC_*` env parsers). The failure mode is not that the old code exists — it is that the old code keeps *recruiting*: an agent adding flag #3 greps for "feature flag", finds `applyFeatureFlags` with seven call sites versus `internal/rollout` with one consumer, and copies the global-setter pattern. This section makes the old mechanisms frozen at stage 1, absorbed on a committed schedule, and un-copyable in between.
 
 ### 13.1 Stage-1 freeze: the legacy mechanisms stop growing before they shrink
 
 Both freeze tests land in the stage-1 PR, before any migration code. They are ratchets: shrinkage requires a baseline edit (loud, reviewed, trivially approved); growth fails CI naming the offending file.
 
-**13.1.1 Legacy flag-mechanism golden list.** A boundary test in `cmd/gc` (same shape as `TestGCNonTestFilesStayOnWorkerBoundary`, `cmd/gc/worker_boundary_import_test.go:11`) walks non-test source and fails on any reference to the four legacy symbols beyond a checked-in inventory:
+**13.1.1 Legacy flag-mechanism golden list.** A boundary test in `cmd/pc` (same shape as `TestGCNonTestFilesStayOnWorkerBoundary`, `cmd/pc/worker_boundary_import_test.go:11`) walks non-test source and fails on any reference to the four legacy symbols beyond a checked-in inventory:
 
 ```go
-// cmd/gc/legacy_flag_freeze_test.go — TEMPORARY: deleted in stage 5 when the inventory hits zero.
+// cmd/pc/legacy_flag_freeze_test.go — TEMPORARY: deleted in stage 5 when the inventory hits zero.
 var legacyFlagInventory = map[string]int{ // file → reference count; shrink-only
-	"cmd/gc/feature_flags.go":           1, // applyFeatureFlags definition
-	"cmd/gc/cmd_start.go":               1, // :673
-	"cmd/gc/controller.go":              1, // :923
-	"cmd/gc/cmd_agent.go":               2, // :52, :70
-	"cmd/gc/cmd_sling.go":               1, // :247
-	"cmd/gc/api_state.go":               1, // :1808 (reload path)
-	"cmd/gc/doctor_provider_catalog.go": 1, // :146
+	"cmd/pc/feature_flags.go":           1, // applyFeatureFlags definition
+	"cmd/pc/cmd_start.go":               1, // :673
+	"cmd/pc/controller.go":              1, // :923
+	"cmd/pc/cmd_agent.go":               2, // :52, :70
+	"cmd/pc/cmd_sling.go":               1, // :247
+	"cmd/pc/api_state.go":               1, // :1808 (reload path)
+	"cmd/pc/doctor_provider_catalog.go": 1, // :146
 	"internal/api/server.go":            3, // syncFeatureFlags def :229 + calls :197, :203
 }
 // Frozen symbols: applyFeatureFlags, syncFeatureFlags,
@@ -2271,13 +2271,13 @@ var legacyFlagInventory = map[string]int{ // file → reference count; shrink-on
 
 Test files are frozen by per-package count ceiling (not file inventory — `internal/molecule` alone has 44 setter save/restores today and enumerating them buys nothing). A new test using `SetFormulaV2Enabled` in a package whose ceiling is met fails with "use rollout.ForTest(t, rollout.WithFormulaV2(...)) instead".
 
-**13.1.2 `GC_*` env-read frozen baseline.** A registry-driven AST lint in `internal/rollout` (precedent: `TestNoLeakVectorReadsAtPackageInit`) walks every package for `os.Getenv`/`os.LookupEnv` calls whose string-literal argument matches `^GC_`, and fails unless the (file, var) pair is in one of three buckets:
+**13.1.2 `PC_*` env-read frozen baseline.** A registry-driven AST lint in `internal/rollout` (precedent: `TestNoLeakVectorReadsAtPackageInit`) walks every package for `os.Getenv`/`os.LookupEnv` calls whose string-literal argument matches `^PC_`, and fails unless the (file, var) pair is in one of three buckets:
 
 1. `internal/testenv`'s documented test-gate vars;
 2. a registry `Spec.EnvOverride` read inside `rollout.Resolve` (the only production home for flag env reads);
-3. the checked-in baseline `internal/rollout/gc_env_baseline.go` — an enumerated `[]envReadSite{{File, Var}}` covering today's identity/path/creds/tuning reads (`GC_DOLT_ARCHIVE_LEVEL`, `GC_EVENTS_ROTATION_MAX_SIZE_BYTES`, the supervisor re-export sites, etc.).
+3. the checked-in baseline `internal/rollout/pc_env_baseline.go` — an enumerated `[]envReadSite{{File, Var}}` covering today's identity/path/creds/tuning reads (`PC_DOLT_ARCHIVE_LEVEL`, `PC_EVENTS_ROTATION_MAX_SIZE_BYTES`, the supervisor re-export sites, etc.).
 
-Non-literal env names in those calls are forbidden outside `internal/testenv`. A shadow flag now costs a reviewed baseline edit in a CODEOWNERS-adjacent file — mechanically more expensive than writing a Spec. Unlike the golden list, **this test is permanent infrastructure**: it outlives the migration and guards against flag #9 arriving as a bare `os.Getenv("GC_SKIP_EPOCH_VERIFY")`.
+Non-literal env names in those calls are forbidden outside `internal/testenv`. A shadow flag now costs a reviewed baseline edit in a CODEOWNERS-adjacent file — mechanically more expensive than writing a Spec. Unlike the golden list, **this test is permanent infrastructure**: it outlives the migration and guards against flag #9 arriving as a bare `os.Getenv("PC_SKIP_EPOCH_VERIFY")`.
 
 ### 13.2 formula_v2: Spec on day one, code migration as a committed bead
 
@@ -2291,7 +2291,7 @@ The registry is born at N=2: the formula_v2 Spec registers in the stage-1 PR, mo
 	ConfigPath:     "daemon.formula_v2", // *bool, nil → enabled (default-ON kill of the v1 path)
 	EnvOverride:    "",                  // no env var exists today; none is added
 	Default:        BoolDefault(true),
-	Owner:          Owner{Bead: "ga-XXXXX", GitHub: "@gastownhall/gascity-flags"},
+	Owner:          Owner{Bead: "ga-XXXXX", GitHub: "@honki12345/plasma-city-flags"},
 	Expires:        "…",                 // mandatory: infra-migration is never immortal
 	VersionAnchor:  "formula-v1 removal floor",
 	SelectsBetween: [2]string{"graph-compiled v2 molecules (graph-apply instantiation)", "sequential v1 step execution"},
@@ -2303,7 +2303,7 @@ The **stage-5 code migration is a blocking bead in the same milestone as CAS**, 
 
 | Deleted | Replaced by |
 |---|---|
-| `cmd/gc/feature_flags.go` + all 7 call sites (13.1.1 table) | `Flags.FormulaV2()` resolved once in `loadCityConfig*`, threaded by DI |
+| `cmd/pc/feature_flags.go` + all 7 call sites (13.1.1 table) | `Flags.FormulaV2()` resolved once in `loadCityConfig*`, threaded by DI |
 | `internal/api/server.go` `syncFeatureFlags` (:197, :203, :229) | server options struct carries `rollout.Flags`; the server never re-resolves |
 | `formula` package `formulaV2Enabled` atomic.Bool + `SetFormulaV2Enabled` | explicit parameter, the existing `ValidateHostRequirements(f, formulaV2Enabled bool)` shape |
 | `internal/molecule/graph_apply.go:25` `graphApplyEnabled` atomic.Bool + `SetGraphApplyEnabled`/`GraphApplyEnabled` | field on the molecule/Instantiate options struct |
@@ -2318,9 +2318,9 @@ The two legacy env gates have **opposite precedence today**, and absorption must
 
 | Env var | Config home | Precedence today (verified) | `Spec.EnvSemantics` | Category |
 |---|---|---|---|---|
-| `GC_DOLT_AUTO_GC_ENABLED` | `[dolt] auto_gc_enabled` (`*bool`) | fills **only when config is nil** — explicit config wins (`dolt_start_managed.go:972`) | `EnvFillsNil` | infra-killswitch (no Expires; long-lived allowed) |
-| `GC_EVENTS_ROTATION_ENABLED` | `[events.rotation] enabled` | set env **wins over config**; invalid warns and keeps config (`providers.go:998`) | `EnvOverrides` | infra-killswitch |
-| `GC_BEADS_CONDITIONAL_WRITES` | `[beads] conditional_writes` | (new) | `EnvOverrides` | infra-rollout |
+| `PC_DOLT_AUTO_GC_ENABLED` | `[dolt] auto_gc_enabled` (`*bool`) | fills **only when config is nil** — explicit config wins (`dolt_start_managed.go:972`) | `EnvFillsNil` | infra-killswitch (no Expires; long-lived allowed) |
+| `PC_EVENTS_ROTATION_ENABLED` | `[events.rotation] enabled` | set env **wins over config**; invalid warns and keeps config (`providers.go:998`) | `EnvOverrides` | infra-killswitch |
+| `PC_BEADS_CONDITIONAL_WRITES` | `[beads] conditional_writes` | (new) | `EnvOverrides` | infra-rollout |
 
 `Resolve` honors the per-Spec semantics:
 
@@ -2342,7 +2342,7 @@ case EnvOverrides: // break-glass contract: env wins, contradiction is push-loud
 
 Absorption mechanics, both flags, stage 5: register the Spec (ConfigPath reflection-verified against the existing toml tags — no config field moves), reroute the `os.Getenv` read from `dolt_start_managed.go` / `providers.go` into `Resolve`, delete `parseEnvAutoGCEnabled` and `parseEventsRotationEnabled` in favor of the one shared bool grammar, and register both vars in `LeakVectorVars`. **Grammar superset test:** the shared bool grammar is extended with `enabled`/`disabled` (case-insensitive, trimmed) specifically so it is a strict superset of both legacy parsers; a unit test feeds every spelling either legacy parser accepted (`ParseBool` spellings, `ON`/`OFF`, `y`/`yes`/`enabled`, …) and asserts identical results — no operator's working unit file breaks on upgrade.
 
-Out of scope, deliberately: the sibling numeric tuning vars (`GC_DOLT_MAX_CONNECTIONS`, `GC_EVENTS_ROTATION_MAX_SIZE_BYTES`, `GC_EVENTS_ROTATION_RETAIN_AGE`, …) are configuration overlays, not rollout gates — they do not enter the registry, but they ARE pinned in the 13.1.2 baseline so they cannot multiply silently. The supervisor child-env re-export of `GC_DOLT_AUTO_GC_ENABLED` (`beads_provider_lifecycle.go:2003/2039`) is part of the flag's shipped interface and is untouched; its read sites live in the baseline. If the fills-nil/overrides pair is ever unified on env-wins, that is a standalone, release-noted breaking change with a doctor callout — with its own migration section, not this one.
+Out of scope, deliberately: the sibling numeric tuning vars (`PC_DOLT_MAX_CONNECTIONS`, `PC_EVENTS_ROTATION_MAX_SIZE_BYTES`, `PC_EVENTS_ROTATION_RETAIN_AGE`, …) are configuration overlays, not rollout gates — they do not enter the registry, but they ARE pinned in the 13.1.2 baseline so they cannot multiply silently. The supervisor child-env re-export of `PC_DOLT_AUTO_GC_ENABLED` (`beads_provider_lifecycle.go:2003/2039`) is part of the flag's shipped interface and is untouched; its read sites live in the baseline. If the fills-nil/overrides pair is ever unified on env-wins, that is a standalone, release-noted breaking change with a doctor callout — with its own migration section, not this one.
 
 ### 13.4 The graph_workflows tombstone
 
@@ -2353,7 +2353,7 @@ Out of scope, deliberately: the sibling numeric tuning vars (`GC_DOLT_MAX_CONNEC
 var retiredKeys = []RetiredKey{
 	{
 		Key:       "daemon.graph_workflows",
-		RemovedIn: "v1.5", // gc version anchor at the stage-5 merge — never a wall-clock date
+		RemovedIn: "v1.5", // pc version anchor at the stage-5 merge — never a wall-clock date
 		Message: "daemon.graph_workflows was a deprecated alias for daemon.formula_v2 " +
 			"(alias removed in v1.5); set daemon.formula_v2 instead",
 	},
@@ -2367,8 +2367,8 @@ A retired key downgrades from fatal-unknown-key to this warning; the alias-honor
 Freeze (stage 1) → CAS ships on the new subsystem (stages 2–4) → absorption (stage 5, committed bead). The milestone is closed only when:
 
 - `grep -rn "applyFeatureFlags\|syncFeatureFlags\|SetFormulaV2Enabled\|SetGraphApplyEnabled\|LockV2ForTest" --include="*.go"` returns zero hits, tests included;
-- `cmd/gc/feature_flags.go` and `internal/formulatest/v2.go` are deleted, and `cmd/gc/legacy_flag_freeze_test.go` is deleted with them (its inventory reached zero — a freeze test guarding nothing is debt too);
-- `os.Getenv`/`LookupEnv` reads of `GC_DOLT_AUTO_GC_ENABLED` and `GC_EVENTS_ROTATION_ENABLED` exist only inside `rollout.Resolve`;
+- `cmd/pc/feature_flags.go` and `internal/formulatest/v2.go` are deleted, and `cmd/pc/legacy_flag_freeze_test.go` is deleted with them (its inventory reached zero — a freeze test guarding nothing is debt too);
+- `os.Getenv`/`LookupEnv` reads of `PC_DOLT_AUTO_GC_ENABLED` and `PC_EVENTS_ROTATION_ENABLED` exist only inside `rollout.Resolve`;
 - `graph_workflows` appears only in `retiredKeys` and its test;
 - the 13.1.2 env-read baseline test remains, permanently, as the tax collector for any future shadow flag.
 
@@ -2391,7 +2391,7 @@ daemon_formula_v2        = true
 conditional_writes = "require"   # beside bd_compatibility
 ```
 
-Rejected because it fights the config system's native idiom on three fronts. Progressive activation is *by section presence* (`md.IsDefined`), so a flag divorced from its owning section stops participating in the activation model its subsystem uses. A new `[features]` table is a **new section**, which under `mergeFragment`'s per-section semantics needs its own merge wiring from day one — the "central table is simpler" intuition is exactly backwards, since `[beads]` placement reuses the existing table plumbing plus one per-field preservation branch (§4). And co-location is the real reviewer affordance: `conditional_writes` sits one line from `bd_compatibility`, whose version-gate semantics it will eventually merge into at graduation. The one thing a central table buys — discoverability — is recovered losslessly by the registry, `gc doctor`'s Rollout Flags section, and (stage 4) the status wire, which enumerate every flag regardless of which section holds it.
+Rejected because it fights the config system's native idiom on three fronts. Progressive activation is *by section presence* (`md.IsDefined`), so a flag divorced from its owning section stops participating in the activation model its subsystem uses. A new `[features]` table is a **new section**, which under `mergeFragment`'s per-section semantics needs its own merge wiring from day one — the "central table is simpler" intuition is exactly backwards, since `[beads]` placement reuses the existing table plumbing plus one per-field preservation branch (§4). And co-location is the real reviewer affordance: `conditional_writes` sits one line from `bd_compatibility`, whose version-gate semantics it will eventually merge into at graduation. The one thing a central table buys — discoverability — is recovered losslessly by the registry, `pc doctor`'s Rollout Flags section, and (stage 4) the status wire, which enumerate every flag regardless of which section holds it.
 
 #### 14.1.2 Per-consumer knobs
 
@@ -2403,7 +2403,7 @@ conditional_writes_drain    = "auto"      # C6 reservation
 conditional_writes_api      = "off"       # C2 If-Match
 ```
 
-Rejected because it configures a race back into existence. `gc.control_epoch` and `gc.drain.reserved_by` can live on the *same store*; `dispatch=require, drain=off` makes one process a CAS writer and a legacy writer against one ledger — the mixed-writer clobber that §9's fleet invariant exists to forbid, now expressible in TOML and green in every test. It also triples the lifecycle surface (three Specs, three graduation predicates, three tombstones, a 12-cell operational matrix in doctor) and creates permanent partial states with no forcing function to collapse them. Staged adoption is real but it is a *code-landing* sequence (C4/C6 in stage 3, C2 in stage 4), not a config surface: an operator opting in opts the whole write discipline in.
+Rejected because it configures a race back into existence. `pc.control_epoch` and `pc.drain.reserved_by` can live on the *same store*; `dispatch=require, drain=off` makes one process a CAS writer and a legacy writer against one ledger — the mixed-writer clobber that §9's fleet invariant exists to forbid, now expressible in TOML and green in every test. It also triples the lifecycle surface (three Specs, three graduation predicates, three tombstones, a 12-cell operational matrix in doctor) and creates permanent partial states with no forcing function to collapse them. Staged adoption is real but it is a *code-landing* sequence (C4/C6 in stage 3, C2 in stage 4), not a config surface: an operator opting in opts the whole write discipline in.
 
 #### 14.1.3 Plain-bool gate
 
@@ -2415,7 +2415,7 @@ ConditionalWrites *bool `toml:"conditional_writes,omitempty"` // on|off cliff
 func (b BeadsConfig) ConditionalWritesMode() rollout.Mode // Off | Auto | Require
 ```
 
-Rejected because a bool makes heterogeneous-fleet rollout a cliff between "off" (no protection) and "refused writes" (one stale bd bricks the drain path). The middle state is not decoration: `Auto` = *use CAS where the resolved store is capable, degrade loudly elsewhere* is what makes incremental adoption survivable, and `Require` = *fail closed* is a distinct contract, not "very on". The repo's own correctness rollouts already walk this shape (`GC_WORK_RECORD_ENFORCE` warn→enforce, `GC_WISP_GC_*` dry-run→act). Kill-switches that genuinely are binary keep the `*bool` idiom — the two value kinds coexist in the registry by design (§2).
+Rejected because a bool makes heterogeneous-fleet rollout a cliff between "off" (no protection) and "refused writes" (one stale bd bricks the drain path). The middle state is not decoration: `Auto` = *use CAS where the resolved store is capable, degrade loudly elsewhere* is what makes incremental adoption survivable, and `Require` = *fail closed* is a distinct contract, not "very on". The repo's own correctness rollouts already walk this shape (`PC_WORK_RECORD_ENFORCE` warn→enforce, `PC_WISP_GC_*` dry-run→act). Kill-switches that genuinely are binary keep the `*bool` idiom — the two value kinds coexist in the registry by design (§2).
 
 #### 14.1.4 RemovalTrigger predicate DSL
 
@@ -2450,16 +2450,16 @@ Rejected as N=0 governance. The complete historical inventory of flag-shaped thi
 
 #### 14.1.6 Daemon-only EnvOverride restriction (red-team OO-8 sub-fix)
 
-Proposed: restrict `EnvOverride` on process-latched correctness flags to the daemon entry point, so `gc hook`/`gc sling` CLI paths resolve config-only and cross-process mode divergence becomes inexpressible. **Rejected for v1.** It gives the resolver entry-point awareness — a new resolution axis ("which binary am I?") threaded through `ResolveOptions` and every loader — to prevent a divergence the adopted fixes already make visible in the first log line: break-glass scope is documented as per-process (§5), every refusal/degrade diagnostic carries `mode=… origin=…`, and an env override contradicting explicitly-set config emits a startup structured log plus typed event. The threat model (operator break-glasses the controller unit while agent-invoked CLI paths still resolve `require`) is real but diagnosable in seconds under the adopted design. Revisit trigger: one actual bifurcated incident where origin-tagged diagnostics proved insufficient — then the restriction returns as a per-Spec field, not a resolver rewrite.
+Proposed: restrict `EnvOverride` on process-latched correctness flags to the daemon entry point, so `pc hook`/`pc sling` CLI paths resolve config-only and cross-process mode divergence becomes inexpressible. **Rejected for v1.** It gives the resolver entry-point awareness — a new resolution axis ("which binary am I?") threaded through `ResolveOptions` and every loader — to prevent a divergence the adopted fixes already make visible in the first log line: break-glass scope is documented as per-process (§5), every refusal/degrade diagnostic carries `mode=… origin=…`, and an env override contradicting explicitly-set config emits a startup structured log plus typed event. The threat model (operator break-glasses the controller unit while agent-invoked CLI paths still resolve `require`) is real but diagnosable in seconds under the adopted design. Revisit trigger: one actual bifurcated incident where origin-tagged diagnostics proved insufficient — then the restriction returns as a per-Spec field, not a resolver rewrite.
 
 #### 14.1.7 Direction-explicit `force-off` env grammar (red-team PV-4 sub-fix)
 
 ```bash
 # REJECTED: a second, direction-aware grammar for downgrades
-GC_BEADS_CONDITIONAL_WRITES=force-off
+PC_BEADS_CONDITIONAL_WRITES=force-off
 
 # ADOPTED: mode names only; anything else fails startup on correctness flags
-GC_BEADS_CONDITIONAL_WRITES=off|auto|require
+PC_BEADS_CONDITIONAL_WRITES=off|auto|require
 ```
 
 Proposed so that downgrading a declared `require` could never be a typo'd truthy value. **Rejected as superseded**, not as wrong: the adopted grammar is *stricter* than the proposal's premise. Mode-flag env vars accept only the three literal mode names — no truthy spellings exist for tri-state flags at all — and an unparseable value on a correctness-category flag fails startup fast, naming the var, the raw value, and the grammar (§5). A typo therefore cannot downgrade anything silently; it stops the process with instructions. Adding `force-off` on top would be a second grammar to document, parse, and test, defending against a scenario with no remaining teeth.
@@ -2491,8 +2491,8 @@ Five lenses, 57 findings, zero findings rejected outright; two *sub-fixes* rejec
 | ID | Sev | Finding | Disp. | Resolution |
 |---|---|---|---|---|
 | PV-1 | BLK | Whole-table `[beads]` LWW fragment merge silently wipes `conditional_writes` (require→off) | A | Mandatory per-field `IsDefined("beads","conditional_writes")` branch in `mergeFragment` + hand-written merge regression test per flag (§4); generic harness dropped per Y-9 |
-| PV-2 | HIGH | Import-edge prompt-boundary test unimplementable (rendering lives in cmd/gc `package main`; `PromptContext.Env` leaks values without imports) | A/am | Extract `internal/prompt` (PR-1a) so the forbidden edge exists; registry-driven AST lint over PromptContext construction/Env writes/FuncMaps; value-flow half honestly stated as review-governed (§13) |
-| PV-3 | HIGH | Registry costs incentivize bypass via new bare `GC_*` getenv or `*bool` idiom | A | Frozen-baseline `GC_*` env-read inventory test + golden-list freeze on legacy flag mechanisms, both in stage 1; reverse parity mechanical for `rollout.Mode` only; `*bool` classification stated review-governed (§8) |
+| PV-2 | HIGH | Import-edge prompt-boundary test unimplementable (rendering lives in cmd/pc `package main`; `PromptContext.Env` leaks values without imports) | A/am | Extract `internal/prompt` (PR-1a) so the forbidden edge exists; registry-driven AST lint over PromptContext construction/Env writes/FuncMaps; value-flow half honestly stated as review-governed (§13) |
+| PV-3 | HIGH | Registry costs incentivize bypass via new bare `PC_*` getenv or `*bool` idiom | A | Frozen-baseline `PC_*` env-read inventory test + golden-list freeze on legacy flag mechanisms, both in stage 1; reverse parity mechanical for `rollout.Mode` only; `*bool` classification stated review-governed (§8) |
 | PV-4 | MED | Stale env var silently downgrades an explicit `require` | A + Rej | (a) startup log + typed event when env contradicts explicit config, (b) origin on status wire — adopted (§5); (c) `force-off` spelling rejected → §14.1.7 |
 | PV-5 | MED | Registry polices form, not semantics — judgment-in-Go gate wearing infra clothes passes every test | A | Required `SelectsBetween [2]string`; CODEOWNERS on `registry.go`; litmus questions in file header + PR template; design text says review-with-teeth explicitly (§13) |
 | PV-6 | MED | "Per-agent scope inexpressible by construction" overstated — `config.Agent` can express it | A | Claim reworded; reflection test fails if Agent/AgentPatch/AgentOverride gains a `rollout.Mode` field; contributor doc names the forbidden shape regardless of declaration site (§2) |
@@ -2534,7 +2534,7 @@ Five lenses, 57 findings, zero findings rejected outright; two *sub-fixes* rejec
 | LD-1 | BLK | Wall-clock Expires reds every PR with zero diff; fleet treats red as a stall; trains date-bumping | A | No bare date-vs-`time.Now()` in the Check path; version-anchored deterministic tests; wall-clock staleness → nightly non-blocking radar filing beads; expiry hard-fails PR CI only when `registry.go` is in the diff; tombstones version-anchored (§11) |
 | LD-2 | HIGH | `Stability=Stable` is an immortality hatch; the cap sharpens the incentive | A | Stability enum deleted; per-category rules in `registry_test`: rollout/migration may never be immortal, terminal state is deletion; only killswitch is long-lived; cap deleted (§11, §14.1.5) |
 | LD-3 | HIGH | Removal predicate keyed to `BD_PREV_VERSION`, which historically never moves; no terminal-state check | A | Two-stage test: `BD_VERSION` crosses floor ⇒ demand Off→Auto flip; `BD_PREV_VERSION` crosses ⇒ demand deletion of flag/accessor/config field/legacy branches; `GraduatedIn` recorded at flip (§11) |
-| LD-4 | HIGH | Nothing forces the stage-5 formula_v2 migration; the old mechanism keeps recruiting | A | Stage-1 freeze (golden-list boundary test + `GC_*` baseline); formula_v2 Spec registered day one with its own expiry so slippage trips its own teeth; migration is a committed same-milestone blocking bead; `graph_workflows` tombstone obligation registered (§8, stage 1/5) |
+| LD-4 | HIGH | Nothing forces the stage-5 formula_v2 migration; the old mechanism keeps recruiting | A | Stage-1 freeze (golden-list boundary test + `PC_*` baseline); formula_v2 Spec registered day one with its own expiry so slippage trips its own teeth; migration is a committed same-milestone blocking bead; `graph_workflows` tombstone obligation registered (§8, stage 1/5) |
 | LD-5 | MED | Owner is a decorative bead ID no test can resolve to a human | A | Dual Owner (bead ID + GitHub handle/team); `registry.go` under CODEOWNERS with a named human team (§2) |
 | LD-6 | MED | Trigger firing forces a rush Require-path flip inside an unrelated (possibly CVE) bump PR | A | `FlipDueBy = current anchor + 1 bump` — machine-checked, diff-visible, bounded deferral; silent-forever stays impossible (§11) |
 | LD-7 | MED | Built-in default lives in two files (Spec.Default vs accessor mapping) with no equality check | A | `registry_test` constructs a zero-value `config.City` and asserts each flag's typed accessor equals `Spec.Default` (§2) |
@@ -2551,7 +2551,7 @@ Five lenses, 57 findings, zero findings rejected outright; two *sub-fixes* rejec
 | OO-4 | HIGH | Break-glass env fails open on typo — one unread stderr line, then the wrong mode | A | Unparseable env on a correctness flag fails startup fast, naming var/raw value/grammar; Notices retained on the Flags value for the process lifetime (§5) |
 | OO-5 | MED | The `{mode, capable, active}` triple cannot express a mixed fleet | A/st | Wire type is aggregate verdict + typed per-store array `{store_id, kind, capable, reason}` + origin + retained Notices; rides the stage-4 regen (§12) |
 | OO-6 | MED | DEGRADED — the most-likely-to-persist state — emits nothing pushable | A | Typed `beads.conditional_writes.degraded {store, mode, reason, bd_version}` event, registered via `events.RegisterPayload`, latched once per store (§12, stage 2/3) |
-| OO-7 | MED | Uniform env-wins silently inverts `GC_DOLT_AUTO_GC_ENABLED`'s fills-nil precedence on absorption | A | Per-Spec `EnvSemantics (overrides\|fills-nil)` preserves each legacy flag's contract; unification only as an explicit release-noted breaking change; env-contradicts-config Notice/event (§5) |
+| OO-7 | MED | Uniform env-wins silently inverts `PC_DOLT_AUTO_GC_ENABLED`'s fills-nil precedence on absorption | A | Per-Spec `EnvSemantics (overrides\|fills-nil)` preserves each legacy flag's contract; unification only as an explicit release-noted breaking change; env-contradicts-config Notice/event (§5) |
 | OO-8 | MED | Env is per-process, config per-city; two processes of one city can resolve opposite modes undetected | A + Rej | Core adopted: break-glass documented per-process; mode+origin in every refusal/degrade diagnostic; env-contradicts-config startup event. Daemon-only EnvOverride sub-fix rejected → §14.1.6 |
 | OO-9 | LOW | No exit-code contract for the doctor section | A | Pinned by test: FAIL-CLOSED and radar-surfaced past-due items = ERROR + nonzero exit; DEGRADED = warning + exit 0 (§12) |
 | OO-10 | LOW | Resolve's Notices have no defined lifetime; origin facts evaporate after startup | A | Notices retained on the Flags value for the process lifetime; rendered by doctor and (stage 4) the status wire (§5) |
@@ -2579,7 +2579,7 @@ Five lenses, 57 findings, zero findings rejected outright; two *sub-fixes* rejec
 
 ## CAS rollout plan (staged)
 
-STAGE 1 — Subsystem + flag plumbing (no behavior change; flag inert). PR-1a: extract prompt rendering from cmd/gc package main into internal/prompt (mechanical move; enables the real import-boundary test). PR-1b: internal/rollout (unexported registry, Spec, Resolve with injected LookupEnv, typed Flags + ForTest With* options, Notices retained on Flags); TWO Specs registered day one (beads CAS infra-rollout + formula_v2 infra-migration, each with dual Owner, version anchor, expiry); BeadsConfig.ConditionalWrites field + pure accessor + jsonschema enum; the per-field IsDefined("beads","conditional_writes") preservation branch in mergeFragment + hand-written merge regression test; registry-driven load-time enum validation (and the bd_compatibility silent-normalize bugfix); Resolve folded into loadCityConfig/loadCityConfigWithBuiltinPacks; reload path carries the boot-latched snapshot + pending-restart Notice + regression test; registry tests (completeness, ConfigPath reflection, Default==zero-value-accessor equality, EnvOverride∈LeakVectorVars, per-category immortality rules, Agent-struct rollout.Mode guard); freeze tests (legacy flag-mechanism golden list; GC_* env-read frozen baseline); prompt-boundary import test + registry-driven AST lint; CODEOWNERS line for registry.go; gc doctor Rollout Flags section (local-resolution banner, pinned exit codes). GATE: make test + entry-point tests green; flag resolves but nothing consumes it.
+STAGE 1 — Subsystem + flag plumbing (no behavior change; flag inert). PR-1a: extract prompt rendering from cmd/pc package main into internal/prompt (mechanical move; enables the real import-boundary test). PR-1b: internal/rollout (unexported registry, Spec, Resolve with injected LookupEnv, typed Flags + ForTest With* options, Notices retained on Flags); TWO Specs registered day one (beads CAS infra-rollout + formula_v2 infra-migration, each with dual Owner, version anchor, expiry); BeadsConfig.ConditionalWrites field + pure accessor + jsonschema enum; the per-field IsDefined("beads","conditional_writes") preservation branch in mergeFragment + hand-written merge regression test; registry-driven load-time enum validation (and the bd_compatibility silent-normalize bugfix); Resolve folded into loadCityConfig/loadCityConfigWithBuiltinPacks; reload path carries the boot-latched snapshot + pending-restart Notice + regression test; registry tests (completeness, ConfigPath reflection, Default==zero-value-accessor equality, EnvOverride∈LeakVectorVars, per-category immortality rules, Agent-struct rollout.Mode guard); freeze tests (legacy flag-mechanism golden list; PC_* env-read frozen baseline); prompt-boundary import test + registry-driven AST lint; CODEOWNERS line for registry.go; pc doctor Rollout Flags section (local-resolution banner, pinned exit codes). GATE: make test + entry-point tests green; flag resolves but nothing consumes it.
 
 STAGE 2 — ConditionalWriter machinery in internal/beads (still no consumer). Interface + typed errors (PreconditionFailedError{Expected,Current}, ErrConditionalWriteUnsupported) with the revision-bump contract as the interface doc comment; BdStore --if-revision argv building + exit-code classifier (exit-9 defensive JSON parse; exit-13 latch ONLY on body code conditional-write-unsupported; unknown-flag-mentioning---if-revision → unsupported+latch; bare-13 → typed non-latching refusal); lazy memoized four-verb capability probe through the existing CommandRunner (no WithBDCapabilityProbe); dedicated CAS retry policy (re-read before re-attempt; bounded emulation loop + typed exhaustion; ambiguity self-win contract); factory stamps the resolved Mode onto every store it opens; ResolveConditionalWriter(store) seam; MemStore/FileStore native implementations + DisableConditionalWrites instance toggles; CachingStore forward + EVICT on success-with-failed-refresh AND on PreconditionFailed (livelock regression test is a MERGE GATE of this PR); NativeDoltStore delegation behind the library-version build reality; conformance suite over Mem/File/Caching in unit CI + BdStore under //go:build integration (slots into contract-test system); typed beads.conditional_writes.degraded event registered. GATE: conformance suite green across all in-process stores; classifier fake-runner tests cover 9/13-with-body/13-bare/unknown-flag/ambiguous-committed.
 
@@ -2587,7 +2587,7 @@ STAGE 3 — C4 + C6 consumers (flag becomes real). BLOCKING deliverable: sqlite 
 
 STAGE 4 — beads library bump + C2 API. go.mod bump absorbs Bead.Revision on the wire in the SAME PR: genspec regen, three tracked OpenAPI copies, dashboard TS, make dashboard-check; typed If-Match Huma header (ETag=revision); apierr precondition_failed → HTTP 412 with expected/current; explicit conditional_writes_unsupported apierr when If-Match is presented while inactive (never silently ignore a precondition); no-If-Match requests keep legacy semantics. The status-wire beads_conditional_writes struct (aggregate verdict + typed per-store array + origin + retained notices) rides this PR's unavoidable regen; doctor switches to querying the live API when the city is up. GATE: TestOpenAPISpecInSync, dashboard-check, 412/If-Match handler tests.
 
-STAGE 5 — formula_v2 migration (committed same-milestone blocking bead, slippage trips its own registered Spec's lifecycle teeth). Delete cmd/gc/feature_flags.go, api server syncFeatureFlags, SetFormulaV2Enabled/SetGraphApplyEnabled atomic.Bools, formulatest.LockV2ForTest mutex, ~20 molecule_test save/restores; thread via Flags accessors/DI; absorb GC_DOLT_AUTO_GC_ENABLED and GC_EVENTS_ROTATION_ENABLED with EnvSemantics=fills-nil preserved (any precedence unification is a separate release-noted breaking change); register the graph_workflows tombstone with RemovedIn version anchor.
+STAGE 5 — formula_v2 migration (committed same-milestone blocking bead, slippage trips its own registered Spec's lifecycle teeth). Delete cmd/pc/feature_flags.go, api server syncFeatureFlags, SetFormulaV2Enabled/SetGraphApplyEnabled atomic.Bools, formulatest.LockV2ForTest mutex, ~20 molecule_test save/restores; thread via Flags accessors/DI; absorb PC_DOLT_AUTO_GC_ENABLED and PC_EVENTS_ROTATION_ENABLED with EnvSemantics=fills-nil preserved (any precedence unification is a separate release-noted breaking change); register the graph_workflows tombstone with RemovedIn version anchor.
 
 GRADUATION (post-tag): add bdConditionalWritesMinVersion anchor to deps.env under TestBDVersionPins lockstep; probe switches from help-grep to version-compare; two-stage plain-Go lifecycle test enforces Off→Auto when BD_VERSION crosses the floor (FlipDueBy grace = +1 anchor bump for the version-bump PR) and DELETION (flag, accessor, config field, legacy read-then-write branches, tombstone mint) once BD_PREV_VERSION crosses; nightly radar files beads against the Owner for wall-clock staleness throughout.
 
@@ -2595,7 +2595,7 @@ GRADUATION (post-tag): add bdConditionalWritesMinVersion anchor to deps.env unde
 
 ### Registry shape (typed Spec)
 
-**Decision:** internal/rollout holds an UNEXPORTED canonical []Spec (read-only accessor; validator and ForTest take a []Spec parameter so subsystem tests use local synthetic registries). Spec is cut to fields with enforcement or operational teeth: Key; Category (closed enum infra-rollout|infra-migration|infra-killswitch — kept because it now carries enforced per-category lifecycle rules, see lifecycle decision); ConfigPath (reflection-verified against City toml tags); EnvOverride ("" or one GC_* name registered in testenv LeakVectorVars) + EnvSemantics (overrides|fills-nil); Default (registry_test asserts a zero-value config.City's typed accessor equals it — closes the two-homes drift); Owner (dual: bead ID + GitHub handle/team); Expires + VersionAnchor/removal floor (mandatory for rollout/migration, forbidden for killswitch); SelectsBetween [2]string naming the two mechanical code paths; Justification (documentation, not a CI tooth). DELETED: Stability enum, IntroducedIn, GraduationCriterion, Latch, the ~8-flag soft cap. registry.go goes under CODEOWNERS with a named human team.
+**Decision:** internal/rollout holds an UNEXPORTED canonical []Spec (read-only accessor; validator and ForTest take a []Spec parameter so subsystem tests use local synthetic registries). Spec is cut to fields with enforcement or operational teeth: Key; Category (closed enum infra-rollout|infra-migration|infra-killswitch — kept because it now carries enforced per-category lifecycle rules, see lifecycle decision); ConfigPath (reflection-verified against City toml tags); EnvOverride ("" or one PC_* name registered in testenv LeakVectorVars) + EnvSemantics (overrides|fills-nil); Default (registry_test asserts a zero-value config.City's typed accessor equals it — closes the two-homes drift); Owner (dual: bead ID + GitHub handle/team); Expires + VersionAnchor/removal floor (mandatory for rollout/migration, forbidden for killswitch); SelectsBetween [2]string naming the two mechanical code paths; Justification (documentation, not a CI tooth). DELETED: Stability enum, IntroducedIn, GraduationCriterion, Latch, the ~8-flag soft cap. registry.go goes under CODEOWNERS with a named human team.
 
 
 _Rationale: Every surviving field does mechanical work or gates review; the deleted five were form-filling tax (YAGNI-5), the exported-slice mutation leak (T-8) and the Stable-immortality hatch (LD-2) are closed by construction, and CODEOWNERS is the only real tooth for semantic classification in an agent-authored repo (LD-5, PV-5)._
@@ -2623,7 +2623,7 @@ _Rationale: OO-2: conditional_writes="requre" silently resolving to Off is a sil
 
 ### Resolution precedence, Origin, and env semantics
 
-**Decision:** Precedence: builtin default → merged config (existing pack→city→fragment→patch chain, untouched) → env override → per-store runtime capability veto (can never raise, only veto) → structural test override. Origin is COLLAPSED to the three values recoverable with zero loader changes: builtin | config | env (per-layer provenance and the /v0/config/explain extension are deferred until someone asks, costed honestly as new compose.go plumbing then). Env grammar for Mode flags accepts ONLY the mode names (off|auto|require — no truthy spellings for tri-state); an unparseable env value on a correctness-category flag FAILS STARTUP FAST naming var, raw value, and grammar (a break-glass that silently no-ops at 2am is a failed break-glass); when a valid env override CONTRADICTS an explicitly-set config value, Resolve emits a startup structured log + typed event, not just a pull-surface Notice. Per-Spec EnvSemantics preserves each absorbed legacy flag's existing precedence (GC_DOLT_AUTO_GC_ENABLED stays fills-nil; unifying it later is an explicit release-noted breaking change, never a migration side effect). GC_BEADS_CONDITIONAL_WRITES is kept with its named consumer: deployments with baked/immutable config. Break-glass scope is documented as per-process; refusal/degrade diagnostics always carry mode+origin so cross-process divergence is visible in the first log line. Resolve's Notices are retained on the Flags value for the process lifetime and rendered by doctor/status.
+**Decision:** Precedence: builtin default → merged config (existing pack→city→fragment→patch chain, untouched) → env override → per-store runtime capability veto (can never raise, only veto) → structural test override. Origin is COLLAPSED to the three values recoverable with zero loader changes: builtin | config | env (per-layer provenance and the /v0/config/explain extension are deferred until someone asks, costed honestly as new compose.go plumbing then). Env grammar for Mode flags accepts ONLY the mode names (off|auto|require — no truthy spellings for tri-state); an unparseable env value on a correctness-category flag FAILS STARTUP FAST naming var, raw value, and grammar (a break-glass that silently no-ops at 2am is a failed break-glass); when a valid env override CONTRADICTS an explicitly-set config value, Resolve emits a startup structured log + typed event, not just a pull-surface Notice. Per-Spec EnvSemantics preserves each absorbed legacy flag's existing precedence (PC_DOLT_AUTO_GC_ENABLED stays fills-nil; unifying it later is an explicit release-noted breaking change, never a migration side effect). PC_BEADS_CONDITIONAL_WRITES is kept with its named consumer: deployments with baked/immutable config. Break-glass scope is documented as per-process; refusal/degrade diagnostics always carry mode+origin so cross-process divergence is visible in the first log line. Resolve's Notices are retained on the Flags value for the process lifetime and rendered by doctor/status.
 
 
 _Rationale: Resolves Y-3 (Origin provenance doesn't exist to 'extend'), OO-4 (fail-open typo), PV-4/OO-7/Y-4 (env-wins retro-change and stale-var downgrade made push-loud and per-Spec), OO-8 (per-process divergence), OO-10 (notice lifetime), Y-12 (env override justified by hosted consumer)._
@@ -2633,18 +2633,18 @@ _Rationale: Resolves Y-3 (Origin provenance doesn't exist to 'extend'), OO-4 (fa
 **Decision:** Resolve is folded into the shared loaders loadCityConfig/loadCityConfigWithBuiltinPacks so cfg and Flags travel as one value — resolution stops depending on per-command discipline across the ~30 config-load sites. The conditional-writes mode has EXACTLY ONE home: the beads factory (OpenStoreAtForCity/factory.go) stamps the resolved Mode onto every store it opens; ResolveConditionalWriter(store) takes NO mode parameter and reads the stamped mode — WithConditionalWrites as a caller-facing option is deleted, so the tested-but-unreachable store-says-Require/seam-says-Off state is inexpressible. Entry-point tests (controller, hook, sling, api server) assert that require in a temp city.toml is observed by a probe write.
 
 
-_Rationale: T-1: cmd/gc has no run() choke point (verified: applyFeatureFlags call sites scattered incl. cmd_sling.go:247, cmd_agent.go:52); T-3: two homes let tests and prod diverge. Factory-stamping satisfies both threading-completeness and single-home; entry-point tests are the routeReadCmd lesson._
+_Rationale: T-1: cmd/pc has no run() choke point (verified: applyFeatureFlags call sites scattered incl. cmd_sling.go:247, cmd_agent.go:52); T-3: two homes let tests and prod diverge. Factory-stamping satisfies both threading-completeness and single-home; entry-point tests are the routeReadCmd lesson._
 
 ### Latching and hot-reload (BLOCKER 2)
 
-**Decision:** v1 of the subsystem is PROCESS-LATCHED for ALL flags; the Latch Spec field is deleted (YAGNI — no reload-tolerant flag exists yet). Operationally: controllerState retains the boot-resolved Flags; the reload path (cmd/gc/api_state.go:1808) carries that boot snapshot into ALL later-constructed components — it never hands a re-Resolved mode to new stores while old stores hold the boot mode. When on-disk config diverges from the latched value, a persistent 'pending restart: conditional_writes require (city.toml) != off (latched at start)' Notice is recorded, surfaced in doctor as a WARNING and later on the status wire. Regression test: boot Off, rewrite config to Require, trigger reload, construct a new store, assert it receives Off and the Notice fired. ResolveOptions (injected LookupEnv) threads into the reload seam.
+**Decision:** v1 of the subsystem is PROCESS-LATCHED for ALL flags; the Latch Spec field is deleted (YAGNI — no reload-tolerant flag exists yet). Operationally: controllerState retains the boot-resolved Flags; the reload path (cmd/pc/api_state.go:1808) carries that boot snapshot into ALL later-constructed components — it never hands a re-Resolved mode to new stores while old stores hold the boot mode. When on-disk config diverges from the latched value, a persistent 'pending restart: conditional_writes require (city.toml) != off (latched at start)' Notice is recorded, surfaced in doctor as a WARNING and later on the status wire. Regression test: boot Off, rewrite config to Require, trigger reload, construct a new store, assert it receives Off and the Notice fired. ResolveOptions (injected LookupEnv) threads into the reload seam.
 
 
-_Rationale: OO-1 BLOCKER / T-2 / PV-7 / CC-5: the design text permitted a legacy writer racing a CAS writer on gc.control_epoch inside one process after a routine reload — the exact corruption the flag prevents. Whole-process latching is the only definition that makes 'epoch-fence semantics never flip mid-run' true, and YAGNI independently wanted the reload machinery gone._
+_Rationale: OO-1 BLOCKER / T-2 / PV-7 / CC-5: the design text permitted a legacy writer racing a CAS writer on pc.control_epoch inside one process after a routine reload — the exact corruption the flag prevents. Whole-process latching is the only definition that makes 'epoch-fence semantics never flip mid-run' true, and YAGNI independently wanted the reload machinery gone._
 
 ### Capability model: per-store, one seam, precise classifier
 
-**Decision:** Capability is per RESOLVED store via the optional ConditionalWriter interface (ConditionalAssignmentReleaser template) with typed ErrConditionalWriteUnsupported and PreconditionFailedError{Expected,Current}. ONE injection seam: the capability probe runs through the store's existing CommandRunner (the bdReadyProjectionEnabled shape); WithBDCapabilityProbe is deleted so fake probe and fake runner can never contradict. The probe is LAZY (memoized on first conditional write, not store construction — no subprocess tax on every gc hook), greps the help of ALL FOUR verbs the consumers use (update/close/assign/delete — a mid-merge dev bd can support one but not another), and switches to ProbeBDVersion vs a deps.env bdConditionalWritesMinVersion anchor the day beads tags the release. Classifier: exit 9 → defensively parse the stdout JSON body into PreconditionFailedError; exit 13 latches capable=false ONLY when the machine-parseable body code equals conditional-write-unsupported — a bare 13 (e.g. the beads#3734 close-authority gate) surfaces as a typed NON-latching per-write refusal; usage/unknown-flag errors mentioning --if-revision (what pre-#4682 bd actually emits) map to ErrConditionalWriteUnsupported and trip the latch. Doctor renders probe verdict and runtime latch separately. Nothing persisted; restart re-probes (no-status-files).
+**Decision:** Capability is per RESOLVED store via the optional ConditionalWriter interface (ConditionalAssignmentReleaser template) with typed ErrConditionalWriteUnsupported and PreconditionFailedError{Expected,Current}. ONE injection seam: the capability probe runs through the store's existing CommandRunner (the bdReadyProjectionEnabled shape); WithBDCapabilityProbe is deleted so fake probe and fake runner can never contradict. The probe is LAZY (memoized on first conditional write, not store construction — no subprocess tax on every pc hook), greps the help of ALL FOUR verbs the consumers use (update/close/assign/delete — a mid-merge dev bd can support one but not another), and switches to ProbeBDVersion vs a deps.env bdConditionalWritesMinVersion anchor the day beads tags the release. Classifier: exit 9 → defensively parse the stdout JSON body into PreconditionFailedError; exit 13 latches capable=false ONLY when the machine-parseable body code equals conditional-write-unsupported — a bare 13 (e.g. the beads#3734 close-authority gate) surfaces as a typed NON-latching per-write refusal; usage/unknown-flag errors mentioning --if-revision (what pre-#4682 bd actually emits) map to ErrConditionalWriteUnsupported and trip the latch. Doctor renders probe verdict and runtime latch separately. Nothing persisted; restart re-probes (no-status-files).
 
 
 _Rationale: CC-6 (policy-refusal conflation silently degrades every subsequent fenced write), CC-7 (old bd never emits 13 — the loud-degrade cell was unreachable), CC-10 (single-verb probe + construction-time cost), T-7 (duplicate seams test unreachable states)._
@@ -2658,14 +2658,14 @@ _Rationale: CC-1/CC-2/CC-3 were correctness-eating: self-owned reservations read
 
 ### sqlite ConditionalWriter is a blocking deliverable
 
-**Decision:** The sqlite graph store's CompareAndSetMetadataKey (single conditional UPDATE) plus an integration test against the REAL deployed store shape (the deploy/sqlite-b36-probe-attribution topology holding gc.control_epoch / gc.drain.reserved_by) is promoted from a risks footnote to a BLOCKING deliverable of the C4/C6 PR. Until it lands: doctor renders the graph-class store's capability verdict specifically, and the runbook forbids require on the deployed topology. The design doc and runbook also state the fleet-scoped invariant: CAS mutual exclusion holds only when every writer to a ledger is CAS-active or exactly one writer exists; doctor warns when auto is DEGRADED under a declared multi-writer topology.
+**Decision:** The sqlite graph store's CompareAndSetMetadataKey (single conditional UPDATE) plus an integration test against the REAL deployed store shape (the deploy/sqlite-b36-probe-attribution topology holding pc.control_epoch / pc.drain.reserved_by) is promoted from a risks footnote to a BLOCKING deliverable of the C4/C6 PR. Until it lands: doctor renders the graph-class store's capability verdict specifically, and the runbook forbids require on the deployed topology. The design doc and runbook also state the fleet-scoped invariant: CAS mutual exclusion holds only when every writer to a ledger is CAS-active or exactly one writer exists; doctor warns when auto is DEGRADED under a declared multi-writer topology.
 
 
 _Rationale: CC-4 (verified: no sqlite ConditionalWriter exists in-tree; the deployed controller is exactly where the fence matters — without this the flag is permanent DEGRADED where it was motivated, or fleet-stalling refusals) and CC-5 (mixed-writer honesty)._
 
 ### Test seams (all typed, all per-instance)
 
-**Decision:** (1) rollout.ForTest takes TYPED With* option funcs (rollout.WithBeadsConditionalWrites(rollout.Require)) generated alongside each Flags accessor — deleting a flag breaks tests at COMPILE time; the string-keyed unknown-key path does not exist. (2) Resolve takes injected LookupEnv (map-backed fake; no t.Setenv; GC_BEADS_CONDITIONAL_WRITES registered in LeakVectorVars, enforced by a registry test). (3) Capability-absent is an INSTANCE TOGGLE (mem.DisableConditionalWrites=true → methods return ErrConditionalWriteUnsupported, interface set intact) — the withoutConditionalWrites wrapper is deleted because it silently strips all five optional store interfaces (the class_store.go:15 lesson). (4) A store-agnostic ConditionalWriter CONFORMANCE SUITE (which operations bump revision, exit-9 equivalence, empty-expected semantics, monotonicity — documented as the interface's doc-comment contract) runs over MemStore, FileStore, CachingStore-over-MemStore, and sqlite in unit CI, and over BdStore against real bd under //go:build integration; it slots into the existing contract-test system (PR #3714). New internal/rollout test package ships its generated testenv_import_test.go.
+**Decision:** (1) rollout.ForTest takes TYPED With* option funcs (rollout.WithBeadsConditionalWrites(rollout.Require)) generated alongside each Flags accessor — deleting a flag breaks tests at COMPILE time; the string-keyed unknown-key path does not exist. (2) Resolve takes injected LookupEnv (map-backed fake; no t.Setenv; PC_BEADS_CONDITIONAL_WRITES registered in LeakVectorVars, enforced by a registry test). (3) Capability-absent is an INSTANCE TOGGLE (mem.DisableConditionalWrites=true → methods return ErrConditionalWriteUnsupported, interface set intact) — the withoutConditionalWrites wrapper is deleted because it silently strips all five optional store interfaces (the class_store.go:15 lesson). (4) A store-agnostic ConditionalWriter CONFORMANCE SUITE (which operations bump revision, exit-9 equivalence, empty-expected semantics, monotonicity — documented as the interface's doc-comment contract) runs over MemStore, FileStore, CachingStore-over-MemStore, and sqlite in unit CI, and over BdStore against real bd under //go:build integration; it slots into the existing contract-test system (PR #3714). New internal/rollout test package ships its generated testenv_import_test.go.
 
 
 _Rationale: T-9 (stringly ForTest), T-5 (wrapper erases sibling capabilities — already bitten in-tree), T-4 (fake revision-discipline divergence makes green CI predict nothing about production bd)._
@@ -2679,14 +2679,14 @@ _Rationale: LD-1 BLOCKER + T-6 + Y-2 (zero-diff red = fleet-wide stall + trained
 
 ### Two consumers at stage 1 + legacy-mechanism freeze
 
-**Decision:** The registry ships in stage 1 with TWO Specs registered on day one: beads CAS (infra-rollout) AND formula_v2 (infra-migration, Owner + version-anchored expiry) — the abstraction is born describing two real consumers even though formula_v2's code migrates in stage 5. Stage 1 also lands the FREEZE: a golden-list boundary test (the TestGCNonTestFilesStayOnWorkerBoundary shape) failing on any NEW call site of SetFormulaV2Enabled/SetGraphApplyEnabled/applyFeatureFlags/syncFeatureFlags beyond the current inventory, plus a frozen-baseline inventory test failing on any NEW os.Getenv/LookupEnv site matching "GC_" outside testenv gates, registry EnvOverrides, and an enumerated checked-in baseline — a shadow flag now requires a loud, reviewed baseline edit. The formula_v2 code migration (deleting cmd/gc/feature_flags.go, syncFeatureFlags, both atomic.Bools, the formulatest mutex, ~20 save/restores) is a COMMITTED blocking bead in the same milestone, and its slippage trips the registered Spec's own lifecycle teeth. A tombstone obligation for the deprecated graph_workflows alias is registered in the same pass. Reverse parity is claimed only where mechanically definable: any field typed rollout.Mode (in City OR Agent/AgentPatch/AgentOverride) must have a Spec / must not exist respectively; *bool classification is honestly review-governed.
+**Decision:** The registry ships in stage 1 with TWO Specs registered on day one: beads CAS (infra-rollout) AND formula_v2 (infra-migration, Owner + version-anchored expiry) — the abstraction is born describing two real consumers even though formula_v2's code migrates in stage 5. Stage 1 also lands the FREEZE: a golden-list boundary test (the TestGCNonTestFilesStayOnWorkerBoundary shape) failing on any NEW call site of SetFormulaV2Enabled/SetGraphApplyEnabled/applyFeatureFlags/syncFeatureFlags beyond the current inventory, plus a frozen-baseline inventory test failing on any NEW os.Getenv/LookupEnv site matching "PC_" outside testenv gates, registry EnvOverrides, and an enumerated checked-in baseline — a shadow flag now requires a loud, reviewed baseline edit. The formula_v2 code migration (deleting cmd/pc/feature_flags.go, syncFeatureFlags, both atomic.Bools, the formulatest mutex, ~20 save/restores) is a COMMITTED blocking bead in the same milestone, and its slippage trips the registered Spec's own lifecycle teeth. A tombstone obligation for the deprecated graph_workflows alias is registered in the same pass. Reverse parity is claimed only where mechanically definable: any field typed rollout.Mode (in City OR Agent/AgentPatch/AgentOverride) must have a Spec / must not exist respectively; *bool classification is honestly review-governed.
 
 
 _Rationale: Y-1 (N=1 abstraction vs the repo's two-implementations rule) and LD-4 (nothing forced stage 5; the old mechanism keeps recruiting) resolve each other: registering both consumers first makes the registry N=2 in contract, the freeze makes the old pattern un-copyable, and the Spec's own expiry makes stage-5 slippage self-punishing. PV-3: the bypass had to become mechanically more expensive than the sanctioned path._
 
 ### Observability: minimal in slice 1, honest, push-based for degrade
 
-**Decision:** Slice 1 ships gc doctor ONLY: registry-rendered Rollout Flags section (resolved mode, Origin builtin|config|env, Owner, per-store capability verdicts with probe-vs-latch shown separately, ACTIVE/DEGRADED/FAIL-CLOSED/pending-restart) — ALWAYS with an explicit banner when resolving locally: 'city not running — values resolved from this shell's env and PATH and may differ from the daemon'. Doctor exit contract is pinned by test: FAIL-CLOSED (require∧incapable) and radar-surfaced past-due items render as ERRORS with nonzero exit; DEGRADED is a warning with exit 0. Stage 2/3 add the PUSH surface: a typed registered event beads.conditional_writes.degraded {store, mode, reason, bd_version}, latched once per store — DEGRADED shows in event history and is alertable instead of depending on someone running doctor. The status-wire type — an aggregate verdict PLUS a typed per-store array {store_id, kind, capable, reason} (one boolean cannot express a mixed fleet) including origin and retained Notices — rides the C2/go.mod-bump PR, which already forces genspec + three spec copies + dashboard TS for Bead.Revision; once it exists, doctor queries the live API when the city is up and renders the daemon's OWN latched snapshot. The /v0/config/explain extension is deferred with per-layer origin.
+**Decision:** Slice 1 ships pc doctor ONLY: registry-rendered Rollout Flags section (resolved mode, Origin builtin|config|env, Owner, per-store capability verdicts with probe-vs-latch shown separately, ACTIVE/DEGRADED/FAIL-CLOSED/pending-restart) — ALWAYS with an explicit banner when resolving locally: 'city not running — values resolved from this shell's env and PATH and may differ from the daemon'. Doctor exit contract is pinned by test: FAIL-CLOSED (require∧incapable) and radar-surfaced past-due items render as ERRORS with nonzero exit; DEGRADED is a warning with exit 0. Stage 2/3 add the PUSH surface: a typed registered event beads.conditional_writes.degraded {store, mode, reason, bd_version}, latched once per store — DEGRADED shows in event history and is alertable instead of depending on someone running doctor. The status-wire type — an aggregate verdict PLUS a typed per-store array {store_id, kind, capable, reason} (one boolean cannot express a mixed fleet) including origin and retained Notices — rides the C2/go.mod-bump PR, which already forces genspec + three spec copies + dashboard TS for Bead.Revision; once it exists, doctor queries the live API when the city is up and renders the daemon's OWN latched snapshot. The /v0/config/explain extension is deferred with per-layer origin.
 
 
 _Rationale: Y-8 (four surfaces for a default-off experimental flag bloats the correctness PR), OO-3 (doctor as re-derivation can lie in both directions — live-API is the fix, staged where the wire regen is free), OO-5 (triple can't carry per-store), OO-6 (the most-likely-to-persist state emitted nothing pushable), OO-9 (exit-code contract)._
@@ -2719,13 +2719,13 @@ _Rationale: Both were 'consider' suggestions whose threat is fully covered by ad
 Three build-shaping questions were decided; the design above is authoritative and these override any contrary phrasing in it:
 
 - **Scope = FULL REGISTRY NOW.** Stage 1 ships `internal/rollout` + the typed registry with BOTH the CAS gate and `formula_v2` registered, and the `formula_v2` code migration lands as a **blocking same-milestone** bead (satisfies the "two implementations" rule for real, not on paper).
-- **Break-glass on a malformed `GC_BEADS_CONDITIONAL_WRITES` = WARN AND USE CONFIG.** Do not refuse to start. Log a loud warning, ignore the malformed override, fall back to the config-declared mode, and keep the notice on the status wire. (Availability over strict mode-correctness on a mistyped break-glass.)
-- **Require mode + mixed-writer topology = `gc doctor` ERROR (block).** When config declares `Require` on a multi-writer topology containing any non-CAS-capable writer, doctor hard-errors — the fleet-scoped invariant cannot hold, so refuse to let the operator believe it does. (Not merely a warning.)
+- **Break-glass on a malformed `PC_BEADS_CONDITIONAL_WRITES` = WARN AND USE CONFIG.** Do not refuse to start. Log a loud warning, ignore the malformed override, fall back to the config-declared mode, and keep the notice on the status wire. (Availability over strict mode-correctness on a mistyped break-glass.)
+- **Require mode + mixed-writer topology = `pc doctor` ERROR (block).** When config declares `Require` on a multi-writer topology containing any non-CAS-capable writer, doctor hard-errors — the fleet-scoped invariant cannot hold, so refuse to let the operator believe it does. (Not merely a warning.)
 - **`Auto`/capability-resolution is a GENERAL mechanism, NOT beads-locked.** The tri-state `Mode` and the capability-resolution machinery are subsystem-level: a flag opts into `Auto` by supplying a general `rollout.Capability` predicate (`func(ctx) (capable bool, reason string)` — or a small interface), and the resolver computes `enable ∧ capable` generically. beads CAS is consumer #1 and supplies a bd/store capability predicate; a future non-beads flag can supply its own. `ResolveConditionalWriter(store, mode)` is CAS's thin, consumer-owned adapter over the general resolver — NOT the general API. The general core (registry, `Mode`, resolve(enable, capabilityPredicate) → effective) lives in `internal/rollout` with zero beads imports; an import-boundary test forbids `internal/rollout` from importing `internal/beads`. Flags with no runtime capability question (e.g. `formula_v2`) simply supply no predicate and use `Off`/`Require` (≡ off/on).
 
 ## Open questions still to resolve (during stage-1 planning; not build-blocking)
 
 3. **Deployed-topology test ownership:** the sqlite `ConditionalWriter` integration test must run against the store shape the reference deployment actually runs — port that harness into main's fixtures, or stage a deploy-branch test as the stage-3 gate? (Owner TBD.)
 4. **Named humans / CODEOWNERS:** dual `Owner` (bead ID + GitHub handle/team) per flag, and a `CODEOWNERS` entry for `internal/rollout/registry.go` (the only human gate on `Expires` extensions + `Category`). Owning handle for the CAS flag and for `formula_v2`? (Default: Julian, unless delegated.)
-5. **`internal/prompt` extraction (PR-1a):** moves prompt rendering out of `cmd/gc` package main to make the prompt-boundary import test real. Do it in this milestone, or defer and rely on the AST lint + review checklist in v1? (Leaning: do it, since "full registry now" wants the structural enforcement real.)
+5. **`internal/prompt` extraction (PR-1a):** moves prompt rendering out of `cmd/pc` package main to make the prompt-boundary import test real. Do it in this milestone, or defer and rely on the AST lint + review checklist in v1? (Leaning: do it, since "full registry now" wants the structural enforcement real.)
 6. **Graduation-pace forcing function:** stage-2 default-flip/deletion fires when `BD_PREV_VERSION` crosses the CAS floor, but that anchor has historically not moved. Add a radar that flags `BD_PREV_VERSION` lagging `BD_VERSION` by >2 releases, or accept indefinite `Auto`-with-legacy-branches once the default has flipped?

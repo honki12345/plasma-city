@@ -17,7 +17,7 @@ go_library(
         "testdata/phase2/catalog.json",
         "testdata/phase2/scenarios.yaml",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/worker/workertest",
+    importpath = "github.com/honki12345/plasma-city/internal/worker/workertest",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/pricing",

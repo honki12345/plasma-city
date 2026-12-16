@@ -10,7 +10,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/gastownhall/gascity/internal/worker/fake"
+	"github.com/honki12345/plasma-city/internal/worker/fake"
 )
 
 func main() {
@@ -25,9 +25,9 @@ func main() {
 	flag.StringVar(&startFile, "start-file", "", "override startup control file path")
 	flag.Parse()
 
-	configPath = firstNonEmpty(configPath, os.Getenv("GC_FAKE_WORKER_CONFIG"))
+	configPath = firstNonEmpty(configPath, os.Getenv("PC_FAKE_WORKER_CONFIG"))
 	if configPath == "" {
-		failf("missing config path; set -config or GC_FAKE_WORKER_CONFIG")
+		failf("missing config path; set -config or PC_FAKE_WORKER_CONFIG")
 	}
 
 	cfg, err := fake.LoadHelperConfig(configPath)
@@ -45,7 +45,7 @@ func main() {
 	if startFile != "" {
 		cfg.Control.StartFile = startFile
 	}
-	if envStart := os.Getenv("GC_FAKE_WORKER_START_FILE"); envStart != "" {
+	if envStart := os.Getenv("PC_FAKE_WORKER_START_FILE"); envStart != "" {
 		cfg.Control.StartFile = envStart
 	}
 

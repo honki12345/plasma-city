@@ -5,7 +5,7 @@ title: "MCP Materialization and Provider Projection"
 ## Context
 
 Pack V2 introduced a provider-agnostic `mcp/` directory convention and a
-list-only CLI (`gc mcp list`), but Gas City still does not project MCP servers
+list-only CLI (`pc mcp list`), but Plasma City still does not project MCP servers
 into the provider-native runtime config that Claude, Codex, and Gemini
 actually read. The result is the same gap skills had before v0.15.1:
 catalogued content exists in the pack model, but agents never receive the
@@ -27,7 +27,7 @@ ownership.
 
 - `mcp/` and `agents/<name>/mcp/` are already recognized as pack/agent
   attachment roots during config composition.
-- `gc mcp list` exists, but it is still a raw visibility view and still claims
+- `pc mcp list` exists, but it is still a raw visibility view and still claims
   MCP is list-only.
 - Skills already established the relevant runtime shape:
   - a two-stage materialization flow
@@ -37,7 +37,7 @@ ownership.
 - The loader already composes ordered city and rig pack graphs, explicit
   imports, and implicit bootstrap imports.
 - Claude, Codex, and Gemini all have provider-native project-local MCP
-  surfaces, but Gas City does not yet write to them.
+  surfaces, but Plasma City does not yet write to them.
 
 ## Provider Surface Evidence
 
@@ -81,11 +81,11 @@ form because user-global projection would violate workdir-scoped ownership.
    `mcp/*.toml` and `agents/<name>/mcp/*.toml`.
 3. Shared MCP can be shipped from city packs, rig packs, explicit imports,
    implicit imports, and bootstrap packs with deterministic precedence.
-4. Gas City fully owns the projected MCP target it manages and reconciles it on
+4. Plasma City fully owns the projected MCP target it manages and reconciles it on
    every tick/startup instead of appending best-effort entries.
 5. Config drift in projected MCP restarts affected sessions.
-6. Users can inspect the realizable projected result through `gc mcp list` and
-   diagnose configuration problems through `gc doctor`.
+6. Users can inspect the realizable projected result through `pc mcp list` and
+   diagnose configuration problems through `pc doctor`.
 
 ## Non-Goals (v1)
 
@@ -93,7 +93,7 @@ form because user-global projection would violate workdir-scoped ownership.
   allowlists, approval defaults, or Codex parallel-tool-call hints.
 - SSE remote MCP servers. v1 remote transport is streamable HTTP only.
 - Live preflight of MCP commands, credentials, or HTTP endpoints during
-  `gc init` or provider readiness checks.
+  `pc init` or provider readiness checks.
 - Support for providers outside the Claude, Codex, and Gemini families.
 - Partial merge semantics between same-name MCP definitions. Same-name override
   is whole-definition replacement.
@@ -253,7 +253,7 @@ Projection is built from a normalized in-memory model:
 This normalized model is the single source for:
 
 - provider emitters
-- `gc mcp list`
+- `pc mcp list`
 - doctor checks
 - same-target equality checks
 - restart fingerprints
@@ -283,12 +283,12 @@ Projection targets the provider's native MCP surface directly.
 ### Claude-family providers
 
 - target: `<workdir>/.mcp.json`
-- Gas City owns the whole file
+- Plasma City owns the whole file
 
 ### Gemini-family providers
 
 - target: `<workdir>/.gemini/settings.json`
-- Gas City owns only the top-level `mcpServers` object
+- Plasma City owns only the top-level `mcpServers` object
 - unrelated settings are preserved
 - preservation is semantic, not formatting-preserving; sibling JSON may be
   reserialized canonically on write
@@ -296,7 +296,7 @@ Projection targets the provider's native MCP surface directly.
 ### Codex-family providers
 
 - target: `<workdir>/.codex/config.toml`
-- Gas City owns only the `[mcp_servers]` subtree
+- Plasma City owns only the `[mcp_servers]` subtree
 - unrelated settings are preserved
 - preservation is semantic, not formatting-preserving; sibling TOML may be
   reserialized canonically on write
@@ -312,7 +312,7 @@ correct native MCP surface.
 
 ### Ownership and cleanup
 
-If an effective MCP catalog exists for a target, Gas City owns the managed
+If an effective MCP catalog exists for a target, Plasma City owns the managed
 projection surface for that target.
 
 Ownership rules:
@@ -321,7 +321,7 @@ Ownership rules:
 - any effective `mcp/` catalog is treated as an explicit opt-in to GC-owned MCP
   projection for that target
 - for Gemini and Codex, "preserve unrelated settings" means preserve sibling
-  config outside the GC-owned MCP subtree; Gas City owns every server entry
+  config outside the GC-owned MCP subtree; Plasma City owns every server entry
   inside the managed subtree
 - stale projected servers are removed on reconcile
 - empty effective set removes the managed projection surface:
@@ -335,14 +335,14 @@ Adoption and migration rules:
   reconcile that sees effective MCP takes ownership and replaces that content
 - first adoption is non-interactive but not destructive: before overwrite, Gas
   City snapshots the exact provider-native MCP content it is about to replace
-  into a GC-owned adoption backup location under `.gc/`
+  into a GC-owned adoption backup location under `.pc/`
 - after that one-time snapshot, a recorded adoption marker prevents repeated
   backup churn on every reconcile
 - first adoption also emits a one-time high-signal warning naming the target
   path and the backup location before the overwrite lands
 - users who want to preserve existing provider-native MCP entries must port
   them into neutral `mcp/*.toml` before enabling GC-owned MCP
-- `gc doctor` should surface preexisting provider-native MCP content as
+- `pc doctor` should surface preexisting provider-native MCP content as
   "will be adopted and replaced" before first projection so the transition is
   visible, but the runtime behavior remains deterministic and non-interactive
 - once a target is GC-owned, out-of-band edits to the managed MCP surface are
@@ -378,7 +378,7 @@ config instead of skill symlinks.
 
 ### Stage 1: scope-root reconcile
 
-At `gc start` and supervisor ticks, Gas City reconciles MCP for every eligible
+At `pc start` and supervisor ticks, Plasma City reconciles MCP for every eligible
 scope root even if no session is currently running.
 
 This handles:
@@ -392,7 +392,7 @@ Stage-1 and stage-2 both flow through one serialized writer keyed by
 
 - shared-target equality validation for that concrete target
 - acquiring an OS-level per-target lock so the supervisor and
-  `gc internal project-mcp` cannot write the same target concurrently
+  `pc internal project-mcp` cannot write the same target concurrently
 - atomic temp-write-and-rename
 - last-good-state preservation when validation fails
 - avoiding concurrent stage-1 vs stage-2 writes to the same target
@@ -405,10 +405,10 @@ changes or clears.
 
 ### Stage 2: per-session workdir projection
 
-When the real provider workdir differs from the scope root, Gas City injects a
+When the real provider workdir differs from the scope root, Plasma City injects a
 hidden internal pre-start command:
 
-`gc internal project-mcp --agent <qualified-name> --workdir <path>`
+`pc internal project-mcp --agent <qualified-name> --workdir <path>`
 
 This command resolves the target workdir and projects provider-native MCP there
 before the provider starts.
@@ -417,7 +417,7 @@ Stage-2 ordering is strict:
 
 1. final session workdir is resolved
 2. any user-provided pre-start steps that create that workdir run
-3. `gc internal project-mcp` runs against that resolved workdir
+3. `pc internal project-mcp` runs against that resolved workdir
 4. the provider process starts
 
 Any projection failure aborts the launch before the provider starts.
@@ -448,7 +448,7 @@ follow-up work, but v1 does not pretend it exists.
 ## Shared Target Validation
 
 Some agents can converge on the same provider-native target file. In that case
-Gas City must avoid last-writer-wins behavior.
+Plasma City must avoid last-writer-wins behavior.
 
 Rule:
 
@@ -469,7 +469,7 @@ Lifecycle semantics:
 
 - equality is evaluated for the concrete target context every time that target
   is reconciled, including stage-2 workdir-specific expansion
-- if a running target becomes conflicted, Gas City does not mutate or clean up
+- if a running target becomes conflicted, Plasma City does not mutate or clean up
   the last good projected file; it marks the target unhealthy, blocks affected
   new session starts, and leaves existing sessions on the last good payload
   until the conflict is resolved
@@ -507,16 +507,16 @@ target's last good state.
 
 ## CLI and Doctor
 
-### `gc mcp list`
+### `pc mcp list`
 
-`gc mcp list` becomes projected-only and target-specific.
+`pc mcp list` becomes projected-only and target-specific.
 
 Rules:
 
-- bare `gc mcp list` is an error
+- bare `pc mcp list` is an error
 - the error text should be explicit:
-  `gc mcp list: projected MCP is target-specific; pass --agent <name> or --session <id>`
-- `gc mcp list --agent <name>` works only when the target is fully
+  `pc mcp list: projected MCP is target-specific; pass --agent <name> or --session <id>`
+- `pc mcp list --agent <name>` works only when the target is fully
   deterministic without a live session
 - otherwise users must pass `--session <id>`
 - unsupported or undeliverable targets return the same hard error reason the
@@ -538,7 +538,7 @@ Output is a human-readable summary, not a raw config dump. It shows:
 
 Expanded secret values are redacted by default.
 
-### `gc doctor`
+### `pc doctor`
 
 MCP-specific doctor checks are report-only in v1.
 

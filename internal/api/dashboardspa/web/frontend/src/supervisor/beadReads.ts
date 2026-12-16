@@ -2,7 +2,7 @@ import type {
   Bead,
   GetV0CityByCityNameBeadsData,
   ListBodyBead,
-} from 'gas-city-dashboard-shared/gc-supervisor';
+} from 'gas-city-dashboard-shared/pc-supervisor';
 import { activeCityOrThrow } from '../api/cityBase';
 import { SupervisorApiError, supervisorApi } from './client';
 
@@ -25,7 +25,7 @@ export interface ListSupervisorBeadsOptions {
   signal?: AbortSignal;
 }
 
-// Pre-exposure load bounds (gascity-dashboard-q89b): board and detail-fallback
+// Pre-exposure load bounds (plasmacity-dashboard-q89b): board and detail-fallback
 // list fetches run per client, so keep them modest. Truncation degrades
 // visibly: upstream_total vs fetch_limit feeds the board's truncation notice.
 const BEADS_FETCH_LIMIT = 1000;
@@ -150,7 +150,7 @@ export async function fetchSupervisorBead(id: string): Promise<SupervisorBead> {
 
 function defaultBeadFilter(bead: SupervisorBead): boolean {
   if (!ENGINEERING_BEAD_TYPES.has(bead.issue_type)) return false;
-  if (Array.isArray(bead.labels) && bead.labels.some((label) => label.startsWith('gc:'))) {
+  if (Array.isArray(bead.labels) && bead.labels.some((label) => label.startsWith('pc:'))) {
     return false;
   }
   return true;

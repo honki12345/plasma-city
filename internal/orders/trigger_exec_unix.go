@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/processgroup"
+	"github.com/honki12345/plasma-city/internal/processgroup"
 )
 
 var conditionProcessGroupOptions processgroup.Options

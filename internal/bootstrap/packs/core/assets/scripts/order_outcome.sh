@@ -5,10 +5,10 @@
 # work could not run (a scope bd could not reach, a safety gate that held a
 # step back) the order says so here, and the controller turns the declaration
 # into a typed order.skipped event. The controller passes the path in
-# GC_ORDER_OUTCOME_FILE; when it is unset (a manual run) the helpers only
+# PC_ORDER_OUTCOME_FILE; when it is unset (a manual run) the helpers only
 # accumulate and order_outcome_write is a no-op.
 #
-# Contract (decoded strictly by cmd/gc/order_outcome.go):
+# Contract (decoded strictly by cmd/pc/order_outcome.go):
 #   {"outcome":"skipped"|"partial","reason":"<text>",
 #    "scopes":[{"scope":"<label>","reason":"<text>"}]}
 #
@@ -36,10 +36,10 @@ order_outcome_set() {
     ORDER_OUTCOME_REASON="$2"
 }
 
-# order_outcome_write writes the declaration, if any, to GC_ORDER_OUTCOME_FILE.
+# order_outcome_write writes the declaration, if any, to PC_ORDER_OUTCOME_FILE.
 # A recorded scope without an explicit outcome makes the run "partial".
 order_outcome_write() {
-    local target="${GC_ORDER_OUTCOME_FILE:-}"
+    local target="${PC_ORDER_OUTCOME_FILE:-}"
     if [ -z "$ORDER_OUTCOME_KIND" ] && [ "$ORDER_OUTCOME_SCOPES_JSON" != "[]" ]; then
         ORDER_OUTCOME_KIND="partial"
         ORDER_OUTCOME_REASON="some scopes or steps did not run"

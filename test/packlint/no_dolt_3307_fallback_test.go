@@ -12,7 +12,7 @@ import (
 
 // TestNoDolt3307FallbackInScripts guards ga-lsois: the silent
 // :=3307 / :-3307 fallback was deleted from pack scripts and formulas
-// because nothing listens on 3307 in any gc-managed city. The lint
+// because nothing listens on 3307 in any pc-managed city. The lint
 // fires the build if a regression re-introduces a literal 3307 in the
 // authoritative bundled pack sources, except for the explicit allowlist
 // below (which slice 2 of ga-lsois — bead ga-nptxjv — will shrink).
@@ -23,12 +23,12 @@ func TestNoDolt3307FallbackInScripts(t *testing.T) {
 		filepath.Join(root, "internal", "bootstrap", "packs", "core"),
 	}
 
-	// Matches GC_DOLT_PORT.*3307 on a single line in source files. The
+	// Matches PC_DOLT_PORT.*3307 on a single line in source files. The
 	// regex is deliberately broad: it catches `:-3307`, `:=3307`,
-	// `default = "3307"` on GC_DOLT_PORT lines, and any future variation
+	// `default = "3307"` on PC_DOLT_PORT lines, and any future variation
 	// operators might re-introduce. False positives are easier to
 	// allowlist than false negatives are to catch.
-	re := regexp.MustCompile(`GC_DOLT_PORT.*3307`)
+	re := regexp.MustCompile(`PC_DOLT_PORT.*3307`)
 
 	var hits []string
 	for _, packsDir := range packDirs {
@@ -61,7 +61,7 @@ func TestNoDolt3307FallbackInScripts(t *testing.T) {
 	}
 
 	if len(hits) > 0 {
-		t.Fatalf("found %d disallowed GC_DOLT_PORT/3307 fallback(s); ga-lsois removed this fallback. Re-introduce only by allowlisting in this test (and explaining why):\n  %s",
+		t.Fatalf("found %d disallowed PC_DOLT_PORT/3307 fallback(s); ga-lsois removed this fallback. Re-introduce only by allowlisting in this test (and explaining why):\n  %s",
 			len(hits), strings.Join(hits, "\n  "))
 	}
 }

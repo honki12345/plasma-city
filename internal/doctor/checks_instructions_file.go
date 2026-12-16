@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	workdirutil "github.com/gastownhall/gascity/internal/workdir"
+	"github.com/honki12345/plasma-city/internal/config"
+	workdirutil "github.com/honki12345/plasma-city/internal/workdir"
 )
 
 // instructionsFileFallbacks lists the common project-instruction filenames
@@ -31,9 +31,9 @@ var instructionsFileFallbacks = []string{
 // same directory. Silently starting an agent with no project instructions
 // is one of the show-stoppers from the non-Claude provider parity audit
 // (Gap 7 in docs/research/w-7ed35a727f-parity-audit-classification.md /
-// gastownhall/gascity#672).
+// honki12345/plasma-city#672).
 //
-// The check is read-only by default. `gc doctor --fix` symlinks the
+// The check is read-only by default. `pc doctor --fix` symlinks the
 // existing fallback to the expected name — symlink rather than copy so
 // the source of truth stays in one place.
 //
@@ -87,7 +87,7 @@ func (c *InstructionsFileCheck) Run(_ *CheckContext) *CheckResult {
 	r.Status = StatusWarning
 	r.Message = fmt.Sprintf("%d instructions-file gap(s)", len(gaps))
 	r.Details = details
-	r.FixHint = "run `gc doctor --fix` to symlink the present fallback to the expected filename, or copy the file manually"
+	r.FixHint = "run `pc doctor --fix` to symlink the present fallback to the expected filename, or copy the file manually"
 	return r
 }
 

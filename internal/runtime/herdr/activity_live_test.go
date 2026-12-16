@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // TestActivityLive drives GetLastActivity against a real herdr binary in an
@@ -100,7 +100,7 @@ func TestActivityLive(t *testing.T) {
 	// call, same as act-a above — an unreported pane never appears here at
 	// all). A quiet cat must age. Whether real output re-stamps depends on
 	// the environment — herdr 0.7.3 moves a pane's revision only while a
-	// client renders it, so on a HEADLESS server (gc's normal mode, verified
+	// client renders it, so on a HEADLESS server (pc's normal mode, verified
 	// live: a pane printing every 300ms holds revision 0) output is invisible
 	// to the tracker and the stamp must keep aging; with a client attached
 	// the revision moves and the stamp must refresh. The leg asserts

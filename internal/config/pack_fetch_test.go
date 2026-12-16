@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // initBareRepo creates a bare git repo with a pack.toml file.
@@ -350,7 +350,7 @@ func TestUpdatePackWithDirtyCache(t *testing.T) {
 func TestFetchPacks_ClonesMissing(t *testing.T) {
 	bare := initBareRepo(t, "remote-topo")
 	cityRoot := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cityRoot, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityRoot, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -363,7 +363,7 @@ func TestFetchPacks_ClonesMissing(t *testing.T) {
 	}
 
 	// Verify cache exists.
-	topoFile := filepath.Join(cityRoot, ".gc", "cache", "packs", "myremote", "pack.toml")
+	topoFile := filepath.Join(cityRoot, ".pc", "cache", "packs", "myremote", "pack.toml")
 	if _, err := os.Stat(topoFile); err != nil {
 		t.Errorf("expected cache to exist: %v", err)
 	}
@@ -372,7 +372,7 @@ func TestFetchPacks_ClonesMissing(t *testing.T) {
 func TestFetchPacks_SkipsExisting(t *testing.T) {
 	bare := initBareRepo(t, "skip-test")
 	cityRoot := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cityRoot, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityRoot, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -393,7 +393,7 @@ func TestFetchPacks_SkipsExisting(t *testing.T) {
 
 func TestFetchPacks_InvalidSource(t *testing.T) {
 	cityRoot := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cityRoot, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityRoot, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -464,7 +464,7 @@ func TestReadLock_MissingFile(t *testing.T) {
 func TestLockFromCache(t *testing.T) {
 	bare := initBareRepo(t, "locktest")
 	cityRoot := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cityRoot, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityRoot, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -498,13 +498,13 @@ func TestLockFromCache(t *testing.T) {
 
 func TestPackCachePath(t *testing.T) {
 	got := PackCachePath("/city", "gastown", PackSource{Source: "url"})
-	want := "/city/.gc/cache/packs/gastown"
+	want := "/city/.pc/cache/packs/gastown"
 	if got != want {
 		t.Errorf("PackCachePath = %q, want %q", got, want)
 	}
 
 	got = PackCachePath("/city", "mono", PackSource{Source: "url", Path: "packages/topo"})
-	want = "/city/.gc/cache/packs/mono/packages/topo"
+	want = "/city/.pc/cache/packs/mono/packages/topo"
 	if got != want {
 		t.Errorf("PackCachePath with Path = %q, want %q", got, want)
 	}
@@ -513,7 +513,7 @@ func TestPackCachePath(t *testing.T) {
 func TestFetchPacks_WithRefTag(t *testing.T) {
 	bare := initBareRepoWithTag(t, "tagref", "v2.0.0")
 	cityRoot := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cityRoot, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityRoot, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -525,7 +525,7 @@ func TestFetchPacks_WithRefTag(t *testing.T) {
 		t.Fatalf("FetchPacks with ref: %v", err)
 	}
 
-	data, err := os.ReadFile(filepath.Join(cityRoot, ".gc", "cache", "packs", "tagref", "pack.toml"))
+	data, err := os.ReadFile(filepath.Join(cityRoot, ".pc", "cache", "packs", "tagref", "pack.toml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -537,12 +537,12 @@ func TestFetchPacks_WithRefTag(t *testing.T) {
 func TestFetchRemoteInclude(t *testing.T) {
 	bare := initBareRepo(t, "inc-test")
 	cityRoot := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cityRoot, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityRoot, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
 	cacheName := includeCacheName(bare)
-	cacheDir := filepath.Join(cityRoot, ".gc", "cache", "includes", cacheName)
+	cacheDir := filepath.Join(cityRoot, ".pc", "cache", "includes", cacheName)
 	if err := clonePack(bare, cacheDir, ""); err != nil {
 		t.Fatalf("pre-clone cached include: %v", err)
 	}
@@ -558,7 +558,7 @@ func TestFetchRemoteInclude(t *testing.T) {
 	}
 
 	// Cache path should be under cache/includes/.
-	if !strings.Contains(resolvedDir, filepath.Join(".gc", "cache", "includes")) {
+	if !strings.Contains(resolvedDir, filepath.Join(".pc", "cache", "includes")) {
 		t.Errorf("cacheDir = %q, want under cache/includes/", resolvedDir)
 	}
 
@@ -575,12 +575,12 @@ func TestFetchRemoteInclude(t *testing.T) {
 func TestFetchRemoteInclude_WithRef(t *testing.T) {
 	bare := initBareRepoWithTag(t, "inc-tagged", "v1.0.0")
 	cityRoot := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cityRoot, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityRoot, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
 	cacheName := includeCacheName(bare)
-	cacheDir := filepath.Join(cityRoot, ".gc", "cache", "includes", cacheName)
+	cacheDir := filepath.Join(cityRoot, ".pc", "cache", "includes", cacheName)
 	if err := clonePack(bare, cacheDir, "v1.0.0"); err != nil {
 		t.Fatalf("pre-clone cached include: %v", err)
 	}
@@ -602,7 +602,7 @@ func TestFetchRemoteInclude_WithRef(t *testing.T) {
 func TestFetchRemoteInclude_MissingCache(t *testing.T) {
 	bare := initBareRepo(t, "inc-missing")
 	cityRoot := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cityRoot, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityRoot, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -624,13 +624,13 @@ func TestLoadPack_RemoteInclude(t *testing.T) {
 	// to simulate what fetchRemoteInclude does, then verify loadPack
 	// picks up the included agents.
 	cityRoot := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cityRoot, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityRoot, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
 	// Pre-populate the include cache (simulates fetchRemoteInclude).
 	cacheName := includeCacheName(bare)
-	cacheDir := filepath.Join(cityRoot, ".gc", packCacheDir, includeCacheDir, cacheName)
+	cacheDir := filepath.Join(cityRoot, ".pc", packCacheDir, includeCacheDir, cacheName)
 	if err := clonePack(bare, cacheDir, ""); err != nil {
 		t.Fatalf("pre-clone: %v", err)
 	}
@@ -680,12 +680,12 @@ func TestExpandCityPacks_SkipsMissingRemoteSubpath(t *testing.T) {
 	// ExpandCityPacks should log a warning and skip it, not error.
 	bare := initBareRepo(t, "skip-missing")
 	cityRoot := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cityRoot, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityRoot, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
 	cacheName := includeCacheName("file://" + bare)
-	cacheDir := filepath.Join(cityRoot, ".gc", "cache", "includes", cacheName)
+	cacheDir := filepath.Join(cityRoot, ".pc", "cache", "includes", cacheName)
 	if err := clonePack(bare, cacheDir, ""); err != nil {
 		t.Fatalf("pre-clone cached include: %v", err)
 	}

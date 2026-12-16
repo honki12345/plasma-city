@@ -1,7 +1,7 @@
 import type { RunStage } from 'gas-city-dashboard-shared';
 
 // The dashboard-derived phase ladder rendered as a glyph + word row.
-// Extracted from LaneCard (gascity-dashboard-ud6j) so the run-detail view
+// Extracted from LaneCard (plasmacity-dashboard-ud6j) so the run-detail view
 // and the RunMap lane share one render and one set of visual tokens — the
 // stages themselves come from the SAME backend pipeline, so they must look
 // identical wherever they appear. Reads in greyscale: stage identity comes

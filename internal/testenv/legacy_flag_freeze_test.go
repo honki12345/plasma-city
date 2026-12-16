@@ -15,7 +15,7 @@ import (
 // and the four internal/formulatest wrappers. This test FREEZES their footprint
 // so nothing new couples to the legacy path between now and S5 (new code uses the
 // daemon.formula_v2 rollout gate via rollout.ForTest). S5-T5 deletes this file
-// together with cmd/gc/feature_flags.go and internal/formulatest/v2.go.
+// together with cmd/pc/feature_flags.go and internal/formulatest/v2.go.
 // The needles include the two unexported atomic backing vars so a DIRECT bypass
 // of the setters (formulaV2Enabled.Store(...)) is frozen too. The scan is textual
 // (regexp over file contents) — comments and string literals count, deliberately,
@@ -41,7 +41,7 @@ var legacyFlagNeedles = []string{
 // tight ratchet lands with the S5 migration that removes this test. A dir with
 // coupled test files but no ceiling fails loudly.
 var legacyFlagTestFileCeilings = map[string]int{
-	"cmd/gc": 5,
+	"cmd/pc": 5,
 	// internal/api absorbed a third and fourth coupled test file
 	// (handler_formulas_test.go, huma_handlers_run_launch_test.go) via
 	// mainline merges that predated this freeze; the ceiling blocks growth

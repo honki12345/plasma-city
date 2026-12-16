@@ -18,7 +18,7 @@ import (
 // a different value), but this is the canonical audience the reference minter
 // stamps and the direct-hardened capstone client expects, so both sides can
 // single-source it rather than repeating the literal.
-const AudienceCityWrite = "gc-city-write"
+const AudienceCityWrite = "pc-city-write"
 
 // Grant is the claim set carried by an X-GC-City-Write token: a single-use,
 // request-bound authorization for exactly one city mutation, minted by a
@@ -75,10 +75,10 @@ type ReplayGuard interface {
 // New so a misconfiguration fails loudly at construction rather than silently
 // admitting writes.
 type Options struct {
-	// Aud is the exact expected audience (e.g. "gc-city-write.v2"). Required.
+	// Aud is the exact expected audience (e.g. "pc-city-write.v2"). Required.
 	Aud string
 	// LegacyAud, when non-empty, is a second accepted audience so grants from
-	// a previous audience generation (e.g. "gc-city-write") keep verifying
+	// a previous audience generation (e.g. "pc-city-write") keep verifying
 	// through a cutover. It is honored ONLY on an untenanted verifier: when
 	// CID is set (tenancy-scoped) the legacy audience is not accepted at all,
 	// because the v2 audience is minted in lockstep with the cid claim, so a

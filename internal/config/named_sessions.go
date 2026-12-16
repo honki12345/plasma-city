@@ -3,7 +3,7 @@ package config
 import (
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/agent"
+	"github.com/honki12345/plasma-city/internal/agent"
 )
 
 // FindNamedSession returns the configured named session for the provided

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // List returns beads matching the query. Active-bead queries are served from
@@ -703,7 +703,7 @@ func cachedReadyDependencyStatusesKnown(b Bead, statusByID map[string]string, de
 	if b.IsBlocked != nil {
 		// bd's own projection (true or false) is trusted outright and needs
 		// no per-dependency status data to back it up — see cachedBeadReady.
-		// The narrow gc.work_outcome override layered on a false verdict
+		// The narrow pc.work_outcome override layered on a false verdict
 		// there degrades safely when a dependency is absent from a partial
 		// cache snapshot (it simply can't add an override for that one), the
 		// same eventual-consistency gap already accepted by trusting a true
@@ -739,7 +739,7 @@ func cachedBeadReady(b Bead, statusByID, workOutcomeByID map[string]string, deps
 		// through to the naive per-dependency scan below would second-guess
 		// a verdict this cache cannot reproduce (see the bdReadyDisagreementLedger
 		// fixture). The one gap a false verdict can still hide is
-		// gc.work_outcome, which predates bd entirely: a blocking dependency
+		// pc.work_outcome, which predates bd entirely: a blocking dependency
 		// that closed with an unsatisfying outcome. Layer just that one
 		// narrow check on top of the trusted false rather than reopening the
 		// whole scan.

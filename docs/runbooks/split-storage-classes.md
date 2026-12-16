@@ -24,15 +24,15 @@ config, run one command, start the city.
   and it backs up every work-store row before clearing it, but it is still the
   moment your city's infrastructure state moves between stores. Back up the
   city directory.
-- **Know which side you are on.** `gc storage status` answers it, read-only,
+- **Know which side you are on.** `pc storage status` answers it, read-only,
   and never creates the database it reports on.
-- **Rehearse the cutover.** `gc storage preflight` runs every check the
+- **Rehearse the cutover.** `pc storage preflight` runs every check the
   migration runs, against a live city, without migrating. Run it before you
   schedule the window, not inside it — but after Step 1, since it resolves its
   destination from `[storage.classes]` and has nothing to check until that
   section names a binding.
 - **Stop the city.** The migration refuses while a controller is live, and it
-  asks you to attest that nothing else is writing either. `gc stop` handles
+  asks you to attest that nothing else is writing either. `pc stop` handles
   the controller; the attestation is yours.
 - **Cities on an out-of-tree provider do not take this path.** A city born on
   a provider a downstream fork compiled in creates its binding at first boot
@@ -56,7 +56,7 @@ nudges = "infra"
 
 [storage.bindings.infra]
 provider = "sqlite-beads"
-path = ".gc/store"
+path = ".pc/store"
 ```
 
 All six assignments are required once `[storage]` exists. This build serves
@@ -75,11 +75,11 @@ why the next thing that happens is a refusal, not a boot.
 Start the city. It will not start:
 
 ```
-gc start: [storage.classes] assign graph/sessions/messaging/orders/nudges to
+pc start: [storage.classes] assign graph/sessions/messaging/orders/nudges to
 binding "infra", but this city has not migrated onto it: that state still
 lives in the work store and no convergence marker exists at
-<path>/.gc/store/infra.migrated. Boot never migrates. Run:
-gc storage migrate --from-work
+<path>/.pc/store/infra.migrated. Boot never migrates. Run:
+pc storage migrate --from-work
 ```
 
 This is the design working. **Boot never migrates.** A booting binary cannot
@@ -89,7 +89,7 @@ and names the command an operator runs deliberately, with the city stopped.
 ## Step 3: rehearse it before you take the window
 
 ```
-gc storage preflight
+pc storage preflight
 ```
 
 Runs every check the migration runs against a **live** city — and copies
@@ -109,7 +109,7 @@ The checks that most often stop a real cutover, and what each wants from you:
 | `destination` | The binding already holds beads this migration did not write. | Find out whose they are before letting a copy overwrite them. |
 
 It exits non-zero when the migration would refuse for something you have to go
-and fix. **That is a different question from `gc storage status`**, which exits
+and fix. **That is a different question from `pc storage status`**, which exits
 non-zero whenever the city is not yet serving from its binding — the ordinary
 state of every city with a cutover still ahead of it. A city that preflight
 clears will still fail a `status` gate until it has actually migrated.
@@ -125,8 +125,8 @@ than it is.
 ## Step 4: run the migration
 
 ```
-gc stop
-gc storage migrate --from-work --fleet-stopped
+pc stop
+pc storage migrate --from-work --fleet-stopped
 ```
 
 `--from-work` names the source explicitly. It is the only source this build
@@ -135,7 +135,7 @@ later cannot inherit this one's behavior by silence.
 
 `--fleet-stopped` is your attestation. The command proves on its own that no
 controller is live on the city; it cannot prove anything about a stray `bd`,
-a rig-side script, or a second gc process, so it asks you to state it.
+a rig-side script, or a second pc process, so it asks you to state it.
 
 What the command does, in order:
 
@@ -158,7 +158,7 @@ What the command does, in order:
    and proven equal to the rows it records; only then is a row removed.
 
 **What the backup holds, and what it does not.** The backup records each bead
-as gc models it: id, title, status, type, description, priority, assignee,
+as pc models it: id, title, status, type, description, priority, assignee,
 sender, parent, ref, labels, metadata, the ephemeral and no-history bits,
 timestamps, defer-until, and every dependency edge touching the bead with its
 payload. That is exactly the set of fields the copy carried into the binding
@@ -173,7 +173,7 @@ Nothing in the work store changes before the marker: until step 7 the source is
 exactly as you left it, and the cutover can still be abandoned by a config
 edit. Past the marker the binding is the only authoritative copy, which is why
 step 8 exists — a copy left behind in the work store is served to every reader
-that reaches the work store first (`bd`, `gc hook`, the demand and claim
+that reaches the work store first (`bd`, `pc hook`, the demand and claim
 surfaces), and a workflow step closed in the binding stays open there and is
 dispatched again and again.
 
@@ -195,8 +195,8 @@ with no way forward. Instead:
 - the migrate output lists every such edge as **AT RISK** before the first row
   is removed;
 - every edge the store then refuses is recorded in
-  `.gc/storage-infra-cleared.json`, listed under `lost cross-store edges` by
-  `gc storage status`, and carried as `lost_cross_edges` on every
+  `.pc/storage-infra-cleared.json`, listed under `lost cross-store edges` by
+  `pc storage status`, and carried as `lost_cross_edges` on every
   `storage.binding.*` event that reads the note;
 - every one stays in the backup (`dependents` on the moved bead's entry).
 
@@ -206,14 +206,14 @@ The command is idempotent. Run it again on a converged city and it re-proves
 convergence and finishes any clear that did not complete — including the
 cross-store edges of rows an interrupted run already removed, which the note
 names until the clear finishes; that is also how a
-city migrated by gc 1.5.0, which kept the work store's copies, is repaired (see
+city migrated by pc 1.5.0, which kept the work store's copies, is repaired (see
 below).
 
 ## Step 5: start, and verify
 
 ```
-gc start
-gc storage status
+pc start
+pc storage status
 ```
 
 `status` reports the class map, the binding, the marker and manifest paths,
@@ -229,27 +229,27 @@ On a converged city `source:` reads 0 and `binding:` carries the count. On an
 unconverged city `binding:` reads zero without the database being created to
 learn it.
 
-## Upgrading a city migrated by gc 1.5.0
+## Upgrading a city migrated by pc 1.5.0
 
-gc 1.5.0's migration kept the work store's copies of every bead it moved. A
+pc 1.5.0's migration kept the work store's copies of every bead it moved. A
 city in that state refuses to start under this build:
 
 ```
-gc start: this city converged on binding "infra", and its work store still
+pc start: this city converged on binding "infra", and its work store still
 holds N retained pre-migration cop(ies) of beads the binding now owns (...).
 Every reader that reaches the work store first is served those frozen copies,
 so finished workflow steps are dispatched again and again (#5987). Stop the
 city and clear them — each is backed up and proven before it is removed — with:
-gc storage migrate --from-work --fleet-stopped
+pc storage migrate --from-work --fleet-stopped
 ```
 
 That is the whole repair:
 
 ```
-gc stop
-gc storage migrate --from-work --fleet-stopped
-gc start
-gc storage status
+pc stop
+pc storage migrate --from-work --fleet-stopped
+pc start
+pc storage status
 ```
 
 The command re-proves convergence, then runs step 8 above. Copies the binding's
@@ -257,7 +257,7 @@ own garbage collection has since removed from the binding are cleared too:
 they are the frozen rows the demand surface would otherwise serve forever.
 
 If the city also holds a stranded write, the command names it and clears
-nothing; run `gc storage recover-stranded --from-work --fleet-stopped` first,
+nothing; run `pc storage recover-stranded --from-work --fleet-stopped` first,
 then the migration again.
 
 ## Watching a cutover from outside
@@ -300,23 +300,23 @@ binding does not publish `converged` on every boot. Gate on the events for the
 cutover states above; read the exit code and stderr for the config states, which
 no event describes.
 
-### `gc bd ready` stops answering, on purpose
+### `pc bd ready` stops answering, on purpose
 
-After the split, `gc bd ready` is refused with exit 1 on this city no matter
+After the split, `pc bd ready` is refused with exit 1 on this city no matter
 what arguments it is given, and the refusal names the relocated class and the
-binding. `gc bd list --ready` is refused the same way, because bd documents that
+binding. `pc bd list --ready` is refused the same way, because bd documents that
 flag as "same semantics as bd ready" and runs the same query. It is not a bug
 and it is not scoped to the arguments: `bd ready` computes a frontier over the
 one ledger `bd` resolves from the working directory, and takes no selector that
 could reach the binding, so its answer is the work-class subset of the city's
 ready set and nothing distinguishes that from the whole of it.
 
-Use `gc ready` instead. It federates the city store, the rig stores and the
+Use `pc ready` instead. It federates the city store, the rig stores and the
 binding, and exits non-zero naming the leg it could not read rather than
 returning a short array. Every worker's generated work query is already swapped
 onto it, so this affects operators and ad-hoc scripts, not the work loop.
 
-`gc ready` is flag-compatible with the `bd ready` invocation that generated work
+`pc ready` is flag-compatible with the `bd ready` invocation that generated work
 query builds — **not** with all of `bd ready`. It takes `--assignee`,
 `--unassigned`, `--metadata-field`, `--exclude-type`, `--exclude-label`,
 `--sort`, `--limit`, `--include-ephemeral`, `--status` and `--json`, and rejects
@@ -326,11 +326,11 @@ the rest of bd's ready surface (`--label`, `--label-any`, `--parent`, `--type`,
 Its `--sort` takes `oldest|newest`, not bd's `priority|hybrid|oldest`. If your
 query needs a flag only bd has, narrow with `--metadata-field` or read the
 relocated class directly from the binding —
-`GC_BD_ALLOW_RELOCATED_CLASS_READ=1` runs the one-ledger read anyway when the
+`PC_BD_ALLOW_RELOCATED_CLASS_READ=1` runs the one-ledger read anyway when the
 work-class subset is genuinely the answer you want.
 
-Make sure the `gc` on every agent's `PATH` is the build that has `gc ready`:
-the generated work query shells out to it by name, and an older `gc` on `PATH`
+Make sure the `pc` on every agent's `PATH` is the build that has `pc ready`:
+the generated work query shells out to it by name, and an older `pc` on `PATH`
 fails every hook with `running work query: exit status 1`.
 
 ## Rolling back
@@ -365,15 +365,15 @@ selects is refused at startup rather than quietly ignored.
 Because `[storage]` stays in the file, the section is still resolved and
 validated on every boot: a half-finished revert that leaves one class pointing
 at the binding is refused as an arrangement this build cannot serve rather than
-routed halfway, and `gc storage status` still prints the class map you are
+routed halfway, and `pc storage status` still prints the class map you are
 reading. Pointing the map back at `infra` then puts the convergence checks
 — marker, manifest, and the stranded-write re-check — back in play in one edit.
 
 **After cutover it is not.** The binding is the live infrastructure store, and
-everything written since the marker exists only there. The gc refusal messages
+everything written since the marker exists only there. The pc refusal messages
 make that decision for you rather than leaving it to judgment: the sentence
 telling you to revert appears **only** when the binding has been read and
-proven to hold nothing. If gc cannot see the binding — an unmounted volume, a
+proven to hold nothing. If pc cannot see the binding — an unmounted volume, a
 permission fault, a root it could not list — it says so and withholds the
 instruction, because an absence nobody could look at is not evidence of
 emptiness.
@@ -384,7 +384,7 @@ revert abandons whatever the binding holds. Once the work store has been
 cleared, a revert also starts the city with no infrastructure state at all: the
 pre-cutover rows are in `infra.retained-source.jsonl`, not in the work store.
 
-The clear also leaves `.gc/storage-infra-cleared.json` in the city directory.
+The clear also leaves `.pc/storage-infra-cleared.json` in the city directory.
 It holds two edits that would otherwise start a city with no infrastructure
 state:
 
@@ -404,18 +404,18 @@ written to the binding since then are not in the backup and are lost by the
 rollback, and the fields listed under "What the backup holds" are not restored.
 That includes progress: a workflow step that was open at the cutover and
 finished in the binding afterwards comes back open, and the restored city
-dispatches it again. Check the binding (`gc bd show <id>` before the revert)
+dispatches it again. Check the binding (`pc bd show <id>` before the revert)
 for any step whose work must not run twice.
 Edge payloads (a `waits_for` gate's `{"gate":"any-children"}`) are not carried
 by `bd import`; a restored gate reads as the default, `all-children`. Verified
 with `bd` 1.3.2-rc.1.
 
-The order matters, because `gc` refuses to serve a reverted city while the
+The order matters, because `pc` refuses to serve a reverted city while the
 notes stand — that refusal is what sent you here:
 
-1. `gc stop`.
+1. `pc stop`.
 2. Point `[storage.classes]` back at `work` and drop the binding block.
-3. Remove `.gc/storage-infra-cleared.json` and `.gc/storage-served-binding.json`.
+3. Remove `.pc/storage-infra-cleared.json` and `.pc/storage-served-binding.json`.
    This is the attestation, and from here until step 5 the city must not be
    started: it would run with no infrastructure state.
 4. Restore, from the city directory, with `B` set to the backup the boot
@@ -425,7 +425,7 @@ notes stand — that refusal is what sent you here:
 B=<binding root>/infra.retained-source.jsonl
 
 # The rows, with their outbound edges and parent links.
-cat > /tmp/gc-restore.jq <<'JQ'
+cat > /tmp/pc-restore.jq <<'JQ'
 select(.bead)
 | .bead as $b
 | ([(.deps // [])[] | {issue_id, depends_on_id, type}]
@@ -436,18 +436,18 @@ select(.bead)
 | .dependencies = $deps
 | if $b.from then .metadata = (($b.metadata // {}) + {from: $b.from}) else . end
 JQ
-jq -c -f /tmp/gc-restore.jq "$B" > /tmp/gc-restore.jsonl
-gc bd import /tmp/gc-restore.jsonl
+jq -c -f /tmp/pc-restore.jq "$B" > /tmp/pc-restore.jsonl
+pc bd import /tmp/pc-restore.jsonl
 
 # The edges from work beads into the restored beads.
 jq -r 'select(.bead) | .dependents[]? | "\(.issue_id) \(.depends_on_id) \(.type)"' "$B" |
-  while read -r issue on kind; do gc bd dep add "$issue" "$on" --type "$kind"; done
+  while read -r issue on kind; do pc bd dep add "$issue" "$on" --type "$kind"; done
 ```
 
-5. `gc start`.
+5. `pc start`.
 
-`gc bd import` needs the city's custom bead types, which a gc city's work store
-already has (`gc bd config get types.custom`).
+`pc bd import` needs the city's custom bead types, which a pc city's work store
+already has (`pc bd config get types.custom`).
 
 ## If this city cut over before edge payloads were carried
 
@@ -467,9 +467,9 @@ beads, so no cross-class edge is involved.
 
 Nothing detects this state. The convergence re-check compares the beads the
 proven-copy manifest names, and the manifest records ids, not edges.
-`gc storage recover-stranded` writes only the edges the binding is *missing*;
+`pc storage recover-stranded` writes only the edges the binding is *missing*;
 a present-but-payloadless edge counts as one the binding already holds, so the
-repair skips exactly the edges that are wrong. `gc storage preflight` returns
+repair skips exactly the edges that are wrong. `pc storage preflight` returns
 at the convergence step on a converged city and never reaches the edge-payload
 check. Detection and a non-destructive repair are tracked as `ga-67pm3`.
 
@@ -493,17 +493,17 @@ through to the copy. The manifest is replaced by the same atomic rename that
 writes it, so it needs no deletion.
 
 ```
-gc storage status   # read the `database:` line; its parent directory is what
+pc storage status   # read the `database:` line; its parent directory is what
                     # the next step removes
-gc stop
+pc stop
 rm -rf <binding root>/graph
-gc storage migrate --from-backup --fleet-stopped
-gc start
-gc storage status
+pc storage migrate --from-backup --fleet-stopped
+pc start
+pc storage status
 ```
 
 `--from-backup` re-copies from `infra.retained-source.jsonl`. On a city whose
-work store was never cleared (one migrated by gc 1.5.0 and not yet repaired),
+work store was never cleared (one migrated by pc 1.5.0 and not yet repaired),
 use `--from-work` instead; the backup does not exist yet, and the re-copy ends
 by clearing the work store. With the backup present, `--from-work` refuses:
 the work store no longer holds the slice, and re-copying from it would rebuild
@@ -530,7 +530,7 @@ proven-copy manifest.
   after the equality proof. It becomes a blocked boot that names the ids, and
   the beads are intact in the work store. It never becomes silence.
 - A bead the copy delivered that the work store still holds — a city migrated
-  by gc 1.5.0, or a clear that was interrupted — is a second row under an id
+  by pc 1.5.0, or a clear that was interrupted — is a second row under an id
   the binding owns. It becomes a blocked boot that names the repair command.
 - A check that could not run is reported as a failed check, not as a city that
   never converged, and the boot refuses rather than serving from a binding it

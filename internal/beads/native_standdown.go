@@ -12,11 +12,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/beads/proxyendpoint"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/beads/proxyendpoint"
 )
 
-// Native stand-down (gc v1.5.2 bridge, WI-5).
+// Native stand-down (pc v1.5.2 bridge, WI-5).
 //
 // A controller holds native handles on direct scopes for its whole lifetime,
 // and the linked library's forward-drift guard runs only at open. If bd moves
@@ -36,7 +36,7 @@ import (
 //   - The factory clears the latch, and so lets the scope open natively again
 //     in this process, only when bd_series and schema_compat both PASS outright
 //     (a WARN that preflight promoted to ELIGIBLE is not enough, nor is the
-//     deferred schema PASS of an endpoint whose cursors gc could not read).
+//     deferred schema PASS of an endpoint whose cursors pc could not read).
 
 // ErrNativeStoodDown marks an operation refused because its native store was
 // stood down; the scope is served through the bd CLI from now on.
@@ -92,7 +92,7 @@ func (e *NativeStandDownError) Error() string {
 	if e.Refusal != nil {
 		return e.Refusal.Error()
 	}
-	return fmt.Sprintf("native beads store for %s stood down (%s: %s); gc serves this scope through the bd CLI",
+	return fmt.Sprintf("native beads store for %s stood down (%s: %s); pc serves this scope through the bd CLI",
 		e.Record.Scope, e.Record.Gate, e.Record.Reason)
 }
 
@@ -311,7 +311,7 @@ var ErrNativeStoreNoSQLHandle = errors.New("native beads store exposes no SQL ha
 // ReadNativeDoltStoreSchemaCursors reads a native store's two schema cursors,
 // the main and the ignored migration lane, in one round trip over the store's
 // own live handle: the database the store writes to, signed in the way the
-// store is. That is what makes it the reader for a store gc cannot reach the
+// store is. That is what makes it the reader for a store pc cannot reach the
 // way preflight does: an external endpoint whose root/plaintext login fails,
 // and a storage binding's workspace, which is not a city or rig scope. A
 // stood-down or closed store refuses with its error, and a store with no SQL

@@ -13,17 +13,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/execgrace"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/runtime/proctable"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/execgrace"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime/proctable"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 // Provider implements runtime.Provider (and ServerLifecycleProvider) backed by
 // herdr. Model: one shared herdr session (server) per city; within it, one
-// workspace per rig (or per town) and one tab per agent, so each gascity session
+// workspace per rig (or per town) and one tab per agent, so each plasmacity session
 // is its own switchable "space" rather than a tiled pane. Agents are addressable
-// by name, 1:1 with gascity session names. Opt-in via the "herdr" runtime
+// by name, 1:1 with plasmacity session names. Opt-in via the "herdr" runtime
 // selector; tmux default. See herdr-provider-design.md.
 type Provider struct {
 	c            *client
@@ -67,7 +67,7 @@ func New(herdrSession, metaDir, cityRoot string, setupTimeout, setupMaxTimeout t
 		// directory under it before writing — but it keeps two legitimate users
 		// off one path so that validation is a real check rather than a
 		// permanent outage for whoever logs in second.
-		metaDir = filepath.Join(os.TempDir(), fmt.Sprintf("gc-herdr-meta-%d", os.Geteuid()), sanitize(herdrSession))
+		metaDir = filepath.Join(os.TempDir(), fmt.Sprintf("pc-herdr-meta-%d", os.Geteuid()), sanitize(herdrSession))
 	}
 	if setupTimeout <= 0 {
 		setupTimeout = defaultSetupTimeout
@@ -152,13 +152,13 @@ func (p *Provider) start(ctx context.Context, name string, cfg runtime.Config) e
 	// binding BEFORE the launch. The launch below blocks for seconds (shell
 	// readiness + herdr's TUI detection), and reconcile ticks that fire in
 	// that window read both stores: the pending-create ownership check
-	// (runningSessionMatchesPendingCreateInfo) reads GC_SESSION_ID /
-	// GC_INSTANCE_TOKEN via GetMeta — with an unseeded sidecar it misreads
+	// (runningSessionMatchesPendingCreateInfo) reads PC_SESSION_ID /
+	// PC_INSTANCE_TOKEN via GetMeta — with an unseeded sidecar it misreads
 	// the fresh runtime as "live runtime belongs to another session" and
 	// rolls it back mid-boot — and liveness reads the pane binding. tmux gets
 	// the env half for free (its GetMeta reads the session environment, which
 	// new-session initializes from cfg.Env); herdr's sidecar is populated
-	// only by SetMeta. The seed also persists GC_SESSION_ID for ProcessAlive's
+	// only by SetMeta. The seed also persists PC_SESSION_ID for ProcessAlive's
 	// session-scoped tree-walk widening (process env survives reparenting).
 	// Stop clears the whole meta dir, so teardown is covered, including a
 	// launch that fails below.
@@ -254,7 +254,7 @@ func (p *Provider) start(ctx context.Context, name string, cfg runtime.Config) e
 	// returned unchanged. Route it through the one hardened post-idle delivery
 	// path. See startupDeliveryText.
 	//
-	// The identity keys (GC_SESSION_ID/GC_INSTANCE_TOKEN/…) a reconcile tick
+	// The identity keys (PC_SESSION_ID/PC_INSTANCE_TOKEN/…) a reconcile tick
 	// probes via GetMeta during this window are already in the sidecar: Start
 	// seeds the whole cfg.Env before the launch (seedMetaFromEnv above), a
 	// superset of and earlier than a post-launch identity stamp.
@@ -279,7 +279,7 @@ func (p *Provider) start(ctx context.Context, name string, cfg runtime.Config) e
 		// worse than the prior unconditional send), and the reconciler tolerates a
 		// slow Start (pendingCreateNeverStartedTimeout = 10m).
 		idleOutcome := p.waitForIdleOutcome(ctx, name, startupNudgeIdleTimeout)
-		// session_setup runs host-side ("in gc's process via sh -c", per the Config
+		// session_setup runs host-side ("in pc's process via sh -c", per the Config
 		// contract), so herdr can honor it the same way tmux does. Non-fatal, and
 		// ordered before the first turn so the agent's workspace is prepared when
 		// it starts working.
@@ -317,9 +317,9 @@ func (p *Provider) start(ctx context.Context, name string, cfg runtime.Config) e
 // declared live and already primed, so leaving a prior marker standing would
 // hand the reader below a strand report about a session nobody is going to
 // re-deliver to. herdr-server.log keeps the historical count (agent.prompt
-// outcomes). Consumers: operators (`gc` sidecar inspection) and a future
+// outcomes). Consumers: operators (`pc` sidecar inspection) and a future
 // named-session delivery backstop (gas-90h fix 3).
-const metaStartupUnconfirmed = "GC_HERDR_STARTUP_DELIVERY_UNCONFIRMED"
+const metaStartupUnconfirmed = "PC_HERDR_STARTUP_DELIVERY_UNCONFIRMED"
 
 // recordStartupDeliveryUnconfirmed persists an unconfirmed startup delivery on
 // the session's sidecar and mirrors it to stderr for interactive runs. stderr
@@ -336,9 +336,9 @@ func (p *Provider) recordStartupDeliveryUnconfirmed(name, paneID string, idleOut
 
 // runSessionSetup runs cfg.SessionSetup commands then cfg.SessionSetupScript
 // host-side after the agent is up, mirroring the tmux adapter's
-// runSessionSetup (Step 5.5): commands execute in gc's process via sh -c with
-// GC_SESSION added to the env, and failures are non-fatal warnings — the
-// session still works. The tmux-specific GC_TMUX_SOCKET is not injected here;
+// runSessionSetup (Step 5.5): commands execute in pc's process via sh -c with
+// PC_SESSION added to the env, and failures are non-fatal warnings — the
+// session still works. The tmux-specific PC_TMUX_SOCKET is not injected here;
 // setup scripts that shell out to tmux are inapplicable under herdr.
 //
 // session_live is deliberately NOT wired: its documented use is tmux cosmetics
@@ -352,15 +352,15 @@ func (p *Provider) runSessionSetup(ctx context.Context, name string, cfg runtime
 	for k, v := range cfg.Env {
 		setupEnv[k] = v
 	}
-	setupEnv["GC_SESSION"] = name
+	setupEnv["PC_SESSION"] = name
 	for i, cmd := range cfg.SessionSetup {
 		if err := p.runSetupCommand(ctx, cmd, setupEnv); err != nil {
-			fmt.Fprintf(stderr, "gc: session_setup[%d] warning: %v\n", i, err) //nolint:errcheck // best-effort warning
+			fmt.Fprintf(stderr, "pc: session_setup[%d] warning: %v\n", i, err) //nolint:errcheck // best-effort warning
 		}
 	}
 	if cfg.SessionSetupScript != "" {
 		if err := p.runSetupCommand(ctx, cfg.SessionSetupScript, setupEnv); err != nil {
-			fmt.Fprintf(stderr, "gc: session_setup_script warning: %v\n", err) //nolint:errcheck // best-effort warning
+			fmt.Fprintf(stderr, "pc: session_setup_script warning: %v\n", err) //nolint:errcheck // best-effort warning
 		}
 	}
 }
@@ -383,7 +383,7 @@ func hasSessionSetup(cfg runtime.Config) bool {
 // A session may carry BOTH — a named session whose pack also configures a startup
 // nudge (e.g. an oversight tick). Deliver the prime first (the behavioral prompt)
 // then the nudge (the first task): returning only the nudge left such sessions
-// unprimed, because the prime was dropped and GC_STARTUP_PROMPT_DELIVERED=1 also
+// unprimed, because the prime was dropped and PC_STARTUP_PROMPT_DELIVERED=1 also
 // suppresses the SessionStart hook's fallback copy of the prime. A pool slot has
 // no prime, so its claim nudge is returned byte-for-byte unchanged. Returns ""
 // when there is nothing to deliver (deterministic workers, suppressed prompt).
@@ -440,7 +440,7 @@ const (
 // This is load-bearing beyond directory/worktree prep: stage-2 skill/MCP
 // materialization is delivered *as* a PreStart entry, so a runtime that skips
 // PreStart silently drops materialization. That is precisely why herdr was held
-// out of isStage2EligibleSession (see cmd/gc/skill_integration.go) — without
+// out of isStage2EligibleSession (see cmd/pc/skill_integration.go) — without
 // this, an MCP-configured agent under herdr either hard-fails
 // ("effective MCP cannot be delivered ... with session provider herdr") or, if
 // naively allowlisted, starts with its MCP silently missing.
@@ -460,7 +460,7 @@ func (p *Provider) runPreStart(ctx context.Context, cfg runtime.Config) error {
 }
 
 // runSetupCommand executes one setup command under the provider's setupTimeout,
-// mirroring tmux's tmuxStartOps.runSetupCommand: `sh -c <cmd>`, cwd from GC_DIR
+// mirroring tmux's tmuxStartOps.runSetupCommand: `sh -c <cmd>`, cwd from PC_DIR
 // (the workDir a pre_start may itself be creating — so it is intentionally read
 // from env rather than cfg.WorkDir), process env plus cfg.Env.
 func (p *Provider) runSetupCommand(ctx context.Context, cmd string, env map[string]string) error {
@@ -485,14 +485,14 @@ func (p *Provider) runSetupCommand(ctx context.Context, cmd string, env map[stri
 		defer cancel()
 	}
 	c := exec.CommandContext(runCtx, "sh", "-c", cmd)
-	// cwd from GC_DIR when it exists; otherwise fall back to the city root —
+	// cwd from PC_DIR when it exists; otherwise fall back to the city root —
 	// the same not-yet-created-workDir fallback effectiveWorkDir applies to the
 	// agent itself. A pool session's worktree is often created concurrently with
 	// (or by) pre_start, so chdir'ing into it unconditionally fails fast with
 	// "chdir ... no such file" on resume-path starts that run before the
 	// worktree lands. The injected pre_start commands carry their target as an
 	// explicit --workdir flag and do not depend on cwd.
-	if workDir := strings.TrimSpace(env["GC_DIR"]); workDir != "" {
+	if workDir := strings.TrimSpace(env["PC_DIR"]); workDir != "" {
 		if _, err := os.Stat(workDir); err == nil {
 			c.Dir = workDir
 		} else if p.c.cityRoot != "" {
@@ -636,7 +636,7 @@ func (p *Provider) processAliveByPane(ctx context.Context, name, paneID string, 
 			}
 		}
 	}
-	sessionID, _ := p.GetMeta(name, "GC_SESSION_ID")
+	sessionID, _ := p.GetMeta(name, "PC_SESSION_ID")
 	return processTreeAlive(shellPID, fg, processNames, strings.TrimSpace(sessionID))
 }
 
@@ -649,7 +649,7 @@ func (p *Provider) processAliveByPane(ctx context.Context, name, paneID string, 
 // true only when an already-running holder was adopted, so the caller can
 // skip re-priming a live agent.
 func (p *Provider) startAgentAdopting(ctx context.Context, name, kind, paneID string, args []string) (info agentInfo, adopted bool, err error) {
-	hn := herdrAgentName(name) // herdr ≥0.7.5 rejects raw gc session names (invalid_agent_name)
+	hn := herdrAgentName(name) // herdr ≥0.7.5 rejects raw pc session names (invalid_agent_name)
 	started, startErr := p.c.startAgentKind(ctx, hn, kind, paneID, args)
 	return resolveAgentNameTaken(started, startErr, agentStartOps{
 		getAgent: func() (agentInfo, bool, error) { return p.c.getAgent(ctx, herdrAgentName(name)) },
@@ -723,7 +723,7 @@ func (p *Provider) waitPaneLaunched(ctx context.Context, paneID, raw string) {
 // a host-wide process snapshot and checks whether any process reachable from
 // the pane's shell PID or foreground PIDs matches one of processNames. When
 // sessionID is non-empty, every process in the snapshot carrying that
-// GC_SESSION_ID is also treated as a root — this widens the walk to find the
+// PC_SESSION_ID is also treated as a root — this widens the walk to find the
 // agent even when it has been reparented off the shell/foreground subtree,
 // since process env (unlike ppid) survives reparenting. Purely additive: it
 // never narrows the shell/foreground-rooted match, so a genuinely-dead agent
@@ -762,11 +762,11 @@ func processTreeAlive(shellPID int, fg []proc, processNames []string, sessionID 
 //
 // It deliberately does NOT consult the ProcessAlive host process-table walk.
 // That walk locates the agent by matching a configured process name against
-// the pane's process tree, widened by the GC_SESSION_ID carried in the
+// the pane's process tree, widened by the PC_SESSION_ID carried in the
 // process environment — and both signals are unreliable for claude >= 2.1.x:
 // it runs as comm="<version>" (e.g. "2.1.216") rather than "claude", and it
-// does not reliably export GC_SESSION_ID through herdr's `/bin/sh -c` launch
-// wrapper (measured: most live claude procs carry no readable GC_SESSION_ID).
+// does not reliably export PC_SESSION_ID through herdr's `/bin/sh -c` launch
+// wrapper (measured: most live claude procs carry no readable PC_SESSION_ID).
 // The walk therefore false-negatives a live-but-idle singleton (mayor/adjunct),
 // which upstream reads as "runtime missing" and drives an endless
 // continuation-reset / quarantine loop. herdr tracks the pane's agent process
@@ -852,10 +852,10 @@ func (p *Provider) Peek(name string, lines int) (string, error) {
 
 // ListRunning returns the names of running sessions whose names start with
 // prefix. The sidecar bindings are the primary source (they hold the exact
-// gc names — herdr's registry stores the mapped herdrAgentName forms, and
+// pc names — herdr's registry stores the mapped herdrAgentName forms, and
 // never sees raw shell sessions at all); each bound candidate is verified
 // running before it is listed. Registry agents that don't correspond to any
-// bound gc session (foreign/manual agents) are appended under their own
+// bound pc session (foreign/manual agents) are appended under their own
 // names.
 func (p *Provider) ListRunning(prefix string) ([]string, error) {
 	ctx := context.Background()
@@ -863,8 +863,8 @@ func (p *Provider) ListRunning(prefix string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	seen := make(map[string]bool)   // gc names already listed
-	mapped := make(map[string]bool) // herdr-side names owned by bound gc sessions
+	seen := make(map[string]bool)   // pc names already listed
+	mapped := make(map[string]bool) // herdr-side names owned by bound pc sessions
 	var out []string
 	for _, name := range p.boundSessionNames() {
 		mapped[herdrAgentName(name)] = true
@@ -957,7 +957,7 @@ func (p *Provider) CopyTo(name, src, relDst string) error {
 // seedMetaFromEnv initializes the session's metadata sidecar from cfg.Env,
 // mirroring tmux's contract where the session environment (seeded from cfg.Env
 // at creation) doubles as the GetMeta store. Ownership/identity keys like
-// GC_SESSION_ID and GC_INSTANCE_TOKEN must be readable via GetMeta from the
+// PC_SESSION_ID and PC_INSTANCE_TOKEN must be readable via GetMeta from the
 // moment the runtime is alive. Later SetMeta calls override individual keys,
 // exactly as tmux setenv does. Start calls this before the launch, so it is a
 // superset of (and earlier than) the identity-key-only stampIdentityMeta below.
@@ -981,7 +981,7 @@ func (p *Provider) seedMetaFromEnv(name string, env map[string]string) error {
 // identityMetaKeys are the session-identity keys the reconciler probes via
 // GetMeta to bind a live runtime to its session bead (session id, instance
 // token, runtime epoch).
-var identityMetaKeys = []string{"GC_SESSION_ID", "GC_INSTANCE_TOKEN", "GC_RUNTIME_EPOCH"}
+var identityMetaKeys = []string{"PC_SESSION_ID", "PC_INSTANCE_TOKEN", "PC_RUNTIME_EPOCH"}
 
 // stampIdentityMeta copies just the identity keys present in env into the
 // sidecar, best-effort. Start uses seedMetaFromEnv (the full env, pre-launch)
@@ -1053,7 +1053,7 @@ func (p *Provider) clearMeta(name string) error {
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
-// paneID resolves a gascity session name to its herdr pane id (or "" if
+// paneID resolves a plasmacity session name to its herdr pane id (or "" if
 // absent): registry name lookup first, then the sidecar pane binding Start
 // persisted — the only handle for raw shell sessions and for agents whose
 // registry name herdr cleared (see panebinding.go). The pane resolves
@@ -1064,12 +1064,12 @@ func (p *Provider) paneID(ctx context.Context, name string) (string, error) {
 	return pane, err
 }
 
-// workspaceTabFor maps a gascity runtime session name to its herdr placement: a
+// workspaceTabFor maps a plasmacity runtime session name to its herdr placement: a
 // per-rig (or per-town) workspace label and a per-agent tab label. Runtime names
 // are "<rig>--<town>__<agent>" (rig-qualified; citylayout maps "/" → "--") or
 // "<town>__<agent>" (town-level). Workspace = the rig when present, else the
 // town; tab = the agent (the segment after the last "__"). Falls back to the
-// whole name when those separators are absent (defensive for non-gc names).
+// whole name when those separators are absent (defensive for non-pc names).
 func workspaceTabFor(name string) (workspace, tab string) {
 	rest := name
 	if i := strings.Index(name, "--"); i >= 0 {
@@ -1095,26 +1095,26 @@ func workspaceTabFor(name string) (workspace, tab string) {
 
 // placementFor decides a session's herdr workspace and tab. It starts from the
 // structural runtime name (workspaceTabFor) and then refines it with the richer
-// identity the reconciler injects into the environment — the same GC_RIG /
-// GC_ALIAS convention the t3bridge and k8s providers use (session/manager.go
+// identity the reconciler injects into the environment — the same PC_RIG /
+// PC_ALIAS convention the t3bridge and k8s providers use (session/manager.go
 // populates these via RuntimeEnvWithSessionContext).
 //
 // This matters for ephemeral pool wisps: their runtime name is town-qualified
 // (e.g. "gastown__polecat-az-wisp-3nvj3yx", where "az" is the pouring scope's
 // beads prefix and varies by city), so workspaceTabFor alone drops them
-// in the town workspace under an opaque wisp-id tab. GC_RIG restores the
-// originating rig workspace (webapp/mobile), and GC_ALIAS swaps the wisp id for
+// in the town workspace under an opaque wisp-id tab. PC_RIG restores the
+// originating rig workspace (webapp/mobile), and PC_ALIAS swaps the wisp id for
 // the themed instance name, yielding e.g. workspace "webapp", tab
 // "polecat-furiosa". Persistent and town-level sessions are unaffected: they
-// either carry no GC_RIG (town agents) or already resolve to the same labels.
+// either carry no PC_RIG (town agents) or already resolve to the same labels.
 func placementFor(name string, env map[string]string) (workspace, tab string) {
 	workspace, tab = workspaceTabFor(name)
 	if len(env) == 0 {
 		return workspace, tab
 	}
 	// Group under the originating rig when known. Town-level agents (mayor,
-	// deacon, …) have no GC_RIG and keep their town workspace.
-	if rig := strings.TrimSpace(env["GC_RIG"]); rig != "" {
+	// deacon, …) have no PC_RIG and keep their town workspace.
+	if rig := strings.TrimSpace(env["PC_RIG"]); rig != "" {
 		workspace = rig
 	}
 	// Replace a wisp id with the themed instance alias so tabs read e.g.
@@ -1122,9 +1122,9 @@ func placementFor(name string, env map[string]string) (workspace, tab string) {
 	// (everything before the wisp id) is preserved. Falls through unchanged when
 	// no alias is available yet, or when the alias is itself the wisp identity.
 	if i := wispIDStart(tab); i >= 0 {
-		alias := strings.TrimSpace(env["GC_ALIAS"])
+		alias := strings.TrimSpace(env["PC_ALIAS"])
 		if alias == "" {
-			alias = strings.TrimSpace(env["GC_AGENT"])
+			alias = strings.TrimSpace(env["PC_AGENT"])
 		}
 		if leaf := lastSegment(alias); leaf != "" && wispIDStart(leaf) < 0 {
 			tab = tab[:i] + leaf
@@ -1136,9 +1136,9 @@ func placementFor(name string, env map[string]string) (workspace, tab string) {
 // wispIDStart reports the index where a wisp id begins inside s, or -1 when s
 // carries none. A wisp id is a bead id minted by PourWisp, so it reads
 // "<prefix>-wisp-<suffix>" where <prefix> is the beads prefix of the scope that
-// poured it — "gc" in a default city, but "az", "py", … anywhere else.
+// poured it — "pc" in a default city, but "az", "py", … anywhere else.
 // Detection therefore keys on the "-wisp-" infix and walks back over the prefix
-// token; keying on a literal "gc-wisp-" silently no-ops on every other city,
+// token; keying on a literal "pc-wisp-" silently no-ops on every other city,
 // and keying on "-wisp-" alone would cut mid-id ("polecat-az" + leaf).
 func wispIDStart(s string) int {
 	i := strings.Index(s, "-wisp-")
@@ -1179,7 +1179,7 @@ func lastSegment(s string) string {
 // deliberate hardening over tmux, not parity with it.)
 //
 // An EMPTY cfg.WorkDir keeps the legitimate fallback chain: a non-empty
-// GC_CITY_ROOT env (legacy/explicit override); else the provider's cityRoot (a
+// PC_CITY_ROOT env (legacy/explicit override); else the provider's cityRoot (a
 // stable project dir where trust is saved once, rather than herdr's server
 // cwd — which is $HOME whenever the daemon was launched from a login shell).
 // An empty cityRoot (city-less construction) returns "" and defers to the
@@ -1191,7 +1191,7 @@ func effectiveWorkDir(cfg runtime.Config, cityRoot string) (string, error) {
 		}
 		return cfg.WorkDir, nil
 	}
-	if root := cfg.Env["GC_CITY_ROOT"]; root != "" {
+	if root := cfg.Env["PC_CITY_ROOT"]; root != "" {
 		return root, nil
 	}
 	return cityRoot, nil

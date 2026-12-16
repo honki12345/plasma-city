@@ -26,7 +26,7 @@ func TestControlClosesNodeScopeCheckClosesItsBody(t *testing.T) {
 	}{
 		{name: "step-local body id", nodeID: "body", meta: body, want: true},
 		{name: "formula-namespaced body id", nodeID: "mol-x.body", meta: body, want: true},
-		{name: "body identified by gc.step_ref", nodeID: "phys-1", meta: map[string]string{
+		{name: "body identified by pc.step_ref", nodeID: "phys-1", meta: map[string]string{
 			KindMetadataKey: KindScope, ScopeRoleMetadataKey: ScopeRoleBody, StepRefMetadataKey: "mol-x.body",
 		}, want: true},
 		{name: "a different scope's body", nodeID: "mol-x.other-body", meta: body, want: false},
@@ -56,7 +56,7 @@ func TestControlClosesNodeScopeCheckWithoutScopeRefClosesNothing(t *testing.T) {
 	scopeCheck := map[string]string{KindMetadataKey: KindScopeCheck}
 	body := map[string]string{KindMetadataKey: KindScope, ScopeRoleMetadataKey: ScopeRoleBody}
 	if ControlClosesNode(scopeCheck, "body", body) {
-		t.Fatal("a scope-check with no gc.scope_ref must not claim to close any body")
+		t.Fatal("a scope-check with no pc.scope_ref must not claim to close any body")
 	}
 }
 

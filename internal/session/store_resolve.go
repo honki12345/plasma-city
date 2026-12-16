@@ -1,6 +1,6 @@
 package session
 
-import "github.com/gastownhall/gascity/internal/beads"
+import "github.com/honki12345/plasma-city/internal/beads"
 
 // This file puts user-identifier RESOLUTION on the session front door.
 //
@@ -8,7 +8,7 @@ import "github.com/gastownhall/gascity/internal/beads"
 // as package functions over a beads.Store, because they are also used from
 // paths that hold the raw store (the worker factory's target resolution, mail
 // addressing). What was missing was a way to reach them through the typed door,
-// and its absence was load-bearing: every cmd/gc consumer that resolved a
+// and its absence was load-bearing: every cmd/pc consumer that resolved a
 // user-supplied identifier had to hold the CONCRETE *Store purely to unwrap it
 // back to the bead store these functions take (`sessFront.Store().Store`), which
 // is exactly the escape the closed sessions contract exists to prevent.

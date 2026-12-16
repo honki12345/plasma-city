@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 )
 
 // openSQLiteLayoutForTest opens an SQLite store over a schema fixture with or
@@ -126,7 +126,7 @@ func TestCachingStoreOverSQLiteReportsConditionalWritesHonestly(t *testing.T) {
 // TestSQLiteStoreInspectionMirrorsTheProber pins the status wire's view of a
 // binding engine: the side-effect-free inspector reports what the prober
 // would, raw and through the controller's cache, under the store's own kind.
-// Without it a legacy layout read as unprobed and capable, so gc status said
+// Without it a legacy layout read as unprobed and capable, so pc status said
 // active while every fenced write refused.
 func TestSQLiteStoreInspectionMirrorsTheProber(t *testing.T) {
 	for _, revision := range []bool{true, false} {

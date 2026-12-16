@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 func TestLegacySuspendedFieldCheck_OK_NoLegacyFields(t *testing.T) {
@@ -106,7 +106,7 @@ func TestLegacySuspendedFieldCheck_AutoFixable(t *testing.T) {
 
 func TestLegacySuspendedFieldCheck_WarmupEligible(t *testing.T) {
 	if !NewLegacySuspendedFieldCheck(nil).WarmupEligible() {
-		t.Error("the check should opt into warmup so the warning surfaces on `gc start`")
+		t.Error("the check should opt into warmup so the warning surfaces on `pc start`")
 	}
 }
 
@@ -305,7 +305,7 @@ func TestLegacySuspendedFieldCheck_Fix_PreservesFileMode(t *testing.T) {
 	}
 }
 
-// Regression for the ga-lurp5d follow-up review: `gc doctor --fix` must
+// Regression for the ga-lurp5d follow-up review: `pc doctor --fix` must
 // rename the legacy field through a symlinked city.toml, preserving the
 // link and updating the checkout target instead of replacing the link
 // with a divorced regular file that strands the stale content.

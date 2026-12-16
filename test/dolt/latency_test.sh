@@ -75,10 +75,10 @@ if [ "$warned" -eq 0 ]; then pass "30 fast probes -> 0 false warns"; else bad "$
 # is the deterministic C-locale text the case below matches; strerror is
 # otherwise localized and a non-C locale would reap a live foreign-user dir.
 TMPROOT="${TMPDIR:-/tmp}"
-find "$TMPROOT" -maxdepth 1 -type d -name 'gc-dolt-latency-test-shim.*' -mmin +60 2>/dev/null |
+find "$TMPROOT" -maxdepth 1 -type d -name 'pc-dolt-latency-test-shim.*' -mmin +60 2>/dev/null |
   while IFS= read -r d; do
     base=${d##*/}
-    rest=${base#gc-dolt-latency-test-shim.}
+    rest=${base#pc-dolt-latency-test-shim.}
     pid=${rest%%.*}
     case "$pid" in
       ''|*[!0-9]*) continue ;;
@@ -92,7 +92,7 @@ find "$TMPROOT" -maxdepth 1 -type d -name 'gc-dolt-latency-test-shim.*' -mmin +6
     rm -rf "$d"
   done
 
-SHIM_DIR=$(mktemp -d "$TMPROOT/gc-dolt-latency-test-shim.$$.XXXXXX")
+SHIM_DIR=$(mktemp -d "$TMPROOT/pc-dolt-latency-test-shim.$$.XXXXXX")
 trap 'rm -rf "$SHIM_DIR"' EXIT
 REAL_DATE=$(command -v date)
 

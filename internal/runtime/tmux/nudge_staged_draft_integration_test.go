@@ -22,8 +22,8 @@ import (
 // draft stayed staged forever. The fake TUI logs every submit it takes, so each
 // case can assert both the verdict and that the message was taken exactly once.
 func TestNudgeRecoversStagedDraftSwallowedByPasteIngest(t *testing.T) {
-	if os.Getenv("GC_TMUX_INTEGRATION") != "1" {
-		t.Skip("set GC_TMUX_INTEGRATION=1 to run this real-tmux reproduction (spins a throwaway tmux server)")
+	if os.Getenv("PC_TMUX_INTEGRATION") != "1" {
+		t.Skip("set PC_TMUX_INTEGRATION=1 to run this real-tmux reproduction (spins a throwaway tmux server)")
 	}
 	if _, err := exec.LookPath("python3"); err != nil {
 		t.Skip("python3 required for the fake TUI")
@@ -47,9 +47,9 @@ func TestNudgeRecoversStagedDraftSwallowedByPasteIngest(t *testing.T) {
 		if _, err := tm.run("new-session", "-d", "-s", "draft", "-x", "120", "-y", "30", cmd); err != nil {
 			t.Skipf("cannot create tmux session (tmux unavailable?): %v", err)
 		}
-		// GC_PROVIDER=codex routes NudgeSession through the verified submit
+		// PC_PROVIDER=codex routes NudgeSession through the verified submit
 		// path, codex's Escape+Enter submit sequence, and its draft marker.
-		if err := tm.SetEnvironment("draft", "GC_PROVIDER", "codex"); err != nil {
+		if err := tm.SetEnvironment("draft", "PC_PROVIDER", "codex"); err != nil {
 			t.Fatalf("SetEnvironment: %v", err)
 		}
 		// Let the TUI paint its first frame before any keystroke.
@@ -78,7 +78,7 @@ func TestNudgeRecoversStagedDraftSwallowedByPasteIngest(t *testing.T) {
 		return strings.Count(string(raw), "\t"+event+"\t")
 	}
 
-	largeNudge := "gc-staged-draft-probe " + strings.Repeat("work the claimed bead ", 60)
+	largeNudge := "pc-staged-draft-probe " + strings.Repeat("work the claimed bead ", 60)
 
 	t.Run("submits eaten past the confirm window: recovered, submitted once", func(t *testing.T) {
 		const swallow = submitEnterMaxSends + 2
@@ -116,7 +116,7 @@ func TestNudgeRecoversStagedDraftSwallowedByPasteIngest(t *testing.T) {
 	t.Run("no staged-draft marker: no extra submits", func(t *testing.T) {
 		tm, logPath := start(t, "gcstageddraftnone", submitEnterMaxSends+2, 100*time.Millisecond)
 
-		err := tm.NudgeSession("draft", "gc-staged-draft-short-probe")
+		err := tm.NudgeSession("draft", "pc-staged-draft-short-probe")
 		if !errors.Is(err, ErrNudgeSubmitUnconfirmed) {
 			t.Fatalf("err = %v, want ErrNudgeSubmitUnconfirmed", err)
 		}

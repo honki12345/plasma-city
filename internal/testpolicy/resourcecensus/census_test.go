@@ -15,8 +15,8 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/testpolicy/waiverclock"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/testpolicy/waiverclock"
 )
 
 // updateLedgerDoc regenerates the TESTING.md checked resource ledger block
@@ -116,8 +116,8 @@ func TestScanCountsTmuxDependenciesByImportIdentityAndLiteralCommand(t *testing.
 import (
 	"context"
 	foreign "example.test/tmuxtest"
-	runtimetmux "github.com/gastownhall/gascity/internal/runtime/tmux"
-	tmuxtest "github.com/gastownhall/gascity/test/tmuxtest"
+	runtimetmux "github.com/honki12345/plasma-city/internal/runtime/tmux"
+	tmuxtest "github.com/honki12345/plasma-city/test/tmuxtest"
 	shell "os/exec"
 	"testing"
 )
@@ -167,7 +167,7 @@ func helper(t *testing.T) {
 
 package sample
 import (
-	tmuxtest "github.com/gastownhall/gascity/test/tmuxtest"
+	tmuxtest "github.com/honki12345/plasma-city/test/tmuxtest"
 	"testing"
 )
 func TestTaggedTmux(t *testing.T) {
@@ -191,8 +191,8 @@ func TestScanRejectsTmuxResourceDotImports(t *testing.T) {
 	t.Parallel()
 
 	for _, importPath := range []string{
-		"github.com/gastownhall/gascity/internal/runtime/tmux",
-		"github.com/gastownhall/gascity/test/tmuxtest",
+		"github.com/honki12345/plasma-city/internal/runtime/tmux",
+		"github.com/honki12345/plasma-city/test/tmuxtest",
 	} {
 		importPath := importPath
 		t.Run(importPath, func(t *testing.T) {
@@ -590,7 +590,7 @@ func TestScanCountsListenerHelpersByExactPackageAndImportIdentity(t *testing.T) 
 	t.Run("cataloged helpers retain lexical ownership", func(t *testing.T) {
 		t.Parallel()
 		files := fstest.MapFS{
-			"cmd/gc/helpers.go": &fstest.MapFile{Data: []byte(`package main
+			"cmd/pc/helpers.go": &fstest.MapFile{Data: []byte(`package main
 func runSupervisor() {}
 func startControllerSocket() {}
 func runController() {}
@@ -599,10 +599,10 @@ func managedDoltPortAvailableForHost() {}
 func startNudgeWakeListener() {}
 func uncatalogedListenerHelper() {}
 `)},
-			"cmd/gc/resources_test.go": &fstest.MapFile{Data: []byte(`package main
+			"cmd/pc/resources_test.go": &fstest.MapFile{Data: []byte(`package main
 import (
-	capability "github.com/gastownhall/gascity/internal/runtime/runtimecapability"
-	acceptance "github.com/gastownhall/gascity/test/acceptance/helpers"
+	capability "github.com/honki12345/plasma-city/internal/runtime/runtimecapability"
+	acceptance "github.com/honki12345/plasma-city/test/acceptance/helpers"
 	foreigncap "example.test/internal/runtime/runtimecapability"
 	foreignacceptance "example.test/acceptance/helpers"
 	"testing"
@@ -628,13 +628,13 @@ func TestListenerHelpers(t *testing.T) {
 }
 func listenerHelper() { runController() }
 `)},
-			"cmd/gc/tagged_test.go": &fstest.MapFile{Data: []byte(`//go:build integration
+			"cmd/pc/tagged_test.go": &fstest.MapFile{Data: []byte(`//go:build integration
 
 package main
 import "testing"
 func TestTaggedListenerHelper(t *testing.T) { registryBrowserLogin() }
 `)},
-			"cmd/gc/wrong_package_test.go": &fstest.MapFile{Data: []byte(`package main_test
+			"cmd/pc/wrong_package_test.go": &fstest.MapFile{Data: []byte(`package main_test
 import "testing"
 func runSupervisor() {}
 func TestWrongPackage(t *testing.T) { runSupervisor() }
@@ -658,9 +658,9 @@ func TestDashportHarness(t *testing.T) { ((newHarness))() }
 		}
 		assertCount(t, got, ScopeAll, listenerHelper, 11, 3)
 		assertCount(t, got, ScopeUntagged, listenerHelper, 9, 1)
-		assertOccurrenceOwner(t, got, "cmd/gc/resources_test.go", listenerHelper, "TestListenerHelpers", true, false)
-		assertOccurrenceOwner(t, got, "cmd/gc/resources_test.go", listenerHelper, "listenerHelper", false, false)
-		assertOccurrenceOwner(t, got, "cmd/gc/tagged_test.go", listenerHelper, "TestTaggedListenerHelper", true, true)
+		assertOccurrenceOwner(t, got, "cmd/pc/resources_test.go", listenerHelper, "TestListenerHelpers", true, false)
+		assertOccurrenceOwner(t, got, "cmd/pc/resources_test.go", listenerHelper, "listenerHelper", false, false)
+		assertOccurrenceOwner(t, got, "cmd/pc/tagged_test.go", listenerHelper, "TestTaggedListenerHelper", true, true)
 		assertOccurrenceOwner(t, got, "test/dashport/projection_test.go", listenerHelper, "TestDashportHarness", true, true)
 	})
 
@@ -668,7 +668,7 @@ func TestDashportHarness(t *testing.T) { ((newHarness))() }
 		t.Parallel()
 		got, err := ScanFS(fstest.MapFS{
 			"sample/resources_test.go": &fstest.MapFile{Data: []byte(`package sample
-import "github.com/gastownhall/gascity/test/acceptance/helpers"
+import "github.com/honki12345/plasma-city/test/acceptance/helpers"
 func TestDefaultImport() { acceptancehelpers.WriteSupervisorConfig() }
 `)},
 		})
@@ -739,10 +739,10 @@ func TestWrongDirectory(t *testing.T) { runSupervisor() }
 	t.Run("cross-file package function value is not a helper declaration", func(t *testing.T) {
 		t.Parallel()
 		got, err := ScanFS(fstest.MapFS{
-			"cmd/gc/helpers.go": &fstest.MapFile{Data: []byte(`package main
+			"cmd/pc/helpers.go": &fstest.MapFile{Data: []byte(`package main
 var runSupervisor = func() {}
 `)},
-			"cmd/gc/helpers_test.go": &fstest.MapFile{Data: []byte(`package main
+			"cmd/pc/helpers_test.go": &fstest.MapFile{Data: []byte(`package main
 import "testing"
 func TestFunctionValue(t *testing.T) { runSupervisor() }
 `)},
@@ -757,11 +757,11 @@ func TestFunctionValue(t *testing.T) { runSupervisor() }
 	t.Run("same-package method is not a helper declaration", func(t *testing.T) {
 		t.Parallel()
 		got, err := ScanFS(fstest.MapFS{
-			"cmd/gc/method.go": &fstest.MapFile{Data: []byte(`package main
+			"cmd/pc/method.go": &fstest.MapFile{Data: []byte(`package main
 type helperReceiver struct{}
 func (helperReceiver) runSupervisor() {}
 `)},
-			"cmd/gc/method_test.go": &fstest.MapFile{Data: []byte(`package main
+			"cmd/pc/method_test.go": &fstest.MapFile{Data: []byte(`package main
 func TestMethod() { helperReceiver{}.runSupervisor() }
 `)},
 		})
@@ -775,7 +775,7 @@ func TestMethod() { helperReceiver{}.runSupervisor() }
 	t.Run("same-package helper requires a package declaration", func(t *testing.T) {
 		t.Parallel()
 		got, err := ScanFS(fstest.MapFS{
-			"cmd/gc/missing_test.go": &fstest.MapFile{Data: []byte(`package main
+			"cmd/pc/missing_test.go": &fstest.MapFile{Data: []byte(`package main
 import "testing"
 func TestMissingListenerHelper(t *testing.T) { runSupervisor() }
 `)},
@@ -900,8 +900,8 @@ func TestResources(t *testpkg.T) {
 	`
 	taggedResources := strings.Replace(resources, "func skipSlowCmdGCTest(t *testpkg.T, reason string) {}\n\n", "", 1)
 	files := fstest.MapFS{
-		"cmd/gc/resources_test.go": &fstest.MapFile{Data: []byte(resources)},
-		"cmd/gc/tagged_test.go":    &fstest.MapFile{Data: []byte("//go:build integration\n\n" + taggedResources)},
+		"cmd/pc/resources_test.go": &fstest.MapFile{Data: []byte(resources)},
+		"cmd/pc/tagged_test.go":    &fstest.MapFile{Data: []byte("//go:build integration\n\n" + taggedResources)},
 		"other/resources_test.go":  &fstest.MapFile{Data: []byte(strings.Replace(resources, "package main", "package other", 1))},
 	}
 
@@ -1207,9 +1207,9 @@ func TestCmdGCUntaggedScopeRequiresExactPathSegment(t *testing.T) {
 	t.Parallel()
 
 	census := Census{Occurrences: []Occurrence{
-		{Path: "cmd/gc/owned_test.go", Resource: ResourceEnvironment},
-		{Path: "cmd/gc-extra/not_owned_test.go", Resource: ResourceEnvironment},
-		{Path: "cmd/gc/tagged_test.go", Tagged: true, Resource: ResourceEnvironment},
+		{Path: "cmd/pc/owned_test.go", Resource: ResourceEnvironment},
+		{Path: "cmd/pc-extra/not_owned_test.go", Resource: ResourceEnvironment},
+		{Path: "cmd/pc/tagged_test.go", Tagged: true, Resource: ResourceEnvironment},
 	}}
 	assertCount(t, census, ScopeCmdGCUntagged, ResourceEnvironment, 1, 1)
 }
@@ -1504,18 +1504,18 @@ func TestResource() { _ = NewServer(nil) }
 		{
 			name:       "runtime capability helper",
 			path:       "sample/dot_runtimecapability_test.go",
-			importPath: "github.com/gastownhall/gascity/internal/runtime/runtimecapability",
+			importPath: "github.com/honki12345/plasma-city/internal/runtime/runtimecapability",
 			source: `package sample
-import . "github.com/gastownhall/gascity/internal/runtime/runtimecapability"
+import . "github.com/honki12345/plasma-city/internal/runtime/runtimecapability"
 func TestResource() { Run() }
 `,
 		},
 		{
 			name:       "acceptance listener helper",
 			path:       "sample/dot_acceptance_helpers_test.go",
-			importPath: "github.com/gastownhall/gascity/test/acceptance/helpers",
+			importPath: "github.com/honki12345/plasma-city/test/acceptance/helpers",
 			source: `package sample
-import . "github.com/gastownhall/gascity/test/acceptance/helpers"
+import . "github.com/honki12345/plasma-city/test/acceptance/helpers"
 func TestResource() { WriteSupervisorConfig() }
 `,
 		},
@@ -1819,8 +1819,8 @@ func TestValidateAllowsNarrowerHistoricalCmdGCNeedle(t *testing.T) {
 	t.Parallel()
 
 	census := Census{Occurrences: []Occurrence{
-		{Path: "cmd/gc/a_test.go", Resource: ResourceEnvironment},
-		{Path: "cmd/gc/b_test.go", Resource: ResourceEnvironment},
+		{Path: "cmd/pc/a_test.go", Resource: ResourceEnvironment},
+		{Path: "cmd/pc/b_test.go", Resource: ResourceEnvironment},
 	}}
 	policy := validLedger(census)
 	row := findRow(t, policy.Debt, ScopeCmdGCUntagged, ResourceEnvironment)
@@ -1829,7 +1829,7 @@ func TestValidateAllowsNarrowerHistoricalCmdGCNeedle(t *testing.T) {
 	ledger := cloneLedger(policy)
 
 	if _, err := validateAgainstPolicy(policy, ledger, census, fixedNow(), waiverclock.ModeStrict); err != nil {
-		t.Fatalf("Validate rejected narrower historical cmd/gc source needle: %v", err)
+		t.Fatalf("Validate rejected narrower historical cmd/pc source needle: %v", err)
 	}
 }
 
@@ -1842,14 +1842,14 @@ func TestValidateRejectsCoordinatedCmdGCCensusAndManifestGrowth(t *testing.T) {
 	row.BaselineCalls = 1
 	row.BaselineFiles = 1
 	census := Census{Occurrences: []Occurrence{{
-		Path:     "cmd/gc/new_test.go",
+		Path:     "cmd/pc/new_test.go",
 		Resource: ResourceEnvironment,
 	}}}
 
 	_, err := validateAgainstPolicy(policy, ledger, census, fixedNow(), waiverclock.ModeStrict)
 	requireErrorContains(t, err, "baseline_calls = 1, bootstrap policy requires 0")
 	if strings.Contains(err.Error(), "source resource census") {
-		t.Fatalf("live census was compared before cmd/gc policy drift was rejected: %v", err)
+		t.Fatalf("live census was compared before cmd/pc policy drift was rejected: %v", err)
 	}
 }
 
@@ -2086,7 +2086,7 @@ func TestBootstrapPolicyOwnsTmuxDebtAndExactMediumSetup(t *testing.T) {
 	}
 
 	wantOwners := map[string]map[Resource]bool{
-		"cmd/gc|main|TestMain":                {ResourceEnvironment: true, ResourceTmux: true},
+		"cmd/pc|main|TestMain":                {ResourceEnvironment: true, ResourceTmux: true},
 		"internal/runtime/tmux|tmux|TestMain": {ResourceEnvironment: true, ResourceTmux: true},
 	}
 	for _, row := range bootstrapPolicy.Medium {
@@ -2143,19 +2143,19 @@ func TestValidateRequiresTheExactBootstrapRowSet(t *testing.T) {
 			want: `missing required debt baseline: scope=untagged resource=subprocess`,
 		},
 		{
-			name:   "missing cmd gc environment row",
+			name:   "missing cmd pc environment row",
 			mutate: removeDebt(ScopeCmdGCUntagged, ResourceEnvironment),
-			want:   `missing required debt baseline: scope=cmd/gc+untagged resource=environment`,
+			want:   `missing required debt baseline: scope=cmd/pc+untagged resource=environment`,
 		},
 		{
-			name:   "missing cmd gc cwd row",
+			name:   "missing cmd pc cwd row",
 			mutate: removeDebt(ScopeCmdGCUntagged, ResourceCWD),
-			want:   `missing required debt baseline: scope=cmd/gc+untagged resource=cwd`,
+			want:   `missing required debt baseline: scope=cmd/pc+untagged resource=cwd`,
 		},
 		{
-			name:   "missing cmd gc slow-process row",
+			name:   "missing cmd pc slow-process row",
 			mutate: removeDebt(ScopeCmdGCUntagged, ResourceSlowProcessGate),
-			want:   `missing required debt baseline: scope=cmd/gc+untagged resource=slow_process_gate`,
+			want:   `missing required debt baseline: scope=cmd/pc+untagged resource=slow_process_gate`,
 		},
 		{
 			name: "unexpected audit row",
@@ -2265,7 +2265,7 @@ func TestRenderMarkdownIsDeterministic(t *testing.T) {
 | Audit baseline | all tracked test source | fixed_sleep: 4 calls / 2 files | P0.4 | source census only; does not classify tests; audit owner | P0.4a | 2026-10-01 |
 | Medium owner | ` + "`sample`" + ` package ` + "`sample`" + ` | TestOwned: subprocess | ga-test | exact runnable owner; lexical declaration | P0.4b | 2026-10-01 |
 | Small debt ratchet | all untagged test source | fixed_sleep: 1 calls / 1 files | P0.4 | existing debt cannot grow; owning test cleanup | D1/D2 | 2026-10-01 |
-| Source debt ratchet | ` + "`cmd/gc`" + ` untagged test source | cwd: 2 calls / 1 files | P0.4 | existing debt cannot grow; owning test cleanup | D5/D6 | 2026-10-01 |
+| Source debt ratchet | ` + "`cmd/pc`" + ` untagged test source | cwd: 2 calls / 1 files | P0.4 | existing debt cannot grow; owning test cleanup | D5/D6 | 2026-10-01 |
 | Source debt ratchet | all untagged test source | subprocess: 3 calls / 2 files | P0.4 | existing debt cannot grow; owning test cleanup | D1/D2 | 2026-10-01 |
 <!-- END CHECKED TEST RESOURCE LEDGER -->`
 	if got != want {

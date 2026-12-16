@@ -4,7 +4,7 @@ import "fmt"
 
 // BDVersionRangeReport is the caller's verdict on the bd binary the city runs
 // (its workspace pin, else bd on PATH). The version policy (the supported
-// range and its messages) lives in the gc command, which reads `bd version`;
+// range and its messages) lives in the pc command, which reads `bd version`;
 // doctor only renders the verdict, so this package never executes bd itself.
 type BDVersionRangeReport struct {
 	// Raw is the first line of `bd version` as read.
@@ -22,13 +22,13 @@ type BDVersionRangeReport struct {
 	// FixHint is the remedy for an out-of-range version.
 	FixHint string
 	// GuardOverride names the operator override (e.g.
-	// "GC_BD_VERSION_GUARD=warn") that downgrades an out-of-range refusal to
+	// "PC_BD_VERSION_GUARD=warn") that downgrades an out-of-range refusal to
 	// a warning; empty when the guard is enforced.
 	GuardOverride string
 }
 
 // BDVersionRangeCheck reports whether the city's bd is inside the range this
-// gc supports.
+// pc supports.
 type BDVersionRangeCheck struct {
 	read func() (BDVersionRangeReport, error)
 }
@@ -70,7 +70,7 @@ func (c *BDVersionRangeCheck) Run(_ *CheckContext) *CheckResult {
 	return r
 }
 
-// CanFix returns false: gc never installs or changes bd.
+// CanFix returns false: pc never installs or changes bd.
 func (c *BDVersionRangeCheck) CanFix() bool { return false }
 
 // Fix is a no-op.

@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/pidutil"
 )
 
 // TestSweepOrphanPIDPrefixedDirsKillsLiveTmuxServerBeforeRemoval covers the

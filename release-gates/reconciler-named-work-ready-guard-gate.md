@@ -15,7 +15,7 @@ the deployer release criteria and the repo testing guidance in TESTING.md.
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | Review bead ga-uxzzey is closed with `REVIEW VERDICT: PASS`; deploy bead ga-ghhxvv was created by reviewer-gm-u4aay with reviewed commit 615d85b1475e604573d8aa8c525f93a16395a8ec. |
-| 2 | Acceptance criteria met | PASS | `cmd/gc/build_desired_state.go` skips bare-template assigned work for templates that support expanded session identities. The branch adds `TestBuildDesiredState_MultiSlotPoolNamedSession_OneRoutedBeadProvisionsTwoWorkers` and retains `TestSharedTemplateAssignee_Tier1CrashRecoveryCrossAdopts`. |
+| 2 | Acceptance criteria met | PASS | `cmd/pc/build_desired_state.go` skips bare-template assigned work for templates that support expanded session identities. The branch adds `TestBuildDesiredState_MultiSlotPoolNamedSession_OneRoutedBeadProvisionsTwoWorkers` and retains `TestSharedTemplateAssignee_Tier1CrashRecoveryCrossAdopts`. |
 | 3 | Tests pass | PASS | Required repro tests passed. Broader desired-state/pool regression family passed. `make test-fast-parallel` passed all 8 fast shards. `go vet ./...` passed. |
 | 4 | No high-severity review findings open | PASS | Reviewer notes list no unresolved HIGH findings; the change is described as a defense-in-depth correctness guard with no new attack surface. |
 | 5 | Final branch is clean | PASS | No uncommitted changes before gate file creation; this gate file is committed as the branch tip. |
@@ -30,15 +30,15 @@ the deployer release criteria and the repo testing guidance in TESTING.md.
   by the existing `SupportsExpandedSessionIdentities` contract.
 - PASS: The complementary prompt-level failure surface remains documented by
   `TestSharedTemplateAssignee_Tier1CrashRecoveryCrossAdopts`.
-- PASS: The change is scoped to `cmd/gc/build_desired_state.go` and
-  `cmd/gc/build_desired_state_ga80pen8_test.go`.
+- PASS: The change is scoped to `cmd/pc/build_desired_state.go` and
+  `cmd/pc/build_desired_state_ga80pen8_test.go`.
 
 ## Commands
 
 ```text
-gofmt -l cmd/gc/build_desired_state.go cmd/gc/build_desired_state_ga80pen8_test.go
-go test ./cmd/gc -run 'TestBuildDesiredState_MultiSlotPoolNamedSession_OneRoutedBeadProvisionsTwoWorkers|TestSharedTemplateAssignee_Tier1CrashRecoveryCrossAdopts' -count=1
-go test ./cmd/gc -run 'TestBuildDesiredState|TestComputePoolDesiredStates|TestBuildAwakeInputFromReconciler|TestNamedWorkReady' -count=1
+gofmt -l cmd/pc/build_desired_state.go cmd/pc/build_desired_state_ga80pen8_test.go
+go test ./cmd/pc -run 'TestBuildDesiredState_MultiSlotPoolNamedSession_OneRoutedBeadProvisionsTwoWorkers|TestSharedTemplateAssignee_Tier1CrashRecoveryCrossAdopts' -count=1
+go test ./cmd/pc -run 'TestBuildDesiredState|TestComputePoolDesiredStates|TestBuildAwakeInputFromReconciler|TestNamedWorkReady' -count=1
 make test-fast-parallel
 go vet ./...
 git diff --check origin/main...HEAD

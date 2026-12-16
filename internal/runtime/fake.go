@@ -24,7 +24,7 @@ type Fake struct {
 	// ExtraRuntimes are additional scan hits returned verbatim by
 	// FindRuntimesBySessionID, with no field forced. A real process-table scan
 	// reports SEVERAL roots for one session id — the pane plus anything that
-	// merely inherited GC_SESSION_ID and later reparented to init (the
+	// merely inherited PC_SESSION_ID and later reparented to init (the
 	// managed-Dolt scope watchdog, a detached supervisor). Those are reported
 	// IsTracked=true, because the tmux scanner keys tracked-ness by session id,
 	// so they cannot be modeled through OrphanedRuntimes, whose contract is that
@@ -603,7 +603,7 @@ const (
 )
 
 // FindRuntimesBySessionID returns fake tracked and orphaned runtimes matching
-// a GC_SESSION_ID. Empty id returns all runtimes with a session ID.
+// a PC_SESSION_ID. Empty id returns all runtimes with a session ID.
 func (f *Fake) FindRuntimesBySessionID(id string) ([]LiveRuntime, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -635,22 +635,22 @@ func (f *Fake) FindRuntimesBySessionID(id string) ([]LiveRuntime, error) {
 		out = append(out, extra)
 	}
 	for name, cfg := range f.sessions {
-		sessionID := cfg.Env["GC_SESSION_ID"]
+		sessionID := cfg.Env["PC_SESSION_ID"]
 		if sessionID == "" {
 			continue
 		}
 		if id != "" && sessionID != id {
 			continue
 		}
-		city := cfg.Env["GC_CITY_PATH"]
+		city := cfg.Env["PC_CITY_PATH"]
 		if city == "" {
-			city = cfg.Env["GC_CITY"]
+			city = cfg.Env["PC_CITY"]
 		}
 		// A live provider-owned pane: its root process still has the provider's
 		// server as its parent, so PPID is a real pid rather than init and the
 		// scan can positively attribute the parent to the provider. That
 		// attribution is what separates this pane from a process that merely
-		// inherited GC_SESSION_ID (modeled through ExtraRuntimes, which sets no
+		// inherited PC_SESSION_ID (modeled through ExtraRuntimes, which sets no
 		// fields of its own), so it must be part of the fixture.
 		out = append(out, LiveRuntime{
 			SessionID:                      sessionID,
@@ -660,7 +660,7 @@ func (f *Fake) FindRuntimesBySessionID(id string) ([]LiveRuntime, error) {
 			PID:                            fakePaneRootPID,
 			PPID:                           fakeProviderServerPID,
 			ParentIsProviderInfrastructure: true,
-			Name:                           cfg.Env["GC_AGENT_PROCESS"],
+			Name:                           cfg.Env["PC_AGENT_PROCESS"],
 		})
 	}
 	return out, nil
@@ -672,7 +672,7 @@ func (f *Fake) TerminateRuntime(runtime LiveRuntime) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	// Value carries the PID: a session can have several scan hits (its pane root
-	// plus any detached process that merely inherited GC_SESSION_ID), so tests
+	// plus any detached process that merely inherited PC_SESSION_ID), so tests
 	// asserting WHICH process was terminated need more than the session id.
 	f.Calls = append(f.Calls, Call{Method: "TerminateRuntime", Name: runtime.SessionID, Value: strconv.Itoa(runtime.PID)})
 	if f.broken {

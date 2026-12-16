@@ -18,15 +18,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionauto "github.com/gastownhall/gascity/internal/runtime/auto"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionauto "github.com/honki12345/plasma-city/internal/runtime/auto"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 func newSessionFakeState(t *testing.T) *fakeState {
@@ -280,7 +280,7 @@ func (s *partialPrimeSessionStore) List(query beads.ListQuery) ([]beads.Bead, er
 		return nil, err
 	}
 	// Mimic the bd list partial-result path on the session-bead read
-	// queries — both Type=session and Label=gc:session are issued by
+	// queries — both Type=session and Label=pc:session are issued by
 	// ListAllSessionBeads, and Prime drives an AllowScan over the cache.
 	if query.AllowScan || query.Label == session.LabelSession || query.Type == session.BeadType {
 		if query.Label == session.LabelSession {
@@ -1062,7 +1062,7 @@ func newHermeticCodexSessionSearchPath(t *testing.T) string {
 
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	if err := os.MkdirAll(filepath.Join(home, ".codex", "sessions"), 0o755); err != nil {
 		t.Fatalf("MkdirAll default codex sessions: %v", err)
 	}
@@ -1667,7 +1667,7 @@ func TestHandleSessionCloseDeleteRetriesTransientConflict(t *testing.T) {
 func TestDeleteSessionBeadAfterCloseReturnsLastTransientError(t *testing.T) {
 	store := &alwaysTransientDeleteConflictStore{Store: beads.NewMemStore()}
 
-	err := deleteSessionBeadAfterClose(store, "gc-test")
+	err := deleteSessionBeadAfterClose(store, "pc-test")
 
 	if err == nil {
 		t.Fatal("deleteSessionBeadAfterClose error = nil, want transient failure")
@@ -1683,7 +1683,7 @@ func TestDeleteSessionBeadAfterCloseReturnsLastTransientError(t *testing.T) {
 func TestDeleteSessionBeadAfterCloseDoesNotRetryNonTransientError(t *testing.T) {
 	store := &nonTransientDeleteErrorStore{err: errors.New("permission denied")}
 
-	err := deleteSessionBeadAfterClose(store, "gc-test")
+	err := deleteSessionBeadAfterClose(store, "pc-test")
 
 	if err == nil || !strings.Contains(err.Error(), "permission denied") {
 		t.Fatalf("deleteSessionBeadAfterClose error = %v, want permission denied", err)
@@ -1699,7 +1699,7 @@ func TestDeleteSessionBeadAfterCloseLogsAlreadyGone(t *testing.T) {
 	log.SetOutput(&logs)
 	defer log.SetOutput(oldOutput)
 
-	err := deleteSessionBeadAfterClose(deleteMissingStore{Store: beads.NewMemStore()}, "gc-test")
+	err := deleteSessionBeadAfterClose(deleteMissingStore{Store: beads.NewMemStore()}, "pc-test")
 	if err != nil {
 		t.Fatalf("deleteSessionBeadAfterClose: %v", err)
 	}
@@ -2883,7 +2883,7 @@ func TestHandleSessionCreateAsync_PoolTemplateWithoutAliasUsesGeneratedWorkDirId
 		Name:              "ant",
 		Dir:               "myrig",
 		Provider:          "test-agent",
-		WorkDir:           ".gc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
+		WorkDir:           ".pc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
 		MinActiveSessions: intPtr(0),
 		MaxActiveSessions: intPtr(4),
 	}}
@@ -2924,8 +2924,8 @@ func TestHandleSessionCreateAsync_PoolTemplateWithoutAliasUsesGeneratedWorkDirId
 			t.Fatalf("session_name = %q, want ant-adhoc-*", sessionName)
 		}
 		workDir := bead.Metadata["work_dir"]
-		if filepath.Dir(workDir) != filepath.Join(fs.cityPath, ".gc", "worktrees", "myrig", "ants") {
-			t.Fatalf("work_dir parent = %q, want %q", filepath.Dir(workDir), filepath.Join(fs.cityPath, ".gc", "worktrees", "myrig", "ants"))
+		if filepath.Dir(workDir) != filepath.Join(fs.cityPath, ".pc", "worktrees", "myrig", "ants") {
+			t.Fatalf("work_dir parent = %q, want %q", filepath.Dir(workDir), filepath.Join(fs.cityPath, ".pc", "worktrees", "myrig", "ants"))
 		}
 		base := filepath.Base(workDir)
 		if !strings.HasPrefix(base, "ant-adhoc-") {
@@ -2949,7 +2949,7 @@ func TestResolveAgentCreateContextUsesConcreteIdentityForMCPMaterialization(t *t
 		Dir:               "myrig",
 		Provider:          "opencode",
 		Session:           "acp",
-		WorkDir:           ".gc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
+		WorkDir:           ".pc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
 		MinActiveSessions: intPtr(0),
 		MaxActiveSessions: intPtr(4),
 	}}
@@ -3003,7 +3003,7 @@ func TestHandleSessionCreateAsync_PoolTemplateCanonicalizesAliasCollisions(t *te
 		Name:              "ant",
 		Dir:               "myrig",
 		Provider:          "test-agent",
-		WorkDir:           ".gc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
+		WorkDir:           ".pc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
 		MinActiveSessions: intPtr(0),
 		MaxActiveSessions: intPtr(4),
 	}}
@@ -3070,7 +3070,7 @@ func TestMaterializeNamedSession_RebrandedSingletonKeepsTemplateWorkDirIdentity(
 		Name:              "witness",
 		Dir:               "myrig",
 		Provider:          "test-agent",
-		WorkDir:           ".gc/worktrees/{{.Rig}}/{{.AgentBase}}",
+		WorkDir:           ".pc/worktrees/{{.Rig}}/{{.AgentBase}}",
 		MaxActiveSessions: intPtr(1),
 	}}
 	fs.cfg.NamedSessions = []config.NamedSession{{
@@ -3095,7 +3095,7 @@ func TestMaterializeNamedSession_RebrandedSingletonKeepsTemplateWorkDirIdentity(
 	if err != nil {
 		t.Fatalf("get bead: %v", err)
 	}
-	wantWorkDir := filepath.Join(fs.cityPath, ".gc", "worktrees", "myrig", "witness")
+	wantWorkDir := filepath.Join(fs.cityPath, ".pc", "worktrees", "myrig", "witness")
 	if got := bead.Metadata["work_dir"]; got != wantWorkDir {
 		t.Fatalf("work_dir = %q, want %q", got, wantWorkDir)
 	}
@@ -3143,8 +3143,8 @@ func TestMaterializeNamedSessionStampsProviderFamilyMetadata(t *testing.T) {
 	if cfg == nil {
 		t.Fatalf("Start call not recorded: %#v", fs.sp.Calls)
 	}
-	if got := cfg.Env["GC_PROVIDER"]; got != "claude" {
-		t.Fatalf("GC_PROVIDER = %q, want claude", got)
+	if got := cfg.Env["PC_PROVIDER"]; got != "claude" {
+		t.Fatalf("PC_PROVIDER = %q, want claude", got)
 	}
 }
 
@@ -3152,8 +3152,8 @@ func TestMaterializeNamedSessionSeedsCityRuntimeEnv(t *testing.T) {
 	t.Setenv("ANTHROPIC_AUTH_TOKEN", "named-anthropic-token")
 	t.Setenv("ANTHROPIC_BASE_URL", "https://process.example.test")
 	t.Setenv("OLLAMA_API_KEY", "named-ollama-token")
-	t.Setenv("GC_RIG", "caller-rig")
-	t.Setenv("GC_SESSION_NAME", "caller-session")
+	t.Setenv("PC_RIG", "caller-rig")
+	t.Setenv("PC_SESSION_NAME", "caller-session")
 
 	fs := newSessionFakeState(t)
 	fs.cfg.Providers["test-agent"] = config.ProviderSpec{
@@ -3161,8 +3161,8 @@ func TestMaterializeNamedSessionSeedsCityRuntimeEnv(t *testing.T) {
 		Command:     "/bin/echo",
 		Env: map[string]string{
 			"ANTHROPIC_BASE_URL": "https://resolved.example.test",
-			"GC_CITY":            "/wrong/city",
-			"GC_CITY_PATH":       "/wrong/city",
+			"PC_CITY":            "/wrong/city",
+			"PC_CITY_PATH":       "/wrong/city",
 			"PROVIDER_TOKEN":     "ok",
 		},
 	}
@@ -3187,15 +3187,15 @@ func TestMaterializeNamedSessionSeedsCityRuntimeEnv(t *testing.T) {
 	if cfg == nil {
 		t.Fatalf("Start call not recorded: %#v", fs.sp.Calls)
 	}
-	if got := cfg.Env["GC_CITY"]; got != fs.cityPath {
-		t.Errorf("Env[GC_CITY] = %q, want %q", got, fs.cityPath)
+	if got := cfg.Env["PC_CITY"]; got != fs.cityPath {
+		t.Errorf("Env[PC_CITY] = %q, want %q", got, fs.cityPath)
 	}
-	if got := cfg.Env["GC_CITY_PATH"]; got != fs.cityPath {
-		t.Errorf("Env[GC_CITY_PATH] = %q, want %q", got, fs.cityPath)
+	if got := cfg.Env["PC_CITY_PATH"]; got != fs.cityPath {
+		t.Errorf("Env[PC_CITY_PATH] = %q, want %q", got, fs.cityPath)
 	}
-	wantRuntimeDir := filepath.Join(fs.cityPath, ".gc", "runtime")
-	if got := cfg.Env["GC_CITY_RUNTIME_DIR"]; got != wantRuntimeDir {
-		t.Errorf("Env[GC_CITY_RUNTIME_DIR] = %q, want %q", got, wantRuntimeDir)
+	wantRuntimeDir := filepath.Join(fs.cityPath, ".pc", "runtime")
+	if got := cfg.Env["PC_CITY_RUNTIME_DIR"]; got != wantRuntimeDir {
+		t.Errorf("Env[PC_CITY_RUNTIME_DIR] = %q, want %q", got, wantRuntimeDir)
 	}
 	if got := cfg.Env["PROVIDER_TOKEN"]; got != "ok" {
 		t.Errorf("Env[PROVIDER_TOKEN] = %q, want ok", got)
@@ -3209,14 +3209,14 @@ func TestMaterializeNamedSessionSeedsCityRuntimeEnv(t *testing.T) {
 			t.Errorf("Env[%s] = %q, want %q", key, got, want)
 		}
 	}
-	if got, present := cfg.Env["GC_RIG"]; present {
-		t.Errorf("Env[GC_RIG] = %q present, want absent caller context", got)
+	if got, present := cfg.Env["PC_RIG"]; present {
+		t.Errorf("Env[PC_RIG] = %q present, want absent caller context", got)
 	}
-	if got := cfg.Env["GC_SESSION_NAME"]; got == "caller-session" {
-		t.Errorf("Env[GC_SESSION_NAME] = %q, want runtime session name not caller context", got)
+	if got := cfg.Env["PC_SESSION_NAME"]; got == "caller-session" {
+		t.Errorf("Env[PC_SESSION_NAME] = %q, want runtime session name not caller context", got)
 	}
-	if got, present := cfg.Env["GC_CONTROL_DISPATCHER_TRACE_DEFAULT"]; present {
-		t.Errorf("Env[GC_CONTROL_DISPATCHER_TRACE_DEFAULT] = %q present, want absent", got)
+	if got, present := cfg.Env["PC_CONTROL_DISPATCHER_TRACE_DEFAULT"]; present {
+		t.Errorf("Env[PC_CONTROL_DISPATCHER_TRACE_DEFAULT] = %q present, want absent", got)
 	}
 }
 
@@ -5936,7 +5936,7 @@ func TestHandleSessionTranscriptMissingCursorReturnsConflict(t *testing.T) {
 					if err := json.NewDecoder(w.Body).Decode(&problem); err != nil {
 						t.Fatalf("decode problem details: %v", err)
 					}
-					if problem.Type != "urn:gascity:error:transcript-cursor-invalidated" {
+					if problem.Type != "urn:plasmacity:error:transcript-cursor-invalidated" {
 						t.Errorf("type = %q, want transcript cursor invalidation URN", problem.Type)
 					}
 					if problem.Code != "transcript-cursor-invalidated" {

@@ -6,12 +6,12 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // HealthzWorkflowContract is a minimal built-in workflow service that exposes
 // a simple readiness endpoint for workspace-edge plumbing and pack examples.
-const HealthzWorkflowContract = "gc.healthz.v1"
+const HealthzWorkflowContract = "pc.healthz.v1"
 
 func init() {
 	RegisterWorkflowContract(HealthzWorkflowContract, newHealthzWorkflow)

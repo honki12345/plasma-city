@@ -51,7 +51,7 @@ We need a first-class formula/runtime feature for:
 - Ralph whole-attempt retry loops via `steps.ralph.max_attempts`
 - runtime append/resume semantics for Ralph in
   [`internal/dispatch/ralph.go`](../../internal/dispatch/ralph.go)
-- scope abort and skip semantics via `gc.on_fail=abort_scope` in
+- scope abort and skip semantics via `pc.on_fail=abort_scope` in
   [`internal/dispatch/runtime.go`](../../internal/dispatch/runtime.go)
 - timeout-only retries for convergence condition scripts in
   [`internal/convergence/condition.go`](../../internal/convergence/condition.go)
@@ -104,7 +104,7 @@ This split is important:
 - probabilistic/LLM-based failure classification in runtime v0
 - arbitrary retry rule DSLs in v0
 - time-based exponential backoff scheduler in v0
-- changing workflow root `gc.outcome` away from the current `pass/fail`
+- changing workflow root `pc.outcome` away from the current `pass/fail`
   model
 
 ## Terms
@@ -197,58 +197,58 @@ An attempt closes with one of these states:
 ### Success
 
 ```text
-gc.outcome=pass
+pc.outcome=pass
 ```
 
-For retry-managed attempt beads, `gc.outcome` is required. A bare close is
+For retry-managed attempt beads, `pc.outcome` is required. A bare close is
 treated as an invalid worker result contract, not as success.
 
 ### Transient failure
 
 ```text
-gc.outcome=fail
-gc.failure_class=transient
-gc.failure_reason=<short-stable-reason>
+pc.outcome=fail
+pc.failure_class=transient
+pc.failure_reason=<short-stable-reason>
 ```
 
 ### Hard failure
 
 ```text
-gc.outcome=fail
-gc.failure_class=hard
-gc.failure_reason=<short-stable-reason>
+pc.outcome=fail
+pc.failure_class=hard
+pc.failure_reason=<short-stable-reason>
 ```
 
 ### Classification rules
 
-- `gc.failure_class=transient` means "retry if budget remains"
-- `gc.failure_class=hard` means "fail logical step immediately"
-- missing or unknown `gc.failure_class` on a failed attempt is treated as
+- `pc.failure_class=transient` means "retry if budget remains"
+- `pc.failure_class=hard` means "fail logical step immediately"
+- missing or unknown `pc.failure_class` on a failed attempt is treated as
   `hard`
 
 ### Metadata firewall
 
 Retry-managed attempt parsing is fail-closed:
 
-1. `gc.outcome` is authoritative for pass/fail
-2. `gc.failure_class` is consulted only when `gc.outcome=fail`
+1. `pc.outcome` is authoritative for pass/fail
+2. `pc.failure_class` is consulted only when `pc.outcome=fail`
 3. Any invalid or contradictory tuple is treated as a transient contract
    violation so the workflow gets a bounded retry instead of immediately
    hard-failing:
 
 ```text
-gc.outcome=fail
-gc.failure_class=transient
-gc.failure_reason=<specific-contract-reason>
+pc.outcome=fail
+pc.failure_class=transient
+pc.failure_reason=<specific-contract-reason>
 ```
 
 Examples of invalid tuples:
 
-- missing `gc.outcome`
-- `gc.outcome=pass` with any `gc.failure_class`
-- `gc.outcome=pass` with any `gc.failure_reason`
-- unknown `gc.failure_class`
-- unknown `gc.outcome` value
+- missing `pc.outcome`
+- `pc.outcome=pass` with any `pc.failure_class`
+- `pc.outcome=pass` with any `pc.failure_reason`
+- unknown `pc.failure_class`
+- unknown `pc.outcome` value
 
 Current reason tokens are:
 
@@ -261,11 +261,11 @@ Current reason tokens are:
 
 Graph v2 expansion fanouts can provide `scope_ref` from two places:
 
-- live fanout control metadata (`gc.scope_ref`)
-- static fanout bond vars (`gc.bond_vars.scope_ref`)
+- live fanout control metadata (`pc.scope_ref`)
+- static fanout bond vars (`pc.bond_vars.scope_ref`)
 
-At runtime, the live fanout `gc.scope_ref` wins. The dispatcher injects the
-current fanout scope into expansion vars after materializing `gc.bond_vars`,
+At runtime, the live fanout `pc.scope_ref` wins. The dispatcher injects the
+current fanout scope into expansion vars after materializing `pc.bond_vars`,
 so iteration-scoped fanouts always compile child fragments against the active
 scope even if `bond_vars.scope_ref` is stale or omitted.
 
@@ -285,7 +285,7 @@ V0 should standardize on short machine-readable reasons, for example:
 - `invalid_outcome_value`
 
 The runtime does not need to interpret these in v0; they are for
-observability and future policy. `gc.failure_reason` should be a short
+observability and future policy. `pc.failure_reason` should be a short
 enum-like token, not an unbounded free-form blob.
 
 ## Graph Shape
@@ -328,10 +328,10 @@ Within that single-owner model, retry append uses the same crash-resume
 pattern as Ralph:
 
 1. `eval.n` starts open with no retry state
-2. controller writes `gc.retry_state=spawning`
+2. controller writes `pc.retry_state=spawning`
 3. controller appends `run.(n+1)` and `eval.(n+1)` if they do not already
    exist
-4. controller writes `gc.retry_state=spawned`
+4. controller writes `pc.retry_state=spawned`
 5. controller terminally updates the logical step or closes `eval.n`
 
 If the controller dies after step 2 or 3, the still-open `eval.n` is the
@@ -348,11 +348,11 @@ not a second concurrency model.
 Logical steps gain:
 
 ```text
-gc.closed_by_attempt=<n>
+pc.closed_by_attempt=<n>
 ```
 
 Only the highest attempt number may terminally close the logical step.
-If `eval.n` observes `gc.closed_by_attempt >= n`, it becomes a no-op.
+If `eval.n` observes `pc.closed_by_attempt >= n`, it becomes a no-op.
 
 This prevents stale or replayed eval work from double-closing the logical
 step with contradictory dispositions.
@@ -365,51 +365,51 @@ If the attempt closes pass:
 
 1. close `eval.n`
 2. close the logical step with:
-   - `gc.outcome=pass`
-   - `gc.final_disposition=pass`
-   - `gc.closed_by_attempt=<n>`
+   - `pc.outcome=pass`
+   - `pc.final_disposition=pass`
+   - `pc.closed_by_attempt=<n>`
 
 ### Hard failure
 
-If the attempt closes fail with `gc.failure_class=hard` (or missing):
+If the attempt closes fail with `pc.failure_class=hard` (or missing):
 
 1. close `eval.n`
 2. close the logical step with:
-   - `gc.outcome=fail`
-   - `gc.final_disposition=hard_fail`
-   - `gc.closed_by_attempt=<n>`
+   - `pc.outcome=fail`
+   - `pc.final_disposition=hard_fail`
+   - `pc.closed_by_attempt=<n>`
 
 The enclosing scope then behaves exactly as it does today.
 
 ### Transient failure with remaining budget
 
-If the attempt closes fail with `gc.failure_class=transient` and
+If the attempt closes fail with `pc.failure_class=transient` and
 `attempt < max_attempts`:
 
 1. record retry state on `eval.n`
 2. append `run.(n+1)` and `eval.(n+1)`
 3. keep the logical step open
 4. record on the logical step:
-   - `gc.retry_count=<n>`
-   - `gc.last_failure_class=transient`
-   - `gc.last_failure_reason=<reason>`
+   - `pc.retry_count=<n>`
+   - `pc.last_failure_class=transient`
+   - `pc.last_failure_reason=<reason>`
 
 ### Transient failure with exhausted budget
 
-If the attempt closes fail with `gc.failure_class=transient` and
+If the attempt closes fail with `pc.failure_class=transient` and
 `attempt == max_attempts`:
 
 - `on_exhausted=hard_fail`:
-  - close logical step with `gc.outcome=fail`
-  - `gc.final_disposition=hard_fail`
-  - `gc.exhausted_attempts=<n>`
-  - `gc.closed_by_attempt=<n>`
+  - close logical step with `pc.outcome=fail`
+  - `pc.final_disposition=hard_fail`
+  - `pc.exhausted_attempts=<n>`
+  - `pc.closed_by_attempt=<n>`
 
 - `on_exhausted=soft_fail`:
-  - close logical step with `gc.outcome=pass`
-  - `gc.final_disposition=soft_fail`
-  - `gc.exhausted_attempts=<n>`
-  - `gc.closed_by_attempt=<n>`
+  - close logical step with `pc.outcome=pass`
+  - `pc.final_disposition=soft_fail`
+  - `pc.exhausted_attempts=<n>`
+  - `pc.closed_by_attempt=<n>`
 
 In both cases the final disposition is chosen by formula policy, not by
 the worker.
@@ -425,8 +425,8 @@ session, not by encoding session exclusion on the retry bead.
 If a pooled attempt closes with:
 
 ```text
-gc.outcome=fail
-gc.failure_class=transient
+pc.outcome=fail
+pc.failure_class=transient
 ```
 
 then:
@@ -485,32 +485,32 @@ V0 should be explicit about what "recycle the session" means:
 ### Logical bead
 
 ```text
-gc.kind=retry
-gc.max_attempts=<n>
-gc.retry_count=<attempts-already-spawned>
-gc.final_disposition=pass|soft_fail|hard_fail
-gc.last_failure_class=<transient|hard>
-gc.last_failure_reason=<reason>
-gc.exhausted_attempts=<n>
-gc.closed_by_attempt=<n>
+pc.kind=retry
+pc.max_attempts=<n>
+pc.retry_count=<attempts-already-spawned>
+pc.final_disposition=pass|soft_fail|hard_fail
+pc.last_failure_class=<transient|hard>
+pc.last_failure_reason=<reason>
+pc.exhausted_attempts=<n>
+pc.closed_by_attempt=<n>
 ```
 
 ### Attempt bead
 
 ```text
-gc.kind=run
-gc.attempt=<n>
-gc.retry_parent=<logical-id>
-gc.completed_by_session=<session-name>    # when available
+pc.kind=run
+pc.attempt=<n>
+pc.retry_parent=<logical-id>
+pc.completed_by_session=<session-name>    # when available
 ```
 
 ### Eval bead
 
 ```text
-gc.kind=retry-eval
-gc.attempt=<n>
-gc.retry_state=<spawning|spawned>
-gc.next_attempt=<n+1>
+pc.kind=retry-eval
+pc.attempt=<n>
+pc.retry_state=<spawning|spawned>
+pc.next_attempt=<n+1>
 ```
 
 ## Workflow-Level Outcome
@@ -524,24 +524,24 @@ To preserve degraded-success visibility, the finalizer should also
 surface:
 
 ```text
-gc.final_disposition=pass|soft_fail|hard_fail
-gc.soft_fail_count=<n>
+pc.final_disposition=pass|soft_fail|hard_fail
+pc.soft_fail_count=<n>
 ```
 
 Reduction rule:
 
-- if any logical step is `hard_fail`: workflow `gc.outcome=fail`,
-  `gc.final_disposition=hard_fail`
-- else if any logical step is `soft_fail`: workflow `gc.outcome=pass`,
-  `gc.final_disposition=soft_fail`
-- else: workflow `gc.outcome=pass`, `gc.final_disposition=pass`
+- if any logical step is `hard_fail`: workflow `pc.outcome=fail`,
+  `pc.final_disposition=hard_fail`
+- else if any logical step is `soft_fail`: workflow `pc.outcome=pass`,
+  `pc.final_disposition=soft_fail`
+- else: workflow `pc.outcome=pass`, `pc.final_disposition=pass`
 
 Meaning:
 
-- `gc.outcome=pass`, `gc.final_disposition=pass`: clean success
-- `gc.outcome=pass`, `gc.final_disposition=soft_fail`: success with
+- `pc.outcome=pass`, `pc.final_disposition=pass`: clean success
+- `pc.outcome=pass`, `pc.final_disposition=soft_fail`: success with
   degraded optional coverage
-- `gc.outcome=fail`, `gc.final_disposition=hard_fail`: terminal failure
+- `pc.outcome=fail`, `pc.final_disposition=hard_fail`: terminal failure
 
 ## Recommended Formula Usage
 
@@ -582,9 +582,9 @@ Writing raw metadata by hand is error-prone. V0 should therefore also
 ship a tiny helper command for workers, for example:
 
 ```bash
-gc workflow finish --status pass
-gc workflow finish --status fail --class transient --reason rate_limited
-gc workflow finish --status fail --class hard --reason missing_input
+pc workflow finish --status pass
+pc workflow finish --status fail --class transient --reason rate_limited
+pc workflow finish --status fail --class hard --reason missing_input
 ```
 
 This is not the core runtime mechanism, but it is the right UX for LLM
@@ -602,17 +602,17 @@ Emit or persist enough state to answer:
 Minimum fields:
 
 - on attempts:
-  - `gc.failure_class`
-  - `gc.failure_reason`
-  - `gc.attempt`
-  - `gc.completed_by_session`
+  - `pc.failure_class`
+  - `pc.failure_reason`
+  - `pc.attempt`
+  - `pc.completed_by_session`
 - on logical steps:
-  - `gc.retry_count`
-  - `gc.final_disposition`
-  - `gc.exhausted_attempts`
+  - `pc.retry_count`
+  - `pc.final_disposition`
+  - `pc.exhausted_attempts`
 - on workflow root:
-  - `gc.final_disposition`
-  - `gc.soft_fail_count`
+  - `pc.final_disposition`
+  - `pc.soft_fail_count`
 
 ## Testing Plan
 

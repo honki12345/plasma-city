@@ -13,7 +13,7 @@ Note: `docs/PROJECT_MANIFEST.md` is not present in this checkout; this gate appl
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | Review bead `ga-2w956b` is closed with reason `pass`; notes contain `REVIEW: PASS by gascity/reviewer`. |
+| 1 | Review PASS present | PASS | Review bead `ga-2w956b` is closed with reason `pass`; notes contain `REVIEW: PASS by plasmacity/reviewer`. |
 | 2 | Acceptance criteria met | PASS | `internal/api/handler_status_test.go` changes only the elapsed-time bound in both status-degrade stall tests from an absolute 500ms threshold to the named 750ms stall delay. Behavioral assertions for `Partial=true` and timeout diagnostics are unchanged. |
 | 3 | Tests pass | PASS | `go test ./internal/api -run 'TestHandleStatusDegradesWhen(ReadModelStore\|MailCount)Stalls' -count=3` passed. `make test-fast-parallel` passed all fast shards. `go vet ./...` passed. `make dashboard-check` passed. |
 | 4 | No high-severity review findings open | PASS | Review notes report style PASS, security PASS, spec compliance PASS, coverage PASS, and verdict PASS; no high-severity findings are listed. |
@@ -30,7 +30,7 @@ Changed file before this gate:
 ## Test Evidence
 
 ```text
-ok  	github.com/gastownhall/gascity/internal/api	0.659s
+ok  	github.com/honki12345/plasma-city/internal/api	0.659s
 All fast jobs passed
 go vet ./...: passed
 make dashboard-check: passed

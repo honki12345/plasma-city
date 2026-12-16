@@ -79,7 +79,7 @@ action, which is then dropped.
 Use when the race is between a *stale async continuation* and current state:
 async start commits, stop/interrupt of a possibly-recycled session, orphan
 release. Proof in history: `verifiedStop` / `verifiedInterrupt`
-(`cmd/gc/session_wake.go`) gate kills on `instance_token`; stale async start
+(`cmd/pc/session_wake.go`) gate kills on `instance_token`; stale async start
 results are rejected the same way (`4649e7105`, #1531); orphan release
 re-reads live work state immediately before mutating (`ca81d000a`, #1781).
 
@@ -112,7 +112,7 @@ This is a per-session, process-local fence for controller writers, not a
 cross-process lock or store CAS. Provider probes and cleanup run outside it.
 Direct external bead writes remain outside its guarantee. Tests:
 `internal/session/store_start_fence_test.go` and
-`cmd/gc/session_pending_create_fence_test.go`.
+`cmd/pc/session_pending_create_fence_test.go`.
 
 ### Other token-precondition writers
 

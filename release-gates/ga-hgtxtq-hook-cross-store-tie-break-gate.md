@@ -33,17 +33,17 @@ seven release criteria in the deployer contract and the documented commands in
 | 2 | Acceptance criteria met | PASS | Exact ties rotate across distinct bead IDs; co-resident duplicate IDs remain deduplicated; strict rank improvements, primary-store in-progress short-circuiting, and class-escalation behavior remain intact. All focused and repetition checks pass. |
 | 3 | Tests pass | PASS | Candidate and exact-base full unions each report 34 PASS jobs, 6 FAIL jobs, 0 job-level SKIP, with disjoint failure membership. Every diff-owned and acceptance test passes, including 60/60 class-escalation controls. Mayor ruling `gm-wisp-cwndyl` clears the three candidate-only wall-clock failures by non-attribution and directs no further resampling. Raw failures remain recorded below. |
 | 3a | Pre-existing failures attributed | PASS | `TestBdFlagManifestCurrent` and both tmux key-binding tests reproduce on the exact base with active trackers and no path overlap. The remaining timing-only failures carry documented flake lineage (`ga-qyh9cb`, `ga-gajll3`/`ga-thuouz`, and tutorial-path beads `ga-hrdd3h`/`ga-io7xwr`) and are covered by the mayor's explicit non-attribution ruling `gm-wisp-cwndyl`; this is a merge-authority decision, not a deployer-authored waiver. |
-| 3b | Policy/lint lane | PASS | Required policy lane `make test-ci-policy` passes. `go build ./...`, `go vet ./...`, changed formatting, and `git diff --check` pass. An auxiliary affected-lint run selected the full repository because the reviewed source predates a base-only release-gate file and failed on 182 unrelated repository/cache diagnostics; no diagnostic names either changed `cmd/gc` file. |
+| 3b | Policy/lint lane | PASS | Required policy lane `make test-ci-policy` passes. `go build ./...`, `go vet ./...`, changed formatting, and `git diff --check` pass. An auxiliary affected-lint run selected the full repository because the reviewed source predates a base-only release-gate file and failed on 182 unrelated repository/cache diagnostics; no diagnostic names either changed `cmd/pc` file. |
 | 4 | No high-severity review findings open | PASS | The reviewer recorded PASS and no open HIGH finding. Unresolved HIGH count: 0. |
 | 5 | Final branch is clean | PASS | `git status --porcelain` was empty at the exact reviewed source before this checklist was written. |
-| 6 | Branch diverges cleanly from main | PASS | After the guarded push, `git merge-tree --write-tree origin/main b8626685d1778b24eee014ec7be9c1e6ba770d47` exited 0 against `origin/main@08461bb390c8720cde505ae769638c8ccbcb2e53`, producing tree `bf32180957642c3e9e826cce0eccfb7b654f3394`. The newer main changes are confined to credential-provider tests, named-session alias handling, and their gate records; they do not touch `cmd/gc/hook_cross_store.go` or its test. `assert_deploy_ancestry_scope` passed for `ga-hgtxtq`, `ga-kbbg9a`, and `ga-rdex4v`. No self-rebase was needed. |
-| 7 | Single feature theme | PASS | Three commits modify only cross-store hook selection and its tests in `cmd/gc`; all changes serve one starvation fix. |
+| 6 | Branch diverges cleanly from main | PASS | After the guarded push, `git merge-tree --write-tree origin/main b8626685d1778b24eee014ec7be9c1e6ba770d47` exited 0 against `origin/main@08461bb390c8720cde505ae769638c8ccbcb2e53`, producing tree `bf32180957642c3e9e826cce0eccfb7b654f3394`. The newer main changes are confined to credential-provider tests, named-session alias handling, and their gate records; they do not touch `cmd/pc/hook_cross_store.go` or its test. `assert_deploy_ancestry_scope` passed for `ga-hgtxtq`, `ga-kbbg9a`, and `ga-rdex4v`. No self-rebase was needed. |
+| 7 | Single feature theme | PASS | Three commits modify only cross-store hook selection and its tests in `cmd/pc`; all changes serve one starvation fix. |
 
 ## Acceptance Evidence
 
 - `bestStoreWithWork` accumulates every distinct candidate tied at the best
   rank and selects among them with a clock-derived index, so repeated fresh
-  `gc hook` processes do not permanently prefer `stores[0]`.
+  `pc hook` processes do not permanently prefer `stores[0]`.
 - Equal-ranked rows sharing one bead ID are deduplicated before rotation. A
   copied/migrated bead therefore does not masquerade as two pieces of work or
   invert the rig-first-city-last fan-out order.
@@ -62,11 +62,11 @@ The rootless Podman socket was active before the full run:
 ### Diff-owned and acceptance tests
 
 ```text
-test_cmd: go test -json -count=1 ./cmd/gc -run '^(TestBestStoreWithWorkDoesNotInvertTheBug|TestBestStoreWithWorkRotatesExactTies|TestBestStoreWithWorkRepeatedTiesVisitEveryStoreOverTime|TestBestStoreWithWorkDoesNotRotateOnACoResidentDuplicateID|TestHookTieBreakIndex|TestBestHookCandidateRank|TestBestStoreWithWorkShortCircuitsOwnInProgress|TestBestStoreWithWorkPrefersHigherPriorityInALaterStore|TestBestStoreWithWorkRanksTierAheadOfPriority)$'
+test_cmd: go test -json -count=1 ./cmd/pc -run '^(TestBestStoreWithWorkDoesNotInvertTheBug|TestBestStoreWithWorkRotatesExactTies|TestBestStoreWithWorkRepeatedTiesVisitEveryStoreOverTime|TestBestStoreWithWorkDoesNotRotateOnACoResidentDuplicateID|TestHookTieBreakIndex|TestBestHookCandidateRank|TestBestStoreWithWorkShortCircuitsOwnInProgress|TestBestStoreWithWorkPrefersHigherPriorityInALaterStore|TestBestStoreWithWorkRanksTierAheadOfPriority)$'
 test_counts: all named tests and subtests PASS, 0 FAIL, 0 SKIP
 focused_log: /var/tmp/ga-hgtxtq-focused.json
 
-repeat_cmd: go test -json -count=30 ./cmd/gc -run '^(TestClassEscalationStillReachesABindingOnlyBead|TestClassEscalationWaitsForEveryWorkLeg)$'
+repeat_cmd: go test -json -count=30 ./cmd/pc -run '^(TestClassEscalationStillReachesABindingOnlyBead|TestClassEscalationWaitsForEveryWorkLeg)$'
 repeat_counts: 60 PASS, 0 FAIL, 0 SKIP
 repeat_log: /var/tmp/ga-hgtxtq-class-escalation-30.json
 
@@ -86,13 +86,13 @@ waiver_ref: none for diff-owned tests
 candidate_ref: b8626685d1778b24eee014ec7be9c1e6ba770d47
 candidate_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GO_TEST_TIMEOUT=30m make test-local-full-parallel
 candidate_counts: 34 PASS jobs, 6 FAIL jobs, 0 job-level SKIP (40 total)
-candidate_logs: /var/tmp/gc-local-tests.l3r6cX
+candidate_logs: /var/tmp/pc-local-tests.l3r6cX
 candidate_transcript: /var/tmp/ga-hgtxtq-full.out
 
 base_ref: 187e53828754894096fc295cea4baca909fe9a96
 base_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GO_TEST_TIMEOUT=30m make test-local-full-parallel
 base_counts: 34 PASS jobs, 6 FAIL jobs, 0 job-level SKIP (40 total)
-base_logs: /var/tmp/gc-local-tests.5SMCnj
+base_logs: /var/tmp/pc-local-tests.5SMCnj
 base_transcript: /var/tmp/ga-hgtxtq-base.AlrVxt/base-full.out
 
 policy_lane: make test-ci-policy -- PASS

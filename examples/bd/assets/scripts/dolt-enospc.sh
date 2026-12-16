@@ -6,7 +6,7 @@
 # Restarting Dolt under ENOSPC does not free disk space, and the recovery cycle
 # itself amplifies the failure: every restart triggers a fresh conjoin that can
 # drop another partial nbs_table_* file in the backup remote, accelerating the
-# disk-full feedback loop. See gastownhall/gascity#2158.
+# disk-full feedback loop. See honki12345/plasma-city#2158.
 #
 # Returns 1 (false) when no ENOSPC signature is found in the recent log tail, or
 # when LOG_FILE is unset or unreadable.

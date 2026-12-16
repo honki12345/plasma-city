@@ -1,4 +1,4 @@
-// Package builtinpacks describes the packs bundled into the gc binary.
+// Package builtinpacks describes the packs bundled into the pc binary.
 package builtinpacks
 
 import (
@@ -14,24 +14,18 @@ import (
 	"sync"
 
 	"github.com/BurntSushi/toml"
-	gascitypacks "github.com/gastownhall/gascity-packs"
 
-	"github.com/gastownhall/gascity/examples/bd"
-	"github.com/gastownhall/gascity/examples/bd/dolt"
-	"github.com/gastownhall/gascity/internal/bootstrap/packs/core"
-	"github.com/gastownhall/gascity/internal/fsys"
-	gitutil "github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/remotesource"
+	"github.com/honki12345/plasma-city/examples/bd"
+	"github.com/honki12345/plasma-city/examples/bd/dolt"
+	"github.com/honki12345/plasma-city/internal/bootstrap/packs/core"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	gitutil "github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/remotesource"
 )
 
 const (
 	// Repository is the canonical clone URL for bundled pack imports.
-	Repository = "https://github.com/gastownhall/gascity.git"
-
-	// PublicRepository is the wave-one public pack repository. The gc binary
-	// can serve its bundled public-pack aliases from the embedded pack set
-	// when the network is unavailable during init or doctor repair.
-	PublicRepository = "https://github.com/gastownhall/gascity-packs.git"
+	Repository = "https://github.com/honki12345/plasma-city.git"
 
 	// SyntheticCacheNamespace separates bundled synthetic repo caches from
 	// ordinary git checkouts that point at the same repository and commit.
@@ -39,67 +33,47 @@ const (
 
 	// canonicalBrowseRef is the branch ref embedded in the dereferenceable
 	// GitHub tree URLs CanonicalImportSource authors. It is the browse ref
-	// only — the exact pinned commit travels in the import's version field —
-	// and matches the ref the public gascity-packs tree sources use.
+	// only — the exact pinned commit travels in the import's version field.
 	canonicalBrowseRef = "main"
 
 	syntheticMarkerFile = ".gc-bundled-pack-cache.toml"
 )
 
 // Pack describes a bundled pack and its canonical import source. Bundled
-// sources resolve to the pack content embedded in the running gc binary.
+// sources resolve to the pack content embedded in the running pc binary.
 type Pack struct {
 	Name    string
 	Subpath string
 	FS      fs.FS
 }
 
-// All returns every pack bundled with gc in deterministic order.
+// All returns every pack bundled with pc in deterministic order.
 //
-// The gastown content comes from the gascity-packs Go module (the
-// registry repository), not a checked-in copy; its Subpath is retained
-// only so legacy gascity.git//examples/... import sources keep resolving
-// from the bundled synthetic cache. The canonical gastown source is the
-// public gascity-packs one.
+// Plasma City bundles only its own packs (core, bd, dolt). The upstream Gas
+// City gastown and gascity planning packs (gascity-packs module) are not
+// bundled: they carry no license that permits redistribution.
 func All() []Pack {
 	return []Pack{
 		{Name: "core", Subpath: "internal/bootstrap/packs/core", FS: core.PackFS},
 		{Name: "bd", Subpath: "examples/bd", FS: bd.PackFS},
 		{Name: "dolt", Subpath: "examples/bd/dolt", FS: dolt.PackFS},
-		{Name: "gastown", Subpath: "examples/gastown/packs/gastown", FS: gascitypacks.Gastown()},
-		// The gascity planning pack never lived in gascity.git: it is
-		// public-registry-only (empty Subpath), served solely through the
-		// PublicRepository alias.
-		{Name: "gascity", Subpath: "", FS: gascitypacks.Gascity()},
 	}
 }
 
 // Source returns the canonical remote import source for a bundled pack.
-// Packs that never lived in gascity.git (empty Subpath) are addressed by
-// their public registry source.
 func Source(name string) (string, bool) {
 	pack, ok := ByName(name)
-	if !ok {
+	if !ok || pack.Subpath == "" {
 		return "", false
-	}
-	if pack.Subpath == "" {
-		publicSubpath, ok := publicSubpathForPack(pack.Name)
-		if !ok {
-			return "", false
-		}
-		return PublicRepository + "//" + publicSubpath, true
 	}
 	return Repository + "//" + pack.Subpath, true
 }
 
-// CanonicalImportSource returns the source spelling gc writes for NEW
+// CanonicalImportSource returns the source spelling pc writes for NEW
 // imports of a bundled pack: a dereferenceable GitHub tree URL pinned to the
 // canonical browse ref, matching the authored form documented for
-// Import.Source and the form "gc import add" expects. Packs published in the
-// public gascity-packs repository resolve to its tree URL (identical to the
-// config.PublicGastownPackSource / config.PublicGascityPackSource
-// constants); the remaining bundled packs resolve to the gascity.git tree
-// URL. The //subpath spelling returned by Source stays the internal
+// Import.Source and the form "pc import add" expects. Bundled packs resolve
+// to the plasmacity.git tree URL. The //subpath spelling returned by Source stays the internal
 // recognition/cache form; only the authored text changes.
 //
 // Resolution treats both spellings identically (remotesource.Parse and
@@ -109,18 +83,10 @@ func Source(name string) (string, bool) {
 // repository (should one ever be added) authorable.
 func CanonicalImportSource(name string) (string, bool) {
 	// Resolve registry identity first: generation must stay tied to an
-	// actually-bundled pack, so an unregistered name returns ok=false even
-	// if it happens to match publicSubpathForPack (which keys off the name
-	// string, not the registry).
+	// actually-bundled pack, so an unregistered name returns ok=false.
 	pack, ok := ByName(name)
 	if !ok {
 		return "", false
-	}
-	if publicSubpath, ok := publicSubpathForPack(pack.Name); ok {
-		if tree, ok := remotesource.FormatGitHubTreeSource(PublicRepository, canonicalBrowseRef, publicSubpath); ok {
-			return tree, true
-		}
-		return PublicRepository + "//" + publicSubpath, true
 	}
 	if pack.Subpath != "" {
 		if tree, ok := remotesource.FormatGitHubTreeSource(Repository, canonicalBrowseRef, pack.Subpath); ok {
@@ -152,11 +118,6 @@ func ByName(name string) (Pack, bool) {
 // SourceLayout reports the bundled pack name and repository a source
 // addresses, normalizing source spellings (tree URLs, //subpath forms)
 // the same way IsSource does.
-//
-// A registered nested subpack (see bundledSubpacks) reports its OWN name,
-// never its parent's: callers that ask "is this the gascity pack?" must keep
-// answering no for gascity/roles. Callers that need the canonical pin a
-// subpack shares with its parent use PinnedWith.
 func SourceLayout(source string) (name, repository string, ok bool) {
 	normalizedRepo, subpath := splitSource(source)
 	for _, layout := range syntheticPackLayouts() {
@@ -164,98 +125,19 @@ func SourceLayout(source string) (name, repository string, ok bool) {
 			return layout.Pack.Name, layout.Repository, true
 		}
 	}
-	for _, layout := range subpackLayouts() {
-		if normalizedRepo == layout.Repository && subpath == layout.Subpath {
-			return layout.Name, layout.Repository, true
-		}
-	}
 	return "", "", false
 }
 
-// NameForSource reports the bundled pack addressed by source. A registered
-// nested subpack reports its own name (see SourceLayout).
+// NameForSource reports the bundled pack addressed by source.
 func NameForSource(source string) (string, bool) {
 	name, _, ok := SourceLayout(source)
 	return name, ok
 }
 
-// bundledSubpack is a pack that lives at a fixed nested path inside a bundled
-// pack's tree, such as gascity-packs//gascity/roles inside the gascity pack.
-//
-// It is recognized by source identity only. It is not a layout: its files are
-// already part of the parent's embedded tree, so the parent's materialization
-// writes them, the parent's manifest validates them and the parent's content
-// hash covers them. Recognizing it therefore adds no files, no cache
-// directory (RepoCacheKey strips the subpath, so it shares the parent's
-// synthetic cache) and no content-hash change. It is not a bundled pack name
-// either: All, ByName, Source and CanonicalImportSource do not know it, so a
-// bare "--include gc-roles" still does not resolve.
-//
-// Only an explicitly registered subpack is bundled. Other paths under a
-// bundled pack (gascity/formulas, gascity/roles/agents, ...) are not packs and
-// keep the ordinary remote-import path.
-type bundledSubpack struct {
-	// Name is the identity SourceLayout reports: the subpack's own
-	// [pack].name.
-	Name string
-	// Parent is the bundled pack whose embedded tree contains the subpack and
-	// whose canonical pin it shares.
-	Parent string
-	// Dir is the subpack's directory relative to the parent pack root.
-	Dir string
-}
-
-// bundledSubpacks lists the registered nested subpacks, in a fixed order.
-func bundledSubpacks() []bundledSubpack {
-	return []bundledSubpack{
-		// The providerless, rig-scoped role agents the gascity formulas route
-		// to (config.PublicGascityRolesPackSource): the gascity template's
-		// default rig import. Released, pinned and embedded with the gascity
-		// pack (ga-73eoo).
-		{Name: "gc-roles", Parent: "gascity", Dir: "roles"},
-	}
-}
-
-// subpackLayout is a bundledSubpack placed in one of its parent's
-// repositories.
-type subpackLayout struct {
-	Repository string
-	Subpath    string
-	Name       string
-	Parent     string
-}
-
-// subpackLayouts places every registered subpack under each of its parent's
-// synthetic layouts. A parent with several layouts (a legacy gascity.git
-// subpath and a public one) yields one entry per layout.
-func subpackLayouts() []subpackLayout {
-	var out []subpackLayout
-	for _, sub := range bundledSubpacks() {
-		for _, layout := range syntheticPackLayouts() {
-			if layout.Pack.Name != sub.Parent || layout.Subpath == "" {
-				continue
-			}
-			out = append(out, subpackLayout{
-				Repository: layout.Repository,
-				Subpath:    path.Join(layout.Subpath, sub.Dir),
-				Name:       sub.Name,
-				Parent:     sub.Parent,
-			})
-		}
-	}
-	return out
-}
-
 // PinnedWith returns the bundled pack whose canonical pin a name reported by
-// SourceLayout follows: a registered nested subpack follows its parent, and
-// every other name itself. A subpack is released inside its parent's tree, so
-// its only embedded content is the parent's, at the parent's pin.
+// SourceLayout follows. Plasma City bundles no nested subpacks, so every name
+// follows itself.
 func PinnedWith(name string) string {
-	for _, sub := range bundledSubpacks() {
-		if sub.Name == name {
-			return sub.Parent
-		}
-	}
 	return name
 }
 
@@ -283,21 +165,14 @@ func syntheticPackLayouts() []syntheticPackLayout {
 				Pack:       pack,
 			})
 		}
-		if publicSubpath, ok := publicSubpathForPack(pack.Name); ok {
-			layouts = append(layouts, syntheticPackLayout{
-				Repository: PublicRepository,
-				Subpath:    publicSubpath,
-				Pack:       pack,
-			})
-		}
 	}
 	return layouts
 }
 
-// KnownRepository reports whether repository is one of the two repositories
-// whose layouts this binary can materialize.
+// KnownRepository reports whether repository is the repository whose layouts
+// this binary can materialize.
 func KnownRepository(repository string) bool {
-	return repository == Repository || repository == PublicRepository
+	return repository == Repository
 }
 
 // layoutsForRepository returns only the layouts addressable from repository's
@@ -305,8 +180,8 @@ func KnownRepository(repository string) bool {
 //
 // A cache directory is keyed on the normalized clone URL with the subpath
 // stripped (config.RepoCacheKey), and every import resolves to
-// <cache>/<subpath> — never the cache root. So a gascity.git cache directory
-// can only ever serve gascity.git subpaths, and the public-repository layouts
+// <cache>/<subpath> — never the cache root. So a plasmacity.git cache directory
+// can only ever serve plasmacity.git subpaths, and the public-repository layouts
 // materialized alongside them were unreachable: dead weight that was written to
 // disk and then byte-compared on every readiness pass.
 func layoutsForRepository(repository string) []syntheticPackLayout {
@@ -329,16 +204,7 @@ func legacySubpathsForPack(name string) []string {
 	}
 }
 
-func publicSubpathForPack(name string) (string, bool) {
-	switch name {
-	case "gastown", "gascity":
-		return name, true
-	default:
-		return "", false
-	}
-}
-
-// IsSource reports whether source addresses one of gc's bundled packs.
+// IsSource reports whether source addresses one of pc's bundled packs.
 func IsSource(source string) bool {
 	_, ok := NameForSource(source)
 	return ok
@@ -564,7 +430,7 @@ var syntheticContentHashOnce = sync.OnceValues(SyntheticContentHash)
 
 // SyntheticCacheKeyComponent returns the running binary's bundled-pack content
 // hash for inclusion in the synthetic repo cache key, binding each cache
-// directory to the binary content that materialized it. Two gc binaries with
+// directory to the binary content that materialized it. Two pc binaries with
 // different embedded pack content therefore resolve to different cache
 // directories instead of overwriting one shared marker — the citywide
 // "bundled pack cache content hash does not match current binary" wedge that
@@ -638,7 +504,7 @@ func materializeFS(src fs.FS, dst string) error {
 //
 // The signature is deliberately RECOMPUTED ON EVERY CALL rather than trusting
 // the memo outright, because the cache self-heal contract requires that a file
-// corrupted mid-process is still detected: cmd/gc's
+// corrupted mid-process is still detected: cmd/pc's
 // TestEnsureBuiltinRuntimeAssetsRehydratesCorruptedCache overwrites a cached
 // file and revalidates IN THE SAME PROCESS. os.WriteFile changes both size and
 // mtime, so the signature differs and full content validation runs. Do not
@@ -890,11 +756,8 @@ func normalizeRepository(repo string) string {
 	if strings.HasPrefix(repo, "github.com/") {
 		repo = "https://" + repo
 	}
-	if repo == "https://github.com/gastownhall/gascity" {
+	if repo == "https://github.com/honki12345/plasma-city" {
 		return Repository
-	}
-	if repo == "https://github.com/gastownhall/gascity-packs" {
-		return PublicRepository
 	}
 	return repo
 }

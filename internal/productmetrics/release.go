@@ -7,7 +7,7 @@ import (
 	"github.com/Masterminds/semver/v3"
 )
 
-// BuildKind classifies the provenance of a Gas City binary.
+// BuildKind classifies the provenance of a Plasma City binary.
 type BuildKind uint8
 
 const (
@@ -76,14 +76,18 @@ type ReleaseIdentity struct {
 
 // The compiled identity core decides whether and where telemetry is sent and
 // whether collection is enabled. These are const so no ordinary -ldflags -X
-// can promote a build. This is the activation point: the endpoint is the live
-// gc command-usage ingest, collection is default-on behind the first-run
-// notice, and the metrics epoch is the first privacy generation.
+// can promote a build.
+//
+// Plasma City ships an inert identity: there is no ingest endpoint and the
+// rollout is default-off, so every build fails closed (ReasonEndpointMissing)
+// before the first-run notice, the recorder or the uploader can run. The
+// upstream Gas City ingest is deliberately not compiled in — Plasma City must
+// never send usage data to the upstream project's servers.
 const (
-	compiledEndpoint     = "https://gastownhall-eventsapi.com/v1/gascity/command-events"
+	compiledEndpoint     = ""
 	compiledPrivacyURL   = ""
 	compiledMetricsEpoch = uint64(1)
-	compiledRollout      = RolloutDefaultOn
+	compiledRollout      = RolloutDefaultOff
 )
 
 // compiledReleaseTag is the ONLY linker-injectable identity input, set solely

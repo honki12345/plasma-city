@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // TestTriggerNow_Success runs one synchronous maintenance cycle and verifies
 // the run is appended to history and lastRunAt is updated. Covers the happy
-// path the CLI `gc maintenance dolt-gc --wait` takes through the API
+// path the CLI `pc maintenance dolt-gc --wait` takes through the API
 // handler.
 func TestTriggerNow_Success(t *testing.T) {
 	t.Parallel()
@@ -70,7 +70,7 @@ func TestTriggerNow_RunsSnapshotThenGC(t *testing.T) {
 	if run.SnapshotPath == "" {
 		t.Fatal("run.SnapshotPath is empty; want snapshot path recorded")
 	}
-	wantCalls := []string{"backup.add", "backup.sync", "gc.exec", "gc.smoke"}
+	wantCalls := []string{"backup.add", "backup.sync", "pc.exec", "pc.smoke"}
 	if !slices.Equal(calls, wantCalls) {
 		t.Fatalf("calls = %v; want %v", calls, wantCalls)
 	}

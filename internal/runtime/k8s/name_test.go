@@ -7,7 +7,7 @@ func TestSanitizeName(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"gc-bright-mayor", "gc-bright-mayor"},
+		{"pc-bright-mayor", "pc-bright-mayor"},
 		{"simple", "simple"},
 		{"UPPER-CASE", "upper-case"},
 		{"has spaces", "has-spaces"},
@@ -45,7 +45,7 @@ func TestSanitizeLabel(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"gc-bright-mayor", "gc-bright-mayor"},
+		{"pc-bright-mayor", "pc-bright-mayor"},
 		{"simple", "simple"},
 		{"has spaces", "has-spaces"},
 		{"has/slashes", "has-slashes"},

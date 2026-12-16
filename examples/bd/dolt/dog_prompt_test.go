@@ -11,7 +11,7 @@ import (
 // startup protocol. The dog prompt carries the same text verbatim instead of
 // composing the fragment by name: the dolt pack cannot import core just for
 // the reference — a version-less [imports.core] resolves against upstream
-// tags on a networked gc init instead of the binary's canonical pin, and any
+// tags on a networked pc init instead of the binary's canonical pin, and any
 // core import here double-composes core's agents into every default city
 // through the bd pack's export chain — so the sync assertion below is what
 // keeps the two copies from drifting.
@@ -52,15 +52,15 @@ func TestDogPromptNamesTheHookClaimCommand(t *testing.T) {
 	}
 	prompt := string(promptData)
 	for _, want := range []string{
-		"gc hook --claim --drain-ack --json",
+		"pc hook --claim --drain-ack --json",
 		"ga-tmzjx6",
 	} {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("dog prompt missing %q", want)
 		}
 	}
-	if strings.Contains(prompt, "gc bd update <id> --claim") {
-		t.Error("dog prompt reintroduces the claim-without-discovery idiom; claims go through gc hook --claim")
+	if strings.Contains(prompt, "pc bd update <id> --claim") {
+		t.Error("dog prompt reintroduces the claim-without-discovery idiom; claims go through pc hook --claim")
 	}
 
 	if body := claimProtocolFragmentBody(t); !strings.Contains(prompt, body) {
@@ -71,7 +71,7 @@ func TestDogPromptNamesTheHookClaimCommand(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadFile agent.toml: %v", err)
 	}
-	if strings.Contains(string(agentData), "hook") && !strings.Contains(prompt, "gc hook") {
-		t.Error("agent.toml nudge says to check the hook but the prompt never names a gc hook command")
+	if strings.Contains(string(agentData), "hook") && !strings.Contains(prompt, "pc hook") {
+		t.Error("agent.toml nudge says to check the hook but the prompt never names a pc hook command")
 	}
 }

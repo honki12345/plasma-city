@@ -9,18 +9,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/worker/workertest"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/worker/workertest"
 )
 
 func TestParseApprovalPrompt_BashCommand(t *testing.T) {
-	pane := `● Bash(bd list --assignee=$GC_AGENT --status=in_progress 2>&1)
+	pane := `● Bash(bd list --assignee=$PC_AGENT --status=in_progress 2>&1)
   ⎿  Running…
 
 ────────────────────────────────────────────────────────────────────────────────
  Bash command
 
-   bd list --assignee=$GC_AGENT --status=in_progress 2>&1
+   bd list --assignee=$PC_AGENT --status=in_progress 2>&1
    Check for in-progress work (crash recovery)
 
  This command requires approval
@@ -292,7 +292,7 @@ func TestPhase2ProviderPendingDedupIsInstanceLocal(t *testing.T) {
 
 func TestExtractToolInput_NoParens(t *testing.T) {
 	pane := `● Bash
-   bd list --assignee=$GC_AGENT --status=in_progress 2>&1
+   bd list --assignee=$PC_AGENT --status=in_progress 2>&1
    Check for in-progress work (crash recovery)`
 
 	input := extractToolInput(pane, "Bash")

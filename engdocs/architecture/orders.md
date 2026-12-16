@@ -7,7 +7,7 @@ title: "Orders"
 
 ## Summary
 
-Orders are Gas City's derived mechanism (Layer 2-4, part of Formulas
+Orders are Plasma City's derived mechanism (Layer 2-4, part of Formulas
 & Molecules) for scheduled and event-driven work dispatch without human
 intervention. Each order pairs a trigger condition (when to fire) with
 an action (a shell script or formula wisp), living as an
@@ -57,7 +57,7 @@ agent pools.
 - **Tracking Bead**: A bead created synchronously before each dispatch
   goroutine launches, labeled `order-run:<scopedName>`. Serves dual
   purpose: prevents the cooldown trigger from re-firing on the next tick,
-  and provides execution history for `gc order history`.
+  and provides execution history for `pc order history`.
 
 ## Architecture
 
@@ -66,18 +66,18 @@ The order subsystem spans two packages:
 - **`internal/orders/`** -- parsing, validation, scanning, and trigger
   evaluation. Pure library code with no side effects beyond shell command
   execution for condition triggers.
-- **`cmd/gc/`** -- controller-side dispatch (`order_dispatch.go`)
+- **`cmd/pc/`** -- controller-side dispatch (`order_dispatch.go`)
   and CLI commands (`cmd_order.go`). Wires the library into the
-  controller loop and the `gc order` command tree.
+  controller loop and the `pc order` command tree.
 
 ```
                 ┌──────────────────────────────────────────────────┐
                 │           Controller Tick                        │
-                │           cmd/gc/controller.go                   │
+                │           cmd/pc/controller.go                   │
                 │                                                  │
                 │  ┌────────────────────────────────────────────┐  │
                 │  │  orderDispatcher.dispatch(ctx, now)    │  │
-                │  │  cmd/gc/order_dispatch.go              │  │
+                │  │  cmd/pc/order_dispatch.go              │  │
                 │  │                                             │  │
                 │  │  for each order:                       │  │
                 │  │    ┌───────────────────────────────────┐    │  │
@@ -182,15 +182,15 @@ The order subsystem spans two packages:
   trigger check. Fields: Due (bool), Reason (human-readable), LastRun
   (time.Time).
 
-- **`orderDispatcher`** (`cmd/gc/order_dispatch.go`): Interface
+- **`orderDispatcher`** (`cmd/pc/order_dispatch.go`): Interface
   with a single method `dispatch(ctx, cityPath, now)`. Production
   implementation is `memoryOrderDispatcher`.
 
-- **`memoryOrderDispatcher`** (`cmd/gc/order_dispatch.go`):
+- **`memoryOrderDispatcher`** (`cmd/pc/order_dispatch.go`):
   Holds the scanned order list, bead store, events provider, command
   runner, exec runner, events recorder, stderr writer, and max timeout.
 
-- **`ExecRunner`** (`cmd/gc/order_dispatch.go`): Function type
+- **`ExecRunner`** (`cmd/pc/order_dispatch.go`): Function type
   `func(ctx, command, dir string, env []string) ([]byte, error)` for
   running shell commands. Production implementation `shellExecRunner`
   uses `os/exec`.
@@ -234,7 +234,7 @@ Violations indicate bugs.
 - **Manual triggers never auto-fire**: `CheckTrigger()` for a `manual` trigger
   always returns `Due: false`. Manual orders are filtered out of the
   dispatcher entirely during build. They can only be triggered via
-  `gc order run`.
+  `pc order run`.
 
 - **Disabled orders are excluded from scan results**: `Scan()`
   filters out orders with `enabled = false`. They do not appear in
@@ -278,9 +278,9 @@ Violations indicate bugs.
 
 | Depended on by | How |
 |---|---|
-| `cmd/gc/controller.go` | The controller loop calls `buildOrderDispatcher()` on startup and config reload, then calls `dispatch()` on each tick. |
-| `cmd/gc/cmd_order.go` | CLI commands (`gc order list/show/run/check/history`) use `orders.Scan()` and `orders.CheckTrigger()` for user-facing operations. |
-| Health Patrol (`cmd/gc/`) | Order dispatch is one phase of the Health Patrol tick cycle, running after agent reconciliation and wisp GC. |
+| `cmd/pc/controller.go` | The controller loop calls `buildOrderDispatcher()` on startup and config reload, then calls `dispatch()` on each tick. |
+| `cmd/pc/cmd_order.go` | CLI commands (`pc order list/show/run/check/history`) use `orders.Scan()` and `orders.CheckTrigger()` for user-facing operations. |
+| Health Patrol (`cmd/pc/`) | Order dispatch is one phase of the Health Patrol tick cycle, running after agent reconciliation and wisp GC. |
 
 ## Code Map
 
@@ -289,8 +289,8 @@ Violations indicate bugs.
 | `internal/orders/order.go` | `Order` struct, `Parse()`, `Validate()`, `IsEnabled()`, `IsExec()`, `TimeoutOrDefault()`, `ScopedName()` |
 | `internal/orders/triggers.go` | `TriggerResult`, `CheckTrigger()`, `checkCooldown()`, `checkCron()`, `checkCondition()`, `checkEvent()`, `cronFieldMatches()`, `MaxSeqFromLabels()` |
 | `internal/orders/scanner.go` | `Scan()` -- discovers orders across formula layers with priority override |
-| `cmd/gc/order_dispatch.go` | `orderDispatcher` interface, `memoryOrderDispatcher`, `buildOrderDispatcher()`, `dispatch()`, `dispatchOne()`, `dispatchExec()`, `dispatchWisp()`, `effectiveTimeout()`, `rigExclusiveLayers()`, `qualifyPool()`, `ExecRunner`, `shellExecRunner` |
-| `cmd/gc/cmd_order.go` | CLI commands: `gc order list`, `show`, `run`, `check`, `history`. Helper functions: `loadOrders()`, `loadAllOrders()`, `cityFormulaLayers()`, `findOrder()`, `orderLastRunFn()`, `bdCursorFunc()` |
+| `cmd/pc/order_dispatch.go` | `orderDispatcher` interface, `memoryOrderDispatcher`, `buildOrderDispatcher()`, `dispatch()`, `dispatchOne()`, `dispatchExec()`, `dispatchWisp()`, `effectiveTimeout()`, `rigExclusiveLayers()`, `qualifyPool()`, `ExecRunner`, `shellExecRunner` |
+| `cmd/pc/cmd_order.go` | CLI commands: `pc order list`, `show`, `run`, `check`, `history`. Helper functions: `loadOrders()`, `loadAllOrders()`, `cityFormulaLayers()`, `findOrder()`, `orderLastRunFn()`, `bdCursorFunc()` |
 
 ## Configuration
 
@@ -330,7 +330,7 @@ The formula layer order determines which `order.toml` wins when the
 same order name exists in multiple layers:
 
 1. **City pack formulas** -- from pack referenced in `city.toml`
-2. **City local formulas** -- from `[formulas]` section or `.gc/formulas/`
+2. **City local formulas** -- from `[formulas]` section or `.pc/formulas/`
 3. **Rig pack formulas** -- from pack applied to a specific rig
 4. **Rig local formulas** -- from rig's `formulas_dir`
 
@@ -360,8 +360,8 @@ files in the library and two in the CLI:
 | `internal/orders/automation_test.go` | Parse (formula, exec, event orders), Validate (all trigger types, mutual exclusion, missing fields, timeout validation), IsEnabled default/explicit, IsExec, TimeoutOrDefault (defaults and custom), ScopedName (city and rig) |
 | `internal/orders/triggers_test.go` | CheckTrigger for all five trigger types: cooldown (never run, due, not due), cron (matched, not matched, already run this minute), condition (pass, fail), event (due, with cursor, cursor past all, not due, nil provider), rig-scoped triggers (cooldown, cron, event use ScopedName), MaxSeqFromLabels (various label configurations) |
 | `internal/orders/scanner_test.go` | Scan (basic discovery, empty layers, layer override priority, skip list, disabled filtering, source path recording) |
-| `cmd/gc/order_dispatch_test.go` | Dispatcher nil-guard (no orders, manual-only), cooldown dispatch (due, not due, multiple), exec dispatch (due, failure, cooldown, ORDER_DIR env, timeout), rig-scoped dispatch (rig stamping, independent cooldown, qualified pool), rigExclusiveLayers, qualifyPool, effectiveTimeout (default, custom, capped) |
-| `cmd/gc/cmd_order_test.go` | CLI commands: list (empty, with data, exec type), show (found, not found), check (due, not due), history, findOrder |
+| `cmd/pc/order_dispatch_test.go` | Dispatcher nil-guard (no orders, manual-only), cooldown dispatch (due, not due, multiple), exec dispatch (due, failure, cooldown, ORDER_DIR env, timeout), rig-scoped dispatch (rig stamping, independent cooldown, qualified pool), rigExclusiveLayers, qualifyPool, effectiveTimeout (default, custom, capped) |
+| `cmd/pc/cmd_order_test.go` | CLI commands: list (empty, with data, exec type), show (found, not found), check (due, not due), history, findOrder |
 
 All tests use in-memory fakes (`fsys.NewFake()`, `beads.NewMemStore()`,
 stubbed `ExecRunner`, `memRecorder`) with no external infrastructure
@@ -387,7 +387,7 @@ boundaries.
 
 - **Event trigger cursor is per-run, not per-dispatch**: The cursor
   position is computed from `seq:<N>` labels on existing order-run beads via
-  `MaxSeqFromLabels()`. The controller and `gc order run` fail closed when the
+  `MaxSeqFromLabels()`. The controller and `pc order run` fail closed when the
   current event head cannot be read. For side-effecting exec orders, the cursor
   is persisted before the command runs so a crash after execution does not
   replay the same event. Trade-off: a controller crash after the cursor stamp
@@ -415,11 +415,11 @@ boundaries.
   beads, wisp instantiation via MolCook, and label-based queries
 - [Config architecture](config.md) -- FormulaLayers resolution,
   pack expansion, and OrdersConfig
-- [Trigger evaluation logic](https://github.com/gastownhall/gascity/blob/main/internal/orders/triggers.go) --
+- [Trigger evaluation logic](https://github.com/honki12345/plasma-city/blob/main/internal/orders/triggers.go) --
   CheckTrigger implementation for all five trigger types
-- [Order discovery](https://github.com/gastownhall/gascity/blob/main/internal/orders/scanner.go) --
+- [Order discovery](https://github.com/honki12345/plasma-city/blob/main/internal/orders/scanner.go) --
   Scan function for formula layer traversal
-- [Controller dispatch](https://github.com/gastownhall/gascity/blob/main/cmd/gc/order_dispatch.go) --
+- [Controller dispatch](https://github.com/honki12345/plasma-city/blob/main/cmd/pc/order_dispatch.go) --
   production dispatcher wiring exec and formula orders
-- [Event type constants](https://github.com/gastownhall/gascity/blob/main/internal/events/events.go) --
+- [Event type constants](https://github.com/honki12345/plasma-city/blob/main/internal/events/events.go) --
   order.fired, order.completed, order.failed event types

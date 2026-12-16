@@ -17,13 +17,13 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // RigProvisionManifest records the resources one async git_url provision
 // created, so the server can tear exactly those down on failure without ever
 // touching a preexisting directory or an adopted store (C4c §2.2). It crosses
-// the StateMutator boundary: controllerState (cmd/gc) builds it as it clones and
+// the StateMutator boundary: controllerState (cmd/pc) builds it as it clones and
 // provisions, the server persists it into the durable idempotency record, and
 // the teardown reads it back to know precisely what to remove.
 //
@@ -39,7 +39,7 @@ type RigProvisionManifest struct {
 	// .beads store.
 	CreatedDir string
 	// DoltDB is the managed Dolt database name THIS request minted. Empty when
-	// the city runs a file store, GC_DOLT=skip deferred the DB to the
+	// the city runs a file store, PC_DOLT=skip deferred the DB to the
 	// controller, or the store was adopted/re-added — none of which this request
 	// may drop.
 	DoltDB string
@@ -93,7 +93,7 @@ func persistManifest(store beads.Store, beadID string, m RigProvisionManifest) e
 // RigSweepDeps is the controller-side surface the boot sweep needs: the
 // completeness probe (to distinguish a fully-provisioned rig caught in the
 // success window from a genuinely partial one) and the manifest-driven teardown.
-// controllerState (cmd/gc) satisfies it; the sweep stays free of any filesystem
+// controllerState (cmd/pc) satisfies it; the sweep stays free of any filesystem
 // or Dolt knowledge so it is unit-testable with a fake.
 type RigSweepDeps interface {
 	// RigComplete reports whether a rig with the given name is fully provisioned

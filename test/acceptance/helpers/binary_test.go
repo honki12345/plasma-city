@@ -11,12 +11,12 @@ func TestBuildGCUsesOverrideBinary(t *testing.T) {
 	t.Helper()
 
 	tmpDir := t.TempDir()
-	override := filepath.Join(tmpDir, "gc-external")
+	override := filepath.Join(tmpDir, "pc-external")
 	if err := os.WriteFile(override, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatalf("write override binary: %v", err)
 	}
 
-	t.Setenv("GC_ACCEPTANCE_GC_BIN", override)
+	t.Setenv("PC_ACCEPTANCE_GC_BIN", override)
 
 	got := BuildGC(t.TempDir())
 	if got != override {

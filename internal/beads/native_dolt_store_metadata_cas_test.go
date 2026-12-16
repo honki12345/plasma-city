@@ -3,9 +3,9 @@ package beads_test
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // TestNativeDoltStoreMetadataCASConformance holds NativeDoltStore to the

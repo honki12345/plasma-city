@@ -20,7 +20,7 @@ const sentinel = "sk-test-NOT-A-REAL-CREDENTIAL-8f3a21"
 func TestRedactedArgvFindsEnvValuesStructurally(t *testing.T) {
 	args := []string{
 		"workspace", "create", "--label", "rig-a", "--cwd", "/data/projects/x",
-		"--env", "GC_RIG=hauler",
+		"--env", "PC_RIG=hauler",
 		"--env", "ANTHROPIC_AUTH_TOKEN=" + sentinel,
 		"--no-focus",
 	}
@@ -36,7 +36,7 @@ func TestRedactedArgvFindsEnvValuesStructurally(t *testing.T) {
 	if !strings.Contains(got, "ANTHROPIC_AUTH_TOKEN="+redactedValue) {
 		t.Errorf("redacted argv dropped the variable name, losing the diagnostic: %s", got)
 	}
-	if !strings.Contains(got, "GC_RIG=hauler") {
+	if !strings.Contains(got, "PC_RIG=hauler") {
 		t.Errorf("redacted argv dropped an argv-safe value: %s", got)
 	}
 	for _, want := range []string{"workspace", "create", "--label", "rig-a", "--cwd", "/data/projects/x", "--no-focus"} {
@@ -96,7 +96,7 @@ func TestRedactedArgvToleratesATrailingFlag(t *testing.T) {
 // floor is what makes that safe: a short flag token like "--print" is left
 // alone rather than deleted from unrelated text, which the last assertion pins.
 func TestLaunchArgsAfterTheSeparatorAreWithheld(t *testing.T) {
-	c := &client{session: "gc-test", bin: writeFakeHerdr(t, echoArgvScript)}
+	c := &client{session: "pc-test", bin: writeFakeHerdr(t, echoArgvScript)}
 
 	_, err := c.startAgentKind(context.Background(), "agent-a", "claude", "%12",
 		[]string{"--print", "--api-key", sentinel})
@@ -142,10 +142,10 @@ func TestRedactedArgvDoesNotMutateItsInput(t *testing.T) {
 
 // TestShortValuesAreRedactedInArgvButNotSubstituted pins the substitution floor,
 // and it is a control-flow guard, not a cosmetic one. Not every unrecognized
-// variable holds a long random string: GC_STARTUP_PROMPT_DELIVERED is set to "1"
+// variable holds a long random string: PC_STARTUP_PROMPT_DELIVERED is set to "1"
 // on this provider's own named-session path. Substituting a value that short
 // into free text is blind to word boundaries, so it would rewrite the label, the
-// cwd, an argv-safe GC_RUNTIME_EPOCH=1, and — the part that breaks behavior —
+// cwd, an argv-safe PC_RUNTIME_EPOCH=1, and — the part that breaks behavior —
 // herdr's "agent not found", which runtime.IsSessionGone
 // decides by matching.
 //
@@ -154,16 +154,16 @@ func TestRedactedArgvDoesNotMutateItsInput(t *testing.T) {
 func TestShortValuesAreRedactedInArgvButNotSubstituted(t *testing.T) {
 	args := []string{
 		"workspace", "create", "--label", "rig-1", "--cwd", "/data/projects/x1",
-		"--env", "GC_STARTUP_PROMPT_DELIVERED=1",
-		"--env", "GC_RUNTIME_EPOCH=1",
+		"--env", "PC_STARTUP_PROMPT_DELIVERED=1",
+		"--env", "PC_RUNTIME_EPOCH=1",
 	}
 	safe, secrets := redactedArgv(args, nil)
 	got := strings.Join(safe, " ")
 
-	if !strings.Contains(got, "GC_STARTUP_PROMPT_DELIVERED="+redactedValue) {
+	if !strings.Contains(got, "PC_STARTUP_PROMPT_DELIVERED="+redactedValue) {
 		t.Errorf("short value was not withheld structurally: %s", got)
 	}
-	for _, want := range []string{"--label rig-1", "--cwd /data/projects/x1", "GC_RUNTIME_EPOCH=1"} {
+	for _, want := range []string{"--label rig-1", "--cwd /data/projects/x1", "PC_RUNTIME_EPOCH=1"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("substituting a short value mangled %q: %s", want, got)
 		}
@@ -173,16 +173,16 @@ func TestShortValuesAreRedactedInArgvButNotSubstituted(t *testing.T) {
 	}
 }
 
-// TestIdentityValuesStayLegible pins BEADS_ACTOR alongside GC_AGENT. The two
+// TestIdentityValuesStayLegible pins BEADS_ACTOR alongside PC_AGENT. The two
 // carry the same string — lifecycle sets both from AssigneeIdentifier — so
 // listing one and not the other would declare a public identity secret, and
 // substitution would then blank it out of every placement error including the
-// GC_AGENT copy standing next to it.
+// PC_AGENT copy standing next to it.
 func TestIdentityValuesStayLegible(t *testing.T) {
 	const identity = "rig-a/agent-a"
 	args := []string{
 		"tab", "create",
-		"--env", "GC_AGENT=" + identity,
+		"--env", "PC_AGENT=" + identity,
 		"--env", "BEADS_ACTOR=" + identity,
 	}
 	safe, secrets := redactedArgv(args, nil)
@@ -191,7 +191,7 @@ func TestIdentityValuesStayLegible(t *testing.T) {
 	if len(secrets) != 0 {
 		t.Fatalf("an identity was treated as a credential: %q", secrets)
 	}
-	for _, want := range []string{"GC_AGENT=" + identity, "BEADS_ACTOR=" + identity} {
+	for _, want := range []string{"PC_AGENT=" + identity, "BEADS_ACTOR=" + identity} {
 		if !strings.Contains(got, want) {
 			t.Errorf("redacted argv dropped %q: %s", want, got)
 		}
@@ -211,7 +211,7 @@ func TestPaneRunCommandWithholdsTheWholeCommand(t *testing.T) {
 		"exec /bin/sh -c 'cd /data && ANTHROPIC_API_KEY=" + sentinel + " ./run.sh'",
 		"exec /bin/sh -c 'sh -c '\\''ANTHROPIC_API_KEY=" + sentinel + " claude'\\'''",
 	} {
-		c := &client{session: "gc-test", bin: writeFakeHerdr(t, echoArgvScript)}
+		c := &client{session: "pc-test", bin: writeFakeHerdr(t, echoArgvScript)}
 		err := c.paneRunCommand(context.Background(), "%12", command)
 		if err == nil {
 			t.Fatal("paneRunCommand against a failing herdr returned no error")
@@ -237,7 +237,7 @@ func TestPaneRunCommandWithholdsTheWholeCommand(t *testing.T) {
 // its tail a secret, and redaction substitutes values, so that string would then
 // vanish from every error the client renders.
 func TestPaneRunLeavesPastedTextAlone(t *testing.T) {
-	c := &client{session: "gc-test", bin: writeFakeHerdr(t, echoArgvScript)}
+	c := &client{session: "pc-test", bin: writeFakeHerdr(t, echoArgvScript)}
 	text := "Rerun the drain with mode=no so nothing merges, then report."
 
 	err := c.paneRun(context.Background(), "%12", text)
@@ -268,7 +268,7 @@ func TestPromptRedactionDoesNotBreakNotFoundMatching(t *testing.T) {
 
 	t.Run("a declared short value does not eat the session-gone phrase", func(t *testing.T) {
 		script := "#!/bin/sh\necho 'agent not found: %12' >&2\nexit 1\n"
-		c := &client{session: "gc-test", bin: writeFakeHerdr(t, script)}
+		c := &client{session: "pc-test", bin: writeFakeHerdr(t, script)}
 		_, err := c.runWithSecrets(context.Background(), []string{"no"}, "agent", "prompt", "%12", text)
 		if err == nil {
 			t.Fatal("call against a failing herdr returned no error")
@@ -282,7 +282,7 @@ func TestPromptRedactionDoesNotBreakNotFoundMatching(t *testing.T) {
 		script := "#!/bin/sh\ncat <<'JSON' >&2\n" +
 			`{"error":{"code":"agent_pane_busy","message":"pane %12 has a foreground process"}}` +
 			"\nJSON\nexit 1\n"
-		c := &client{session: "gc-test", bin: writeFakeHerdr(t, script)}
+		c := &client{session: "pc-test", bin: writeFakeHerdr(t, script)}
 		_, err := c.runWithSecrets(context.Background(), []string{"an"}, "agent", "prompt", "%12", text)
 		if err == nil {
 			t.Fatal("call against a failing herdr returned no error")
@@ -311,7 +311,7 @@ func TestPromptRedactionDoesNotBreakNotFoundMatching(t *testing.T) {
 // rendering the argv at all, which would make this test permanently vacuous the
 // next time someone simplifies the message.
 func TestClientRunErrorsOmitCredentials(t *testing.T) {
-	c := &client{session: "gc-test", bin: "herdr-does-not-exist-" + t.Name()}
+	c := &client{session: "pc-test", bin: "herdr-does-not-exist-" + t.Name()}
 	args := []string{"workspace", "create", "--env", "ANTHROPIC_AUTH_TOKEN=" + sentinel}
 
 	if _, err := c.run(context.Background(), args...); err == nil {
@@ -330,9 +330,9 @@ func TestClientRunErrorsOmitCredentials(t *testing.T) {
 // TestWorkspaceAndTabCreateOmitCredentials pins that end to end for the two
 // verbs that actually put credentials in a herdr argv. They are the reason this
 // file exists: the pane's environment is how ANTHROPIC_API_KEY,
-// ANTHROPIC_AUTH_TOKEN and GC_INSTANCE_TOKEN reach an agent.
+// ANTHROPIC_AUTH_TOKEN and PC_INSTANCE_TOKEN reach an agent.
 func TestWorkspaceAndTabCreateOmitCredentials(t *testing.T) {
-	env := map[string]string{"ANTHROPIC_AUTH_TOKEN": sentinel, "GC_RIG": "hauler"}
+	env := map[string]string{"ANTHROPIC_AUTH_TOKEN": sentinel, "PC_RIG": "hauler"}
 
 	for _, tc := range []struct {
 		name string
@@ -348,7 +348,7 @@ func TestWorkspaceAndTabCreateOmitCredentials(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := tc.call(&client{session: "gc-test", bin: writeFakeHerdr(t, echoArgvScript)})
+			err := tc.call(&client{session: "pc-test", bin: writeFakeHerdr(t, echoArgvScript)})
 			if err == nil {
 				t.Fatal("create against a failing herdr returned no error")
 			}
@@ -358,7 +358,7 @@ func TestWorkspaceAndTabCreateOmitCredentials(t *testing.T) {
 			if !strings.Contains(err.Error(), "ANTHROPIC_AUTH_TOKEN="+redactedValue) {
 				t.Errorf("does not name the redacted assignment, so this test proves nothing: %v", err)
 			}
-			if !strings.Contains(err.Error(), "GC_RIG=hauler") {
+			if !strings.Contains(err.Error(), "PC_RIG=hauler") {
 				t.Errorf("redacted an argv-safe value: %v", err)
 			}
 		})
@@ -395,7 +395,7 @@ func TestClientErrorsRedactCredentialsHerdrEchoedBack(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			c := &client{session: "gc-test", bin: writeFakeHerdr(t, tc.script)}
+			c := &client{session: "pc-test", bin: writeFakeHerdr(t, tc.script)}
 
 			_, runErr := c.run(context.Background(), args...)
 			if runErr == nil {
@@ -418,7 +418,7 @@ func TestClientErrorsRedactCredentialsHerdrEchoedBack(t *testing.T) {
 // a plain error would silently turn those branches off.
 func TestHerdrErrorCodeSurvivesRedaction(t *testing.T) {
 	script := "#!/bin/sh\nprintf '{\"error\":{\"code\":\"agent_name_taken\",\"message\":\"rejected %s\"}}' \"$*\"\n"
-	c := &client{session: "gc-test", bin: writeFakeHerdr(t, script)}
+	c := &client{session: "pc-test", bin: writeFakeHerdr(t, script)}
 
 	_, err := c.run(context.Background(), "agent", "start", "--env", "ANTHROPIC_AUTH_TOKEN="+sentinel)
 	if err == nil {
@@ -436,7 +436,7 @@ func TestHerdrErrorCodeSurvivesRedaction(t *testing.T) {
 // herdr exits clean but hands back something that is not an envelope. It
 // renders the argv like every other path and so needs the same scrub.
 func TestClientDecodeErrorsOmitCredentials(t *testing.T) {
-	c := &client{session: "gc-test", bin: writeFakeHerdr(t, "#!/bin/sh\necho 'not json at all'\n")}
+	c := &client{session: "pc-test", bin: writeFakeHerdr(t, "#!/bin/sh\necho 'not json at all'\n")}
 
 	_, err := c.run(context.Background(), "workspace", "create", "--env", "ANTHROPIC_AUTH_TOKEN="+sentinel)
 	if err == nil {
@@ -454,10 +454,10 @@ func TestClientDecodeErrorsOmitCredentials(t *testing.T) {
 // every expansion, and a failing curl prints the header it sent. The error is as
 // durable as any other — it reaches logs, events and bead notes.
 func TestSetupCommandFailureOmitsCredentials(t *testing.T) {
-	env := map[string]string{"SOME_NEW_TOKEN": sentinel, "GC_RIG": "hauler"}
+	env := map[string]string{"SOME_NEW_TOKEN": sentinel, "PC_RIG": "hauler"}
 	p := &Provider{}
 
-	err := p.runSetupCommand(context.Background(), `echo "auth: $SOME_NEW_TOKEN rig=$GC_RIG"; exit 1`, env)
+	err := p.runSetupCommand(context.Background(), `echo "auth: $SOME_NEW_TOKEN rig=$PC_RIG"; exit 1`, env)
 	if err == nil {
 		t.Fatal("a pre_start command exiting 1 returned no error")
 	}
@@ -488,7 +488,7 @@ func TestSetupCommandFailureOmitsInheritedCredentials(t *testing.T) {
 
 	err := p.runSetupCommand(context.Background(),
 		`echo "auth: $SOME_INHERITED_TOKEN home=$HOME"; exit 1`,
-		map[string]string{"GC_RIG": "hauler"})
+		map[string]string{"PC_RIG": "hauler"})
 	if err == nil {
 		t.Fatal("a pre_start command exiting 1 returned no error")
 	}

@@ -3,8 +3,8 @@
 // (ListLiveRoots), the cross-process launch lock (WithLock), the conflict
 // error type (ConflictError), and helpers for snapshotting / closing /
 // restoring workflow subtrees during force-replacement flows. Callers in
-// internal/sling and cmd/gc use this package to gate graph launches and
-// to drive the `gc workflow delete-source` / `reopen-source` recovery
+// internal/sling and cmd/pc use this package to gate graph launches and
+// to drive the `pc workflow delete-source` / `reopen-source` recovery
 // commands.
 package sourceworkflow
 
@@ -23,16 +23,16 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/closeorder"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/closeorder"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // ConflictError is returned when a graph workflow launch is blocked by one
 // or more already-live workflow roots for the same source bead. The CLI
-// maps this to exit code 3 and renders a `gc workflow delete-source`
+// maps this to exit code 3 and renders a `pc workflow delete-source`
 // cleanup hint; the API maps it to HTTP 409.
 type ConflictError struct {
 	SourceBeadID string
@@ -56,19 +56,19 @@ const WorkflowSpecSidecarClosedReason = "workflow cleanup: generated spec sideca
 
 // WorkflowSkippedCloseReason is the canonical close_reason stamped on
 // workflow-subtree beads when they are force-closed via the
-// gc.outcome=skipped cleanup path (gc convoy delete --skip, force-replace
+// pc.outcome=skipped cleanup path (pc convoy delete --skip, force-replace
 // flows, or workflow-cleanup HTTP endpoints). Without an explicit reason
 // of >=20 chars, bd's validation.on-close=error rejects the close, the
 // bead stays open, and the cleanup is incomplete.
 //
-// Used in tandem with the gc.outcome=skipped metadata stamp (which
+// Used in tandem with the pc.outcome=skipped metadata stamp (which
 // records the workflow-level outcome): close_reason satisfies the
-// validator; gc.outcome carries the semantic.
+// validator; pc.outcome carries the semantic.
 const WorkflowSkippedCloseReason = "workflow cleanup: subtree bead force-closed via skip directive"
 
 // IsWorkflowRoot reports whether a bead is a source-workflow root. It must
 // stay in sync with sling.IsWorkflowAttachment: roots may be marked via the
-// legacy gc.kind=workflow label, via gc.formula_contract=graph.v2, or both.
+// legacy pc.kind=workflow label, via pc.formula_contract=graph.v2, or both.
 // Queries that only match one label miss graph.v2-only roots and allow
 // --force to spawn duplicates.
 func IsWorkflowRoot(b beads.Bead) bool {
@@ -189,8 +189,8 @@ func WorkflowMatchesSource(root beads.Bead, sourceBeadID, sourceStoreRef, rootSt
 
 // ListLiveRoots returns the live (not-closed) workflow roots in store that
 // belong to sourceBeadID, scoped to sourceStoreRef when set. The query
-// indexes on gc.source_bead_id and filters via IsWorkflowRoot so both
-// legacy gc.kind=workflow roots and graph.v2-only roots are visible.
+// indexes on pc.source_bead_id and filters via IsWorkflowRoot so both
+// legacy pc.kind=workflow roots and graph.v2-only roots are visible.
 func ListLiveRoots(store beads.Store, sourceBeadID, sourceStoreRef, rootStoreRef string) ([]beads.Bead, error) {
 	sourceBeadID = NormalizeSourceBeadID(sourceBeadID)
 	if store == nil || sourceBeadID == "" {
@@ -393,7 +393,7 @@ func isStoreScopeSentinel(ref string) bool {
 }
 
 // ListWorkflowBeads returns the root and all descendant beads tagged with
-// gc.root_bead_id=rootID (closed included). Used by CloseWorkflowSubtree
+// pc.root_bead_id=rootID (closed included). Used by CloseWorkflowSubtree
 // and force-replacement snapshot/restore.
 func ListWorkflowBeads(store beads.Store, rootID string) ([]beads.Bead, error) {
 	rootID = strings.TrimSpace(rootID)
@@ -431,7 +431,7 @@ func ListWorkflowBeads(store beads.Store, rootID string) ([]beads.Bead, error) {
 }
 
 // CloseWorkflowSubtree closes the root and every open descendant of a
-// workflow, marking each gc.outcome=skipped. It closes descendants before the
+// workflow, marking each pc.outcome=skipped. It closes descendants before the
 // root and honors in-batch "blocks" dependencies so strict stores can close
 // workflow step chains without rejecting blocked-before-blocker order. Returns
 // the count of newly closed beads.
@@ -440,11 +440,11 @@ func CloseWorkflowSubtree(store beads.Store, rootID string) (int, error) {
 }
 
 // CloseWorkflowSubtreeAs closes the root and every open descendant of a workflow
-// with gc.outcome=outcome and the given close_reason, using the same
+// with pc.outcome=outcome and the given close_reason, using the same
 // descendant-before-root + blocker-first ordering as CloseWorkflowSubtree so a
 // strict store accepts the batch. When rootExtra is non-empty its entries are
 // stamped ONLY on the root's close (never smeared onto member beads, e.g. run
-// cancel's gc.cancel_requested intent) and the root is closed last, in its own
+// cancel's pc.cancel_requested intent) and the root is closed last, in its own
 // batch. On a store whose Tx commits atomically (beads.StoreSupportsAtomicTx),
 // that root metadata write and close share one transaction, so a failed close
 // persists NEITHER and the root never lingers open carrying a half-set marker.
@@ -517,7 +517,7 @@ func CloseWorkflowSubtreeAsExcept(store beads.Store, rootID, outcome, reason str
 }
 
 // closeRootWithMarker closes the workflow root and stamps its close-only metadata
-// (e.g. run cancel's gc.cancel_requested intent). On a store whose Tx commits
+// (e.g. run cancel's pc.cancel_requested intent). On a store whose Tx commits
 // atomically it writes the metadata and closes the root in one transaction, so a
 // failed close rolls the marker back and the root never lingers open half-marked;
 // on a non-atomic store it falls back to CloseAll's set-then-close, which durably
@@ -538,7 +538,7 @@ func closeRootWithMarker(store beads.Store, rootID string, rootMeta map[string]s
 	if current.Status == "closed" {
 		return 0, nil
 	}
-	if err := store.Tx("gc: close workflow root "+rootID, func(tx beads.Tx) error {
+	if err := store.Tx("pc: close workflow root "+rootID, func(tx beads.Tx) error {
 		if err := tx.SetMetadataBatch(rootID, rootMeta); err != nil {
 			return err
 		}

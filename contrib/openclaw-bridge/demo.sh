@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# End-to-end demo: Gas City extmsg fabric driven by openclaw's shipped
+# End-to-end demo: Plasma City extmsg fabric driven by openclaw's shipped
 # iMessage connector, on Linux, against a fake `imsg` CLI.
 #
-#   [fake iMessage] <-> [openclaw connector code] <-> [bridge.mjs] <-> [gc extmsg fabric] <-> [agent session]
+#   [fake iMessage] <-> [openclaw connector code] <-> [bridge.mjs] <-> [pc extmsg fabric] <-> [agent session]
 #
-# Everything runs isolated: a dedicated GC_HOME, supervisor on
+# Everything runs isolated: a dedicated PC_HOME, supervisor on
 # $SUPERVISOR_PORT, and file-backed fake agents. Artifacts live under
-# $DEMO_DIR (default /tmp/gc-openclaw-bridge-demo) and are preserved after
+# $DEMO_DIR (default /tmp/pc-openclaw-bridge-demo) and are preserved after
 # the run for inspection.
 #
 # Usage: ./demo.sh
-# Env:   GC_BIN (prebuilt gc binary; default: builds into .cache/gc)
-#        DEMO_DIR (default /tmp/gc-openclaw-bridge-demo)
+# Env:   PC_BIN (prebuilt pc binary; default: builds into .cache/pc)
+#        DEMO_DIR (default /tmp/pc-openclaw-bridge-demo)
 #        SUPERVISOR_PORT (default 9870), BRIDGE_PORT (default 8930)
 set -euo pipefail
 
@@ -19,14 +19,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$ROOT/../.." && pwd)"
 # Outside the repo tree: a city inside it would inherit the repo's beads (bd)
 # context and trip bd's init-safety guard.
-DEMO="${DEMO_DIR:-/tmp/gc-openclaw-bridge-demo}"
+DEMO="${DEMO_DIR:-/tmp/pc-openclaw-bridge-demo}"
 SUPERVISOR_PORT="${SUPERVISOR_PORT:-9870}"
 BRIDGE_PORT="${BRIDGE_PORT:-8930}"
 CITY_NAME="openclaw-demo"
 BASE="http://127.0.0.1:$SUPERVISOR_PORT/v0/city/$CITY_NAME"
 SENDER="+15551234567"
 
-export GC_HOME="$DEMO/gc-home"
+export PC_HOME="$DEMO/pc-home"
 export DEMO_AGENT_STATE="$DEMO/agents"
 export FAKE_IMSG_DIR="$DEMO/imsg"
 
@@ -85,21 +85,21 @@ if [ ! -d "$ROOT/node_modules/openclaw/dist" ]; then
   bold "installing openclaw from npm (pinned via package-lock.json)..."
   (cd "$ROOT" && npm install --no-audit --no-fund)
 fi
-GC="${GC_BIN:-$ROOT/.cache/gc}"
+GC="${PC_BIN:-$ROOT/.cache/gc}"
 if [ ! -x "$GC" ]; then
-  command -v go >/dev/null || die "go is required to build gc (or set GC_BIN)"
-  bold "building gc..."
+  command -v go >/dev/null || die "go is required to build pc (or set PC_BIN)"
+  bold "building pc..."
   mkdir -p "$ROOT/.cache"
-  (cd "$REPO" && go build -o "$GC" ./cmd/gc)
+  (cd "$REPO" && go build -o "$GC" ./cmd/pc)
 fi
-echo "gc: $GC"
+echo "pc: $GC"
 echo "openclaw: $(node -p "require('$ROOT/node_modules/openclaw/package.json').version")"
 
-step "Start isolated gc supervisor (GC_HOME=$GC_HOME, port $SUPERVISOR_PORT)"
+step "Start isolated pc supervisor (PC_HOME=$PC_HOME, port $SUPERVISOR_PORT)"
 rm -rf "$DEMO"
-mkdir -p "$GC_HOME" "$DEMO_AGENT_STATE" "$FAKE_IMSG_DIR"
+mkdir -p "$PC_HOME" "$DEMO_AGENT_STATE" "$FAKE_IMSG_DIR"
 touch "$DEMO/.gc-openclaw-bridge-demo" # sentinel: marks $DEMO as safe to wipe next run
-printf '[supervisor]\nport = %s\n' "$SUPERVISOR_PORT" > "$GC_HOME/supervisor.toml"
+printf '[supervisor]\nport = %s\n' "$SUPERVISOR_PORT" > "$PC_HOME/supervisor.toml"
 "$GC" supervisor run > "$DEMO/supervisor.stdout.log" 2>&1 &
 SUPERVISOR_PID=$!
 wait_for 30 "supervisor API" curl -fs "http://127.0.0.1:$SUPERVISOR_PORT/v0/cities"
@@ -117,7 +117,7 @@ python3 - "$DEMO/city/city.toml" "$ROOT/demo/agent-exec.sh" <<'EOF'
 import sys
 path, exec_script = sys.argv[1], sys.argv[2]
 s = open(path).read()
-s = s.replace('includes = [".gc/system/packs/core", ".gc/system/packs/bd"]\n', '')
+s = s.replace('includes = [".pc/system/packs/core", ".pc/system/packs/bd"]\n', '')
 s += f'''
 [session]
 provider = "exec:{exec_script}"
@@ -136,8 +136,8 @@ printf 'You are the demo assistant. Reply helpfully to messages.\n' > "$DEMO/cit
 "$GC" supervisor reload >/dev/null 2>&1
 sleep 2
 
-step "Start the bridge (openclaw connector -> gc adapter)"
-GC_CITY="$CITY_NAME" GC_BASE_URL="http://127.0.0.1:$SUPERVISOR_PORT" GC_SCOPE_ID="$CITY_NAME" \
+step "Start the bridge (openclaw connector -> pc adapter)"
+PC_CITY="$CITY_NAME" PC_BASE_URL="http://127.0.0.1:$SUPERVISOR_PORT" PC_SCOPE_ID="$CITY_NAME" \
   BRIDGE_PORT="$BRIDGE_PORT" node "$ROOT/bridge.mjs" > "$DEMO/bridge.log" 2>&1 &
 BRIDGE_PID=$!
 wait_for 30 "adapter registration" grep -q "registered adapter" "$DEMO/bridge.log"
@@ -167,7 +167,7 @@ wait_for 30 "agent nudge" grep -q "status of the build" "$NUDGE_LOG"
 bold "agent session received:"
 sed -n '/<system-reminder>/,/<\/system-reminder>/p' "$NUDGE_LOG" | head -20
 
-step "OUTBOUND: the session replies through gc"
+step "OUTBOUND: the session replies through pc"
 REPLY="**assistant:** Build is green — all tests passing."
 OUTBOUND_BODY="$(python3 -c 'import json,sys; print(json.dumps({"session_id": sys.argv[1], "conversation": json.loads(sys.argv[2]), "text": sys.argv[3]}))' "$SID" "$CONV" "$REPLY")"
 RECEIPT="$(curl -fsX POST "$BASE/extmsg/outbound" -H 'X-GC-Request: 1' -H 'Content-Type: application/json' -d "$OUTBOUND_BODY")"
@@ -176,10 +176,10 @@ wait_for 10 "fake-imsg delivery" grep -q "Build is green" "$FAKE_IMSG_DIR/outbox
 bold "delivered to iMessage (note: markdown converted to native formatting runs by openclaw's send pipeline):"
 tail -1 "$FAKE_IMSG_DIR/outbox.jsonl"
 
-step "Conversation transcript (gc extmsg fabric)"
+step "Conversation transcript (pc extmsg fabric)"
 curl -fs "$BASE/extmsg/transcript?scope_id=$CITY_NAME&provider=imessage&account_id=default&conversation_id=%2B${SENDER#+}&kind=dm" \
   | python3 -c 'import json,sys; [print("  %2d %-9s %s" % (r["Sequence"], r["Kind"], r["Text"])) for r in json.load(sys.stdin)["items"]]'
 
 bold ""
 bold "DEMO COMPLETE: openclaw's shipped iMessage connector (npm, unmodified) drove"
-bold "Gas City's extmsg fabric end to end — inbound -> session nudge, outbound -> receipt."
+bold "Plasma City's extmsg fabric end to end — inbound -> session nudge, outbound -> receipt."

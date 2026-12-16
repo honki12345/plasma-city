@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# End-to-end demo: Gas City extmsg fabric driven by openclaw's shipped
+# End-to-end demo: Plasma City extmsg fabric driven by openclaw's shipped
 # telegram connector (outbound) + the bridge's own getUpdates poll (inbound),
 # on Linux, against a fake local Telegram Bot API server.
 #
-#   [fake Bot API] <-> [openclaw send pipeline / bridge getUpdates] <-> [telegram-bridge.mjs] <-> [gc extmsg fabric] <-> [agent session]
+#   [fake Bot API] <-> [openclaw send pipeline / bridge getUpdates] <-> [telegram-bridge.mjs] <-> [pc extmsg fabric] <-> [agent session]
 #
-# Everything runs isolated: a dedicated GC_HOME, supervisor on
+# Everything runs isolated: a dedicated PC_HOME, supervisor on
 # $SUPERVISOR_PORT, and file-backed fake agents. Artifacts live under
-# $DEMO_DIR (default /tmp/gc-openclaw-telegram-demo) and are preserved after
+# $DEMO_DIR (default /tmp/pc-openclaw-telegram-demo) and are preserved after
 # the run for inspection.
 #
 # To run against REAL Telegram instead: skip this script, get a token from
@@ -15,8 +15,8 @@
 # (TELEGRAM_API_ROOT defaults to https://api.telegram.org).
 #
 # Usage: ./demo-telegram.sh
-# Env:   GC_BIN (prebuilt gc binary; default: builds into .cache/gc)
-#        DEMO_DIR (default /tmp/gc-openclaw-telegram-demo)
+# Env:   PC_BIN (prebuilt pc binary; default: builds into .cache/pc)
+#        DEMO_DIR (default /tmp/pc-openclaw-telegram-demo)
 #        SUPERVISOR_PORT (default 9872), BRIDGE_PORT (default 8931),
 #        FAKE_TG_PORT (default 8932)
 set -euo pipefail
@@ -25,7 +25,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$ROOT/../.." && pwd)"
 # Outside the repo tree: a city inside it would inherit the repo's beads (bd)
 # context and trip bd's init-safety guard.
-DEMO="${DEMO_DIR:-/tmp/gc-openclaw-telegram-demo}"
+DEMO="${DEMO_DIR:-/tmp/pc-openclaw-telegram-demo}"
 SUPERVISOR_PORT="${SUPERVISOR_PORT:-9872}"
 BRIDGE_PORT="${BRIDGE_PORT:-8931}"
 FAKE_TG_PORT="${FAKE_TG_PORT:-8932}"
@@ -34,7 +34,7 @@ BASE="http://127.0.0.1:$SUPERVISOR_PORT/v0/city/$CITY_NAME"
 TOKEN="123456:TESTTOKEN"
 CHAT_ID="7113355" # the demo user's DM chat id
 
-export GC_HOME="$DEMO/gc-home"
+export PC_HOME="$DEMO/pc-home"
 export DEMO_AGENT_STATE="$DEMO/agents"
 export FAKE_TG_DIR="$DEMO/telegram"
 
@@ -95,21 +95,21 @@ if [ ! -d "$ROOT/node_modules/openclaw/dist" ]; then
   bold "installing openclaw from npm (pinned via package-lock.json)..."
   (cd "$ROOT" && npm install --no-audit --no-fund)
 fi
-GC="${GC_BIN:-$ROOT/.cache/gc}"
+GC="${PC_BIN:-$ROOT/.cache/gc}"
 if [ ! -x "$GC" ]; then
-  command -v go >/dev/null || die "go is required to build gc (or set GC_BIN)"
-  bold "building gc..."
+  command -v go >/dev/null || die "go is required to build pc (or set PC_BIN)"
+  bold "building pc..."
   mkdir -p "$ROOT/.cache"
-  (cd "$REPO" && go build -o "$GC" ./cmd/gc)
+  (cd "$REPO" && go build -o "$GC" ./cmd/pc)
 fi
-echo "gc: $GC"
+echo "pc: $GC"
 echo "openclaw: $(node -p "require('$ROOT/node_modules/openclaw/package.json').version")"
 
-step "Start isolated gc supervisor (GC_HOME=$GC_HOME, port $SUPERVISOR_PORT)"
+step "Start isolated pc supervisor (PC_HOME=$PC_HOME, port $SUPERVISOR_PORT)"
 rm -rf "$DEMO"
-mkdir -p "$GC_HOME" "$DEMO_AGENT_STATE" "$FAKE_TG_DIR"
+mkdir -p "$PC_HOME" "$DEMO_AGENT_STATE" "$FAKE_TG_DIR"
 touch "$DEMO/.gc-openclaw-telegram-demo" # sentinel: marks $DEMO as safe to wipe next run
-printf '[supervisor]\nport = %s\n' "$SUPERVISOR_PORT" > "$GC_HOME/supervisor.toml"
+printf '[supervisor]\nport = %s\n' "$SUPERVISOR_PORT" > "$PC_HOME/supervisor.toml"
 "$GC" supervisor run > "$DEMO/supervisor.stdout.log" 2>&1 &
 SUPERVISOR_PID=$!
 wait_for 30 "supervisor API" curl -fs "http://127.0.0.1:$SUPERVISOR_PORT/v0/cities"
@@ -127,7 +127,7 @@ python3 - "$DEMO/city/city.toml" "$ROOT/demo/agent-exec.sh" <<'EOF'
 import sys
 path, exec_script = sys.argv[1], sys.argv[2]
 s = open(path).read()
-s = s.replace('includes = [".gc/system/packs/core", ".gc/system/packs/bd"]\n', '')
+s = s.replace('includes = [".pc/system/packs/core", ".pc/system/packs/bd"]\n', '')
 s += f'''
 [session]
 provider = "exec:{exec_script}"
@@ -152,9 +152,9 @@ FAKE_TG_PORT="$FAKE_TG_PORT" FAKE_TG_TOKEN="$TOKEN" FAKE_TG_SENDER_ID="$CHAT_ID"
 FAKE_TG_PID=$!
 wait_for 15 "fake Bot API" curl -fs "http://127.0.0.1:$FAKE_TG_PORT/bot$TOKEN/getMe"
 
-step "Start the bridge (openclaw telegram connector -> gc adapter)"
-# ALLOW_FROM gates inbound at the edge: only the demo user may reach gc.
-GC_CITY="$CITY_NAME" GC_BASE_URL="http://127.0.0.1:$SUPERVISOR_PORT" GC_SCOPE_ID="$CITY_NAME" \
+step "Start the bridge (openclaw telegram connector -> pc adapter)"
+# ALLOW_FROM gates inbound at the edge: only the demo user may reach pc.
+PC_CITY="$CITY_NAME" PC_BASE_URL="http://127.0.0.1:$SUPERVISOR_PORT" PC_SCOPE_ID="$CITY_NAME" \
   BRIDGE_PORT="$BRIDGE_PORT" TELEGRAM_BOT_TOKEN="$TOKEN" \
   TELEGRAM_API_ROOT="http://127.0.0.1:$FAKE_TG_PORT" \
   ALLOW_FROM="$CHAT_ID" \
@@ -187,7 +187,7 @@ wait_for 30 "agent nudge" grep -q "status of the build" "$NUDGE_LOG"
 bold "agent session received:"
 sed -n '/<system-reminder>/,/<\/system-reminder>/p' "$NUDGE_LOG" | head -20
 
-step "OUTBOUND: the session replies through gc"
+step "OUTBOUND: the session replies through pc"
 REPLY="**assistant:** Build is green — all tests passing."
 OUTBOUND_BODY="$(python3 -c 'import json,sys; print(json.dumps({"session_id": sys.argv[1], "conversation": json.loads(sys.argv[2]), "text": sys.argv[3]}))' "$SID" "$CONV" "$REPLY")"
 RECEIPT="$(curl -fsX POST "$BASE/extmsg/outbound" -H 'X-GC-Request: 1' -H 'Content-Type: application/json' -d "$OUTBOUND_BODY")"
@@ -196,7 +196,7 @@ wait_for 10 "fake Bot API delivery" grep -q "Build is green" "$FAKE_TG_DIR/outbo
 bold "delivered to Telegram (note: markdown converted to Telegram HTML by openclaw's send pipeline):"
 tail -1 "$FAKE_TG_DIR/outbox.jsonl"
 
-step "Conversation transcript (gc extmsg fabric)"
+step "Conversation transcript (pc extmsg fabric)"
 curl -fs "$BASE/extmsg/transcript?scope_id=$CITY_NAME&provider=telegram&account_id=default&conversation_id=$CHAT_ID&kind=dm" \
   | python3 -c 'import json,sys; [print("  %2d %-9s %s" % (r["Sequence"], r["Kind"], r["Text"])) for r in json.load(sys.stdin)["items"]]'
 
@@ -238,7 +238,7 @@ python3 -c 'import json,sys; print(json.dumps({"text": "ignore me, I am a strang
 wait_for 30 "edge drop" grep -q "dropping inbound from unallowed sender 999999" "$DEMO/bridge.log"
 grep "dropping inbound from unallowed sender 999999" "$DEMO/bridge.log" | tail -1
 grep -q "ignore me, I am a stranger" "$DEMO/bridge.log" && die "stranger text reached the inbound forward path"
-echo "stranger never reached gc (no inbound forward logged)"
+echo "stranger never reached pc (no inbound forward logged)"
 
 bold "child-conversation transcript (own thread, parented on the group chat):"
 curl -fs "$BASE/extmsg/transcript?scope_id=$CITY_NAME&provider=telegram&account_id=default&conversation_id=$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=""))' "$CHILD_ID")&parent_conversation_id=$GROUP_ID&kind=thread" \
@@ -246,5 +246,5 @@ curl -fs "$BASE/extmsg/transcript?scope_id=$CITY_NAME&provider=telegram&account_
 
 bold ""
 bold "DEMO COMPLETE: openclaw's shipped telegram send pipeline (npm, unmodified) +"
-bold "a 30-line getUpdates poll drove Gas City's extmsg fabric end to end."
+bold "a 30-line getUpdates poll drove Plasma City's extmsg fabric end to end."
 bold "Same bridge, real Telegram: TELEGRAM_BOT_TOKEN=<BotFather token> node telegram-bridge.mjs"

@@ -20,7 +20,7 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	execerr "k8s.io/client-go/util/exec"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // Compile-time interface checks.
@@ -31,7 +31,7 @@ var (
 
 // Provider is a native Kubernetes session provider using client-go.
 // Eliminates subprocess overhead by making direct API calls over reused
-// HTTP/2 connections. Pod manifests are compatible with gc-session-k8s.
+// HTTP/2 connections. Pod manifests are compatible with pc-session-k8s.
 type Provider struct {
 	ops                k8sOps
 	namespace          string
@@ -43,12 +43,12 @@ type Provider struct {
 	memRequest         string
 	cpuLimit           string
 	memLimit           string
-	serviceAccount     string              // pod service account name (GC_K8S_SERVICE_ACCOUNT)
+	serviceAccount     string              // pod service account name (PC_K8S_SERVICE_ACCOUNT)
 	prebaked           bool                // skip staging + init container for prebaked images
-	nodeSelector       map[string]string   // GC_K8S_NODE_SELECTOR (JSON)
-	tolerations        []corev1.Toleration // GC_K8S_TOLERATIONS (JSON)
-	affinity           *corev1.Affinity    // GC_K8S_AFFINITY (JSON)
-	priorityClassName  string              // GC_K8S_PRIORITY_CLASS_NAME
+	nodeSelector       map[string]string   // PC_K8S_NODE_SELECTOR (JSON)
+	tolerations        []corev1.Toleration // PC_K8S_TOLERATIONS (JSON)
+	affinity           *corev1.Affinity    // PC_K8S_AFFINITY (JSON)
+	priorityClassName  string              // PC_K8S_PRIORITY_CLASS_NAME
 	postStartSettle    time.Duration       // settle time before post-start liveness check
 	stderr             io.Writer           // warning output (default os.Stderr)
 }
@@ -61,25 +61,25 @@ type schedulingFields struct {
 }
 
 // NewProvider creates a K8s session provider.
-// Configuration is read from environment variables (matching gc-session-k8s):
-//   - GC_K8S_NAMESPACE — namespace (default: "gc")
-//   - GC_K8S_IMAGE — container image (required for Start)
-//   - GC_K8S_CONTEXT — kubectl context (default: current)
-//   - GC_K8S_SERVICE_ACCOUNT — pod service account name (default: namespace default)
-//   - GC_K8S_CPU_REQUEST, GC_K8S_MEM_REQUEST — resource requests
-//   - GC_K8S_CPU_LIMIT, GC_K8S_MEM_LIMIT — resource limits
+// Configuration is read from environment variables (matching pc-session-k8s):
+//   - PC_K8S_NAMESPACE — namespace (default: "pc")
+//   - PC_K8S_IMAGE — container image (required for Start)
+//   - PC_K8S_CONTEXT — kubectl context (default: current)
+//   - PC_K8S_SERVICE_ACCOUNT — pod service account name (default: namespace default)
+//   - PC_K8S_CPU_REQUEST, PC_K8S_MEM_REQUEST — resource requests
+//   - PC_K8S_CPU_LIMIT, PC_K8S_MEM_LIMIT — resource limits
 //
 // The in-cluster Dolt service alias defaults to the provider defaults
-// (dolt.gc.svc.cluster.local:3307). Pods receive projected GC_DOLT_* env;
-// GC_K8S_DOLT_* remains a deprecated compatibility input for the provider-
+// (dolt.gc.svc.cluster.local:3307). Pods receive projected PC_DOLT_* env;
+// PC_K8S_DOLT_* remains a deprecated compatibility input for the provider-
 // managed in-cluster alias only.
 //
 // Uses rest.InClusterConfig() when running in a pod, falls back to
 // clientcmd.BuildConfigFromFlags() for local development.
 func NewProvider() (*Provider, error) {
-	namespace := envOrDefault("GC_K8S_NAMESPACE", "gc")
-	image := os.Getenv("GC_K8S_IMAGE")
-	k8sContext := os.Getenv("GC_K8S_CONTEXT")
+	namespace := envOrDefault("PC_K8S_NAMESPACE", "pc")
+	image := os.Getenv("PC_K8S_IMAGE")
+	k8sContext := os.Getenv("PC_K8S_CONTEXT")
 
 	restConfig, err := buildRESTConfig(k8sContext)
 	if err != nil {
@@ -112,12 +112,12 @@ func NewProvider() (*Provider, error) {
 		k8sContext:         k8sContext,
 		managedServiceHost: managedServiceHost,
 		managedServicePort: managedServicePort,
-		cpuRequest:         envOrDefault("GC_K8S_CPU_REQUEST", "500m"),
-		memRequest:         envOrDefault("GC_K8S_MEM_REQUEST", "1Gi"),
-		cpuLimit:           envOrDefault("GC_K8S_CPU_LIMIT", "2"),
-		memLimit:           envOrDefault("GC_K8S_MEM_LIMIT", "4Gi"),
-		serviceAccount:     os.Getenv("GC_K8S_SERVICE_ACCOUNT"),
-		prebaked:           os.Getenv("GC_K8S_PREBAKED") == "true",
+		cpuRequest:         envOrDefault("PC_K8S_CPU_REQUEST", "500m"),
+		memRequest:         envOrDefault("PC_K8S_MEM_REQUEST", "1Gi"),
+		cpuLimit:           envOrDefault("PC_K8S_CPU_LIMIT", "2"),
+		memLimit:           envOrDefault("PC_K8S_MEM_LIMIT", "4Gi"),
+		serviceAccount:     os.Getenv("PC_K8S_SERVICE_ACCOUNT"),
+		prebaked:           os.Getenv("PC_K8S_PREBAKED") == "true",
 		postStartSettle:    3 * time.Second,
 		stderr:             os.Stderr,
 		nodeSelector:       scheduling.nodeSelector,
@@ -129,22 +129,22 @@ func NewProvider() (*Provider, error) {
 
 func parseSchedulingEnv() (schedulingFields, error) {
 	var scheduling schedulingFields
-	if v := os.Getenv("GC_K8S_NODE_SELECTOR"); v != "" {
+	if v := os.Getenv("PC_K8S_NODE_SELECTOR"); v != "" {
 		if err := json.Unmarshal([]byte(v), &scheduling.nodeSelector); err != nil {
-			return schedulingFields{}, fmt.Errorf("parsing GC_K8S_NODE_SELECTOR: %w", err)
+			return schedulingFields{}, fmt.Errorf("parsing PC_K8S_NODE_SELECTOR: %w", err)
 		}
 	}
-	if v := os.Getenv("GC_K8S_TOLERATIONS"); v != "" {
+	if v := os.Getenv("PC_K8S_TOLERATIONS"); v != "" {
 		if err := json.Unmarshal([]byte(v), &scheduling.tolerations); err != nil {
-			return schedulingFields{}, fmt.Errorf("parsing GC_K8S_TOLERATIONS: %w", err)
+			return schedulingFields{}, fmt.Errorf("parsing PC_K8S_TOLERATIONS: %w", err)
 		}
 	}
-	if v := os.Getenv("GC_K8S_AFFINITY"); v != "" {
+	if v := os.Getenv("PC_K8S_AFFINITY"); v != "" {
 		if err := json.Unmarshal([]byte(v), &scheduling.affinity); err != nil {
-			return schedulingFields{}, fmt.Errorf("parsing GC_K8S_AFFINITY: %w", err)
+			return schedulingFields{}, fmt.Errorf("parsing PC_K8S_AFFINITY: %w", err)
 		}
 	}
-	scheduling.priorityClassName = os.Getenv("GC_K8S_PRIORITY_CLASS_NAME")
+	scheduling.priorityClassName = os.Getenv("PC_K8S_PRIORITY_CLASS_NAME")
 	return scheduling, nil
 }
 
@@ -167,13 +167,13 @@ func newProviderWithOps(ops k8sOps) *Provider {
 // Start creates a new K8s pod running a tmux session with the agent command.
 func (p *Provider) Start(ctx context.Context, name string, cfg runtime.Config) error {
 	if p.image == "" {
-		return fmt.Errorf("starting session %q: GC_K8S_IMAGE is required", name)
+		return fmt.Errorf("starting session %q: PC_K8S_IMAGE is required", name)
 	}
 	podName := SanitizeName(name)
 	label := SanitizeLabel(name)
 
 	// Check for existing pod (any phase).
-	existing, err := p.ops.listPods(ctx, "gc-session="+label, "")
+	existing, err := p.ops.listPods(ctx, "pc-session="+label, "")
 	if err == nil && len(existing) > 0 {
 		pod := &existing[0]
 		if pod.Status.Phase == corev1.PodRunning {
@@ -225,7 +225,7 @@ func (p *Provider) Start(ctx context.Context, name string, cfg runtime.Config) e
 		_ = p.ops.deletePod(cleanupCtx, podName, 5)
 	}
 
-	ctrlCity := cfg.Env["GC_CITY"]
+	ctrlCity := cfg.Env["PC_CITY"]
 
 	if !p.prebaked {
 		// Stage files via init container if needed.
@@ -247,14 +247,14 @@ func (p *Provider) Start(ctx context.Context, name string, cfg runtime.Config) e
 		// Initialize the city inside the pod.
 		if ctrlCity != "" {
 			if err := initCityInPod(ctx, p.ops, podName, ctrlCity); err != nil {
-				fmt.Fprintf(p.stderr, "gc: warning: initCityInPod for %s: %v\n", podName, err) //nolint:errcheck
+				fmt.Fprintf(p.stderr, "pc: warning: initCityInPod for %s: %v\n", podName, err) //nolint:errcheck
 			}
 		}
 
 		// Signal entrypoint to proceed.
 		if _, err := p.ops.execInPod(ctx, podName, "agent",
 			[]string{"touch", "/workspace/.gc-workspace-ready"}, nil); err != nil {
-			fmt.Fprintf(p.stderr, "gc: warning: touch .gc-workspace-ready in %s: %v\n", podName, err) //nolint:errcheck
+			fmt.Fprintf(p.stderr, "pc: warning: touch .gc-workspace-ready in %s: %v\n", podName, err) //nolint:errcheck
 		}
 	}
 
@@ -262,7 +262,7 @@ func (p *Provider) Start(ctx context.Context, name string, cfg runtime.Config) e
 	// or prebaked workspaces can self-heal instead of failing session startup.
 	podWorkDir := projectedPodWorkDir(cfg)
 	if err := initBeadsInPod(ctx, p.ops, podName, cfg, podWorkDir, p.managedServiceHost, p.managedServicePort); err != nil {
-		fmt.Fprintf(p.stderr, "gc: warning: initBeadsInPod for %s: %v\n", podName, err) //nolint:errcheck
+		fmt.Fprintf(p.stderr, "pc: warning: initBeadsInPod for %s: %v\n", podName, err) //nolint:errcheck
 	}
 
 	// Wait for tmux session.
@@ -336,7 +336,7 @@ func (p *Provider) runPodPostLaunchSetup(ctx context.Context, podName string, cf
 	if cfg.SessionSetupScript != "" {
 		script, err := os.ReadFile(cfg.SessionSetupScript)
 		if err != nil {
-			fmt.Fprintf(p.stderr, "gc: warning: reading session_setup_script %q for %s: %v\n", cfg.SessionSetupScript, podName, err) //nolint:errcheck
+			fmt.Fprintf(p.stderr, "pc: warning: reading session_setup_script %q for %s: %v\n", cfg.SessionSetupScript, podName, err) //nolint:errcheck
 		} else {
 			_, _ = p.ops.execInPod(ctx, podName, "agent",
 				[]string{"sh"}, strings.NewReader(string(script)))
@@ -431,7 +431,7 @@ func (p *Provider) Stop(name string) error {
 	ctx := context.Background()
 	label := SanitizeLabel(name)
 
-	pods, err := p.ops.listPods(ctx, "gc-session="+label, "")
+	pods, err := p.ops.listPods(ctx, "pc-session="+label, "")
 	if err != nil {
 		if apierrors.IsNotFound(err) {
 			return nil // session genuinely gone
@@ -515,7 +515,7 @@ func (p *Provider) ProcessAlive(name string, processNames []string) bool {
 	ctx := context.Background()
 	label := SanitizeLabel(name)
 
-	pods, err := p.ops.listPods(ctx, "gc-session="+label, "")
+	pods, err := p.ops.listPods(ctx, "pc-session="+label, "")
 	if err != nil || len(pods) == 0 {
 		return false
 	}
@@ -617,7 +617,7 @@ func (p *Provider) Peek(name string, lines int) (string, error) {
 // ListRunning returns names of all running sessions with the given prefix.
 func (p *Provider) ListRunning(prefix string) ([]string, error) {
 	ctx := context.Background()
-	pods, err := p.ops.listPods(ctx, "app=gc-agent", "status.phase=Running")
+	pods, err := p.ops.listPods(ctx, "app=pc-agent", "status.phase=Running")
 	if err != nil {
 		return nil, err
 	}
@@ -625,9 +625,9 @@ func (p *Provider) ListRunning(prefix string) ([]string, error) {
 	for i := range pods {
 		pod := &pods[i]
 		// Prefer annotation (raw name) over label (sanitized).
-		name := pod.Annotations["gc-session-name"]
+		name := pod.Annotations["pc-session-name"]
 		if name == "" {
-			name = pod.Labels["gc-session"]
+			name = pod.Labels["pc-session"]
 		}
 		if name == "" {
 			continue
@@ -804,7 +804,7 @@ func (p *Provider) Exec(ctx context.Context, name string, argv []string) ([]byte
 // already draws at its own call site.
 func (p *Provider) findRunningPod(ctx context.Context, name string) (string, error) {
 	label := SanitizeLabel(name)
-	pods, err := p.ops.listPods(ctx, "gc-session="+label, "status.phase=Running")
+	pods, err := p.ops.listPods(ctx, "pc-session="+label, "status.phase=Running")
 	if err != nil {
 		return "", err
 	}
@@ -817,7 +817,7 @@ func (p *Provider) findRunningPod(ctx context.Context, name string) (string, err
 // findPod finds a pod by session label (any phase).
 func (p *Provider) findPod(ctx context.Context, name string) (string, error) {
 	label := SanitizeLabel(name)
-	pods, err := p.ops.listPods(ctx, "gc-session="+label, "")
+	pods, err := p.ops.listPods(ctx, "pc-session="+label, "")
 	if err != nil {
 		return "", err
 	}
@@ -905,17 +905,17 @@ func waitForTmux(ctx context.Context, ops k8sOps, name string, timeout time.Dura
 	return fmt.Errorf("tmux session not ready in pod %s after %s", name, timeout)
 }
 
-// initCityInPod copies the city directory and runs gc init inside the pod.
+// initCityInPod copies the city directory and runs pc init inside the pod.
 func initCityInPod(ctx context.Context, ops k8sOps, podName, ctrlCity string) error {
-	// Copy city dir (excluding .gc/) into the pod.
+	// Copy city dir (excluding .pc/) into the pod.
 	if err := copyDirToPod(ctx, ops, podName, "agent", ctrlCity, "/tmp/city-src"); err != nil {
 		return err
 	}
-	// Run gc init --from with GC_DOLT=skip so gc init does not attempt to
-	// start a local Dolt server. Pod sessions consume the projected GC_DOLT_*
+	// Run pc init --from with PC_DOLT=skip so pc init does not attempt to
+	// start a local Dolt server. Pod sessions consume the projected PC_DOLT_*
 	// connection target through env; they do not rewrite canonical .beads files.
 	_, err := ops.execInPod(ctx, podName, "agent",
-		[]string{"env", "GC_DOLT=skip", "gc", "init", "--from", "/tmp/city-src", "/workspace", "--no-start", "--skip-provider-readiness"}, nil)
+		[]string{"env", "PC_DOLT=skip", "pc", "init", "--from", "/tmp/city-src", "/workspace", "--no-start", "--skip-provider-readiness"}, nil)
 	if err != nil {
 		return err
 	}
@@ -936,17 +936,17 @@ func initBeadsInPod(ctx context.Context, ops k8sOps, podName string, cfg runtime
 	if len(projected) == 0 {
 		return nil
 	}
-	doltHost := projected["GC_DOLT_HOST"]
-	doltPort := projected["GC_DOLT_PORT"]
+	doltHost := projected["PC_DOLT_HOST"]
+	doltPort := projected["PC_DOLT_PORT"]
 	storeRoot := projectedPodStoreRoot(cfg, workDir)
-	prefix := strings.TrimSpace(cfg.Env["GC_BEADS_PREFIX"])
+	prefix := strings.TrimSpace(cfg.Env["PC_BEADS_PREFIX"])
 	if prefix == "" {
-		return fmt.Errorf("missing projected GC_BEADS_PREFIX")
+		return fmt.Errorf("missing projected PC_BEADS_PREFIX")
 	}
 
 	portNum, err := strconv.Atoi(doltPort)
 	if err != nil {
-		return fmt.Errorf("invalid projected GC_DOLT_PORT %q: %w", doltPort, err)
+		return fmt.Errorf("invalid projected PC_DOLT_PORT %q: %w", doltPort, err)
 	}
 	patchJSON, err := json.Marshal(map[string]any{
 		"dolt_server_host": doltHost,
@@ -1022,13 +1022,13 @@ func buildRESTConfig(k8sContext string) (*rest.Config, error) {
 }
 
 func managedServiceAlias() (string, string, error) {
-	host := strings.TrimSpace(os.Getenv("GC_K8S_DOLT_HOST"))
-	port := strings.TrimSpace(os.Getenv("GC_K8S_DOLT_PORT"))
+	host := strings.TrimSpace(os.Getenv("PC_K8S_DOLT_HOST"))
+	port := strings.TrimSpace(os.Getenv("PC_K8S_DOLT_PORT"))
 	switch {
 	case host == "" && port == "":
 		return podManagedDoltHost, podManagedDoltPort, nil
 	case host == "" || port == "":
-		return "", "", fmt.Errorf("requires both GC_K8S_DOLT_HOST and GC_K8S_DOLT_PORT when either is set")
+		return "", "", fmt.Errorf("requires both PC_K8S_DOLT_HOST and PC_K8S_DOLT_PORT when either is set")
 	default:
 		return host, port, nil
 	}

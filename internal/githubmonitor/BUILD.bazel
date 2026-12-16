@@ -6,7 +6,7 @@ go_library(
         "client.go",
         "monitor.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/githubmonitor",
+    importpath = "github.com/honki12345/plasma-city/internal/githubmonitor",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/config"],
 )

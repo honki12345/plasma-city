@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # check-census-owner-liveness.sh
 #
-# Order wrapper for the "census-owner-liveness" gc doctor check (ga-kr3glv.1,
+# Order wrapper for the "census-owner-liveness" pc doctor check (ga-kr3glv.1,
 # decision doc ga-kr3glv secs 2, 13). The resource-census ledger
 # (test/test-resources.toml) anchors every row on an owner_bead, but nothing
 # else in the pipeline notices when that bead stops resolving -- it happened
 # once already (ga-c1slhq, same-day, <24h).
 #
-# Runs `gc doctor --json`, looks for dangling owner_bead findings from the
+# Runs `pc doctor --json`, looks for dangling owner_bead findings from the
 # census-owner-liveness check, and files one alert bead per distinct
 # dangling owner_bead -- deduped against existing open alerts so a
 # persistent condition doesn't spam a fresh bead on every cron tick.
@@ -23,19 +23,19 @@
 
 set -euo pipefail
 
-routed_to="${CENSUS_OWNER_LIVENESS_ROUTED_TO:-gascity/architect}"
+routed_to="${CENSUS_OWNER_LIVENESS_ROUTED_TO:-plasmacity/architect}"
 alert_label="source:census-owner-liveness-patrol"
 
-# gc doctor exits nonzero when unrelated BLOCKING checks fail; the
+# pc doctor exits nonzero when unrelated BLOCKING checks fail; the
 # census-owner-liveness check is advisory-only, so capture the JSON
 # regardless of exit code and validate it parses before trusting it.
 # A bare `doctor_json=$(...)` under `set -e` would abort the patrol here.
 set +e
-doctor_json=$(gc doctor --json)
+doctor_json=$(pc doctor --json)
 set -e
 
 if ! printf '%s' "$doctor_json" | jq -e . >/dev/null 2>&1; then
-    echo "check-census-owner-liveness: gc doctor --json did not return valid JSON" >&2
+    echo "check-census-owner-liveness: pc doctor --json did not return valid JSON" >&2
     exit 1
 fi
 
@@ -44,7 +44,7 @@ check_status=$(printf '%s' "$doctor_json" | jq -r '
 ')
 
 if [ -z "$check_status" ]; then
-    echo "check-census-owner-liveness: census-owner-liveness check not present in gc doctor output" >&2
+    echo "check-census-owner-liveness: census-owner-liveness check not present in pc doctor output" >&2
     exit 1
 fi
 
@@ -82,10 +82,10 @@ while IFS= read -r owner_bead; do
     matching_lines=$(printf '%s\n' "$dangling_lines" | grep -F "dangling owner_bead=${owner_bead} ")
 
     metadata=$(jq -n --arg routed_to "$routed_to" --arg owner_bead "$owner_bead" \
-        '{"gc.routed_to": $routed_to, "census.owner_bead": $owner_bead}')
+        '{"pc.routed_to": $routed_to, "census.owner_bead": $owner_bead}')
 
     description=$(cat <<EOF
-gc doctor census-owner-liveness detected a resource-census ledger row
+pc doctor census-owner-liveness detected a resource-census ledger row
 whose owner_bead no longer resolves in the bead store.
 
 owner_bead: ${owner_bead}

@@ -3,8 +3,8 @@ package workrecord
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // fixedScopeDirs is a plane's checkout table, spelled out. The real
@@ -26,10 +26,10 @@ func (d fixedScopeDirs) RigDir(name string) (string, bool) {
 // TestRepoDirFor is the shared rule both close doors run. It answers the one
 // question the work-record contract cannot answer from the bead's outcome
 // alone — "reachable on WHICH repository?" — from the bead's OWNER
-// (gc.root_store_ref), not from the store the row happened to be read through.
+// (pc.root_store_ref), not from the store the row happened to be read through.
 //
 // The distinction is the residency doctrine: a relocated class binding is where
-// a row LIVES, and gc.root_store_ref is who OWNS it. A rig-owned bead resident
+// a row LIVES, and pc.root_store_ref is who OWNS it. A rig-owned bead resident
 // in the city's binding has its commits on the RIG's checkout, so asking the
 // city repo returns "not reachable" — a false refusal under enforcement.
 func TestRepoDirFor(t *testing.T) {

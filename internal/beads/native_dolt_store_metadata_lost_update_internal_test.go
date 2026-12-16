@@ -103,9 +103,9 @@ func TestNativeDoltStoreMetadataWriteKeepsAConcurrentUpdate(t *testing.T) {
 		readVersion = int64(7)
 	)
 	activation := map[string]string{
-		"gc.instantiating":      "",
-		"gc.deferred_routed_to": "",
-		"gc.routed_to":          "rig/pool",
+		"pc.instantiating":      "",
+		"pc.deferred_routed_to": "",
+		"pc.routed_to":          "rig/pool",
 	}
 	newStorage := func() *lostUpdateStorage {
 		return &lostUpdateStorage{
@@ -115,7 +115,7 @@ func TestNativeDoltStoreMetadataWriteKeepsAConcurrentUpdate(t *testing.T) {
 				Status:     beadslib.StatusOpen,
 				IssueType:  beadslib.TypeTask,
 				Priority:   2,
-				Metadata:   json.RawMessage(`{"gc.run_target":"pool","gc.instantiating":"true","gc.deferred_routed_to":"rig/pool"}`),
+				Metadata:   json.RawMessage(`{"pc.run_target":"pool","pc.instantiating":"true","pc.deferred_routed_to":"rig/pool"}`),
 				RowVersion: readVersion,
 			},
 			concurrent: activation,
@@ -150,25 +150,25 @@ func TestNativeDoltStoreMetadataWriteKeepsAConcurrentUpdate(t *testing.T) {
 	t.Run("SetMetadataBatch", func(t *testing.T) {
 		storage := newStorage()
 		store := newNativeDoltStoreForTest(storage)
-		if err := store.SetMetadataBatch(id, map[string]string{"gc.heartbeat": "now"}); err != nil {
+		if err := store.SetMetadataBatch(id, map[string]string{"pc.heartbeat": "now"}); err != nil {
 			t.Fatalf("SetMetadataBatch: %v", err)
 		}
-		assertKept(t, storage, "gc.instantiating", "")
-		assertKept(t, storage, "gc.deferred_routed_to", "")
-		assertKept(t, storage, "gc.routed_to", "rig/pool")
-		assertKept(t, storage, "gc.heartbeat", "now")
+		assertKept(t, storage, "pc.instantiating", "")
+		assertKept(t, storage, "pc.deferred_routed_to", "")
+		assertKept(t, storage, "pc.routed_to", "rig/pool")
+		assertKept(t, storage, "pc.heartbeat", "now")
 		assertRetriedFromAFreshRead(t, storage)
 	})
 
 	t.Run("SetMetadata", func(t *testing.T) {
 		storage := newStorage()
 		store := newNativeDoltStoreForTest(storage)
-		if err := store.SetMetadata(id, "gc.heartbeat", "now"); err != nil {
+		if err := store.SetMetadata(id, "pc.heartbeat", "now"); err != nil {
 			t.Fatalf("SetMetadata: %v", err)
 		}
-		assertKept(t, storage, "gc.instantiating", "")
-		assertKept(t, storage, "gc.routed_to", "rig/pool")
-		assertKept(t, storage, "gc.heartbeat", "now")
+		assertKept(t, storage, "pc.instantiating", "")
+		assertKept(t, storage, "pc.routed_to", "rig/pool")
+		assertKept(t, storage, "pc.heartbeat", "now")
 		assertRetriedFromAFreshRead(t, storage)
 	})
 }

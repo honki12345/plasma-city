@@ -32,9 +32,9 @@ import (
 // only trying to clean up after itself. TestEveryKillServerCallIsBounded
 // enforces that for kill-server. Guard.HasSession is deliberately outside
 // this rule: it queries a server the caller believes is healthy, and its
-// timeout is the caller's own test deadline. cmd/gc's leak guard bounds the
+// timeout is the caller's own test deadline. cmd/pc's leak guard bounds the
 // identical kill-server call for the same stated reason
-// (cmd/gc/tmux_leak_guard_test.go, tmuxGuardKillTimeout).
+// (cmd/pc/tmux_leak_guard_test.go, tmuxGuardKillTimeout).
 const tmuxGuardCommandTimeout = 2 * time.Second
 
 const tmuxSiblingSocketStaleAfter = 24 * time.Hour
@@ -280,8 +280,8 @@ func tmuxSocketRootPatterns(activeRoot string) []string {
 
 func directTmuxSocketRootPatterns(namespace, runName string) []string {
 	switch {
-	case strings.HasPrefix(runName, "gc-integration-"):
-		return []string{filepath.Join(namespace, "gc-integration-*", "tmux")}
+	case strings.HasPrefix(runName, "pc-integration-"):
+		return []string{filepath.Join(namespace, "pc-integration-*", "tmux")}
 	case strings.HasPrefix(runName, "gctutorial-"):
 		return []string{filepath.Join(namespace, "gctutorial-*", "tmux")}
 	case strings.HasPrefix(runName, "gct"):
@@ -297,10 +297,10 @@ func runtimeTmuxSocketRootPatterns(namespace, runName string) []string {
 		return []string{filepath.Join(namespace, "gcac-*", "runtime", "tmux")}
 	case strings.HasPrefix(runName, "gcwi-"):
 		return []string{filepath.Join(namespace, "gcwi-*", "runtime", "tmux")}
-	case strings.HasPrefix(runName, "gc-acceptance-b-"):
-		return []string{filepath.Join(namespace, "gc-acceptance-b-*", "runtime", "tmux")}
-	case strings.HasPrefix(runName, "gc-acceptance-"):
-		return []string{filepath.Join(namespace, "gc-acceptance-*", "runtime", "tmux")}
+	case strings.HasPrefix(runName, "pc-acceptance-b-"):
+		return []string{filepath.Join(namespace, "pc-acceptance-b-*", "runtime", "tmux")}
+	case strings.HasPrefix(runName, "pc-acceptance-"):
+		return []string{filepath.Join(namespace, "pc-acceptance-*", "runtime", "tmux")}
 	default:
 		return nil
 	}

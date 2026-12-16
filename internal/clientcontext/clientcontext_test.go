@@ -16,16 +16,16 @@ func sampleFile() *File {
 				Name:         "prod",
 				URL:          "https://box.internal:9443",
 				City:         "example-city",
-				GrantCommand: "gc-write-mint --key ~/.gc/keys/city.ed25519",
+				GrantCommand: "pc-write-mint --key ~/.pc/keys/city.ed25519",
 			},
 			{
 				Name:                     "remote",
-				URL:                      "https://gc.example.com/city-api",
+				URL:                      "https://pc.example.com/city-api",
 				City:                     "acme",
-				CredentialAudience:       "gascity-control",
-				CredentialRequiredScopes: []string{"gascity:read", "gascity:write"},
+				CredentialAudience:       "plasmacity-control",
+				CredentialRequiredScopes: []string{"plasmacity:read", "plasmacity:write"},
 				CredentialOrg:            "org-acme",
-				CAFile:                   "/etc/ssl/gc/remote-ca.pem",
+				CAFile:                   "/etc/ssl/pc/remote-ca.pem",
 			},
 		},
 	}
@@ -59,8 +59,8 @@ func TestProviderContextPersistsRequestTupleWithoutProviderArgv(t *testing.T) {
 	file := &File{Contexts: []Context{{
 		Name:                     "remote",
 		URL:                      "https://city.example",
-		CredentialAudience:       "gascity-control",
-		CredentialRequiredScopes: []string{"gascity:read", "gascity:write"},
+		CredentialAudience:       "plasmacity-control",
+		CredentialRequiredScopes: []string{"plasmacity:read", "plasmacity:write"},
 		CredentialOrg:            "org-acme",
 	}}}
 	if err := file.Save(path); err != nil {
@@ -76,7 +76,7 @@ func TestProviderContextPersistsRequestTupleWithoutProviderArgv(t *testing.T) {
 			t.Errorf("contexts.toml omits %s: %s", required, text)
 		}
 	}
-	for _, forbidden := range []string{"GC_CREDENTIAL_PROVIDER", "credential_provider_argv", "gasworks credential-provider"} {
+	for _, forbidden := range []string{"PC_CREDENTIAL_PROVIDER", "credential_provider_argv", "gasworks credential-provider"} {
 		if strings.Contains(text, forbidden) {
 			t.Errorf("contexts.toml persisted provider argv/configuration %q: %s", forbidden, text)
 		}
@@ -88,7 +88,7 @@ func TestLoadRejectsIncompleteCredentialProviderTuple(t *testing.T) {
 	if err := os.WriteFile(path, []byte(`[[context]]
 name = "remote"
 url = "https://city.example"
-credential_audience = "gascity-control"
+credential_audience = "plasmacity-control"
 `), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestSaveIsAtomicOverwrite(t *testing.T) {
 
 func TestLookup(t *testing.T) {
 	f := sampleFile()
-	if c, ok := f.Lookup("remote"); !ok || c.URL != "https://gc.example.com/city-api" {
+	if c, ok := f.Lookup("remote"); !ok || c.URL != "https://pc.example.com/city-api" {
 		t.Errorf("Lookup(remote) = %+v, %v", c, ok)
 	}
 	if _, ok := f.Lookup("nope"); ok {
@@ -195,8 +195,8 @@ func TestContextValidateCredentialProviderTuple(t *testing.T) {
 	valid := Context{
 		Name:                     "prod",
 		URL:                      "https://city.example",
-		CredentialAudience:       "gascity-control",
-		CredentialRequiredScopes: []string{"gascity:read"},
+		CredentialAudience:       "plasmacity-control",
+		CredentialRequiredScopes: []string{"plasmacity:read"},
 	}
 	if err := valid.Validate(); err != nil {
 		t.Fatalf("complete credential provider tuple: %v", err)

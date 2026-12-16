@@ -29,7 +29,7 @@ const (
 	// 250 ms is well above any reasonable single-write critical section
 	// yet far below a user-perceptible stall. A dead writer that held the
 	// lock is reaped by the kernel asynchronously — blocking on it can
-	// pile up hundreds of stuck "gc event emit" processes.
+	// pile up hundreds of stuck "pc event emit" processes.
 	recordFlockTimeout = 250 * time.Millisecond
 	// recordFlockRetryInterval is the fixed cadence between non-blocking
 	// flock attempts. Fixed over exponential because contention is short

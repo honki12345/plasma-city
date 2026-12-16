@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "graphroute",
     srcs = ["graphroute.go"],
-    importpath = "github.com/gastownhall/gascity/internal/graphroute",
+    importpath = "github.com/honki12345/plasma-city/internal/graphroute",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/agentutil",

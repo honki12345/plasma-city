@@ -3,7 +3,7 @@ package herdr
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime/proctable"
+	"github.com/honki12345/plasma-city/internal/runtime/proctable"
 )
 
 // TestProcessTreeAliveFindsDescendantBehindWrapper reproduces the
@@ -64,23 +64,23 @@ func TestProcessAliveFallsBackToProcessTree(t *testing.T) {
 // band: the agent is NOT a descendant of the pane's shell/foreground PIDs
 // (it was reparented, e.g. after its immediate parent exited), so the
 // shell-rooted DescendantAlive walk alone misses it. But its process env
-// still carries the session's GC_SESSION_ID (env survives reparenting; only
+// still carries the session's PC_SESSION_ID (env survives reparenting; only
 // ppid changes), so the session-scoped root-widening must find it anyway.
 func TestProcessTreeAliveFindsReparentedBySessionID(t *testing.T) {
 	restore := stubSnapshotProcesses(t, []proctable.ProcessRecord{
 		{PID: 100, PPID: 1, Name: "caffeinate"},
-		{PID: 999, PPID: 1, Name: "gc", SessionID: "sess-abc"}, // reparented to init, not under the shell
+		{PID: 999, PPID: 1, Name: "pc", SessionID: "sess-abc"}, // reparented to init, not under the shell
 	})
 	defer restore()
 
 	fg := []proc{{PID: 100, Name: "caffeinate"}}
-	if processTreeAlive(100, fg, []string{"gc"}, "sess-abc") == false {
-		t.Error("processTreeAlive = false; want true for a reparented agent found via GC_SESSION_ID")
+	if processTreeAlive(100, fg, []string{"pc"}, "sess-abc") == false {
+		t.Error("processTreeAlive = false; want true for a reparented agent found via PC_SESSION_ID")
 	}
-	if processTreeAlive(100, fg, []string{"gc"}, "") {
+	if processTreeAlive(100, fg, []string{"pc"}, "") {
 		t.Error("processTreeAlive = true with no sessionID; want false (no shell/fg path finds the reparented process)")
 	}
-	if processTreeAlive(100, fg, []string{"gc"}, "sess-other") {
+	if processTreeAlive(100, fg, []string{"pc"}, "sess-other") {
 		t.Error("processTreeAlive = true; want false for a non-matching sessionID")
 	}
 }

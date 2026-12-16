@@ -228,7 +228,7 @@ func TestTargetHasNoNamedAgentAsksTheRegistryNotTheErrorText(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			bin, _ := registryFake(t, tc.registered, tc.rejection)
-			c := &client{session: "gc-test", bin: bin}
+			c := &client{session: "pc-test", bin: bin}
 			nudge := tc.nudge
 			if nudge == "" {
 				nudge = "proceed"
@@ -243,7 +243,7 @@ func TestTargetHasNoNamedAgentAsksTheRegistryNotTheErrorText(t *testing.T) {
 		})
 	}
 
-	c := &client{session: "gc-test", bin: "unused"}
+	c := &client{session: "pc-test", bin: "unused"}
 	if c.targetHasNoNamedAgent(context.Background(), "w1:p1", nil) {
 		t.Error("targetHasNoNamedAgent(nil error) = true")
 	}
@@ -279,7 +279,7 @@ func TestDeliverNudgeFallsBackWhenThePaneHasNoNamedAgent(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			bin, trace := registryFake(t, tc.registered, tc.rejection)
-			c := &client{session: "gc-test", bin: bin}
+			c := &client{session: "pc-test", bin: bin}
 
 			err := c.deliverNudge(context.Background(), "w1:p1", "proceed with the drain")
 			if tc.wantErr && err == nil {
@@ -300,7 +300,7 @@ func TestDeliverNudgeFallsBackWhenThePaneHasNoNamedAgent(t *testing.T) {
 func TestDeliverStartupTurnFallsBackWhenThePaneHasNoNamedAgent(t *testing.T) {
 	bin, trace := registryFake(t, []string{},
 		`{"error":{"code":"agent_not_ready","message":"agent w1:p1 is not an active named agent"},"id":"cli:agent:prompt"}`)
-	c := &client{session: "gc-test", bin: bin}
+	c := &client{session: "pc-test", bin: bin}
 
 	if err := c.deliverStartupTurn(context.Background(), "w1:p1", "first turn"); err != nil {
 		t.Fatalf("deliverStartupTurn on a pane with no named agent: %v", err)
@@ -314,16 +314,16 @@ func TestDeliverStartupTurnFallsBackWhenThePaneHasNoNamedAgent(t *testing.T) {
 // start behind a wait that can never be satisfied. The booting arm is the other
 // side: a registered agent's failed wait is a real error, not an absence.
 func TestWaitForIdleOutcomeTreatsAPaneWithNoNamedAgentAsNothingToWaitOn(t *testing.T) {
-	const rejection = `{"error":{"code":"agent_not_ready","message":"agent gc-shell-only is not an active named agent"},"id":"cli:agent:wait"}`
+	const rejection = `{"error":{"code":"agent_not_ready","message":"agent pc-shell-only is not an active named agent"},"id":"cli:agent:wait"}`
 
 	bin, _ := registryFake(t, []string{}, rejection)
-	if got := (&Provider{c: &client{session: "gc-test", bin: bin}}).
+	if got := (&Provider{c: &client{session: "pc-test", bin: bin}}).
 		waitForIdleOutcome(context.Background(), "shell-only", 10*time.Millisecond); got != idleWaitNoAgent {
 		t.Errorf("waitForIdleOutcome on an unregistered pane = %v, want %v", got, idleWaitNoAgent)
 	}
 
 	bin, _ = registryFake(t, []string{herdrAgentName("shell-only")}, rejection)
-	if got := (&Provider{c: &client{session: "gc-test", bin: bin}}).
+	if got := (&Provider{c: &client{session: "pc-test", bin: bin}}).
 		waitForIdleOutcome(context.Background(), "shell-only", 10*time.Millisecond); got != idleWaitError {
 		t.Errorf("waitForIdleOutcome on a registered agent = %v, want %v", got, idleWaitError)
 	}
@@ -352,7 +352,7 @@ func TestAgentNotFoundIsTakenFromHerdrWithoutAQuery(t *testing.T) {
 			// query ran, it would override herdr's own answer and refuse the
 			// fallback.
 			bin, trace := registryFake(t, []string{"w1:p1"}, tc.rejection)
-			c := &client{session: "gc-test", bin: bin}
+			c := &client{session: "pc-test", bin: bin}
 
 			err := c.agentPrompt(context.Background(), "w1:p1", "proceed")
 			if err == nil {
@@ -399,7 +399,7 @@ func TestDisqualifyingCodeSurvivesANonZeroExit(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			script := "#!/bin/sh\ncat <<'MSG' >&2\n" + tc.stderr + "\nMSG\nexit 1\n"
-			c := &client{session: "gc-test", bin: writeFakeHerdr(t, script)}
+			c := &client{session: "pc-test", bin: writeFakeHerdr(t, script)}
 			nudge := tc.nudge
 			if nudge == "" {
 				nudge = "proceed"

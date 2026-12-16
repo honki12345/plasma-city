@@ -32,7 +32,7 @@ func TestSpawnUploaderDoesNotStartAfterPreflightConfigLeaseCloseFailure(t *testi
 	service := mustOpenTestService(t, deps)
 	started := false
 	err := service.spawnUploader(context.Background(), spawnDependencies{
-		executable: func() (string, error) { return "/opt/gascity/bin/gc", nil },
+		executable: func() (string, error) { return "/opt/plasmacity/bin/pc", nil },
 		environ:    func() []string { return []string{"HOME=/home/alice"} },
 		start: func(privateUploaderProcessSpec) (func() error, error) {
 			started = true
@@ -72,7 +72,7 @@ func TestSpawnUploaderDoesNotStartAfterLockedEligibilityConfigLeaseCloseFailure(
 	service := mustOpenTestService(t, deps)
 	started := false
 	err := service.spawnUploader(context.Background(), spawnDependencies{
-		executable: func() (string, error) { return "/opt/gascity/bin/gc", nil },
+		executable: func() (string, error) { return "/opt/plasmacity/bin/pc", nil },
 		environ:    func() []string { return []string{"HOME=/home/alice"} },
 		start: func(privateUploaderProcessSpec) (func() error, error) {
 			started = true

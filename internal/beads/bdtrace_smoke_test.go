@@ -12,7 +12,7 @@ import (
 func TestTraceBDCall_WritesJSONL(t *testing.T) {
 	tmp := t.TempDir()
 	tracePath := tmp + "/trace.jsonl"
-	t.Setenv("GC_BD_TRACE_JSON", tracePath)
+	t.Setenv("PC_BD_TRACE_JSON", tracePath)
 
 	start := time.Now().Add(-12 * time.Millisecond)
 	TraceBDCall("go:test.success", "/work", []string{"list", "--json"}, start, 0, nil)
@@ -39,9 +39,9 @@ func TestTraceBDCall_WritesJSONL(t *testing.T) {
 	}
 
 	// Verify env-scope is captured when set.
-	t.Setenv("GC_BD_TRACE_SCOPE", "hook:bead.closed")
+	t.Setenv("PC_BD_TRACE_SCOPE", "hook:bead.closed")
 	tracePath2 := tmp + "/trace2.jsonl"
-	t.Setenv("GC_BD_TRACE_JSON", tracePath2)
+	t.Setenv("PC_BD_TRACE_JSON", tracePath2)
 	TraceBDCall("go:test.envscope", "/work", []string{"list"}, start, 0, nil)
 	envData, err := os.ReadFile(tracePath2)
 	if err != nil {
@@ -56,9 +56,9 @@ func TestTraceBDCall_WritesJSONL(t *testing.T) {
 	}
 
 	// Verify tick-trigger plumbing.
-	t.Setenv("GC_BD_TRACE_SCOPE", "")
+	t.Setenv("PC_BD_TRACE_SCOPE", "")
 	tracePath3 := tmp + "/trace3.jsonl"
-	t.Setenv("GC_BD_TRACE_JSON", tracePath3)
+	t.Setenv("PC_BD_TRACE_JSON", tracePath3)
 	prev := SetReconcilerTickTrigger("patrol")
 	TraceBDCall("go:test.tick", "/work", []string{"list"}, start, 0, nil)
 	RestoreReconcilerTickTrigger(prev)
@@ -74,13 +74,13 @@ func TestTraceBDCall_WritesJSONL(t *testing.T) {
 		t.Errorf("tick_trigger = %v, want patrol", tickRec["tick_trigger"])
 	}
 
-	// Verify GC_BD_TRACE_JSON=unset is a no-op
-	t.Setenv("GC_BD_TRACE_JSON", "")
+	// Verify PC_BD_TRACE_JSON=unset is a no-op
+	t.Setenv("PC_BD_TRACE_JSON", "")
 	if err := os.Remove(tracePath); err != nil {
 		t.Fatalf("rm: %v", err)
 	}
 	TraceBDCall("go:test.noop", "/work", []string{"list"}, start, 0, nil)
 	if _, err := os.Stat(tracePath); !os.IsNotExist(err) {
-		t.Errorf("expected no file when GC_BD_TRACE_JSON unset, got: %v", err)
+		t.Errorf("expected no file when PC_BD_TRACE_JSON unset, got: %v", err)
 	}
 }

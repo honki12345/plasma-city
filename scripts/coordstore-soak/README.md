@@ -2,7 +2,7 @@
 
 Long-running reliability + memory characterization harness for the
 coordination-store backends. Used to land the build-vs-adopt decision for
-the gascity coord store.
+the plasmacity coord store.
 
 > ⚠️ **NOT FOR CI.** Each soak is multi-hour (2h Phase A + 15m chaos per
 > backend). CI must never trigger these — they are

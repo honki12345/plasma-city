@@ -26,7 +26,7 @@ provider. The mayor doesn't have a handle to a polecat or vice versa.
 
 However, they can still coordinate with each other via **mail** and **slung
 work**. Both are indirect — the sender doesn't need to know which session
-receives the message or which instance picks up the task. Gas City handles the
+receives the message or which instance picks up the task. Plasma City handles the
 routing.
 
 This indirection is deliberate. Because agents don't hold references to each
@@ -36,7 +36,7 @@ session or five, whether it's on Claude or Codex, or whether it's currently
 active or idle. The work and the messages persist in the store. The sessions
 come and go.
 
-Mail is the primary way agents talk to each other. Slung work — `gc sling` — is
+Mail is the primary way agents talk to each other. Slung work — `pc sling` — is
 how they delegate tasks. Let's look at both.
 
 ## Mail
@@ -49,18 +49,18 @@ Send mail to the mayor:
 
 ```shell
 ~/my-city
-$ gc mail send mayor -s "Review needed" -m "Please look at the auth module changes in my-project"
+$ pc mail send mayor -s "Review needed" -m "Please look at the auth module changes in my-project"
 Sent message mc-wisp-8t8 to mayor
 ```
 
-`gc mail send` takes the recipient as a positional argument and the subject/body
+`pc mail send` takes the recipient as a positional argument and the subject/body
 via `-s`/`-m` flags. (You can also pass just `<to> <body>` with no subject.)
 
 Check for unread mail:
 
 ```shell
 ~/my-city
-$ gc mail check mayor
+$ pc mail check mayor
 1 unread message(s) for mayor
 ```
 
@@ -68,16 +68,16 @@ See the inbox:
 
 ```shell
 ~/my-city
-$ gc mail inbox mayor
+$ pc mail inbox mayor
 ID           FROM   SUBJECT        BODY
 mc-wisp-8t8  human  Review needed  Please look at the auth module changes in my-project
 ```
 
-`gc mail inbox` defaults to unread messages, so there's no STATE column —
+`pc mail inbox` defaults to unread messages, so there's no STATE column —
 everything listed is unread by definition.
 
-The mayor doesn't have to manually check its inbox. Gas City installs provider
-hooks that surface unread mail automatically — on each turn, a hook runs `gc
+The mayor doesn't have to manually check its inbox. Plasma City installs provider
+hooks that surface unread mail automatically — on each turn, a hook runs `pc
 mail check --inject`, and if there's unread mail, it appears as a system
 reminder in the agent's context. The agent sees its mail without doing anything.
 
@@ -93,20 +93,20 @@ work:
 
 ```shell
 ~/my-city
-$ gc session peek mayor --lines 6
+$ pc session peek mayor --lines 6
 [mayor] Got mail: "Review needed" — auth module changes in my-project
 [mayor] Routing to reviewer...
-[mayor] Running: gc sling my-project/reviewer "Review the auth module changes"
+[mayor] Running: pc sling my-project/reviewer "Review the auth module changes"
 ```
 
 (The above is illustrative — `peek` returns the actual terminal contents of the
-session, so you'll see whatever the agent has rendered, not Gas City–formatted
+session, so you'll see whatever the agent has rendered, not Plasma City–formatted
 lines.)
 
 The mayor didn't talk to the reviewer directly. It slung a bead to the reviewer
-agent template, and Gas City figured out which session picks it up. If the
-reviewer was asleep, Gas City woke it. If there were multiple reviewer sessions,
-Gas City routed the work to an available one. The mayor doesn't know or care
+agent template, and Plasma City figured out which session picks it up. If the
+reviewer was asleep, Plasma City woke it. If there were multiple reviewer sessions,
+Plasma City routed the work to an available one. The mayor doesn't know or care
 about any of that — it describes the work and slings it.
 
 This is the pattern that scales. A human sends mail to the mayor. The mayor
@@ -118,7 +118,7 @@ direct connections. Sessions come and go; the work persists.
 
 Hooks are what make all of this work behind the scenes. Without hooks, a session
 is just a bare provider process — Claude running in a terminal, with no
-awareness of Gas City. Hooks wire the provider's event system into Gas City so
+awareness of Plasma City. Hooks wire the provider's event system into Plasma City so
 agents can receive mail, pick up slung work, and drain queued nudges
 automatically.
 
@@ -137,14 +137,14 @@ You can also set them per agent:
 install_agent_hooks = ["claude"]
 ```
 
-When a session starts, Gas City installs hook settings that the provider reads.
-For Claude, fresh cities write the managed `.gc/settings.json` configuration,
-which fires Gas City commands at key moments — session start, before each turn,
+When a session starts, Plasma City installs hook settings that the provider reads.
+For Claude, fresh cities write the managed `.pc/settings.json` configuration,
+which fires Plasma City commands at key moments — session start, before each turn,
 and on shutdown. Those commands deliver mail, drain nudges, and surface pending
 work.
 
-Without hooks, you'd have to manually tell each agent to run `gc mail check` and
-`gc prime`. With hooks, it happens on every turn.
+Without hooks, you'd have to manually tell each agent to run `pc mail check` and
+`pc prime`. With hooks, it happens on every turn.
 
 ## What's next
 

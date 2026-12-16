@@ -52,8 +52,8 @@ LOCAL_TEST_JOBS=4 LOCAL_TEST_LOG_DIR=/var/tmp/ga-3r36gw-gate-20260913T0524Z/jobs
 ### macOS confirmation
 
 - Workflow: `Mac Regression`, manual `suite=needs-mac` run
-  [34742169727](https://github.com/gastownhall/gascity/actions/runs/34742169727)
-- Required job: [Mac / make test](https://github.com/gastownhall/gascity/actions/runs/34742169727/job/103683723590) — **PASS** in 13m57s.
+  [34742169727](https://github.com/honki12345/plasma-city/actions/runs/34742169727)
+- Required job: [Mac / make test](https://github.com/honki12345/plasma-city/actions/runs/34742169727/job/103683723590) — **PASS** in 13m57s.
 - Checkout evidence in the job log shows `ref: 7a6539ae0b35017fbe440030f3933c82bd85bae8`, fetch and checkout of that exact object, and `git log -1 --format=%H` returning the same SHA.
 - The observable test log names both original regressions as executed and ends `observable go test: PASS`.
 - An earlier dispatch `34742152844` contained a mistyped SHA and was canceled before execution; it is not gate evidence.

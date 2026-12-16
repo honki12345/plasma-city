@@ -39,10 +39,10 @@ reconstructs full fidelity (tool inputs, structured tool results, thinking,
 usage, subagent nesting) before its clients consume the transcript. That work
 is duplicated in every consumer that wants rich presentation or programmatic
 access, and it lives one layer removed from the provider knowledge that already
-exists *inside* Gas City.
+exists *inside* Plasma City.
 
 This design adds a third requested format, **`format=structured`**, that emits
-Gas City's already-parsed content blocks as a typed, versioned schema — text,
+Plasma City's already-parsed content blocks as a typed, versioned schema — text,
 thinking (with signature when available and allowed), tool calls (with full
 input), tool results (with structured Bash/Grep/Read shapes where GC can derive
 them), interactions, usage, model, and stop reason. Inline-subagent
@@ -67,18 +67,18 @@ provider-native field names, or display HTML on the structured wire. The
 provider-native evidence remains available through `format=raw`; the
 structured contract is the typed normalization target. If MC or a
 provider-specific adapter can recover a useful fact from raw provider data,
-Gas City should expose the fact as provider-neutral typed data, not as HTML,
+Plasma City should expose the fact as provider-neutral typed data, not as HTML,
 anonymous JSON, or provider-shaped escape hatches. When a provider exposes a
-fact that the current schema cannot represent, Gas City must add or extend
+fact that the current schema cannot represent, Plasma City must add or extend
 typed provider-neutral fields/result families and tests rather than dropping
 the fact, hiding it in an untyped map, or pushing native provider shape to the
 client.
 
 The headline finding from the cross-codebase and provider-format audit behind
-this spec: Gas City now parses provider frames into typed blocks for all 17
+this spec: Plasma City now parses provider frames into typed blocks for all 17
 built-in provider profiles when a supported native transcript or configured
 capture source is available. The dominant gap is not a lack of a structured
-wire shape — it is that Gas City's API flattens the structure it already has,
+wire shape — it is that Plasma City's API flattens the structure it already has,
 and several providers need either modernized readers, managed capture, or
 fixture hardening because their public persisted transcript is not a rich
 complete trace. One cross-cutting carrier/schema change therefore unlocks most
@@ -152,16 +152,16 @@ What the typed model still needs to complete:
   `AgentTranscript`), but `session.structured.v1` deliberately has no reserved
   lineage fields. A later version may add lineage after real provider evidence
   establishes stable parent/child identifiers and transcript joins
-  (`ga-mb46n3`). These are provider inline subagents, not Gas City formula/drain
+  (`ga-mb46n3`). These are provider inline subagents, not Plasma City formula/drain
   fanout; drain correlation stays in beads, convoys, formulas, and events.
 
 ### Provider coverage contract
 
 `format=structured` is a provider-neutral projection over all 17 built-in
 provider profiles. The source adapter may read a native transcript, an official
-export, a live NDJSON stream, an ACP event log, or a Gas City managed capture
+export, a live NDJSON stream, an ACP event log, or a Plasma City managed capture
 file; the structured wire shape is the same either way. If a provider's native
-local transcript omits tool output or file changes, Gas City must capture those
+local transcript omits tool output or file changes, Plasma City must capture those
 facts through that provider's hook/stream/ACP surface before claiming rich
 structured coverage. It must not forward native provider JSON as a shortcut.
 
@@ -176,14 +176,14 @@ The current adapter/capture target is:
 | kimi | Kimi Code `agents/main/wire.jsonl` (and legacy context logs while supported) | rich main-agent and subagent messages, tool calls/results |
 | opencode | OpenCode export/mirror JSON | rich tool calls/results and interactions from message parts |
 | mimocode | MiMo Code export/session database mirror using the OpenCode-compatible shape | rich tool calls/results through the MiMo/OpenCode adapter |
-| groq | OpenCode-backed Gas City profile | same as OpenCode; no Groq-specific transcript dialect |
-| cerebras | OpenCode-backed Gas City profile | same as OpenCode; no Cerebras-specific transcript dialect |
+| groq | OpenCode-backed Plasma City profile | same as OpenCode; no Groq-specific transcript dialect |
+| cerebras | OpenCode-backed Plasma City profile | same as OpenCode; no Cerebras-specific transcript dialect |
 | pi | Pi JSONL under `~/.pi/agent/sessions` | rich messages, tool calls/results, Bash/Python execution where present |
 | omp | Oh My Pi JSONL under `~/.omp/agent/sessions` | same Pi-family adapter, including Bash/Python execution records |
 | antigravity | Antigravity transcript JSONL / brain artifacts | rich messages, tool calls/results, interactions, artifacts where exposed |
 | copilot | Copilot CLI session-state event log | rich for messages, `tool.execution_*`, command output, errors, and result-side edit diffs when present |
 | kiro | Kiro ACP JSONL event log under `~/.kiro/sessions/cli` | rich through ACP `session/update` events (`ToolCall`, `ToolCallUpdate`, `TurnEnd`); DB-only chat export needs sampling before use |
-| cursor | Cursor stream JSON plus Gas City hook capture | stream/hook captures normalize messages, tool calls/results, command output, read/write evidence, and result events; native local JSONL omits tool outputs and cannot provide complete rich results by itself |
+| cursor | Cursor stream JSON plus Plasma City hook capture | stream/hook captures normalize messages, tool calls/results, command output, read/write evidence, and result events; native local JSONL omits tool outputs and cannot provide complete rich results by itself |
 | amp | `amp --execute --stream-json` live capture | rich for execute/headless flows; retrospective local thread discovery is not a public stable source |
 | grok | captured Grok ACP JSONL (`session/update`) | rich for ACP capture; `--output-format streaming-json` and persisted `~/.grok/sessions` need fixture/schema validation before use |
 | auggie | captured Auggie ACP JSONL (`session/update`) | rich for configured ACP capture; saved-session `chatHistory` / node graph, SDK capture, and hook capture need fixture/schema validation before use |
@@ -196,7 +196,7 @@ not client-side provider parsers.
 
 ## The streaming ceiling (read before scoping "streaming")
 
-Both Gas City and MC operate on **whole committed
+Both Plasma City and MC operate on **whole committed
 frames**, not token/sub-frame deltas:
 
 - Claude Code writes whole JSONL message lines (a `tool_use` block is
@@ -209,7 +209,7 @@ frames**, not token/sub-frame deltas:
 - MC's streaming-delta assemblers exist but are **bypassed** in
   production — they consume the same whole frames.
 
-Gas City's session stream already delivers these frames **live as they
+Plasma City's session stream already delivers these frames **live as they
 commit**, keyed by a cursor. So "streaming tool results" realistically
 means: *the tool call appears live, then its complete result appears live* —
 not bytes accumulating character-by-character. True sub-frame streaming
@@ -260,7 +260,7 @@ Phase 1 hardening task for Gemini specifically.
 - Zero client-side per-provider enrichment required to build MC-parity
   presentation, build an alternate GUI/CLI, or consume the transcript
   programmatically.
-- Provider-specific parsing/capture remains inside Gas City adapter code. A
+- Provider-specific parsing/capture remains inside Plasma City adapter code. A
   client asking for `format=structured` must never need to know a provider's
   native transcript dialect.
 - No UI-specific payloads in the structured contract: no HTML, pre-rendered
@@ -289,7 +289,7 @@ MC proves the rich-data surface is possible today by reading Gas
 City's `format=raw`, parsing provider frames, and then adding display-ready
 HTML and other augment fields before the browser renders the transcript. Gas
 City should port the **data extraction algorithms**, not the presentation
-output. Provider-specific raw frames are normalized once, inside Gas City's
+output. Provider-specific raw frames are normalized once, inside Plasma City's
 provider/sessionlog layer, into typed provider-neutral tool inputs and tool
 results. API handlers then project those typed values to OpenAPI/Huma wire
 types. Clients may render HTML, colorized diffs, tables, or programmatic views
@@ -305,7 +305,7 @@ The normalization owner is the provider adapter path:
 - `internal/worker` carries the normalized data as part of history snapshots.
 - `internal/api` only projects normalized history into Huma-registered wire
   structs.
-- `cmd/gc/dashboard` renders the typed data but does not parse provider-native
+- `cmd/pc/dashboard` renders the typed data but does not parse provider-native
   transcript formats.
 
 The current implementation is partially aligned: the API projection consumes
@@ -349,12 +349,12 @@ API inference, or dashboard parsing code.
 
 MC has two relevant layers:
 
-1. `server/src/services/gc_message_format/*` translates raw provider frames
+1. `server/src/services/pc_message_format/*` translates raw provider frames
    into richer app blocks.
 2. `server/src/services/render_enrichment/*` adds display-oriented augments
    such as HTML and syntax-highlighted snippets.
 
-Only the data algorithms belong in Gas City structured normalization.
+Only the data algorithms belong in Plasma City structured normalization.
 
 | MC area | Algorithm to port to GC data | GC target |
 |---|---|---|
@@ -532,7 +532,7 @@ parsers, native JSON escape hatches, or HTML.
   `session.structured.v1` has no reserved lineage fields. `ga-mb46n3` owns a
   later, evidence-backed version that may add typed parent/child relationships,
   parent tool call references when available, and transcript linkage without
-  confusing provider inline subagents with Gas City formulas, drains, convoys,
+  confusing provider inline subagents with Plasma City formulas, drains, convoys,
   or beads.
 - **Dashboard rendering must not be the evidence source.** Dashboard tests
   should prove that typed data renders rich results and colorized diffs, but the
@@ -546,7 +546,7 @@ parsers, native JSON escape hatches, or HTML.
 
 ## Architectural alignment
 
-Scoped to respect Gas City's load-bearing invariants (AGENTS.md):
+Scoped to respect Plasma City's load-bearing invariants (AGENTS.md):
 
 - **Object model at the center.** The per-provider translation and the new
   carrier fields land in the domain (`internal/sessionlog`,
@@ -592,7 +592,7 @@ available only through `format=raw`.
 Every tool input, tool result, interaction, usage record, and diagnostic exposed
 by `format=structured` must therefore be one of:
 
-- a provider-neutral typed shape Gas City owns (preferred for known tool
+- a provider-neutral typed shape Plasma City owns (preferred for known tool
   families such as Bash/Grep/Read/Edit/Search and known interaction fields);
 - or a provider-neutral text fallback such as `{ kind: "text", text }`.
 
@@ -605,7 +605,7 @@ ask for `format=raw`.
 For edit results specifically, `tool_result.structured.patch` must come from
 result-side evidence: a provider's structured tool-result field, a provider's
 file-diff result display, or textual result content that is itself a patch.
-Gas City may normalize those result-side shapes into one provider-neutral patch
+Plasma City may normalize those result-side shapes into one provider-neutral patch
 string for the wire. It must not synthesize a result patch from the preceding
 tool input (`old_string` / `new_string`, `apply_patch` input, write contents,
 or similar). Tool inputs can still expose their own provider-neutral input
@@ -617,7 +617,7 @@ carriers directly on the structured API types.
 
 ```
 StructuredHistory
-  gc_session_id           string?
+  pc_session_id           string?
   logical_conversation_id string?
   provider_session_id     string?
   transcript_stream_id    string
@@ -756,7 +756,7 @@ QuestionOption
   description? string
 ```
 
-The concrete Go wire structs should use Gas City's normal JSON spelling shown
+The concrete Go wire structs should use Plasma City's normal JSON spelling shown
 above (`schema_version`, `stop_reason`, `tool_call_id`, `is_error`, etc.). Use `tool_call_id`
 even when the native provider calls the value `tool_use_id`, `call_id`, or
 something else; native spelling belongs only in `format=raw`.
@@ -843,7 +843,7 @@ transcript families and 16 profiles).**
   (`huma_handlers_sessions_query.go`) handlers, emitting `StructuredMessage`;
   add the typed wire types, the Huma input docs/validation, and the OpenAPI
   SSE schema; leave `conversation`/`raw` untouched.
-- `cmd/gc/dashboard/web/src/generated/` and `internal/api/genclient/` —
+- `cmd/pc/dashboard/web/src/generated/` and `internal/api/genclient/` —
   regenerate clients from the Huma spec. The dashboard uses generated
   `streamSession` SSE types and currently bridges heterogeneous frame payloads
   opaquely, so this is a generated-client/API-shape change, not just a server
@@ -894,7 +894,7 @@ exactly why Codex results are opaque today. Then:
 
 **1D. Alias and Pi-family hardening.**
 
-- Route `groq` and `cerebras` through the OpenCode adapter. They are Gas City
+- Route `groq` and `cerebras` through the OpenCode adapter. They are Plasma City
   OpenCode-backed profiles, not distinct transcript dialects.
 - Route `omp` through the Pi-family adapter and normalize OMP `bashExecution`
   / `pythonExecution` messages to provider-neutral Bash/Python tool-result
@@ -975,7 +975,7 @@ exactly why Codex results are opaque today. Then:
 **1J. Cursor capture hardening.**
 
 - Cursor: native local transcripts intentionally omit tool outputs, so rich
-  structured support requires Cursor stream JSON or Gas City-managed hook
+  structured support requires Cursor stream JSON or Plasma City-managed hook
   capture (for example `postToolUse`) rather than the native local JSONL alone.
   GC now has a dedicated Cursor reader for stream/hook captures; remaining work
   is managed builtin capture and real-provider fixture hardening.
@@ -1018,7 +1018,7 @@ Any consumer that today reads `raw` and re-derives structure can switch to
 layer**, keeping only genuine presentation (markdown→HTML, highlighting, diffs,
 visual pairing). The division of labor is explicit:
 
-- **Gas City owns** canonical structured *data* — typed blocks, structured
+- **Plasma City owns** canonical structured *data* — typed blocks, structured
   tool results, usage, and gated thinking.
 - **Consumers own** presentation.
 

@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "validation",
     srcs = ["skill_collision.go"],
-    importpath = "github.com/gastownhall/gascity/internal/validation",
+    importpath = "github.com/honki12345/plasma-city/internal/validation",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/config",

@@ -94,7 +94,7 @@ func Phase1Catalog() []Requirement {
 
 // TelemetryHandleCatalog returns worker-handle invocation-telemetry
 // requirements. Unlike the transcript catalog, these are handle-behavior
-// rules (which handle records gc.agent.tokens.* on a prompt op), so they are
+// rules (which handle records pc.agent.tokens.* on a prompt op), so they are
 // enforced by worker-package handle tests rather than the fixture-driven
 // profile runner; the catalog registers them as the conformance contract of
 // record.
@@ -103,7 +103,7 @@ func TelemetryHandleCatalog() []Requirement {
 		{
 			Code:        RequirementInvocationUsageRecording,
 			Group:       "telemetry",
-			Description: "A prompt operation on a transcript-backed SessionHandle records gc.agent.tokens.*; a runtime-only RuntimeHandle is permanently excluded (ga-tkvb31).",
+			Description: "A prompt operation on a transcript-backed SessionHandle records pc.agent.tokens.*; a runtime-only RuntimeHandle is permanently excluded (ga-tkvb31).",
 		},
 	}
 }

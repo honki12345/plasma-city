@@ -33,17 +33,17 @@ func TestStoreKeepsServicesSeparateAndTracksLatestDefault(t *testing.T) {
 	if err := s.SetToken("https://gascity.com", "tok-a"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetToken("https://gc.corp.example", "tok-b"); err != nil {
+	if err := s.SetToken("https://pc.corp.example", "tok-b"); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := s.Token("https://gascity.com"); got != "tok-a" {
-		t.Fatalf("gascity token = %q; want tok-a", got)
+		t.Fatalf("plasmacity token = %q; want tok-a", got)
 	}
-	if got, _ := s.Token("https://gc.corp.example"); got != "tok-b" {
+	if got, _ := s.Token("https://pc.corp.example"); got != "tok-b" {
 		t.Fatalf("corp token = %q; want tok-b", got)
 	}
 	// The most recent login becomes the stored default.
-	if def, _ := s.DefaultURL(); def != "https://gc.corp.example" {
+	if def, _ := s.DefaultURL(); def != "https://pc.corp.example" {
 		t.Fatalf("DefaultURL = %q; want the most recently logged-in service", def)
 	}
 }

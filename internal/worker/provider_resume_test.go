@@ -46,7 +46,7 @@ func TestDerivedResumeSessionKeyHookManagedProvidersStayEmpty(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.provider, func(t *testing.T) {
 			if got := derivedResumeSessionKey(tt.provider, tt.key); got != "" {
-				t.Fatalf("derivedResumeSessionKey(%q) = %q, want empty; hook-time GC_PROVIDER_SESSION_ID should persist it", tt.provider, got)
+				t.Fatalf("derivedResumeSessionKey(%q) = %q, want empty; hook-time PC_PROVIDER_SESSION_ID should persist it", tt.provider, got)
 			}
 		})
 	}

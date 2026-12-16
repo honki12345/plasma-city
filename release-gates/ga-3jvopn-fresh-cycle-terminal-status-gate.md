@@ -12,7 +12,7 @@
 |---|---|---|---|
 | 1 | Review PASS present | PASS | Review bead `ga-issuie` records an exact-SHA PASS for `30236c7797ac8a60a7e6331b539302966361b9e9`, with no findings. |
 | 2 | Acceptance criteria met | PASS | Code inspection confirmed that the guard uses the current self-claim, defers while the previous bead is open, defers when the current incarnation began after the prior close, and otherwise preserves the existing fresh-cycle path. All seven acceptance tests A-G passed independently; details follow. |
-| 3 | Tests pass | PASS WITH ATTRIBUTED RAW FAILURES | The documented full local CI union ran through the isolation wrapper with rootless Podman and scheduled all 40 jobs: **34 PASS jobs, 6 raw FAIL jobs, 0 skipped/omitted jobs**. Every `cmd/gc` process shard, core integration shard, `cmd/gc` integration shard, tmux shard, and REST smoke shard passed. The six failures are non-diff-owned and satisfy criterion 3a's four proofs below. The seven diff-owned tests passed in a fresh exact-name run: **7 PASS, 0 FAIL, 0 SKIP**. `test_cmd_scope: full-suite`; `waiver_ref: none`. |
+| 3 | Tests pass | PASS WITH ATTRIBUTED RAW FAILURES | The documented full local CI union ran through the isolation wrapper with rootless Podman and scheduled all 40 jobs: **34 PASS jobs, 6 raw FAIL jobs, 0 skipped/omitted jobs**. Every `cmd/pc` process shard, core integration shard, `cmd/pc` integration shard, tmux shard, and REST smoke shard passed. The six failures are non-diff-owned and satisfy criterion 3a's four proofs below. The seven diff-owned tests passed in a fresh exact-name run: **7 PASS, 0 FAIL, 0 SKIP**. `test_cmd_scope: full-suite`; `waiver_ref: none`. |
 | 3a | Non-diff-owned failures attributed | PASS | All six raw failures are recorded on open tracker `ga-vkhfnj`, which predates this run. None is modified by or overlaps this diff. The same tests and signatures occurred on two unrelated candidates, providing conclusive cross-PR proof; details follow. |
 | 3b | Policy/lint lane | PASS | `make test-ci-policy`, `make lint-new`, `make vet`, `make check-docs`, `make check-hooks`, `git diff --check origin/main...HEAD`, and changed-file `gofmt -d` all passed. |
 | 3c | CI-config diff | PASS | Not applicable: the diff changes reconciler Go code and its unit tests, not CI jobs, matrices, timeouts, or required-check configuration. |
@@ -26,7 +26,7 @@
 The fresh exact-name command completed with 7 PASS, 0 FAIL, and 0 SKIP:
 
 ```text
-go test -v ./cmd/gc/... -run '^(TestReconcileSessionBeads_FreshCycleDefers_WhenPreviousBeadStillOpen|TestReconcileSessionBeads_FreshCycleFires_WhenPreviousBeadClosedWithNoTimingSignal|TestReconcileSessionBeads_FreshCycleDefers_WhenIncarnationStartedAfterPreviousClose|TestReconcileSessionBeads_FreshCycleFires_WhenIncarnationPredatesPreviousClose|TestReconcileSessionBeads_FreshCycleDefers_WhenSessionAlreadySelfClaimedAnchor|TestReconcileSessionBeads_FreshCycleFires_WhenSelfClaimMismatchesAnchor|TestReconcileSessionBeads_FreshCycleGuard_UsesCurrentClaimNotCurrentlyProcessing)$' -count=1
+go test -v ./cmd/pc/... -run '^(TestReconcileSessionBeads_FreshCycleDefers_WhenPreviousBeadStillOpen|TestReconcileSessionBeads_FreshCycleFires_WhenPreviousBeadClosedWithNoTimingSignal|TestReconcileSessionBeads_FreshCycleDefers_WhenIncarnationStartedAfterPreviousClose|TestReconcileSessionBeads_FreshCycleFires_WhenIncarnationPredatesPreviousClose|TestReconcileSessionBeads_FreshCycleDefers_WhenSessionAlreadySelfClaimedAnchor|TestReconcileSessionBeads_FreshCycleFires_WhenSelfClaimMismatchesAnchor|TestReconcileSessionBeads_FreshCycleGuard_UsesCurrentClaimNotCurrentlyProcessing)$' -count=1
 ```
 
 - A — open previous bead defers the cycle: PASS.
@@ -49,7 +49,7 @@ restart-state behavior unchanged.
 - `diff_tests_executed`: 7 PASS, 0 FAIL, 0 SKIP
 - `skip_justification`: none; no full-suite job or diff-owned test was skipped
 - `waiver_ref`: none
-- `full_logs`: `/var/tmp/gc-local-tests.FvhA3X`
+- `full_logs`: `/var/tmp/pc-local-tests.FvhA3X`
 - `focused_log`: `/var/tmp/ga-3jvopn-focused-v.log`
 
 Raw failures attributed to `ga-vkhfnj`:
@@ -63,9 +63,9 @@ Raw failures attributed to `ga-vkhfnj`:
 
 Attribution satisfies all four required proofs:
 
-1. **Not diff-owned:** this candidate changes `cmd/gc/session_bead_cycle.go`,
-   `cmd/gc/session_reconciler.go`, and
-   `cmd/gc/session_reconciler_bead_reassign_test.go`; it changes none of the
+1. **Not diff-owned:** this candidate changes `cmd/pc/session_bead_cycle.go`,
+   `cmd/pc/session_reconciler.go`, and
+   `cmd/pc/session_reconciler_bead_reassign_test.go`; it changes none of the
    six failing tests.
 2. **Tracked before the run:** open consolidated host-contention tracker
    `ga-vkhfnj` was created 2026-08-29 and was opened before this gate. This

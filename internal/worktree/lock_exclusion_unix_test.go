@@ -16,7 +16,7 @@ import (
 // at all, whenever the contender simply had not run yet.
 func TestPathLockIsExclusive(t *testing.T) {
 	repo, _ := initTestRepo(t)
-	path := filepath.Join(t.TempDir(), "gc-locked")
+	path := filepath.Join(t.TempDir(), "pc-locked")
 
 	lockFile, err := lockFilePath(repo, path)
 	if err != nil {

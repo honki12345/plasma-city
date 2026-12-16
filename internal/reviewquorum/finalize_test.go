@@ -10,7 +10,7 @@ import (
 const (
 	lanePrimary           = "primary"
 	laneSecondary         = "secondary"
-	reviewSubject         = "gh:gastownhall/gascity#1694"
+	reviewSubject         = "gh:honki12345/plasma-city#1694"
 	reviewBaseRef         = "origin/main"
 	readOnlyStatusCommand = "git status --porcelain=v1 -z"
 )

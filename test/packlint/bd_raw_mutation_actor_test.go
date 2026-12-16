@@ -11,18 +11,18 @@ import (
 )
 
 // TestRawBdMutationRequiresActorOrForce guards the REVISION 2 fix for
-// ga-b15hwm. A raw (non-`gc`-prefixed) `bd close` / `bd unclaim` /
+// ga-b15hwm. A raw (non-`pc`-prefixed) `bd close` / `bd unclaim` /
 // `bd heartbeat` / `bd update --status closed` line in a formula or pack
 // script falls back to bd's own actor-resolution chain (--actor >
 // $BEADS_ACTOR > git config user.name > $USER) instead of the session/wisp
-// identity `gc hook --claim` stamped into the bead's assignee. When those two
+// identity `pc hook --claim` stamped into the bead's assignee. When those two
 // identities differ, the ownership guard on close/heartbeat/unclaim rejects
 // the call — upstream, validation.AssigneeMatches for close's CLI preflight,
 // and the issueops-level actorMatches check inside HeartbeatIssueInTx /
 // UnclaimIssueInTx for the other two — which is exactly what
 // mol-dog-stale-db.toml:320 hit. This is an identity-MODEL mismatch, not a
-// cwd issue: `gc bd`'s only real mechanistic effect is forcing cmd.Dir
-// before exec, so prefixing a call with `gc` does not change which identity
+// cwd issue: `pc bd`'s only real mechanistic effect is forcing cmd.Dir
+// before exec, so prefixing a call with `pc` does not change which identity
 // chain gets consulted and must not be treated as a pass condition here —
 // that was the disproven REVISION 1 fix, tried live twice against this same
 // formula.
@@ -37,7 +37,7 @@ import (
 //
 // Fix a violation by adding one of, on the SAME line as the bd invocation:
 //
-//	--actor "${GC_ALIAS:-${GC_SESSION_NAME:-$GC_SESSION_ID}}"   (preferred)
+//	--actor "${PC_ALIAS:-${PC_SESSION_NAME:-$PC_SESSION_ID}}"   (preferred)
 //	--force                                                     (admin/reaper use)
 //	# guard-ack:<slug>                                          (reviewed exception)
 //
@@ -101,8 +101,8 @@ func TestRawBdMutationRequiresActorOrForce(t *testing.T) {
 		t.Errorf("found %d raw bd close/unclaim/heartbeat/update(--status closed) call(s) "+
 			"with no --actor, --force, or # guard-ack:<slug> on the same line (ga-b15hwm "+
 			"REVISION 2: this is an identity-model mismatch between the session/wisp identity "+
-			"gc hook --claim stamps into assignee and bd's own actor-resolution fallback, NOT "+
-			"a cwd issue — gc-prefixing alone does not fix it):\n  %s",
+			"pc hook --claim stamps into assignee and bd's own actor-resolution fallback, NOT "+
+			"a cwd issue — pc-prefixing alone does not fix it):\n  %s",
 			len(violations), strings.Join(violations, "\n  "))
 	}
 }
@@ -118,13 +118,13 @@ var rawBdMutationScanExts = map[string]bool{
 }
 
 // rawBdMutationAllowlistFiles is the escape hatch for a file-wide exception
-// (mirrors gc_nudge_form_test.go's nudgeAllowlistFiles). Empty until a real
+// (mirrors pc_nudge_form_test.go's nudgeAllowlistFiles). Empty until a real
 // exception is needed.
 var rawBdMutationAllowlistFiles = map[string]bool{}
 
 // bdMutationVerbRE finds a raw `bd <verb>` command-token occurrence for one
 // of the four guarded verbs. \b before "bd" already rules out it being a
-// substring of a larger identifier (e.g. "dry_run_bd_close"); the "gc bd"
+// substring of a larger identifier (e.g. "dry_run_bd_close"); the "pc bd"
 // exclusion is handled separately by precededByGc since Go's RE2 engine has
 // no lookbehind to fold that into the same expression.
 var bdMutationVerbRE = regexp.MustCompile(`\bbd\s+(close|unclaim|heartbeat|update)\b`)
@@ -145,7 +145,7 @@ var bdUpdateStatusClosedRE = regexp.MustCompile(`(?:--status|-s)[= ]closed\b`)
 var bdActorGuardExemptRE = regexp.MustCompile(`--actor[= ]|--force(?:\s|$)|#\s*guard-ack:\S+`)
 
 // rawBdMutationVerb reports the guarded verb ("close", "unclaim",
-// "heartbeat", or "update") of the first raw (non-`gc`-prefixed) bd
+// "heartbeat", or "update") of the first raw (non-`pc`-prefixed) bd
 // invocation on line, or "" if line has no such invocation.
 func rawBdMutationVerb(line string) string {
 	for _, m := range bdMutationVerbRE.FindAllStringSubmatchIndex(line, -1) {
@@ -159,10 +159,10 @@ func rawBdMutationVerb(line string) string {
 }
 
 // precededByGc reports whether the last whitespace-separated token in
-// before is "gc" — i.e. whether the bd invocation this prefix leads into is
-// actually `gc bd ...`, which routes through gc's own cmd.Dir-forcing
+// before is "pc" — i.e. whether the bd invocation this prefix leads into is
+// actually `pc bd ...`, which routes through pc's own cmd.Dir-forcing
 // wrapper and is a different, already out-of-scope code path for this
-// guard (gc-prefixing does not change which actor-identity chain is
+// guard (pc-prefixing does not change which actor-identity chain is
 // consulted, so it is not treated as a pass condition — see the doc
 // comment on TestRawBdMutationRequiresActorOrForce).
 func precededByGc(before string) bool {
@@ -170,9 +170,9 @@ func precededByGc(before string) bool {
 	if len(fields) == 0 {
 		return false
 	}
-	// Trim both sides: a markdown/shell delimiter can abut "gc" on either
-	// side with no space (e.g. the opening backtick in "`gc bd heartbeat
+	// Trim both sides: a markdown/shell delimiter can abut "pc" on either
+	// side with no space (e.g. the opening backtick in "`pc bd heartbeat
 	// ...`" prose), not just trail it.
 	last := strings.Trim(fields[len(fields)-1], "`\"';&|()")
-	return last == "gc"
+	return last == "pc"
 }

@@ -1,7 +1,7 @@
 # Release Gate: preserve case-sensitive hook route identities
 
 Date: 2026-09-04  
-Deployer: `gascity/deployer`  
+Deployer: `plasmacity/deployer`  
 Status: PASS  
 Deploy bead: `ga-fx2uog`  
 Build bead: `ga-0yppjl`  
@@ -18,12 +18,12 @@ the deployer release criteria and the repository testing policy in
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | Review bead `ga-o6th87` is closed `pass` and records `verdict: pass` for the exact resolved commit `51d73596966496bebe995d653f9cc724ac3e6282`. |
-| 2 | Acceptance criteria met | PASS | `hookRouteIdentitiesEqual` now compares the unsanitized identities with `==`, while preserving slash/dot session-name decoding. Its comment explains why case folding would cross agent boundaries and directs any future normalization to the write seam. The two obsolete case-insensitive assertions are removed, the case-differing regression expects `false`, and the diff is confined to the two specified files. `go build ./cmd/gc/` and `go vet ./...` pass. |
-| 3 | Tests pass | PASS with attributed failures | The documented full-scope command completed all 40 jobs: 38 job PASS, 2 raw job FAIL attributed below, 0 job SKIP. The preserved output contains 377 package `ok` results and 2 package failures. All 13 top-level tests in the modified test file were present in green `cmd/gc` process shards. `test_cmd_scope: full-suite`; `waiver_ref: none`. |
+| 2 | Acceptance criteria met | PASS | `hookRouteIdentitiesEqual` now compares the unsanitized identities with `==`, while preserving slash/dot session-name decoding. Its comment explains why case folding would cross agent boundaries and directs any future normalization to the write seam. The two obsolete case-insensitive assertions are removed, the case-differing regression expects `false`, and the diff is confined to the two specified files. `go build ./cmd/pc/` and `go vet ./...` pass. |
+| 3 | Tests pass | PASS with attributed failures | The documented full-scope command completed all 40 jobs: 38 job PASS, 2 raw job FAIL attributed below, 0 job SKIP. The preserved output contains 377 package `ok` results and 2 package failures. All 13 top-level tests in the modified test file were present in green `cmd/pc` process shards. `test_cmd_scope: full-suite`; `waiver_ref: none`. |
 | 4 | No high-severity review findings open | PASS | The review records no style, security, specification, or HIGH-severity finding; unresolved HIGH count is 0. |
 | 5 | Final branch is clean | PASS | `git status --porcelain` was empty at the gated reviewed commit before this checklist was written. The isolated deploy branch is checked again after the gate commit. |
 | 6 | Branch diverges cleanly from main | PASS | After fetching current `origin/main`, `git merge-tree --write-tree origin/main 51d73596966496bebe995d653f9cc724ac3e6282` exited 0 and produced tree `fac0e9746726c222ab091fa3e3a1bd559bfe0a1f`. No self-rebase was needed. |
-| 7 | Single feature theme | PASS | Both reviewed commits and both changed files implement one `cmd/gc` behavior: keeping hook route/identity matching case-sensitive so case-distinct configured agents cannot see or claim each other's work. |
+| 7 | Single feature theme | PASS | Both reviewed commits and both changed files implement one `cmd/pc` behavior: keeping hook route/identity matching case-sensitive so case-distinct configured agents cannot see or claim each other's work. |
 
 ## Acceptance evidence
 
@@ -31,13 +31,13 @@ the deployer release criteria and the repository testing policy in
   `agent.UnsanitizeQualifiedNameFromSession` on both operands; no
   `strings.EqualFold` remains in this seam.
 - Canonical and dash/dot-encoded spellings remain equivalent, while
-  `gascity/Builder` and `gascity/builder` are locked as distinct.
+  `plasmacity/Builder` and `plasmacity/builder` are locked as distinct.
 - The case-sensitivity rationale cites the case-sensitive config identity and
   preserves the legacy bound-template anti-collapse behavior.
 - `git diff --name-status 2f2cea0dc2dfdbb6949422b4ae551c8175f11584...51d73596966496bebe995d653f9cc724ac3e6282`
   reports only:
-  - `cmd/gc/cmd_hook_claim.go`
-  - `cmd/gc/cmd_hook_visibility_test.go`
+  - `cmd/pc/cmd_hook_claim.go`
+  - `cmd/pc/cmd_hook_visibility_test.go`
 - `git diff --check` is clean.
 - `assert_deploy_ancestry_scope origin/main 51d73596966496bebe995d653f9cc724ac3e6282 ga-fx2uog ga-0yppjl`
   exited 0; the two-commit ancestry is scoped to the confirmed build bead and
@@ -51,7 +51,7 @@ test_cmd_scope: full-suite
 test_job_counts: 38 PASS, 2 raw FAIL, 0 SKIP (40 total)
 test_package_counts: 377 ok, 2 raw FAIL, 42 no-test-files, 11 no-tests-to-run
 policy_lane: make test-ci-policy — PASS
-build_lane: go build ./cmd/gc/ — PASS
+build_lane: go build ./cmd/pc/ — PASS
 vet_lane: go vet ./... — PASS
 ci_lane_run: n/a (no CI configuration change)
 waiver_ref: none
@@ -65,7 +65,7 @@ resolved by name from the shard inventories and green package results.
 
 `diff_tests_executed`: every top-level test in the modified
 `cmd_hook_visibility_test.go` file was present in one of the six green
-process-backed `cmd/gc` shards:
+process-backed `cmd/pc` shards:
 
 - `TestHookRouteIdentitiesEqual` — PASS
 - `TestHookClaimMatchesRouteToleratesSessionNameEncoding` — PASS
@@ -96,12 +96,12 @@ paths. This run's sightings were appended to the existing trackers.
 
 - `TestBdFlagManifestCurrent` -> `ga-f0uceo` | clause 3(a), mechanism. The test
   compares `internal/bdflags`' checked manifest with the separately installed
-  `bd --help` surface. A change confined to `cmd/gc`'s hook comparator and its
+  `bd --help` surface. A change confined to `cmd/pc`'s hook comparator and its
   table test cannot alter either input. The raw signature is the tracker's
   installed-`bd` flag-manifest drift.
 - `TestE2E_SuspendResume_City` -> `ga-dqd7gf` | clause 3(a), mechanism. The
-  fixture launches `e2eReportScript` directly and invokes only `gc suspend`,
-  `gc session kill`, and `gc resume`; it never invokes the `gc hook`
+  fixture launches `e2eReportScript` directly and invokes only `pc suspend`,
+  `pc session kill`, and `pc resume`; it never invokes the `pc hook`
   claim/display path that can call `hookRouteIdentitiesEqual`. Its 93.96-second
   missing-`citysus.report` signature matches the tracker, which also records
   exact-base reproductions.

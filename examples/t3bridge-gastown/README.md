@@ -1,6 +1,6 @@
 # T3 Bridge Gas Town Example
 
-This example shows the smallest Gas City configuration needed to run a
+This example shows the smallest Plasma City configuration needed to run a
 Gas Town-style pack through the native `t3bridge` session provider.
 
 The example is self-contained. It imports its own minimal Gas-Town-shaped
@@ -11,7 +11,7 @@ gastown pack in gascity-packs (github.com/gastownhall/gascity-packs).
 
 ## Sidebar-Relevant Configuration
 
-T3Code's Gas City sidebar should be driven by the resolved `city.toml`, not by
+T3Code's Plasma City sidebar should be driven by the resolved `city.toml`, not by
 T3-specific pack copies.
 
 - `[session].provider = "t3bridge"` makes GC create sessions through T3Code.
@@ -47,7 +47,7 @@ export T3_WS_URL=ws://127.0.0.1:3773/ws
 From this repository:
 
 ```sh
-go install ./cmd/gc
+go install ./cmd/pc
 tmp="$(mktemp -d)"
 cp -R examples/t3bridge-gastown "$tmp/city"
 ```
@@ -56,16 +56,16 @@ Edit `$tmp/city/city.toml` and point the sample rig at a real checkout:
 
 ```toml
 [[rigs]]
-name = "gascity"
-path = "/data/projects/gascity"
+name = "plasmacity"
+path = "/data/projects/plasmacity"
 ```
 
 Then start the city:
 
 ```sh
-gc start "$tmp/city"
-gc status "$tmp/city"
-gc session list --city "$tmp/city"
+pc start "$tmp/city"
+pc status "$tmp/city"
+pc session list --city "$tmp/city"
 ```
 
 Expected behavior:

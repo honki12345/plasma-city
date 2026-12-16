@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-// gascity-dashboard-kb3 (PRD §4 R9): the L0 ambient home derives its
+// plasmacity-dashboard-kb3 (PRD §4 R9): the L0 ambient home derives its
 // staleness tier + age display + favicon-hysteresis input from a single
 // 1s wall-clock tick. Centralising the tick in a context means every
 // consumer re-renders together (cheap for ~10 lanes) and we only pay one

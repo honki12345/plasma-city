@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/pricing"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/usage"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/pricing"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/usage"
 )
 
 // SessionRuntimeResolver resolves provider/runtime details for an existing
@@ -44,7 +44,7 @@ type FactoryConfig struct {
 }
 
 // Factory centralizes worker-boundary object construction for callers such as
-// the API server and gc CLI.
+// the API server and pc CLI.
 type Factory struct {
 	manager               *sessionpkg.Manager
 	store                 beads.Store
@@ -225,7 +225,7 @@ func (f *Factory) HandleForTarget(target string, processNames []string) (Handle,
 			return nil, err
 		}
 		if f.provider != nil {
-			if sessionID, err := f.provider.GetMeta(target, "GC_SESSION_ID"); err == nil && strings.TrimSpace(sessionID) != "" {
+			if sessionID, err := f.provider.GetMeta(target, "PC_SESSION_ID"); err == nil && strings.TrimSpace(sessionID) != "" {
 				return f.SessionByID(strings.TrimSpace(sessionID))
 			}
 		}
@@ -234,7 +234,7 @@ func (f *Factory) HandleForTarget(target string, processNames []string) (Handle,
 		return nil, sessionpkg.ErrSessionNotFound
 	}
 	providerName := strings.TrimSpace(target)
-	if liveProvider, err := f.provider.GetMeta(target, "GC_PROVIDER"); err == nil && strings.TrimSpace(liveProvider) != "" {
+	if liveProvider, err := f.provider.GetMeta(target, "PC_PROVIDER"); err == nil && strings.TrimSpace(liveProvider) != "" {
 		providerName = strings.TrimSpace(liveProvider)
 	}
 	return f.RuntimeHandle(target, providerName, "", processNames)

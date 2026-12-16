@@ -15,10 +15,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 func TestWorkflowGetSelectsScopedRootMatch(t *testing.T) {
@@ -33,9 +33,9 @@ func TestWorkflowGetSelectsScopedRootMatch(t *testing.T) {
 		Title: "City workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_shared",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_shared",
 		},
 	})
 	if err != nil {
@@ -45,9 +45,9 @@ func TestWorkflowGetSelectsScopedRootMatch(t *testing.T) {
 		Title: "Rig workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_shared",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_shared",
 		},
 	})
 	if err != nil {
@@ -84,7 +84,7 @@ func TestWorkflowGetSelectsScopedRootMatch(t *testing.T) {
 
 func TestWorkflowGetPreservesRequestedScopeForUniqueCrossStoreWorkflow(t *testing.T) {
 	state := newFakeState(t)
-	state.cityName = "gascity"
+	state.cityName = "plasmacity"
 	rigStore := beads.NewMemStore()
 	state.cityBeadStore = beads.NewMemStore()
 	state.stores = map[string]beads.Store{"alpha": rigStore}
@@ -93,9 +93,9 @@ func TestWorkflowGetPreservesRequestedScopeForUniqueCrossStoreWorkflow(t *testin
 		Title: "Cross-store workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_city_scope",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_city_scope",
 		},
 	})
 	if err != nil {
@@ -103,7 +103,7 @@ func TestWorkflowGetPreservesRequestedScopeForUniqueCrossStoreWorkflow(t *testin
 	}
 
 	h := newTestCityHandler(t, state)
-	req := httptest.NewRequest(http.MethodGet, cityURL(state, "/workflow/wf_city_scope?scope_kind=city&scope_ref=gascity"), nil)
+	req := httptest.NewRequest(http.MethodGet, cityURL(state, "/workflow/wf_city_scope?scope_kind=city&scope_ref=plasmacity"), nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 
@@ -122,8 +122,8 @@ func TestWorkflowGetPreservesRequestedScopeForUniqueCrossStoreWorkflow(t *testin
 	if snapshot.RootStoreRef != "rig:alpha" {
 		t.Fatalf("root_store_ref = %q, want rig:alpha", snapshot.RootStoreRef)
 	}
-	if snapshot.ScopeKind != "city" || snapshot.ScopeRef != "gascity" {
-		t.Fatalf("scope = %s:%s, want city:gascity", snapshot.ScopeKind, snapshot.ScopeRef)
+	if snapshot.ScopeKind != "city" || snapshot.ScopeRef != "plasmacity" {
+		t.Fatalf("scope = %s:%s, want city:plasmacity", snapshot.ScopeKind, snapshot.ScopeRef)
 	}
 }
 
@@ -133,11 +133,11 @@ func TestWorkflowGetPreservesRequestedScopeForUniqueCrossStoreWorkflow(t *testin
 // ref is the scope the workflow belongs to, so the city-scoped read is a miss
 // (404) and the rig-scoped read is the hit — the deliberate ga-dezas
 // consequence, not a regression to restore. graphroute stamps
-// gc.root_store_ref on every launched step, so this is the shape current
+// pc.root_store_ref on every launched step, so this is the shape current
 // graph.v2 workflows actually take.
 func TestWorkflowGetRejectsCityScopeForRigRootedWorkflow(t *testing.T) {
 	state := newFakeState(t)
-	state.cityName = "gascity"
+	state.cityName = "plasmacity"
 	rigStore := beads.NewMemStore()
 	state.cityBeadStore = beads.NewMemStore()
 	state.stores = map[string]beads.Store{"alpha": rigStore}
@@ -146,10 +146,10 @@ func TestWorkflowGetRejectsCityScopeForRigRootedWorkflow(t *testing.T) {
 		Title: "Rig-rooted workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_rig_rooted_scope",
-			"gc.root_store_ref":   "rig:alpha",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_rig_rooted_scope",
+			"pc.root_store_ref":   "rig:alpha",
 		},
 	})
 	if err != nil {
@@ -157,7 +157,7 @@ func TestWorkflowGetRejectsCityScopeForRigRootedWorkflow(t *testing.T) {
 	}
 
 	h := newTestCityHandler(t, state)
-	req := httptest.NewRequest(http.MethodGet, cityURL(state, "/workflow/wf_rig_rooted_scope?scope_kind=city&scope_ref=gascity"), nil)
+	req := httptest.NewRequest(http.MethodGet, cityURL(state, "/workflow/wf_rig_rooted_scope?scope_kind=city&scope_ref=plasmacity"), nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 
@@ -188,7 +188,7 @@ func TestWorkflowGetRejectsCityScopeForRigRootedWorkflow(t *testing.T) {
 
 func TestWorkflowGetRejectsMismatchedCityScopeForUniqueCrossStoreWorkflow(t *testing.T) {
 	state := newFakeState(t)
-	state.cityName = "gascity"
+	state.cityName = "plasmacity"
 	rigStore := beads.NewMemStore()
 	state.cityBeadStore = beads.NewMemStore()
 	state.stores = map[string]beads.Store{"alpha": rigStore}
@@ -197,9 +197,9 @@ func TestWorkflowGetRejectsMismatchedCityScopeForUniqueCrossStoreWorkflow(t *tes
 		Title: "Cross-store workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_wrong_city_scope",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_wrong_city_scope",
 		},
 	}); err != nil {
 		t.Fatalf("Create(root): %v", err)
@@ -225,8 +225,8 @@ func TestWorkflowGetRejectsInvalidScopeKind(t *testing.T) {
 		Title: "Workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":        "workflow",
-			"gc.workflow_id": "wf_invalid_scope",
+			"pc.kind":        "workflow",
+			"pc.workflow_id": "wf_invalid_scope",
 		},
 	}); err != nil {
 		t.Fatalf("Create(root): %v", err)
@@ -244,7 +244,7 @@ func TestWorkflowGetRejectsInvalidScopeKind(t *testing.T) {
 
 func TestWorkflowGetRejectsMismatchedRigScopeForUniqueCrossStoreWorkflow(t *testing.T) {
 	state := newFakeState(t)
-	state.cityName = "gascity"
+	state.cityName = "plasmacity"
 	rigStore := beads.NewMemStore()
 	state.cityBeadStore = beads.NewMemStore()
 	state.stores = map[string]beads.Store{"alpha": rigStore}
@@ -253,9 +253,9 @@ func TestWorkflowGetRejectsMismatchedRigScopeForUniqueCrossStoreWorkflow(t *test
 		Title: "Rig workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_rig_only",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_rig_only",
 		},
 	}); err != nil {
 		t.Fatalf("Create(root): %v", err)
@@ -272,7 +272,7 @@ func TestWorkflowGetRejectsMismatchedRigScopeForUniqueCrossStoreWorkflow(t *test
 }
 
 // TestWorkflowRootScopeFallsBackToRootStoreRef pins the root-ref fallback
-// (ga-dezas): sling-launch roots stamp only gc.root_store_ref, so the scope a
+// (ga-dezas): sling-launch roots stamp only pc.root_store_ref, so the scope a
 // workflow is presented in comes from the ref its root names, not from the
 // store leg the root happened to be read through. Mirrors runproj's
 // ScopeFromRootStoreRef, which already resolves the run projection this way.
@@ -286,47 +286,47 @@ func TestWorkflowRootScopeFallsBackToRootStoreRef(t *testing.T) {
 		{
 			name: "explicit stamps win over the root store ref",
 			metadata: map[string]string{
-				"gc.scope_kind":     "rig",
-				"gc.scope_ref":      "alpha",
-				"gc.root_store_ref": "city:test-city",
+				"pc.scope_kind":     "rig",
+				"pc.scope_ref":      "alpha",
+				"pc.root_store_ref": "city:test-city",
 			},
 			wantKind: "rig",
 			wantRef:  "alpha",
 		},
 		{
 			name:     "rig root store ref",
-			metadata: map[string]string{"gc.root_store_ref": "rig:beads"},
+			metadata: map[string]string{"pc.root_store_ref": "rig:beads"},
 			wantKind: "rig",
 			wantRef:  "beads",
 		},
 		{
 			name:     "city root store ref",
-			metadata: map[string]string{"gc.root_store_ref": "city:test-city"},
+			metadata: map[string]string{"pc.root_store_ref": "city:test-city"},
 			wantKind: "city",
 			wantRef:  "test-city",
 		},
 		{
 			name:     "class root store ref is not a scope",
-			metadata: map[string]string{"gc.root_store_ref": "class:gmnos"},
+			metadata: map[string]string{"pc.root_store_ref": "class:gmnos"},
 		},
 		{
 			name:     "empty root store ref",
-			metadata: map[string]string{"gc.root_store_ref": ""},
+			metadata: map[string]string{"pc.root_store_ref": ""},
 		},
 		{
 			name: "no metadata at all",
 		},
 		{
 			name:     "malformed root store ref",
-			metadata: map[string]string{"gc.root_store_ref": "rig:"},
+			metadata: map[string]string{"pc.root_store_ref": "rig:"},
 		},
 		{
 			name:     "kindless root store ref",
-			metadata: map[string]string{"gc.root_store_ref": ":beads"},
+			metadata: map[string]string{"pc.root_store_ref": ":beads"},
 		},
 		{
 			name:     "half-stamped root falls through",
-			metadata: map[string]string{"gc.scope_kind": "rig"},
+			metadata: map[string]string{"pc.scope_kind": "rig"},
 		},
 	}
 
@@ -346,7 +346,7 @@ func TestWorkflowRootScopeFallsBackToRootStoreRef(t *testing.T) {
 // ref names must match; the leg's scope must not.
 func TestWorkflowScopeMatchesBindingLegRigRootedRoot(t *testing.T) {
 	info := workflowStoreInfo{ref: "graph:test-city", scopeKind: "city", scopeRef: "test-city"}
-	root := beads.Bead{Metadata: map[string]string{"gc.root_store_ref": "rig:beads"}}
+	root := beads.Bead{Metadata: map[string]string{"pc.root_store_ref": "rig:beads"}}
 
 	if !workflowScopeMatches(info, root, "rig", "beads") {
 		t.Fatal("workflowScopeMatches(rig, beads) = false, want true for a rig-rooted root read through the binding leg")
@@ -373,10 +373,10 @@ func TestWorkflowGetResolvesRigScopeFromRootStoreRefOnBindingLeg(t *testing.T) {
 		Title: "Sling-launched workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_rig_rooted",
-			"gc.root_store_ref":   "rig:beads",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_rig_rooted",
+			"pc.root_store_ref":   "rig:beads",
 		},
 	})
 	if err != nil {
@@ -417,9 +417,9 @@ func TestWorkflowGetMarksSnapshotPartialWhenDepListFails(t *testing.T) {
 		Title: "Workflow with dep errors",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_partial",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_partial",
 		},
 	})
 	if err != nil {
@@ -429,8 +429,8 @@ func TestWorkflowGetMarksSnapshotPartialWhenDepListFails(t *testing.T) {
 		Title: "Work",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.work",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.work",
 		},
 	}); err != nil {
 		t.Fatalf("Create(child): %v", err)
@@ -465,9 +465,9 @@ func TestWorkflowGetHistoricalSnapshotIncludesClosedFallbackChildren(t *testing.
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_closed_history",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_closed_history",
 		},
 	})
 	if err != nil {
@@ -478,8 +478,8 @@ func TestWorkflowGetHistoricalSnapshotIncludesClosedFallbackChildren(t *testing.
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.closed",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.closed",
 		},
 	})
 	if err != nil {
@@ -525,9 +525,9 @@ func TestWorkflowGetOpenSnapshotIncludesClosedFallbackChildren(t *testing.T) {
 		Title: "Open workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_open_history",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_open_history",
 		},
 	})
 	if err != nil {
@@ -538,8 +538,8 @@ func TestWorkflowGetOpenSnapshotIncludesClosedFallbackChildren(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.done",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.done",
 		},
 	})
 	if err != nil {
@@ -586,9 +586,9 @@ func TestWorkflowDeleteIncludesClosedDescendantsAndDeletesBeads(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_delete_closed",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_delete_closed",
 		},
 	})
 	if err != nil {
@@ -599,8 +599,8 @@ func TestWorkflowDeleteIncludesClosedDescendantsAndDeletesBeads(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.closed",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.closed",
 		},
 	})
 	if err != nil {
@@ -645,9 +645,9 @@ func TestWorkflowDeleteResolvesLogicalWorkflowID(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_delete_logical",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_delete_logical",
 		},
 	})
 	if err != nil {
@@ -658,8 +658,8 @@ func TestWorkflowDeleteResolvesLogicalWorkflowID(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.closed",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.closed",
 		},
 	})
 	if err != nil {
@@ -694,9 +694,9 @@ func TestWorkflowGetAllowsMissingScopeFields(t *testing.T) {
 		Title: "Scope optional workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_missing_scope",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_missing_scope",
 		},
 	})
 	if err != nil {
@@ -734,9 +734,9 @@ func TestWorkflowGetScopedRequestSurvivesUnrelatedStoreListFailure(t *testing.T)
 		Title: "City workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_city_partial",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_city_partial",
 		},
 	}); err != nil {
 		t.Fatalf("Create(root): %v", err)
@@ -773,9 +773,9 @@ func TestWorkflowGetUsesSingleSnapshotIndexForHeaderAndBody(t *testing.T) {
 		Title: "Workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf_index",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf_index",
 		},
 	}); err != nil {
 		t.Fatalf("Create(root): %v", err)
@@ -1149,15 +1149,15 @@ func TestWorkflowSQLDependsOnExprFromColumnsSupportsBD104AndBD105(t *testing.T) 
 
 func TestWorkflowSQLSnapshotScopeDefaultsToSelectedStore(t *testing.T) {
 	root := beads.Bead{Metadata: map[string]string{}}
-	info := workflowStoreInfo{scopeKind: "rig", scopeRef: "gascity"}
+	info := workflowStoreInfo{scopeKind: "rig", scopeRef: "plasmacity"}
 
 	scopeKind, scopeRef := workflowSQLSnapshotScope(root, info, "", "")
-	if scopeKind != "rig" || scopeRef != "gascity" {
-		t.Fatalf("scope = (%q, %q), want selected store scope (rig, gascity)", scopeKind, scopeRef)
+	if scopeKind != "rig" || scopeRef != "plasmacity" {
+		t.Fatalf("scope = (%q, %q), want selected store scope (rig, plasmacity)", scopeKind, scopeRef)
 	}
 
-	root.Metadata["gc.scope_kind"] = "city"
-	root.Metadata["gc.scope_ref"] = "maintainer-city"
+	root.Metadata["pc.scope_kind"] = "city"
+	root.Metadata["pc.scope_ref"] = "maintainer-city"
 	scopeKind, scopeRef = workflowSQLSnapshotScope(root, info, "rig", "fallback")
 	if scopeKind != "city" || scopeRef != "maintainer-city" {
 		t.Fatalf("metadata scope = (%q, %q), want metadata override (city, maintainer-city)", scopeKind, scopeRef)
@@ -1174,8 +1174,8 @@ func TestWorkflowGetNormalizesShortScopeRefs(t *testing.T) {
 		Title: "Scoped workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	if err != nil {
@@ -1186,10 +1186,10 @@ func TestWorkflowGetNormalizesShortScopeRefs(t *testing.T) {
 		Title: "Worktree scope",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "expansion.worktree",
-			"gc.scope_role":   "body",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "expansion.worktree",
+			"pc.scope_role":   "body",
 		},
 	})
 	if err != nil {
@@ -1200,10 +1200,10 @@ func TestWorkflowGetNormalizesShortScopeRefs(t *testing.T) {
 		Title: "Implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "expansion.implement",
-			"gc.scope_ref":    "worktree",
-			"gc.scope_role":   "member",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "expansion.implement",
+			"pc.scope_ref":    "worktree",
+			"pc.scope_role":   "member",
 		},
 	})
 	if err != nil {
@@ -1246,7 +1246,7 @@ func TestWorkflowStatusTreatsOpenAssignedWorkAsPending(t *testing.T) {
 		Status:   "open",
 		Assignee: "mayor",
 		Metadata: map[string]string{
-			"gc.routed_to": "mayor",
+			"pc.routed_to": "mayor",
 		},
 	}
 
@@ -1273,7 +1273,7 @@ func TestWorkflowStatusDoesNotTreatRoutedOnlyWorkAsActive(t *testing.T) {
 	bead := beads.Bead{
 		Status: "in_progress",
 		Metadata: map[string]string{
-			"gc.routed_to": "mayor",
+			"pc.routed_to": "mayor",
 		},
 	}
 
@@ -1288,7 +1288,7 @@ func TestWorkflowStatusTreatsSkippedAsSkipped(t *testing.T) {
 	bead := beads.Bead{
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.outcome": "skipped",
+			"pc.outcome": "skipped",
 		},
 	}
 
@@ -1337,7 +1337,7 @@ func TestWorkflowBeadResponseFromBeadEquivalence(t *testing.T) {
 					beadmeta.AttemptMetadataKey:       "  2  ",
 					beadmeta.StepRefMetadataKey:       "  iteration.1.review  ",
 					beadmeta.LogicalBeadIDMetadataKey: "  logical-9  ",
-					beadmeta.ScopeRefMetadataKey:      "  gascity  ",
+					beadmeta.ScopeRefMetadataKey:      "  plasmacity  ",
 				},
 			},
 		},
@@ -1473,7 +1473,7 @@ func TestLogWorkflowSQLFallbackSurfacesGenuineFailures(t *testing.T) {
 
 	// A deployment with no SQL workflow store runs the per-store scan as its
 	// steady state, not a regression — it must stay quiet so the supervisor
-	// does not log on every workflow fetch (gascity#2940).
+	// does not log on every workflow fetch (plasmacity#2940).
 	logWorkflowSQLFallback("wf_quiet", nil)
 	logWorkflowSQLFallback("wf_quiet", errNoSQLWorkflowStores)
 	if buf.Len() != 0 {
@@ -1489,22 +1489,22 @@ func TestLogWorkflowSQLFallbackSurfacesGenuineFailures(t *testing.T) {
 	}
 }
 
-// workflowIDListSpyStore counts only the scan's gc.workflow_id metadata List
-// queries (snapshotFromStore lists by gc.root_bead_id, which is not counted).
+// workflowIDListSpyStore counts only the scan's pc.workflow_id metadata List
+// queries (snapshotFromStore lists by pc.root_bead_id, which is not counted).
 type workflowIDListSpyStore struct {
 	beads.Store
 	calls *int
 }
 
 func (s workflowIDListSpyStore) List(q beads.ListQuery) ([]beads.Bead, error) {
-	if q.Metadata["gc.workflow_id"] != "" {
+	if q.Metadata["pc.workflow_id"] != "" {
 		*s.calls++
 	}
 	return s.Store.List(q)
 }
 
 // Locks in the #2940 scan bound: when a point Get by physical bead id resolves
-// the workflow root, the gc.workflow_id metadata List sweep is skipped entirely
+// the workflow root, the pc.workflow_id metadata List sweep is skipped entirely
 // across all stores (the pre-bound single pass ran it in every store).
 func TestWorkflowGetSkipsMetadataListSweepWhenIDResolvesDirectly(t *testing.T) {
 	state := newFakeState(t)
@@ -1520,8 +1520,8 @@ func TestWorkflowGetSkipsMetadataListSweepWhenIDResolvesDirectly(t *testing.T) {
 		Title: "Rig workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	if err != nil {
@@ -1545,6 +1545,6 @@ func TestWorkflowGetSkipsMetadataListSweepWhenIDResolvesDirectly(t *testing.T) {
 		t.Fatalf("root_bead_id = %q, want %q", snapshot.RootBeadID, root.ID)
 	}
 	if listCalls != 0 {
-		t.Fatalf("gc.workflow_id metadata List ran %d time(s); want 0 once Get resolved the id directly", listCalls)
+		t.Fatalf("pc.workflow_id metadata List ran %d time(s); want 0 once Get resolved the id directly", listCalls)
 	}
 }

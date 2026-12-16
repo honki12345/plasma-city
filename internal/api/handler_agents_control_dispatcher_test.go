@@ -10,15 +10,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 // controlDispatcherAgent is the SDK's control dispatcher as the core pack
-// declares it: a start_command that runs `gc convoy control --serve`, and no
+// declares it: a start_command that runs `pc convoy control --serve`, and no
 // provider.
 func controlDispatcherAgent(t *testing.T, dir string) config.Agent {
 	t.Helper()

@@ -37,7 +37,7 @@ func RequiresToken(key string) bool {
 // overrides an inherited value.
 //
 // On tmux the empty value drives two mechanisms, because a pane is started more
-// than once: an `env -u GC_CONTROLLER_TOKEN` prefix on the initial exec, and a
+// than once: an `env -u PC_CONTROLLER_TOKEN` prefix on the initial exec, and a
 // `set-environment -r` marker on the session so the warm-box relaunch path
 // (respawn-pane, which takes no env argument) starts the agent without it too.
 //

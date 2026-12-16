@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestConfigHasEndpointAuthority(t *testing.T) {
@@ -55,7 +55,7 @@ dolt.auto-start: false
 		t.Fatal("ScopeHasEndpointAuthority(legacy-minimal) = true, want false")
 	}
 	if err := fs.WriteFile(filepath.Join(scope, ".beads", "config.yaml"), []byte(`issue_prefix: gc
-gc.endpoint_origin: managed_city
+pc.endpoint_origin: managed_city
 dolt.auto-start: false
 `), 0o644); err != nil {
 		t.Fatal(err)
@@ -75,7 +75,7 @@ func TestReadConfigStatePreservesDoltMode(t *testing.T) {
 		{
 			name: "yaml parser path",
 			config: "issue_prefix: gc\n" +
-				"gc.endpoint_origin: managed_city\n" +
+				"pc.endpoint_origin: managed_city\n" +
 				"dolt.mode: proxied-server\n",
 			want: "proxied-server",
 		},
@@ -84,7 +84,7 @@ func TestReadConfigStatePreservesDoltMode(t *testing.T) {
 			// Keep the mode in a top-level dotted key while making the
 			// document invalid YAML so ReadConfigState uses its repair scanner.
 			config: "issue_prefix: gc\n" +
-				"gc.endpoint_origin: managed_city\n" +
+				"pc.endpoint_origin: managed_city\n" +
 				"dolt.mode: server\n" +
 				"broken: [\n",
 			want: "server",
@@ -162,8 +162,8 @@ func TestEnsureCanonicalConfigCreatesManagedShape(t *testing.T) {
 		"backup.enabled: false",
 		"dolt:",
 		"disable-event-flush: true",
-		"gc.endpoint_origin: managed_city",
-		"gc.endpoint_status: verified",
+		"pc.endpoint_origin: managed_city",
+		"pc.endpoint_status: verified",
 	} {
 		if !strings.Contains(text, needle) {
 			t.Fatalf("config missing %q:\n%s", needle, text)
@@ -239,10 +239,10 @@ func TestEnsureCanonicalConfigCollapsesDuplicateManagedKeys(t *testing.T) {
 		"issue_prefix: stale",
 		"issue-prefix: old",
 		"issue-prefix: stale",
-		"gc.endpoint_origin: explicit",
-		"gc.endpoint_origin: managed_city",
-		"gc.endpoint_status: unverified",
-		"gc.endpoint_status: verified",
+		"pc.endpoint_origin: explicit",
+		"pc.endpoint_origin: managed_city",
+		"pc.endpoint_status: unverified",
+		"pc.endpoint_status: verified",
 		"dolt.auto-start: true",
 		"dolt.auto-start: true",
 		"",
@@ -271,8 +271,8 @@ func TestEnsureCanonicalConfigCollapsesDuplicateManagedKeys(t *testing.T) {
 	for _, needle := range []string{
 		"issue_prefix: gc",
 		"issue-prefix: gc",
-		"gc.endpoint_origin: managed_city",
-		"gc.endpoint_status: verified",
+		"pc.endpoint_origin: managed_city",
+		"pc.endpoint_status: verified",
 		"dolt.auto-start: false",
 	} {
 		if count := countLineOccurrences(text, needle); count != 1 {
@@ -282,8 +282,8 @@ func TestEnsureCanonicalConfigCollapsesDuplicateManagedKeys(t *testing.T) {
 	for _, forbidden := range []string{
 		"issue_prefix: stale",
 		"issue-prefix: stale",
-		"gc.endpoint_origin: explicit",
-		"gc.endpoint_status: unverified",
+		"pc.endpoint_origin: explicit",
+		"pc.endpoint_status: unverified",
 		"dolt.auto-start: true",
 	} {
 		if strings.Contains(text, forbidden) {
@@ -297,7 +297,7 @@ func TestEnsureCanonicalConfigForcesAutoExportOff(t *testing.T) {
 	// cycle on every write. Managed cities never consume issues.jsonl (Dolt is the
 	// source of truth), so this must be forced off at config time — not just via
 	// BD_EXPORT_AUTO env-var suppression, which leaks when bd is invoked outside
-	// the gc wrapper (agents, humans, bd setup).
+	// the pc wrapper (agents, humans, bd setup).
 	t.Run("sets false when key is absent", func(t *testing.T) {
 		fs := fsys.OSFS{}
 		dir := t.TempDir()
@@ -369,7 +369,7 @@ func TestEnsureCanonicalConfigForcesAutoBackupOff(t *testing.T) {
 	// sync saturated the commit path and wedged the whole town on 2026-06-08
 	// (ga-0eq). Managed scopes back up through mol-dog-backup, so this must be
 	// forced off at config time — not just via BD_BACKUP_ENABLED env-var
-	// suppression, which leaks when bd is invoked outside the gc wrapper
+	// suppression, which leaks when bd is invoked outside the pc wrapper
 	// (agents, humans, bd setup) or before a rig scope is canonicalized.
 	t.Run("sets false when key is absent", func(t *testing.T) {
 		fs := fsys.OSFS{}
@@ -592,8 +592,8 @@ func TestEnsureCanonicalConfigWritesExternalFields(t *testing.T) {
 	}
 	text := string(data)
 	for _, needle := range []string{
-		"gc.endpoint_origin: explicit",
-		"gc.endpoint_status: unverified",
+		"pc.endpoint_origin: explicit",
+		"pc.endpoint_status: unverified",
 		"dolt.host: db.example.com",
 		"dolt.port: 3307",
 		"dolt.user: agent",
@@ -646,8 +646,8 @@ func TestEnsureCanonicalConfigRepairsGluedSyncRemoteLine(t *testing.T) {
 		"issue-prefix: si",
 		"dolt.auto-start: false",
 		"export.auto: false",
-		"gc.endpoint_origin: inherited_city",
-		"gc.endpoint_status: verified",
+		"pc.endpoint_origin: inherited_city",
+		"pc.endpoint_status: verified",
 		"",
 		`sync.remote: "git+ssh://git@example.com/foo/service-inventory.git"  types.custom: molecule,convoy,message,event,gate,merge-request,agent,role,rig,session,spec,convergence,step`,
 		"types.custom: molecule,convoy,message,event,gate,merge-request,agent,role,rig,session,spec,convergence,step",
@@ -806,11 +806,11 @@ func TestSplitGluedConfigLine(t *testing.T) {
 		},
 		{
 			name: "recursive chain",
-			line: `sync.remote: "git+ssh://git@example.com/foo.git"types.custom: "molecule"gc.endpoint_origin: managed_city`,
+			line: `sync.remote: "git+ssh://git@example.com/foo.git"types.custom: "molecule"pc.endpoint_origin: managed_city`,
 			want: []string{
 				`sync.remote: "git+ssh://git@example.com/foo.git"`,
 				`types.custom: "molecule"`,
-				"gc.endpoint_origin: managed_city",
+				"pc.endpoint_origin: managed_city",
 			},
 		},
 		{
@@ -882,8 +882,8 @@ func TestEnsureCanonicalConfigFallsBackToLineRewriteOnMalformedYAML(t *testing.T
 		"issue_prefix: gc",
 		"issue-prefix: gc",
 		"dolt.auto-start: false",
-		"gc.endpoint_origin: managed_city",
-		"gc.endpoint_status: verified",
+		"pc.endpoint_origin: managed_city",
+		"pc.endpoint_status: verified",
 		": not yaml",
 	} {
 		if !strings.Contains(text, needle) {
@@ -1538,7 +1538,7 @@ func TestLoadMetadataStateValidFixtures(t *testing.T) {
 			},
 		},
 		{
-			name:    "a backend gc does not implement leaves its own keys alone",
+			name:    "a backend pc does not implement leaves its own keys alone",
 			fixture: "dolt_with_foreign_backend_residue.json",
 			want: MetadataState{
 				Database:     "dolt",
@@ -1627,13 +1627,13 @@ func TestLoadMetadataStateRejectFixtures(t *testing.T) {
 // ladder in place.
 //
 // The order is a contract, not an accident: an operator whose metadata is wrong
-// in several ways must see the same top-most message on every gc invocation, or
+// in several ways must see the same top-most message on every pc invocation, or
 // the fix they are told to make changes between two runs of the same command.
 // Each case below violates both rungs at once and asserts which one speaks, so
 // swapping the checks in LoadMetadataState fails here.
 //
 // The ladder is two rungs long because the rungs that once followed E2 all
-// validated a connection shape for a backend gc no longer implements. E2 is now
+// validated a connection shape for a backend pc no longer implements. E2 is now
 // the last question the loader asks, and the fields of a backend it does not
 // register are none of its business — a scope bound to one is recognized, and
 // served, before metadata parsing is reached at all.
@@ -1692,7 +1692,7 @@ func TestLoadMetadataStateRejectionOrderIsPinned(t *testing.T) {
 // TestLoadMetadataStateUnknownBackendEnumeratesTheRegisteredSet asserts the
 // content of the E2 refusal, not just that one happened.
 //
-// The message is the deliverable. gc is assembled in more than one shape, and a
+// The message is the deliverable. pc is assembled in more than one shape, and a
 // refusal that recites a list some other assembly's author typed sends the
 // operator to debug a build they do not have. Reading the enumeration back out
 // of the registry is what keeps the sentence true wherever it is printed.
@@ -1773,7 +1773,7 @@ func TestEnsureCanonicalMetadataIsByteIdempotentOnValidFixtures(t *testing.T) {
 			},
 		},
 		{
-			name:    "dolt carrying the keys of a backend gc does not implement",
+			name:    "dolt carrying the keys of a backend pc does not implement",
 			fixture: "dolt_with_foreign_backend_residue.json",
 			state: MetadataState{
 				Database:     "dolt",
@@ -1818,10 +1818,10 @@ func TestEnsureCanonicalMetadataIsByteIdempotentOnValidFixtures(t *testing.T) {
 }
 
 // TestEnsureCanonicalMetadataPreservesKeysGCDoesNotOwn holds the round-trip
-// promise: a key gc does not write is a key gc does not touch.
+// promise: a key pc does not write is a key pc does not touch.
 //
 // The keys under test belong to a backend served by the linked beads library,
-// which is the case that matters — gc cannot tell an inert leftover from live
+// which is the case that matters — pc cannot tell an inert leftover from live
 // configuration for a backend it does not implement, and hand-converting a
 // shape bd itself writes is not something an operator should ever be asked to
 // do. Idempotence is asserted alongside preservation because a canonicalise
@@ -1869,8 +1869,8 @@ func TestEnsureCanonicalMetadataPreservesKeysGCDoesNotOwn(t *testing.T) {
 }
 
 // TestEnsureCanonicalMetadataScrubsDoltModeOnDoltliteCanonicalise pins the one
-// key gc does scrub: dolt_mode on a doltlite scope is gc's own key, written by
-// gc for a backend gc implements, and meaningless on the embedded engine.
+// key pc does scrub: dolt_mode on a doltlite scope is pc's own key, written by
+// pc for a backend pc implements, and meaningless on the embedded engine.
 func TestEnsureCanonicalMetadataScrubsDoltModeOnDoltliteCanonicalise(t *testing.T) {
 	fs := fsys.OSFS{}
 	path := filepath.Join(t.TempDir(), "metadata.json")
@@ -1961,7 +1961,7 @@ func TestEnsureCanonicalConfigDoltModeIdempotent(t *testing.T) {
 // own-it-or-drop-it rule dolt.mode now shares with dolt.host/port/socket/user.
 // It replaces an earlier test that asserted the opposite (preserve on empty):
 // preserving made the key unclearable, so a scope bd migrated to
-// proxied-server kept gc's pre-migration `dolt.mode: server` and every
+// proxied-server kept pc's pre-migration `dolt.mode: server` and every
 // endpoint resolution read the stale value instead of metadata.json (D1).
 func TestEnsureCanonicalConfigDropsExistingDoltModeWhenStateOmitsIt(t *testing.T) {
 	fs := fsys.OSFS{}
@@ -2002,7 +2002,7 @@ func TestEnsureCanonicalConfigDropsExistingDoltModeWhenStateOmitsIt(t *testing.T
 // scrub rule: it removes the metadata key "dolt_mode" (underscore) from a
 // doltlite scope and never the config key "dolt.mode" (dot-separated, which
 // lives in config.yaml), and it removes nothing at all for every other backend
-// — a key gc does not write is not gc's to delete.
+// — a key pc does not write is not pc's to delete.
 func TestCrossBackendKeysToScrubOnlyRemovesKeysGCWrites(t *testing.T) {
 	scrub := crossBackendKeysToScrub("doltlite")
 	if len(scrub) != 1 || scrub[0] != "dolt_mode" {
@@ -2050,7 +2050,7 @@ func TestEnsureCanonicalMetadataPreservesAllKeysOnEmptyBackend(t *testing.T) {
 }
 
 // TestEnsureCanonicalMetadataKeepsBdsPersistedServerBinding pins the boundary
-// between the endpoint keys gc writes and the one bd writes. dolt_server_host
+// between the endpoint keys pc writes and the one bd writes. dolt_server_host
 // and dolt_server_port are `bd init --server --external`'s record of the
 // upstream and nothing else on disk carries it, so canonicalisation scrubbing
 // them re-homes a bd-owned direct-external scope onto a gc-managed server with
@@ -2091,7 +2091,7 @@ func TestEnsureCanonicalMetadataKeepsBdsPersistedServerBinding(t *testing.T) {
 			// Every key of the binding survives, not only the ones the reader
 			// happens to need: dolt_server_user is bd's too, and a canonicalise
 			// that keeps the host while dropping the user still loses part of an
-			// endpoint gc cannot reconstruct.
+			// endpoint pc cannot reconstruct.
 			var before, after map[string]any
 			if err := json.Unmarshal([]byte(input), &before); err != nil {
 				t.Fatal(err)
@@ -2157,7 +2157,7 @@ func TestEnsureCanonicalMetadataScrubsAnUnusableServerBindingFragment(t *testing
 // metadata.json IS bd's config file (configfile.ConfigFileName), and
 // Config.GetDoltDataDir hands DatabasePath the value JSON decoded, untrimmed. A
 // reader resolving the directory bd serves from must therefore not trim; a
-// reader comparing the value against a path gc itself wrote may, because
+// reader comparing the value against a path pc itself wrote may, because
 // SetMetadataDoltDataDir trims on the way in.
 func TestReadMetadataDoltDataDirRawKeepsWhatBeadsKeeps(t *testing.T) {
 	for _, tc := range []struct {

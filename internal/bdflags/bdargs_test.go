@@ -117,7 +117,7 @@ func TestRefusalFiresBehindAGlobalFlag(t *testing.T) {
 	for _, prefix := range prefixes {
 		args := append(append([]string{}, prefix...), "update", "bd-1", "--set-metadata", "a=1", "b=2")
 		verb, rest := SplitGlobalFlags(args)
-		msg, ok := DroppedMetadataRefusal("gc bd", verb, rest)
+		msg, ok := DroppedMetadataRefusal("pc bd", verb, rest)
 		if !ok {
 			t.Errorf("prefix %v: refusal did not fire (verb=%q); the silent 1-of-N write survives", prefix, verb)
 			continue
@@ -172,10 +172,10 @@ func TestDroppedMetadataPairs(t *testing.T) {
 
 // TestDroppedMetadataRefusalOnlyUpdate pins that the refusal is scoped to update.
 func TestDroppedMetadataRefusalOnlyUpdate(t *testing.T) {
-	if _, ok := DroppedMetadataRefusal("gc bd", "create", []string{"t", "--set-metadata", "a=1", "b=2"}); ok {
+	if _, ok := DroppedMetadataRefusal("pc bd", "create", []string{"t", "--set-metadata", "a=1", "b=2"}); ok {
 		t.Error("refusal fired for create; --set-metadata is an update flag")
 	}
-	msg, ok := DroppedMetadataRefusal("gc bd", "update", []string{"bd-1", "--set-metadata", "a=1", "b=2"})
+	msg, ok := DroppedMetadataRefusal("pc bd", "update", []string{"bd-1", "--set-metadata", "a=1", "b=2"})
 	if !ok {
 		t.Fatal("refusal did not fire for update")
 	}

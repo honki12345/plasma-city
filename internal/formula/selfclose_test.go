@@ -23,13 +23,13 @@ description = "Technical health patrol"
 id = "body"
 title = "Capped technical-health patrol"
 needs = ["inspect-in-flight"]
-metadata = { "gc.kind" = "scope", "gc.scope_name" = "technical-health-patrol", "gc.scope_role" = "body" }
+metadata = { "pc.kind" = "scope", "pc.scope_name" = "technical-health-patrol", "pc.scope_role" = "body" }
 
 [[steps]]
 id = "inspect-in-flight"
 title = "Inspect one capped changed/in-flight set"
 needs = []
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope" }
 
 [steps.retry]
 max_attempts = 2
@@ -50,24 +50,24 @@ description = "Scope with a downstream consumer"
 id = "body"
 title = "Scope body"
 needs = ["member"]
-metadata = { "gc.kind" = "scope", "gc.scope_name" = "work", "gc.scope_role" = "body" }
+metadata = { "pc.kind" = "scope", "pc.scope_name" = "work", "pc.scope_role" = "body" }
 
 [[steps]]
 id = "member"
 title = "Scoped member"
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope" }
 
 [[steps]]
 id = "downstream"
 title = "Downstream consumer"
 needs = ["member"]
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member" }
 
 [[steps]]
 id = "cleanup"
 title = "Tear down"
 needs = ["body"]
-metadata = { "gc.kind" = "cleanup", "gc.scope_ref" = "body", "gc.scope_role" = "teardown" }
+metadata = { "pc.kind" = "cleanup", "pc.scope_ref" = "body", "pc.scope_role" = "teardown" }
 `
 
 func compileFormulaSource(t *testing.T, name, source string) *Recipe {
@@ -189,11 +189,11 @@ func TestFindSelfClosingControlEdgesDetectsBothInstances(t *testing.T) {
 	t.Parallel()
 
 	steps := []RecipeStep{
-		{ID: "root", Metadata: map[string]string{"gc.kind": "workflow"}},
-		{ID: "root.body", Metadata: map[string]string{"gc.kind": "scope", "gc.scope_role": "body"}},
-		{ID: "root.member", Metadata: map[string]string{"gc.scope_ref": "body", "gc.scope_role": "member"}},
-		{ID: "root.member-scope-check", Metadata: map[string]string{"gc.kind": "scope-check", "gc.scope_ref": "body", "gc.scope_role": "control"}},
-		{ID: "root.workflow-finalize", Metadata: map[string]string{"gc.kind": "workflow-finalize"}},
+		{ID: "root", Metadata: map[string]string{"pc.kind": "workflow"}},
+		{ID: "root.body", Metadata: map[string]string{"pc.kind": "scope", "pc.scope_role": "body"}},
+		{ID: "root.member", Metadata: map[string]string{"pc.scope_ref": "body", "pc.scope_role": "member"}},
+		{ID: "root.member-scope-check", Metadata: map[string]string{"pc.kind": "scope-check", "pc.scope_ref": "body", "pc.scope_role": "control"}},
+		{ID: "root.workflow-finalize", Metadata: map[string]string{"pc.kind": "workflow-finalize"}},
 	}
 
 	tests := []struct {
@@ -243,14 +243,14 @@ func TestFindSelfClosingControlEdgesAllowsLegitimateEdges(t *testing.T) {
 	t.Parallel()
 
 	steps := []RecipeStep{
-		{ID: "root", Metadata: map[string]string{"gc.kind": "workflow"}},
-		{ID: "root.body", Metadata: map[string]string{"gc.kind": "scope", "gc.scope_role": "body"}},
-		{ID: "root.other-body", Metadata: map[string]string{"gc.kind": "scope", "gc.scope_role": "body"}},
-		{ID: "root.member", Metadata: map[string]string{"gc.scope_ref": "body", "gc.scope_role": "member"}},
-		{ID: "root.member-scope-check", Metadata: map[string]string{"gc.kind": "scope-check", "gc.scope_ref": "body", "gc.scope_role": "control"}},
-		{ID: "root.member-fanout", Metadata: map[string]string{"gc.kind": "fanout", "gc.scope_ref": "body", "gc.scope_role": "control"}},
+		{ID: "root", Metadata: map[string]string{"pc.kind": "workflow"}},
+		{ID: "root.body", Metadata: map[string]string{"pc.kind": "scope", "pc.scope_role": "body"}},
+		{ID: "root.other-body", Metadata: map[string]string{"pc.kind": "scope", "pc.scope_role": "body"}},
+		{ID: "root.member", Metadata: map[string]string{"pc.scope_ref": "body", "pc.scope_role": "member"}},
+		{ID: "root.member-scope-check", Metadata: map[string]string{"pc.kind": "scope-check", "pc.scope_ref": "body", "pc.scope_role": "control"}},
+		{ID: "root.member-fanout", Metadata: map[string]string{"pc.kind": "fanout", "pc.scope_ref": "body", "pc.scope_role": "control"}},
 		{ID: "root.downstream", Metadata: map[string]string{}},
-		{ID: "root.workflow-finalize", Metadata: map[string]string{"gc.kind": "workflow-finalize"}},
+		{ID: "root.workflow-finalize", Metadata: map[string]string{"pc.kind": "workflow-finalize"}},
 	}
 
 	deps := []RecipeDep{
@@ -286,7 +286,7 @@ func TestBundledFormulaCorpusHasNoSelfClosingControlEdges(t *testing.T) {
 
 	dirs := []string{
 		filepath.Join("..", "bootstrap", "packs", "core", "formulas"),
-		filepath.Join("..", "..", "cmd", "gc", "testdata", "formulas"),
+		filepath.Join("..", "..", "cmd", "pc", "testdata", "formulas"),
 	}
 
 	compiled := 0
@@ -319,12 +319,12 @@ func TestRewriteRecipeDepsToControlsSkipsOnlyTheSelfClosingEdge(t *testing.T) {
 	t.Parallel()
 
 	nodes := []RecipeStep{
-		{ID: "mol.body", Metadata: map[string]string{"gc.kind": "scope", "gc.scope_role": "body"}},
-		{ID: "mol.member", Metadata: map[string]string{"gc.scope_ref": "mol.body", "gc.scope_role": "member"}},
+		{ID: "mol.body", Metadata: map[string]string{"pc.kind": "scope", "pc.scope_role": "body"}},
+		{ID: "mol.member", Metadata: map[string]string{"pc.scope_ref": "mol.body", "pc.scope_role": "member"}},
 		{ID: "mol.downstream", Metadata: map[string]string{}},
 	}
 	controls := []RecipeStep{
-		{ID: "mol.member-scope-check", Metadata: map[string]string{"gc.kind": "scope-check", "gc.scope_ref": "mol.body", "gc.scope_role": "control"}},
+		{ID: "mol.member-scope-check", Metadata: map[string]string{"pc.kind": "scope-check", "pc.scope_ref": "mol.body", "pc.scope_role": "control"}},
 	}
 	deps := []RecipeDep{
 		{StepID: "mol.body", DependsOnID: "mol.member", Type: "blocks"},
@@ -354,24 +354,24 @@ func TestApplyFragmentRecipeGraphControlsKeepsTheScopeBodyUnblocked(t *testing.T
 				ID:    "expansion-scoped.body",
 				Title: "Scope body",
 				Metadata: map[string]string{
-					"gc.kind":       "scope",
-					"gc.scope_role": "body",
+					"pc.kind":       "scope",
+					"pc.scope_role": "body",
 				},
 			},
 			{
 				ID:    "expansion-scoped.review",
 				Title: "Review",
 				Metadata: map[string]string{
-					"gc.scope_ref":  "expansion-scoped.body",
-					"gc.scope_role": "member",
+					"pc.scope_ref":  "expansion-scoped.body",
+					"pc.scope_role": "member",
 				},
 			},
 			{
 				ID:    "expansion-scoped.submit",
 				Title: "Submit",
 				Metadata: map[string]string{
-					"gc.scope_ref":  "expansion-scoped.body",
-					"gc.scope_role": "member",
+					"pc.scope_ref":  "expansion-scoped.body",
+					"pc.scope_role": "member",
 				},
 			},
 		},

@@ -11,26 +11,26 @@ import (
 
 // Regression coverage for #5712.
 //
-// The two ephemeral probes emitted inside the `for id in "$GC_SESSION_ID"
-// "$GC_SESSION_NAME" "$GC_ALIAS"` identity loops each read a full-store
+// The two ephemeral probes emitted inside the `for id in "$PC_SESSION_ID"
+// "$PC_SESSION_NAME" "$PC_ALIAS"` identity loops each read a full-store
 // `bd query --limit=0` scan whose predicate does not mention the loop variable
 // — the identity filter is applied by jq AFTER the array comes back. The
 // generated text spells the scan once, so no golden pins the cost; the `for`
 // loop is what multiplies it, and only EXECUTING the script shows that. On the
 // store in the report each scan cost 8-12s, so three identities spent ~40s of
-// `gc hook`'s 60s work-query budget re-fetching an identical array.
+// `pc hook`'s 60s work-query budget re-fetching an identical array.
 //
 // These tests therefore run the generated shell against a fake `bd` that logs
 // every `bd query` it receives, and pin the execution count rather than the
 // spelling.
 
 // fakeBdLoggingQueries returns a fake `bd` that appends each `query`
-// invocation's arguments to $GC_TEST_QUERY_LOG and serves rows verbatim.
+// invocation's arguments to $PC_TEST_QUERY_LOG and serves rows verbatim.
 func fakeBdLoggingQueries(inProgressRows, openRows string) string {
 	return `#!/bin/sh
 case "$1" in
   query)
-    printf '%s\n' "$*" >> "$GC_TEST_QUERY_LOG"
+    printf '%s\n' "$*" >> "$PC_TEST_QUERY_LOG"
     case "$*" in
       *status=in_progress*) printf '%s' '` + inProgressRows + `' ;;
       *status=open*) printf '%s' '` + openRows + `' ;;
@@ -48,7 +48,7 @@ esac
 func scanCounts(t *testing.T, script string, bdScript string, env map[string]string) (inProgress, open int, out string) {
 	t.Helper()
 	log := filepath.Join(t.TempDir(), "queries")
-	full := map[string]string{"GC_TEST_QUERY_LOG": log}
+	full := map[string]string{"PC_TEST_QUERY_LOG": log}
 	for k, v := range env {
 		full[k] = v
 	}
@@ -76,9 +76,9 @@ func scanCounts(t *testing.T, script string, bdScript string, env map[string]str
 // tmux name and alias all differ, so every identity loop runs its full three
 // iterations before falling through.
 var threeIdentities = map[string]string{
-	"GC_SESSION_ID":   "sess-1",
-	"GC_SESSION_NAME": "claude-sess-1",
-	"GC_ALIAS":        "act/claude-1",
+	"PC_SESSION_ID":   "sess-1",
+	"PC_SESSION_NAME": "claude-sess-1",
+	"PC_ALIAS":        "act/claude-1",
 }
 
 // TestEphemeralScanRunsOncePerStatusNotPerIdentity is the #5712 regression: the
@@ -108,9 +108,9 @@ func TestLegacyControlEphemeralScanRunsOncePerStatus(t *testing.T) {
 	}
 	script := legacyControlAssignedWorkQueryScript(QueryTopology{}) + `printf "[]"`
 	env := map[string]string{
-		"GC_SESSION_ID":   "rig-a/control-dispatcher",
-		"GC_SESSION_NAME": "claude-control-dispatcher",
-		"GC_ALIAS":        "act/control-dispatcher",
+		"PC_SESSION_ID":   "rig-a/control-dispatcher",
+		"PC_SESSION_NAME": "claude-control-dispatcher",
+		"PC_ALIAS":        "act/control-dispatcher",
 	}
 	inProgress, open, _ := scanCounts(t, script, fakeBdLoggingQueries("[]", "[]"), env)
 

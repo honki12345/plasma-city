@@ -8,8 +8,8 @@ usage: scripts/test-local-parallel <fast|cmd-gc-process|integration|full>
 
 Environment:
   LOCAL_TEST_JOBS        max concurrent jobs (default: CPU-and-memory-aware)
-  CMD_GC_PROCESS_TOTAL  cmd/gc shard count (default: 6)
-  GC_TEST_INNER_P        override the per-job GOFLAGS=-p= value (default:
+  CMD_GC_PROCESS_TOTAL  cmd/pc shard count (default: 6)
+  PC_TEST_INNER_P        override the per-job GOFLAGS=-p= value (default:
                          outer job budget divided across concurrent jobs)
   GO_TEST_TIMEOUT       per-package go test budget, <n>s|m|h (default: 20m)
 USAGE
@@ -28,11 +28,11 @@ cd "$repo_root"
 # env -i block below cannot drift from the Makefile (scripts/test-gitconfig-path).
 # Exported because the xargs fan-out worker (run_fan_out) expands it in a child
 # process, which inherits only the environment (ga-cesmzs).
-gc_test_gitconfig="$("$repo_root/scripts/test-gitconfig-path")"
-export gc_test_gitconfig
+pc_test_gitconfig="$("$repo_root/scripts/test-gitconfig-path")"
+export pc_test_gitconfig
 # shellcheck source=lib/test-slice.sh
 source "$repo_root/scripts/lib/test-slice.sh"
-gc_test_slice_reexec "$repo_root/scripts/test-local-parallel" "$@"
+pc_test_slice_reexec "$repo_root/scripts/test-local-parallel" "$@"
 # shellcheck source=lib/inner-parallelism.sh
 source "$repo_root/scripts/lib/inner-parallelism.sh"
 
@@ -46,14 +46,14 @@ source "$repo_root/scripts/lib/inner-parallelism.sh"
 # test failure and from push-ownership-guard.sh's unrelated exit-1 contract.
 # Held for this invocation's entire lifetime and released automatically on
 # exit — success, failure, or crash — via the kernel-managed flock plus this
-# trap. GC_PUSH_GATE_NO_CAP=1 bypasses the cap entirely for one invocation.
+# trap. PC_PUSH_GATE_NO_CAP=1 bypasses the cap entirely for one invocation.
 # shellcheck source=push-gate-lock-lib.sh disable=SC1091
 source "$repo_root/scripts/push-gate-lock-lib.sh"
 gate_slot_dir="$(push_gate_slots_dir)" || gate_slot_dir="$repo_root/.git/gate-slots"
 gate_fd=""
-gate_label="${GC_SESSION_NAME:-${GC_AGENT:-${GC_TEMPLATE:-unknown}}}:${mode}"
+gate_label="${PC_SESSION_NAME:-${PC_AGENT:-${PC_TEMPLATE:-unknown}}}:${mode}"
 if ! push_gate_acquire_slot "$gate_slot_dir" gate_fd "$gate_label"; then
-  echo "push-gate: giving up after the wait bound; rerun once a slot frees, or set GC_PUSH_GATE_NO_CAP=1 to bypass this cap for one invocation" >&2
+  echo "push-gate: giving up after the wait bound; rerun once a slot frees, or set PC_PUSH_GATE_NO_CAP=1 to bypass this cap for one invocation" >&2
   exit 75
 fi
 
@@ -64,37 +64,37 @@ fi
 # outer drain window is deliberately wider than theirs.
 # shellcheck source=lib/harness-reap.sh
 source "$repo_root/scripts/lib/harness-reap.sh"
-gc_local_parallel_drain_ticks=100
-gc_local_parallel_on_signal() {
+pc_local_parallel_drain_ticks=100
+pc_local_parallel_on_signal() {
   local sig="$1"
-  gc_harness_terminate_group "${gc_harness_supervised_pgid:-}" "$gc_local_parallel_drain_ticks"
+  pc_harness_terminate_group "${pc_harness_supervised_pgid:-}" "$pc_local_parallel_drain_ticks"
   trap - "$sig"
   kill -"$sig" $$
 }
-trap 'gc_harness_terminate_group "${gc_harness_supervised_pgid:-}" "$gc_local_parallel_drain_ticks"; push_gate_release_slot "$gate_fd"' EXIT
-trap 'gc_local_parallel_on_signal INT' INT
-trap 'gc_local_parallel_on_signal TERM' TERM
-trap 'gc_local_parallel_on_signal HUP' HUP
+trap 'pc_harness_terminate_group "${pc_harness_supervised_pgid:-}" "$pc_local_parallel_drain_ticks"; push_gate_release_slot "$gate_fd"' EXIT
+trap 'pc_local_parallel_on_signal INT' INT
+trap 'pc_local_parallel_on_signal TERM' TERM
+trap 'pc_local_parallel_on_signal HUP' HUP
 
-# GC_DOLT_PORT / BEADS_DOLT_SERVER_PORT point bd at the live shared city Dolt
+# PC_DOLT_PORT / BEADS_DOLT_SERVER_PORT point bd at the live shared city Dolt
 # server. They must never reach `go test`, or every bd-forking test writes to
 # PRODUCTION Dolt and stalls bd writes city-wide (ga-w2kh1r). The per-job
 # `env -i` below already drops them; unsetting here keeps them out of this
 # script's own go-env probes and documents the invariant. A bare `go test`
 # outside this harness is covered separately by internal/testenv, which scrubs
 # these vars at test-binary init in every covered package.
-unset GC_DOLT_PORT BEADS_DOLT_SERVER_PORT
+unset PC_DOLT_PORT BEADS_DOLT_SERVER_PORT
 
 local_jobs="${LOCAL_TEST_JOBS:-$("$repo_root/scripts/test-local-job-count")}"
 cmd_gc_total="${CMD_GC_PROCESS_TOTAL:-6}"
 
-# One per-package go test budget for the unit sweep and the cmd/gc shards. The
+# One per-package go test budget for the unit sweep and the cmd/pc shards. The
 # fan-out runs LOCAL_TEST_JOBS heavyweight test binaries at once, so a package's
 # wall time here is far above its runtime in isolation and Go's built-in 10m
 # default fires on aggregate load rather than on a real hang: six packages
 # panicked with "test timed out after 10m0s" while still working through their
 # test lists, which made this target unusable as the merge baseline (ga-9au).
-# The unit sweep and the cmd/gc shards contend for the same box, so they share
+# The unit sweep and the cmd/pc shards contend for the same box, so they share
 # one number — two independently tuned budgets are what drifted apart before.
 # GO_TEST_TIMEOUT deliberately does not reach the integration jobs: it is not
 # in the per-job `env -i` allowlist below and is not prefixed onto their
@@ -134,13 +134,13 @@ add_fsys_compile_job() {
     'tmp=$(mktemp -d); trap '"'"'rm -rf "$tmp"'"'"' EXIT; GOOS=darwin GOARCH=arm64 go test -c -o "$tmp/fsys.test" ./internal/fsys'
 }
 
-# The unit sweep runs with -count=1, mirroring the cmd/gc shards' GO_TEST_COUNT=1
+# The unit sweep runs with -count=1, mirroring the cmd/pc shards' GO_TEST_COUNT=1
 # so it is a real run rather than a cached-result stall, and shares the shards'
 # timeout budget. Package parallelism is bounded separately for every job by the
 # GOFLAGS -p export below (ga-04m84s), so it is not pinned on this command.
 add_unit_core_job() {
   add_job "unit-core" \
-    "GC_FAST_UNIT=1 go test -count=1 -timeout ${go_test_timeout} \$(go list ./... | grep -v '^github.com/gastownhall/gascity/cmd/gc$')"
+    "PC_FAST_UNIT=1 go test -count=1 -timeout ${go_test_timeout} \$(go list ./... | grep -v '^github.com/honki12345/plasma-city/cmd/pc$')"
 }
 
 # Runs as a direct shell job rather than through a `go test` wrapper because a
@@ -163,15 +163,15 @@ add_local_concurrency_selftest_job() {
 
 add_cmd_gc_shards() {
   local label_prefix="$1"
-  local gc_fast_unit="$2"
+  local pc_fast_unit="$2"
   local tags="$3"
   local i command
   for i in $(seq 1 "$cmd_gc_total"); do
-    command="GC_FAST_UNIT=${gc_fast_unit} GO_TEST_COUNT=1 GO_TEST_TIMEOUT=${go_test_timeout}"
+    command="PC_FAST_UNIT=${pc_fast_unit} GO_TEST_COUNT=1 GO_TEST_TIMEOUT=${go_test_timeout}"
     if [[ -n "$tags" ]]; then
       command+=" GO_TEST_TAGS=${tags}"
     fi
-    command+=" ./scripts/test-go-test-shard ./cmd/gc ${i} ${cmd_gc_total}"
+    command+=" ./scripts/test-go-test-shard ./cmd/pc ${i} ${cmd_gc_total}"
     add_job "${label_prefix}-${i}-of-${cmd_gc_total}" "$command"
   done
 }
@@ -213,7 +213,7 @@ case "$mode" in
     add_unit_core_job
     add_push_gate_lock_selftest_job
     add_local_concurrency_selftest_job
-    add_cmd_gc_shards "unit-cmd-gc" "1" ""
+    add_cmd_gc_shards "unit-cmd-pc" "1" ""
     ;;
   cmd-gc-process)
     add_cmd_gc_shards "cmd-gc-process" "0" ""
@@ -247,7 +247,7 @@ fi
 # machine. Divide the outer budget across the concurrent jobs so each
 # claims only its fair share (see inner-parallelism.sh for the -p vs
 # -parallel scope caveat) (ga-04m84s).
-inner_p="$(gc_inner_parallelism "$local_jobs" "${#jobspecs[@]}")"
+inner_p="$(pc_inner_parallelism "$local_jobs" "${#jobspecs[@]}")"
 export GOFLAGS="${GOFLAGS:+$GOFLAGS }-p=${inner_p}"
 
 cleanup_log_dir=1
@@ -255,7 +255,7 @@ if [[ -n "${LOCAL_TEST_LOG_DIR:-}" ]]; then
   log_dir="$LOCAL_TEST_LOG_DIR"
   cleanup_log_dir=0
 else
-  log_dir="$(mktemp -d "${TMPDIR:-/var/tmp}/gc-local-tests.XXXXXX")"
+  log_dir="$(mktemp -d "${TMPDIR:-/var/tmp}/pc-local-tests.XXXXXX")"
 fi
 export LOCAL_TEST_LOG_DIR="$log_dir"
 export TEST_LOCAL_GOPATH="$gopath_val"
@@ -284,18 +284,18 @@ export TEST_LOCAL_NICE="$nice_prefix"
 # such orphan was misdiagnosed as disk pressure until it was measured
 # (kit-k72d). The age floor is the go test budget, so nothing belonging to a
 # concurrently starting sibling run is ever in scope.
-sweep_min_age_seconds="$(gc_harness_duration_seconds "$go_test_timeout")" || sweep_min_age_seconds=3600
-gc_harness_sweep_stale_orphans "$sweep_min_age_seconds"
+sweep_min_age_seconds="$(pc_harness_duration_seconds "$go_test_timeout")" || sweep_min_age_seconds=3600
+pc_harness_sweep_stale_orphans "$sweep_min_age_seconds"
 
 echo "Running ${#jobspecs[@]} ${mode} job(s) with LOCAL_TEST_JOBS=${local_jobs} inner_p=${inner_p}"
 
 set +e
 # Sever gate-FD inheritance at the fan-out boundary (ga-owh20p): the slot FD
 # is closed inside this subshell before any job starts, so no job — and no
-# daemon a job leaks (tmux server, dolt sql-server, an escaped `gc`) — ever
+# daemon a job leaks (tmux server, dolt sql-server, an escaped `pc`) — ever
 # holds a copy of it and pins the slot after this invocation dies. The parent
 # keeps the FD for the whole run, so nothing is lost. The -n guard is
-# load-bearing: GC_PUSH_GATE_NO_CAP=1 and the missing-flock degrade path both
+# load-bearing: PC_PUSH_GATE_NO_CAP=1 and the missing-flock degrade path both
 # leave gate_fd empty, and `exec >&-` with an empty FD would close stdout.
 #
 # Run as a supervised process group rather than a bare subshell so the whole
@@ -321,12 +321,12 @@ run_fan_out() {
     LOGNAME="${LOGNAME:-}" \
     SHELL="${SHELL:-/bin/sh}" \
     GIT_CONFIG_NOSYSTEM=1 \
-    GIT_CONFIG_GLOBAL="$gc_test_gitconfig" \
+    GIT_CONFIG_GLOBAL="$pc_test_gitconfig" \
     LANG="${LANG:-C.UTF-8}" \
     TMPDIR="${TMPDIR:-/var/tmp}" \
     OBSERVABLE_TEST_LOG="${OBSERVABLE_TEST_LOG-}" \
     OBSERVABLE_FAILURE_LINES="${OBSERVABLE_FAILURE_LINES-}" \
-    GC_TEST_NO_SLICE="${GC_TEST_NO_SLICE-}" \
+    PC_TEST_NO_SLICE="${PC_TEST_NO_SLICE-}" \
     XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" \
     GOPATH="${TEST_LOCAL_GOPATH}" \
     GOCACHE="${TEST_LOCAL_GOCACHE}" \
@@ -359,7 +359,7 @@ run_fan_out() {
 }
 # No watchdog deadline here: each shard runner owns its own, sized to its own
 # go test budget. A second global one would only fire late and less precisely.
-gc_harness_run_supervised "${mode} fan-out" "" 0 -- run_fan_out
+pc_harness_run_supervised "${mode} fan-out" "" 0 -- run_fan_out
 status=$?
 set -e
 

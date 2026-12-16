@@ -26,17 +26,17 @@ func goldenFixtures() map[string]Config {
 			Lifecycle: LifecycleOneShot,
 			Env: map[string]string{
 				// every allow-listed key (behavioral identity) ...
-				"GC_CITY": "c1", "GC_CITY_PATH": "/city",
-				"GC_RIG": "r1", "GC_RIG_ROOT": "/rig", "BEADS_DIR": "/beads",
-				"GC_TEMPLATE": "claude", "GC_SKILLS_DIR": "/skills", "GC_BLESSED_BIN_DIR": "/bin",
-				"GC_PUBLICATION_PROVIDER":           "cf",
-				"GC_PUBLICATION_PUBLIC_BASE_DOMAIN": "ex.com",
-				"GC_PUBLICATION_PUBLIC_BASE_URL":    "https://ex.com",
-				"GC_PUBLICATION_TENANT_BASE_DOMAIN": "t.ex.com",
-				"GC_PUBLICATION_TENANT_BASE_URL":    "https://t.ex.com",
-				"GC_PUBLICATION_TENANT_SLUG":        "acme",
+				"PC_CITY": "c1", "PC_CITY_PATH": "/city",
+				"PC_RIG": "r1", "PC_RIG_ROOT": "/rig", "BEADS_DIR": "/beads",
+				"PC_TEMPLATE": "claude", "PC_SKILLS_DIR": "/skills", "PC_BLESSED_BIN_DIR": "/bin",
+				"PC_PUBLICATION_PROVIDER":           "cf",
+				"PC_PUBLICATION_PUBLIC_BASE_DOMAIN": "ex.com",
+				"PC_PUBLICATION_PUBLIC_BASE_URL":    "https://ex.com",
+				"PC_PUBLICATION_TENANT_BASE_DOMAIN": "t.ex.com",
+				"PC_PUBLICATION_TENANT_BASE_URL":    "https://t.ex.com",
+				"PC_PUBLICATION_TENANT_SLUG":        "acme",
 				// ... plus excluded keys that must NOT affect the hash.
-				"GC_SESSION_ID": "ignored", "GC_AGENT": "ignored", "NOT_GC": "ignored",
+				"PC_SESSION_ID": "ignored", "PC_AGENT": "ignored", "NOT_GC": "ignored",
 			},
 			OperatorEnv: map[string]string{"OPERATOR_AUTHORED": "v1", "ANOTHER_KEY": "v2"},
 			MCPServers: []MCPServerConfig{{
@@ -134,11 +134,11 @@ func TestEnvFingerprintAllowPin(t *testing.T) {
 	// key changes fingerprints (e.g. Upstream injection during the refactor must
 	// NOT leak ANTHROPIC_* in here); removing one drops drift detection.
 	want := []string{
-		"BEADS_DIR", "GC_BLESSED_BIN_DIR", "GC_CITY", "GC_CITY_PATH",
-		"GC_PUBLICATION_PROVIDER", "GC_PUBLICATION_PUBLIC_BASE_DOMAIN",
-		"GC_PUBLICATION_PUBLIC_BASE_URL", "GC_PUBLICATION_TENANT_BASE_DOMAIN",
-		"GC_PUBLICATION_TENANT_BASE_URL", "GC_PUBLICATION_TENANT_SLUG",
-		"GC_RIG", "GC_RIG_ROOT", "GC_SKILLS_DIR", "GC_TEMPLATE",
+		"BEADS_DIR", "PC_BLESSED_BIN_DIR", "PC_CITY", "PC_CITY_PATH",
+		"PC_PUBLICATION_PROVIDER", "PC_PUBLICATION_PUBLIC_BASE_DOMAIN",
+		"PC_PUBLICATION_PUBLIC_BASE_URL", "PC_PUBLICATION_TENANT_BASE_DOMAIN",
+		"PC_PUBLICATION_TENANT_BASE_URL", "PC_PUBLICATION_TENANT_SLUG",
+		"PC_RIG", "PC_RIG_ROOT", "PC_SKILLS_DIR", "PC_TEMPLATE",
 	}
 	var got []string
 	for k := range envFingerprintAllow {

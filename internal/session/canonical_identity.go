@@ -13,7 +13,7 @@ const (
 	//
 	// It is the level-triggered replacement (S19) for re-deriving identity every
 	// tick from up to six competing metadata/label sources through the precedence
-	// ladders in cmd/gc. When the record is present every read collapses to one
+	// ladders in cmd/pc. When the record is present every read collapses to one
 	// field read; the config-derived ladder is consulted only to heal an absent
 	// record. Stage 2 is WRITE-ONLY: this key is stamped but no decision path
 	// reads it yet (the reader cutover is Stage 5).

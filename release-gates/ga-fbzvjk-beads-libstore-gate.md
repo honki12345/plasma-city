@@ -2,7 +2,7 @@
 
 - Deploy bead: ga-fbzvjk
 - Source review bead: ga-pjiitc
-- PR: https://github.com/gastownhall/gascity/pull/3283
+- PR: https://github.com/honki12345/plasma-city/pull/3283
 - Branch: builder/ga-rle1j4.4-beads-libstore
 - Reviewed commit: cf0e1aa6781495d87f36ec60bc793dcc9f7d5867
 - Base checked: origin/main at 91e64b9a159811484a50341f5596f664aa424d3d

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // t3SeamProvider wires a Provider (via its seams) to a mock T3 bridge whose
@@ -24,10 +24,10 @@ func t3SeamProvider(t *testing.T) (runtime.Runtime, runtime.Transport, *t3Bridge
 				"id":        "thread-1",
 				"projectId": "project-1",
 				"customMetadata": map[string]interface{}{
-					"gc.agent":           "agent-a",
-					"gc.sessionName":     "agent-a",
-					"gc.runtimeProvider": "codex",
-					"gc.startupModel":    "gpt-5.4",
+					"pc.agent":           "agent-a",
+					"pc.sessionName":     "agent-a",
+					"pc.runtimeProvider": "codex",
+					"pc.startupModel":    "gpt-5.4",
 				},
 				"session": map[string]interface{}{"status": "ready"},
 			},
@@ -36,7 +36,7 @@ func t3SeamProvider(t *testing.T) (runtime.Runtime, runtime.Transport, *t3Bridge
 	t.Cleanup(server.Close)
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
 	t.Setenv("T3_WS_URL", server.wsURL())
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 	p := &Provider{
 		watchers:     make(map[string]context.CancelFunc),
 		recentStarts: make(map[string]time.Time),

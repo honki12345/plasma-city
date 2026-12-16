@@ -2,7 +2,7 @@
 title: "Removing multi Agent Config"
 ---
 
-Gas City no longer supports `multi = true` on agents.
+Plasma City no longer supports `multi = true` on agents.
 
 ## What to change
 
@@ -10,19 +10,19 @@ Gas City no longer supports `multi = true` on agents.
 2. Create interactive sessions from that template with:
 
 ```bash
-gc session new <template>
+pc session new <template>
 ```
 
 ## Old multi-instance beads
 
-If you previously used `gc session new` (formerly `gc agent start`) with the old multi-instance model,
+If you previously used `pc session new` (formerly `pc agent start`) with the old multi-instance model,
 your bead store may still contain open beads with labels like:
 
 - `multi:<template>`
 - `instance:<name>`
 - `state:running` or `state:stopped`
 
-Those beads are no longer used by Gas City. If you want to clean them up,
+Those beads are no longer used by Plasma City. If you want to clean them up,
 close them manually.
 
 Example:

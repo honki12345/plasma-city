@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // listErrStore wraps a Store but fails List, so the attachment probe in
@@ -23,7 +23,7 @@ func (s listErrStore) List(beads.ListQuery) ([]beads.Bead, error) {
 	return nil, s.err
 }
 
-// A bead routed raw (gc.routed_to set, no molecule) by an earlier plain sling
+// A bead routed raw (pc.routed_to set, no molecule) by an earlier plain sling
 // reads as Idempotent, which would silently no-op a later `--on <formula>`.
 // onFormulaNeedsAttachment overrides that ONLY when there is no molecule to
 // attach — so the footgun bead attaches, while a bead that already has a
@@ -34,7 +34,7 @@ func TestOnFormulaNeedsAttachment(t *testing.T) {
 	routedRaw, err := store.Create(beads.Bead{
 		Type:     "task",
 		Status:   "open",
-		Metadata: map[string]string{"gc.routed_to": "worker"},
+		Metadata: map[string]string{"pc.routed_to": "worker"},
 	})
 	if err != nil {
 		t.Fatalf("create: %v", err)
@@ -58,7 +58,7 @@ func TestOnFormulaNeedsAttachment(t *testing.T) {
 		Type:     "task",
 		Status:   "open",
 		Assignee: "worker",
-		Metadata: map[string]string{"gc.routed_to": "worker"},
+		Metadata: map[string]string{"pc.routed_to": "worker"},
 	})
 	if err != nil {
 		t.Fatalf("create claimed: %v", err)
@@ -72,7 +72,7 @@ func TestOnFormulaNeedsAttachment(t *testing.T) {
 	}
 }
 
-// The footgun the fix addresses: a bead routed raw to the target (gc.routed_to
+// The footgun the fix addresses: a bead routed raw to the target (pc.routed_to
 // set + a convoy) reads as Idempotent, so a plain sling no-ops. --on must not
 // be gated on that when the bead has no molecule.
 func TestRoutedRawBeadReadsIdempotentWhichOnFormulaMustOverride(t *testing.T) {
@@ -86,7 +86,7 @@ func TestRoutedRawBeadReadsIdempotentWhichOnFormulaMustOverride(t *testing.T) {
 		Type:     "task",
 		Status:   "open",
 		ParentID: convoy.ID,
-		Metadata: map[string]string{"gc.routed_to": "worker"},
+		Metadata: map[string]string{"pc.routed_to": "worker"},
 	})
 	if err != nil {
 		t.Fatalf("create bead: %v", err)
@@ -110,7 +110,7 @@ func TestRoutedRawBeadReadsIdempotentWhichOnFormulaMustOverride(t *testing.T) {
 // regressed — asserted here directly rather than only in the doc comment.
 func TestOnFormulaNeedsAttachmentMoleculePresentStaysIdempotent(t *testing.T) {
 	store := beads.NewMemStoreFrom(0, []beads.Bead{
-		{ID: "BL-1", Type: "task", Status: "open", Metadata: map[string]string{"gc.routed_to": "worker"}},
+		{ID: "BL-1", Type: "task", Status: "open", Metadata: map[string]string{"pc.routed_to": "worker"}},
 		{ID: "MOL-1", Type: "molecule", Status: "open", ParentID: "BL-1"},
 	}, nil)
 	deps := SlingDeps{Store: store}
@@ -131,7 +131,7 @@ func TestOnFormulaNeedsAttachmentMoleculePresentStaysIdempotent(t *testing.T) {
 // preserves the idempotent state.
 func TestOnFormulaNeedsAttachmentProbeErrorStaysIdempotent(t *testing.T) {
 	mem := beads.NewMemStoreFrom(0, []beads.Bead{
-		{ID: "BL-1", Type: "task", Status: "open", Metadata: map[string]string{"gc.routed_to": "worker"}},
+		{ID: "BL-1", Type: "task", Status: "open", Metadata: map[string]string{"pc.routed_to": "worker"}},
 	}, nil)
 	probeErr := errors.New("store unavailable")
 	store := listErrStore{Store: mem, err: probeErr}
@@ -159,7 +159,7 @@ func TestResolveIdempotentShortCircuitWarnsWhenOnFormulaSkippedForClaim(t *testi
 			Type:     "task",
 			Status:   "open",
 			Assignee: "worker",
-			Metadata: map[string]string{"gc.routed_to": "worker"},
+			Metadata: map[string]string{"pc.routed_to": "worker"},
 		},
 	}, nil)
 	deps := SlingDeps{Store: store}

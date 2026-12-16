@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // FormulaListBody is the response body for GET /v0/formulas.
@@ -153,7 +153,7 @@ func (s *Server) formulaDetail(ctx context.Context, rawName, rawScopeKind, rawSc
 		return nil, apierr.InvalidRequest.Msg(msg)
 	}
 
-	// Workflow roots persist the routed agent identity as gc.routed_to
+	// Workflow roots persist the routed agent identity as pc.routed_to
 	// (ga-eld2x / #2763), and run-detail clients echo that identity back as
 	// the preview target. A configured agent identity has no bead-store
 	// entry, so resolve it against the city config and let the graph.v2
@@ -222,7 +222,7 @@ func (s *Server) humaHandleFormulaFeed(_ context.Context, input *FormulaFeedInpu
 	// every tick, so the index-keyed entry missed on nearly every poll and
 	// the slow body was rebuilt per request — the #3208 feed latency. The
 	// endpoint has no blocking variant, so there is no strict-freshness
-	// caller to bypass for (same lever as /status in gascity#3186).
+	// caller to bypass for (same lever as /status in plasmacity#3186).
 	cacheKey := "formula-feed?" + scopeKind + "|" + scopeRef + "|" + strconv.Itoa(input.Limit)
 	bucket := responseCacheTimeBucket(time.Now())
 	if body, ok := cachedResponseAs[formulaFeedBody](s, cacheKey, bucket); ok {

@@ -10,7 +10,7 @@
 - Gate result: **PASS with attributed pre-existing failures**
 
 `docs/PROJECT_MANIFEST.md` is not present in this checkout. This record applies
-the active deployer release criteria loaded by `gc prime`, the source bead's six
+the active deployer release criteria loaded by `pc prime`, the source bead's six
 acceptance criteria, and the repository test policy in `TESTING.md`.
 
 ## Gate criteria
@@ -20,7 +20,7 @@ acceptance criteria, and the repository test policy in `TESTING.md`.
 | 1 | Review PASS present | **PASS** | Closed review bead `ga-6lef30` records `verdict: pass` for the exact reviewed source `a05c219cca80599f806c82068865ac201a7c7bd2`. Its metadata and deploy handoff both pin that full SHA. |
 | 2 | Acceptance criteria met | **PASS** | The pure routing tests cover below-limit behavior, exact raw/quoted thresholds, quote inflation, UTF-8 byte counting, `arg`/`flag`/`none`, ACP, tmux fallback, and unsupported-runtime failure. Prepared-start tests prove unsupported runtimes fail before provider start and that structured logs omit prompt content. `TestDoStartSession_OversizedPromptNudgeFallbackSendsFullContentAfterReady` proves a realistic oversized tmux launch removes the prompt from argv, passes readiness, and submits the byte-exact payload post-start. All named tests passed. |
 | 3 | Tests pass | **PASS with attributed failures** | The documented full-scope command, `make test-local-full-parallel`, completed 36/40 jobs PASS and 4/40 jobs raw FAIL, with no test SKIP event observed. Four unique failures reduce to the pre-existing tracked conditions documented below. All 14 diff-owned top-level tests passed; none skipped or failed. `waiver_ref: none`. |
-| 3b | Policy, build, and static checks | **PASS** | `make test-ci-policy`, `LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=origin/main make fmt-check-changed lint-affected`, `go build ./...`, and `go vet ./...` all exited 0. The affected static closure was `./cmd/gc ./internal/runtime/tmux ./scripts` and reported `0 issues`. |
+| 3b | Policy, build, and static checks | **PASS** | `make test-ci-policy`, `LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=origin/main make fmt-check-changed lint-affected`, `go build ./...`, and `go vet ./...` all exited 0. The affected static closure was `./cmd/pc ./internal/runtime/tmux ./scripts` and reported `0 issues`. |
 | 3c | CI-config lane run | **PASS / n/a** | No workflow, action, matrix, timeout, required-check list, `Makefile`, or `scripts/cipolicy` path changed. `ci_lane_run: n/a (no CI-config change)`. |
 | 4 | No unresolved HIGH review findings | **PASS** | Review bead `ga-6lef30` records no blocking style, security, specification, or coverage finding; the only style note is explicitly minor/non-blocking. |
 | 5 | Final branch clean | **PASS** | `git status --porcelain=v1` produced no output before this checklist was added, and `git diff --check origin/main...a05c219cca80599f806c82068865ac201a7c7bd2` was clean. Cleanliness is rechecked after the gate commit. |
@@ -47,7 +47,7 @@ a05c219cca chore(scripts): register oversized-nudge fallback test in tmux manife
 ```
 
 Net diff: 8 files, 924 insertions, 28 deletions. Paths are confined to
-`cmd/gc`, `internal/runtime/tmux`, and the tmux test manifest under `scripts`.
+`cmd/pc`, `internal/runtime/tmux`, and the tmux test manifest under `scripts`.
 There are no `.claude/**`, API-schema, dashboard, workflow, or unrelated package
 paths.
 
@@ -65,7 +65,7 @@ assert_deploy_ancestry_scope origin/main a05c219cca80599f806c82068865ac201a7c7bd
 - `test_cmd_scope`: `full-suite`
 - `test_counts`: 36 PASS jobs, 4 raw FAIL jobs, 0 SKIP jobs; 4 unique top-level failing tests/conditions; no `--- SKIP:` event in the 40 job logs
 - `full_log`: `/var/tmp/ga-slqjmk-gate.lcXdrf/full-suite.out`
-- `shard_logs`: `/var/tmp/gc-local-tests.JmQvPk`
+- `shard_logs`: `/var/tmp/pc-local-tests.JmQvPk`
 - `skip_justification`: none needed; no test skip was observed
 - `waiver_ref`: none
 - `ci_lane_run`: n/a — no CI-config change
@@ -77,7 +77,7 @@ a missing runtime.
 
 ### Diff-owned tests
 
-The full runner's green `cmd/gc` and `internal/runtime/tmux` shards enumerated
+The full runner's green `cmd/pc` and `internal/runtime/tmux` shards enumerated
 the candidate's tests by name. The non-verbose `scripts` package ran in the
 full suite; a supplemental exact-head named run recorded its five manifest
 tests explicitly in `/var/tmp/ga-slqjmk-gate.lcXdrf/diff-owned-scripts.log`.
@@ -104,7 +104,7 @@ tests explicitly in `/var/tmp/ga-slqjmk-gate.lcXdrf/diff-owned-scripts.log`.
 | Failure | Tracker | Four-clause attribution |
 |---|---|---|
 | `TestRepositoryLedgerMatchesCensusAndDocumentation` in `unit-core` and `integration-packages-core-4-of-4` | `ga-cp3hwi.1` | Not diff-owned; tracker predates this run and the sighting was appended. Mechanism proof: the exact failure compares checked-in resource-ledger baselines with bootstrap-policy values, while the candidate changes neither resource-census package nor either baseline. No failing-path overlap. |
-| `TestDockerSessionProtocol/context_cancellation_rolls_back_created_container` in `unit-core` | `ga-d5l7kb` | Not diff-owned; tracker predates this run and names the exact empty immutable-ID-cleanup signature. Mechanism proof: the test executes unchanged `scripts/gc-session-docker`, its unchanged fake Docker fixture, and unchanged `internal/runtime/exec`; the candidate's separate tmux manifest tests cannot alter that protocol. No failing-file overlap. |
+| `TestDockerSessionProtocol/context_cancellation_rolls_back_created_container` in `unit-core` | `ga-d5l7kb` | Not diff-owned; tracker predates this run and names the exact empty immutable-ID-cleanup signature. Mechanism proof: the test executes unchanged `scripts/pc-session-docker`, its unchanged fake Docker fixture, and unchanged `internal/runtime/exec`; the candidate's separate tmux manifest tests cannot alter that protocol. No failing-file overlap. |
 | `TestBdFlagManifestCurrent` in `integration-packages-core-1-of-4` | `ga-f0uceo` | Not diff-owned; tracker predates this run and records the same installed-`bd` flag surface. Mechanism proof: the result is a comparison between the host `bd --help` output and unchanged `internal/bdflags`; the candidate can alter neither input. No path overlap. |
 | `TestE2E_SuspendResume_City` in `integration-rest-full-2-of-8` | `ga-vkhfnj` (consolidated sighting `ga-yc0e3a`) | Not diff-owned; canonical tracker predates this run and the sighting was appended. Proof (d)/cross-run: `ga-yc0e3a` records the identical missing-`citysus.report` timeout on both a candidate and exact `origin/main`, with further unrelated-candidate/base recurrences. The candidate does not touch the test/report/resume paths; this fixture has no prompt template, so its empty prompt cannot enter the new oversized-prompt branches. |
 

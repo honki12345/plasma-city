@@ -6,14 +6,14 @@ description: |
   the rig's mainline, and closes the bead. The merge half of the
   lifecycle pipeline.
 
-  The mainline is resolved per run: GC_DEFAULT_BRANCH wins, then a live
+  The mainline is resolved per run: PC_DEFAULT_BRANCH wins, then a live
   origin/HEAD probe, then "main". Nothing here hardcodes a branch name.
 
-  Nothing populates GC_DEFAULT_BRANCH for these actions. They run inside
-  the agent session (start_command -> gc agent-script), so the value
+  Nothing populates PC_DEFAULT_BRANCH for these actions. They run inside
+  the agent session (start_command -> pc agent-script), so the value
   would have to arrive through the session environment, and no shipped
   pack puts it there. A pre_start prefix cannot supply it either: the
-  t3bridge-gastown pack's inline GC_DEFAULT_BRANCH='...' assignment is
+  t3bridge-gastown pack's inline PC_DEFAULT_BRANCH='...' assignment is
   scoped to the one shell that runs its worktree-setup.sh and never
   reaches a session. [agent].env cannot carry it as-is either — env
   values get $VAR expansion, not Go templates, so "{{.DefaultBranch}}"
@@ -23,7 +23,7 @@ description: |
 
   A refinery receives work already routed to it, so — unlike a polecat
   — it never races to claim; it acts on the bead directly. One process
-  = one turn; gc's reconciler re-spawns it while the merge queue holds
+  = one turn; pc's reconciler re-spawns it while the merge queue holds
   work, replacing mock-refinery.sh's `while true` poll loop.
 
   Happy-path merge only. A conflicting branch sends failure mail, aborts
@@ -56,9 +56,9 @@ turns:
           body: "scripted refinery {alias} is merging {bead.metadata.branch}."
       - shell: >
           set -eu;
-          BRANCH="${GC_SCRIPT_BEAD_METADATA_BRANCH:-}";
-          BRANCH_HEAD="${GC_SCRIPT_BEAD_METADATA_BRANCH_HEAD:-}";
-          BASE="${GC_DEFAULT_BRANCH:-}";
+          BRANCH="${PC_SCRIPT_BEAD_METADATA_BRANCH:-}";
+          BRANCH_HEAD="${PC_SCRIPT_BEAD_METADATA_BRANCH_HEAD:-}";
+          BASE="${PC_DEFAULT_BRANCH:-}";
           if [ -z "$BASE" ]; then
             BASE=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true);
             BASE="${BASE#origin/}";
@@ -103,12 +103,12 @@ turns:
           fi;
           if [ "$ALREADY_MERGED" != "1" ] && ! git merge --no-edit "$BRANCH"; then
             git merge --abort 2>/dev/null || true;
-            gc mail send --to "$GC_SCRIPT_RIG/lifecycle.polecat" -s "MERGE FAILED: $BRANCH ($GC_SCRIPT_BEAD_ID)" -m "scripted refinery $GC_SCRIPT_ALIAS could not merge $BRANCH." || true;
+            pc mail send --to "$PC_SCRIPT_RIG/lifecycle.polecat" -s "MERGE FAILED: $BRANCH ($PC_SCRIPT_BEAD_ID)" -m "scripted refinery $PC_SCRIPT_ALIAS could not merge $BRANCH." || true;
             exit 1;
           fi
       - shell: >
           set -eu;
-          BASE="${GC_DEFAULT_BRANCH:-}";
+          BASE="${PC_DEFAULT_BRANCH:-}";
           if [ -z "$BASE" ]; then
             BASE=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true);
             BASE="${BASE#origin/}";
@@ -125,8 +125,8 @@ turns:
           notes: "scripted refinery: merged {bead.metadata.branch} into the rig mainline"
       - shell: >
           set -eu;
-          BRANCH="${GC_SCRIPT_BEAD_METADATA_BRANCH:-}";
-          BASE="${GC_DEFAULT_BRANCH:-}";
+          BRANCH="${PC_SCRIPT_BEAD_METADATA_BRANCH:-}";
+          BASE="${PC_DEFAULT_BRANCH:-}";
           if [ -z "$BASE" ]; then
             BASE=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true);
             BASE="${BASE#origin/}";

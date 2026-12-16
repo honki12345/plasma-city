@@ -5,13 +5,13 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // storeStampingRouter models the built-in routers' store contract
-// (cmd/gc cliBeadRouter, internal/api apiBeadRouter): stamp gc.routed_to on
+// (cmd/pc cliBeadRouter, internal/api apiBeadRouter): stamp pc.routed_to on
 // RouteRequest.Store when the core names one, and on the router's own
 // configured default store otherwise.
 type storeStampingRouter struct {
@@ -69,7 +69,7 @@ func TestSlingFormulaRoutesTheWispRootThroughTheStoreThatMintedIt(t *testing.T) 
 		t.Errorf("route request = {BeadID:%q Store:%T(%p)}, want {BeadID:%q Store: the graph store %p}", got.BeadID, got.Store, got.Store, root.ID, graph)
 	}
 	if got := root.Metadata[beadmeta.RoutedToMetadataKey]; got != "worker" {
-		t.Errorf("graph-resident root gc.routed_to = %q, want worker", got)
+		t.Errorf("graph-resident root pc.routed_to = %q, want worker", got)
 	}
 	if got := root.Metadata[beadmeta.MergeStrategyMetadataKey]; got != "mr" {
 		t.Errorf("graph-resident root %s = %q, want mr", beadmeta.MergeStrategyMetadataKey, got)
@@ -98,6 +98,6 @@ func TestSlingFormulaRouteStoreIsTheWorkStoreOnASingleStoreCity(t *testing.T) {
 		t.Fatalf("Get(%s): %v", result.BeadID, err)
 	}
 	if got := root.Metadata[beadmeta.RoutedToMetadataKey]; got != "worker" {
-		t.Errorf("gc.routed_to = %q, want worker", got)
+		t.Errorf("pc.routed_to = %q, want worker", got)
 	}
 }

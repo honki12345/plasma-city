@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // agentTranscriptProvider picks the string transcript discovery and reads
@@ -284,7 +284,7 @@ type zcodeAgentOutputFixture struct {
 }
 
 // newZCodeAgentOutputFixture wires an agent whose provider is the custom alias
-// "glm53", a session bead stamped with the zcode family (as cmd/gc stamps a
+// "glm53", a session bead stamped with the zcode family (as cmd/pc stamps a
 // resolved custom provider), and a zcode export mirror bound to the agent's
 // work dir under the server's transcript search root.
 func newZCodeAgentOutputFixture(t *testing.T) *zcodeAgentOutputFixture {

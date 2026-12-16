@@ -65,7 +65,7 @@ func TestPathWithin(t *testing.T) {
 		root, p string
 		want    bool
 	}{
-		{"/tmp/gcac/run", "/tmp/gcac/run/gc-home/cfg", true},
+		{"/tmp/gcac/run", "/tmp/gcac/run/pc-home/cfg", true},
 		{"/tmp/gcac/run", "/tmp/gcac/run", true},
 		{"/tmp/gcac/run", "/tmp/gcac/other/cfg", false},
 		{"/tmp/gcac/run", "/tmp/gcac/run-sibling/cfg", false}, // prefix-but-not-child
@@ -81,7 +81,7 @@ func TestPathWithin(t *testing.T) {
 }
 
 func TestRunDirUnder(t *testing.T) {
-	dir, ok := runDirUnder("/tmp/gcac/gcac-123-abc/gc-home/.dolt/cfg", "/tmp/gcac", "gcac-")
+	dir, ok := runDirUnder("/tmp/gcac/gcac-123-abc/pc-home/.dolt/cfg", "/tmp/gcac", "gcac-")
 	if !ok || dir != "/tmp/gcac/gcac-123-abc" {
 		t.Fatalf("runDirUnder match = (%q,%v), want (/tmp/gcac/gcac-123-abc,true)", dir, ok)
 	}

@@ -3,7 +3,7 @@ package chartest_test
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/chartest"
+	"github.com/honki12345/plasma-city/internal/chartest"
 )
 
 func TestDefaultRules_CanonicalizesMintedNotStable(t *testing.T) {
@@ -32,14 +32,14 @@ func TestDefaultRules_ZeroTimeIsDistinctFromRealTime(t *testing.T) {
 func TestDefaultRules_LeavesStableIdentifiersAlone(t *testing.T) {
 	c := chartest.NewCanonicalizer(chartest.DefaultRules()...)
 	for _, stable := range []string{
-		"gc",              // binary name
-		"gc-hosted",       // stable component name
-		"gc-runtime",      // stable component name
+		"pc",              // binary name
+		"pc-hosted",       // stable component name
+		"pc-runtime",      // stable component name
 		"mol-adopt-pr-v2", // formula name
 		"gcg-run-root",    // stable graph anchor
 		`"schema_version":"1"`,
 		"Total: 1",
-		"gc.idem.request_id", // metadata key (stable)
+		"pc.idem.request_id", // metadata key (stable)
 	} {
 		if got := string(c.Canonicalize([]byte(stable))); got != stable {
 			t.Errorf("stable %q was wrongly canonicalized to %q", stable, got)

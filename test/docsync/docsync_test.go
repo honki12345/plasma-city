@@ -1,6 +1,6 @@
 // Package docsync verifies that tutorial prose and testscript txtar files
-// cover the same set of gc commands. Every `$ gc <verb>` in a tutorial
-// markdown must have a corresponding `exec gc <verb>` in the txtar.
+// cover the same set of pc commands. Every `$ pc <verb>` in a tutorial
+// markdown must have a corresponding `exec pc <verb>` in the txtar.
 package docsync
 
 import (
@@ -16,8 +16,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/docgen"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/docgen"
 )
 
 func repoRoot() string {
@@ -31,7 +31,7 @@ func repoRoot() string {
 var (
 	markdownLinkRE    = regexp.MustCompile(`\[[^][]+\]\(([^)]+)\)`)
 	schemaHrefRE      = regexp.MustCompile(`href="[^"]*?/schema/([^"#?]+)"`)
-	schemaGitHubRawRE = regexp.MustCompile(`href="https://raw\.githubusercontent\.com/gastownhall/gascity/main/docs/reference/schema/([^"#?]+)"`)
+	schemaGitHubRawRE = regexp.MustCompile(`href="https://raw\.githubusercontent\.com/honki12345/plasma-city/main/docs/reference/schema/([^"#?]+)"`)
 )
 
 // docTreeDirs lists the top-level directories that are documentation trees
@@ -71,21 +71,21 @@ func isNestedWorktreeRoot(path string) bool {
 }
 
 // isSessionScaffoldRoot reports whether path is a per-session scaffold
-// directory created by the outer gc orchestration (e.g. a bead-specific
-// agent session directory holding .claude/.codex/.gc state) rather than a
+// directory created by the outer pc orchestration (e.g. a bead-specific
+// agent session directory holding .claude/.codex/.pc state) rather than a
 // source or doc tree. These are untracked, gitignored-in-spirit working
 // directories that can be checked out as siblings of the repo's own
-// top-level directories; a .gc marker directory identifies them the same
+// top-level directories; a .pc marker directory identifies them the same
 // way a .git file identifies a linked worktree above.
 func isSessionScaffoldRoot(path string) bool {
-	info, err := os.Stat(filepath.Join(path, ".gc"))
+	info, err := os.Stat(filepath.Join(path, ".pc"))
 	return err == nil && info.IsDir()
 }
 
 // knownBrokenLinks lists links to docs that do not exist yet. These are
 // excluded from TestLocalMarkdownLinks failures but still logged. Remove
 // entries as the missing docs are created.
-// See: https://github.com/gastownhall/gascity/issues (file upstream)
+// See: https://github.com/honki12345/plasma-city/issues (file upstream)
 var knownBrokenLinks = map[string]bool{
 	"contrib/events-scripts/README.md -> ../../docs/k8s-guide.md":  true,
 	"contrib/session-scripts/README.md -> ../../docs/k8s-guide.md": true,
@@ -322,8 +322,8 @@ func collectMintPages(v any, out *[]string) {
 	}
 }
 
-// gcVerbsFromMarkdown extracts unique gc subcommands from code blocks.
-// Only matches unindented `$ gc ...` lines to skip agent conversations.
+// gcVerbsFromMarkdown extracts unique pc subcommands from code blocks.
+// Only matches unindented `$ pc ...` lines to skip agent conversations.
 func gcVerbsFromMarkdown(path string) (map[string]bool, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -344,8 +344,8 @@ func gcVerbsFromMarkdown(path string) (map[string]bool, error) {
 		if !inCodeBlock {
 			continue
 		}
-		if strings.HasPrefix(line, "$ gc ") {
-			verb := extractVerb(line[len("$ gc "):])
+		if strings.HasPrefix(line, "$ pc ") {
+			verb := extractVerb(line[len("$ pc "):])
 			if verb != "" {
 				verbs[verb] = true
 			}
@@ -354,8 +354,8 @@ func gcVerbsFromMarkdown(path string) (map[string]bool, error) {
 	return verbs, scanner.Err()
 }
 
-// gcVerbsFromTxtar extracts unique gc subcommands from exec lines.
-// Recognizes both active ("exec gc ...") and commented-out ("# exec gc ...")
+// gcVerbsFromTxtar extracts unique pc subcommands from exec lines.
+// Recognizes both active ("exec pc ...") and commented-out ("# exec pc ...")
 // lines so that planned-but-unimplemented commands count as covered.
 func gcVerbsFromTxtar(path string) (map[string]bool, error) {
 	f, err := os.Open(path)
@@ -369,9 +369,9 @@ func gcVerbsFromTxtar(path string) (map[string]bool, error) {
 
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
-		after, ok := strings.CutPrefix(line, "exec gc ")
+		after, ok := strings.CutPrefix(line, "exec pc ")
 		if !ok {
-			after, ok = strings.CutPrefix(line, "# exec gc ")
+			after, ok = strings.CutPrefix(line, "# exec pc ")
 			if !ok {
 				continue
 			}
@@ -417,7 +417,7 @@ func isLowerAlpha(s string) bool {
 func TestTutorial01CommandSync(t *testing.T) {
 	root := repoRoot()
 	tutorial := filepath.Join(root, "docs", "tutorials", "01-cities-and-rigs.md")
-	txtar := filepath.Join(root, "cmd", "gc", "testdata", "01-hello-gas-city.txtar")
+	txtar := filepath.Join(root, "cmd", "pc", "testdata", "01-hello-gas-city.txtar")
 
 	mdVerbs, err := gcVerbsFromMarkdown(tutorial)
 	if err != nil {
@@ -439,9 +439,9 @@ func TestTutorial01CommandSync(t *testing.T) {
 
 	if len(missing) > 0 {
 		sort.Strings(missing)
-		t.Errorf("gc commands in tutorial but not in txtar:")
+		t.Errorf("pc commands in tutorial but not in txtar:")
 		for _, v := range missing {
-			t.Errorf("  gc %s", v)
+			t.Errorf("  pc %s", v)
 		}
 	}
 
@@ -456,9 +456,9 @@ func TestTutorial01CommandSync(t *testing.T) {
 
 	if len(extra) > 0 {
 		sort.Strings(extra)
-		t.Logf("gc commands in txtar but not in tutorial (ok — extra test coverage):")
+		t.Logf("pc commands in txtar but not in tutorial (ok — extra test coverage):")
 		for _, v := range extra {
-			t.Logf("  gc %s", v)
+			t.Logf("  pc %s", v)
 		}
 	}
 }

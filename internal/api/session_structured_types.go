@@ -4,8 +4,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 const sessionStructuredSchemaVersion = "session.structured.v1"
@@ -33,7 +33,7 @@ type SessionStreamStructuredMessageEvent struct {
 // SessionStructuredHistory is the normalized worker-history envelope projected
 // onto the session transcript API.
 type SessionStructuredHistory struct {
-	GCSessionID           string                        `json:"gc_session_id,omitempty"`
+	GCSessionID           string                        `json:"pc_session_id,omitempty"`
 	LogicalConversationID string                        `json:"logical_conversation_id,omitempty"`
 	ProviderSessionID     string                        `json:"provider_session_id,omitempty"`
 	TranscriptStreamID    string                        `json:"transcript_stream_id"`

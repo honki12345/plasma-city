@@ -4,14 +4,14 @@
 # reads warrant metadata, checks target agent health,
 # closes the warrant after interrogation.
 #
-# Required env vars (set by gc start):
-#   GC_AGENT — this agent's name
-#   GC_CITY  — path to the city directory
-#   PATH     — must include gc and bd binaries
+# Required env vars (set by pc start):
+#   PC_AGENT — this agent's name
+#   PC_CITY  — path to the city directory
+#   PATH     — must include pc and bd binaries
 
 set -euo pipefail
-cd "$GC_CITY"
-ASSIGNEE="${GC_SESSION_NAME:-$GC_AGENT}"
+cd "$PC_CITY"
+ASSIGNEE="${PC_SESSION_NAME:-$PC_AGENT}"
 
 while true; do
     hooked=$(bd ready --assignee="$ASSIGNEE" 2>/dev/null || true)

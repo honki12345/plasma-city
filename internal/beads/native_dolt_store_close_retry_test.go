@@ -197,7 +197,7 @@ func TestNativeDoltStoreCloseAllRecoversWhenTheCloseConflictsAfterMetadataLanded
 	}
 	store := newNativeDoltStoreForTest(spy)
 
-	n, err := store.CloseAll([]string{"gc-1"}, map[string]string{"gc.close_reason": "suspended"})
+	n, err := store.CloseAll([]string{"gc-1"}, map[string]string{"pc.close_reason": "suspended"})
 	if err != nil {
 		t.Fatalf("CloseAll with one conflicting close: got %v, want nil", err)
 	}

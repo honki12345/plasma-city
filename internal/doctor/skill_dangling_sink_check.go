@@ -7,21 +7,21 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/materialize"
+	"github.com/honki12345/plasma-city/internal/materialize"
 )
 
 // SkillDanglingSinkCheck surfaces dangling symlinks in agent skill
 // sinks — links whose target no longer exists. The motivating case is
-// the .gc/system/packs retirement (#3344): its config-only migration
+// the .pc/system/packs retirement (#3344): its config-only migration
 // stranded every pre-manifest sink link, and the materializer's
 // ownership gate then treated those orphans as user-owned forever
-// (hq-38je). gc doctor previously reported only skill collisions, so
+// (hq-38je). pc doctor previously reported only skill collisions, so
 // the fleet-wide breakage was invisible to the standard health check.
 //
 // The check walks a static sink list (agent scope-root × vendor sinks,
 // resolved by the caller from config) plus a lazily-evaluated live
 // session-workdir sink list, and Lstat/Readlinks every entry. Dangling
-// links are classified gc-owned (target under a legacy/cache root —
+// links are classified pc-owned (target under a legacy/cache root —
 // safe for --fix to remove; the next materialize pass recreates any
 // still-desired link) or user-owned (reported only).
 type SkillDanglingSinkCheck struct {
@@ -112,32 +112,32 @@ func (c *SkillDanglingSinkCheck) Run(_ *CheckContext) *CheckResult {
 	for _, d := range dangling {
 		class := "user-owned"
 		if d.gcOwned {
-			class = "gc-owned"
+			class = "pc-owned"
 			gcOwned++
 		}
 		details = append(details, fmt.Sprintf("%s -> %s (%s, dangling)", d.path, d.target, class))
 	}
 	r.Status = StatusWarning
 	r.Severity = SeverityAdvisory
-	r.Message = fmt.Sprintf("%d dangling skill-sink symlink(s) (%d gc-owned)", len(dangling), gcOwned)
+	r.Message = fmt.Sprintf("%d dangling skill-sink symlink(s) (%d pc-owned)", len(dangling), gcOwned)
 	r.Details = details
 	if gcOwned > 0 {
-		r.FixHint = "gc doctor --fix removes gc-owned dangling links; the next materialize pass recreates any still-desired link"
+		r.FixHint = "pc doctor --fix removes pc-owned dangling links; the next materialize pass recreates any still-desired link"
 	} else {
 		r.FixHint = "remove user-owned dangling links manually after confirming the target is truly retired"
 	}
 	return r
 }
 
-// CanFix returns true — gc-owned dangling links are safe to remove.
+// CanFix returns true — pc-owned dangling links are safe to remove.
 func (c *SkillDanglingSinkCheck) CanFix() bool { return true }
 
 // WarmupEligible returns false — the scan is cheap but the live-session
-// sink enumeration opens the session store, which the `gc start`
+// sink enumeration opens the session store, which the `pc start`
 // warm-up path should not pay for.
 func (c *SkillDanglingSinkCheck) WarmupEligible() bool { return false }
 
-// Fix removes every gc-owned dangling symlink found by a fresh scan.
+// Fix removes every pc-owned dangling symlink found by a fresh scan.
 // User-owned links are never touched. A re-scan (rather than cached Run
 // state) keeps the deletion decision current with the filesystem.
 func (c *SkillDanglingSinkCheck) Fix(_ *CheckContext) error {
@@ -151,7 +151,7 @@ func (c *SkillDanglingSinkCheck) Fix(_ *CheckContext) error {
 		}
 	}
 	if len(failed) > 0 {
-		return fmt.Errorf("removing dangling gc-owned skill-sink links: %s", strings.Join(failed, "; "))
+		return fmt.Errorf("removing dangling pc-owned skill-sink links: %s", strings.Join(failed, "; "))
 	}
 	return nil
 }

@@ -16,9 +16,9 @@ This plan is grounded in:
 - the live regression inventory in
   [`engdocs/contributors/dolt-regression-audit.md`](./dolt-regression-audit.md)
 - the current branch hotspots, especially
-  [`examples/bd/assets/scripts/gc-beads-bd.sh`](../../examples/bd/assets/scripts/gc-beads-bd.sh),
-  [`cmd/gc/beads_provider_lifecycle.go`](../../cmd/gc/beads_provider_lifecycle.go),
-  [`cmd/gc/bd_env.go`](../../cmd/gc/bd_env.go), and
+  [`examples/bd/assets/scripts/pc-beads-bd.sh`](../../examples/bd/assets/scripts/pc-beads-bd.sh),
+  [`cmd/pc/beads_provider_lifecycle.go`](../../cmd/pc/beads_provider_lifecycle.go),
+  [`cmd/pc/bd_env.go`](../../cmd/pc/bd_env.go), and
   [`internal/beads/contract/connection.go`](../../internal/beads/contract/connection.go).
 
 ## Baseline Scores
@@ -52,20 +52,20 @@ The branch reaches `80+` on all criteria by making these structural changes:
 - Managed lifecycle state becomes explicit and publish/consume oriented.
 - Dolt failures emit structured events instead of disappearing into local
   stderr or caller-specific messages.
-- `gc-beads-bd` shrinks to a backend bridge instead of also acting as the
+- `pc-beads-bd` shrinks to a backend bridge instead of also acting as the
   canonical contract engine.
 
 ## Architecture Decisions
 
-- Canonical contract writes happen in Go, not in `gc-beads-bd`.
-- `gc-beads-bd` remains the backend bridge for Dolt SQL/server operations
+- Canonical contract writes happen in Go, not in `pc-beads-bd`.
+- `pc-beads-bd` remains the backend bridge for Dolt SQL/server operations
   until a later replacement exists.
-- Ambient `GC_DOLT_*` and `BEADS_*` remain compatibility inputs only; no new
+- Ambient `PC_DOLT_*` and `BEADS_*` remain compatibility inputs only; no new
   code may treat them as authoritative.
 - A task is not complete until it has a failing regression first, code,
   targeted verification, broader verification, and review.
 - The branch should improve in vertical slices. Each slice must leave the
-  installed `gc` in a dogfoodable state.
+  installed `pc` in a dogfoodable state.
 
 ## Task List
 
@@ -95,32 +95,32 @@ regression audit as the traceability source for issues and PRs.
 
 **Estimated scope:** Small
 
-#### Task 2: Move canonical `.beads` file shaping out of `gc-beads-bd`
+#### Task 2: Move canonical `.beads` file shaping out of `pc-beads-bd`
 
 **Description:**
 Make Go the only owner of canonical `config.yaml` and `metadata.json`
-materialization/normalization. `gc-beads-bd` should stop constructing the
+materialization/normalization. `pc-beads-bd` should stop constructing the
 canonical file contract itself and instead consume already-normalized scope
 files.
 
 **Acceptance criteria:**
-- [ ] `gc-beads-bd` no longer owns canonical config/metadata shaping logic.
+- [ ] `pc-beads-bd` no longer owns canonical config/metadata shaping logic.
 - [ ] Go callers normalize canonical scope files before backend bootstrap.
 - [ ] Existing canonical file regressions continue to pass.
 - [ ] A new regression proves backend init still works after the ownership move.
 
 **Verification:**
-- [ ] `go test ./cmd/gc -run 'Test(NormalizeCanonicalBdScopeFiles|GcBeadsBdInit|FinalizeInitCanonicalizesBdStoreBeforeProviderReadinessBlock)' -count=1`
-- [ ] `rg -n 'ensure_config_yaml|ensure_metadata|metadata_patch_json' examples/bd/assets/scripts/gc-beads-bd.sh`
+- [ ] `go test ./cmd/pc -run 'Test(NormalizeCanonicalBdScopeFiles|GcBeadsBdInit|FinalizeInitCanonicalizesBdStoreBeforeProviderReadinessBlock)' -count=1`
+- [ ] `rg -n 'ensure_config_yaml|ensure_metadata|metadata_patch_json' examples/bd/assets/scripts/pc-beads-bd.sh`
 
 **Dependencies:** Task 1
 
 **Files likely touched:**
-- `examples/bd/assets/scripts/gc-beads-bd.sh`
-- `cmd/gc/beads_provider_lifecycle.go`
-- `cmd/gc/init_provider_readiness.go`
+- `examples/bd/assets/scripts/pc-beads-bd.sh`
+- `cmd/pc/beads_provider_lifecycle.go`
+- `cmd/pc/init_provider_readiness.go`
 - `internal/beads/contract/files.go`
-- `cmd/gc/beads_provider_lifecycle_test.go`
+- `cmd/pc/beads_provider_lifecycle_test.go`
 
 **Estimated scope:** Medium
 
@@ -128,7 +128,7 @@ files.
 
 - [ ] Canonical contract writes have one owner.
 - [ ] No targeted regressions fail.
-- [ ] Installed `gc` still completes `gc init`, `gc rig add`, and `gc doctor`
+- [ ] Installed `pc` still completes `pc init`, `pc rig add`, and `pc doctor`
       in a temp city.
 
 ### Phase 2: Typed Contract and Non-Nullable Core State
@@ -155,8 +155,8 @@ auth source, and availability state before any caller consumes the result.
 **Files likely touched:**
 - `internal/beads/contract/connection.go`
 - `internal/beads/contract/files.go`
-- `cmd/gc/bd_env.go`
-- `cmd/gc/beads_provider_lifecycle.go`
+- `cmd/pc/bd_env.go`
+- `cmd/pc/beads_provider_lifecycle.go`
 - `internal/doctor/checks.go`
 
 **Estimated scope:** Medium
@@ -165,18 +165,18 @@ auth source, and availability state before any caller consumes the result.
 
 **Description:**
 Delete caller-local host/port/user/password assembly where it still exists.
-Require callers to use a single projection path for `GC_STORE_*`, `GC_DOLT_*`,
+Require callers to use a single projection path for `PC_STORE_*`, `PC_DOLT_*`,
 and `BEADS_*` compatibility output.
 
 **Acceptance criteria:**
-- [ ] `cmd/gc`, doctor, K8s, sessions, and exec backends no longer assemble
+- [ ] `cmd/pc`, doctor, K8s, sessions, and exec backends no longer assemble
       partial Dolt env by hand.
 - [ ] Projection sanitizes ambient env before setting new values.
-- [ ] Mixed raw `bd` / `gc bd` / GC-initiated flows continue to agree.
+- [ ] Mixed raw `bd` / `pc bd` / GC-initiated flows continue to agree.
 
 **Verification:**
 - [ ] `command -v bd && command -v dolt && command -v jq`
-- [ ] `GC_FAST_UNIT=0 go test ./cmd/gc -run 'Test(ManagedBdRigWorktreeStoreConsistentAcrossRawBdGcBdAndProviderStore|GcBdUsesProjectionNotAmbientEnv|OpenStoreAtForCityExecBeadsBdProjectsScopedExternalDoltEnv|BdStoreBridgeGetCmdReturnsBead)' -count=1`
+- [ ] `PC_FAST_UNIT=0 go test ./cmd/pc -run 'Test(ManagedBdRigWorktreeStoreConsistentAcrossRawBdGcBdAndProviderStore|GcBdUsesProjectionNotAmbientEnv|OpenStoreAtForCityExecBeadsBdProjectsScopedExternalDoltEnv|BdStoreBridgeGetCmdReturnsBead)' -count=1`
 - [ ] `go test ./internal/beads -run TestOpenStoreAtForCityExecBdContractFallbackUsesExecStore -count=1`
 - [ ] `go test ./internal/beads/contract -run TestResolveDoltConnectionTargetInheritedExternalRig -count=1`
 - [ ] `go test ./internal/runtime/k8s -run 'Test(BuildPodEnv|ManagedServiceAlias)' -count=1`
@@ -185,11 +185,11 @@ and `BEADS_*` compatibility output.
 **Dependencies:** Task 3
 
 **Files likely touched:**
-- `cmd/gc/bd_env.go`
-- `cmd/gc/cmd_bd.go`
-- `cmd/gc/template_resolve.go`
-- `cmd/gc/work_query_probe.go`
-- `cmd/gc/build_desired_state.go`
+- `cmd/pc/bd_env.go`
+- `cmd/pc/cmd_bd.go`
+- `cmd/pc/template_resolve.go`
+- `cmd/pc/work_query_probe.go`
+- `cmd/pc/build_desired_state.go`
 - `internal/runtime/k8s/provider.go`
 - `internal/beads/exec/exec.go`
 
@@ -216,15 +216,15 @@ sink that records scope, mode, target, failure class, and suggested fix.
 - [ ] Silent best-effort fallbacks are eliminated or explicitly recorded.
 
 **Verification:**
-- [ ] `go test ./cmd/gc -run 'Test(RecordDoltError|DoltErrorsSurfaceToUser|StartBeadsLifecycleFailsOnCanonicalCompatDoltDrift)' -count=1`
+- [ ] `go test ./cmd/pc -run 'Test(RecordDoltError|DoltErrorsSurfaceToUser|StartBeadsLifecycleFailsOnCanonicalCompatDoltDrift)' -count=1`
 - [ ] `go test ./internal/doctor -run 'Test(DoltServerCheck_ManagedCityReportsStartHint|DoltServerCheck_ExternalFixHint)' -count=1`
 
 **Dependencies:** Task 4
 
 **Files likely touched:**
-- `cmd/gc/error_store.go`
-- `cmd/gc/beads_provider_lifecycle.go`
-- `cmd/gc/cmd_doctor.go`
+- `cmd/pc/error_store.go`
+- `cmd/pc/beads_provider_lifecycle.go`
+- `cmd/pc/cmd_doctor.go`
 - `internal/doctor/checks.go`
 - related tests
 
@@ -239,20 +239,20 @@ classes with mode-aware fix hints instead.
 **Acceptance criteria:**
 - [ ] Doctor and CLI commands derive fix hints from shared failure types.
 - [ ] External versus managed guidance is consistent across commands.
-- [ ] Legacy `run gc start` overuse is removed where external fixes apply.
+- [ ] Legacy `run pc start` overuse is removed where external fixes apply.
 
 **Verification:**
 - [ ] `go test ./internal/doctor -run 'Test(DoltServerCheck_ManagedCityReportsStartHint|DoltServerCheck_ExternalFixHint|RigDoltServerCheck_ExplicitRigUsesCanonicalTarget)' -count=1`
-- [ ] `go test ./cmd/gc -run 'Test(CmdRigSetEndpoint|DoBeadsCity|Doctor)' -count=1`
+- [ ] `go test ./cmd/pc -run 'Test(CmdRigSetEndpoint|DoBeadsCity|Doctor)' -count=1`
 
 **Dependencies:** Task 5
 
 **Files likely touched:**
 - `internal/beads/contract/connection.go`
 - `internal/doctor/checks.go`
-- `cmd/gc/cmd_doctor.go`
-- `cmd/gc/cmd_rig_endpoint.go`
-- `cmd/gc/cmd_beads_city.go`
+- `cmd/pc/cmd_doctor.go`
+- `cmd/pc/cmd_rig_endpoint.go`
+- `cmd/pc/cmd_beads_city.go`
 
 **Estimated scope:** Small
 
@@ -264,27 +264,27 @@ classes with mode-aware fix hints instead.
 
 ### Phase 4: Lifecycle Simplification and Evented State
 
-#### Task 7: Extract managed lifecycle publication and ownership from `gc-beads-bd`
+#### Task 7: Extract managed lifecycle publication and ownership from `pc-beads-bd`
 
 **Description:**
-Shrink `gc-beads-bd` by extracting owner/state publication validation and file
+Shrink `pc-beads-bd` by extracting owner/state publication validation and file
 serialization into Go code. Leave the backend bridge responsible for actual
 server actions and SQL/database work only.
 
 **Acceptance criteria:**
 - [ ] Managed owner/state publication has one implementation in Go.
-- [ ] `gc-beads-bd` stops carrying publication-format policy.
+- [ ] `pc-beads-bd` stops carrying publication-format policy.
 - [ ] Existing stale runtime/publication regressions remain green.
 
 **Verification:**
-- [ ] `go test ./cmd/gc -run 'Test(CurrentManagedDoltPort|CurrentDoltPort|GcBeadsBdStart|GcBeadsBdEnsureReady)' -count=1`
+- [ ] `go test ./cmd/pc -run 'Test(CurrentManagedDoltPort|CurrentDoltPort|GcBeadsBdStart|GcBeadsBdEnsureReady)' -count=1`
 - [ ] `go test ./internal/beads/contract -run 'Test(ResolveDoltConnectionTargetRequiresRuntimeForManagedScopes|ResolveManagedRuntimeState)' -count=1`
 
 **Dependencies:** Task 6
 
 **Files likely touched:**
-- `examples/bd/assets/scripts/gc-beads-bd.sh`
-- `cmd/gc/beads_provider_lifecycle.go`
+- `examples/bd/assets/scripts/pc-beads-bd.sh`
+- `cmd/pc/beads_provider_lifecycle.go`
 - `internal/beads/contract/*`
 - related tests
 
@@ -304,23 +304,23 @@ explicit health commands; consumers read the brokered state.
 - [ ] No regression in stale-state detection.
 
 **Verification:**
-- [ ] `go test ./cmd/gc -run 'Test(ControllerQuery|EvaluatePool|RunPoolOnBoot|CmdSessionWake)' -count=1`
+- [ ] `go test ./cmd/pc -run 'Test(ControllerQuery|EvaluatePool|RunPoolOnBoot|CmdSessionWake)' -count=1`
 - [ ] `go test ./internal/doctor -run 'Test(DoltServerCheck|RigDoltServerCheck)' -count=1`
 
 **Dependencies:** Task 7
 
 **Files likely touched:**
-- `cmd/gc/beads_provider_lifecycle.go`
-- `cmd/gc/controller.go`
-- `cmd/gc/pool.go`
-- `cmd/gc/cmd_session*.go`
+- `cmd/pc/beads_provider_lifecycle.go`
+- `cmd/pc/controller.go`
+- `cmd/pc/pool.go`
+- `cmd/pc/cmd_session*.go`
 - `internal/doctor/checks.go`
 
 **Estimated scope:** Medium
 
 #### Checkpoint: Phase 4
 
-- [ ] `gc-beads-bd` is materially smaller and narrower in responsibility.
+- [ ] `pc-beads-bd` is materially smaller and narrower in responsibility.
 - [ ] Steady-state Dolt consumers are less poll-driven.
 - [ ] Race-condition regressions remain green.
 
@@ -338,21 +338,21 @@ fully shared concerns.
 - [ ] No caller opens a raw `BdStore` or shells out to `bd` to bypass the
       store contract.
 - [ ] Mixed provider behavior remains correct for `bd`, `file`, and
-      `exec:gc-beads-bd` where supported.
+      `exec:pc-beads-bd` where supported.
 
 **Verification:**
-- [ ] `go test ./cmd/gc -count=1 -timeout 1800s`
+- [ ] `go test ./cmd/pc -count=1 -timeout 1800s`
 - [ ] `go test ./internal/api ./internal/doctor ./internal/runtime/k8s ./internal/beads/exec -count=1 -timeout 1200s`
 
 **Dependencies:** Task 8
 
 **Files likely touched:**
-- `cmd/gc/order_dispatch.go`
-- `cmd/gc/cmd_hook.go`
-- `cmd/gc/cmd_sling.go`
+- `cmd/pc/order_dispatch.go`
+- `cmd/pc/cmd_hook.go`
+- `cmd/pc/cmd_sling.go`
 - `internal/api/convoy_sql.go`
 - `internal/api/handler_beads.go`
-- `cmd/gc/*` callers still doing local resolution
+- `cmd/pc/*` callers still doing local resolution
 
 **Estimated scope:** Medium
 
@@ -371,8 +371,8 @@ and run the best available review workflow.
 
 **Verification:**
 - [ ] `go test ./... -count=1 -timeout 1800s`
-- [ ] `go build ./cmd/gc`
-- [ ] `go install ./cmd/gc`
+- [ ] `go build ./cmd/pc`
+- [ ] `go install ./cmd/pc`
 - [ ] `bd preflight`
 - [ ] review workflow returns no blocker/major findings
 
@@ -413,7 +413,7 @@ Sequential constraints:
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Moving file ownership out of `gc-beads-bd` breaks direct backend bootstrap | High | Keep one backend-init regression and local dogfood after the extraction |
+| Moving file ownership out of `pc-beads-bd` breaks direct backend bootstrap | High | Keep one backend-init regression and local dogfood after the extraction |
 | Typed-state cleanup causes broad caller churn | High | Land it behind shared helper shims and migrate callers incrementally |
 | Event/error plumbing becomes noise instead of signal | Medium | Limit the first slice to scope, mode, target, class, and fix hint |
 | State broker adds new complexity without removing probes | Medium | Do not add broker consumers until at least one probe path is deleted |
@@ -427,7 +427,7 @@ Each implementation task must satisfy this gate before moving on:
 - [ ] Implement the code change
 - [ ] Run targeted tests
 - [ ] Run the next broader package slice
-- [ ] Rebuild and reinstall local `gc` when runtime behavior changed
+- [ ] Rebuild and reinstall local `pc` when runtime behavior changed
 - [ ] Run the best available review workflow and fix blocker/major findings
 - [ ] Update the audit doc when the change closes or supersedes a tracked item
 

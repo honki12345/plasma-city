@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestBuildMCPProjectionTargetsAndStableHash(t *testing.T) {
@@ -154,7 +154,7 @@ func TestApplyMCPProjectionClaudeWritesManagedFile(t *testing.T) {
 	if got := info.Mode().Perm(); got != 0o600 {
 		t.Fatalf(".mcp.json perms = %o, want 600", got)
 	}
-	if _, err := os.Stat(filepath.Join(dir, ".gc", "mcp-managed", "claude.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, ".pc", "mcp-managed", "claude.json")); err != nil {
 		t.Fatalf("managed marker missing: %v", err)
 	}
 
@@ -168,7 +168,7 @@ func TestApplyMCPProjectionClaudeWritesManagedFile(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, ".mcp.json")); !os.IsNotExist(err) {
 		t.Fatalf(".mcp.json should be removed, stat err = %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, ".gc", "mcp-managed", "claude.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, ".pc", "mcp-managed", "claude.json")); !os.IsNotExist(err) {
 		t.Fatalf("managed marker should be removed, stat err = %v", err)
 	}
 }
@@ -212,7 +212,7 @@ func TestApplyMCPProjectionCursorWritesManagedFile(t *testing.T) {
 	if got := info.Mode().Perm(); got != 0o600 {
 		t.Fatalf(".cursor/mcp.json perms = %o, want 600", got)
 	}
-	if _, err := os.Stat(filepath.Join(dir, ".gc", "mcp-managed", "cursor.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, ".pc", "mcp-managed", "cursor.json")); err != nil {
 		t.Fatalf("managed marker missing: %v", err)
 	}
 
@@ -226,7 +226,7 @@ func TestApplyMCPProjectionCursorWritesManagedFile(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, ".cursor", "mcp.json")); !os.IsNotExist(err) {
 		t.Fatalf(".cursor/mcp.json should be removed, stat err = %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, ".gc", "mcp-managed", "cursor.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, ".pc", "mcp-managed", "cursor.json")); !os.IsNotExist(err) {
 		t.Fatalf("managed marker should be removed, stat err = %v", err)
 	}
 }
@@ -264,7 +264,7 @@ func TestApplyMCPProjectionCursorRejectsUnverifiedRemoteTransport(t *testing.T) 
 			if !reflect.DeepEqual(data, existing) {
 				t.Fatalf("target should not be rewritten on validation failure\n got: %q\nwant: %q", data, existing)
 			}
-			if _, err := os.Stat(filepath.Join(dir, ".gc", "mcp-adopted", "cursor")); !os.IsNotExist(err) {
+			if _, err := os.Stat(filepath.Join(dir, ".pc", "mcp-adopted", "cursor")); !os.IsNotExist(err) {
 				t.Fatalf("validation failure must not create adoption snapshot, stat err = %v", err)
 			}
 		})
@@ -827,8 +827,8 @@ func TestApplyMCPProjectionSnapshotsExistingContentBeforeFirstAdoption(t *testin
 	}
 
 	// The pre-existing hand-authored file must have been preserved under
-	// .gc/mcp-adopted/claude/<timestamp>.json before being overwritten.
-	adoptedDir := filepath.Join(dir, ".gc", "mcp-adopted", "claude")
+	// .pc/mcp-adopted/claude/<timestamp>.json before being overwritten.
+	adoptedDir := filepath.Join(dir, ".pc", "mcp-adopted", "claude")
 	entries, err := os.ReadDir(adoptedDir)
 	if err != nil {
 		t.Fatalf("ReadDir(adopted): %v", err)
@@ -894,7 +894,7 @@ func TestApplyMCPProjectionCursorAdoptsExistingFile(t *testing.T) {
 		t.Fatalf("Apply: %v", err)
 	}
 
-	adoptedDir := filepath.Join(dir, ".gc", "mcp-adopted", "cursor")
+	adoptedDir := filepath.Join(dir, ".pc", "mcp-adopted", "cursor")
 	entries, err := os.ReadDir(adoptedDir)
 	if err != nil {
 		t.Fatalf("ReadDir(adopted): %v", err)
@@ -940,7 +940,7 @@ func TestApplyMCPProjectionDoesNotSnapshotWhenApplyIsNoop(t *testing.T) {
 	// An empty catalog against an unmanaged target must NOT take an
 	// adoption snapshot — no write will happen, so no backup is owed.
 	// Prior bug: snapshot fired unconditionally, filling
-	// .gc/mcp-adopted/ with spurious backups of unchanged files on
+	// .pc/mcp-adopted/ with spurious backups of unchanged files on
 	// every stage-2 pre-start that resolved to zero servers.
 	dir := t.TempDir()
 	target := filepath.Join(dir, ".mcp.json")
@@ -960,8 +960,8 @@ func TestApplyMCPProjectionDoesNotSnapshotWhenApplyIsNoop(t *testing.T) {
 		t.Fatalf("Apply(empty, unmanaged): %v", err)
 	}
 
-	if _, err := os.Stat(filepath.Join(dir, ".gc", "mcp-adopted")); !os.IsNotExist(err) {
-		t.Fatalf(".gc/mcp-adopted must not exist after no-op apply; stat err = %v", err)
+	if _, err := os.Stat(filepath.Join(dir, ".pc", "mcp-adopted")); !os.IsNotExist(err) {
+		t.Fatalf(".pc/mcp-adopted must not exist after no-op apply; stat err = %v", err)
 	}
 	if stderr.Len() != 0 {
 		t.Fatalf("no adoption stderr expected on no-op apply, got: %q", stderr.String())

@@ -1,8 +1,8 @@
 #!/bin/sh
-# gc dolt cleanup — Find and remove orphaned Dolt databases.
+# pc dolt cleanup — Find and remove orphaned Dolt databases.
 #
 # Discovers databases from the authoritative rig registry (all registered rigs,
-# including external rigs outside GC_CITY_PATH). By default, lists orphaned
+# including external rigs outside PC_CITY_PATH). By default, lists orphaned
 # databases (dry-run). Use --force to remove them.
 # Use --max to set a safety limit (refuses if more orphans than --max).
 #
@@ -13,14 +13,14 @@
 # the journal on next restart (#1549). The fallback is only taken when the
 # server is provably unreachable AND the operator passes --server-down-ok.
 #
-# Environment: GC_CITY_PATH (also GC_DOLT_PORT, GC_DOLT_HOST, GC_DOLT_USER,
-# GC_DOLT_PASSWORD when probing the running server)
+# Environment: PC_CITY_PATH (also PC_DOLT_PORT, PC_DOLT_HOST, PC_DOLT_USER,
+# PC_DOLT_PASSWORD when probing the running server)
 set -e
 
 force=false
 max_orphans=50
 server_down_ok=false
-PACK_DIR="${GC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)}"
+PACK_DIR="${PC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)}"
 . "$PACK_DIR/assets/scripts/runtime.sh"
 data_dir="$DOLT_DATA_DIR"
 
@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
     --max)   max_orphans="$2"; shift 2 ;;
     --server-down-ok) server_down_ok=true; shift ;;
     -h|--help)
-      echo "Usage: gc dolt cleanup [--force] [--max N] [--server-down-ok]"
+      echo "Usage: pc dolt cleanup [--force] [--max N] [--server-down-ok]"
       echo ""
       echo "Find Dolt databases not referenced by any registered rig."
       echo ""
@@ -44,7 +44,7 @@ while [ $# -gt 0 ]; do
       echo "                     directory corrupts NBS state (#1549)."
       exit 0
       ;;
-    *) echo "gc dolt cleanup: unknown flag: $1" >&2; exit 1 ;;
+    *) echo "pc dolt cleanup: unknown flag: $1" >&2; exit 1 ;;
   esac
 done
 
@@ -59,26 +59,26 @@ fi
 # (used at removal time) are sourced from this single, fail-closed
 # enumeration, so a failed or unparseable registry query can no longer leave
 # one guard silently unprotected while the other still holds — previously
-# metadata_files() ran its own independent, fail-open `gc rig list --json`
+# metadata_files() ran its own independent, fail-open `pc rig list --json`
 # call and quietly fell back to a partial filesystem scan on any failure,
 # which could reclassify a live rig's database as an orphan.
 compute_allowlist_file() {
   _out=$1
-  if ! command -v gc >/dev/null 2>&1; then
-    echo "gc dolt cleanup: gc not found on PATH; cannot evaluate rig overlap allowlist" >&2
+  if ! command -v pc >/dev/null 2>&1; then
+    echo "pc dolt cleanup: pc not found on PATH; cannot evaluate rig overlap allowlist" >&2
     return 1
   fi
   if ! command -v jq >/dev/null 2>&1; then
-    echo "gc dolt cleanup: jq not found on PATH; cannot evaluate rig overlap allowlist" >&2
+    echo "pc dolt cleanup: jq not found on PATH; cannot evaluate rig overlap allowlist" >&2
     echo "install jq or remove orphans manually" >&2
     return 1
   fi
-  _list=$(gc rig list --json 2>/dev/null) || {
-    echo "gc dolt cleanup: gc rig list --json failed; refusing to run overlap allowlist unverified" >&2
+  _list=$(pc rig list --json 2>/dev/null) || {
+    echo "pc dolt cleanup: pc rig list --json failed; refusing to run overlap allowlist unverified" >&2
     return 1
   }
   if ! printf '%s\n' "$_list" | jq -e '.rigs' >/dev/null 2>&1; then
-    echo "gc dolt cleanup: gc rig list --json produced unparseable output; refusing to run overlap allowlist unverified" >&2
+    echo "pc dolt cleanup: pc rig list --json produced unparseable output; refusing to run overlap allowlist unverified" >&2
     return 1
   fi
   printf '%s\n' "$_list" | jq -r '.rigs[] | select(.hq != true) | .path' > "$_out" || return 1
@@ -106,7 +106,7 @@ overlapping_rig_path() {
 
 # Compute the allowlist once, up front — before metadata_files() runs, since
 # metadata_files() sources its non-HQ rig paths from this same enumeration
-# (see below) instead of re-querying `gc rig list --json` independently.
+# (see below) instead of re-querying `pc rig list --json` independently.
 # allowlist_ready=false means the registry query could not be verified; the
 # --force abort on that state stays at its original point, immediately after
 # orphan detection, so a clean disk (no orphan-looking directories at all)
@@ -121,16 +121,16 @@ fi
 
 # metadata_files() — one metadata.json path per referenced database: HQ
 # always, plus each non-HQ rig from the validated allowlist above. When the
-# allowlist could not be validated (gc missing, registry query failed, or
-# unparseable output) and gc IS on PATH, fail closed here too instead of
+# allowlist could not be validated (pc missing, registry query failed, or
+# unparseable output) and pc IS on PATH, fail closed here too instead of
 # silently substituting a local filesystem scan that would look complete
 # while missing every external (or HQ-data-dir-colocated) rig — exactly the
-# false-orphan bug this guards against. Only when gc itself is unavailable
+# false-orphan bug this guards against. Only when pc itself is unavailable
 # do we fall back to scanning local rigs/ (cannot discover external rigs
 # either way; the caller must still treat the result as unverified — see the
 # STATUS column below).
 metadata_files() {
-  printf '%s\n' "$GC_CITY_PATH/.beads/metadata.json"
+  printf '%s\n' "$PC_CITY_PATH/.beads/metadata.json"
 
   if [ "$allowlist_ready" = true ]; then
     while IFS= read -r p; do
@@ -139,11 +139,11 @@ metadata_files() {
     return
   fi
 
-  if command -v gc >/dev/null 2>&1; then
+  if command -v pc >/dev/null 2>&1; then
     return
   fi
 
-  find "$GC_CITY_PATH/rigs" -path '*/.beads/metadata.json' 2>/dev/null || true
+  find "$PC_CITY_PATH/rigs" -path '*/.beads/metadata.json' 2>/dev/null || true
 }
 
 # Collect referenced database names from metadata.json files.
@@ -222,7 +222,7 @@ done
 # Safety limit.
 if [ "$orphan_count" -gt "$max_orphans" ]; then
   echo "" >&2
-  echo "gc dolt cleanup: $orphan_count orphans exceeds --max $max_orphans; remove manually or increase --max" >&2
+  echo "pc dolt cleanup: $orphan_count orphans exceeds --max $max_orphans; remove manually or increase --max" >&2
   exit 1
 fi
 
@@ -245,9 +245,9 @@ fi
 #     refuse regardless of --server-down-ok.
 #   * Port unreachable → server is stopped; fall back to rm only when the
 #     operator has acknowledged via --server-down-ok.
-host="${GC_DOLT_HOST:-127.0.0.1}"
-: "${GC_DOLT_USER:=root}"
-export DOLT_CLI_PASSWORD="${GC_DOLT_PASSWORD:-}"
+host="${PC_DOLT_HOST:-127.0.0.1}"
+: "${PC_DOLT_USER:=root}"
+export DOLT_CLI_PASSWORD="${PC_DOLT_PASSWORD:-}"
 
 # dolt_sql_q TIMEOUT QUERY  — invoke dolt CLI with each arg explicitly quoted
 # so neither host nor user (env-controlled) word-splits into adjacent flags
@@ -255,7 +255,7 @@ export DOLT_CLI_PASSWORD="${GC_DOLT_PASSWORD:-}"
 dolt_sql_q() {
   _dolt_sql_q_timeout="$1"; shift
   run_bounded "$_dolt_sql_q_timeout" \
-    dolt --host "$host" --port "$GC_DOLT_PORT" --user "$GC_DOLT_USER" --no-tls \
+    dolt --host "$host" --port "$PC_DOLT_PORT" --user "$PC_DOLT_USER" --no-tls \
     sql -q "$1"
 }
 
@@ -266,9 +266,9 @@ fi
 
 tcp_reachable=false
 if [ "$probe_available" = true ] \
-  && [ -n "$GC_DOLT_PORT" ] \
+  && [ -n "$PC_DOLT_PORT" ] \
   && command -v managed_runtime_tcp_reachable >/dev/null 2>&1 \
-  && managed_runtime_tcp_reachable "$GC_DOLT_PORT"; then
+  && managed_runtime_tcp_reachable "$PC_DOLT_PORT"; then
   tcp_reachable=true
 fi
 
@@ -284,18 +284,18 @@ unset delete_via
 if [ "$sql_works" = true ]; then
   delete_via=sql
 elif [ "$tcp_reachable" = true ]; then
-  echo "gc dolt cleanup: dolt is listening on port $GC_DOLT_PORT but 'SELECT 1' failed;" >&2
+  echo "pc dolt cleanup: dolt is listening on port $PC_DOLT_PORT but 'SELECT 1' failed;" >&2
   echo "  refusing to rm against a potentially-live server (#1549). Fix SQL access or stop dolt and retry." >&2
   exit 1
 elif [ "$probe_available" = false ]; then
-  echo "gc dolt cleanup: cannot probe TCP reachability (neither nc nor python3 available);" >&2
+  echo "pc dolt cleanup: cannot probe TCP reachability (neither nc nor python3 available);" >&2
   echo "  refusing rm fallback regardless of --server-down-ok — cannot establish 'server is stopped' (#1549)." >&2
   echo "  Install nc or python3, or stop dolt and use 'dolt sql -q \"DROP DATABASE\"' against another live instance." >&2
   exit 1
 elif [ "$server_down_ok" = true ]; then
   delete_via=rm
 else
-  echo "gc dolt cleanup: dolt server unreachable on port ${GC_DOLT_PORT:-unset};" >&2
+  echo "pc dolt cleanup: dolt server unreachable on port ${PC_DOLT_PORT:-unset};" >&2
   echo "  rm -rf against per-database dirs while the server is up corrupts NBS state (#1549)." >&2
   echo "  Either start dolt and re-run, or pass --server-down-ok if the server is intentionally stopped." >&2
   exit 1
@@ -305,7 +305,7 @@ fi
 # fixes. Crash loudly instead.
 case "${delete_via:-}" in
   sql|rm) ;;
-  *) echo "gc dolt cleanup: internal error — delete_via not set" >&2; exit 1 ;;
+  *) echo "pc dolt cleanup: internal error — delete_via not set" >&2; exit 1 ;;
 esac
 
 # Remove each orphan. Track refusals and successful removals via tmpfiles so

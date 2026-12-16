@@ -11,7 +11,7 @@ import (
 
 // ServiceDeps contains the side-effecting operations Service needs from
 // the binary layer while the scaffold/finalize body is still being split
-// out of cmd/gc.
+// out of cmd/pc.
 type ServiceDeps struct {
 	FS              ScaffoldFS
 	Initializer     Initializer

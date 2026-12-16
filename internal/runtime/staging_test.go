@@ -99,11 +99,11 @@ func TestStageSessionWorkDirUsesConcreteProviderOverlayName(t *testing.T) {
 	workDir := t.TempDir()
 	packOverlay := t.TempDir()
 
-	kiroConfig := filepath.Join(packOverlay, "per-provider", "kiro", ".kiro", "agents", "gascity.json")
+	kiroConfig := filepath.Join(packOverlay, "per-provider", "kiro", ".kiro", "agents", "plasmacity.json")
 	if err := os.MkdirAll(filepath.Dir(kiroConfig), 0o755); err != nil {
 		t.Fatalf("mkdir Kiro overlay: %v", err)
 	}
-	if err := os.WriteFile(kiroConfig, []byte(`{"name":"gascity"}`), 0o644); err != nil {
+	if err := os.WriteFile(kiroConfig, []byte(`{"name":"plasmacity"}`), 0o644); err != nil {
 		t.Fatalf("write Kiro overlay: %v", err)
 	}
 	claudeConfig := filepath.Join(packOverlay, "per-provider", "claude", "CLAUDE.md")
@@ -123,10 +123,10 @@ func TestStageSessionWorkDirUsesConcreteProviderOverlayName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("StageSessionWorkDir: %v", err)
 	}
-	if got, err := os.ReadFile(filepath.Join(workDir, ".kiro", "agents", "gascity.json")); err != nil {
+	if got, err := os.ReadFile(filepath.Join(workDir, ".kiro", "agents", "plasmacity.json")); err != nil {
 		t.Fatalf("read staged Kiro config: %v", err)
-	} else if string(got) != `{"name":"gascity"}` {
-		t.Fatalf("staged Kiro config = %q, want gascity config", got)
+	} else if string(got) != `{"name":"plasmacity"}` {
+		t.Fatalf("staged Kiro config = %q, want plasmacity config", got)
 	}
 	if _, err := os.Stat(filepath.Join(workDir, "CLAUDE.md")); err == nil {
 		t.Fatal("staged Claude overlay for Kiro provider inheriting Claude launch behavior")
@@ -136,9 +136,9 @@ func TestStageSessionWorkDirUsesConcreteProviderOverlayName(t *testing.T) {
 }
 
 // TestStageSessionWorkDirFallsBackToFamilyOverlayWhenConcreteAbsent guards
-// gc-6bw8o: a custom provider with base="builtin:pi" resolves
+// pc-6bw8o: a custom provider with base="builtin:pi" resolves
 // ProviderOverlayName="pi-vllm", which has no per-provider/pi-vllm/ overlay dir.
-// The family overlay (per-provider/pi/, where gc-hooks.js lives) must still
+// The family overlay (per-provider/pi/, where pc-hooks.js lives) must still
 // stage, otherwise the harness never signals ready and the agent churns. Unlike
 // Kiro, the concrete overlay is absent, so the launch family is used.
 func TestStageSessionWorkDirFallsBackToFamilyOverlayWhenConcreteAbsent(t *testing.T) {
@@ -147,11 +147,11 @@ func TestStageSessionWorkDirFallsBackToFamilyOverlayWhenConcreteAbsent(t *testin
 	workDir := t.TempDir()
 	packOverlay := t.TempDir()
 
-	hook := filepath.Join(packOverlay, "per-provider", "pi", ".pi", "extensions", "gc-hooks.js")
+	hook := filepath.Join(packOverlay, "per-provider", "pi", ".pi", "extensions", "pc-hooks.js")
 	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
 		t.Fatalf("mkdir pi overlay: %v", err)
 	}
-	if err := os.WriteFile(hook, []byte("// gc hook"), 0o644); err != nil {
+	if err := os.WriteFile(hook, []byte("// pc hook"), 0o644); err != nil {
 		t.Fatalf("write pi hook: %v", err)
 	}
 
@@ -164,8 +164,8 @@ func TestStageSessionWorkDirFallsBackToFamilyOverlayWhenConcreteAbsent(t *testin
 	if err != nil {
 		t.Fatalf("StageSessionWorkDir: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(workDir, ".pi", "extensions", "gc-hooks.js")); err != nil {
-		t.Fatalf("family pi overlay not staged for custom pi-vllm provider (gc-6bw8o): %v", err)
+	if _, err := os.Stat(filepath.Join(workDir, ".pi", "extensions", "pc-hooks.js")); err != nil {
+		t.Fatalf("family pi overlay not staged for custom pi-vllm provider (pc-6bw8o): %v", err)
 	}
 }
 

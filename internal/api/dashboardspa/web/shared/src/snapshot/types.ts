@@ -1,5 +1,5 @@
 // Read-side telemetry envelope shared across the snapshot series
-// (gascity-dashboard-37u).
+// (plasmacity-dashboard-37u).
 //
 // The SourceName union enumerates the sources this dashboard actually serves.
 // Sources stay out of the runtime contract until they have real collectors and
@@ -39,7 +39,7 @@ export interface DashboardSnapshot {
   headline: DashboardHeadline;
   sources: DashboardSources;
   /**
-   * Ranked home-view attention queue (gascity-dashboard-i4ui, PRD R2).
+   * Ranked home-view attention queue (plasmacity-dashboard-i4ui, PRD R2).
    * Run-sourced alerts (run-needs-operator, run-thrashing) are assembled here
    * in the backend snapshot read path from the health-enriched `sources.runs`,
    * inheriting that source's provenance. The `pending-decision` tier is layered
@@ -51,7 +51,7 @@ export interface DashboardSnapshot {
    */
   alerts: readonly AlertItem[];
   /**
-   * Out-of-band digest for the operator-mail signal (gascity-dashboard-mpfx,
+   * Out-of-band digest for the operator-mail signal (plasmacity-dashboard-mpfx,
    * R4). Raw mail stays OFF this envelope (operator-private; payload), so this
    * carries only what the home view needs without the bodies: the mail source's
    * `status` (the signal-unavailable channel for the mail tier — R6/R15, used
@@ -82,24 +82,24 @@ export interface DashboardRuntimeConfig {
   /**
    * True when the supervisor binds a non-localhost address without
    * `[supervisor].allow_mutations` (AdminConfig `readOnly`,
-   * gascity-dashboard-uzhr). The server-side proxy gate (z8n7) already 405s
+   * plasmacity-dashboard-uzhr). The server-side proxy gate (z8n7) already 405s
    * supervisor mutations in this mode; the frontend projects this so the SPA
    * can DISABLE (not hide) its mutating controls with a read-only affordance,
    * rather than letting a click 405 into an unhandled API error. Part of
-   * exposure-hardening epic gascity-dashboard-lv4k.
+   * exposure-hardening epic plasmacity-dashboard-lv4k.
    */
   readOnly: boolean;
   /**
    * Identity of the human operator this dashboard serves, projected from the
-   * backend's env-driven config (gascity-dashboard-bhvn / zero-hardcoded-roles).
+   * backend's env-driven config (plasmacity-dashboard-bhvn / zero-hardcoded-roles).
    * The dashboard is a SHARED tool — it must not bake our operator into source,
    * so the frontend reads these from `/config` rather than importing a literal.
    *
    * `operatorAlias` is the display/bead-assignee identity (env
-   * `DASHBOARD_OPERATOR_ALIAS`). `operatorWireAlias` is the gc mail-wire
+   * `DASHBOARD_OPERATOR_ALIAS`). `operatorWireAlias` is the pc mail-wire
    * identity the supervisor addresses operator mail to/from (env
-   * `DASHBOARD_OPERATOR_WIRE_ALIAS`, gc convention `human`). They differ
-   * because gc mail is addressed to the wire alias, not the display name.
+   * `DASHBOARD_OPERATOR_WIRE_ALIAS`, pc convention `human`). They differ
+   * because pc mail is addressed to the wire alias, not the display name.
    */
   operatorAlias: string;
   operatorWireAlias: string;
@@ -158,7 +158,7 @@ export interface DashboardHeadline {
   activeSessions: DashboardMetric;
   activeRuns: DashboardMetric;
   /**
-   * In-progress work-item count (gascity-dashboard-aw75). Sourced from the
+   * In-progress work-item count (plasmacity-dashboard-aw75). Sourced from the
    * `work` source's `inProgress` field, which mirrors the supervisor's
    * `status.work.in_progress`. Closes the observability gap where a claimed
    * (in_progress) bead never surfaced in the dashboard — the run-lane census
@@ -200,12 +200,12 @@ export interface CityStatusSummary {
    * True when the supervisor's listRigs response was degraded
    * (one or more rig backends failed during aggregation; signalled by
    * generated ListBodyRigResponse.partial === true or non-empty partial_errors). Optional —
-   * absent on a clean response. gascity-dashboard-19w.1: mirrors the
+   * absent on a clean response. plasmacity-dashboard-19w.1: mirrors the
    * partial-handling convention in direct supervisor entity-link and mail reads
    * so operators see a degraded indicator instead of an apparent
    * "no rigs configured" report.
    *
-   * Typed as optional literal `true` (gascity-dashboard-19w.1.1): the
+   * Typed as optional literal `true` (plasmacity-dashboard-19w.1.1): the
    * collector only ever assigns `true` (else leaves the field absent),
    * so `false` was never a real wire value. Tightening closes the
    * type-lie window — consumers must check truthiness/presence, never
@@ -218,7 +218,7 @@ export interface CityStatusSummary {
    * agent list silently produces an under-counted breakdown. Surfacing
    * this lets the operator distinguish "no agents configured" from "agent
    * backends degraded." Optional literal `true` per the rigsPartial
-   * convention (gascity-dashboard-19w.1.1) — the collector only assigns
+   * convention (plasmacity-dashboard-19w.1.1) — the collector only assigns
    * `true` or omits the field.
    */
   agentsPartial?: true;
@@ -266,7 +266,7 @@ export interface ResourceSample {
 // ── work ──────────────────────────────────────────────────────────────
 
 /**
- * City-wide work-item census (gascity-dashboard-aw75). Mirrors the
+ * City-wide work-item census (plasmacity-dashboard-aw75). Mirrors the
  * supervisor's `status.work` block from `GET /v0/city/{name}/status` —
  * the wire's snake_case `in_progress` is translated to `inProgress` at the
  * collector edge so the dashboard DTO stays camelCase.
@@ -290,17 +290,17 @@ export interface WorkSummary {
 
 export interface RunSummary {
   /** Count of ACTIVE lanes (`phase` neither 'complete' nor 'blocked').
-   *  gascity-dashboard-4xcv: blocked lanes are EXCLUDED — a stale blocked
-   *  formula latch (gc-1920 repro) is not progressing and must not read as
+   *  plasmacity-dashboard-4xcv: blocked lanes are EXCLUDED — a stale blocked
+   *  formula latch (pc-1920 repro) is not progressing and must not read as
    *  Active. Blocked lanes live in `blockedLanes` and still surface for
    *  operator attention; they are simply not part of the Active set or
    *  the headline `activeRuns` metric. */
   totalActive: number;
-  /** TRUE count of HISTORICAL lanes (phase === 'complete'). gascity-dashboard-yh5i:
+  /** TRUE count of HISTORICAL lanes (phase === 'complete'). plasmacity-dashboard-yh5i:
    *  /runs defaults to showing the active set; toggling `?history=1`
    *  reveals the historical section so the user can see recently-completed
    *  runs without complete lanes crowding active out of the 8-cap window.
-   *  gascity-dashboard-9w3k: this is the full completed-lane count and may
+   *  plasmacity-dashboard-9w3k: this is the full completed-lane count and may
    *  EXCEED historicalLanes.length when the MAX_HISTORICAL_LANES cap applies,
    *  so the operator sees the real number behind the recency window. */
   totalHistorical: number;
@@ -316,7 +316,7 @@ export interface RunSummary {
    *  trims older lanes, totalHistorical still reports the true count. */
   historicalLanes: RunLane[];
   /** Blocked (phase === 'blocked') lanes, sorted by compareLanes
-   *  (gascity-dashboard-4xcv). Rendered as their own section so a blocked
+   *  (plasmacity-dashboard-4xcv). Rendered as their own section so a blocked
    *  run stays visible for the operator without being misread as Active.
    *  `runCounts.blocked` counts this array. Deliberately uncapped: every
    *  blocked lane is an operator-attention item and must not be silently
@@ -324,7 +324,7 @@ export interface RunSummary {
   blockedLanes: RunLane[];
   recentChanges: RunChange[];
   /**
-   * City-level health census (gascity-dashboard-3ax). Threshold-INDEPENDENT
+   * City-level health census (plasmacity-dashboard-3ax). Threshold-INDEPENDENT
    * counts only — derived once in the backend snapshot read path. The
    * time-derived `byStalenessTier` / "failing" counts are deliberately NOT
    * here: per R9 the staleness threshold crossing is owned by the frontend's
@@ -335,12 +335,12 @@ export interface RunSummary {
   /**
    * True when one or more per-rig recent-run queries failed during the
    * fan-out and were skipped, so the lane set may be incomplete
-   * (gascity-dashboard-n6f1). A single rig's listBeads rejecting degrades
+   * (plasmacity-dashboard-n6f1). A single rig's listBeads rejecting degrades
    * the snapshot rather than collapsing it to status=error; this flag lets
    * the operator see "runs degraded" instead of an apparent full set.
    *
    * Optional literal `true` per the rigsPartial / agentsPartial convention
-   * (gascity-dashboard-19w.1.1): the collector only ever assigns `true`
+   * (plasmacity-dashboard-19w.1.1): the collector only ever assigns `true`
    * (else leaves the field absent), so consumers must check
    * truthiness/presence, never `=== false`.
    */
@@ -352,7 +352,7 @@ export type RunCensusState = Avail<{
 }>;
 
 /**
- * Threshold-independent city census (gascity-dashboard-3ax, PRD §4 / R5).
+ * Threshold-independent city census (plasmacity-dashboard-3ax, PRD §4 / R5).
  * Every field here is derivable from a single snapshot with no wall-clock
  * threshold, so freezing it inside the 60s cache TTL is safe. The frontend
  * adds the time-derived "failing / stalled" count on its 1s clock.
@@ -387,7 +387,7 @@ export interface RunCensus {
 export type RunPhaseConfidence = 'known' | 'inferred';
 
 /**
- * Per-lane health derived by the backend engine (gascity-dashboard-3ax).
+ * Per-lane health derived by the backend engine (plasmacity-dashboard-3ax).
  * R9-strict contract: this carries FACTS and the one server-only signal
  * (`thrashingDetected`), never a frozen staleness-tier enum. The frontend
  * computes the staleness tier + age from `RunLane.updatedAt` (=
@@ -400,7 +400,7 @@ export type RunPhaseConfidence = 'known' | 'inferred';
  */
 export interface RunLaneHealth {
   /**
-   * 'known' iff a formula matched AND the active gc.step_id resolved into a
+   * 'known' iff a formula matched AND the active pc.step_id resolved into a
    * known stage; else 'inferred' (generic fallback). The blocked lane is keyed
    * on the authoritative bd status, not on a substring scan of step text. A
    * structural fact about which code path fired (ZFC-clean). An 'inferred'
@@ -414,7 +414,7 @@ export interface RunLaneHealth {
    */
   needsOperator: boolean;
   /**
-   * The semantic node id (raw gc.step_id) the lane is parked on, for the
+   * The semantic node id (raw pc.step_id) the lane is parked on, for the
    * `?node=:stuckNodeId` deep link (PRD §5). Unavailable when no active step
    * resolved.
    */
@@ -452,7 +452,7 @@ export interface RunCounts {
   designReview: number;
   bugfix: number;
   /** Count of blocked lanes (`phase === 'blocked'`, i.e. `blockedLanes.length`).
-   *  gascity-dashboard-4xcv: disjoint from `total`, which counts only the
+   *  plasmacity-dashboard-4xcv: disjoint from `total`, which counts only the
    *  Active set. A lane with a blocked member always classifies as
    *  phase 'blocked' (mapRunPhase checks members first), so this is the
    *  complete blocked count, not a subset. */
@@ -474,8 +474,8 @@ export interface RunLane {
   stages: RunStage[];
   progress: RunLaneProgress;
   /**
-   * Provenance fact (gascity-dashboard-3ax): the lane's stages came from a
-   * RECOGNISED formula AND the active gc.step_id mapped into one of those
+   * Provenance fact (plasmacity-dashboard-3ax): the lane's stages came from a
+   * RECOGNISED formula AND the active pc.step_id mapped into one of those
    * formula stages — i.e. not the generic 5-stage fallback. (Independent of
    * the phase: the blocked lane is keyed on the authoritative bd status, not
    * on a substring scan of step text.) The engine ANDs this with
@@ -484,7 +484,7 @@ export interface RunLane {
    */
   formulaStageResolved: boolean;
   /**
-   * Engine-derived health (gascity-dashboard-3ax). The lane builder emits
+   * Engine-derived health (plasmacity-dashboard-3ax). The lane builder emits
    * an explicit unavailable pre-engine state; the snapshot read path replaces
    * it with available health facts.
    */
@@ -508,7 +508,7 @@ export type RunLaneUpdatedAt = Avail<{
 export type RunLaneProgress =
   | {
       status: 'active_step';
-      /** Raw gc.step_id of the active primary step. */
+      /** Raw pc.step_id of the active primary step. */
       stepId: string;
       stage: RunLaneStagePosition;
       attempt: RunLaneStepAttempt;

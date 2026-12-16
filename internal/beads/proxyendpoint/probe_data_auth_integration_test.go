@@ -138,7 +138,7 @@ func (f *fakeBDProxy1) collect(t *testing.T, wantForeign int) int {
 
 // TestProbeEndpointNeverSpeaksMySQLToABDPROXY1Port is B4's fence on a real
 // socket: the data port of a proxy whose record carries control_proto accepts
-// only bd's BDPROXY1 hello, so gc must not open a plain MySQL session on it.
+// only bd's BDPROXY1 hello, so pc must not open a plain MySQL session on it.
 // The listener reports any client that does not open with the hello; none
 // may arrive, and the answer must come back without sitting out the session
 // budget a silent port would cost.
@@ -154,7 +154,7 @@ func TestProbeEndpointNeverSpeaksMySQLToABDPROXY1Port(t *testing.T) {
 	elapsed := time.Since(started)
 
 	if result.Outcome != ProbeUnknown {
-		t.Errorf("outcome = %v, want unknown: a port gc cannot speak to proves nothing about the proxy", result.Outcome)
+		t.Errorf("outcome = %v, want unknown: a port pc cannot speak to proves nothing about the proxy", result.Outcome)
 	}
 	if !errors.Is(result.Err, ErrDataAuthRequired) {
 		t.Errorf("err = %v, want ErrDataAuthRequired", result.Err)

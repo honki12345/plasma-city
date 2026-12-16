@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFaviconSignal, FAVICON_ALERT_HREF, FAVICON_CALM_HREF } from './useFaviconSignal';
 
-// gascity-dashboard-kb3 R8: favicon hysteresis is the trust instrument
+// plasmacity-dashboard-kb3 R8: favicon hysteresis is the trust instrument
 // of last resort — alarm fatigue is fatal, so the swap requires the
 // failing-predicate to hold for TWO consecutive snapshot cycles before
 // flipping, and the same in reverse before flipping back. Single-cycle

@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 const (

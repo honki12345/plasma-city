@@ -3,7 +3,7 @@ package webhookmatch
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 func TestRenderTemplate(t *testing.T) {
@@ -58,10 +58,10 @@ func TestExecEnvVars(t *testing.T) {
 		t.Errorf("ExecEnvVars(nil) = %v, want nil", got)
 	}
 	got := ExecEnvVars(map[string]string{"repo": "octo/hello", "pr": "1347"})
-	if got["GC_WEBHOOK_ARG_repo"] != "octo/hello" || got["GC_WEBHOOK_ARG_pr"] != "1347" {
+	if got["PC_WEBHOOK_ARG_repo"] != "octo/hello" || got["PC_WEBHOOK_ARG_pr"] != "1347" {
 		t.Errorf("ExecEnvVars = %v", got)
 	}
-	if ExecEnvKey("repo") != "GC_WEBHOOK_ARG_repo" {
+	if ExecEnvKey("repo") != "PC_WEBHOOK_ARG_repo" {
 		t.Errorf("ExecEnvKey(repo) = %q", ExecEnvKey("repo"))
 	}
 }
@@ -107,7 +107,7 @@ const slackMessageEvent = `{
     "type": "message",
     "channel": "C0EAQDV4Z",
     "user": "U061F7AUR",
-    "text": "hey @gc can you review this?",
+    "text": "hey @pc can you review this?",
     "ts": "1355517523.000005",
     "thread_ts": "1355517523.000004"
   }
@@ -138,7 +138,7 @@ func TestMatch_SlackMessage_ConversationSink(t *testing.T) {
 	want := map[string]string{
 		"channel": "C0EAQDV4Z",
 		"thread":  "1355517523.000004",
-		"text":    "hey @gc can you review this?",
+		"text":    "hey @pc can you review this?",
 	}
 	for k, v := range want {
 		if res.Vars[k] != v {
@@ -148,20 +148,20 @@ func TestMatch_SlackMessage_ConversationSink(t *testing.T) {
 }
 
 // discordInteraction is a trimmed Discord APPLICATION_COMMAND interaction
-// (type 2) — a "/gc fix" slash command routed to the conversation sink.
+// (type 2) — a "/pc fix" slash command routed to the conversation sink.
 const discordInteraction = `{
   "type": 2,
   "id": "1043730023456789012",
   "channel_id": "1030662936234567890",
   "guild_id": "1030662936000000000",
-  "data": {"name": "gc", "options": [{"name": "fix", "value": "flaky test"}]},
+  "data": {"name": "pc", "options": [{"name": "fix", "value": "flaky test"}]},
   "member": {"user": {"id": "80351110224678912", "username": "octo"}}
 }`
 
 func TestMatch_DiscordInteraction_ConversationSink(t *testing.T) {
 	rule := config.WebhookRule{
 		Event:  "interaction",
-		Match:  map[string]string{"type": "2", "data.name": "gc"},
+		Match:  map[string]string{"type": "2", "data.name": "pc"},
 		Target: "conversation",
 		Args: map[string]string{
 			"channel":     "{{channel_id}}",

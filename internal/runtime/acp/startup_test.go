@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 // handshakeDeadline delivers a deadline event at the test's barrier rather than
@@ -73,7 +73,7 @@ func TestStartupBlockedHandshakeWrite(t *testing.T) {
 			command := strings.Replace(fakeACPShellCommand(), "for line in sys.stdin:", "import signal\nsignal.pause()\nfor line in sys.stdin:", 1)
 			started := make(chan error, 1)
 			go func() {
-				started <- p.Start(ctx, name, runtime.Config{Command: command, Env: map[string]string{"GC_SESSION_ID": "blocked"}})
+				started <- p.Start(ctx, name, runtime.Config{Command: command, Env: map[string]string{"PC_SESSION_ID": "blocked"}})
 			}()
 			select {
 			case <-w.entered:
@@ -121,15 +121,15 @@ func TestStartupBlockedHandshakeWrite(t *testing.T) {
 			if observer.IsRunning(name) {
 				t.Error("failed handshake process survived")
 			}
-			if got, err := observer.GetMeta(name, "GC_SESSION_ID"); err != nil || got != "" {
+			if got, err := observer.GetMeta(name, "PC_SESSION_ID"); err != nil || got != "" {
 				t.Errorf("failed handshake metadata survived: %q, %v", got, err)
 			}
 			p.handshakeFunc = nil
 			p.cfg.HandshakeTimeout = testutil.ExecRaceTimeout
-			if err := p.Start(bound, name, runtime.Config{Command: fakeACPShellCommand(), Nudge: "retry", Env: map[string]string{"GC_SESSION_ID": "retry"}}); err != nil {
+			if err := p.Start(bound, name, runtime.Config{Command: fakeACPShellCommand(), Nudge: "retry", Env: map[string]string{"PC_SESSION_ID": "retry"}}); err != nil {
 				t.Fatal(err)
 			}
-			if got, err := observer.GetMeta(name, "GC_SESSION_ID"); err != nil || got != "retry" {
+			if got, err := observer.GetMeta(name, "PC_SESSION_ID"); err != nil || got != "retry" {
 				t.Errorf("retry identity: %q, %v", got, err)
 			}
 		})
@@ -186,8 +186,8 @@ func TestStartupOwnership(t *testing.T) {
 				}
 			}
 			cfg := runtime.Config{Command: fakeACPShellCommand(), WorkDir: t.TempDir(), Env: map[string]string{
-				"GC_SESSION_ID": "session-a", "GC_INSTANCE_TOKEN": "incarnation-a", "GC_RUNTIME_EPOCH": "2",
-				"ANTHROPIC_API_KEY": "must-not-persist", "GC_CONTROLLER_TOKEN": "also-secret",
+				"PC_SESSION_ID": "session-a", "PC_INSTANCE_TOKEN": "incarnation-a", "PC_RUNTIME_EPOCH": "2",
+				"ANTHROPIC_API_KEY": "must-not-persist", "PC_CONTROLLER_TOKEN": "also-secret",
 			}}
 			result := make(chan error, 1)
 			go func() { result <- p.Start(ctx, name, cfg) }()
@@ -202,25 +202,25 @@ func TestStartupOwnership(t *testing.T) {
 				if !provider.IsRunning(name) {
 					t.Error("runtime not visible during handshake")
 				}
-				for _, key := range []string{"GC_SESSION_ID", "GC_INSTANCE_TOKEN", "GC_RUNTIME_EPOCH"} {
+				for _, key := range []string{"PC_SESSION_ID", "PC_INSTANCE_TOKEN", "PC_RUNTIME_EPOCH"} {
 					if got, err := provider.GetMeta(name, key); err != nil || got != cfg.Env[key] {
 						t.Errorf("GetMeta(%s) = %q, %v during handshake", key, got, err)
 					}
 				}
 			}
-			for _, key := range []string{"ANTHROPIC_API_KEY", "GC_CONTROLLER_TOKEN"} {
+			for _, key := range []string{"ANTHROPIC_API_KEY", "PC_CONTROLLER_TOKEN"} {
 				if _, err := os.Stat(p.metaPath(name, key)); !os.IsNotExist(err) {
 					t.Errorf("secret sidecar %s exists: %v", key, err)
 				}
 			}
 			// A foreign attempt must not overwrite identity or stop this process.
 			foreign := cfg
-			foreign.Env = map[string]string{"GC_SESSION_ID": "foreign", "GC_INSTANCE_TOKEN": "foreign"}
+			foreign.Env = map[string]string{"PC_SESSION_ID": "foreign", "PC_INSTANCE_TOKEN": "foreign"}
 			for _, provider := range []*Provider{p, reader} {
 				if err := provider.Start(ctx, name, foreign); !errors.Is(err, runtime.ErrSessionExists) {
 					t.Errorf("foreign Start = %v, want ErrSessionExists", err)
 				}
-				if got, err := provider.GetMeta(name, "GC_SESSION_ID"); err != nil || got != "session-a" {
+				if got, err := provider.GetMeta(name, "PC_SESSION_ID"); err != nil || got != "session-a" {
 					t.Errorf("foreign attempt changed ownership: %q, %v", got, err)
 				}
 			}
@@ -251,7 +251,7 @@ func TestStartupOwnership(t *testing.T) {
 			if p.IsRunning(name) || reader.IsRunning(name) {
 				t.Error("runtime survived cleanup")
 			}
-			for _, key := range []string{"GC_SESSION_ID", "GC_INSTANCE_TOKEN", "GC_RUNTIME_EPOCH"} {
+			for _, key := range []string{"PC_SESSION_ID", "PC_INSTANCE_TOKEN", "PC_RUNTIME_EPOCH"} {
 				if got, err := reader.GetMeta(name, key); err != nil || got != "" {
 					t.Errorf("metadata survived cleanup: %s = %q, %v", key, got, err)
 				}
@@ -260,10 +260,10 @@ func TestStartupOwnership(t *testing.T) {
 			if err := p.Start(testingContext(t), name, foreign); err != nil {
 				t.Fatalf("retry: %v", err)
 			}
-			if got, err := reader.GetMeta(name, "GC_SESSION_ID"); err != nil || got != "foreign" {
+			if got, err := reader.GetMeta(name, "PC_SESSION_ID"); err != nil || got != "foreign" {
 				t.Errorf("retry identity = %q, %v", got, err)
 			}
-			if got, err := reader.GetMeta(name, "GC_RUNTIME_EPOCH"); err != nil || got != "" {
+			if got, err := reader.GetMeta(name, "PC_RUNTIME_EPOCH"); err != nil || got != "" {
 				t.Errorf("retry inherited omitted epoch = %q, %v", got, err)
 			}
 		})
@@ -343,7 +343,7 @@ func TestStartupBlockedInitialNudgeCanBeStopped(t *testing.T) {
 	}
 	reader := NewProviderWithDir(p.dir, Config{})
 	p.handshakeFunc = nil
-	if err := p.Start(ctx, name, runtime.Config{Command: fakeACPShellCommand(), Env: map[string]string{"GC_SESSION_ID": "replacement"}}); err != nil {
+	if err := p.Start(ctx, name, runtime.Config{Command: fakeACPShellCommand(), Env: map[string]string{"PC_SESSION_ID": "replacement"}}); err != nil {
 		t.Fatalf("replacement Start: %v", err)
 	}
 	t.Cleanup(func() { _ = reader.Stop(name) })
@@ -359,7 +359,7 @@ func TestStartupBlockedInitialNudgeCanBeStopped(t *testing.T) {
 	if !reader.IsRunning(name) {
 		t.Error("old Start cleanup removed replacement socket")
 	}
-	if got, err := reader.GetMeta(name, "GC_SESSION_ID"); err != nil || got != "replacement" {
+	if got, err := reader.GetMeta(name, "PC_SESSION_ID"); err != nil || got != "replacement" {
 		t.Errorf("old Start cleanup changed replacement metadata: %q, %v", got, err)
 	}
 }
@@ -445,7 +445,7 @@ func TestStartupFailureFencesCrossProviderRetry(t *testing.T) {
 		return errors.New("injected publication failure")
 	}
 	result := make(chan error, 1)
-	cfg := runtime.Config{Command: fakeACPShellCommand(), Env: map[string]string{"GC_SESSION_ID": "old"}}
+	cfg := runtime.Config{Command: fakeACPShellCommand(), Env: map[string]string{"PC_SESSION_ID": "old"}}
 	go func() { result <- p.Start(ctx, name, cfg) }()
 	select {
 	case <-exited:
@@ -471,12 +471,12 @@ func TestStartupFailureFencesCrossProviderRetry(t *testing.T) {
 	if err == nil {
 		_ = reader.Stop(name)
 	}
-	cfg.Env = map[string]string{"GC_SESSION_ID": "new"}
+	cfg.Env = map[string]string{"PC_SESSION_ID": "new"}
 	if err := reader.Start(ctx, name, cfg); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = reader.Stop(name) })
-	if got, err := reader.GetMeta(name, "GC_SESSION_ID"); err != nil || got != "new" {
+	if got, err := reader.GetMeta(name, "PC_SESSION_ID"); err != nil || got != "new" {
 		t.Fatalf("retry metadata = %q, %v", got, err)
 	}
 	if !reader.IsRunning(name) {
@@ -487,7 +487,7 @@ func TestStartupFailureFencesCrossProviderRetry(t *testing.T) {
 func TestStartupMetadataFailureDoesNotPublishLiveness(t *testing.T) {
 	p := newTestProvider(t)
 	name := testName()
-	path := p.metaPath(name, "GC_SESSION_ID")
+	path := p.metaPath(name, "PC_SESSION_ID")
 	if err := os.Mkdir(path, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -495,7 +495,7 @@ func TestStartupMetadataFailureDoesNotPublishLiveness(t *testing.T) {
 		t.Fatal(err)
 	}
 	err := p.Start(testingContext(t), name, runtime.Config{
-		Command: fakeACPShellCommand(), Env: map[string]string{"GC_SESSION_ID": "session", "GC_INSTANCE_TOKEN": "token"},
+		Command: fakeACPShellCommand(), Env: map[string]string{"PC_SESSION_ID": "session", "PC_INSTANCE_TOKEN": "token"},
 	})
 	if err == nil {
 		_ = p.Stop(name)
@@ -504,7 +504,7 @@ func TestStartupMetadataFailureDoesNotPublishLiveness(t *testing.T) {
 	if p.IsRunning(name) {
 		t.Fatal("failed seeding published liveness")
 	}
-	if got, err := p.GetMeta(name, "GC_INSTANCE_TOKEN"); err != nil || got != "" {
+	if got, err := p.GetMeta(name, "PC_INSTANCE_TOKEN"); err != nil || got != "" {
 		t.Errorf("partial seed survived: %q, %v", got, err)
 	}
 }
@@ -522,7 +522,7 @@ func TestStartupCancellationDuringActivityWrite(t *testing.T) {
 	defer cancel()
 	result := make(chan error, 1)
 	go func() {
-		result <- p.Start(ctx, name, runtime.Config{Command: fakeACPShellCommand(), Env: map[string]string{"GC_SESSION_ID": "canceled"}})
+		result <- p.Start(ctx, name, runtime.Config{Command: fakeACPShellCommand(), Env: map[string]string{"PC_SESSION_ID": "canceled"}})
 	}()
 	select {
 	case <-entered:
@@ -543,7 +543,7 @@ func TestStartupCancellationDuringActivityWrite(t *testing.T) {
 	if p.IsRunning(name) {
 		t.Error("canceled runtime survived")
 	}
-	for _, key := range []string{"GC_SESSION_ID", lastActivityMetaKey} {
+	for _, key := range []string{"PC_SESSION_ID", lastActivityMetaKey} {
 		if got, err := p.GetMeta(name, key); err != nil || got != "" {
 			t.Errorf("canceled startup metadata survived: %s = %q, %v", key, got, err)
 		}
@@ -557,7 +557,7 @@ func TestStopStaleConnectionPreservesNewIncarnation(t *testing.T) {
 	ctx := testingContext(t)
 	// WorkDir is set so p.workDirs gains an entry: Stop must evict that map too,
 	// and the assertion below is vacuous without it.
-	cfg := runtime.Config{Command: fakeACPShellCommand(), WorkDir: t.TempDir(), Env: map[string]string{"GC_SESSION_ID": "old"}}
+	cfg := runtime.Config{Command: fakeACPShellCommand(), WorkDir: t.TempDir(), Env: map[string]string{"PC_SESSION_ID": "old"}}
 	if err := p.Start(ctx, name, cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -570,7 +570,7 @@ func TestStopStaleConnectionPreservesNewIncarnation(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal("process did not exit")
 	}
-	cfg.Env = map[string]string{"GC_SESSION_ID": "new"}
+	cfg.Env = map[string]string{"PC_SESSION_ID": "new"}
 	if err := reader.Start(ctx, name, cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -596,7 +596,7 @@ func TestStopStaleConnectionPreservesNewIncarnation(t *testing.T) {
 	if !p.IsRunning(name) {
 		t.Error("stale provider reports the live replacement as not running")
 	}
-	if got, err := reader.GetMeta(name, "GC_SESSION_ID"); err != nil || got != "new" {
+	if got, err := reader.GetMeta(name, "PC_SESSION_ID"); err != nil || got != "new" {
 		t.Errorf("stale Stop removed replacement metadata: %q, %v", got, err)
 	}
 }

@@ -20,10 +20,10 @@ fail() {
 }
 
 detect_cpus() {
-  if [[ -n "${GC_TEST_LOCAL_CPUS:-}" ]]; then
-    [[ "$GC_TEST_LOCAL_CPUS" =~ ^[0-9]+$ && "$GC_TEST_LOCAL_CPUS" -gt 0 ]] ||
-      fail "GC_TEST_LOCAL_CPUS must be a positive integer"
-    printf '%s\n' "$GC_TEST_LOCAL_CPUS"
+  if [[ -n "${PC_TEST_LOCAL_CPUS:-}" ]]; then
+    [[ "$PC_TEST_LOCAL_CPUS" =~ ^[0-9]+$ && "$PC_TEST_LOCAL_CPUS" -gt 0 ]] ||
+      fail "PC_TEST_LOCAL_CPUS must be a positive integer"
+    printf '%s\n' "$PC_TEST_LOCAL_CPUS"
     return
   fi
 
@@ -74,8 +74,8 @@ cgroup_remaining_kib() {
 }
 
 detect_cgroup_memory_kib() {
-  local proc_cgroup="${GC_TEST_LOCAL_PROC_CGROUP:-/proc/self/cgroup}"
-  local cgroup_root="${GC_TEST_LOCAL_CGROUP_ROOT:-/sys/fs/cgroup}"
+  local proc_cgroup="${PC_TEST_LOCAL_PROC_CGROUP:-/proc/self/cgroup}"
+  local cgroup_root="${PC_TEST_LOCAL_CGROUP_ROOT:-/sys/fs/cgroup}"
   local relative
 
   [[ -r "$proc_cgroup" ]] || return 1
@@ -92,17 +92,17 @@ detect_cgroup_memory_kib() {
 }
 
 detect_memory_kib() {
-  if [[ -n "${GC_TEST_LOCAL_MEMORY_KIB+x}" ]]; then
-    [[ "$GC_TEST_LOCAL_MEMORY_KIB" =~ ^[0-9]+$ ]] ||
-      fail "GC_TEST_LOCAL_MEMORY_KIB must be a non-negative integer"
-    if [[ "$GC_TEST_LOCAL_MEMORY_KIB" -gt 0 ]]; then
-      printf '%s\n' "$GC_TEST_LOCAL_MEMORY_KIB"
+  if [[ -n "${PC_TEST_LOCAL_MEMORY_KIB+x}" ]]; then
+    [[ "$PC_TEST_LOCAL_MEMORY_KIB" =~ ^[0-9]+$ ]] ||
+      fail "PC_TEST_LOCAL_MEMORY_KIB must be a non-negative integer"
+    if [[ "$PC_TEST_LOCAL_MEMORY_KIB" -gt 0 ]]; then
+      printf '%s\n' "$PC_TEST_LOCAL_MEMORY_KIB"
       return
     fi
     return 1
   fi
 
-  local meminfo="${GC_TEST_LOCAL_MEMINFO:-/proc/meminfo}"
+  local meminfo="${PC_TEST_LOCAL_MEMINFO:-/proc/meminfo}"
   local best=0 candidate total_bytes total_kib
   if [[ -r "$meminfo" ]]; then
     candidate="$(awk '/^MemAvailable:/ { print $2; exit }' "$meminfo" 2>/dev/null || true)"
@@ -139,10 +139,10 @@ detect_memory_kib() {
 }
 
 detect_loadavg() {
-  if [[ -n "${GC_TEST_LOCAL_LOADAVG:-}" ]]; then
-    [[ "$GC_TEST_LOCAL_LOADAVG" =~ ^[0-9]+(\.[0-9]+)?$ ]] ||
-      fail "GC_TEST_LOCAL_LOADAVG must be a non-negative number"
-    printf '%s\n' "$GC_TEST_LOCAL_LOADAVG"
+  if [[ -n "${PC_TEST_LOCAL_LOADAVG:-}" ]]; then
+    [[ "$PC_TEST_LOCAL_LOADAVG" =~ ^[0-9]+(\.[0-9]+)?$ ]] ||
+      fail "PC_TEST_LOCAL_LOADAVG must be a non-negative number"
+    printf '%s\n' "$PC_TEST_LOCAL_LOADAVG"
     return
   fi
 

@@ -8,21 +8,21 @@ import (
 	"time"
 )
 
-// Cross-repo golden vectors. A grant minted by the crucible CityWriteMinter must
-// verify here. The identical tokens / pubkey / digest are pinned in the crucible
-// citywritemint golden test (deterministic seed + fixed fields), so any drift in
-// the wire contract on either side fails this test loudly.
+// Golden wire vectors. Plasma City does not share the upstream crucible minter,
+// so these tokens are minted locally with a deterministic ed25519 test seed
+// (bytes 1..32) over the fixed claim JSON below; any drift in the verifier's
+// wire contract (claim names, audience, digest binding) fails this test loudly.
 //
-// goldenTokenV2 is the cid+v2 cutover token: aud "gc-city-write.v2" plus the
-// cid tenancy claim. goldenTokenV1 is the pre-cid token (aud "gc-city-write",
+// goldenTokenV2 is the cid+v2 cutover token: aud "pc-city-write.v2" plus the
+// cid tenancy claim. goldenTokenV1 is the pre-cid token (aud "pc-city-write",
 // no cid), retained to pin the legacy-acceptance and cid-fail-closed behavior
 // against a real legacy wire artifact (the field is genuinely absent from its
 // payload, not empty).
 const (
-	goldenTokenV2 = "eyJraWQiOiJrMSIsImF1ZCI6ImdjLWNpdHktd3JpdGUudjIiLCJjaXR5IjoiYWNtZSIsImNpZCI6ImNpdHlfYWNtZSIsImVwb2NoIjo3LCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMDAzMCwianRpIjoianRpLWZpeGVkIiwicmVxIjoiYWRlZTY5YzgyOTI4ZGI2N2I3OGI5NTM5ZDNhYjllOTY2Yzk2OGExNDllZWQ0NjJlZDg1NzM5YzBhOGE4ZTZlOCJ9.yFUNyRHlJ_lkPFy98GkiqFb1yO-CdOSi6KHSnCTa0VGCHiR7RNIMvb8DnsM4XDDbyh8XrHgjsqLAxfL2_c8QAw"
-	goldenTokenV1 = "eyJraWQiOiJrMSIsImF1ZCI6ImdjLWNpdHktd3JpdGUiLCJjaXR5IjoiYWNtZSIsImVwb2NoIjo3LCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMDAzMCwianRpIjoianRpLWZpeGVkIiwicmVxIjoiYWRlZTY5YzgyOTI4ZGI2N2I3OGI5NTM5ZDNhYjllOTY2Yzk2OGExNDllZWQ0NjJlZDg1NzM5YzBhOGE4ZTZlOCJ9.h52S5KxNNJ0Q2lU-nRHvvqeDyxhFs4mYY057LDu-wHrcF0ttFyiohVSOOCUydyDC1fNLIyAMzBRDwydtdAWwDg"
+	goldenTokenV2 = "eyJraWQiOiJrMSIsImF1ZCI6InBjLWNpdHktd3JpdGUudjIiLCJjaXR5IjoiYWNtZSIsImNpZCI6ImNpdHlfYWNtZSIsImVwb2NoIjo3LCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMDAzMCwianRpIjoianRpLWZpeGVkIiwicmVxIjoiYWRlZTY5YzgyOTI4ZGI2N2I3OGI5NTM5ZDNhYjllOTY2Yzk2OGExNDllZWQ0NjJlZDg1NzM5YzBhOGE4ZTZlOCJ9.BfotCxLBuyb7SnpCvhBjxdVSgHQB_95_uBdImFfiDeojhqNGydNRxTt3JdHGv1wgKQrHERs1s5SQJh3d6jXHAQ"
+	goldenTokenV1 = "eyJraWQiOiJrMSIsImF1ZCI6InBjLWNpdHktd3JpdGUiLCJjaXR5IjoiYWNtZSIsImVwb2NoIjo3LCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMDAzMCwianRpIjoianRpLWZpeGVkIiwicmVxIjoiYWRlZTY5YzgyOTI4ZGI2N2I3OGI5NTM5ZDNhYjllOTY2Yzk2OGExNDllZWQ0NjJlZDg1NzM5YzBhOGE4ZTZlOCJ9.iFUtZCWWfa5DQBeN7BIpuV9etuP1edDtey6ZdU0VkWK4ZV8JsvEUC-QCf7PTk3Y4bIriOEW-FDZ0ajrOl-lQCw"
 
-	goldenPubStdB64 = "1hcioE4eYD4PsM66wVJ8oBErEfCTyNPt9Q/+ZT0drmk="
+	goldenPubStdB64 = "ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ="
 	goldenDigest    = "adee69c82928db67b78b9539d3ab9e966c968a149eed462ed85739c0a8a8e6e8"
 	goldenCID       = "city_acme"
 )
@@ -36,7 +36,7 @@ func goldenVerifier(t *testing.T, cid, legacyAud string) *Verifier {
 		t.Fatalf("pubkey: %v", err)
 	}
 	v, err := New(Options{
-		Aud:       "gc-city-write.v2",
+		Aud:       "pc-city-write.v2",
 		LegacyAud: legacyAud,
 		CID:       cid,
 		Keys:      map[string]ed25519.PublicKey{"k1": ed25519.PublicKey(pubRaw)},
@@ -51,7 +51,7 @@ func goldenVerifier(t *testing.T, cid, legacyAud string) *Verifier {
 }
 
 func TestVerify_CrucibleGoldenVectorV2(t *testing.T) {
-	v := goldenVerifier(t, goldenCID, "gc-city-write")
+	v := goldenVerifier(t, goldenCID, "pc-city-write")
 	g, err := v.Verify(goldenTokenV2, Expect{City: "acme", ReqDigest: goldenDigest})
 	if err != nil {
 		t.Fatalf("crucible v2 golden token must verify here: %v", err)
@@ -65,7 +65,7 @@ func TestVerify_CrucibleGoldenVectorV2(t *testing.T) {
 // verifier configured with a different cid (another org's controller) must
 // reject it even though every other claim checks out.
 func TestVerify_CrucibleGoldenVectorV2_RejectedByOtherTenant(t *testing.T) {
-	v := goldenVerifier(t, "city_other", "gc-city-write")
+	v := goldenVerifier(t, "city_other", "pc-city-write")
 	if _, err := v.Verify(goldenTokenV2, Expect{City: "acme", ReqDigest: goldenDigest}); !errors.Is(err, ErrCIDMismatch) {
 		t.Fatalf("v2 golden token vs other tenant: got %v, want ErrCIDMismatch", err)
 	}
@@ -74,7 +74,7 @@ func TestVerify_CrucibleGoldenVectorV2_RejectedByOtherTenant(t *testing.T) {
 // Legacy v1 grants (pre-cid aud, no cid claim) stay accepted on deployments
 // that are not tenancy-scoped, so nothing already minting v1 breaks.
 func TestVerify_CrucibleGoldenVectorV1_LegacyAccepted(t *testing.T) {
-	v := goldenVerifier(t, "", "gc-city-write")
+	v := goldenVerifier(t, "", "pc-city-write")
 	g, err := v.Verify(goldenTokenV1, Expect{City: "acme", ReqDigest: goldenDigest})
 	if err != nil {
 		t.Fatalf("legacy v1 golden token must verify when LegacyAud is configured: %v", err)
@@ -92,7 +92,7 @@ func TestVerify_CrucibleGoldenVectorV1_LegacyAccepted(t *testing.T) {
 // window the v2 audience cutover closed, even for a grant that carries a
 // matching cid.
 func TestVerify_CrucibleGoldenVectorV1_RejectedWhenCIDConfigured(t *testing.T) {
-	v := goldenVerifier(t, goldenCID, "gc-city-write")
+	v := goldenVerifier(t, goldenCID, "pc-city-write")
 	if _, err := v.Verify(goldenTokenV1, Expect{City: "acme", ReqDigest: goldenDigest}); !errors.Is(err, ErrAudience) {
 		t.Fatalf("v1 golden token vs cid-configured verifier: got %v, want ErrAudience", err)
 	}

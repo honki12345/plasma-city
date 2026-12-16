@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
 )
 
 func TestMemStore(t *testing.T) {
@@ -416,21 +416,21 @@ func TestMemStoreListByMetadataRequiresIncludeClosed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetMetadata(open.ID, "gc.root_bead_id", "root-1"); err != nil {
+	if err := s.SetMetadata(open.ID, "pc.root_bead_id", "root-1"); err != nil {
 		t.Fatal(err)
 	}
 	closed, err := s.Create(beads.Bead{Title: "closed"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetMetadata(closed.ID, "gc.root_bead_id", "root-1"); err != nil {
+	if err := s.SetMetadata(closed.ID, "pc.root_bead_id", "root-1"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Close(closed.ID); err != nil {
 		t.Fatal(err)
 	}
 
-	got, err := s.ListByMetadata(map[string]string{"gc.root_bead_id": "root-1"}, 0)
+	got, err := s.ListByMetadata(map[string]string{"pc.root_bead_id": "root-1"}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -438,7 +438,7 @@ func TestMemStoreListByMetadataRequiresIncludeClosed(t *testing.T) {
 		t.Fatalf("ListByMetadata() = %+v, want only %s", got, open.ID)
 	}
 
-	got, err = s.ListByMetadata(map[string]string{"gc.root_bead_id": "root-1"}, 0, beads.IncludeClosed)
+	got, err = s.ListByMetadata(map[string]string{"pc.root_bead_id": "root-1"}, 0, beads.IncludeClosed)
 	if err != nil {
 		t.Fatal(err)
 	}

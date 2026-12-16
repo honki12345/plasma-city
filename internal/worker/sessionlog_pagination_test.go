@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 // TestAttachStructuredToolDataWithContextPairsOffPageToolUse pins Finding 5: a
@@ -401,7 +401,7 @@ func TestSessionHandleTranscriptAndHistoryPropagateCursorErrors(t *testing.T) {
 		Template: "probe",
 		Title:    "Probe",
 		Command:  "claude",
-		WorkDir:  "/tmp/gascity/phase1/claude",
+		WorkDir:  "/tmp/plasmacity/phase1/claude",
 		Provider: "claude",
 	})
 	handle.adapter.SearchPaths = []string{

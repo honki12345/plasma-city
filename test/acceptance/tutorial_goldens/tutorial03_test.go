@@ -20,19 +20,19 @@ func TestTutorial03Sessions(t *testing.T) {
 	myProject := expandHome(ws.home(), "~/my-project")
 	mustMkdirAll(t, myProject)
 
-	out, err := ws.runShell("gc init ~/my-city --provider claude --skip-provider-readiness", "")
+	out, err := ws.runShell("pc init ~/my-city --provider claude --skip-provider-readiness", "")
 	if err != nil {
 		t.Fatalf("seed city init: %v\n%s", err, out)
 	}
 	ws.setCWD(myCity)
 
-	for _, cmd := range []string{"gc rig add ~/my-project"} {
+	for _, cmd := range []string{"pc rig add ~/my-project"} {
 		if out, err := ws.runShell(cmd, ""); err != nil {
 			t.Fatalf("seed rig add %q: %v\n%s", cmd, err, out)
 		}
 	}
 
-	if out, err := ws.runShell("gc agent add --name reviewer", ""); err != nil {
+	if out, err := ws.runShell("pc agent add --name reviewer", ""); err != nil {
 		t.Fatalf("seed reviewer scaffold: %v\n%s", err, out)
 	}
 	writeFile(t, filepath.Join(myCity, "agents", "reviewer", "agent.toml"), "dir = \"my-project\"\nprovider = \""+tutorialReviewerProvider()+"\"\n", 0o644)
@@ -56,33 +56,33 @@ func TestTutorial03Sessions(t *testing.T) {
 			_ = reviewerKeepalive.stop()
 			reviewerKeepalive = nil
 		}
-		ws.noteWarning("tutorial 03 runtime workaround: %s, so the page driver performs a hidden gc stop/gc start cycle and waits for the restarted mayor session to come back", context)
-		if out, err := ws.runShell("gc stop", ""); err != nil {
-			t.Fatalf("hidden gc stop during tutorial 03 recovery: %v\n%s", err, out)
+		ws.noteWarning("tutorial 03 runtime workaround: %s, so the page driver performs a hidden pc stop/pc start cycle and waits for the restarted mayor session to come back", context)
+		if out, err := ws.runShell("pc stop", ""); err != nil {
+			t.Fatalf("hidden pc stop during tutorial 03 recovery: %v\n%s", err, out)
 		}
-		if out, err := ws.runShell("gc start", ""); err != nil {
-			t.Fatalf("hidden gc start during tutorial 03 recovery: %v\n%s", err, out)
+		if out, err := ws.runShell("pc start", ""); err != nil {
+			t.Fatalf("hidden pc start during tutorial 03 recovery: %v\n%s", err, out)
 		}
 	}
 
 	mayorReady := func() bool {
-		peekOut, peekErr := ws.runShell("gc session peek mayor --lines 1", "")
+		peekOut, peekErr := ws.runShell("pc session peek mayor --lines 1", "")
 		return peekErr == nil && strings.TrimSpace(peekOut) != ""
 	}
 	if !waitForCondition(t, 30*time.Second, 1*time.Second, mayorReady) {
-		ws.noteWarning("tutorial 03 runtime workaround: gc init can leave the named mayor session still restarting before the transcript is ready, so the page driver explicitly wakes it and queues a normal city-status request to materialize the transcript")
-		if out, err := ws.runShell("gc session wake mayor", ""); err != nil {
+		ws.noteWarning("tutorial 03 runtime workaround: pc init can leave the named mayor session still restarting before the transcript is ready, so the page driver explicitly wakes it and queues a normal city-status request to materialize the transcript")
+		if out, err := ws.runShell("pc session wake mayor", ""); err != nil {
 			t.Fatalf("wake mayor during seed bootstrap: %v\n%s", err, out)
 		}
-		if out, err := ws.runShell(`gc session nudge mayor "What's the current city status?"`, ""); err != nil {
+		if out, err := ws.runShell(`pc session nudge mayor "What's the current city status?"`, ""); err != nil {
 			t.Fatalf("seed mayor nudge bootstrap: %v\n%s", err, out)
 		}
 	}
 	if !waitForCondition(t, 30*time.Second, 1*time.Second, mayorReady) {
-		restartCity("gc init left the mayor session unpeekable during seed bootstrap")
+		restartCity("pc init left the mayor session unpeekable during seed bootstrap")
 	}
 	if !waitForCondition(t, 30*time.Second, 1*time.Second, mayorReady) {
-		out, _ := ws.runShell("gc session list", "")
+		out, _ := ws.runShell("pc session list", "")
 		t.Fatalf("mayor session did not become peekable during tutorial 03 seed bootstrap:\n%s", out)
 	}
 
@@ -98,7 +98,7 @@ func TestTutorial03Sessions(t *testing.T) {
 	})
 
 	ws.noteWarning("tutorial 03 starts from the live reviewer polecat created in tutorial 02, so the page driver seeds that prior session state by slinging the same review work before exercising the visible session lookup flow")
-	if out, err := ws.runShell(`gc sling my-project/reviewer "Review hello.py and write review.md with feedback"`, ""); err != nil {
+	if out, err := ws.runShell(`pc sling my-project/reviewer "Review hello.py and write review.md with feedback"`, ""); err != nil {
 		t.Fatalf("seed reviewer work sling: %v\n%s", err, out)
 	}
 	if !waitForCondition(t, 30*time.Second, 1*time.Second, func() bool {
@@ -109,15 +109,15 @@ func TestTutorial03Sessions(t *testing.T) {
 		reviewerSessionID = sessionID
 		return true
 	}) {
-		listOut, _ := ws.runShell("gc session list --template my-project/reviewer", "")
+		listOut, _ := ws.runShell("pc session list --template my-project/reviewer", "")
 		t.Fatalf("reviewer session target did not materialize for %s:\n%s", reviewerSessionID, listOut)
 	}
-	ws.noteWarning("tutorial 03 uses an example bead id in `gc session peek mc-8sfd`, so the page driver resolves the seeded reviewer session to its live session bead `%s` before running the equivalent command", reviewerSessionID)
+	ws.noteWarning("tutorial 03 uses an example bead id in `pc session peek mc-8sfd`, so the page driver resolves the seeded reviewer session to its live session bead `%s` before running the equivalent command", reviewerSessionID)
 	if !waitForCondition(t, 60*time.Second, 2*time.Second, func() bool {
-		out, err := ws.runShell("gc session peek "+reviewerSessionID, "")
+		out, err := ws.runShell("pc session peek "+reviewerSessionID, "")
 		return err == nil && strings.TrimSpace(out) != ""
 	}) {
-		rs, err := ws.startShell("gc session attach "+reviewerSessionID, "")
+		rs, err := ws.startShell("pc session attach "+reviewerSessionID, "")
 		if err != nil {
 			t.Fatalf("seed reviewer attach bootstrap: %v", err)
 		}
@@ -128,15 +128,15 @@ func TestTutorial03Sessions(t *testing.T) {
 		reviewerKeepalive = rs
 	}
 	if !waitForCondition(t, 60*time.Second, 2*time.Second, func() bool {
-		out, err := ws.runShell("gc session peek "+reviewerSessionID, "")
+		out, err := ws.runShell("pc session peek "+reviewerSessionID, "")
 		return err == nil && strings.TrimSpace(out) != ""
 	}) {
-		listOut, _ := ws.runShell("gc session list --template my-project/reviewer", "")
+		listOut, _ := ws.runShell("pc session list --template my-project/reviewer", "")
 		t.Fatalf("reviewer session %s never became peekable:\n%s", reviewerSessionID, listOut)
 	}
 	ws.noteWarning("tutorial 03 runtime workaround: the mayor session can materialize before the runtime/transcript are ready, so the page driver waits for `peek` and `logs` readiness before the visible steps")
 	mayorPeekReady := func() bool {
-		out, err := ws.runShell("gc session peek mayor --lines 3", "")
+		out, err := ws.runShell("pc session peek mayor --lines 3", "")
 		if err != nil || strings.TrimSpace(out) == "" {
 			return false
 		}
@@ -145,10 +145,10 @@ func TestTutorial03Sessions(t *testing.T) {
 	}
 	if !waitForCondition(t, 60*time.Second, 2*time.Second, mayorPeekReady) {
 		ws.noteWarning("tutorial 03 runtime workaround: reviewer setup can leave the named mayor session mid-restart during config reload, so the page driver re-wakes it with a normal city-status request before the visible mayor transcript steps")
-		if out, err := ws.runShell("gc session wake mayor", ""); err != nil {
+		if out, err := ws.runShell("pc session wake mayor", ""); err != nil {
 			t.Fatalf("wake mayor after reviewer seed: %v\n%s", err, out)
 		}
-		if out, err := ws.runShell(`gc session nudge mayor "`+cityStatusPrompt+`"`, ""); err != nil {
+		if out, err := ws.runShell(`pc session nudge mayor "`+cityStatusPrompt+`"`, ""); err != nil {
 			t.Fatalf("re-wake mayor after reviewer seed: %v\n%s", err, out)
 		}
 	}
@@ -156,7 +156,7 @@ func TestTutorial03Sessions(t *testing.T) {
 		restartCity("reviewer setup left the mayor session unpeekable")
 	}
 	if !waitForCondition(t, 60*time.Second, 2*time.Second, mayorPeekReady) {
-		out, _ := ws.runShell("gc session list", "")
+		out, _ := ws.runShell("pc session list", "")
 		t.Fatalf("mayor session never became peekable:\n%s", out)
 	}
 
@@ -208,10 +208,10 @@ func TestTutorial03Sessions(t *testing.T) {
 		}
 	})
 
-	t.Run("gc session list --template my-project/reviewer", func(t *testing.T) {
-		out, err := ws.runShell("gc session list --template my-project/reviewer", "")
+	t.Run("pc session list --template my-project/reviewer", func(t *testing.T) {
+		out, err := ws.runShell("pc session list --template my-project/reviewer", "")
 		if err != nil {
-			t.Fatalf("gc session list --template my-project/reviewer: %v\n%s", err, out)
+			t.Fatalf("pc session list --template my-project/reviewer: %v\n%s", err, out)
 		}
 		for _, want := range []string{"ID", "TEMPLATE", "my-project/reviewer", reviewerSessionID} {
 			if !strings.Contains(out, want) {
@@ -220,15 +220,15 @@ func TestTutorial03Sessions(t *testing.T) {
 		}
 	})
 
-	t.Run("gc session peek mc-8sfd", func(t *testing.T) {
+	t.Run("pc session peek mc-8sfd", func(t *testing.T) {
 		reviewerIdentityPeekLines := 200
 		peekIdentifiesReviewer := func(out string) bool {
 			lower := strings.ToLower(out)
 			return strings.Contains(lower, "reviewer") || strings.Contains(lower, "codex")
 		}
-		out, err := ws.runShell("gc session peek "+reviewerSessionID, "")
+		out, err := ws.runShell("pc session peek "+reviewerSessionID, "")
 		if err != nil {
-			t.Fatalf("gc session peek %s: %v\n%s", reviewerSessionID, err, out)
+			t.Fatalf("pc session peek %s: %v\n%s", reviewerSessionID, err, out)
 		}
 		if strings.TrimSpace(out) == "" {
 			t.Fatal("peek reviewer output is empty")
@@ -241,9 +241,9 @@ func TestTutorial03Sessions(t *testing.T) {
 		// (e.g. a Claude CLI footer banner) can slide it out of the default
 		// 50-line window (#3877). The session is still the right one; only
 		// the window position moved.
-		deepOut, deepErr := ws.runShell("gc session peek "+reviewerSessionID+" --lines "+strconv.Itoa(reviewerIdentityPeekLines), "")
+		deepOut, deepErr := ws.runShell("pc session peek "+reviewerSessionID+" --lines "+strconv.Itoa(reviewerIdentityPeekLines), "")
 		if deepErr != nil {
-			t.Fatalf("gc session peek %s --lines %d: %v\n%s", reviewerSessionID, reviewerIdentityPeekLines, deepErr, deepOut)
+			t.Fatalf("pc session peek %s --lines %d: %v\n%s", reviewerSessionID, reviewerIdentityPeekLines, deepErr, deepOut)
 		}
 		if !peekIdentifiesReviewer(deepOut) {
 			t.Fatalf("peek reviewer output mismatch; default window:\n%s\n\nhidden %d-line window:\n%s", out, reviewerIdentityPeekLines, deepOut)
@@ -251,10 +251,10 @@ func TestTutorial03Sessions(t *testing.T) {
 		ws.noteWarning("tutorial 03 runtime workaround: the default peek window slid past the reviewer-identifying prompt text (provider footer chrome can shift the visible window, issue #3877), so the page driver confirmed the same session identity in a wider hidden %d-line peek window", reviewerIdentityPeekLines)
 	})
 
-	t.Run("gc session list", func(t *testing.T) {
-		out, err := ws.runShell("gc session list", "")
+	t.Run("pc session list", func(t *testing.T) {
+		out, err := ws.runShell("pc session list", "")
 		if err != nil {
-			t.Fatalf("gc session list: %v\n%s", err, out)
+			t.Fatalf("pc session list: %v\n%s", err, out)
 		}
 		for _, want := range []string{"ID", "TEMPLATE", "mayor", "reviewer"} {
 			if !strings.Contains(out, want) {
@@ -263,20 +263,20 @@ func TestTutorial03Sessions(t *testing.T) {
 		}
 	})
 
-	t.Run("gc session peek mayor --lines 3", func(t *testing.T) {
-		out, err := ws.runShell("gc session peek mayor --lines 3", "")
+	t.Run("pc session peek mayor --lines 3", func(t *testing.T) {
+		out, err := ws.runShell("pc session peek mayor --lines 3", "")
 		if err != nil {
-			t.Fatalf("gc session peek mayor --lines 3: %v\n%s", err, out)
+			t.Fatalf("pc session peek mayor --lines 3: %v\n%s", err, out)
 		}
 		if strings.TrimSpace(out) == "" {
 			t.Fatal("peek mayor output is empty")
 		}
 	})
 
-	t.Run("gc session attach mayor", func(t *testing.T) {
-		rs, err := ws.startShell("gc session attach mayor", "")
+	t.Run("pc session attach mayor", func(t *testing.T) {
+		rs, err := ws.startShell("pc session attach mayor", "")
 		if err != nil {
-			t.Fatalf("gc session attach mayor: %v", err)
+			t.Fatalf("pc session attach mayor: %v", err)
 		}
 		defer func() { _ = rs.stop() }()
 		if err := rs.waitFor("Attaching to session", 30*time.Second); err != nil {
@@ -284,21 +284,21 @@ func TestTutorial03Sessions(t *testing.T) {
 		}
 	})
 
-	t.Run(`gc session nudge mayor "`+cityStatusPrompt+`"`, func(t *testing.T) {
-		out, err := ws.runShell(`gc session nudge mayor "`+cityStatusPrompt+`"`, "")
+	t.Run(`pc session nudge mayor "`+cityStatusPrompt+`"`, func(t *testing.T) {
+		out, err := ws.runShell(`pc session nudge mayor "`+cityStatusPrompt+`"`, "")
 		if err != nil {
-			t.Fatalf("gc session nudge mayor: %v\n%s", err, out)
+			t.Fatalf("pc session nudge mayor: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Nudged mayor") && !strings.Contains(out, "Queued nudge for mayor") {
 			t.Fatalf("nudge output mismatch:\n%s", out)
 		}
 	})
 
-	t.Run("gc session list (after nudge)", func(t *testing.T) {
+	t.Run("pc session list (after nudge)", func(t *testing.T) {
 		var out string
 		ok := waitForCondition(t, 30*time.Second, 2*time.Second, func() bool {
 			var err error
-			out, err = ws.runShell("gc session list", "")
+			out, err = ws.runShell("pc session list", "")
 			if err != nil {
 				return false
 			}
@@ -311,7 +311,7 @@ func TestTutorial03Sessions(t *testing.T) {
 
 	ws.noteWarning("tutorial 03 runtime workaround: named mayor sessions can take a restart cycle before their alias-based transcript path becomes readable, so the page driver first waits for the visible log command as-is and only then nudges the runtime through supported session commands")
 	mayorLogsReadable := func() bool {
-		out, err := ws.runShell("gc session logs mayor --tail 2", "")
+		out, err := ws.runShell("pc session logs mayor --tail 2", "")
 		if err != nil || strings.TrimSpace(out) == "" {
 			return false
 		}
@@ -320,32 +320,32 @@ func TestTutorial03Sessions(t *testing.T) {
 	}
 	if !waitForCondition(t, 30*time.Second, 1*time.Second, mayorLogsReadable) {
 		ws.noteWarning("tutorial 03 runtime workaround: alias-based log lookup can lag behind the live mayor session, so the page driver explicitly wakes mayor and requeues the city-status prompt before retrying visible log commands")
-		if out, err := ws.runShell("gc session wake mayor", ""); err != nil {
+		if out, err := ws.runShell("pc session wake mayor", ""); err != nil {
 			t.Fatalf("wake mayor before log lookup retry: %v\n%s", err, out)
 		}
-		if out, err := ws.runShell(`gc session nudge mayor "`+cityStatusPrompt+`"`, ""); err != nil {
+		if out, err := ws.runShell(`pc session nudge mayor "`+cityStatusPrompt+`"`, ""); err != nil {
 			t.Fatalf("re-nudge mayor before log lookup retry: %v\n%s", err, out)
 		}
 	}
 	if !waitForCondition(t, 30*time.Second, 1*time.Second, mayorLogsReadable) {
 		restartCity("alias-based mayor transcript lookup stayed unreadable after wake")
-		if out, err := ws.runShell(`gc session nudge mayor "`+cityStatusPrompt+`"`, ""); err != nil {
+		if out, err := ws.runShell(`pc session nudge mayor "`+cityStatusPrompt+`"`, ""); err != nil {
 			t.Fatalf("re-nudge mayor after hidden restart: %v\n%s", err, out)
 		}
 	}
 	if !waitForCondition(t, 30*time.Second, 1*time.Second, mayorLogsReadable) {
-		out, _ := ws.runShell("gc session list", "")
+		out, _ := ws.runShell("pc session list", "")
 		t.Fatalf("mayor transcript never became readable through alias mayor:\n%s", out)
 	}
 
-	t.Run("gc session logs mayor --tail 2", func(t *testing.T) {
+	t.Run("pc session logs mayor --tail 2", func(t *testing.T) {
 		// Re-probe rather than assert once: the transcript tail can still be
 		// momentarily unwritten right after readiness. The render path itself
 		// is now guaranteed non-empty per tail slot (see cmd_session_logs.go),
 		// so this only absorbs write-timing, not the old render gap.
 		var lastOut string
 		ok := waitForCondition(t, 30*time.Second, 1*time.Second, func() bool {
-			out, err := ws.runShell("gc session logs mayor --tail 2", "")
+			out, err := ws.runShell("pc session logs mayor --tail 2", "")
 			lastOut = out
 			return err == nil && strings.TrimSpace(out) != ""
 		})
@@ -354,23 +354,23 @@ func TestTutorial03Sessions(t *testing.T) {
 		}
 	})
 
-	t.Run("gc session logs mayor -f", func(t *testing.T) {
-		rs, err := ws.startShell("gc session logs mayor -f", "")
+	t.Run("pc session logs mayor -f", func(t *testing.T) {
+		rs, err := ws.startShell("pc session logs mayor -f", "")
 		if err != nil {
-			t.Fatalf("gc session logs mayor -f: %v", err)
+			t.Fatalf("pc session logs mayor -f: %v", err)
 		}
 		mayorLogsFollow = rs
 	})
 
-	t.Run(`gc session nudge mayor "`+cityStatusPrompt+`" after starting log follow`, func(t *testing.T) {
+	t.Run(`pc session nudge mayor "`+cityStatusPrompt+`" after starting log follow`, func(t *testing.T) {
 		if mayorLogsFollow == nil {
 			t.Fatal("logs follow shell was not started")
 		}
 		baseline := mayorLogsFollow.output()
 
-		out, err := ws.runShell(`gc session nudge mayor "`+cityStatusPrompt+`"`, "")
+		out, err := ws.runShell(`pc session nudge mayor "`+cityStatusPrompt+`"`, "")
 		if err != nil {
-			t.Fatalf("gc session nudge mayor log-follow request: %v\n%s", err, out)
+			t.Fatalf("pc session nudge mayor log-follow request: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Nudged mayor") && !strings.Contains(out, "Queued nudge for mayor") {
 			t.Fatalf("log-follow nudge output mismatch:\n%s", out)
@@ -388,7 +388,7 @@ func TestTutorial03Sessions(t *testing.T) {
 		}
 	})
 
-	if listOut, err := ws.runShell("gc session list", ""); err == nil {
+	if listOut, err := ws.runShell("pc session list", ""); err == nil {
 		ws.noteDiagnostic("final session list:\n%s", listOut)
 	}
 	if strings.TrimSpace(mayorPeekOut) != "" {
@@ -397,11 +397,11 @@ func TestTutorial03Sessions(t *testing.T) {
 	if strings.TrimSpace(mayorTailLogs) != "" {
 		ws.noteDiagnostic("seed mayor tail-log readiness output:\n%s", mayorTailLogs)
 	}
-	if mayorLogs, err := ws.runShell("gc session logs mayor --tail 5", ""); err == nil {
+	if mayorLogs, err := ws.runShell("pc session logs mayor --tail 5", ""); err == nil {
 		ws.noteDiagnostic("final mayor logs:\n%s", mayorLogs)
 	}
 	if reviewerSessionID != "" {
-		if reviewerPeek, err := ws.runShell("gc session peek "+reviewerSessionID, ""); err == nil {
+		if reviewerPeek, err := ws.runShell("pc session peek "+reviewerSessionID, ""); err == nil {
 			ws.noteDiagnostic("final reviewer peek:\n%s", reviewerPeek)
 		}
 	}

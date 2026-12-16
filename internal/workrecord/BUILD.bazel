@@ -6,7 +6,7 @@ go_library(
         "gate.go",
         "repo_dir.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/workrecord",
+    importpath = "github.com/honki12345/plasma-city/internal/workrecord",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beadmeta",

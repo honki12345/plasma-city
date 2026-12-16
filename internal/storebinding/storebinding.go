@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/extmsg"
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/nudgequeue"
-	"github.com/gastownhall/gascity/internal/orders"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/nudgequeue"
+	"github.com/honki12345/plasma-city/internal/orders"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // StoreSet is the immutable resolved set of storage-class front doors. It has
@@ -75,7 +75,7 @@ type GraphStore interface {
 	// currently unassigned, is a true no-op when the same assignee already
 	// holds it (no revision, no claim-fence bump), and reports a different
 	// holder or a terminal status as ok=false — a conflict, not an error. It
-	// is on the closed contract because `gc hook --claim` on gcg IDs is an
+	// is on the closed contract because `pc hook --claim` on gcg IDs is an
 	// in-process by-ID operation the object model owns; without it the CLI
 	// projection would have to re-implement these exact semantics.
 	Claim(string, string) (beads.Bead, bool, error)
@@ -108,7 +108,7 @@ type GraphTx interface {
 // attempt uses for every class (the witness contract). Any change to
 // the canonical stream layout is a NEW algorithm string; digests produced
 // under different algorithms never compare.
-const SemanticWitnessAlgorithm = "gascity.storage-semantic-witness.v1"
+const SemanticWitnessAlgorithm = "plasmacity.storage-semantic-witness.v1"
 
 // WitnessFamilyCount surfaces one hashed record-family count for diagnostics.
 // The authority is the count inside the hashed stream; this is the copy

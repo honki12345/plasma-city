@@ -6,7 +6,7 @@ import { attentionListItemProps } from '../../attention/routeHighlight';
 // One bead on the board, in the editorial register: a typeset row, no card,
 // no side-stripe. Selection is carried by weight + a leading "▸" + a warm
 // surface tint, never by a colored left edge (DESIGN.md §6). Clicking a row
-// opens the bead detail pop-out (gascity-dashboard-14s1); the row carries
+// opens the bead detail pop-out (plasmacity-dashboard-14s1); the row carries
 // only a compact `needs N · blocks M` annotation, with the full navigable
 // dependency tree living in the modal where it has room to read.
 

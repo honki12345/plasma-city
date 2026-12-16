@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // TestProviderLiveOccupantSwapKeepsLiveness models the herdr ≥0.7.4 breakage
@@ -30,7 +30,7 @@ func TestProviderLiveOccupantSwapKeepsLiveness(t *testing.T) {
 		// The occupant swap: the launch shell replaces itself, mirroring the
 		// boot handoff that makes herdr ≥0.7.4 clear the agent's name.
 		Command: `exec sleep 120`,
-		Env:     map[string]string{"GC_SESSION_ID": "gctest-swap-session"},
+		Env:     map[string]string{"PC_SESSION_ID": "gctest-swap-session"},
 	}
 	if err := p.Start(ctx, "swap", cfg); err != nil {
 		t.Fatalf("Start: %v", err)

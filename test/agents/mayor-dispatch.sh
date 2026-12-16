@@ -3,17 +3,17 @@
 # Simulates the mayor role: checks inbox for instructions,
 # creates work beads, exits after dispatching.
 #
-# Required env vars (set by gc start):
-#   GC_AGENT — this agent's name
-#   GC_CITY  — path to the city directory
-#   PATH     — must include gc and bd binaries
+# Required env vars (set by pc start):
+#   PC_AGENT — this agent's name
+#   PC_CITY  — path to the city directory
+#   PATH     — must include pc and bd binaries
 
 set -euo pipefail
-cd "$GC_CITY"
+cd "$PC_CITY"
 
 while true; do
     # Check inbox for dispatch requests
-    inbox=$(gc mail inbox "$GC_AGENT" 2>/dev/null || true)
+    inbox=$(pc mail inbox "$PC_AGENT" 2>/dev/null || true)
 
     if echo "$inbox" | grep -q "^gc-"; then
         # Process each message
@@ -21,7 +21,7 @@ while true; do
             msg_id=$(echo "$line" | awk '{print $1}')
 
             # Read the dispatch request
-            msg=$(gc mail read "$msg_id" 2>/dev/null || true)
+            msg=$(pc mail read "$msg_id" 2>/dev/null || true)
             body=$(echo "$msg" | grep "^Body:" | sed 's/^Body:   //')
 
             # Create a work bead based on the message

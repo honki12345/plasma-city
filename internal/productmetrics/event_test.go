@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	fixedEventJSON = `{"event_id":"8c4f4128-a6e8-4f66-bd1b-1fcf1298b124","installation_id":"3cf9fd4e-3337-4c29-a0ab-2858cd8a1f21","app":"gascity","release_version":"0.31.0","os":"linux","occurred_hour_utc":"2026-07-11T00:00:00Z","command_id":"help"}`
+	fixedEventJSON = `{"event_id":"8c4f4128-a6e8-4f66-bd1b-1fcf1298b124","installation_id":"3cf9fd4e-3337-4c29-a0ab-2858cd8a1f21","app":"plasmacity","release_version":"0.31.0","os":"linux","occurred_hour_utc":"2026-07-11T00:00:00Z","command_id":"help"}`
 	fixedBatchJSON = `{"schema_version":1,"events":[` + fixedEventJSON + `]}`
 )
 
@@ -48,7 +48,7 @@ func TestEncodeExactEventAndBatchBytes(t *testing.T) {
 	second.OS = OSDarwin
 	second.OccurredHourUTC = "2026-07-11T01:00:00Z"
 	second.CommandID = CommandVersion
-	wantMulti := `{"schema_version":1,"events":[` + fixedEventJSON + `,{"event_id":"123e4567-e89b-42d3-a456-426614174000","installation_id":"3cf9fd4e-3337-4c29-a0ab-2858cd8a1f21","app":"gascity","release_version":"0.31.0","os":"darwin","occurred_hour_utc":"2026-07-11T01:00:00Z","command_id":"version"}]}`
+	wantMulti := `{"schema_version":1,"events":[` + fixedEventJSON + `,{"event_id":"123e4567-e89b-42d3-a456-426614174000","installation_id":"3cf9fd4e-3337-4c29-a0ab-2858cd8a1f21","app":"plasmacity","release_version":"0.31.0","os":"darwin","occurred_hour_utc":"2026-07-11T01:00:00Z","command_id":"version"}]}`
 	gotMulti, err := EncodeBatch(Batch{SchemaVersion: SchemaVersionV1, Events: []Event{fixedEvent(), second}})
 	if err != nil {
 		t.Fatalf("EncodeBatch(multi): %v", err)
@@ -191,7 +191,7 @@ func TestUnmarshalJSONFailuresLeaveReceiversUnchanged(t *testing.T) {
 	eventSeed.CommandID = CommandVersion
 	for name, raw := range map[string]string{
 		"unknown field": strings.TrimSuffix(fixedEventJSON, "}") + `,"extra":true}`,
-		"duplicate key": strings.Replace(fixedEventJSON, `"app":"gascity"`, `"app":"gascity","app":"gascity"`, 1),
+		"duplicate key": strings.Replace(fixedEventJSON, `"app":"plasmacity"`, `"app":"plasmacity","app":"plasmacity"`, 1),
 		"case alias":    strings.Replace(fixedEventJSON, `"event_id"`, `"EVENT_ID"`, 1),
 		"invalid value": strings.Replace(fixedEventJSON, `"command_id":"help"`, `"command_id":"not-a-member"`, 1),
 		"malformed":     `{`,
@@ -396,7 +396,7 @@ func TestExampleMatchesGoldenWithoutAmbientInputs(t *testing.T) {
 	}
 	for _, value := range []string{"", "/tmp/should-not-matter", "https://invalid.example"} {
 		t.Setenv("HOME", value)
-		t.Setenv("GC_PRODUCT_METRICS_ENDPOINT", value)
+		t.Setenv("PC_PRODUCT_METRICS_ENDPOINT", value)
 		got, err := EncodeBatch(ExampleBatch())
 		if err != nil {
 			t.Fatalf("EncodeBatch(ExampleBatch): %v", err)

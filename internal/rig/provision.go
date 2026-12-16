@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/git"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/git"
 )
 
 // Provision runs the full rig-add provisioning against the injected deps.
@@ -22,7 +22,7 @@ import (
 // that window rolls the filesystem back atomically.
 //
 // Fatal conditions return an error whose Error() is exactly the text the CLI
-// prints after the "gc rig add: " prefix. Non-fatal progress and warnings ride
+// prints after the "pc rig add: " prefix. Non-fatal progress and warnings ride
 // Deps.OnStep (and ProvisionResult.Steps/Warnings); the caller renders them.
 //
 // The body reads as the provisioning pipeline; each numbered step delegates to a
@@ -575,7 +575,7 @@ func emitRigBannerAndWarnings(deps Deps, req ProvisionRequest, plan rigMutationP
 // matching progress. --adopt optionally prepares provider state and only inits
 // under the store contract; a fresh add inits directly, falling back to the
 // deferred "init deferred to controller" path when InitStore punts (and the
-// store is GC_DOLT=skip or the deeper InitAndHook fails). It returns whether
+// store is PC_DOLT=skip or the deeper InitAndHook fails). It returns whether
 // init was deferred.
 func initRigBeadsStore(deps Deps, req ProvisionRequest, rigPath, prefix string, emit func(ProvisionStep)) (bool, error) {
 	cityPath := deps.CityPath
@@ -702,7 +702,7 @@ func emitRigDone(req ProvisionRequest, reAdd bool, emit func(ProvisionStep)) {
 	case reAdd:
 		emit(ProvisionStep{Name: "done", Detail: "Rig re-initialized."})
 	case req.StartSuspended:
-		emit(ProvisionStep{Name: "done", Detail: "Rig added (suspended — use 'gc rig resume' to activate)."})
+		emit(ProvisionStep{Name: "done", Detail: "Rig added (suspended — use 'pc rig resume' to activate)."})
 	default:
 		emit(ProvisionStep{Name: "done", Detail: "Rig added."})
 	}
@@ -751,7 +751,7 @@ func rigBeadsStoreExists(fs fsys.FS, rigPath string) (bool, error) {
 // user's repo, not ours to delete.
 //
 // Without this, an init that wrote metadata.json before failing left a
-// directory that the next `gc rig add` reads as an initialized store and
+// directory that the next `pc rig add` reads as an initialized store and
 // refuses with "already contains a beads store", so the only way forward was
 // to hand-remove or hand-edit it (gas-4cu).
 func removePartialBeadsStore(fs fsys.FS, rigPath string, preexisting bool, cause error) error {

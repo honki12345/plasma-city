@@ -15,8 +15,8 @@ import (
 
 	beadsschema "github.com/steveyegge/beads/schema"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // The beads-workspace binding opens its workspace through the linked beads
@@ -71,7 +71,7 @@ func assertWorkspaceSchemaRefusal(t *testing.T, err error, wantInMsg ...string) 
 	if !errors.Is(err, ErrWorkspaceSchemaUnsupported) {
 		t.Fatalf("OpenEngine error = %v, want %v", err, ErrWorkspaceSchemaUnsupported)
 	}
-	for _, want := range append([]string{`storage binding "infra" uses the linked beads library (schema v66)`, "Move the binding to the bd provider or use gc >= 1.6"}, wantInMsg...) {
+	for _, want := range append([]string{`storage binding "infra" uses the linked beads library (schema v66)`, "Move the binding to the bd provider or use pc >= 1.6"}, wantInMsg...) {
 		if !strings.Contains(err.Error(), want) {
 			t.Fatalf("refusal %q does not contain %q", err.Error(), want)
 		}
@@ -229,7 +229,7 @@ func TestOpenedEngineRefusesWithTheSchemaRefusalOnceItsScopeStandsDown(t *testin
 	}
 	t.Cleanup(func() { _ = engine.CloseStore() })
 
-	beads.StandDownNativeScope(root, "bd_series", "bd 1.4.x is a newer release series than this gc's linked beads library v1.3.2")
+	beads.StandDownNativeScope(root, "bd_series", "bd 1.4.x is a newer release series than this pc's linked beads library v1.3.2")
 
 	_, err = engine.Create(beads.Bead{Title: "x", Type: "task"})
 	if !errors.Is(err, beads.ErrNativeStoodDown) {

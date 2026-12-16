@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/nudgepoller"
-	"github.com/gastownhall/gascity/internal/nudgequeue"
-	"github.com/gastownhall/gascity/internal/pidutil"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/nudgepoller"
+	"github.com/honki12345/plasma-city/internal/nudgequeue"
+	"github.com/honki12345/plasma-city/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // TestProviderKind_PreferenceOrder exercises the metadata preference
@@ -801,7 +801,7 @@ func TestPollerKeyFromInfoMatchesBead(t *testing.T) {
 
 func startSubmitPollerLikeProcess(t *testing.T, cityPath, sessionName, agentName string) *exec.Cmd {
 	t.Helper()
-	scriptPath := filepath.Join(t.TempDir(), "gc-fake")
+	scriptPath := filepath.Join(t.TempDir(), "pc-fake")
 	if err := os.WriteFile(scriptPath, []byte("#!/bin/sh\nread _hold\n"), 0o755); err != nil {
 		t.Fatalf("WriteFile(fake poller): %v", err)
 	}
@@ -1429,7 +1429,7 @@ func TestSubmitInterruptNowHardRestartsAndTruncatesPiPendingTurn(t *testing.T) {
 		WorkDir: info.WorkDir,
 		Env: map[string]string{
 			"PI_CODING_AGENT_SESSION_DIR": sessionDir,
-			"GC_PI_TRANSCRIPT_DIR":        mirrorDir,
+			"PC_PI_TRANSCRIPT_DIR":        mirrorDir,
 		},
 	}
 	outcome, err := mgr.Submit(context.Background(), info.ID, "replace the current turn", BuildResumeCommand(info), hints, SubmitIntentInterruptNow)
@@ -1799,7 +1799,7 @@ func TestSubmitInterruptNowFindsPiDefaultSessionPath(t *testing.T) {
 
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	info, err := mgr.CreateSession(context.Background(), CreateOptions{Template: "helper", Title: "", Command: "pi --session abc123", WorkDir: t.TempDir(), Provider: "pi", Env: nil, Resume: ProviderResume{}, Hints: runtime.Config{}, ExtraMeta: map[string]string{"session_origin": "manual"}})
 	if err != nil {

@@ -14,27 +14,27 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 const (
 	// sentinelName + sentinelContent are written into the fixture work_dir;
 	// the workspace probe reads them back from inside the session.
 	sentinelName    = ".gc-cb-sentinel"
-	sentinelContent = "GC_CAPABILITY_WORKSPACE_OK"
+	sentinelContent = "PC_CAPABILITY_WORKSPACE_OK"
 	// probeSessionEnv is injected and read back by the identity probe.
-	probeSessionEnv = "GC_SESSION"
-	// ledgerEnv is the gc beads API endpoint injected for the ledger probe;
+	probeSessionEnv = "PC_SESSION"
+	// ledgerEnv is the pc beads API endpoint injected for the ledger probe;
 	// the runtime makes it reachable from the session (directly here, via a
 	// sandbox->host tunnel for a remote runtime). A conformant `bd` reads it.
-	ledgerEnv = "GC_BEADS_API"
+	ledgerEnv = "PC_BEADS_API"
 	// transcriptsSrcEnv / transcriptsDestEnv are the transcript-egress contract:
 	// the runtime delivers the session's transcript dir (…SRC, in-session) to a
 	// controller-local destination (…DEST) — the default copy-back. An operator
-	// overrides the mechanism (a forwarder to cass/S3/…); the sink is not gascity's
+	// overrides the mechanism (a forwarder to cass/S3/…); the sink is not plasmacity's
 	// concern. The transcripts probe plants in SRC and asserts arrival in DEST.
-	transcriptsSrcEnv  = "GC_TRANSCRIPTS_SRC"
-	transcriptsDestEnv = "GC_TRANSCRIPTS_DEST"
+	transcriptsSrcEnv  = "PC_TRANSCRIPTS_SRC"
+	transcriptsDestEnv = "PC_TRANSCRIPTS_DEST"
 )
 
 // Options tune a capability run. The zero value is CI-ready.
@@ -47,7 +47,7 @@ type Options struct {
 
 func (o *Options) applyDefaults() {
 	if o.SessionName == "" {
-		o.SessionName = fmt.Sprintf("gc-cb-%d", time.Now().UnixNano())
+		o.SessionName = fmt.Sprintf("pc-cb-%d", time.Now().UnixNano())
 	}
 	if o.Command == "" {
 		o.Command = "sleep 300"
@@ -79,11 +79,11 @@ func Run(ctx context.Context, executable string, opts Options) (Report, error) {
 	// asserts the runtime delivered it to dest at stop. (Locally src is
 	// host-visible; for a remote runtime it is inside the sandbox and the egress
 	// is a download.)
-	if r.transcriptsSrc, err = os.MkdirTemp("", "gc-cb-tsrc-"); err != nil {
+	if r.transcriptsSrc, err = os.MkdirTemp("", "pc-cb-tsrc-"); err != nil {
 		return Report{}, fmt.Errorf("creating transcripts src dir: %w", err)
 	}
 	defer func() { _ = os.RemoveAll(r.transcriptsSrc) }()
-	if r.transcriptsDest, err = os.MkdirTemp("", "gc-cb-tdest-"); err != nil {
+	if r.transcriptsDest, err = os.MkdirTemp("", "pc-cb-tdest-"); err != nil {
 		return Report{}, fmt.Errorf("creating transcripts dest dir: %w", err)
 	}
 	defer func() { _ = os.RemoveAll(r.transcriptsDest) }()
@@ -109,7 +109,7 @@ func Run(ctx context.Context, executable string, opts Options) (Report, error) {
 	}
 
 	// Fixture: a work_dir with a sentinel + a known session identity.
-	workDir, err := os.MkdirTemp("", "gc-cb-workspace-")
+	workDir, err := os.MkdirTemp("", "pc-cb-workspace-")
 	if err != nil {
 		return Report{}, fmt.Errorf("creating fixture work dir: %w", err)
 	}
@@ -118,7 +118,7 @@ func Run(ctx context.Context, executable string, opts Options) (Report, error) {
 		return Report{}, fmt.Errorf("writing sentinel: %w", err)
 	}
 
-	// The ledger double: the gc beads API the session's bd must reach. The
+	// The ledger double: the pc beads API the session's bd must reach. The
 	// runtime is handed its URL (via the start-config env) and is responsible
 	// for making it reachable from the session. Locally that's direct; for a
 	// remote runtime it's a sandbox->host tunnel (the deferred transport).
@@ -224,7 +224,7 @@ func (r *runner) stop(ctx context.Context, name string) {
 }
 
 // opEnv is the runtime's process env for every op. The env.transcripts copy-back
-// contract (GC_TRANSCRIPTS_SRC/DEST) rides here — not the per-op start-config —
+// contract (PC_TRANSCRIPTS_SRC/DEST) rides here — not the per-op start-config —
 // so the runtime can gate the capability in its handshake and the stateless stop
 // op can re-read it without persistence.
 func (r *runner) opEnv() []string {

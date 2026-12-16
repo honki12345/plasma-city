@@ -10,8 +10,8 @@ interface Row {
 }
 
 const rows: Row[] = [
-  { id: 'gc-1', title: 'fix peek modal', status: 'open', project: 'gc' },
-  { id: 'gc-2', title: 'rollup release', status: 'closed', project: 'gc' },
+  { id: 'pc-1', title: 'fix peek modal', status: 'open', project: 'pc' },
+  { id: 'pc-2', title: 'rollup release', status: 'closed', project: 'pc' },
   { id: 'codeprobe-a', title: 'parse pdb', status: 'open', project: 'codeprobe' },
   { id: 'codeprobe-b', title: 'fix peek', status: 'closed', project: 'codeprobe' },
   { id: 'agent-diag-1', title: 'classifier polish', status: 'open', project: 'agent-diagnostics' },
@@ -43,9 +43,9 @@ describe('useListFilters', () => {
     expect(result.current.groups.map((g) => g.project)).toEqual([
       'agent-diagnostics',
       'codeprobe',
-      'gc',
+      'pc',
     ]);
-    const gcGroup = result.current.groups.find((g) => g.project === 'gc');
+    const gcGroup = result.current.groups.find((g) => g.project === 'pc');
     expect(gcGroup?.rows).toHaveLength(2);
     expect(gcGroup?.totalInProject).toBe(2);
   });
@@ -58,7 +58,7 @@ describe('useListFilters', () => {
     act(() => result.current.setSearch('PEEK'));
     expect(result.current.totalMatches).toBe(2);
     const ids = result.current.groups.flatMap((g) => g.rows.map((r) => r.id));
-    expect(ids.sort()).toEqual(['codeprobe-b', 'gc-1']);
+    expect(ids.sort()).toEqual(['codeprobe-b', 'pc-1']);
   });
 
   it('matches across id and title independently', () => {
@@ -107,7 +107,7 @@ describe('useListFilters', () => {
       result.current.toggleChip('open');
     });
     expect(result.current.totalMatches).toBe(1);
-    expect(result.current.groups[0]?.rows[0]?.id).toBe('gc-1');
+    expect(result.current.groups[0]?.rows[0]?.id).toBe('pc-1');
   });
 
   it('persists collapsed project ids in localStorage under the view key', () => {
@@ -115,12 +115,12 @@ describe('useListFilters', () => {
       useListFilters({ viewKey: 'beads', rows, projectOf, searchOf, chips }),
     );
 
-    act(() => result.current.toggleProject('gc'));
-    expect(result.current.isCollapsed('gc')).toBe(true);
+    act(() => result.current.toggleProject('pc'));
+    expect(result.current.isCollapsed('pc')).toBe(true);
 
     // Collapsed groups still report rows count in the header, but the
     // consumer is expected to skip rendering the rows themselves.
-    const gcGroup = result.current.groups.find((g) => g.project === 'gc');
+    const gcGroup = result.current.groups.find((g) => g.project === 'pc');
     expect(gcGroup?.collapsed).toBe(true);
 
     rerender();
@@ -128,7 +128,7 @@ describe('useListFilters', () => {
     const { result: fresh } = renderHook(() =>
       useListFilters({ viewKey: 'beads', rows, projectOf, searchOf, chips }),
     );
-    expect(fresh.current.isCollapsed('gc')).toBe(true);
+    expect(fresh.current.isCollapsed('pc')).toBe(true);
     expect(fresh.current.isCollapsed('codeprobe')).toBe(false);
   });
 
@@ -136,12 +136,12 @@ describe('useListFilters', () => {
     const { result: beads } = renderHook(() =>
       useListFilters({ viewKey: 'beads', rows, projectOf, searchOf, chips }),
     );
-    act(() => beads.current.toggleProject('gc'));
+    act(() => beads.current.toggleProject('pc'));
 
     const { result: mail } = renderHook(() =>
       useListFilters({ viewKey: 'mail', rows, projectOf, searchOf, chips }),
     );
-    expect(mail.current.isCollapsed('gc')).toBe(false);
+    expect(mail.current.isCollapsed('pc')).toBe(false);
   });
 
   it('toggles a chip off when called twice', () => {
@@ -172,8 +172,8 @@ describe('useListFilters', () => {
       useListFilters({ viewKey: 'beads', rows, projectOf, searchOf, chips }),
     );
 
-    const gcGroup = result.current.groups.find((g) => g.project === 'gc');
-    expect(gcGroup?.rows.map((r) => r.id)).toEqual(['gc-1', 'gc-2']);
+    const gcGroup = result.current.groups.find((g) => g.project === 'pc');
+    expect(gcGroup?.rows.map((r) => r.id)).toEqual(['pc-1', 'pc-2']);
   });
 
   it('seeds activeChipIds from initialActiveChipIds on mount', () => {
@@ -191,7 +191,7 @@ describe('useListFilters', () => {
     );
 
     expect(result.current.activeChipIds.has('open')).toBe(true);
-    // 3 open rows across gc + codeprobe + agent-diagnostics.
+    // 3 open rows across pc + codeprobe + agent-diagnostics.
     expect(result.current.totalMatches).toBe(3);
   });
 

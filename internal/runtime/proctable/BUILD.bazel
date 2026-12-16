@@ -25,7 +25,7 @@ go_library(
         "scan_linux.go",
         "scan_stub.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/runtime/proctable",
+    importpath = "github.com/honki12345/plasma-city/internal/runtime/proctable",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/runtime",

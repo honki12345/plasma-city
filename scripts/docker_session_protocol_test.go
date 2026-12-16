@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	gcruntime "github.com/gastownhall/gascity/internal/runtime"
-	runtimeexec "github.com/gastownhall/gascity/internal/runtime/exec"
-	"github.com/gastownhall/gascity/internal/testutil"
+	gcruntime "github.com/honki12345/plasma-city/internal/runtime"
+	runtimeexec "github.com/honki12345/plasma-city/internal/runtime/exec"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 const (
@@ -27,7 +27,7 @@ const (
 
 func TestDockerSessionProtocol(t *testing.T) {
 	root := repoRoot(t)
-	adapter := filepath.Join(root, "scripts", "gc-session-docker")
+	adapter := filepath.Join(root, "scripts", "pc-session-docker")
 	fakeSource := filepath.Join(root, "scripts", "testdata", "docker-session", "docker")
 
 	run := func(ctx context.Context, fixture *dockerProtocolFixture, executable string, args []string, stdin []byte) ([]byte, error) {
@@ -54,7 +54,7 @@ func TestDockerSessionProtocol(t *testing.T) {
 		if !errors.As(err, &exitErr) || exitErr.ExitCode() != 1 {
 			t.Fatalf("start error = %v, want exit 1\noutput:\n%s", err, out)
 		}
-		if !strings.Contains(string(out), "tmux not found in image 'gc-protocol-test:latest'") {
+		if !strings.Contains(string(out), "tmux not found in image 'pc-protocol-test:latest'") {
 			t.Errorf("start diagnostic = %q, want missing-tmux context", out)
 		}
 
@@ -183,8 +183,8 @@ func TestDockerSessionProtocol(t *testing.T) {
 				WorkDir:           fixture.workDir,
 				ReadyPromptPrefix: "> ",
 				Env: map[string]string{
-					"GC_DOCKER_HOME_MOUNT": "false",
-					"GC_DOCKER_IMAGE":      "gc-protocol-test:latest",
+					"PC_DOCKER_HOME_MOUNT": "false",
+					"PC_DOCKER_IMAGE":      "pc-protocol-test:latest",
 				},
 			})
 		}()
@@ -251,12 +251,12 @@ func TestDockerSessionProtocol(t *testing.T) {
 			seedTmux bool
 		}{
 			{name: "zero arguments", args: []string{}},
-			{name: "run missing detached and init flags", args: []string{"run", "--name", "gc-protocol-test", "image", "sleep", "infinity"}},
+			{name: "run missing detached and init flags", args: []string{"run", "--name", "pc-protocol-test", "image", "sleep", "infinity"}},
 			{
 				name:     "capture targets wrong session",
 				seedTmux: true,
 				args: []string{
-					"exec", "-e", "TMUX_TMPDIR=/run/gc-tmux", "gc-protocol-test",
+					"exec", "-e", "TMUX_TMPDIR=/run/pc-tmux", "pc-protocol-test",
 					"tmux", "-u", "capture-pane", "-p", "-t", "agent", "-S", "-120",
 				},
 			},
@@ -321,7 +321,7 @@ func newDockerProtocolFixture(t *testing.T, fakeSource string) *dockerProtocolFi
 		fakeDocker:    fakeDocker,
 		homeDir:       t.TempDir(),
 		workDir:       t.TempDir(),
-		containerName: "gc-protocol-test",
+		containerName: "pc-protocol-test",
 	}
 }
 
@@ -330,7 +330,7 @@ func (f *dockerProtocolFixture) env() []string {
 	for _, entry := range os.Environ() {
 		if strings.HasPrefix(entry, "PATH=") ||
 			strings.HasPrefix(entry, "HOME=") ||
-			strings.HasPrefix(entry, "GC_TEST_DOCKER_STATE_DIR=") {
+			strings.HasPrefix(entry, "PC_TEST_DOCKER_STATE_DIR=") {
 			continue
 		}
 		env = append(env, entry)
@@ -338,14 +338,14 @@ func (f *dockerProtocolFixture) env() []string {
 	return append(env,
 		"PATH="+f.binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"HOME="+f.homeDir,
-		"GC_TEST_DOCKER_STATE_DIR="+f.stateDir,
+		"PC_TEST_DOCKER_STATE_DIR="+f.stateDir,
 	)
 }
 
 func (f *dockerProtocolFixture) adapterWrapper(t *testing.T, adapter string) string {
 	t.Helper()
 	wrapper := filepath.Join(filepath.Dir(f.binDir), "provider")
-	contents := fmt.Sprintf("#!/usr/bin/env bash\nexport PATH=%s\nexport HOME=%s\nexport GC_TEST_DOCKER_STATE_DIR=%s\nexec %s \"$@\"\n",
+	contents := fmt.Sprintf("#!/usr/bin/env bash\nexport PATH=%s\nexport HOME=%s\nexport PC_TEST_DOCKER_STATE_DIR=%s\nexec %s \"$@\"\n",
 		shellSingleQuote(f.binDir+string(os.PathListSeparator)+os.Getenv("PATH")),
 		shellSingleQuote(f.homeDir),
 		shellSingleQuote(f.stateDir),
@@ -363,7 +363,7 @@ func shellSingleQuote(value string) string {
 
 func (f *dockerProtocolFixture) allowImage(t *testing.T) {
 	t.Helper()
-	f.writeState(t, "images", "gc-protocol-test:latest\n")
+	f.writeState(t, "images", "pc-protocol-test:latest\n")
 }
 
 func (f *dockerProtocolFixture) writeState(t *testing.T, name, content string) {
@@ -433,8 +433,8 @@ func dockerProtocolStartConfig(t *testing.T, workDir, readyPrefix string) []byte
 		WorkDir:           workDir,
 		ReadyPromptPrefix: readyPrefix,
 		Env: map[string]string{
-			"GC_DOCKER_HOME_MOUNT": "false",
-			"GC_DOCKER_IMAGE":      "gc-protocol-test:latest",
+			"PC_DOCKER_HOME_MOUNT": "false",
+			"PC_DOCKER_IMAGE":      "pc-protocol-test:latest",
 		},
 	}
 	data, err := json.Marshal(config)
@@ -446,7 +446,7 @@ func dockerProtocolStartConfig(t *testing.T, workDir, readyPrefix string) []byte
 
 func dockerProtocolCaptureCall(containerName string, observationLines int) []string {
 	return []string{
-		"exec", "-e", "TMUX_TMPDIR=/run/gc-tmux", containerName,
+		"exec", "-e", "TMUX_TMPDIR=/run/pc-tmux", containerName,
 		"tmux", "-u", "capture-pane", "-p", "-t", "main", "-S", fmt.Sprintf("-%d", observationLines),
 	}
 }

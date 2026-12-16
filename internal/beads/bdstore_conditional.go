@@ -72,7 +72,7 @@ const conditionalWriteFlag = "--if-revision"
 // --if-revision on every conditional-write verb. The verdict is memoized per
 // store instance (mirroring bdReadyProjectionEnabled): the probe fires lazily on
 // the first conditional write, never at construction, so short-lived read-only
-// CLI paths (gc hook) pay no four-subprocess tax. A probe error or any missing
+// CLI paths (pc hook) pay no four-subprocess tax. A probe error or any missing
 // flag degrades to incapable — a fail-closed veto, never an unconditional write.
 //
 // The runtime unsupported latch (markConditionalWritesUnsupported) is
@@ -330,7 +330,7 @@ func isBdConditionalPrecondition(body bdConditionalErrorBody, msg string) bool {
 // support emits for --if-revision. It is ANCHORED to the flag name immediately
 // following the parser's "unknown flag" / "not defined" marker: a cobra usage
 // echo lists --if-revision in its flags block on ANY flag error, so a floating
-// "contains if-revision" check would latch a CAPABLE bd the moment gascity passed
+// "contains if-revision" check would latch a CAPABLE bd the moment plasmacity passed
 // some unrelated unknown flag — the exact silent-degrade the latch must avoid.
 func isBdUnknownIfRevisionFlag(msg string) bool {
 	return isBdUnknownFlagError(msg, "--if-revision")

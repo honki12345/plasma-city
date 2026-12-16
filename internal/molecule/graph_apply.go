@@ -10,9 +10,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/formula"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/formula"
 )
 
 // graphApplyEnabled controls whether Instantiate uses the GraphApplyStore
@@ -38,7 +38,7 @@ func IsGraphApplyEnabled() bool {
 }
 
 func graphApplyTracef(format string, args ...any) {
-	path := os.Getenv("GC_SLING_TRACE")
+	path := os.Getenv("PC_SLING_TRACE")
 	if path == "" {
 		return
 	}
@@ -173,7 +173,7 @@ func buildRecipeApplyPlan(recipe *formula.Recipe, opts Options) (*beads.GraphApp
 	recipeParentByStep := recipeParentDeps(recipe.Deps)
 
 	plan := &beads.GraphApplyPlan{
-		CommitMessage: fmt.Sprintf("gc: instantiate %s", recipe.Name),
+		CommitMessage: fmt.Sprintf("pc: instantiate %s", recipe.Name),
 		Nodes:         make([]beads.GraphApplyNode, 0, len(recipe.Steps)),
 		Edges:         make([]beads.GraphApplyEdge, 0, len(recipe.Deps)+len(opts.ExternalDeps)),
 	}
@@ -334,7 +334,7 @@ func buildRecipeApplyPlan(recipe *formula.Recipe, opts Options) (*beads.GraphApp
 			// cycle that neither controller-managed bead could break — both
 			// stayed open forever (su-mla5h). The root already reaches the
 			// finalizer through that edge and the finalizer carries
-			// gc.root_bead_id, so the ownership tracks edge is redundant here.
+			// pc.root_bead_id, so the ownership tracks edge is redundant here.
 			// Multi-step workflows keep the tracks edge unchanged.
 			if singleStep && node.Metadata[beadmeta.KindMetadataKey] == beadmeta.KindWorkflowFinalize {
 				continue
@@ -457,7 +457,7 @@ func buildFragmentApplyPlan(store beads.Store, recipe *formula.FragmentRecipe, o
 	recipeParentByStep := recipeParentDeps(recipe.Deps)
 
 	plan := &beads.GraphApplyPlan{
-		CommitMessage: fmt.Sprintf("gc: instantiate fragment into %s", opts.RootID),
+		CommitMessage: fmt.Sprintf("pc: instantiate fragment into %s", opts.RootID),
 		Nodes:         make([]beads.GraphApplyNode, 0, len(recipe.Steps)),
 		Edges:         make([]beads.GraphApplyEdge, 0, len(recipe.Deps)+len(opts.ExternalDeps)),
 	}

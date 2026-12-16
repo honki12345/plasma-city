@@ -4,12 +4,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // WorkflowBead is the typed projection of a workflow root or step bead: the
-// derived status/kind/attempt plus the gc.* metadata a snapshot presentation
+// derived status/kind/attempt plus the pc.* metadata a snapshot presentation
 // consumes, read once through a confined codec instead of cracking the raw
 // bead inline at every call site.
 //
@@ -24,8 +24,8 @@ import (
 // internal/runproj.fromBead (summary.go). Those are a deliberately DIFFERENT
 // projection: a byte-parity port of the TS golden run-view generator that reads
 // the raw bead status (not this file's derived pending/active/completed/failed/
-// skipped vocabulary), uses b.Ref for the step ref (not gc.step_ref), and honors
-// gc.original_kind over b.Type (not gc.kind). Those semantics are locked by
+// skipped vocabulary), uses b.Ref for the step ref (not pc.step_ref), and honors
+// pc.original_kind over b.Type (not pc.kind). Those semantics are locked by
 // detail_golden_test.go / detail_parity_test.go. Do NOT merge the two codecs:
 // unifying them would break golden parity or force a dual-mode codec.
 type WorkflowBead struct {
@@ -36,13 +36,13 @@ type WorkflowBead struct {
 	Status string
 	// Kind is the workflow kind (see WorkflowKind).
 	Kind string
-	// StepRef is the trimmed gc.step_ref metadata.
+	// StepRef is the trimmed pc.step_ref metadata.
 	StepRef string
-	// Attempt is the parsed gc.attempt metadata (0 when unset or unparseable).
+	// Attempt is the parsed pc.attempt metadata (0 when unset or unparseable).
 	Attempt int
-	// LogicalBeadID is the trimmed gc.logical_bead_id metadata.
+	// LogicalBeadID is the trimmed pc.logical_bead_id metadata.
 	LogicalBeadID string
-	// ScopeRef is the trimmed gc.scope_ref metadata.
+	// ScopeRef is the trimmed pc.scope_ref metadata.
 	ScopeRef string
 	// Assignee is the trimmed bead assignee.
 	Assignee string
@@ -53,7 +53,7 @@ type WorkflowBead struct {
 }
 
 // WorkflowBeadFromBead projects a workflow root or step bead onto WorkflowBead.
-// It composes WorkflowStatus/WorkflowKind/WorkflowAttempt and trims the gc.*
+// It composes WorkflowStatus/WorkflowKind/WorkflowAttempt and trims the pc.*
 // metadata scalars, cloning the metadata map so callers never share the bead's
 // backing storage. See WorkflowBead for the purity and runproj-divergence notes.
 func WorkflowBeadFromBead(b beads.Bead) WorkflowBead {
@@ -72,10 +72,10 @@ func WorkflowBeadFromBead(b beads.Bead) WorkflowBead {
 }
 
 // WorkflowStatus derives a workflow bead's presentation status from its bead
-// status and gc.outcome metadata: closed+fail -> "failed", closed+skipped ->
+// status and pc.outcome metadata: closed+fail -> "failed", closed+skipped ->
 // "skipped", closed+canceled -> "canceled", closed -> "completed", in_progress
 // with an assignee -> "active", in_progress or open -> "pending". Any other raw
-// status honors gc.outcome (fail/skipped/canceled) and otherwise passes through
+// status honors pc.outcome (fail/skipped/canceled) and otherwise passes through
 // trimmed. It is exported separately so hot loops can derive status without
 // paying the full-projection metadata clone.
 func WorkflowStatus(b beads.Bead) string {
@@ -112,7 +112,7 @@ func WorkflowStatus(b beads.Bead) string {
 	}
 }
 
-// WorkflowKind returns the workflow kind: the trimmed gc.kind metadata when
+// WorkflowKind returns the workflow kind: the trimmed pc.kind metadata when
 // present, falling back to the trimmed bead Type.
 func WorkflowKind(b beads.Bead) string {
 	if b.Metadata != nil {
@@ -123,7 +123,7 @@ func WorkflowKind(b beads.Bead) string {
 	return strings.TrimSpace(b.Type)
 }
 
-// WorkflowAttempt returns the parsed gc.attempt metadata as an int, or 0 when
+// WorkflowAttempt returns the parsed pc.attempt metadata as an int, or 0 when
 // the metadata is empty or non-numeric. The API mapper converts 0 to the wire's
 // omitted *int.
 func WorkflowAttempt(b beads.Bead) int {

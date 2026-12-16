@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 func migrationPhases() []MigrationPhase {
@@ -577,7 +577,7 @@ func TestClassWitnessRecordRejectsEveryComparisonFailure(t *testing.T) {
 		})
 	}
 
-	if err := valid.Validate("gascity.storage-semantic-witness.v2"); err == nil {
+	if err := valid.Validate("plasmacity.storage-semantic-witness.v2"); err == nil {
 		t.Fatal("witnesses from one algorithm validated against another; digests across versions never compare")
 	}
 }
@@ -592,7 +592,7 @@ func TestSemanticWitnessesAreNeverRecordedForWork(t *testing.T) {
 		Families:  []WitnessFamilyCount{{Name: "beads", Count: 1}},
 	}
 	if err := validateRecordedWitness(witness); err == nil {
-		t.Fatal("a Work semantic witness validated; Gas City never decodes a Work row")
+		t.Fatal("a Work semantic witness validated; Plasma City never decodes a Work row")
 	}
 }
 

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/gastownhall/gascity/internal/overlay"
+	"github.com/honki12345/plasma-city/internal/overlay"
 )
 
 // HashHookSettingsContent returns a content hash for a probed hook/settings
@@ -84,7 +84,7 @@ func StageSessionWorkDirWithWarnings(cfg Config, warnings io.Writer) error {
 // ships its own overlay (e.g. Kiro) on its concrete overlay, while letting a
 // custom provider with no concrete overlay dir (e.g. base="builtin:pi"
 // "pi-vllm", which has no per-provider/pi-vllm/) fall back to the family overlay
-// (per-provider/pi/) where its lifecycle hooks live (gc-6bw8o).
+// (per-provider/pi/) where its lifecycle hooks live (pc-6bw8o).
 //
 // The pure OverlayProviderNames is retained for fingerprinting, which must stay
 // filesystem-independent.
@@ -139,7 +139,7 @@ func StageProviderOverlayDir(srcDir, dstDir string, providers []string, warnings
 
 // PreserveFunc reports whether an existing file already in the destination must
 // be left alone by overlay staging. relPath is the flattened per-provider path
-// (e.g. ".opencode/plugins/gascity.js") and existing is its current content.
+// (e.g. ".opencode/plugins/plasmacity.js") and existing is its current content.
 //
 // It exists so a caller that understands managed-hook versioning can stop
 // staging from clobbering a hook file that is already current, without package

@@ -1,5 +1,5 @@
 import { activeCityOrThrow } from '../api/cityBase';
-import type { ListBodyRigResponse, RigResponse } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { ListBodyRigResponse, RigResponse } from 'gas-city-dashboard-shared/pc-supervisor';
 import { supervisorApi } from './client';
 
 export type SupervisorRig = RigResponse;

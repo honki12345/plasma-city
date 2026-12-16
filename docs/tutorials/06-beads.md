@@ -4,7 +4,7 @@ sidebarTitle: 06 - Beads
 description: Understand the universal work primitive — the bead — that sessions, mail, and convoys are made of, that formulas materialize into when run, and learn to query and manipulate work items directly.
 ---
 
-Every trackable thing in Gas City is a **bead** — a unit of work in the store.
+Every trackable thing in Plasma City is a **bead** — a unit of work in the store.
 Sessions, mail, and convoys are beads; a formula (a reusable method) isn't a
 bead, but running one materializes its steps *as* beads. You've been creating
 beads all along: starting a session, sending mail, cooking a formula, slinging
@@ -96,30 +96,30 @@ The type determines what a bead represents:
 
 | Type         | What it is                                          | Created by                                  |
 | ------------ | --------------------------------------------------- | ------------------------------------------- |
-| **task**     | A unit of work — including formula steps and workflow roots | `bd create`, `gc formula cook`, `gc sling` |
-| **message**  | Inter-agent mail                                    | `gc mail send`                              |
-| **session**  | A running agent session                             | `gc session new`                            |
-| **convoy**   | Container grouping related beads                    | `gc convoy create`, auto-created by sling   |
+| **task**     | A unit of work — including formula steps and workflow roots | `bd create`, `pc formula cook`, `pc sling` |
+| **message**  | Inter-agent mail                                    | `pc mail send`                              |
+| **session**  | A running agent session                             | `pc session new`                            |
+| **convoy**   | Container grouping related beads                    | `pc convoy create`, auto-created by sling   |
 
 There's no separate storage for tasks vs. messages vs. sessions — one store,
 one query interface, one dependency model for everything. That's what makes the
 system composable.
 
 A formula has no type of its own. Cooking or slinging one produces plain `task`
-beads: the root carries `gc.kind=workflow` metadata, and an ephemeral
-root-only run carries `gc.kind=wisp`. The kind lives in metadata, not the type
+beads: the root carries `pc.kind=workflow` metadata, and an ephemeral
+root-only run carries `pc.kind=wisp`. The kind lives in metadata, not the type
 column. (The v1 materialization wrapped a run in a dedicated `molecule`
 container bead with parent-child step children; the current one uses plain
-`task` beads plus `gc.kind` metadata.)
+`task` beads plus `pc.kind` metadata.)
 
 ## Creating beads
 
 Most beads are created indirectly:
 
-- `gc session new my-project/reviewer` creates a session bead
-- `gc mail send mayor "Subject" "Body"` creates a message bead
-- `gc formula cook review` creates a workflow root plus a bead for every step
-- `gc sling mayor review --formula` does the same and routes the work to `mayor`
+- `pc session new my-project/reviewer` creates a session bead
+- `pc mail send mayor "Subject" "Body"` creates a message bead
+- `pc formula cook review` creates a workflow root plus a bead for every step
+- `pc sling mayor review --formula` does the same and routes the work to `mayor`
 
 But you can use `bd` to create them manually:
 
@@ -149,7 +149,7 @@ dependency and convoy examples below use all three of these beads.
 
 Beads flow `open → in_progress → closed`:
 
-![A bead's lifecycle: open → in_progress → closed on the main line — an agent claims it via gc hook, then closes it — with blocked and deferred as system-managed side states that return to the line when the dependency closes or the date passes.](/diagrams/excalidraw-rendered/bead-lifecycle.svg)
+![A bead's lifecycle: open → in_progress → closed on the main line — an agent claims it via pc hook, then closes it — with blocked and deferred as system-managed side states that return to the line when the dependency closes or the date passes.](/diagrams/excalidraw-rendered/bead-lifecycle.svg)
 
 - **open** — not started; discoverable by agents via hooks.
 - **in_progress** — claimed by an agent.
@@ -213,10 +213,10 @@ $ bd list --label priority:high --flat
 
 `bd label add` takes a single label per call — apply multiples one at a time.
 
-Some labels have special meaning in Gas City:
+Some labels have special meaning in Plasma City:
 
-- **`gc:session`** — marks session beads
-- **`gc:message`** — marks mail beads
+- **`pc:session`** — marks session beads
+- **`pc:message`** — marks mail beads
 - **`thread:<id>`** — groups mail messages into conversations
 - **`read`** — marks a message as read
 
@@ -233,7 +233,7 @@ $ bd update mc-a4l --set-metadata branch=feature/auth --set-metadata reviewer=sk
 ```
 
 Internally, metadata drives session tracking (`session_name`, `alias`), routing
-(`gc.routed_to`), merge strategies, and formula references. Attach anything you
+(`pc.routed_to`), merge strategies, and formula references. Attach anything you
 like without touching the title or description; `--unset-metadata <key>` removes
 one.
 
@@ -241,7 +241,7 @@ one.
 
 Beads depend on other beads. You saw this in formulas — `needs = ["design"]` is
 a blocking dependency, so the step can't start until the design bead closes.
-This is how Gas City orders work without a central scheduler: each bead knows
+This is how Plasma City orders work without a central scheduler: each bead knows
 what it waits for, and agents see only ready work.
 
 ```shell
@@ -274,13 +274,13 @@ same batch.
 
 Slinging an existing bead wraps it in a convoy automatically. Convoys answer
 batch questions — "are all five of these tasks done yet?" — and show up in
-`bd list` as type `convoy` and in `gc convoy list` with progress summaries.
+`bd list` as type `convoy` and in `pc convoy list` with progress summaries.
 
 You can also create one by hand to group arbitrary work as a sprint or deploy:
 
 ```shell
 ~/my-city
-$ gc convoy create "Sprint 42" mc-ykp mc-a4l mc-xp7
+$ pc convoy create "Sprint 42" mc-ykp mc-a4l mc-xp7
 Created convoy mc-d4g "Sprint 42" tracking 3 issue(s)
 ```
 
@@ -295,7 +295,7 @@ are not children of the convoy.](/diagrams/excalidraw-rendered/convoy-tracks-mem
 
 ```shell
 ~/my-city
-$ gc convoy status mc-d4g
+$ pc convoy status mc-d4g
 Convoy:   mc-d4g
 Title:    Sprint 42
 Status:   open
@@ -317,7 +317,7 @@ explicit control over completion:
 
 ```shell
 ~/my-city
-$ gc convoy create "Auth rewrite" --owned --target integration/auth
+$ pc convoy create "Auth rewrite" --owned --target integration/auth
 Created convoy mc-0ud "Auth rewrite"
 ```
 
@@ -325,7 +325,7 @@ When you're done, land it explicitly:
 
 ```shell
 ~/my-city
-$ gc convoy land mc-0ud
+$ pc convoy land mc-0ud
 Landed convoy mc-0ud "Auth rewrite"
 ```
 
@@ -336,7 +336,7 @@ an existing convoy:
 
 ```shell
 ~/my-city
-$ gc convoy add mc-d4g mc-xp7
+$ pc convoy add mc-d4g mc-xp7
 Added mc-xp7 to convoy mc-d4g
 ```
 
@@ -345,7 +345,7 @@ manually:
 
 ```shell
 ~/my-city
-$ gc convoy check
+$ pc convoy check
 Auto-closed convoy mc-d4g "Sprint 42"
 1 convoy(s) auto-closed
 ```
@@ -357,7 +357,7 @@ for someone to pick it up:
 
 ```shell
 ~/my-city
-$ gc convoy stranded
+$ pc convoy stranded
 CONVOY  ISSUE   TITLE
 mc-d4g  mc-a4l  Refactor auth module
 mc-d4g  mc-xp7  Update API docs
@@ -376,7 +376,7 @@ These are set at creation time with flags:
 
 ```shell
 ~/my-city
-$ gc convoy create "Deploy v2" --owner mayor --merge mr --target main
+$ pc convoy create "Deploy v2" --owner mayor --merge mr --target main
 Created convoy mc-zk1 "Deploy v2"
 ```
 
@@ -384,20 +384,20 @@ Or update the target later:
 
 ```shell
 ~/my-city
-$ gc convoy target mc-zk1 develop
+$ pc convoy target mc-zk1 develop
 Set target of convoy mc-zk1 to develop
 ```
 
 ## How agents find work
 
 Routed agents discover work through the claim protocol in their session startup
-prompt, which runs `gc hook --claim`. (The legacy Stop-hook form `gc hook
+prompt, which runs `pc hook --claim`. (The legacy Stop-hook form `pc hook
 --inject` is silent compatibility behavior and no longer injects work.) The
 flow:
 
-1. Work is created (`bd create`, `gc sling`, formula cook, …)
-2. Work is routed to an agent (assignee or `gc.routed_to` metadata)
-3. Session startup runs the agent's _work query_ through `gc hook --claim`
+1. Work is created (`bd create`, `pc sling`, formula cook, …)
+2. Work is routed to an agent (assignee or `pc.routed_to` metadata)
+3. Session startup runs the agent's _work query_ through `pc hook --claim`
 4. The hook atomically claims one ready bead and preassigns continuation siblings
 5. The agent runs the claimed work — find work on your hook, you run it
 
@@ -407,13 +407,13 @@ of assignee:
 
 ```shell
 ~/my-city
-$ bd ready --metadata-field gc.routed_to=my-project/worker --unassigned --limit=1
+$ bd ready --metadata-field pc.routed_to=my-project/worker --unassigned --limit=1
 ```
 
 `mc-xp7` is blocked by `mc-a4l`, so this query won't return it — blocked work
 is invisible to work queries. Once `mc-a4l` closes, rerun the same query. The
 readiness barrier is gone, though `mc-xp7` would also need
-`gc.routed_to=my-project/worker` to land in this queue, which nothing here
+`pc.routed_to=my-project/worker` to land in this queue, which nothing here
 sets. Routing decides _which_ queue a bead appears in; readiness decides
 _whether_ it appears at all.
 
@@ -421,7 +421,7 @@ This is the "pull" model: agents check for work instead of having it pushed.
 
 ## The bead store
 
-Beads are persisted in a store. Gas City supports several backends:
+Beads are persisted in a store. Plasma City supports several backends:
 
 - **bd** (default) — Dolt-backed database via the `bd` CLI. Full-featured, good
   for production.
@@ -440,7 +440,7 @@ For most users, the default works fine and you don't need to think about it.
 
 ---
 
-You rarely touch beads directly — `gc session`, `gc mail`, `gc sling`, and `gc
+You rarely touch beads directly — `pc session`, `pc mail`, `pc sling`, and `pc
 formula` handle creation and management. You reach for `bd` when you want to
 query outstanding work across the city, create ad-hoc tasks, inspect a
 formula's dependency graph, or debug why an agent isn't picking up work.

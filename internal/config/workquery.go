@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 // QueryTopology is the pair of CITY facts a generated query has to be built
@@ -14,7 +14,7 @@ import (
 //
 // They have different sources and neither can be derived from the other. Beads
 // comes from [beads] in city.toml. FederatedReady comes from the storage routes
-// the process resolved — cmd/gc asks graphClassBinding, the same question
+// the process resolved — cmd/pc asks graphClassBinding, the same question
 // resolveClassStore asks to choose its branch — and a city that has served a
 // split can answer yes with no [storage] section left to read.
 type QueryTopology struct {
@@ -41,15 +41,15 @@ func (t QueryTopology) includeEphemeralReady() bool {
 // Ready reader commands. bdReadyCommand reads exactly one store — whichever one
 // `bd` resolves from the working directory — and is what every city runs today.
 // gcReadyCommand is the in-process federation over every store a city spreads
-// work across (cmd/gc's `gc ready`); it accepts every flag the queries in this
+// work across (cmd/pc's `pc ready`); it accepts every flag the queries in this
 // file generate, so the swap is the command word and nothing else. That is a
-// claim about THESE queries, not about all of `bd ready`: `gc ready` registers
+// claim about THESE queries, not about all of `bd ready`: `pc ready` registers
 // the generated subset and rejects the rest of bd's ready surface, which is why
 // the operator-facing refusals that steer at it say so
 // (internal/beads/bdsql_relocation.go RelocatedClassFrontierRefusal).
 const (
 	bdReadyCommand = "bd ready"
-	gcReadyCommand = "gc ready"
+	gcReadyCommand = "pc ready"
 	// bdListInProgressCommand is the crash-recovery tier's single-store read.
 	// It is a fifth swap site alongside the four `bd ready` ones: it reads a
 	// STATUS rather than the ready set, but it is just as blind to a claim
@@ -73,7 +73,7 @@ func readyReaderCommand(federated bool) string {
 // The single-store tiers discard it, and that is deliberate: `bd ready` chatters
 // on a store it cannot open, and the tier has a later tier to fall through to.
 // The federated reader's stderr is the opposite — it is the ONE place a dead leg
-// is named ("gc ready: rig \"rig-A\" store: ..."), and the whole reason the
+// is named ("pc ready: rig \"rig-A\" store: ..."), and the whole reason the
 // reader exits non-zero instead of serving a short array. Swallowing it would
 // leave the operator with an exit code and no rig name.
 func readyReaderStderrSink(federated bool) string {
@@ -86,15 +86,15 @@ func readyReaderStderrSink(federated bool) string {
 // readyReaderFailurePropagation returns the failure clause a probe tier appends
 // to a federated ready read.
 //
-// This is the load-bearing half of the swap. `gc ready` fails LOUD by design —
+// This is the load-bearing half of the swap. `pc ready` fails LOUD by design —
 // a leg it could not open or read is a non-zero exit naming the rig, never a
 // short array, because a short array is indistinguishable from "no work"
-// (cmd/gc/ready_federation.go's header). A probe tier that captured that exit
+// (cmd/pc/ready_federation.go's header). A probe tier that captured that exit
 // into an empty $r and fell through to the next tier would re-create the exact
 // fail-open one layer up, and the whole federation would buy nothing: the query
 // would still answer "no work" while claimable beads sat in the graph store.
 //
-// So the federated tiers exit with the reader's own status. `gc hook` turns a
+// So the federated tiers exit with the reader's own status. `pc hook` turns a
 // non-zero work query into an error (doHook / claimHookWork), and the
 // reconciler's count-form already did (poolDemandCountShell's && chain), so the
 // failure reaches a human instead of being spent as an idle signal.
@@ -110,10 +110,10 @@ func readyReaderFailurePropagation(federated bool) string {
 }
 
 // bdReadyPoolDemandShell returns the canonical bd ready predicate for
-// unassigned, non-epic pool demand routed to target. gc.routed_to is the
+// unassigned, non-epic pool demand routed to target. pc.routed_to is the
 // canonical persisted routing key: the graph.v2 stamper and the legacy stamper
 // both stamp it on every routable bead, including the workflow root (ga-eld2x
-// retired the short-lived gc.run_target wire field). This predicate is the main
+// retired the short-lived pc.run_target wire field). This predicate is the main
 // source of truth for "is there work on this routed queue?" that both the
 // worker (via EffectiveWorkQuery Tier 3) and the reconciler (via
 // EffectivePoolDemandQuery, count-form) ask; diverging the two re-introduces
@@ -163,7 +163,7 @@ func heldLabelCountJQ() string {
 }
 
 // jqMeta renders the jq expression that reads a bead-metadata key with an
-// empty-string default, e.g. (.metadata["gc.routed_to"] // ""). Shell/jq
+// empty-string default, e.g. (.metadata["pc.routed_to"] // ""). Shell/jq
 // builders use it so embedded key spellings stay anchored to the beadmeta
 // vocabulary constants.
 func jqMeta(key string) string {
@@ -196,7 +196,7 @@ type PoolDemandServeRules struct {
 
 // PoolDemandServeRulesForQuery returns the serving rules of the generated
 // routed pool-demand tier. Callers that classify a row (rather than build a
-// query) consume this; see the controller demand loop in cmd/gc.
+// query) consume this; see the controller demand loop in cmd/pc.
 func PoolDemandServeRulesForQuery() PoolDemandServeRules {
 	return PoolDemandServeRules{
 		RequireUnassigned: true,
@@ -228,12 +228,12 @@ func bdReadyPoolDemandShell(limitFlag string, topo QueryTopology) string {
 }
 
 // bdReadyPoolDemandMigrationShell is a temporary raw compatibility probe for
-// graph.v2 workflow roots created before gc.routed_to root stamping shipped.
-// It is scoped to workflow roots so gc.run_target remains an authoring hint
+// graph.v2 workflow roots created before pc.routed_to root stamping shipped.
+// It is scoped to workflow roots so pc.run_target remains an authoring hint
 // everywhere else. Callers must pass its output through
-// poolDemandMigrationFilterJQ so a stale divergent gc.run_target cannot remain
-// visible once a root carries gc.routed_to, nor resurrect a root already
-// expanded into real child steps (gc.workflow_expanded, #5900). This
+// poolDemandMigrationFilterJQ so a stale divergent pc.run_target cannot remain
+// visible once a root carries pc.routed_to, nor resurrect a root already
+// expanded into real child steps (pc.workflow_expanded, #5900). This
 // retirement-window fallback
 // requires jq in the default worker/reconciler environment; remove it with the
 // Go-side legacy candidates after the backfill completion tracked by ga-dhf44.
@@ -267,7 +267,7 @@ func bdQueryEphemeralStatusQuietShell(status string) string {
 // identity-independent traversal ran once per identity, three times in the
 // standard tiers and up to six in the legacy control-dispatcher tiers, for a
 // result that cannot differ between them. On a store grown past a few seconds
-// per scan that is most of `gc hook`'s work-query budget (#5712).
+// per scan that is most of `pc hook`'s work-query budget (#5712).
 //
 // Reading it once and filtering the snapshot per identity is what the jq
 // filters were already written against. The read stays LAZY rather than being
@@ -385,8 +385,8 @@ func poolDemandFirstRowFunctionScript(topo QueryTopology) string {
 func preferExecutablePoolDemandScript() string {
 	predicate := graphWorkflowAnchorJQPredicate()
 	preferJQ := `[.[] | select((` + predicate + `) | not)] + [.[] | select(` + predicate + `)]`
-	return `gc_preferred_pool_demand=$(printf "%s" "$r" | jq -c ` + shellquote.Quote(preferJQ) + ` 2>/dev/null); ` +
-		`[ -n "$gc_preferred_pool_demand" ] && r="$gc_preferred_pool_demand"; `
+	return `pc_preferred_pool_demand=$(printf "%s" "$r" | jq -c ` + shellquote.Quote(preferJQ) + ` 2>/dev/null); ` +
+		`[ -n "$pc_preferred_pool_demand" ] && r="$pc_preferred_pool_demand"; `
 }
 
 func routedReadyTierCommand(topo QueryTopology) string {
@@ -455,14 +455,14 @@ func standardAssignedWorkQueryScript(topo QueryTopology) string {
 // standardAssignedInProgressWorkQueryScript behavior: callers asking for that
 // tier alone still receive the anchor.
 func standardAssignedInProgressWorkQueryScriptDeferringGraphAnchor(topo QueryTopology) string {
-	return `gc_assigned_workflow_anchor_json=""; ` +
-		`for id in "$GC_SESSION_ID" "$GC_SESSION_NAME" "$GC_ALIAS"; do ` +
+	return `pc_assigned_workflow_anchor_json=""; ` +
+		`for id in "$PC_SESSION_ID" "$PC_SESSION_NAME" "$PC_ALIAS"; do ` +
 		`[ -z "$id" ] && continue; ` +
 		assignedInProgressTierCommand("id", topo) +
 		`if [ -n "$r" ] && [ "$r" != "[]" ]; then ` +
 		inProgressBlockedByEnrichmentScriptDeferringGraphAnchor(topo.FederatedReady, true) +
 		`fi; ` +
-		`if [ -n "$gc_assigned_workflow_anchor_json" ]; then ` +
+		`if [ -n "$pc_assigned_workflow_anchor_json" ]; then ` +
 		assignedInProgressCandidatesTierCommand("id", topo) +
 		`if [ -n "$r" ] && [ "$r" != "[]" ]; then ` +
 		serveOrdinaryInProgressCandidateScript(topo.FederatedReady, true) +
@@ -477,7 +477,7 @@ func standardAssignedInProgressWorkQueryScriptDeferringGraphAnchor(topo QueryTop
 // This tier WAS the one read the federation swap left on single-store `bd list`,
 // and leaving it there is what made a session blind to its own claim. On a split
 // city a graph step's claim lands in the relocated class binding
-// (cmd/gc/claim_class_route.go), which no `bd` workspace leg can reach, so this
+// (cmd/pc/claim_class_route.go), which no `bd` workspace leg can reach, so this
 // tier came back empty on every leg for a bead the session itself owned — and
 // the fresh-claim tier behind it then handed the same session ANOTHER bead. That
 // is the 2-3-claims-per-session accumulation, and it is a property of the reader,
@@ -489,7 +489,7 @@ func standardAssignedInProgressWorkQueryScriptDeferringGraphAnchor(topo QueryTop
 //     inProgressBlockedByEnrichmentScript, which resolved blockers with `bd show`
 //     in the agent's work directory and so resolved nothing for a relocated id.
 //     The federated reader now carries `blocked_by` computed in-process from the
-//     leg that served the row (cmd/gc/cmd_ready.go readyBlockedByForRows), and
+//     leg that served the row (cmd/pc/cmd_ready.go readyBlockedByForRows), and
 //     the shell enrichment is presence-keyed, so it steps aside for a row that
 //     already carries the field and is byte-unchanged for one that does not.
 //   - Claimability. "Its recovered bead would still be unclaimable" was true at
@@ -520,7 +520,7 @@ func assignedInProgressTierCommandWithLimit(shellVar string, topo QueryTopology,
 
 // standardAssignedInProgressWorkQueryScript is the crash-recovery tier.
 func standardAssignedInProgressWorkQueryScript(topo QueryTopology) string {
-	return `for id in "$GC_SESSION_ID" "$GC_SESSION_NAME" "$GC_ALIAS"; do ` +
+	return `for id in "$PC_SESSION_ID" "$PC_SESSION_NAME" "$PC_ALIAS"; do ` +
 		`[ -z "$id" ] && continue; ` +
 		assignedInProgressTierCommand("id", topo) +
 		`if [ -n "$r" ] && [ "$r" != "[]" ]; then ` +
@@ -566,7 +566,7 @@ func standardAssignedInProgressWorkQueryScript(topo QueryTopology) string {
 // Scope (ga-5736js): the hold check is the WORK-SERVING decision only. The
 // assignee-scoped probes that answer "does a session still need to exist" —
 // ephemeralAssignedReadyProbeScript here and filterReadyByAssignee in
-// cmd/gc/dispatch_control_ready.go — stay hold-transparent by design so a held
+// cmd/pc/dispatch_control_ready.go — stay hold-transparent by design so a held
 // assignment still keeps its owner visible to demand and recovery accounting.
 // Those callers pass checkHold=false, which omits every `.labels` reference
 // from the generated script — TestEphemeralAssignedReadyProbeScriptDoesNotExcludeDispatchHoldLabels
@@ -580,7 +580,7 @@ func standardAssignedInProgressWorkQueryScript(topo QueryTopology) string {
 //
 // # The presence key, and why only the federated form has it
 //
-// On a federated topology the reader is `gc ready --status in_progress`, which
+// On a federated topology the reader is `pc ready --status in_progress`, which
 // already carries `blocked_by` resolved in-process from the leg that served the
 // row. Re-deriving it here with `bd show` would resolve nothing for a relocated
 // id and overwrite a correct answer with an empty one, so the federated form
@@ -605,7 +605,7 @@ func inProgressBlockedByEnrichmentScriptDeferringGraphAnchor(federated bool, che
 	serveAction := `graph_anchor_id=$(printf "%s" "$r" | jq -r ` +
 		shellquote.Quote(graphAnchorJQ) + ` 2>/dev/null); ` +
 		`if [ -n "$graph_anchor_id" ]; then ` +
-		`[ -n "$gc_assigned_workflow_anchor_json" ] || gc_assigned_workflow_anchor_json="$r"; ` +
+		`[ -n "$pc_assigned_workflow_anchor_json" ] || pc_assigned_workflow_anchor_json="$r"; ` +
 		`else printf "%s" "$r" && exit 0; fi; `
 	return inProgressBlockedByEnrichmentScriptWithServeAction(federated, checkHold, serveAction)
 }
@@ -620,8 +620,8 @@ func graphWorkflowAnchorJQPredicate() string {
 func serveOrdinaryInProgressCandidateScript(federated bool, checkHold bool) string {
 	predicate := graphWorkflowAnchorJQPredicate()
 	nonAnchorJQ := `[.[] | select((` + predicate + `) | not)] | .[:1]`
-	return `gc_assigned_in_progress_candidates_json="$r"; ` +
-		`r=$(printf "%s" "$gc_assigned_in_progress_candidates_json" | jq -c ` + shellquote.Quote(nonAnchorJQ) + ` 2>/dev/null); ` +
+	return `pc_assigned_in_progress_candidates_json="$r"; ` +
+		`r=$(printf "%s" "$pc_assigned_in_progress_candidates_json" | jq -c ` + shellquote.Quote(nonAnchorJQ) + ` 2>/dev/null); ` +
 		`if [ -n "$r" ] && [ "$r" != "[]" ]; then ` +
 		inProgressBlockedByEnrichmentScript(federated, checkHold) +
 		`fi; `
@@ -692,7 +692,7 @@ func assignedReadyTierCommand(shellVar string, topo QueryTopology) string {
 }
 
 func standardAssignedReadyWorkQueryScript(topo QueryTopology) string {
-	return `for id in "$GC_SESSION_ID" "$GC_SESSION_NAME" "$GC_ALIAS"; do ` +
+	return `for id in "$PC_SESSION_ID" "$PC_SESSION_NAME" "$PC_ALIAS"; do ` +
 		`[ -z "$id" ] && continue; ` +
 		assignedReadyTierCommand("id", topo) +
 		`[ -n "$r" ] && [ "$r" != "[]" ] && printf "%s" "$r" && exit 0; ` +
@@ -706,8 +706,8 @@ func legacyControlAssignedWorkQueryScript(topo QueryTopology) string {
 }
 
 func legacyControlAssignedInProgressWorkQueryScriptDeferringGraphAnchor(topo QueryTopology) string {
-	return `gc_assigned_workflow_anchor_json=""; ` +
-		`for id in "$GC_SESSION_ID" "$GC_SESSION_NAME" "$GC_ALIAS"; do ` +
+	return `pc_assigned_workflow_anchor_json=""; ` +
+		`for id in "$PC_SESSION_ID" "$PC_SESSION_NAME" "$PC_ALIAS"; do ` +
 		`[ -z "$id" ] && continue; ` +
 		`legacy=""; case "$id" in *control-dispatcher) legacy="${id%control-dispatcher}workflow-control";; esac; ` +
 		`for cand in "$id" "$legacy"; do ` +
@@ -716,7 +716,7 @@ func legacyControlAssignedInProgressWorkQueryScriptDeferringGraphAnchor(topo Que
 		`if [ -n "$r" ] && [ "$r" != "[]" ]; then ` +
 		inProgressBlockedByEnrichmentScriptDeferringGraphAnchor(topo.FederatedReady, true) +
 		`fi; ` +
-		`if [ -n "$gc_assigned_workflow_anchor_json" ]; then ` +
+		`if [ -n "$pc_assigned_workflow_anchor_json" ]; then ` +
 		assignedInProgressCandidatesTierCommand("cand", topo) +
 		`if [ -n "$r" ] && [ "$r" != "[]" ]; then ` +
 		serveOrdinaryInProgressCandidateScript(topo.FederatedReady, true) +
@@ -728,7 +728,7 @@ func legacyControlAssignedInProgressWorkQueryScriptDeferringGraphAnchor(topo Que
 }
 
 func legacyControlAssignedInProgressWorkQueryScript(topo QueryTopology) string {
-	return `for id in "$GC_SESSION_ID" "$GC_SESSION_NAME" "$GC_ALIAS"; do ` +
+	return `for id in "$PC_SESSION_ID" "$PC_SESSION_NAME" "$PC_ALIAS"; do ` +
 		`[ -z "$id" ] && continue; ` +
 		`legacy=""; case "$id" in *control-dispatcher) legacy="${id%control-dispatcher}workflow-control";; esac; ` +
 		`for cand in "$id" "$legacy"; do ` +
@@ -743,7 +743,7 @@ func legacyControlAssignedInProgressWorkQueryScript(topo QueryTopology) string {
 }
 
 func legacyControlAssignedReadyWorkQueryScript(topo QueryTopology) string {
-	return `for id in "$GC_SESSION_ID" "$GC_SESSION_NAME" "$GC_ALIAS"; do ` +
+	return `for id in "$PC_SESSION_ID" "$PC_SESSION_NAME" "$PC_ALIAS"; do ` +
 		`[ -z "$id" ] && continue; ` +
 		`legacy=""; case "$id" in *control-dispatcher) legacy="${id%control-dispatcher}workflow-control";; esac; ` +
 		`for cand in "$id" "$legacy"; do ` +
@@ -794,13 +794,13 @@ func ephemeralAssignedInProgressProbeScript(shellVar string, topo QueryTopology)
 func ephemeralAssignedInProgressProbeScriptDeferringGraphAnchor(shellVar string, topo QueryTopology) string {
 	_ = topo
 	baseFilter := `[.[] | select((.assignee // "") == $id)` + excludeHoldLabelsJQClause() + `]`
-	return ephemeralStatusSnapshotShell("gc_open_ephemeral_in_progress", "in_progress") +
-		`r=$(printf "%s" "$gc_open_ephemeral_in_progress" | jq --arg id "$` + shellVar + `" ` + shellquote.Quote(baseFilter+` | .[:1]`) + ` 2>/dev/null); ` +
+	return ephemeralStatusSnapshotShell("pc_open_ephemeral_in_progress", "in_progress") +
+		`r=$(printf "%s" "$pc_open_ephemeral_in_progress" | jq --arg id "$` + shellVar + `" ` + shellquote.Quote(baseFilter+` | .[:1]`) + ` 2>/dev/null); ` +
 		`if [ -n "$r" ] && [ "$r" != "[]" ]; then ` +
 		inProgressBlockedByEnrichmentScriptDeferringGraphAnchor(false, false) +
 		`fi; ` +
-		`if [ -n "$gc_assigned_workflow_anchor_json" ]; then ` +
-		`r=$(printf "%s" "$gc_open_ephemeral_in_progress" | jq --arg id "$` + shellVar + `" ` + shellquote.Quote(baseFilter+` | .[:20]`) + ` 2>/dev/null); ` +
+		`if [ -n "$pc_assigned_workflow_anchor_json" ]; then ` +
+		`r=$(printf "%s" "$pc_open_ephemeral_in_progress" | jq --arg id "$` + shellVar + `" ` + shellquote.Quote(baseFilter+` | .[:20]`) + ` 2>/dev/null); ` +
 		`if [ -n "$r" ] && [ "$r" != "[]" ]; then ` +
 		serveOrdinaryInProgressCandidateScript(false, false) +
 		`fi; ` +
@@ -843,34 +843,34 @@ func ephemeralAssignedReadyProbeScript(shellVar string, topo QueryTopology) stri
 
 // namedSelfTargetAdmit is the origin-gate condition that lets a non-ephemeral
 // session continue to the routed (pool-demand) tier instead of short-circuiting.
-// It is true only when the session carries a claim alias (GC_ALIAS) and the probe
+// It is true only when the session carries a claim alias (PC_ALIAS) and the probe
 // target ($1) is exactly that alias.
 //
 // The identities line up by construction: poolDemandTarget() (baked in as $1),
 // RoutedToIdentity() (the claim-match primary route target the hook checks), and
-// GC_ALIAS all resolve to the same raw QualifiedName() for a plain named session
-// (cfg.NamedSessions[i].QualifiedName() flows into GC_ALIAS alongside
-// GC_SESSION_ORIGIN=named). So admitting on this condition surfaces exactly the
+// PC_ALIAS all resolve to the same raw QualifiedName() for a plain named session
+// (cfg.NamedSessions[i].QualifiedName() flows into PC_ALIAS alongside
+// PC_SESSION_ORIGIN=named). So admitting on this condition surfaces exactly the
 // work the session itself can claim — routed_to=<self>, assignee="" — and nothing
-// routed elsewhere. A named+pool hybrid probes its PoolName, which is != GC_ALIAS,
+// routed elsewhere. A named+pool hybrid probes its PoolName, which is != PC_ALIAS,
 // so it stays gated and cannot over-claim its pool's routed work; an empty alias
 // fails closed.
 //
 // Beyond the ephemeral|"" fall-through arm the condition deliberately ignores the
 // origin value: admission is keyed on claim identity, not on origin. Any
-// non-ephemeral session whose GC_ALIAS equals its probe target is admitted,
+// non-ephemeral session whose PC_ALIAS equals its probe target is admitted,
 // including a manual session an operator deliberately aliased as the queue
-// identity (`gc session new <agent> --alias <that identity>` forces
+// identity (`pc session new <agent> --alias <that identity>` forces
 // origin=manual). That is the same identity coincidence proved above, so the
 // admitted work stays exactly the work the claim path already accepts. It is NOT
-// a general widening to manual sessions: an unaliased one carries GC_ALIAS="" and
+// a general widening to manual sessions: an unaliased one carries PC_ALIAS="" and
 // fails closed on the first test.
-const namedSelfTargetAdmit = `[ -n "$GC_ALIAS" ] && [ "$1" = "$GC_ALIAS" ]`
+const namedSelfTargetAdmit = `[ -n "$PC_ALIAS" ] && [ "$1" = "$PC_ALIAS" ]`
 
 // poolDemandOriginGateScript emits the plain origin gate. It is valid only at
 // `sh -c` script top level, where $1 is the probe target baked in after `--`.
 func poolDemandOriginGateScript() string {
-	return `case "$GC_SESSION_ORIGIN" in ` +
+	return `case "$PC_SESSION_ORIGIN" in ` +
 		`ephemeral|"") ;; ` +
 		`*) ` + namedSelfTargetAdmit + ` || exit 0 ;; ` +
 		`esac; `
@@ -881,9 +881,9 @@ func poolDemandOriginGateScript() string {
 // before short-circuiting. Like the plain gate it is valid only at `sh -c` script
 // top level, where $1 is the probe target baked in after `--`.
 func poolDemandOriginGateScriptWithGraphAnchorFallback() string {
-	return `case "$GC_SESSION_ORIGIN" in ` +
+	return `case "$PC_SESSION_ORIGIN" in ` +
 		`ephemeral|"") ;; ` +
-		`*) ` + namedSelfTargetAdmit + ` || { [ -z "$gc_assigned_workflow_anchor_json" ] || printf "%s" "$gc_assigned_workflow_anchor_json"; exit 0; } ;; ` +
+		`*) ` + namedSelfTargetAdmit + ` || { [ -z "$pc_assigned_workflow_anchor_json" ] || printf "%s" "$pc_assigned_workflow_anchor_json"; exit 0; } ;; ` +
 		`esac; `
 }
 
@@ -897,8 +897,8 @@ func assignedGraphWorkflowAnchorReadyFunctionScript(topo QueryTopology) string {
 	return `probe_assigned_graph_anchor_ready() { ` +
 		`target="$1"; ` +
 		`[ -z "$target" ] && return 1; ` +
-		`[ -z "$gc_assigned_workflow_anchor_json" ] && return 1; ` +
-		`graph_anchor_id=$(printf "%s" "$gc_assigned_workflow_anchor_json" | jq -r ".[0].id // empty" 2>/dev/null); ` +
+		`[ -z "$pc_assigned_workflow_anchor_json" ] && return 1; ` +
+		`graph_anchor_id=$(printf "%s" "$pc_assigned_workflow_anchor_json" | jq -r ".[0].id // empty" 2>/dev/null); ` +
 		`[ -z "$graph_anchor_id" ] && return 1; ` +
 		`r=$(` + readyCommand + `)` + readyReaderFailurePropagation(fed) + `; ` +
 		`[ -n "$r" ] && [ "$r" != "[]" ] && printf "%s" "$r" && exit 0; ` +
@@ -907,8 +907,8 @@ func assignedGraphWorkflowAnchorReadyFunctionScript(topo QueryTopology) string {
 }
 
 func graphWorkflowAnchorFallbackBeforeFreshPoolScript() string {
-	return `if [ -n "$gc_assigned_workflow_anchor_json" ]; then ` +
-		`printf "%s" "$gc_assigned_workflow_anchor_json"; exit 0; fi; `
+	return `if [ -n "$pc_assigned_workflow_anchor_json" ]; then ` +
+		`printf "%s" "$pc_assigned_workflow_anchor_json"; exit 0; fi; `
 }
 
 func routedPoolWorkQueryProbeScript(topo QueryTopology, targetCount int) string {
@@ -979,8 +979,8 @@ func (a *Agent) effectiveQuery(kind queryKind, topo QueryTopology) string {
 // If WorkQuery is set, returns it as-is. Otherwise returns the default
 // three-tier query with multi-identifier assignee resolution.
 //
-// Assignee resolution order: $GC_SESSION_ID (bead ID) > $GC_SESSION_NAME
-// (tmux session name) > $GC_ALIAS (named identity / qualified name).
+// Assignee resolution order: $PC_SESSION_ID (bead ID) > $PC_SESSION_NAME
+// (tmux session name) > $PC_ALIAS (named identity / qualified name).
 // All three are checked so work is found regardless of which identifier
 // was used when assigning.
 //
@@ -994,12 +994,12 @@ func (a *Agent) effectiveQuery(kind queryKind, topo QueryTopology) string {
 // Parent epics are excluded from the routed (pool) tier only
 // (--exclude-type=epic). An unassigned parent epic has no executable spec —
 // its semantic is "all children done" — so a pool worker claiming one does
-// undefined work (gc-udx; the repro is a routed parent epic, see
+// undefined work (pc-udx; the repro is a routed parent epic, see
 // TestEffectiveWorkQuerySkipsEpicLeafScenario). The assigned tiers do NOT
 // exclude epics: work already assigned to this agent is owned, and the
 // patrol-loop pattern (gastown witness/refinery/deacon) can self-assign an
 // epic wisp that the agent must resume after a session restart. Excluding
-// epics there silently stranded those wisps (gc hook exited 1 with empty
+// epics there silently stranded those wisps (pc hook exited 1 with empty
 // output). Roles that need different behavior still opt in via an explicit
 // work_query in their agent config; that custom query is returned unchanged
 // above.
@@ -1139,7 +1139,7 @@ func legacyWorkflowControlQualifiedName(target string) string {
 // EffectiveSlingQuery returns the sling query command template for this agent.
 // The template uses {} as a placeholder for the bead ID.
 // If SlingQuery is set, returns it as-is. Otherwise returns the default:
-// "bd update {} --set-metadata gc.routed_to=<template>"
+// "bd update {} --set-metadata pc.routed_to=<template>"
 //
 // All agents use metadata-based routing. The reconciler and scale_check
 // handle session creation; sling just stamps the target template.
@@ -1243,7 +1243,7 @@ func (a *Agent) EffectiveScaleCheck() string {
 // (which surface only marked output): a user-supplied on_death/on_boot override
 // is passed through verbatim and carries no marker, so its stdout is not
 // mislabeled or spammed into the recovery log.
-const RecoveryHookMarker = "gc-recovery:"
+const RecoveryHookMarker = "pc-recovery:"
 
 // EffectiveOnDeath returns the on_death command for this agent.
 // If OnDeath is set, returns it. Otherwise returns the default recovery hook
@@ -1271,7 +1271,7 @@ func buildOnDeath(a *Agent, topo QueryTopology) string {
 	// invisible to every work_query tier (Tier 1 needs assignee match, Tiers
 	// 2/3 only match "ready" status). The next worker re-claims via Tier 3.
 	// If routed metadata is missing entirely, backfill the canonical
-	// gc.run_target route so reopened direct-assigned work does not stay
+	// pc.run_target route so reopened direct-assigned work does not stay
 	// invisible.
 	return `{ ` +
 		`bd list --assignee=` + a.QualifiedName() +
@@ -1282,8 +1282,8 @@ func buildOnDeath(a *Agent, topo QueryTopology) string {
 		`while IFS="$(printf '\t')" read -r id run_target routed_to; do ` +
 		`[ -z "$id" ] && continue; ` +
 		`if [ -n "$run_target" ] || [ -n "$routed_to" ]; then ` +
-		`if ! err=$(bd update "$id" --assignee "" --status open 2>&1 >/dev/null); then printf 'gc-recovery: on_death release failed for %s: %s\n' "$id" "$err"; fi; ` +
-		`else if ! err=$(bd update "$id" --assignee "" --status open --set-metadata ` + shellquote.Quote(beadmeta.RunTargetMetadataKey+"="+route) + ` 2>&1 >/dev/null); then printf 'gc-recovery: on_death release failed for %s: %s\n' "$id" "$err"; fi; ` +
+		`if ! err=$(bd update "$id" --assignee "" --status open 2>&1 >/dev/null); then printf 'pc-recovery: on_death release failed for %s: %s\n' "$id" "$err"; fi; ` +
+		`else if ! err=$(bd update "$id" --assignee "" --status open --set-metadata ` + shellquote.Quote(beadmeta.RunTargetMetadataKey+"="+route) + ` 2>&1 >/dev/null); then printf 'pc-recovery: on_death release failed for %s: %s\n' "$id" "$err"; fi; ` +
 		`fi; ` +
 		`done`
 }
@@ -1318,5 +1318,5 @@ func buildOnBoot(a *Agent, topo QueryTopology) string {
 		`jq -r '.[] | select(` + jqMeta(beadmeta.RoutedToMetadataKey) + ` == "") | .id' 2>/dev/null; ` +
 		ephemeralRead +
 		`} | awk 'NF && !seen[$0]++' | ` +
-		`xargs -rI{} sh -c 'if ! err=$(bd update "$1" --status open 2>&1 >/dev/null); then printf "gc-recovery: on_boot reopen failed for %s: %s\n" "$1" "$err"; fi' _ {}`
+		`xargs -rI{} sh -c 'if ! err=$(bd update "$1" --status open 2>&1 >/dev/null); then printf "pc-recovery: on_boot reopen failed for %s: %s\n" "$1" "$err"; fi' _ {}`
 }

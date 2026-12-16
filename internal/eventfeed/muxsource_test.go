@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/testutil"
-	"github.com/gastownhall/gascity/pkg/eventexport"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/testutil"
+	"github.com/honki12345/plasma-city/pkg/eventexport"
 )
 
 // hangBudget bounds every pure hang-detector wait in this file (requireFloorAt,
@@ -28,7 +28,7 @@ import (
 // not wedged, only slow to schedule. This package's waits are lightweight (an
 // in-process fake event log and buffered channels, no subprocess or disk I/O), so
 // no package-specific incident motivates a larger multiplier here; hangBudget uses
-// the same 6x derivation as the established precedents (cmd/gc/hangbudget_test.go
+// the same 6x derivation as the established precedents (cmd/pc/hangbudget_test.go
 // and internal/storebinding/sqlite's sqliteFenceHangBudget) so the fleet has one
 // consistent hang-detector ceiling rather than a different multiplier per package.
 const hangBudget = 6 * testutil.GoroutineRaceTimeout
@@ -273,7 +273,7 @@ func TestMuxSource_YieldsAndPicksUpNewCity(t *testing.T) {
 // never sees an events.Event). It also confirms #3654 does NOT resolve run_id by
 // decoding the payload: the run-root id buried in metadata must NOT appear.
 func TestAdapter_NoLeakFromPayload(t *testing.T) {
-	// EmitCorrelation:true so emission is ON — proving the gc.root_bead_id buried
+	// EmitCorrelation:true so emission is ON — proving the pc.root_bead_id buried
 	// in Payload metadata is STILL not promoted to run_id (toExport reads only the
 	// typed Event fields, which this corpus leaves empty).
 	opt := eventexport.Options{Salt: []byte("sixteen-byte-salt-xx"), ExportRef: true, EmitCorrelation: true}
@@ -281,14 +281,14 @@ func TestAdapter_NoLeakFromPayload(t *testing.T) {
 	corpus := []events.Event{
 		{
 			Seq: 2, Type: "bead.closed", Ts: ts, Actor: "cache-reconcile", Subject: "mc-wisp-i6vz0e",
-			Payload: json.RawMessage(`{"bead":{"title":"some private title","metadata":{"gc.root_bead_id":"wf-secret-root"}}}`),
+			Payload: json.RawMessage(`{"bead":{"title":"some private title","metadata":{"pc.root_bead_id":"wf-secret-root"}}}`),
 		},
 		{
 			Seq: 3, Type: "order.failed", Ts: ts, Actor: "controller", Subject: "orphan-sweep",
 			Message: "some failure detail that must not leak",
 		},
 		{
-			Seq: 5, Type: "mail.sent", Ts: ts, Actor: "gascity/codex-mini-1", Subject: "mc-wisp-wcvwm2",
+			Seq: 5, Type: "mail.sent", Ts: ts, Actor: "plasmacity/codex-mini-1", Subject: "mc-wisp-wcvwm2",
 			Message: "private body", Payload: json.RawMessage(`{"to":"someone@example.com"}`),
 		},
 		{Seq: 7, Type: "convoy.closed", Ts: ts, Actor: "human", Subject: "gcg-4216"},
@@ -309,9 +309,9 @@ func TestAdapter_NoLeakFromPayload(t *testing.T) {
 	}
 	blob := string(out)
 	forbidden := []string{
-		"private title", "metadata", "gc.root_bead_id", "wf-secret-root",
+		"private title", "metadata", "pc.root_bead_id", "wf-secret-root",
 		"failure detail", "private body", "someone", "example.com",
-		"payload", "Message", "Subject", "gascity/",
+		"payload", "Message", "Subject", "plasmacity/",
 	}
 	for _, f := range forbidden {
 		if strings.Contains(blob, f) {

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/webhookverify"
+	"github.com/honki12345/plasma-city/internal/webhookverify"
 )
 
 func TestWebhookDedupCache_SeenAndForget(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 func TestSupervisorHostAllowlistRejectsUnexpectedHost(t *testing.T) {
@@ -34,7 +34,7 @@ func TestSupervisorHostAllowlistRejectsUnexpectedHost(t *testing.T) {
 
 func TestSupervisorHostAllowlistRejectsEmptyHost(t *testing.T) {
 	sm := newTestSupervisorMux(t, map[string]*fakeState{})
-	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8372/v0/cities", nil)
+	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8373/v0/cities", nil)
 	req.Host = ""
 	rec := httptest.NewRecorder()
 
@@ -53,8 +53,8 @@ func TestSupervisorHostAllowlistRejectsMutationWithPrivateIPOrBadHost(t *testing
 		name   string
 		target string
 	}{
-		{"private ip", "http://192.168.1.58:8372/v0/city/thriva/bead/th-123/update"},
-		{"bad host", "http://evil.example:8372/v0/city/thriva/bead/th-123/update"},
+		{"private ip", "http://192.168.1.58:8373/v0/city/thriva/bead/th-123/update"},
+		{"bad host", "http://evil.example:8373/v0/city/thriva/bead/th-123/update"},
 	}
 
 	for _, tc := range cases {
@@ -85,10 +85,10 @@ func TestSupervisorHostAllowlistAcceptsLoopbackAndConfiguredHost(t *testing.T) {
 		target       string
 		allowedHosts []string
 	}{
-		{"localhost", "http://localhost:8372/v0/cities", nil},
-		{"ipv4 loopback", "http://127.0.0.1:8372/v0/cities", nil},
-		{"ipv6 loopback", "http://[::1]:8372/v0/cities", nil},
-		{"configured hostname", "http://thriva-dev:8372/v0/cities", []string{"thriva-dev"}},
+		{"localhost", "http://localhost:8373/v0/cities", nil},
+		{"ipv4 loopback", "http://127.0.0.1:8373/v0/cities", nil},
+		{"ipv6 loopback", "http://[::1]:8373/v0/cities", nil},
+		{"configured hostname", "http://thriva-dev:8373/v0/cities", []string{"thriva-dev"}},
 	}
 
 	for _, tc := range cases {
@@ -116,10 +116,10 @@ func TestSupervisorHostAllowlistAcceptsLoopbackAndConfiguredHost(t *testing.T) {
 // WithAPIPlane ("/api/" plane) are served INSIDE the host gate that
 // SupervisorMux.Handler() wraps around the whole mux, so remounting either
 // ahead of withHostAllowing within the mux fails here. It exercises only
-// SupervisorMux with fake handlers and cannot see cmd/gc topology: a refactor
+// SupervisorMux with fake handlers and cannot see cmd/pc topology: a refactor
 // that serves the real dashboard from a separate listener would bypass this
 // guard entirely (production attach site: attachDashboard in
-// cmd/gc/supervisor_dashboard.go).
+// cmd/pc/supervisor_dashboard.go).
 func TestDashboardSurfacesServedBehindHostAllowlist(t *testing.T) {
 	spa := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("spa-shell"))
@@ -236,7 +236,7 @@ func TestSupervisorRequestAuditRecordsBoundedPayload(t *testing.T) {
 	}
 	sm := NewSupervisorMux(resolver, nil, false, "test", "", time.Now())
 	longPath := "/v0/" + strings.Repeat("x", 400)
-	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8372"+longPath+"?secret=not-recorded", nil)
+	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8373"+longPath+"?secret=not-recorded", nil)
 	req.RemoteAddr = "192.168.1.20:49152"
 	req.Header.Set("Origin", "http://localhost:8080")
 	rec := httptest.NewRecorder()
@@ -301,7 +301,7 @@ func TestSupervisorRequestAuditRecordsEventStreamStartBeforeClose(t *testing.T) 
 	sm := NewSupervisorMux(resolver, nil, false, "test", "", time.Now())
 
 	ctx, cancel := context.WithCancel(context.Background())
-	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8372/v0/events/stream", nil).WithContext(ctx)
+	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8373/v0/events/stream", nil).WithContext(ctx)
 	req.Header.Set("Accept", "text/event-stream")
 	rec := httptest.NewRecorder()
 	done := make(chan struct{})

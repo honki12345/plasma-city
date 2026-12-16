@@ -66,7 +66,7 @@ cursor condition already recorded for the same test on unrelated candidates.
 Clause 1 passes because the failing test file is not in this diff. Clause 2
 passes through the pre-existing condition tracker `ga-lejnse` and root-fix bead
 `ga-e2z1zb`, both opened before this run. Clause 4 passes because the failure is
-in `cmd/gc` while the candidate changes only `internal/api`. The sighting was
+in `cmd/pc` while the candidate changes only `internal/api`. The sighting was
 appended to both trackers. No rerun was used.
 
 `waiver_ref: none`
@@ -98,5 +98,5 @@ required clean serial vet run passed.
 ## Disposition
 
 Commit this record on isolated branch `deploy/ga-tywcoa-gate`, push that branch,
-open a Gas City PR, publish exact-head deploy clearance, and route the merge
+open a Plasma City PR, publish exact-head deploy clearance, and route the merge
 request to mayor/mpr. The deployer does not merge.

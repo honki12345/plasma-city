@@ -9,7 +9,7 @@ go_library(
         "totals.go",
         "usage.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/usage",
+    importpath = "github.com/honki12345/plasma-city/internal/usage",
     visibility = ["//:__subpackages__"],
 )
 

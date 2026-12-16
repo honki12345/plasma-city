@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 // updateGolden regenerates the workquery golden fixtures when set.
@@ -116,8 +116,8 @@ func oldEffectiveOnDeath(a *Agent, topo QueryTopology) string {
 		`while IFS="$(printf '\t')" read -r id run_target routed_to; do ` +
 		`[ -z "$id" ] && continue; ` +
 		`if [ -n "$run_target" ] || [ -n "$routed_to" ]; then ` +
-		`if ! err=$(bd update "$id" --assignee "" --status open 2>&1 >/dev/null); then printf 'gc-recovery: on_death release failed for %s: %s\n' "$id" "$err"; fi; ` +
-		`else if ! err=$(bd update "$id" --assignee "" --status open --set-metadata ` + shellquote.Quote(beadmeta.RunTargetMetadataKey+"="+route) + ` 2>&1 >/dev/null); then printf 'gc-recovery: on_death release failed for %s: %s\n' "$id" "$err"; fi; ` +
+		`if ! err=$(bd update "$id" --assignee "" --status open 2>&1 >/dev/null); then printf 'pc-recovery: on_death release failed for %s: %s\n' "$id" "$err"; fi; ` +
+		`else if ! err=$(bd update "$id" --assignee "" --status open --set-metadata ` + shellquote.Quote(beadmeta.RunTargetMetadataKey+"="+route) + ` 2>&1 >/dev/null); then printf 'pc-recovery: on_death release failed for %s: %s\n' "$id" "$err"; fi; ` +
 		`fi; ` +
 		`done`
 }
@@ -141,7 +141,7 @@ func oldEffectiveOnBoot(a *Agent, topo QueryTopology) string {
 		`jq -r '.[] | select(` + jqMeta(beadmeta.RoutedToMetadataKey) + ` == "") | .id' 2>/dev/null; ` +
 		ephemeralRead +
 		`} | awk 'NF && !seen[$0]++' | ` +
-		`xargs -rI{} sh -c 'if ! err=$(bd update "$1" --status open 2>&1 >/dev/null); then printf "gc-recovery: on_boot reopen failed for %s: %s\n" "$1" "$err"; fi' _ {}`
+		`xargs -rI{} sh -c 'if ! err=$(bd update "$1" --status open 2>&1 >/dev/null); then printf "pc-recovery: on_boot reopen failed for %s: %s\n" "$1" "$err"; fi' _ {}`
 }
 
 // parityVariant binds an exported query kind's accessors to its frozen oracle.
@@ -150,7 +150,7 @@ type parityVariant struct {
 	// federates reports whether this kind's script contains a read the
 	// federation swap covers. Four are the `bd ready` call sites; the fifth is
 	// the crash-recovery tier's `bd list --status in_progress`, which the
-	// residency fix moved onto `gc ready --status in_progress` so a session can
+	// residency fix moved onto `pc ready --status in_progress` so a session can
 	// see its OWN claim when that claim lives in a relocated class binding. The
 	// rest are `bd query`/`bd update` and stay topology-blind
 	// (TestQueryKindsWithoutAReadyReadAreTopologyBlind).
@@ -314,7 +314,7 @@ func TestQueryKindsWithoutAReadyReadAreTopologyBlind(t *testing.T) {
 }
 
 // TestFederatedSwapChangesOnlyTheReader is the mutation guard on the swap
-// itself: every `bd ready` becomes `gc ready`, none is left behind, and nothing
+// itself: every `bd ready` becomes `pc ready`, none is left behind, and nothing
 // ELSE about the script changes. A swap that also moved a flag, dropped a hold
 // label, or rewrote a `bd list` would pass the golden files (they would just be
 // regenerated) but fails here.

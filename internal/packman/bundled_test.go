@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // canonicalBundledCommit returns the only commit the running binary
@@ -20,8 +20,8 @@ func canonicalBundledCommit(source string) string {
 func TestEnsureRepoInCacheMaterializesBundledSourceWithoutGit(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
-	source := builtinpacks.MustSource("gastown")
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 
 	prev := runGit
@@ -44,9 +44,9 @@ func TestEnsureRepoInCacheMaterializesBundledSourceWithoutGit(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(got, ".git")); !os.IsNotExist(err) {
 		t.Fatalf("synthetic cache should not contain .git, stat err = %v", err)
 	}
-	packToml := filepath.Join(got, "examples", "gastown", "packs", "gastown", "pack.toml")
+	packToml := filepath.Join(got, "examples", "bd", "dolt", "pack.toml")
 	if _, err := os.Stat(packToml); err != nil {
-		t.Fatalf("synthetic cache missing gastown pack.toml: %v", err)
+		t.Fatalf("synthetic cache missing dolt pack.toml: %v", err)
 	}
 	if err := builtinpacks.ValidateSyntheticRepo(got, builtinpacks.Repository, commit); err != nil {
 		t.Fatalf("ValidateSyntheticRepo: %v", err)
@@ -56,7 +56,7 @@ func TestEnsureRepoInCacheMaterializesBundledSourceWithoutGit(t *testing.T) {
 func TestBundledSyntheticCacheKeyDoesNotCollideWithSameRepoGitSource(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	source := builtinpacks.MustSource("core")
 	gitSource := builtinpacks.Repository + "//contrib/k8s"
 	commit := canonicalBundledCommit(source)
@@ -116,8 +116,8 @@ func TestBundledSyntheticCacheKeyDoesNotCollideWithSameRepoGitSource(t *testing.
 func TestReadCachedPackImportsAcceptsBundledSyntheticCache(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
-	source := builtinpacks.MustSource("gastown")
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 	cachePath, err := RepoCachePath(source, commit)
 	if err != nil {
@@ -135,8 +135,8 @@ func TestReadCachedPackImportsAcceptsBundledSyntheticCache(t *testing.T) {
 func TestReadCachedPackImportsTreatsBundledGitENOTDIRAsNonCheckout(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
-	source := builtinpacks.MustSource("gastown")
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 	cachePath, err := RepoCachePath(source, commit)
 	if err != nil {
@@ -164,8 +164,8 @@ func TestReadCachedPackImportsTreatsBundledGitENOTDIRAsNonCheckout(t *testing.T)
 func TestMaterializeBundledRepoInCacheLockedRejectsNonCanonicalPath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
-	source := builtinpacks.MustSource("gastown")
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
+	source := builtinpacks.MustSource("dolt")
 	commit := "abc123def456"
 	nonCanonical := filepath.Join(t.TempDir(), "cache")
 
@@ -188,8 +188,8 @@ func TestMaterializeBundledRepoInCacheLockedRejectsNonCanonicalPath(t *testing.T
 func TestEnsureBundledCacheMaterializeFailureIncludesRecoveryCause(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
-	source := builtinpacks.MustSource("gastown")
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 	cachePath, err := RepoCachePath(source, commit)
 	if err != nil {
@@ -236,14 +236,14 @@ func TestEnsureBundledCacheMaterializeFailureIncludesRecoveryCause(t *testing.T)
 func TestEnsureRepoInCacheClonesBundledSourceAtNonCanonicalPin(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
-	source := builtinpacks.MustSource("gastown")
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
+	source := builtinpacks.MustSource("dolt")
 	commit := "abc123def456"
 	if config.IsBundledSourceAtCanonicalPin(source, commit) {
 		t.Fatalf("commit %q is unexpectedly canonical for %q", commit, source)
 	}
 
-	stubPackToml := "[pack]\nname = \"gastown\"\nschema = 2\n"
+	stubPackToml := "[pack]\nname = \"dolt\"\nschema = 2\n"
 	var gitCalls [][]string
 	prevGit := runGit
 	runGit = func(_ string, args ...string) (string, error) {
@@ -266,7 +266,7 @@ func TestEnsureRepoInCacheClonesBundledSourceAtNonCanonicalPin(t *testing.T) {
 			if err := os.MkdirAll(filepath.Join(target, ".git"), 0o755); err != nil {
 				return "", err
 			}
-			packToml := filepath.Join(target, "examples", "gastown", "packs", "gastown", "pack.toml")
+			packToml := filepath.Join(target, "examples", "bd", "dolt", "pack.toml")
 			if err := os.MkdirAll(filepath.Dir(packToml), 0o755); err != nil {
 				return "", err
 			}
@@ -310,22 +310,22 @@ func TestEnsureRepoInCacheClonesBundledSourceAtNonCanonicalPin(t *testing.T) {
 	if err := builtinpacks.ValidateSyntheticRepo(got, builtinpacks.Repository, commit); err == nil {
 		t.Fatal("clone result validates as a synthetic cache; embedded content must not be materialized")
 	}
-	data, err := os.ReadFile(filepath.Join(got, "examples", "gastown", "packs", "gastown", "pack.toml"))
+	data, err := os.ReadFile(filepath.Join(got, "examples", "bd", "dolt", "pack.toml"))
 	if err != nil || string(data) != stubPackToml {
 		t.Fatalf("pack.toml = %q, %v; want clone-stub content preserved", data, err)
 	}
 }
 
 // TestEnsureRepoInCacheNeverFetchesSupersededGascityGitPin pins the
-// "gc import install" half of the superseded-pin contract: a core import still
-// locked at a superseded gascity.git canonical pin (sha:f895c0ff47 for every
-// city created through gc v1.5.0) materializes the running binary's embedded
+// "pc import install" half of the superseded-pin contract: a core import still
+// locked at a superseded plasmacity.git canonical pin (sha:f895c0ff47 for every
+// city created through pc v1.5.0) materializes the running binary's embedded
 // content. Cloning that commit would install June 2026 core-pack content in
 // place of the builtin the pin always stood for.
 func TestEnsureRepoInCacheNeverFetchesSupersededGascityGitPin(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	source := builtinpacks.MustSource("core")
 	pins := config.SupersededBundledPackImportVersions
 	commit := strings.TrimPrefix(pins[len(pins)-1], "sha:")

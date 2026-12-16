@@ -31,7 +31,7 @@ var partitionHalfCases = []struct {
 	{"SessionSetupScript", "launch", func(c *Config) { c.SessionSetupScript = "/different-setup.sh" }},
 
 	// PROVISION (box) half.
-	{"Env", "provision", func(c *Config) { c.Env = envWith(c.Env, "GC_CITY", "different-city") }},
+	{"Env", "provision", func(c *Config) { c.Env = envWith(c.Env, "PC_CITY", "different-city") }},
 	{"FingerprintExtra", "provision", func(c *Config) { c.FingerprintExtra = map[string]string{"pool": "different"} }},
 	{"PreStart", "provision", func(c *Config) { c.PreStart = []string{"echo different-prestart"} }},
 	{"OverlayDir", "provision", func(c *Config) { c.OverlayDir = "/different-overlay" }},

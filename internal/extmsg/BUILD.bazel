@@ -24,7 +24,7 @@ go_library(
         "transcript_service.go",
         "types.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/extmsg",
+    importpath = "github.com/honki12345/plasma-city/internal/extmsg",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beads",

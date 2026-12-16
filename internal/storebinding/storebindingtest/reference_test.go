@@ -12,8 +12,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 func TestReferenceGraphStoreConforms(t *testing.T) {
@@ -83,7 +83,7 @@ func unifiedWorkTopology(tb TB) storebinding.WorkTopology {
 	tb.Helper()
 	shared := beads.NewMemStore()
 	topology, err := storebinding.NewWorkTopology(
-		ScopedWorkspace(storebinding.HQScope(), "gc", "hq"),
+		ScopedWorkspace(storebinding.HQScope(), "pc", "hq"),
 		[]storebinding.Workspace{
 			SharedWorkspace(storebinding.RigScope("alpha"), "ga", "shared", shared),
 			SharedWorkspace(storebinding.RigScope("beta"), "gb", "shared", shared),

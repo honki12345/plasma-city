@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 const (
@@ -117,7 +117,7 @@ func (s *transcriptService) Append(ctx context.Context, input AppendTranscriptIn
 			Title:       fmt.Sprintf("%s#%d", conversationTitle(ref), sequence),
 			Type:        "task",
 			Description: text,
-			Labels:      append([]string{"gc:extmsg-transcript"}, labels...),
+			Labels:      append([]string{"pc:extmsg-transcript"}, labels...),
 			Metadata:    fields,
 		})
 		if err != nil {
@@ -390,7 +390,7 @@ func (s *transcriptService) ensureMembershipLockedWriter(w membershipWriter, inp
 	created, err := w.Create(beads.Bead{
 		Title:    sessionID + " -> " + conversationTitle(ref),
 		Type:     "task",
-		Labels:   []string{"gc:extmsg-membership", labelMembershipBase, membershipConversationLabel(ref), membershipExactLabel(ref, sessionID), membershipSessionLabel(sessionID)},
+		Labels:   []string{"pc:extmsg-membership", labelMembershipBase, membershipConversationLabel(ref), membershipExactLabel(ref, sessionID), membershipSessionLabel(sessionID)},
 		Metadata: fields,
 	})
 	if err != nil {
@@ -473,7 +473,7 @@ func (s *transcriptService) ListMemberships(ctx context.Context, caller Caller, 
 	out := make([]ConversationMembershipRecord, 0, len(items))
 	seen := make(map[string]ConversationMembershipRecord)
 	for _, item := range items {
-		if !hasLabel(item, "gc:extmsg-membership") || item.Status == "closed" {
+		if !hasLabel(item, "pc:extmsg-membership") || item.Status == "closed" {
 			continue
 		}
 		record, err := decodeMembershipBead(item)
@@ -513,7 +513,7 @@ func (s *transcriptService) ListConversationsBySession(ctx context.Context, call
 	out := make([]ConversationMembershipRecord, 0, len(items))
 	seen := make(map[string]bool)
 	for _, item := range items {
-		if !hasLabel(item, "gc:extmsg-membership") || item.Status == "closed" {
+		if !hasLabel(item, "pc:extmsg-membership") || item.Status == "closed" {
 			continue
 		}
 		record, err := decodeMembershipBead(item)
@@ -759,7 +759,7 @@ func (s *transcriptService) ensureStateLockedWriter(w membershipWriter, ref Conv
 	created, err := w.Create(beads.Bead{
 		Title:    conversationTitle(ref) + "/state",
 		Type:     "task",
-		Labels:   []string{"gc:extmsg-transcript-state", labelTranscriptStateBase, transcriptStateLabel(ref)},
+		Labels:   []string{"pc:extmsg-transcript-state", labelTranscriptStateBase, transcriptStateLabel(ref)},
 		Metadata: fields,
 	})
 	if err != nil {
@@ -775,7 +775,7 @@ func (s *transcriptService) findStateLocked(ref ConversationRef) (*ConversationT
 	}
 	var out *ConversationTranscriptStateRecord
 	for _, item := range items {
-		if !hasLabel(item, "gc:extmsg-transcript-state") || item.Status == "closed" {
+		if !hasLabel(item, "pc:extmsg-transcript-state") || item.Status == "closed" {
 			continue
 		}
 		record, err := decodeTranscriptStateBead(item)
@@ -801,7 +801,7 @@ func (s *transcriptService) findTranscriptByProviderMessageLocked(ref Conversati
 	}
 	var out *ConversationTranscriptRecord
 	for _, item := range items {
-		if !hasLabel(item, "gc:extmsg-transcript") || item.Status == "closed" {
+		if !hasLabel(item, "pc:extmsg-transcript") || item.Status == "closed" {
 			continue
 		}
 		record, err := decodeTranscriptBead(item)
@@ -827,7 +827,7 @@ func (s *transcriptService) findActiveMembershipLocked(ref ConversationRef, sess
 	}
 	var out *ConversationMembershipRecord
 	for _, item := range items {
-		if !hasLabel(item, "gc:extmsg-membership") || item.Status == "closed" {
+		if !hasLabel(item, "pc:extmsg-membership") || item.Status == "closed" {
 			continue
 		}
 		record, err := decodeMembershipBead(item)
@@ -873,7 +873,7 @@ func (s *transcriptService) listTranscriptLocked(ref ConversationRef, after int6
 		}
 		bucketRecords := make([]ConversationTranscriptRecord, 0, len(items))
 		for _, item := range items {
-			if !hasLabel(item, "gc:extmsg-transcript") || item.Status == "closed" {
+			if !hasLabel(item, "pc:extmsg-transcript") || item.Status == "closed" {
 				continue
 			}
 			record, err := decodeTranscriptBead(item)

@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
-// The native stand-down marker is how a separate process (gc doctor) learns
+// The native stand-down marker is how a separate process (pc doctor) learns
 // that the running controller stood a scope's native store down: the latch
 // itself lives in the controller's memory. The controller rewrites the marker
 // whenever its set of stood-down scopes changes and removes it when the set is
@@ -30,9 +30,9 @@ type NativeStandDownMarker struct {
 }
 
 // NativeStandDownMarkerPath is the marker file for a city, under the hidden
-// runtime root (.gc/runtime) that config watchers ignore.
+// runtime root (.pc/runtime) that config watchers ignore.
 func NativeStandDownMarkerPath(cityPath string) string {
-	return filepath.Join(cityPath, ".gc", "runtime", "beads-native-standdown.json")
+	return filepath.Join(cityPath, ".pc", "runtime", "beads-native-standdown.json")
 }
 
 // WriteNativeStandDownMarker records standDowns for cityPath on behalf of pid,

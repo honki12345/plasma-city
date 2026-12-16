@@ -9,7 +9,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/pidutil"
 )
 
 // Orphaned service processes are survivors of a previous supervisor hard
@@ -29,8 +29,8 @@ import (
 //     `systemd --user` manager under a user@.service — so no live supervisor
 //     owns it (see orphanIdentity.parentIsSubreaper);
 //  3. its command line is exactly the service's configured command; and
-//  4. its environment carries GC_SERVICE_NAME=<service> and
-//     GC_SERVICE_STATE_ROOT=<this instance's state root>, proving a gc
+//  4. its environment carries PC_SERVICE_NAME=<service> and
+//     PC_SERVICE_STATE_ROOT=<this instance's state root>, proving a pc
 //     supervisor spawned it as this city's instance of the service rather
 //     than a coincidental same-argv process or a sibling city's
 //     still-serving orphan of the same service.
@@ -40,9 +40,9 @@ import (
 // findOrphanedServiceProcessesFrom).
 //
 // A separately-scoped cleanup with different matching rules
-// (GC_HOME/registry scoping instead of service-name + state-root +
+// (PC_HOME/registry scoping instead of service-name + state-root +
 // exact-argv + ppid 1) runs at supervisor start and warm refresh — see
-// cleanupSupervisorWorkspaceServices in cmd/gc/cmd_supervisor_lifecycle.go.
+// cleanupSupervisorWorkspaceServices in cmd/pc/cmd_supervisor_lifecycle.go.
 // Keep the two mechanisms in mind when changing either.
 
 // orphanReapTermWait bounds how long the sweep waits after SIGTERM before
@@ -66,7 +66,7 @@ type orphanIdentity struct {
 
 // newOrphanIdentity builds the sweep identity for one service instance.
 // stateRoot must be the instance's absolute state root — the value the
-// spawn path exports as GC_SERVICE_STATE_ROOT. command is normalized with
+// spawn path exports as PC_SERVICE_STATE_ROOT. command is normalized with
 // the same empty/whitespace-argument rule pidutil.Cmdline applies to live
 // process command lines, so a configured command containing such arguments
 // still matches its own orphans.
@@ -104,7 +104,7 @@ func (id orphanIdentity) matchesLive(pid int) bool {
 // parentIsSubreaper reports whether ppid is a subreaper that would own this
 // process only if the supervisor that spawned it has already exited: init
 // (pid 1) on hosts without a user subreaper, or the detected `systemd --user`
-// manager under a user@.service. A live gc supervisor is never a subreaper, so
+// manager under a user@.service. A live pc supervisor is never a subreaper, so
 // a still-owned service child — whose ppid is its live supervisor's pid —
 // never matches, and neither does the sweeper's own supervisor process (it
 // fails the command/environ checks regardless). Rule 2 of the file header
@@ -156,7 +156,7 @@ func findOrphanedServiceProcesses(id orphanIdentity) []int {
 
 // findOrphanedServiceProcessesFrom is the scan body with the sweeping
 // process's pid made explicit so tests can cover the pid-1 guard. When the
-// sweeper is itself init (pid 1 — gc as a container entrypoint), every live
+// sweeper is itself init (pid 1 — pc as a container entrypoint), every live
 // supervised child also has ppid 1, so the orphan test would match healthy
 // processes (including a sibling city's children and publication-context
 // replacements started before the old instance closes). Orphans of a
@@ -283,11 +283,11 @@ func argvEquals(argv, command []string) bool {
 }
 
 // processEnvironMatchesService reports whether the process was spawned with
-// both GC_SERVICE_NAME=<serviceName> and GC_SERVICE_STATE_ROOT=<stateRoot>.
+// both PC_SERVICE_NAME=<serviceName> and PC_SERVICE_STATE_ROOT=<stateRoot>.
 // The state root scopes matching to this city's instance of the service: it
 // is config-derived — stable across supervisor restarts but unique per
 // city+service — so a sibling city running the same service name and
-// command never matches. (GC_SERVICE_SOCKET would not work as the ownership
+// command never matches. (PC_SERVICE_SOCKET would not work as the ownership
 // key: it is freshly allocated per instance, so no orphan would ever
 // match.) /proc/<pid>/environ is readable only for same-uid processes,
 // which doubles as the ownership check; unreadable or unmarked processes
@@ -297,8 +297,8 @@ func processEnvironMatchesService(pid int, serviceName, stateRoot string) bool {
 	if err != nil {
 		return false
 	}
-	nameMarker := "GC_SERVICE_NAME=" + serviceName
-	rootMarker := "GC_SERVICE_STATE_ROOT=" + stateRoot
+	nameMarker := "PC_SERVICE_NAME=" + serviceName
+	rootMarker := "PC_SERVICE_STATE_ROOT=" + stateRoot
 	var nameOK, rootOK bool
 	for _, kv := range strings.Split(string(data), "\x00") {
 		switch kv {

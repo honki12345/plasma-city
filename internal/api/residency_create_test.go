@@ -8,7 +8,7 @@ package api
 // created whatever it was handed there, including a bead whose class a
 // converged city moved off that ledger. That is not a read miss you can retry:
 // it is a bead minted into the wrong store, in the work ledger's own id
-// namespace, which `gc storage status` counts as a stranded write and which
+// namespace, which `pc storage status` counts as a stranded write and which
 // every later class-routed read looks for in the binding and does not find.
 //
 // The rows below are the two halves of the placement rule. A relocated class
@@ -24,10 +24,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/splittest"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/splittest"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // createBody is the POST /v0/beads request body, spelled as a struct so a
@@ -54,11 +54,11 @@ func (b createBody) bead() beads.Bead {
 // the fixture instead of quietly turning a row into a work-class no-op.
 func infraCreateBodies() map[coordclass.Class]createBody {
 	return map[coordclass.Class]createBody{
-		coordclass.ClassGraph:     {Title: "a wisp", Type: "task", Labels: []string{"gc:wisp"}},
+		coordclass.ClassGraph:     {Title: "a wisp", Type: "task", Labels: []string{"pc:wisp"}},
 		coordclass.ClassMessaging: {Title: "mail", Type: "message"},
 		coordclass.ClassSessions:  {Title: "a session", Type: "session"},
 		coordclass.ClassOrders:    {Title: "an order run", Type: "task", Labels: []string{"order-tracking"}},
-		coordclass.ClassNudges:    {Title: "a nudge", Type: "task", Labels: []string{"gc:nudge"}},
+		coordclass.ClassNudges:    {Title: "a nudge", Type: "task", Labels: []string{"pc:nudge"}},
 	}
 }
 
@@ -276,7 +276,7 @@ func TestBeadCreateIdempotencyReplayHoldsAcrossPlacement(t *testing.T) {
 
 // TestIdemRecordsAreWorkClass freezes the fragility the S5 audit found at
 // rigidem.go:351: the durable rig-create idempotency record is a "task" bead
-// carrying gc-idem labels, and it is work class only because coordclass has no
+// carrying pc-idem labels, and it is work class only because coordclass has no
 // arm for that family. It is created through the rig's own store, deliberately,
 // so if an arm is ever added this row fails first — before the record starts
 // being minted into a binding that no lookup on that path reads.
@@ -292,6 +292,6 @@ func TestIdemRecordsAreWorkClass(t *testing.T) {
 		},
 	}
 	if got := coordclass.Classify(record); got != coordclass.ClassWork {
-		t.Fatalf("a gc-idem record classifies as %s, want work — createIdemRecord writes it through the rig store, and every lookup on that path reads only there", got)
+		t.Fatalf("a pc-idem record classifies as %s, want work — createIdemRecord writes it through the rig store, and every lookup on that path reads only there", got)
 	}
 }

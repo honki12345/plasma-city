@@ -4,7 +4,7 @@
 // consumer of existing events; no new event emission.
 //
 // The package is a pure-data layer: it parses events.Event slices into
-// grouped reports. The CLI (cmd/gc/cmd_analyze_reliability.go) handles
+// grouped reports. The CLI (cmd/pc/cmd_analyze_reliability.go) handles
 // IO, filtering, and presentation.
 package reliability
 
@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 const (

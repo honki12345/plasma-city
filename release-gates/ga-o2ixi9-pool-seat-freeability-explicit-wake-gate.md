@@ -19,7 +19,7 @@
 | 4 | No high-severity review findings open | **PASS** | The review records no style, security, or specification blockers and no unresolved HIGH finding. |
 | 5 | Final branch is clean | **PASS** | Before writing this checklist, `git status --porcelain=v1` was empty at the reviewed source; `git diff --check origin/main...a87ba48e7455050c55928f3731d16679d54fb38c` and `gofmt -l` on all three changed files were also empty. The checklist is committed on the isolated deploy branch in the next step. |
 | 6 | Branch diverges cleanly from main | **PASS** | After fetching `origin/main`, `git merge-tree --write-tree origin/main a87ba48e7455050c55928f3731d16679d54fb38c` exited 0 and produced tree `92f23461836cfb9cd53d311a1e6a8586376045be`. No self-rebase was needed. |
-| 7 | Single feature theme | **PASS** | The two feature commits touch only `cmd/gc` wake-demand/freeability behavior and their regression test. The ancestry scope guard passes for `ga-o2ixi9` plus its confirmed build bead `ga-y1h63j`; no unrelated commit or `.claude/**` path is present. |
+| 7 | Single feature theme | **PASS** | The two feature commits touch only `cmd/pc` wake-demand/freeability behavior and their regression test. The ancestry scope guard passes for `ga-o2ixi9` plus its confirmed build bead `ga-y1h63j`; no unrelated commit or `.claude/**` path is present. |
 
 ## Acceptance checks
 
@@ -35,9 +35,9 @@
   - `TestExplicitWakeIdleSleepScopeWithClaimedWork`
   - `TestQuarantinedAsleepStaysUnfreeable`
 - Candidate paths are exactly:
-  - `cmd/gc/compute_awake_set.go`
-  - `cmd/gc/session_state_helpers.go`
-  - `cmd/gc/wake_reprojection_repro_test.go`
+  - `cmd/pc/compute_awake_set.go`
+  - `cmd/pc/session_state_helpers.go`
+  - `cmd/pc/wake_reprojection_repro_test.go`
 
 ## Criterion 3 evidence
 
@@ -61,9 +61,9 @@
 
 `failure_attribution: TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash -> ga-vkhfnj | clause 3(a): mechanism — PASS`
 
-1. **Not diff-owned:** the failure is in `test/integration/review_formula_test.go`; the candidate changes only the three `cmd/gc` paths listed above.
+1. **Not diff-owned:** the failure is in `test/integration/review_formula_test.go`; the candidate changes only the three `cmd/pc` paths listed above.
 2. **Tracked before the run:** `ga-vkhfnj` is an open `gate-tracker` created 2026-08-29 for whole-suite/shared-Dolt contention. It already records this exact test and the beads #5920 shared-server migration-refusal signature. This run's sighting was appended and read back from the tracker.
-3. **Not caused by the candidate:** the test failed inside `setupReviewFormulaCity` because `gc init` invoked `bd init`, which refused 30 pending shared-HQ schema migrations (`v36 -> v66`). Fixture setup stopped before formula execution. The candidate's production symbols are called only from desired-state/session-reconciler paths after successful city initialization, so neither changed path executed before this failure.
-4. **No path overlap:** the failing test package is `test/integration`; the candidate paths are under `cmd/gc`. The candidate changes no beads initialization, schema migration, Dolt provider, resource-census, Makefile, or CI target.
+3. **Not caused by the candidate:** the test failed inside `setupReviewFormulaCity` because `pc init` invoked `bd init`, which refused 30 pending shared-HQ schema migrations (`v36 -> v66`). Fixture setup stopped before formula execution. The candidate's production symbols are called only from desired-state/session-reconciler paths after successful city initialization, so neither changed path executed before this failure.
+4. **No path overlap:** the failing test package is `test/integration`; the candidate paths are under `cmd/pc`. The candidate changes no beads initialization, schema migration, Dolt provider, resource-census, Makefile, or CI target.
 
 The full-suite raw failure is therefore attributable under all four non-diff-owned failure clauses. It does not weaken the independent evidence for the five diff-owned tests, which all executed and passed twice.

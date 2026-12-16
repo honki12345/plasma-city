@@ -5,16 +5,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // TestDoStartSession_OversizedPromptNudgeFallbackSendsFullContentAfterReady is
-// the integration-level proof (gastownhall/gascity ga-a1bdd4, deploy-gate
+// the integration-level proof (honki12345/plasma-city ga-a1bdd4, deploy-gate
 // rework of ga-q8wgom.1.1) that the oversized-argv-prompt guard's nudge
 // fallback is more than a pure routing decision: it is actually carried out
 // by the real tmux startup orchestration.
 //
-// cmd/gc's promptDelivery (prompt_delivery_test.go) only proves that an
+// cmd/pc's promptDelivery (prompt_delivery_test.go) only proves that an
 // oversized prompt is routed into runtime.Config.Nudge instead of argv. It
 // never constructs a runtime.Provider or calls Start/readiness/nudge-submit,
 // so it cannot show the fallback content actually reaches a session.
@@ -34,7 +34,7 @@ func TestDoStartSession_OversizedPromptNudgeFallbackSendsFullContentAfterReady(t
 	}
 
 	// Representative of promptDelivery's OversizedFallback output: a rendered
-	// prompt at cmd/gc's maxPromptSuffixRawBytes threshold (100000 bytes),
+	// prompt at cmd/pc's maxPromptSuffixRawBytes threshold (100000 bytes),
 	// prepended ahead of the original startup nudge text. This is never
 	// placed in argv (the launch command below stays a bare "claude") --
 	// it must reach the runtime exclusively through the nudge-submit path.
@@ -51,7 +51,7 @@ func TestDoStartSession_OversizedPromptNudgeFallbackSendsFullContentAfterReady(t
 		Nudge:                  nudge,
 	}
 
-	err := doStartSession(context.Background(), ops, "gc-city-mayor", cfg, DefaultConfig().SetupTimeout)
+	err := doStartSession(context.Background(), ops, "pc-city-mayor", cfg, DefaultConfig().SetupTimeout)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

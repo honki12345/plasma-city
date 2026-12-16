@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
-// A scope migrated with `bd migrate from-server-to-proxied-server` keeps gc's
+// A scope migrated with `bd migrate from-server-to-proxied-server` keeps pc's
 // legacy `dolt.mode: server` in config.yaml — bd rewrites metadata.json and
 // nothing else. metadata.json is the topology authority (D1), so the stale
 // config key must not shadow it and send resolution down the managed-runtime

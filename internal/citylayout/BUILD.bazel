@@ -6,7 +6,7 @@ go_library(
         "layout.go",
         "runtime.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/citylayout",
+    importpath = "github.com/honki12345/plasma-city/internal/citylayout",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/pathutil"],
 )

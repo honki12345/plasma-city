@@ -21,9 +21,9 @@ GitHub API:
 Reproduce the first two with:
 
 ```
-gh api --paginate 'repos/gastownhall/gascity/issues?state=open&per_page=100' \
+gh api --paginate 'repos/honki12345/plasma-city/issues?state=open&per_page=100' \
   --jq '.[] | select(.pull_request == null) | [.number, .comments] | @tsv'
-gh pr list --repo gastownhall/gascity --state open --limit 600 --json number,reviewDecision
+gh pr list --repo honki12345/plasma-city --state open --limit 600 --json number,reviewDecision
 ```
 
 The cost of that lands somewhere specific. Four separate contributors opened

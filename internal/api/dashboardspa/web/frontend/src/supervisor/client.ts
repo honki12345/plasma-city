@@ -29,7 +29,7 @@ import {
   replyMail as postSupervisorMailReply,
   respondSession as postSupervisorSessionRespond,
   sendMail as postSupervisorMail,
-} from 'gas-city-dashboard-shared/gc-supervisor';
+} from 'gas-city-dashboard-shared/pc-supervisor';
 import type {
   Bead,
   BeadCreateInputBody,
@@ -71,7 +71,7 @@ import type {
   UsageBody,
   StreamSessionData,
   WorkflowSnapshotResponse,
-} from 'gas-city-dashboard-shared/gc-supervisor';
+} from 'gas-city-dashboard-shared/pc-supervisor';
 import { SupervisorApiError, unwrapSupervisorResult, type SupervisorResult } from './errors';
 import {
   SUPERVISOR_PROXY_BASE_URL,
@@ -81,7 +81,7 @@ import {
 } from './url';
 
 export const SUPERVISOR_REQUEST_TIMEOUT_MS = 60_000;
-export const GC_MUTATION_HEADERS = {
+export const PC_MUTATION_HEADERS = {
   'X-GC-Request': 'dashboard',
 } as const;
 
@@ -176,7 +176,7 @@ export interface SupervisorApi {
     name: string,
     query: GetV0CityByCityNameFormulasByNameData['query'],
   ): Promise<FormulaDetailResponse>;
-  mutationHeaders(): Record<keyof typeof GC_MUTATION_HEADERS, string>;
+  mutationHeaders(): Record<keyof typeof PC_MUTATION_HEADERS, string>;
 }
 
 export interface CreateSupervisorApiOptions {
@@ -214,7 +214,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
     health() {
       return unwrapSupervisorResult<GetHealthResponse>(
         getHealth({ client }) as Promise<SupervisorResult<GetHealthResponse>>,
-        'gc supervisor health response was empty',
+        'pc supervisor health response was empty',
       );
     },
     cityHealth(cityName) {
@@ -223,7 +223,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           client,
           path: { cityName },
         }) as Promise<SupervisorResult<GetV0CityByCityNameHealthResponse>>,
-        'gc supervisor city health response was empty',
+        'pc supervisor city health response was empty',
       );
     },
     cityStatus(cityName) {
@@ -232,7 +232,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           client,
           path: { cityName },
         }) as Promise<SupervisorResult<GetV0CityByCityNameStatusResponse>>,
-        'gc supervisor status response was empty',
+        'pc supervisor status response was empty',
       );
     },
     cityUsage(cityName) {
@@ -242,7 +242,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           path: { cityName },
           query: { aggregate_only: true },
         }) as Promise<SupervisorResult<UsageBody>>,
-        'gc supervisor usage response was empty',
+        'pc supervisor usage response was empty',
       );
     },
     runCensus(cityName) {
@@ -251,13 +251,13 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           client,
           path: { cityName },
         }) as Promise<SupervisorResult<RunsCensusOutputBody>>,
-        'gc supervisor run census response was empty',
+        'pc supervisor run census response was empty',
       );
     },
     listCities() {
       return unwrapSupervisorResult<SupervisorCitiesOutputBody>(
         getV0Cities({ client }) as Promise<SupervisorResult<SupervisorCitiesOutputBody>>,
-        'gc supervisor cities response was empty',
+        'pc supervisor cities response was empty',
       );
     },
     listAgents(cityName) {
@@ -266,7 +266,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           client,
           path: { cityName },
         }) as Promise<SupervisorResult<ListBodyAgentResponse>>,
-        'gc supervisor agents response was empty',
+        'pc supervisor agents response was empty',
       );
     },
     listRigs(cityName) {
@@ -275,7 +275,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           client,
           path: { cityName },
         }) as Promise<SupervisorResult<ListBodyRigResponse>>,
-        'gc supervisor rigs response was empty',
+        'pc supervisor rigs response was empty',
       );
     },
     listBeads(cityName, query, signal) {
@@ -286,7 +286,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           ...(query === undefined ? {} : { query }),
           ...(signal === undefined ? {} : { signal }),
         }) as Promise<SupervisorResult<ListBodyBead>>,
-        'gc supervisor beads response was empty',
+        'pc supervisor beads response was empty',
       );
     },
     listEvents(cityName, query) {
@@ -296,7 +296,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           path: { cityName },
           ...(query === undefined ? {} : { query }),
         }) as Promise<SupervisorResult<ListBodyWireEvent>>,
-        'gc supervisor events response was empty',
+        'pc supervisor events response was empty',
       );
     },
     getBead(cityName, id) {
@@ -305,7 +305,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           client,
           path: { cityName, id },
         }) as Promise<SupervisorResult<Bead>>,
-        'gc supervisor bead response was empty',
+        'pc supervisor bead response was empty',
       );
     },
     createBead(cityName, body) {
@@ -313,10 +313,10 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         postSupervisorBead({
           client,
           path: { cityName },
-          headers: GC_MUTATION_HEADERS,
+          headers: PC_MUTATION_HEADERS,
           body,
         }) as Promise<SupervisorResult<Bead>>,
-        'gc supervisor bead create response was empty',
+        'pc supervisor bead create response was empty',
       );
     },
     updateBead(cityName, id, body) {
@@ -324,10 +324,10 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         patchV0CityByCityNameBeadById({
           client,
           path: { cityName, id },
-          headers: GC_MUTATION_HEADERS,
+          headers: PC_MUTATION_HEADERS,
           body,
         }) as Promise<SupervisorResult<OkResponseBody>>,
-        'gc supervisor bead update response was empty',
+        'pc supervisor bead update response was empty',
       );
     },
     closeBead(cityName, id) {
@@ -335,9 +335,9 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         postV0CityByCityNameBeadByIdClose({
           client,
           path: { cityName, id },
-          headers: GC_MUTATION_HEADERS,
+          headers: PC_MUTATION_HEADERS,
         }) as Promise<SupervisorResult<OkResponseBody>>,
-        'gc supervisor bead close response was empty',
+        'pc supervisor bead close response was empty',
       );
     },
     sling(cityName, body) {
@@ -345,10 +345,10 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         postV0CityByCityNameSling({
           client,
           path: { cityName },
-          headers: GC_MUTATION_HEADERS,
+          headers: PC_MUTATION_HEADERS,
           body,
         }) as Promise<SupervisorResult<SlingResponse>>,
-        'gc supervisor sling response was empty',
+        'pc supervisor sling response was empty',
       );
     },
     listMail(cityName, query) {
@@ -358,7 +358,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           path: { cityName },
           ...(query === undefined ? {} : { query }),
         }) as Promise<SupervisorResult<MailListBody>>,
-        'gc supervisor mail response was empty',
+        'pc supervisor mail response was empty',
       );
     },
     formulaFeed(cityName, query) {
@@ -368,7 +368,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           path: { cityName },
           ...(query === undefined ? {} : { query }),
         }) as Promise<SupervisorResult<FormulaFeedBody>>,
-        'gc supervisor formula feed response was empty',
+        'pc supervisor formula feed response was empty',
       );
     },
     sendMail(cityName, body) {
@@ -376,10 +376,10 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         postSupervisorMail({
           client,
           path: { cityName },
-          headers: GC_MUTATION_HEADERS,
+          headers: PC_MUTATION_HEADERS,
           body,
         }) as Promise<SupervisorResult<Message>>,
-        'gc supervisor mail send response was empty',
+        'pc supervisor mail send response was empty',
       );
     },
     mailThread(cityName, threadId) {
@@ -388,7 +388,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           client,
           path: { cityName, id: threadId },
         }) as Promise<SupervisorResult<MailListBody>>,
-        'gc supervisor mail thread response was empty',
+        'pc supervisor mail thread response was empty',
       );
     },
     markMailRead(cityName, id, query) {
@@ -396,10 +396,10 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         postV0CityByCityNameMailByIdRead({
           client,
           path: { cityName, id },
-          headers: GC_MUTATION_HEADERS,
+          headers: PC_MUTATION_HEADERS,
           ...(query === undefined ? {} : { query }),
         }) as Promise<SupervisorResult<OkResponseBody>>,
-        'gc supervisor mail mark-read response was empty',
+        'pc supervisor mail mark-read response was empty',
       );
     },
     markMailUnread(cityName, id, query) {
@@ -407,10 +407,10 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         postV0CityByCityNameMailByIdMarkUnread({
           client,
           path: { cityName, id },
-          headers: GC_MUTATION_HEADERS,
+          headers: PC_MUTATION_HEADERS,
           ...(query === undefined ? {} : { query }),
         }) as Promise<SupervisorResult<OkResponseBody>>,
-        'gc supervisor mail mark-unread response was empty',
+        'pc supervisor mail mark-unread response was empty',
       );
     },
     archiveMail(cityName, id, query) {
@@ -418,10 +418,10 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         postV0CityByCityNameMailByIdArchive({
           client,
           path: { cityName, id },
-          headers: GC_MUTATION_HEADERS,
+          headers: PC_MUTATION_HEADERS,
           ...(query === undefined ? {} : { query }),
         }) as Promise<SupervisorResult<OkResponseBody>>,
-        'gc supervisor mail archive response was empty',
+        'pc supervisor mail archive response was empty',
       );
     },
     replyMail(cityName, id, body, query) {
@@ -429,11 +429,11 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         postSupervisorMailReply({
           client,
           path: { cityName, id },
-          headers: GC_MUTATION_HEADERS,
+          headers: PC_MUTATION_HEADERS,
           body,
           ...(query === undefined ? {} : { query }),
         }) as Promise<SupervisorResult<Message>>,
-        'gc supervisor mail reply response was empty',
+        'pc supervisor mail reply response was empty',
       );
     },
     cityEventStreamUrl(cityName, afterSeq) {
@@ -472,7 +472,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
             path: { cityName },
             query: cursor === undefined ? { limit: 1000 } : { limit: 1000, cursor },
           }) as Promise<SupervisorResult<ListBodySessionResponse>>,
-          'gc supervisor sessions response was empty',
+          'pc supervisor sessions response was empty',
         );
         if (page.items) merged.push(...page.items);
         if (page.partial) partial = true;
@@ -496,7 +496,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           client,
           path: { cityName, id: sessionId },
         }) as Promise<SupervisorResult<SessionPendingResponse>>,
-        'gc supervisor session pending response was empty',
+        'pc supervisor session pending response was empty',
       );
     },
     respondSession(cityName, sessionId, body) {
@@ -504,10 +504,10 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         postSupervisorSessionRespond({
           client,
           path: { cityName, id: sessionId },
-          headers: GC_MUTATION_HEADERS,
+          headers: PC_MUTATION_HEADERS,
           body,
         }) as Promise<SupervisorResult<RespondSessionResponse>>,
-        'gc supervisor session respond response was empty',
+        'pc supervisor session respond response was empty',
       );
     },
     sessionTranscript(cityName, sessionId, format) {
@@ -517,7 +517,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           path: { cityName, id: sessionId },
           query: { format: format ?? 'conversation' },
         }) as Promise<SupervisorResult<SessionTranscriptGetResponse>>,
-        'gc supervisor transcript response was empty',
+        'pc supervisor transcript response was empty',
       );
     },
     workflowRun(cityName, workflowId, query) {
@@ -527,7 +527,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           path: { cityName, workflow_id: workflowId },
           ...(query === undefined ? {} : { query }),
         }) as Promise<SupervisorResult<WorkflowSnapshotResponse>>,
-        'gc supervisor workflow response was empty',
+        'pc supervisor workflow response was empty',
       );
     },
     formulaDetail(cityName, name, query) {
@@ -537,11 +537,11 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           path: { cityName, name },
           query,
         }) as Promise<SupervisorResult<FormulaDetailResponse>>,
-        'gc supervisor formula detail response was empty',
+        'pc supervisor formula detail response was empty',
       );
     },
     mutationHeaders() {
-      return { ...GC_MUTATION_HEADERS };
+      return { ...PC_MUTATION_HEADERS };
     },
   };
 }
@@ -583,7 +583,7 @@ function withSupervisorTimeout(fetchImpl: typeof fetch, timeoutMs: number): type
     const controller = new AbortController();
     const timeoutError = new SupervisorApiError(
       undefined,
-      `gc supervisor request timed out after ${timeoutMs}ms`,
+      `pc supervisor request timed out after ${timeoutMs}ms`,
       undefined,
     );
     const parentSignal = requestSignal(input, init);

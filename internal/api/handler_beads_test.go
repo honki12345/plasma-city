@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/importsvc"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/importsvc"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 type prefixedAliasStore struct {
@@ -180,7 +180,7 @@ func (s *prefixedAliasStore) List(query beads.ListQuery) ([]beads.Bead, error) {
 		filters := make(map[string]string, len(query.Metadata))
 		for k, v := range query.Metadata {
 			switch k {
-			case "gc.root_bead_id", "gc.workflow_id", "gc.source_bead_id":
+			case "pc.root_bead_id", "pc.workflow_id", "pc.source_bead_id":
 				filters[k] = s.aliasToBase(v)
 			default:
 				filters[k] = v
@@ -791,7 +791,7 @@ func TestBeadGetIncludesUpdatedAtWhenPopulated(t *testing.T) {
 	updatedAt := createdAt.Add(5 * time.Minute)
 	state := newFakeState(t)
 	state.stores["myrig"] = beads.NewMemStoreFrom(0, []beads.Bead{{
-		ID:        "gc-updated",
+		ID:        "pc-updated",
 		Title:     "Updated bead",
 		Status:    "open",
 		Type:      "task",
@@ -800,7 +800,7 @@ func TestBeadGetIncludesUpdatedAtWhenPopulated(t *testing.T) {
 	}}, nil)
 	h := newTestCityHandler(t, state)
 
-	req := httptest.NewRequest("GET", cityURL(state, "/bead/gc-updated"), nil)
+	req := httptest.NewRequest("GET", cityURL(state, "/bead/pc-updated"), nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 
@@ -821,7 +821,7 @@ func TestBeadGetOmitsUpdatedAtWhenZero(t *testing.T) {
 	createdAt := time.Date(2026, 5, 27, 12, 0, 0, 0, time.UTC)
 	state := newFakeState(t)
 	state.stores["myrig"] = beads.NewMemStoreFrom(0, []beads.Bead{{
-		ID:        "gc-legacy",
+		ID:        "pc-legacy",
 		Title:     "Legacy bead",
 		Status:    "open",
 		Type:      "task",
@@ -829,7 +829,7 @@ func TestBeadGetOmitsUpdatedAtWhenZero(t *testing.T) {
 	}}, nil)
 	h := newTestCityHandler(t, state)
 
-	req := httptest.NewRequest("GET", cityURL(state, "/bead/gc-legacy"), nil)
+	req := httptest.NewRequest("GET", cityURL(state, "/bead/pc-legacy"), nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 

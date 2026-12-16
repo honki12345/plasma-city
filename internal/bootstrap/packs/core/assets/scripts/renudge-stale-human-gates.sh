@@ -5,48 +5,48 @@
 # notify-on-human-gate-creation notifies the addressee ONCE, at creation. A
 # human gate that is created, notified, and then left unresolved gets no
 # further reminder: the creation mail scrolls off, the human forgets, and the
-# only gate watcher (`gc bd gate check`) skips human gates entirely. Doctrine
+# only gate watcher (`pc bd gate check`) skips human gates entirely. Doctrine
 # papers over the gap by hand ("a human gate open past a threshold gets
 # re-nudged, repeating on the interval"); this order ships that reflex, and it
 # is also the safety net for a creation notify that was undeliverable beyond
 # its short lookback window.
 #
 # Runs as a cooldown sweep. Each run:
-#   1. Enumerates OPEN gates across HQ and every rig (`gc bd gate list` is
+#   1. Enumerates OPEN gates across HQ and every rig (`pc bd gate list` is
 #      open-only by default), keeping only await_type == "human" gates.
-#   2. For each human gate whose age exceeds GC_STALE_GATE_THRESHOLD and whose
-#      last re-nudge is older than GC_STALE_GATE_RENUDGE_INTERVAL, re-fetches
+#   2. For each human gate whose age exceeds PC_STALE_GATE_THRESHOLD and whose
+#      last re-nudge is older than PC_STALE_GATE_RENUDGE_INTERVAL, re-fetches
 #      the gate (the list projection omits assignee/metadata), re-verifies it
 #      is still an open human gate, resolves the addressee and re-notifies.
 #
 # Addressee resolution (first non-empty wins), identical to the creation notify
 # so a gate is always re-nudged at the same address it was first notified:
 #   1. the gate's assignee
-#   2. gc.deferred_assignee metadata (formula/molecule gates strip the
+#   2. pc.deferred_assignee metadata (formula/molecule gates strip the
 #      assignee here at create time, molecule.go stripDeferredAssignee)
-#   3. $GC_ESCALATION_RECIPIENT (default "human")
+#   3. $PC_ESCALATION_RECIPIENT (default "human")
 #
-# Notification rides `gc mail send --notify`, which mails the addressee and
+# Notification rides `pc mail send --notify`, which mails the addressee and
 # nudges them when they are a real session — and deliberately skips the
 # tmux-nudge for the "human" recipient (humans have no session to poke;
 # cmd_mail.go guards `to != "human"`).
 #
-# Loud-fail (gastownhall/gascity#4543): an undeliverable send surfaces to the
+# Loud-fail (honki12345/plasma-city#4543): an undeliverable send surfaces to the
 # controller log (stderr) and is NOT recorded, so the next sweep retries it. It
 # never silently evaporates.
 #
 # Dedup / cadence: per-gate last-re-nudge state lives in
-# $GC_PACK_STATE_DIR/renudge-stale-human-gates-state.json (city- and
+# $PC_PACK_STATE_DIR/renudge-stale-human-gates-state.json (city- and
 # pack-scoped). An entry is refreshed on every successful re-nudge, so a live
 # stale gate's entry never ages past the retention window; a resolved gate stops
-# being refreshed and is pruned after GC_STALE_GATE_STATE_RETENTION. This
+# being refreshed and is pruned after PC_STALE_GATE_STATE_RETENTION. This
 # retention-based prune (rather than pruning to the current open set) keeps the
 # cadence memory intact across a transient per-rig enumeration failure, so a
 # rig that briefly fails to list does not trigger an early re-nudge storm.
 #
 # Cross-rig: gates are enumerated per scope (HQ + each non-HQ rig), so the
 # owning rig is known without a prefix lookup; the re-fetch is scoped with
-# `--rig` (a gc flag, not a bd flag, so it routes through `gc bd`). Mail send is
+# `--rig` (a pc flag, not a bd flag, so it routes through `pc bd`). Mail send is
 # city-scoped: recipients (mayor / human / coordinators) are city-level
 # identities.
 #
@@ -64,24 +64,24 @@ if ! command -v jq >/dev/null 2>&1; then
     exit 1
 fi
 
-CITY="${GC_CITY:-.}"
+CITY="${PC_CITY:-.}"
 # A human gate must be open at least this long before its FIRST staleness
 # re-nudge. Below this the creation notify already covered it; this avoids
 # double-notifying a freshly created gate.
-THRESHOLD="${GC_STALE_GATE_THRESHOLD:-1h}"
+THRESHOLD="${PC_STALE_GATE_THRESHOLD:-1h}"
 # Minimum time between successive re-nudges of the same gate ("repeating on the
 # interval"). A gate is re-nudged at most once per this window.
-RENUDGE_INTERVAL="${GC_STALE_GATE_RENUDGE_INTERVAL:-1h}"
+RENUDGE_INTERVAL="${PC_STALE_GATE_RENUDGE_INTERVAL:-1h}"
 # Dedup entries older than this are pruned so the state file stays bounded.
 # Must exceed RENUDGE_INTERVAL (a live gate's entry is refreshed each re-nudge,
 # so it never ages past this; only a resolved gate's entry reaches it).
-RETENTION="${GC_STALE_GATE_STATE_RETENTION:-24h}"
+RETENTION="${PC_STALE_GATE_STATE_RETENTION:-24h}"
 # Human channel for gates with no resolvable assignee. escalate.sh and the
 # creation notify use the same default, keeping the "notify the human" address
 # consistent across all three.
-ESCALATION_RECIPIENT="${GC_ESCALATION_RECIPIENT:-human}"
+ESCALATION_RECIPIENT="${PC_ESCALATION_RECIPIENT:-human}"
 
-PACK_STATE_DIR="${GC_PACK_STATE_DIR:-${GC_CITY_RUNTIME_DIR:-$CITY/.gc/runtime}/packs/core}"
+PACK_STATE_DIR="${PC_PACK_STATE_DIR:-${PC_CITY_RUNTIME_DIR:-$CITY/.pc/runtime}/packs/core}"
 STATE_FILE="$PACK_STATE_DIR/renudge-stale-human-gates-state.json"
 mkdir -p "$PACK_STATE_DIR"
 
@@ -115,15 +115,15 @@ RENUDGE_INTERVAL_S="$(duration_to_seconds "$RENUDGE_INTERVAL")"
 NOW_EPOCH="$(date -u +%s)"
 NOW_ISO="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
-# Build the list of scopes to sweep: HQ (empty scope, bare gc bd) plus every
-# non-HQ rig. `gc bd gate list` without --rig is HQ-scoped from the city cwd,
+# Build the list of scopes to sweep: HQ (empty scope, bare pc bd) plus every
+# non-HQ rig. `pc bd gate list` without --rig is HQ-scoped from the city cwd,
 # so per-rig gates are invisible to a bare query — walk each rig explicitly.
-# The HQ entry is excluded (gc rig list reports the city root as an hq=true
-# pseudo-rig that `gc --rig <cityName>` cannot resolve), matching orphan-sweep.
+# The HQ entry is excluded (pc rig list reports the city root as an hq=true
+# pseudo-rig that `pc --rig <cityName>` cannot resolve), matching orphan-sweep.
 SCOPES_FILE="$(mktemp "$PACK_STATE_DIR/.renudge-scopes.XXXXXX")"
 trap 'rm -f "$SCOPES_FILE"' EXIT
 printf '\n' > "$SCOPES_FILE" # HQ scope: an empty line
-RIGS_JSON="$(gc rig list --json 2>/dev/null || true)"
+RIGS_JSON="$(pc rig list --json 2>/dev/null || true)"
 if [ -n "$RIGS_JSON" ]; then
     printf '%s' "$RIGS_JSON" \
         | jq -r '(.rigs // [])[] | select(.hq != true) | .name' 2>/dev/null \
@@ -158,7 +158,7 @@ while IFS= read -r scope; do
     # unlimited so a busy rig past the default 50 is not silently truncated.
     # Best-effort: a read failure (API down, unreachable rig) must not crash
     # the controller's order loop — skip this scope and continue.
-    GATES_JSON="$(gc bd gate list ${RIG_ARG1:+"$RIG_ARG1" "$RIG_ARG2"} --limit 0 --json 2>/dev/null)" || continue
+    GATES_JSON="$(pc bd gate list ${RIG_ARG1:+"$RIG_ARG1" "$RIG_ARG2"} --limit 0 --json 2>/dev/null)" || continue
     [ -n "$GATES_JSON" ] && [ "$GATES_JSON" != "null" ] || continue
 
     # Keep only human gates, emit "<id>\t<created_at>". Non-human gates (timer,
@@ -191,7 +191,7 @@ while IFS= read -r scope; do
         # Re-fetch: the list projection omits assignee/metadata, and re-reading
         # closes the tiny window where the gate resolved since the list. Confirm
         # it is still an open human gate before sending.
-        GATE_JSON="$(gc bd show "$gate_id" ${RIG_ARG1:+"$RIG_ARG1" "$RIG_ARG2"} --json 2>/dev/null \
+        GATE_JSON="$(pc bd show "$gate_id" ${RIG_ARG1:+"$RIG_ARG1" "$RIG_ARG2"} --json 2>/dev/null \
             | jq -c 'if type == "array" then .[0] else . end' 2>/dev/null)" || continue
         [ -n "$GATE_JSON" ] && [ "$GATE_JSON" != "null" ] || continue
         AWAIT_TYPE="$(printf '%s' "$GATE_JSON" | jq -r '.await_type // ""' 2>/dev/null)"
@@ -199,11 +199,11 @@ while IFS= read -r scope; do
         [ "$AWAIT_TYPE" = "human" ] || continue
         [ "$STATUS" = "open" ] || continue
 
-        # Addressee: assignee -> gc.deferred_assignee -> escalation recipient.
+        # Addressee: assignee -> pc.deferred_assignee -> escalation recipient.
         # Both null and empty-string count as "unset" (a stripped assignee can
         # land as "" rather than null).
         ADDRESSEE="$(printf '%s' "$GATE_JSON" | jq -r \
-            '[.assignee, .metadata."gc.deferred_assignee"]
+            '[.assignee, .metadata."pc.deferred_assignee"]
              | map(select(. != null and . != "")) | (.[0] // "")' 2>/dev/null)"
         [ -n "$ADDRESSEE" ] || ADDRESSEE="$ESCALATION_RECIPIENT"
 
@@ -219,11 +219,11 @@ Title: $TITLE"
         [ -n "$DESC" ] && BODY="$BODY
 $DESC"
         BODY="$BODY
-Resolve with: gc bd gate resolve $gate_id"
+Resolve with: pc bd gate resolve $gate_id"
 
         # Loud-fail: record the re-nudge only on a delivered send, so an
         # undeliverable one surfaces and retries next sweep.
-        if gc mail send "$ADDRESSEE" -s "$SUBJECT" -m "$BODY" --notify >/dev/null 2>&1; then
+        if pc mail send "$ADDRESSEE" -s "$SUBJECT" -m "$BODY" --notify >/dev/null 2>&1; then
             STATE="$(echo "$STATE" | jq --arg k "$gate_id" --arg now "$NOW_ISO" '.[$k] = $now')"
             write_state
             RENUDGED=$((RENUDGED + 1))

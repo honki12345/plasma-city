@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TestTerminalRootClampMappings pins the presentation-clamp mapping for every
@@ -78,7 +78,7 @@ func TestTerminalRootClampMappingsCoverTaxonomy(t *testing.T) {
 
 // TestRootClampForResolvesBeadStatus proves rootClampFor keys off the root bead's
 // presentation status (not its raw status): a closed root activates a completed
-// clamp, a closed+gc.outcome=fail root activates a canceled clamp, an open root
+// clamp, a closed+pc.outcome=fail root activates a canceled clamp, an open root
 // stays inactive, and an absent (nil) root stays inactive.
 func TestRootClampForResolvesBeadStatus(t *testing.T) {
 	completed := runSnapshotBead{status: "closed"}
@@ -145,7 +145,7 @@ func TestBuildRunDetailTerminalClampProductionShape(t *testing.T) {
 
 // TestBuildRunDetailTerminalClampPreservesRecordedOutcomes proves the clamp never
 // overwrites a real recorded step outcome under a completed root: a
-// gc.outcome=fail step stays failed, a skipped step stays skipped, a canceled step
+// pc.outcome=fail step stays failed, a skipped step stays skipped, a canceled step
 // stays canceled, while a still-running step collapses to completed.
 func TestBuildRunDetailTerminalClampPreservesRecordedOutcomes(t *testing.T) {
 	beadList := []beads.Bead{
@@ -261,7 +261,7 @@ func TestBuildRunDetailTerminalClampKeepsSessionLink(t *testing.T) {
 	beadList := []beads.Bead{
 		clampRootBead("runs", "closed", nil),
 		clampStepBead("runs", "runs.1", "review", "in_progress", map[string]string{
-			beadmeta.SessionIDMetadataKey:   "gc-sess01",
+			beadmeta.SessionIDMetadataKey:   "pc-sess01",
 			beadmeta.SessionNameMetadataKey: "worker-1",
 		}),
 	}
@@ -285,8 +285,8 @@ func TestBuildRunDetailTerminalClampKeepsSessionLink(t *testing.T) {
 	if inst.Session.Kind != "attached" {
 		t.Fatalf("clamped-completed step session kind = %q, want attached (link preserved)", inst.Session.Kind)
 	}
-	if inst.Session.Link.SessionID != "gc-sess01" {
-		t.Errorf("session link id = %q, want gc-sess01", inst.Session.Link.SessionID)
+	if inst.Session.Link.SessionID != "pc-sess01" {
+		t.Errorf("session link id = %q, want pc-sess01", inst.Session.Link.SessionID)
 	}
 	if inst.Session.Streamable {
 		t.Error("clamped-completed step is streamable, want false — a terminal run streams nothing")
@@ -384,7 +384,7 @@ func TestMapRunPhaseClosedRootWinsOverLingeringMembers(t *testing.T) {
 }
 
 // TestMapRunPhaseClosedRootFailOutcomeLabelsFailed proves the honest failure label
-// rides a closed root with gc.outcome=fail even while a member lingers open.
+// rides a closed root with pc.outcome=fail even while a member lingers open.
 func TestMapRunPhaseClosedRootFailOutcomeLabelsFailed(t *testing.T) {
 	issues := []runIssue{
 		{id: "root", status: "closed", metadata: map[string]string{beadmeta.OutcomeMetadataKey: "fail"}},

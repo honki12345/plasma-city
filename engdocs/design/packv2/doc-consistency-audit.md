@@ -18,13 +18,13 @@
 
 Title: `feat: Consistency audit — directory conventions and TOML structure`
 
-The big-rock redesigns (pack/city model [#360](https://github.com/gastownhall/gascity/issues/360), agent definitions [#356](https://github.com/gastownhall/gascity/issues/356)) are tracked separately. This issue audits everything else for consistency, assuming the agent-as-directory model from #356 is adopted.
+The big-rock redesigns (pack/city model [#360](https://github.com/honki12345/plasma-city/issues/360), agent definitions [#356](https://github.com/honki12345/plasma-city/issues/356)) are tracked separately. This issue audits everything else for consistency, assuming the agent-as-directory model from #356 is adopted.
 
 ---BEGIN ISSUE---
 
 ## Context
 
-Gas City has three models for named definitions:
+Plasma City has three models for named definitions:
 
 1. **Table in a TOML file** — the definition is inline TOML (`[[named_session]]`, `[providers.claude]`)
 2. **Directory of named files** — one file per definition, name from filename (`formulas/pancakes.formula.toml`)
@@ -34,7 +34,7 @@ The agent redesign (#356) moves agents from model 1 to model 3. This audit check
 
 ## The full inventory
 
-Every user-declarable definition in Gas City, with its current pattern:
+Every user-declarable definition in Plasma City, with its current pattern:
 
 ### Singleton TOML blocks (city.toml)
 
@@ -76,7 +76,7 @@ No issues — these are metadata.
 | **Agents** | `[[agent]]` | prompt, overlay, namepool | Hybrid — **redesigned in #356** |
 | **Named sessions** | `[[named_session]]` | none | Pure TOML — fine as-is, they reference agents by name |
 | **Rigs** | `[[rigs]]` | external project dir | Hybrid (TOML + path binding) — **addressed in #360** |
-| **Services** | `[[service]]` | runtime state in `.gc/` | Pure TOML — fine as-is |
+| **Services** | `[[service]]` | runtime state in `.pc/` | Pure TOML — fine as-is |
 | **Providers** | `[providers.<name>]` | none | Pure TOML — fine as-is |
 | **Patches** | `[[patches.agent]]` etc. | optional prompt file in `patches/` | Hybrid — **addressed in #356** |
 

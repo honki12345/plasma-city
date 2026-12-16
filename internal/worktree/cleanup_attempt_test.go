@@ -18,8 +18,8 @@ import (
 func TestCleanupRefusesStaleAttemptAgainstReprovisionedWorktree(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-slot")
-	spec := managedSpec(repo, root, wt, "work/gc-slot", base)
+	wt := filepath.Join(root, "pc-slot")
+	spec := managedSpec(repo, root, wt, "work/pc-slot", base)
 
 	first, err := Ensure(spec)
 	if err != nil {
@@ -101,8 +101,8 @@ func TestPathLockKeyFollowsSymlinkedAncestors(t *testing.T) {
 func TestCleanupDoesNotLeaveALockFileBehind(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-lockfile")
-	spec := managedSpec(repo, root, wt, "work/gc-lockfile", base)
+	wt := filepath.Join(root, "pc-lockfile")
+	spec := managedSpec(repo, root, wt, "work/pc-lockfile", base)
 
 	rep, err := Ensure(spec)
 	if err != nil {
@@ -140,8 +140,8 @@ func TestCleanupDoesNotLeaveALockFileBehind(t *testing.T) {
 func TestConcurrentEnsureNeverDestroysTheWinnersWorkspace(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-contended")
-	spec := managedSpec(repo, root, wt, "work/gc-contended", base)
+	wt := filepath.Join(root, "pc-contended")
+	spec := managedSpec(repo, root, wt, "work/pc-contended", base)
 
 	type outcome struct {
 		report Report
@@ -195,8 +195,8 @@ func TestConcurrentEnsureNeverDestroysTheWinnersWorkspace(t *testing.T) {
 func TestRollbackAttemptValidatesBeforeTouchingAnything(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-unvalidated")
-	spec := managedSpec(repo, root, wt, "work/gc-unvalidated", base)
+	wt := filepath.Join(root, "pc-unvalidated")
+	spec := managedSpec(repo, root, wt, "work/pc-unvalidated", base)
 
 	rep, err := Ensure(spec)
 	if err != nil {

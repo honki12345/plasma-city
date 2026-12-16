@@ -15,7 +15,7 @@ import (
 	"syscall"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // validCityName matches names safe for use in URL path segments.
@@ -53,7 +53,7 @@ type PendingCityRequestEntry struct {
 	RequestID string `toml:"request_id"`
 }
 
-// registryFile is the TOML structure of ~/.gc/cities.toml.
+// registryFile is the TOML structure of ~/.pc/cities.toml.
 type registryFile struct {
 	Cities              []CityEntry               `toml:"cities"`
 	Rigs                []RigEntry                `toml:"rigs,omitempty"`
@@ -78,7 +78,7 @@ func (r *Registry) refuseHostRegistryDuringTests() {
 		return
 	}
 	if home, err := os.UserHomeDir(); err == nil {
-		hostRegistry := filepath.Join(home, ".gc")
+		hostRegistry := filepath.Join(home, ".pc")
 		if strings.HasPrefix(r.path, hostRegistry+string(filepath.Separator)) || r.path == hostRegistry {
 			panic("supervisor.Registry: refusing to write to host registry during tests")
 		}
@@ -135,14 +135,14 @@ func (r *Registry) Register(cityPath, effectiveName string) error {
 			// Name changed — check for conflicts with other entries, then update.
 			for j, other := range entries {
 				if j != i && other.EffectiveName() == effectiveName {
-					return fmt.Errorf("city name %q already registered at %s (choose a unique registration name, for example with gc register --name)", effectiveName, other.Path)
+					return fmt.Errorf("city name %q already registered at %s (choose a unique registration name, for example with pc register --name)", effectiveName, other.Path)
 				}
 			}
 			entries[i].Name = effectiveName
 			return r.saveLocked(entries)
 		}
 		if e.EffectiveName() == effectiveName {
-			return fmt.Errorf("city name %q already registered at %s (choose a unique registration name, for example with gc register --name)", effectiveName, e.Path)
+			return fmt.Errorf("city name %q already registered at %s (choose a unique registration name, for example with pc register --name)", effectiveName, e.Path)
 		}
 	}
 

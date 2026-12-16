@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 func TestMarshalStartConfig(t *testing.T) {
@@ -86,7 +86,7 @@ func TestMarshalStartConfig_empty(t *testing.T) {
 }
 
 func TestMarshalStartConfig_doesNotLeakSessionFields(t *testing.T) {
-	// FingerprintExtra and EmitsPermissionWarning are gc-internal.
+	// FingerprintExtra and EmitsPermissionWarning are pc-internal.
 	// They should NOT appear in the JSON exec protocol.
 	// EmitsPermissionWarning is handled in Go (runtime.AcceptStartupDialogs)
 	// after the script returns, not passed to the script.

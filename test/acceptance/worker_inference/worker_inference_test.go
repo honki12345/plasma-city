@@ -21,18 +21,18 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/gastownhall/gascity/internal/api"
-	"github.com/gastownhall/gascity/internal/beads"
-	beadsexec "github.com/gastownhall/gascity/internal/beads/exec"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/configedit"
-	"github.com/gastownhall/gascity/internal/fsys"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/supervisor"
-	workerpkg "github.com/gastownhall/gascity/internal/worker"
-	"github.com/gastownhall/gascity/internal/worker/workertest"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/api"
+	"github.com/honki12345/plasma-city/internal/beads"
+	beadsexec "github.com/honki12345/plasma-city/internal/beads/exec"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/configedit"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/supervisor"
+	workerpkg "github.com/honki12345/plasma-city/internal/worker"
+	"github.com/honki12345/plasma-city/internal/worker/workertest"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 var (
@@ -380,7 +380,7 @@ func TestWorkerInferenceDefaultPoolMolDoWork(t *testing.T) {
 		t.FailNow()
 	}
 
-	reporter.Record(workertest.Pass(profileID, workertest.RequirementInferenceFreshSpawn, "default implicit provider pool session spawned for gc sling work").WithEvidence(spawnEvidence))
+	reporter.Record(workertest.Pass(profileID, workertest.RequirementInferenceFreshSpawn, "default implicit provider pool session spawned for pc sling work").WithEvidence(spawnEvidence))
 	if strings.TrimSpace(run.OutputContents) != expected {
 		taskEvidence["actual_output"] = run.OutputContents
 		reporter.Record(liveFailureResult(profileID, workertest.RequirementInferenceFreshTask, "default pool mol-do-work output did not match requested content", taskEvidence))
@@ -391,9 +391,9 @@ func TestWorkerInferenceDefaultPoolMolDoWork(t *testing.T) {
 		reporter.Record(liveFailureResult(profileID, workertest.RequirementInferenceFreshTask, "default pool mol-do-work did not close the routed work bead", taskEvidence))
 		t.FailNow()
 	}
-	if got := metaString(run.WorkBead.Metadata, "gc.outcome"); got != "pass" {
-		taskEvidence["gc_outcome"] = got
-		reporter.Record(liveFailureResult(profileID, workertest.RequirementInferenceFreshTask, "default pool mol-do-work did not record gc.outcome=pass on the routed work bead", taskEvidence))
+	if got := metaString(run.WorkBead.Metadata, "pc.outcome"); got != "pass" {
+		taskEvidence["pc_outcome"] = got
+		reporter.Record(liveFailureResult(profileID, workertest.RequirementInferenceFreshTask, "default pool mol-do-work did not record pc.outcome=pass on the routed work bead", taskEvidence))
 		t.FailNow()
 	}
 	if got := metaString(run.WorkBead.Metadata, "molecule_id"); got != "" {
@@ -619,7 +619,7 @@ func TestWorkerInferenceFreshResetIsolation(t *testing.T) {
 		"session_alias":    run.SessionAlias,
 		"session_name":     run.SessionName,
 		"session_key":      run.SessionKey,
-		"gc_session_id":    run.SessionKey,
+		"pc_session_id":    run.SessionKey,
 		"api_city_scope":   cityScope,
 		"message_delivery": "session_api",
 		"output_path":      readyPath,
@@ -653,7 +653,7 @@ func TestWorkerInferenceFreshResetIsolation(t *testing.T) {
 		if strings.TrimSpace(refreshedSession.SessionKey) != "" {
 			run.SessionKey = refreshedSession.SessionKey
 			taskEvidence["session_key"] = refreshedSession.SessionKey
-			taskEvidence["gc_session_id"] = refreshedSession.SessionKey
+			taskEvidence["pc_session_id"] = refreshedSession.SessionKey
 		}
 		if strings.TrimSpace(refreshedSession.Alias) != "" {
 			run.SessionAlias = refreshedSession.Alias
@@ -672,13 +672,13 @@ func TestWorkerInferenceFreshResetIsolation(t *testing.T) {
 		"session_alias": run.SessionAlias,
 		"session_name":  run.SessionName,
 		"session_key":   run.SessionKey,
-		"gc_session_id": run.SessionKey,
+		"pc_session_id": run.SessionKey,
 		"before_output": readyOutput,
-		"reset_command": "gc session reset",
+		"reset_command": "pc session reset",
 		"reset_out":     strings.TrimSpace(resetOut),
 	}
 	if resetErr != nil {
-		reporter.Record(liveFailureResult(profileID, workertest.RequirementInferenceFreshReset, fmt.Sprintf("gc session reset failed: %v", resetErr), mergeEvidence(spawnEvidence, taskEvidence, resetEvidence)))
+		reporter.Record(liveFailureResult(profileID, workertest.RequirementInferenceFreshReset, fmt.Sprintf("pc session reset failed: %v", resetErr), mergeEvidence(spawnEvidence, taskEvidence, resetEvidence)))
 		t.FailNow()
 	}
 
@@ -743,7 +743,7 @@ func TestWorkerInferenceFreshResetIsolation(t *testing.T) {
 		"session_alias":    resetSession.Alias,
 		"session_name":     resetSession.SessionName,
 		"session_key":      resetSession.SessionKey,
-		"gc_session_id":    resetSession.SessionKey,
+		"pc_session_id":    resetSession.SessionKey,
 		"api_city_scope":   cityScope,
 		"message_delivery": "session_api",
 		"output_path":      proofPath,
@@ -1474,7 +1474,7 @@ func newLiveCity(t *testing.T) *helpers.City {
 	if err != nil {
 		t.Fatalf("worker-inference: creating city temp dir: %v", err)
 	}
-	if os.Getenv("GC_ACCEPTANCE_KEEP") != "1" {
+	if os.Getenv("PC_ACCEPTANCE_KEEP") != "1" {
 		t.Cleanup(func() {
 			_ = os.RemoveAll(baseDir)
 		})
@@ -1582,7 +1582,7 @@ func installLiveProviderCommandOverrideWithArgs(cityDir, provider, command strin
 		if provider == "antigravity" {
 			return appendLiveProviderEnvOverridesIfMissing(cityPath, text, provider, provider)
 		}
-		// gc init writes a thin builtin alias for the selected provider
+		// pc init writes a thin builtin alias for the selected provider
 		// (#2949); replace it with the live override instead of failing.
 		stripped, ok := stripThinBuiltinAliasSection(text, provider)
 		if !ok {
@@ -1628,7 +1628,7 @@ func installLiveProviderCommandOverrideWithArgs(cityDir, provider, command strin
 }
 
 // stripThinBuiltinAliasSection removes the `[providers.<name>]` section that
-// `gc init` emits as a thin builtin alias (base = "builtin:<name>" plus
+// `pc init` emits as a thin builtin alias (base = "builtin:<name>" plus
 // zero-value scalars). It returns ok=false when the section carries any other
 // configuration, so genuinely customized provider sections still fail loudly.
 func stripThinBuiltinAliasSection(text, provider string) (string, bool) {
@@ -1783,7 +1783,7 @@ func liveProviderEnvOverrides(provider string) map[string]string {
 	}
 	gcHome := ""
 	if liveEnv != nil {
-		gcHome = strings.TrimSpace(liveEnv.Get("GC_HOME"))
+		gcHome = strings.TrimSpace(liveEnv.Get("PC_HOME"))
 	}
 	if gcHome == "" {
 		return nil
@@ -1806,7 +1806,7 @@ func installDefaultPoolInferenceGitBaseline(cityDir string) error {
 	}
 	ignorePath := filepath.Join(cityDir, ".gitignore")
 	ignore := strings.Join([]string{
-		".gc/",
+		".pc/",
 		"",
 	}, "\n")
 	if err := os.WriteFile(ignorePath, []byte(ignore), 0o644); err != nil {
@@ -1814,8 +1814,8 @@ func installDefaultPoolInferenceGitBaseline(cityDir string) error {
 	}
 	for _, args := range [][]string{
 		{"init"},
-		{"config", "user.name", "Gas City Test"},
-		{"config", "user.email", "gc-test@test.local"},
+		{"config", "user.name", "Plasma City Test"},
+		{"config", "user.email", "pc-test@test.local"},
 		{"add", ".gitignore", "city.toml"},
 		{"commit", "-m", "test: baseline default pool city"},
 	} {
@@ -2027,9 +2027,9 @@ func closeLiveSessionsByTemplate(cityDir, template string) error {
 		if err != nil {
 			detail := strings.TrimSpace(closeOut)
 			if detail == "" {
-				return fmt.Errorf("gc session close %s: %w", session.ID, err)
+				return fmt.Errorf("pc session close %s: %w", session.ID, err)
 			}
-			return fmt.Errorf("gc session close %s: %w: %s", session.ID, err, detail)
+			return fmt.Errorf("pc session close %s: %w: %s", session.ID, err, detail)
 		}
 	}
 	return nil
@@ -2041,7 +2041,7 @@ func openLiveCityStore(cityDir string) (beads.Store, error) {
 		return nil, err
 	}
 	provider := strings.TrimSpace(cfg.Beads.Provider)
-	if override := strings.TrimSpace(liveEnv.Get("GC_BEADS")); override != "" {
+	if override := strings.TrimSpace(liveEnv.Get("PC_BEADS")); override != "" {
 		provider = override
 	}
 	if provider == "" {
@@ -2054,7 +2054,7 @@ func openLiveCityStore(cityDir string) (beads.Store, error) {
 	}
 	switch provider {
 	case "file":
-		beadsPath := filepath.Join(cityDir, ".gc", "beads.json")
+		beadsPath := filepath.Join(cityDir, ".pc", "beads.json")
 		store, err := beads.OpenFileStore(fsys.OSFS{}, beadsPath)
 		if err != nil {
 			return nil, err
@@ -2301,13 +2301,13 @@ func liveBeadStoreEnv(cityDir string) map[string]string {
 		env[key] = value
 	}
 	env["BEADS_DIR"] = filepath.Join(cityDir, ".beads")
-	env["GC_RIG"] = ""
-	env["GC_RIG_ROOT"] = ""
+	env["PC_RIG"] = ""
+	env["PC_RIG_ROOT"] = ""
 	if port := liveCurrentDoltPort(cityDir); port != "" {
-		env["GC_DOLT_PORT"] = port
+		env["PC_DOLT_PORT"] = port
 		env["BEADS_DOLT_PORT"] = port
 	}
-	if host := strings.TrimSpace(env["GC_DOLT_HOST"]); host != "" {
+	if host := strings.TrimSpace(env["PC_DOLT_HOST"]); host != "" {
 		env["BEADS_DOLT_HOST"] = host
 	}
 	return env
@@ -2319,7 +2319,7 @@ func liveCurrentDoltPort(cityDir string) string {
 			return port
 		}
 	}
-	statePaths, err := filepath.Glob(filepath.Join(cityDir, ".gc", "runtime", "packs", "*", "dolt-state.json"))
+	statePaths, err := filepath.Glob(filepath.Join(cityDir, ".pc", "runtime", "packs", "*", "dolt-state.json"))
 	if err != nil {
 		return ""
 	}
@@ -2362,7 +2362,7 @@ func startManagedInferenceSession(
 			"alias":    alias,
 			"init_out": strings.TrimSpace(initOut),
 			"stage":    "init",
-		}, fmt.Errorf("gc init failed: %w", initErr)
+		}, fmt.Errorf("pc init failed: %w", initErr)
 	}
 	if err := seedLiveProviderState(c.Dir); err != nil {
 		return inferenceSessionRun{}, nil, "", map[string]string{
@@ -2442,7 +2442,7 @@ func startManagedInferenceSession(
 		return err == nil
 	})
 	if !beadReady {
-		detail := beadStoreNotReadyDetail("bead store did not become ready after gc start", startErr)
+		detail := beadStoreNotReadyDetail("bead store did not become ready after pc start", startErr)
 		return inferenceSessionRun{}, nil, "", map[string]string{
 			"city_dir":  c.Dir,
 			"provider":  provider,
@@ -2525,7 +2525,7 @@ func startManagedInferenceSession(
 		"session_alias":  sessionInfo.Alias,
 		"session_name":   sessionInfo.SessionName,
 		"session_key":    sessionInfo.SessionKey,
-		"gc_session_id":  sessionInfo.SessionKey,
+		"pc_session_id":  sessionInfo.SessionKey,
 		"init_out":       strings.TrimSpace(initOut),
 		"start_out":      strings.TrimSpace(startOut),
 		"session_list":   sessionListJSON,
@@ -2582,7 +2582,7 @@ func freshWorkerOutputCandidates(cityDir, workBeadID, outputRel string) []string
 	return paths
 }
 
-// assignedWorkDirs resolves the gc.work_dir of the routed bead and of any bead
+// assignedWorkDirs resolves the pc.work_dir of the routed bead and of any bead
 // whose molecule root is that bead — a mol-do-work assignment executes in the
 // step bead's dir, which is created by the sling and so is unknown when the
 // prompt is composed.
@@ -2599,7 +2599,7 @@ func assignedWorkDirs(cityDir, workBeadID string) []string {
 		dirs = append(dirs, raw)
 	}
 	if bead, err := showBeadJSON(cityDir, workBeadID); err == nil {
-		add(metaString(bead.Metadata, "gc.work_dir"))
+		add(metaString(bead.Metadata, "pc.work_dir"))
 	}
 	// The step bead's dir is named for the step; enumerate the city root rather
 	// than guessing the id, since a molecule can fan out.
@@ -2650,7 +2650,7 @@ func runFreshInitSlingWorkForTarget(t *testing.T, provider, slingTarget, prompt,
 			"provider":   provider,
 			"output_rel": outputRel,
 			"init_out":   strings.TrimSpace(initOut),
-		}, nil, "spawn", fmt.Errorf("gc init failed: %w", initErr)
+		}, nil, "spawn", fmt.Errorf("pc init failed: %w", initErr)
 	}
 	if setupFn != nil {
 		if err := setupFn(c.Dir); err != nil {
@@ -2785,7 +2785,7 @@ func runFreshInitSlingWorkForTarget(t *testing.T, provider, slingTarget, prompt,
 		return err == nil
 	})
 	if !beadReady {
-		detail := beadStoreNotReadyDetail("bead store did not become ready after gc start", startErr)
+		detail := beadStoreNotReadyDetail("bead store did not become ready after pc start", startErr)
 		return inferenceRun{}, map[string]string{
 			"city_dir":   c.Dir,
 			"provider":   provider,
@@ -2807,7 +2807,7 @@ func runFreshInitSlingWorkForTarget(t *testing.T, provider, slingTarget, prompt,
 			"start_out":  strings.TrimSpace(startOut),
 			"sling_out":  strings.TrimSpace(out),
 			"output_rel": outputRel,
-		}, nil, "spawn", fmt.Errorf("gc sling failed: %w", err)
+		}, nil, "spawn", fmt.Errorf("pc sling failed: %w", err)
 	}
 	if workBeadID == "" {
 		return inferenceRun{}, map[string]string{
@@ -2817,7 +2817,7 @@ func runFreshInitSlingWorkForTarget(t *testing.T, provider, slingTarget, prompt,
 			"start_out":  strings.TrimSpace(startOut),
 			"sling_out":  strings.TrimSpace(out),
 			"output_rel": outputRel,
-		}, nil, "spawn", fmt.Errorf("gc sling output did not include a created bead id")
+		}, nil, "spawn", fmt.Errorf("pc sling output did not include a created bead id")
 	}
 
 	workBead, err := showBeadJSON(c.Dir, workBeadID)
@@ -2890,8 +2890,8 @@ func runFreshInitSlingWorkForTarget(t *testing.T, provider, slingTarget, prompt,
 			"session_list":    strings.TrimSpace(sessionListOut),
 			"supervisor_logs": strings.TrimSpace(supervisorLogsOut),
 			"work_status":     workBead.Status,
-			"routed_to":       metaString(workBead.Metadata, "gc.routed_to"),
-		}, nil, "spawn", fmt.Errorf("fresh city never spawned a running %s worker after gc sling", provider)
+			"routed_to":       metaString(workBead.Metadata, "pc.routed_to"),
+		}, nil, "spawn", fmt.Errorf("fresh city never spawned a running %s worker after pc sling", provider)
 	}
 
 	// A sling-routed worker runs in the work bead's assigned work dir, not the
@@ -2911,7 +2911,7 @@ func runFreshInitSlingWorkForTarget(t *testing.T, provider, slingTarget, prompt,
 		"--delivery",
 		hookNudgeDelivery,
 		spawnedSession.SessionName,
-		"Run gc hook --claim --drain-ack --json, complete the claimed work, close the work bead, and acknowledge drain.",
+		"Run pc hook --claim --drain-ack --json, complete the claimed work, close the work bead, and acknowledge drain.",
 	)
 	var lastWorkBead beadJSON
 	completed := false
@@ -2997,9 +2997,9 @@ func runFreshInitSlingWorkForTarget(t *testing.T, provider, slingTarget, prompt,
 	}
 	if strings.TrimSpace(lastWorkBead.ID) != "" {
 		taskEvidence["work_status"] = lastWorkBead.Status
-		taskEvidence["gc_outcome"] = metaString(lastWorkBead.Metadata, "gc.outcome")
+		taskEvidence["pc_outcome"] = metaString(lastWorkBead.Metadata, "pc.outcome")
 		taskEvidence["molecule_id"] = metaString(lastWorkBead.Metadata, "molecule_id")
-		taskEvidence["routed_to"] = metaString(lastWorkBead.Metadata, "gc.routed_to")
+		taskEvidence["routed_to"] = metaString(lastWorkBead.Metadata, "pc.routed_to")
 	}
 	if trimmed := strings.TrimSpace(hookNudgeOut); trimmed != "" {
 		taskEvidence["hook_nudge_out"] = trimmed
@@ -3058,7 +3058,7 @@ func liveProviderArgsAppend() []string {
 }
 
 func liveOpenCodeModel() string {
-	model := strings.TrimSpace(os.Getenv("GC_WORKER_INFERENCE_OPENCODE_MODEL"))
+	model := strings.TrimSpace(os.Getenv("PC_WORKER_INFERENCE_OPENCODE_MODEL"))
 	if model == "" {
 		return defaultOpenCodeGeminiModel
 	}
@@ -3066,7 +3066,7 @@ func liveOpenCodeModel() string {
 }
 
 func liveMimoCodeModel() string {
-	model := strings.TrimSpace(os.Getenv("GC_WORKER_INFERENCE_MIMOCODE_MODEL"))
+	model := strings.TrimSpace(os.Getenv("PC_WORKER_INFERENCE_MIMOCODE_MODEL"))
 	if model == "" {
 		return defaultMimoCodeModel
 	}
@@ -3074,7 +3074,7 @@ func liveMimoCodeModel() string {
 }
 
 func livePiModel() string {
-	model := strings.TrimSpace(os.Getenv("GC_WORKER_INFERENCE_PI_MODEL"))
+	model := strings.TrimSpace(os.Getenv("PC_WORKER_INFERENCE_PI_MODEL"))
 	if model == "" {
 		return defaultPiOllamaCloudModel
 	}
@@ -3099,7 +3099,7 @@ func runFreshManualSessionTurn(t *testing.T, provider, templateName, alias, prom
 			"alias":      alias,
 			"output_rel": outputRel,
 			"init_out":   strings.TrimSpace(initOut),
-		}, nil, "spawn", fmt.Errorf("gc init failed: %w", initErr)
+		}, nil, "spawn", fmt.Errorf("pc init failed: %w", initErr)
 	}
 	if err := seedLiveProviderState(c.Dir); err != nil {
 		return inferenceSessionRun{}, map[string]string{
@@ -3182,7 +3182,7 @@ func runFreshManualSessionTurn(t *testing.T, provider, templateName, alias, prom
 		return err == nil
 	})
 	if !beadReady {
-		detail := beadStoreNotReadyDetail("bead store did not become ready before gc session new", startErr)
+		detail := beadStoreNotReadyDetail("bead store did not become ready before pc session new", startErr)
 		return inferenceSessionRun{}, map[string]string{
 			"city_dir":    c.Dir,
 			"provider":    provider,
@@ -3207,7 +3207,7 @@ func runFreshManualSessionTurn(t *testing.T, provider, templateName, alias, prom
 			"init_out":    strings.TrimSpace(initOut),
 			"session_out": strings.TrimSpace(newOut),
 			"output_rel":  outputRel,
-		}, nil, "spawn", fmt.Errorf("gc session new failed: %w", newErr)
+		}, nil, "spawn", fmt.Errorf("pc session new failed: %w", newErr)
 	}
 	if sessionID == "" {
 		return inferenceSessionRun{}, map[string]string{
@@ -3218,7 +3218,7 @@ func runFreshManualSessionTurn(t *testing.T, provider, templateName, alias, prom
 			"init_out":    strings.TrimSpace(initOut),
 			"session_out": strings.TrimSpace(newOut),
 			"output_rel":  outputRel,
-		}, nil, "spawn", fmt.Errorf("gc session new output did not include a session id")
+		}, nil, "spawn", fmt.Errorf("pc session new output did not include a session id")
 	}
 	_, _ = runGCWithTimeout(liveShutdownTimeout, liveEnv, c.Dir, "stop", c.Dir)
 	_, _ = waitForManagedDoltStopped(c.Dir, liveStopBarrierTimeout)
@@ -3236,7 +3236,7 @@ func runFreshManualSessionTurn(t *testing.T, provider, templateName, alias, prom
 			"restart_out": strings.TrimSpace(restartOut),
 			"restart_err": strings.TrimSpace(errorString(restartErr)),
 			"output_rel":  outputRel,
-		}, nil, "spawn", fmt.Errorf("gc start after session new failed: %w", restartErr)
+		}, nil, "spawn", fmt.Errorf("pc start after session new failed: %w", restartErr)
 	}
 	wakeOut, wakeErr := runGCWithTimeout(90*time.Second, liveEnv, c.Dir, "session", "wake", sessionID)
 	if wakeErr != nil {
@@ -3252,7 +3252,7 @@ func runFreshManualSessionTurn(t *testing.T, provider, templateName, alias, prom
 			"start_out":   strings.TrimSpace(startOut),
 			"restart_out": strings.TrimSpace(restartOut),
 			"output_rel":  outputRel,
-		}, nil, "spawn", fmt.Errorf("gc session wake failed: %w", wakeErr)
+		}, nil, "spawn", fmt.Errorf("pc session wake failed: %w", wakeErr)
 	}
 
 	sessionInfo, statusOut, err := waitForSessionRunning(c.Dir, sessionID, "")
@@ -3394,7 +3394,7 @@ func runFreshManualSessionTurn(t *testing.T, provider, templateName, alias, prom
 		"session_id":            sessionID,
 		"session_name":          sessionInfo.SessionName,
 		"session_key":           sessionInfo.SessionKey,
-		"gc_session_id":         sessionInfo.SessionKey,
+		"pc_session_id":         sessionInfo.SessionKey,
 		"bootstrap_transcript":  bootstrapPath,
 		"bootstrap_entry_count": bootstrapEntryCount,
 		"init_out":              strings.TrimSpace(initOut),
@@ -3412,7 +3412,7 @@ func runFreshManualSessionTurn(t *testing.T, provider, templateName, alias, prom
 		"session_id":            sessionID,
 		"session_name":          sessionInfo.SessionName,
 		"session_key":           sessionInfo.SessionKey,
-		"gc_session_id":         sessionInfo.SessionKey,
+		"pc_session_id":         sessionInfo.SessionKey,
 		"bootstrap_transcript":  bootstrapPath,
 		"bootstrap_entry_count": bootstrapEntryCount,
 		"message_delivery":      "session_api",
@@ -3454,7 +3454,7 @@ func runFreshNamedSessionTurn(t *testing.T, provider, identity, prompt, outputRe
 			"identity":   identity,
 			"output_rel": outputRel,
 			"init_out":   strings.TrimSpace(initOut),
-		}, nil, "spawn", fmt.Errorf("gc init failed: %w", initErr)
+		}, nil, "spawn", fmt.Errorf("pc init failed: %w", initErr)
 	}
 	if err := seedLiveProviderState(c.Dir); err != nil {
 		return inferenceSessionRun{}, map[string]string{
@@ -3509,7 +3509,7 @@ func runFreshNamedSessionTurn(t *testing.T, provider, identity, prompt, outputRe
 		return err == nil
 	})
 	if !beadReady {
-		detail := beadStoreNotReadyDetail("bead store did not become ready after gc start", startErr)
+		detail := beadStoreNotReadyDetail("bead store did not become ready after pc start", startErr)
 		return inferenceSessionRun{}, map[string]string{
 			"city_dir":   c.Dir,
 			"provider":   provider,
@@ -3545,7 +3545,7 @@ func runFreshNamedSessionTurn(t *testing.T, provider, identity, prompt, outputRe
 			"session_alias": sessionInfo.Alias,
 			"session_name":  sessionInfo.SessionName,
 			"session_key":   sessionInfo.SessionKey,
-			"gc_session_id": sessionInfo.SessionKey,
+			"pc_session_id": sessionInfo.SessionKey,
 			"init_out":      strings.TrimSpace(initOut),
 			"start_out":     strings.TrimSpace(startOut),
 			"status":        strings.TrimSpace(statusOut),
@@ -3562,7 +3562,7 @@ func runFreshNamedSessionTurn(t *testing.T, provider, identity, prompt, outputRe
 			"session_alias":         sessionInfo.Alias,
 			"session_name":          sessionInfo.SessionName,
 			"session_key":           sessionInfo.SessionKey,
-			"gc_session_id":         sessionInfo.SessionKey,
+			"pc_session_id":         sessionInfo.SessionKey,
 			"bootstrap_transcript":  bootstrapPath,
 			"bootstrap_entry_count": strconv.Itoa(len(bootstrapSnapshot.Entries)),
 			"init_out":              strings.TrimSpace(initOut),
@@ -3579,7 +3579,7 @@ func runFreshNamedSessionTurn(t *testing.T, provider, identity, prompt, outputRe
 			"session_alias":         sessionInfo.Alias,
 			"session_name":          sessionInfo.SessionName,
 			"session_key":           sessionInfo.SessionKey,
-			"gc_session_id":         sessionInfo.SessionKey,
+			"pc_session_id":         sessionInfo.SessionKey,
 			"bootstrap_transcript":  bootstrapPath,
 			"bootstrap_entry_count": strconv.Itoa(len(bootstrapSnapshot.Entries)),
 			"init_out":              strings.TrimSpace(initOut),
@@ -3610,7 +3610,7 @@ func runFreshNamedSessionTurn(t *testing.T, provider, identity, prompt, outputRe
 				"session_id":            sessionInfo.ID,
 				"session_name":          sessionInfo.SessionName,
 				"session_key":           sessionInfo.SessionKey,
-				"gc_session_id":         sessionInfo.SessionKey,
+				"pc_session_id":         sessionInfo.SessionKey,
 				"bootstrap_transcript":  bootstrapPath,
 				"bootstrap_entry_count": strconv.Itoa(len(bootstrapSnapshot.Entries)),
 				"init_out":              strings.TrimSpace(initOut),
@@ -3624,12 +3624,12 @@ func runFreshNamedSessionTurn(t *testing.T, provider, identity, prompt, outputRe
 				"session_id":            sessionInfo.ID,
 				"session_name":          sessionInfo.SessionName,
 				"session_key":           sessionInfo.SessionKey,
-				"gc_session_id":         sessionInfo.SessionKey,
+				"pc_session_id":         sessionInfo.SessionKey,
 				"bootstrap_transcript":  bootstrapPath,
 				"bootstrap_entry_count": strconv.Itoa(len(bootstrapSnapshot.Entries)),
 				"nudge_out":             strings.TrimSpace(nudgeOut),
 				"output_path":           outputPath,
-			}, "task", fmt.Errorf("gc session nudge failed: %w", err)
+			}, "task", fmt.Errorf("pc session nudge failed: %w", err)
 	}
 	if nudgeTimedOut {
 		if blocked, blockErr := detectLiveBlockedInteraction(c.Dir, sessionInfo.SessionName); blockErr == nil && blocked != nil {
@@ -3641,7 +3641,7 @@ func runFreshNamedSessionTurn(t *testing.T, provider, identity, prompt, outputRe
 				"session_alias":         sessionInfo.Alias,
 				"session_name":          sessionInfo.SessionName,
 				"session_key":           sessionInfo.SessionKey,
-				"gc_session_id":         sessionInfo.SessionKey,
+				"pc_session_id":         sessionInfo.SessionKey,
 				"bootstrap_transcript":  bootstrapPath,
 				"bootstrap_entry_count": strconv.Itoa(len(bootstrapSnapshot.Entries)),
 				"nudge_out":             strings.TrimSpace(nudgeOut),
@@ -3703,7 +3703,7 @@ func runFreshNamedSessionTurn(t *testing.T, provider, identity, prompt, outputRe
 		"session_alias":         sessionInfo.Alias,
 		"session_name":          sessionInfo.SessionName,
 		"session_key":           sessionInfo.SessionKey,
-		"gc_session_id":         sessionInfo.SessionKey,
+		"pc_session_id":         sessionInfo.SessionKey,
 		"bootstrap_transcript":  bootstrapPath,
 		"bootstrap_entry_count": strconv.Itoa(len(bootstrapSnapshot.Entries)),
 		"init_out":              strings.TrimSpace(initOut),
@@ -3720,7 +3720,7 @@ func runFreshNamedSessionTurn(t *testing.T, provider, identity, prompt, outputRe
 		"session_alias":         sessionInfo.Alias,
 		"session_name":          sessionInfo.SessionName,
 		"session_key":           sessionInfo.SessionKey,
-		"gc_session_id":         sessionInfo.SessionKey,
+		"pc_session_id":         sessionInfo.SessionKey,
 		"bootstrap_transcript":  bootstrapPath,
 		"bootstrap_entry_count": strconv.Itoa(len(bootstrapSnapshot.Entries)),
 		"output_path":           outputPath,
@@ -3752,9 +3752,9 @@ func seedLiveProviderState(cityDir string) error {
 	if err := installLiveWorkspaceBDBinaryPin(cityDir); err != nil {
 		return fmt.Errorf("pinning live bd binary: %w", err)
 	}
-	gcHome := strings.TrimSpace(liveEnv.Get("GC_HOME"))
+	gcHome := strings.TrimSpace(liveEnv.Get("PC_HOME"))
 	if gcHome == "" {
-		return fmt.Errorf("GC_HOME is empty")
+		return fmt.Errorf("PC_HOME is empty")
 	}
 	switch liveSetup.Profile {
 	case workerpkg.ProfileClaudeTmuxCLI:
@@ -3791,7 +3791,7 @@ func installInferenceProbeAgent(cityDir string, includeNamedSessionArgs ...bool)
 		return err
 	}
 	prompt := strings.TrimSpace(`
-You are a worker-inference probe session for Gas City tests.
+You are a worker-inference probe session for Plasma City tests.
 
 Follow the user's requests directly.
 Use the workspace tools when needed.
@@ -3939,12 +3939,12 @@ func restartLiveCity(cityDir, expectedSessionName string) (string, string, error
 func stopLiveCityForRestart(cityDir, expectedSessionName string) (string, error) {
 	stopOut, stopErr := runGCWithTimeout(liveShutdownTimeout, liveEnv, cityDir, "stop", cityDir)
 	if stopErr != nil {
-		return stopOut, fmt.Errorf("gc stop failed before restart: %w", stopErr)
+		return stopOut, fmt.Errorf("pc stop failed before restart: %w", stopErr)
 	}
 	supervisorStopOut, supervisorStopErr := runGCWithTimeout(liveShutdownTimeout, liveEnv, "", "supervisor", "stop")
 	stopOut = strings.TrimSpace(strings.TrimSpace(stopOut) + "\n" + strings.TrimSpace(supervisorStopOut))
 	if supervisorStopErr != nil {
-		return stopOut, fmt.Errorf("gc supervisor stop failed before restart: %w", supervisorStopErr)
+		return stopOut, fmt.Errorf("pc supervisor stop failed before restart: %w", supervisorStopErr)
 	}
 	stopBarrierOut, stopBarrierErr := waitForManagedDoltStopped(cityDir, liveStopBarrierTimeout)
 	stopOut = strings.TrimSpace(strings.TrimSpace(stopOut) + "\n" + strings.TrimSpace(stopBarrierOut))
@@ -3978,7 +3978,7 @@ func beadStoreNotReadyDetail(prefix string, startErr error) string {
 	if isRunTimeout(startErr) {
 		return fmt.Sprintf("%s timed out: %v", prefix, startErr)
 	}
-	return fmt.Sprintf("%s after initial gc start error: %v", prefix, startErr)
+	return fmt.Sprintf("%s after initial pc start error: %v", prefix, startErr)
 }
 
 func errorString(err error) string {
@@ -3995,7 +3995,7 @@ type liveManagedDoltState struct {
 }
 
 func waitForManagedDoltStopped(cityDir string, timeout time.Duration) (string, error) {
-	statePath := filepath.Join(cityDir, ".gc", "runtime", "packs", "dolt", "dolt-state.json")
+	statePath := filepath.Join(cityDir, ".pc", "runtime", "packs", "dolt", "dolt-state.json")
 	portPath := filepath.Join(cityDir, ".beads", "dolt-server.port")
 
 	var lastDetail string
@@ -4199,9 +4199,9 @@ func prependStatusDiagnostic(cityDir, diag string) string {
 }
 
 func liveCityAPIClient(cityDir string) (*api.Client, string, error) {
-	gcHome := strings.TrimSpace(liveEnv.Get("GC_HOME"))
+	gcHome := strings.TrimSpace(liveEnv.Get("PC_HOME"))
 	if gcHome == "" {
-		return nil, "", fmt.Errorf("GC_HOME is empty")
+		return nil, "", fmt.Errorf("PC_HOME is empty")
 	}
 	supervisorCfg, err := supervisor.LoadConfig(filepath.Join(gcHome, "supervisor.toml"))
 	if err != nil {
@@ -4458,7 +4458,7 @@ func waitForTmuxSessionStopped(sessionName string, timeout, interval time.Durati
 		return lastErr
 	}
 	if lastLive {
-		return fmt.Errorf("tmux session %q still running after gc stop", sessionName)
+		return fmt.Errorf("tmux session %q still running after pc stop", sessionName)
 	}
 	return nil
 }
@@ -4467,7 +4467,7 @@ func waitForTranscript(adapter workerpkg.SessionLogAdapter, profile workerpkg.Pr
 	evidence := map[string]string{
 		"work_dir":      workDir,
 		"profile":       string(profile),
-		"gc_session_id": gcSessionID,
+		"pc_session_id": gcSessionID,
 	}
 	if strings.TrimSpace(sessionName) != "" {
 		evidence["session_name"] = sessionName
@@ -4700,7 +4700,7 @@ func waitForTranscriptPath(adapter workerpkg.SessionLogAdapter, profile workerpk
 	transcriptPath = strings.TrimSpace(transcriptPath)
 	evidence := map[string]string{
 		"profile":         string(profile),
-		"gc_session_id":   gcSessionID,
+		"pc_session_id":   gcSessionID,
 		"transcript_path": transcriptPath,
 	}
 	if transcriptPath == "" {
@@ -4747,7 +4747,7 @@ func waitForContinuationTranscript(
 	evidence := map[string]string{
 		"work_dir":             workDir,
 		"profile":              string(profile),
-		"gc_session_id":        gcSessionID,
+		"pc_session_id":        gcSessionID,
 		"before_transcript":    beforeTranscriptPath,
 		"before_entry_count":   strconv.Itoa(len(beforeSnapshot.Entries)),
 		"before_logical_conv":  beforeSnapshot.LogicalConversationID,
@@ -5163,7 +5163,7 @@ func enrichLiveFailureEvidence(profileID workertest.ProfileID, evidence map[stri
 		enriched["pane_capture_error"] = paneErr.Error()
 	}
 	adapter := workerpkg.SessionLogAdapter{SearchPaths: liveSetup.SearchPaths}
-	gcSessionID := strings.TrimSpace(enriched["gc_session_id"])
+	gcSessionID := strings.TrimSpace(enriched["pc_session_id"])
 	if gcSessionID == "" {
 		gcSessionID = strings.TrimSpace(enriched["session_key"])
 	}
@@ -5324,14 +5324,14 @@ func mergeEvidence(parts ...map[string]string) map[string]string {
 func runGCWithTimeout(timeout time.Duration, env *helpers.Env, dir string, args ...string) (string, error) {
 	gcPath, err := helpers.ResolveGCPath(env)
 	if err != nil {
-		return "", fmt.Errorf("gc path: %w", err)
+		return "", fmt.Errorf("pc path: %w", err)
 	}
 
 	return runExternalWithTimeout(timeout, env, dir, gcPath, args...)
 }
 
 func runExternalWithTimeout(timeout time.Duration, env *helpers.Env, dir, name string, args ...string) (string, error) {
-	outFile, err := os.CreateTemp("", "gc-worker-command-*.log")
+	outFile, err := os.CreateTemp("", "pc-worker-command-*.log")
 	if err != nil {
 		return "", err
 	}

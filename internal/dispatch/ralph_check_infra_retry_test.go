@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // TestProcessRalphCheckInfraTimeoutDoesNotBurnAttempt is the regression for the
@@ -14,7 +14,7 @@ import (
 // attempt, so after 3 attempts abort_scope fired on genuinely-green PRs.
 //
 // A GateTimeout (the gate could not finish) is an infra outcome — the gate
-// never produced a verdict — and must NOT burn a gc.attempt. It re-runs via the
+// never produced a verdict — and must NOT burn a pc.attempt. It re-runs via the
 // benign ErrControlPending path, bumping only the separate infra-retry counter.
 func TestProcessRalphCheckInfraTimeoutDoesNotBurnAttempt(t *testing.T) {
 	t.Parallel()
@@ -38,10 +38,10 @@ func TestProcessRalphCheckInfraTimeoutDoesNotBurnAttempt(t *testing.T) {
 
 	got := mustGetBead(t, store, check1.ID)
 	if a := got.Metadata[beadmeta.AttemptMetadataKey]; a != "1" {
-		t.Errorf("gc.attempt = %q, want 1 (an infra gate-exec error must not burn an attempt)", a)
+		t.Errorf("pc.attempt = %q, want 1 (an infra gate-exec error must not burn an attempt)", a)
 	}
 	if r := got.Metadata[beadmeta.CheckInfraRetryMetadataKey]; r != "1" {
-		t.Errorf("gc.check_infra_retry = %q, want 1", r)
+		t.Errorf("pc.check_infra_retry = %q, want 1", r)
 	}
 	if got.Status == "closed" {
 		t.Errorf("check bead should stay open for the re-run, got closed")

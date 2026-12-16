@@ -47,12 +47,12 @@ func TestResolveTokenFileTildeExpansion(t *testing.T) {
 }
 
 func TestResolveTokenEnvUnsetErrorNamesTheName(t *testing.T) {
-	t.Setenv("GC_TEST_MISSING_TOK", "")
-	_, err := Resolve(Rule{Match: "github.com", TokenEnv: "GC_TEST_MISSING_TOK"})
+	t.Setenv("PC_TEST_MISSING_TOK", "")
+	_, err := Resolve(Rule{Match: "github.com", TokenEnv: "PC_TEST_MISSING_TOK"})
 	if err == nil {
 		t.Fatalf("expected error for unset env var")
 	}
-	if !strings.Contains(err.Error(), "GC_TEST_MISSING_TOK") {
+	if !strings.Contains(err.Error(), "PC_TEST_MISSING_TOK") {
 		t.Fatalf("error must name the env var, got %v", err)
 	}
 }
@@ -70,8 +70,8 @@ func TestResolveErrorsNeverLeakSecret(t *testing.T) {
 }
 
 func TestResolveTokenEnvValue(t *testing.T) {
-	t.Setenv("GC_TEST_TOK", "envtok")
-	cred, err := Resolve(Rule{Match: "github.com", TokenEnv: "GC_TEST_TOK"})
+	t.Setenv("PC_TEST_TOK", "envtok")
+	cred, err := Resolve(Rule{Match: "github.com", TokenEnv: "PC_TEST_TOK"})
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}

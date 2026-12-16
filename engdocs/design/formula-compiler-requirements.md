@@ -4,7 +4,7 @@
 |---|---|
 | Status | Implemented |
 | Date | 2026-05-20 |
-| Issue | [gastownhall/gascity#1760](https://github.com/gastownhall/gascity/issues/1760) |
+| Issue | [honki12345/plasma-city#1760](https://github.com/honki12345/plasma-city/issues/1760) |
 | Replaces | Formula `contract = "graph.v2"` as the user-facing compiler requirement |
 
 This document defines the small authoring surface for formulas that need a
@@ -38,7 +38,7 @@ formula_compiler = ">=2.0.0"
 minimum formula compiler capability needed to parse and compile the formula.
 It does not select a compiler implementation.
 
-Gas City will initially expose a hardcoded formula compiler capability
+Plasma City will initially expose a hardcoded formula compiler capability
 constant. The active host capability is:
 
 ```text
@@ -113,7 +113,7 @@ Unknown keys under `[requires]` fail validation.
 state_store = ">=2.0.0"
 ```
 
-This is rejected. Gas City should not silently ignore requirement axes it does
+This is rejected. Plasma City should not silently ignore requirement axes it does
 not understand.
 
 ## Validation Rules
@@ -139,7 +139,7 @@ Minimum rules:
 9. Non-overlapping composed requirements are rejected with
    `formula.compiler_requirement_conflict`.
 
-Gas City should use a standard semver comparator implementation rather than a
+Plasma City should use a standard semver comparator implementation rather than a
 custom parser.
 
 ## Error Contract
@@ -177,7 +177,7 @@ needs it.
 
 ## Doctor Surface
 
-`gc doctor` includes a formula requirements check over visible city and rig
+`pc doctor` includes a formula requirements check over visible city and rig
 formula layers. It reports deprecated `contract = "graph.v2"` aliases with
 migration guidance, v2-only formula constructs that lack an explicit compiler
 requirement, cities that disable `formula_v2` while visible formulas require
@@ -186,7 +186,7 @@ conflicts that would otherwise only appear when cooking a formula.
 
 ## Compatibility
 
-New formulas that only use `[requires]` may be invisible to old Gas City
+New formulas that only use `[requires]` may be invisible to old Plasma City
 versions that only understand `contract = "graph.v2"`. That is acceptable.
 
 First-party formulas may keep both declarations during migration when old

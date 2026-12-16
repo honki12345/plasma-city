@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// TestE2E_Kill verifies that gc session kill stops the agent session.
+// TestE2E_Kill verifies that pc session kill stops the agent session.
 func TestE2E_Kill(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -21,13 +21,13 @@ func TestE2E_Kill(t *testing.T) {
 	// Agent should be running.
 	out, err := gc(cityDir, "session", "list")
 	if err != nil {
-		t.Fatalf("gc session list failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc session list failed: %v\noutput: %s", err, out)
 	}
 
 	// Kill the agent.
 	out, err = gc(cityDir, "session", "kill", "killme")
 	if err != nil {
-		t.Fatalf("gc session kill failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc session kill failed: %v\noutput: %s", err, out)
 	}
 
 	// Give it a moment to die.
@@ -37,11 +37,11 @@ func TestE2E_Kill(t *testing.T) {
 	out, err = gc(cityDir, "session", "list")
 	if err != nil {
 		// Some providers may error on list of dead agent; that's OK.
-		t.Logf("gc session list after kill: %v\noutput: %s", err, out)
+		t.Logf("pc session list after kill: %v\noutput: %s", err, out)
 	}
 }
 
-// TestE2E_StopGraceful verifies that gc stop shuts down all agents.
+// TestE2E_StopGraceful verifies that pc stop shuts down all agents.
 func TestE2E_StopGraceful(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -57,11 +57,11 @@ func TestE2E_StopGraceful(t *testing.T) {
 	// Stop should succeed cleanly.
 	out, err := gc("", "stop", cityDir)
 	if err != nil {
-		t.Fatalf("gc stop failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc stop failed: %v\noutput: %s", err, out)
 	}
 }
 
-// TestE2E_Restart verifies that gc restart stops and restarts all agents.
+// TestE2E_Restart verifies that pc restart stops and restarts all agents.
 func TestE2E_Restart(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -80,7 +80,7 @@ func TestE2E_Restart(t *testing.T) {
 	// Restart.
 	out, err := gc("", "restart", cityDir)
 	if err != nil {
-		t.Fatalf("gc restart failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc restart failed: %v\noutput: %s", err, out)
 	}
 
 	// Wait for new report (proves agent restarted).
@@ -90,8 +90,8 @@ func TestE2E_Restart(t *testing.T) {
 	}
 }
 
-// TestE2E_SuspendResume_Agent verifies that gc agent suspend prevents
-// the agent from running, and gc agent resume allows it to restart.
+// TestE2E_SuspendResume_Agent verifies that pc agent suspend prevents
+// the agent from running, and pc agent resume allows it to restart.
 func TestE2E_SuspendResume_Agent(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -106,7 +106,7 @@ func TestE2E_SuspendResume_Agent(t *testing.T) {
 	// Suspend the agent.
 	out, err := gc(cityDir, "agent", "suspend", "suspendee")
 	if err != nil {
-		t.Fatalf("gc agent suspend failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc agent suspend failed: %v\noutput: %s", err, out)
 	}
 
 	// Kill it to simulate controller stopping suspended agent.
@@ -128,7 +128,7 @@ func TestE2E_SuspendResume_Agent(t *testing.T) {
 	// Resume the agent.
 	out, err = gc(cityDir, "agent", "resume", "suspendee")
 	if err != nil {
-		t.Fatalf("gc agent resume failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc agent resume failed: %v\noutput: %s", err, out)
 	}
 
 	// The controller is already running, so resume alone should let it wake
@@ -139,8 +139,8 @@ func TestE2E_SuspendResume_Agent(t *testing.T) {
 	}
 }
 
-// TestE2E_SuspendResume_City verifies that gc suspend stops all agents
-// and gc resume allows them to restart.
+// TestE2E_SuspendResume_City verifies that pc suspend stops all agents
+// and pc resume allows them to restart.
 func TestE2E_SuspendResume_City(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -155,7 +155,7 @@ func TestE2E_SuspendResume_City(t *testing.T) {
 	// Suspend the entire city.
 	out, err := gc("", "suspend", cityDir)
 	if err != nil {
-		t.Fatalf("gc suspend failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc suspend failed: %v\noutput: %s", err, out)
 	}
 
 	// Kill existing agent.
@@ -177,7 +177,7 @@ func TestE2E_SuspendResume_City(t *testing.T) {
 	// Resume the city.
 	out, err = gc("", "resume", cityDir)
 	if err != nil {
-		t.Fatalf("gc resume failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc resume failed: %v\noutput: %s", err, out)
 	}
 
 	// Resume should allow the running controller to restart the agent.
@@ -187,7 +187,7 @@ func TestE2E_SuspendResume_City(t *testing.T) {
 	}
 }
 
-// TestE2E_StartIsIdempotentForSupervisorManagedCity verifies that gc start
+// TestE2E_StartIsIdempotentForSupervisorManagedCity verifies that pc start
 // succeeds when the city is already running under the supervisor.
 func TestE2E_StartIsIdempotentForSupervisorManagedCity(t *testing.T) {
 	city := e2eCity{
@@ -204,14 +204,14 @@ func TestE2E_StartIsIdempotentForSupervisorManagedCity(t *testing.T) {
 	// re-registering an already managed city is intentionally idempotent.
 	out, err := gc("", "start", cityDir)
 	if err != nil {
-		t.Fatalf("gc start (second) failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc start (second) failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "City started under supervisor.") {
-		t.Fatalf("gc start (second) output = %q, want supervisor start success", out)
+		t.Fatalf("pc start (second) output = %q, want supervisor start success", out)
 	}
 }
 
-// TestE2E_Handoff_Remote verifies that gc handoff --target sends mail to
+// TestE2E_Handoff_Remote verifies that pc handoff --target sends mail to
 // the target agent.
 func TestE2E_Handoff_Remote(t *testing.T) {
 	city := e2eCity{
@@ -225,13 +225,13 @@ func TestE2E_Handoff_Remote(t *testing.T) {
 	// Remote handoff.
 	out, err := gc(cityDir, "handoff", "--target", "target", "Context refresh", "Check status")
 	if err != nil {
-		t.Fatalf("gc handoff --target failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc handoff --target failed: %v\noutput: %s", err, out)
 	}
 
 	// Verify mail was delivered to target.
 	out, err = gc(cityDir, "mail", "inbox", "target")
 	if err != nil {
-		t.Fatalf("gc mail inbox failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail inbox failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "Context refresh") {
 		t.Errorf("expected handoff mail in target inbox:\n%s", out)

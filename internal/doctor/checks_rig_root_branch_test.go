@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // RED tests for RigRootBranchCheck (ga-l0jx0r). They fail to compile until
@@ -172,8 +172,8 @@ func TestRigRootBranchCheck_NonMainDefaultBranchMatches_OK(t *testing.T) {
 
 // TestRigRootBranchCheck_IgnoresPoisonedGitEnv proves the rig root-branch check
 // resolves the rig's own branch and dirty state even when git-locating
-// environment variables point at an unrelated repository. Running gc doctor (or
-// gc start warm-up) inside a pre-commit hook or nested worktree exports
+// environment variables point at an unrelated repository. Running pc doctor (or
+// pc start warm-up) inside a pre-commit hook or nested worktree exports
 // GIT_DIR/GIT_WORK_TREE for the parent repo; without git.SanitizedEnv() the
 // leaked vars make rev-parse and status report the poisoned repo, so the check
 // would clear (or warn on) the wrong repository.

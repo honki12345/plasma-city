@@ -26,9 +26,9 @@ func TestNotifyChangePayloadDecodesViaSharedDecoder(t *testing.T) {
 		ParentID:  "gcg-root",
 		Ref:       "mol-adopt-pr-v2",
 		Metadata: map[string]string{
-			"gc.formula_contract": "graph.v2",
-			"gc.kind":             "run",
-			"gc.step_id":          "gcg-step-1",
+			"pc.formula_contract": "graph.v2",
+			"pc.kind":             "run",
+			"pc.step_id":          "gcg-step-1",
 		},
 	}
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # conformance.sh — minimal file-backed bead store for exec protocol conformance testing.
 #
-# State lives in $GC_STORE_ROOT (one JSON file per bead, plus a counter file).
+# State lives in $PC_STORE_ROOT (one JSON file per bead, plus a counter file).
 # Dependencies: bash, jq.
 #
 # This script implements the full exec beads protocol so that
@@ -12,19 +12,19 @@ set -euo pipefail
 op="${1:?usage: conformance.sh <operation> [args...]}"
 shift
 
-: "${GC_STORE_ROOT:?GC_STORE_ROOT must be set}"
-: "${GC_STORE_SCOPE:?GC_STORE_SCOPE must be set}"
-: "${GC_BEADS_PREFIX:?GC_BEADS_PREFIX must be set}"
+: "${PC_STORE_ROOT:?PC_STORE_ROOT must be set}"
+: "${PC_STORE_SCOPE:?PC_STORE_SCOPE must be set}"
+: "${PC_BEADS_PREFIX:?PC_BEADS_PREFIX must be set}"
 
-case "$GC_STORE_SCOPE" in
+case "$PC_STORE_SCOPE" in
 city | rig) ;;
 *)
-	echo "GC_STORE_SCOPE must be city or rig, got $GC_STORE_SCOPE" >&2
+	echo "PC_STORE_SCOPE must be city or rig, got $PC_STORE_SCOPE" >&2
 	exit 1
 	;;
 esac
 
-STATE_ROOT="$GC_STORE_ROOT"
+STATE_ROOT="$PC_STORE_ROOT"
 DEPS_FILE="$STATE_ROOT/.deps.json"
 
 # normalize_bead_output applies metadata reconstruction to a bead JSON object.
@@ -245,7 +245,7 @@ ready)
 	# shellcheck disable=SC2086
 	jq -s --argjson deps "$deps" "
 	  [.[] | $JQ_NORMALIZE_BEAD] as \$beads
-	  | (\$beads | map({key: .id, value: {status: .status, work_outcome: (if .metadata[\"gc.outcome\"] == \"pass\" and (.metadata[\"gc.step_ref\"] // \"\") != \"\" then \"\" else (.metadata[\"gc.work_outcome\"] // \"\") end)}}) | from_entries) as \$byid
+	  | (\$beads | map({key: .id, value: {status: .status, work_outcome: (if .metadata[\"pc.outcome\"] == \"pass\" and (.metadata[\"pc.step_ref\"] // \"\") != \"\" then \"\" else (.metadata[\"pc.work_outcome\"] // \"\") end)}}) | from_entries) as \$byid
 	  | [\$beads[] | select(.status == \"open\") | . as \$b | select(
 	      [\$deps[] | select(.issue_id == \$b.id and (.type == \"blocks\" or .type == \"waits-for\" or .type == \"conditional-blocks\"))]
 	      | all(\$byid[.depends_on_id].status == \"closed\" and \$byid[.depends_on_id].work_outcome != \"blocked\")

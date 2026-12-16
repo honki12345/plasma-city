@@ -2,7 +2,7 @@
 
 // Supervisor and city registry acceptance tests.
 //
-// These exercise gc cities, register, unregister, and supervisor status
+// These exercise pc cities, register, unregister, and supervisor status
 // as a black box. The test supervisor is started by TestMain, so
 // supervisor status should report it as running.
 package acceptance_test
@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestCitiesCommand(t *testing.T) {
@@ -21,11 +21,11 @@ func TestCitiesCommand(t *testing.T) {
 
 	out, err := helpers.RunGC(testEnv, "", "cities")
 	if err != nil {
-		t.Fatalf("gc cities failed: %v\n%s", err, out)
+		t.Fatalf("pc cities failed: %v\n%s", err, out)
 	}
 	// After init, at least one city should be registered.
 	if strings.TrimSpace(out) == "" {
-		t.Fatal("gc cities produced empty output after init")
+		t.Fatal("pc cities produced empty output after init")
 	}
 }
 
@@ -33,7 +33,7 @@ func TestRegisterUnregister(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
 	c.Init("claude")
 
-	// gc init registers the city and starts its controller; gc stop both
+	// pc init registers the city and starts its controller; pc stop both
 	// stops that controller and unregisters the city. Stop here so the
 	// register/unregister lifecycle below starts from an empty registry.
 	c.GC("stop", c.Dir) //nolint:errcheck
@@ -41,29 +41,29 @@ func TestRegisterUnregister(t *testing.T) {
 	t.Run("Register", func(t *testing.T) {
 		out, err := c.GC("register", c.Dir)
 		if err != nil {
-			t.Fatalf("gc register failed: %v\n%s", err, out)
+			t.Fatalf("pc register failed: %v\n%s", err, out)
 		}
 	})
 
 	t.Run("Unregister", func(t *testing.T) {
 		out, err := c.GC("unregister", c.Dir)
 		if err != nil {
-			t.Fatalf("gc unregister failed: %v\n%s", err, out)
+			t.Fatalf("pc unregister failed: %v\n%s", err, out)
 		}
 	})
 
 	t.Run("UnregisterNotRegisteredFailsLoudly", func(t *testing.T) {
 		// The previous subtest unregistered the city, so the path no longer
-		// resolves to a registered city. gc unregister must fail loudly
+		// resolves to a registered city. pc unregister must fail loudly
 		// instead of reporting a false success (ga-m3ev9r) — otherwise a
 		// mistyped path, or a name passed where a path belongs, looks like it
 		// worked while the city stays registered.
 		out, err := c.GC("unregister", c.Dir)
 		if err == nil {
-			t.Fatalf("gc unregister on a not-registered city succeeded; want failure\n%s", out)
+			t.Fatalf("pc unregister on a not-registered city succeeded; want failure\n%s", out)
 		}
 		if !strings.Contains(out, "no registered city") {
-			t.Fatalf("gc unregister output = %q, want a 'no registered city' diagnostic", out)
+			t.Fatalf("pc unregister output = %q, want a 'no registered city' diagnostic", out)
 		}
 	})
 
@@ -91,7 +91,7 @@ func TestSupervisorStatus(t *testing.T) {
 
 func TestSupervisorReload(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
-	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
+	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "swarm"))
 
 	// Reload triggers immediate reconciliation.
 	out, err := helpers.RunGC(testEnv, "", "supervisor", "reload")

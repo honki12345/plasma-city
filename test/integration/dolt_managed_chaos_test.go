@@ -152,7 +152,7 @@ func TestManagedDoltMailRebindRawBDReady(t *testing.T) {
 
 	out, err := gcDolt(h.cityDir, "mail", "send", "rig-worker", "managed-dolt-mail-rebind")
 	if err != nil {
-		t.Fatalf("gc mail send rig-worker after hard kill: %v\n%s", err, out)
+		t.Fatalf("pc mail send rig-worker after hard kill: %v\n%s", err, out)
 	}
 
 	cityRaw, cityErr := h.runCityRawBD("list", "--json", "--all", "--limit=0")
@@ -170,7 +170,7 @@ func TestManagedDoltMailRebindRawBDReady(t *testing.T) {
 		if afterErr == nil {
 			_ = h.waitForPortMirrors(after.Port, 5*time.Second)
 		}
-		t.Fatalf("raw bd not ready when gc mail send returned; cityErr=%v cityOut=%s rigErr=%v rigOut=%s after=%+v afterErr=%v", cityErr, cityRaw, rigErr, rigRaw, after, afterErr)
+		t.Fatalf("raw bd not ready when pc mail send returned; cityErr=%v cityOut=%s rigErr=%v rigOut=%s after=%+v afterErr=%v", cityErr, cityRaw, rigErr, rigRaw, after, afterErr)
 	}
 	if afterErr != nil {
 		t.Fatalf("managed runtime did not publish a replacement pid/port after raw bd recovered; afterErr=%v cityOut=%s rigOut=%s", afterErr, cityRaw, rigRaw)
@@ -217,7 +217,7 @@ func TestManagedDoltMailInboxCityRecoveryKeepsScopesRawReady(t *testing.T) {
 
 	out, err := gcDolt(h.cityDir, "mail", "inbox", "city-worker")
 	if err != nil {
-		t.Fatalf("gc mail inbox city-worker after hard kill old_port=%d: %v\n%s", before.Port, err, out)
+		t.Fatalf("pc mail inbox city-worker after hard kill old_port=%d: %v\n%s", before.Port, err, out)
 	}
 
 	after, afterErr := h.waitForManagedRuntimeState(managedDoltRecoveryTimeout, func(state managedDoltChaosRuntimeState) bool {
@@ -239,7 +239,7 @@ func TestManagedDoltMailInboxCityRecoveryKeepsScopesRawReady(t *testing.T) {
 	}
 	cityShow, cityShowErr := h.runCityGCBD("show", cityEntry.ID, "--json")
 	if cityShowErr != nil {
-		t.Fatalf("city gc show %s after city inbox recovery: %v\n%s", cityEntry.ID, cityShowErr, cityShow)
+		t.Fatalf("city pc show %s after city inbox recovery: %v\n%s", cityEntry.ID, cityShowErr, cityShow)
 	}
 
 	cityRaw, cityErr := h.runCityRawBD("list", "--json", "--all", "--limit=0")
@@ -283,11 +283,11 @@ func TestManagedDoltConcurrentRecoveryLeavesRawBDReady(t *testing.T) {
 	results := make(chan opResult, 2)
 	go func() {
 		out, err := gcDolt(h.cityDir, "bd", "list", "--json", "--all", "--limit=0")
-		results <- opResult{name: "gc bd list", out: out, err: err}
+		results <- opResult{name: "pc bd list", out: out, err: err}
 	}()
 	go func() {
 		out, err := gcDolt(h.cityDir, "mail", "send", "rig-worker", "managed-dolt-mail-concurrent-rebind")
-		results <- opResult{name: "gc mail send rig-worker", out: out, err: err}
+		results <- opResult{name: "pc mail send rig-worker", out: out, err: err}
 	}()
 
 	for i := 0; i < 2; i++ {
@@ -377,7 +377,7 @@ dir = "frontend"
 
 	out, err := runGCDoltWithEnv(env, "", "init", "--skip-provider-readiness", "--file", configPath, cityDir)
 	if err != nil {
-		t.Fatalf("gc init chaos city: %v\noutput: %s", err, out)
+		t.Fatalf("pc init chaos city: %v\noutput: %s", err, out)
 	}
 	registerCityCommandEnv(cityDir, env)
 	t.Cleanup(func() {
@@ -398,11 +398,11 @@ dir = "frontend"
 }
 
 func (h *managedDoltChaosHarness) prime() error {
-	cityRaw, _, err := h.waitForExactListPair("prime city raw/gc", "prime city raw", h.runCityRawBD, "prime city gc", h.runCityGCBD, managedDoltInvariantTimeout)
+	cityRaw, _, err := h.waitForExactListPair("prime city raw/pc", "prime city raw", h.runCityRawBD, "prime city pc", h.runCityGCBD, managedDoltInvariantTimeout)
 	if err != nil {
 		return err
 	}
-	rigRaw, _, err := h.waitForExactListPair("prime rig raw/gc", "prime rig raw", h.runRigRawBD, "prime rig gc", h.runRigGCBD, managedDoltInvariantTimeout)
+	rigRaw, _, err := h.waitForExactListPair("prime rig raw/pc", "prime rig raw", h.runRigRawBD, "prime rig pc", h.runRigGCBD, managedDoltInvariantTimeout)
 	if err != nil {
 		return err
 	}
@@ -414,7 +414,7 @@ func (h *managedDoltChaosHarness) prime() error {
 		return fmt.Errorf("prime city raw create: %w", err)
 	}
 	if _, _, err := h.createRigGC(); err != nil {
-		return fmt.Errorf("prime rig gc create: %w", err)
+		return fmt.Errorf("prime rig pc create: %w", err)
 	}
 	return h.assertInvariants()
 }
@@ -422,13 +422,13 @@ func (h *managedDoltChaosHarness) prime() error {
 func managedDoltChaosDurationFromEnv(t *testing.T) time.Duration {
 	t.Helper()
 
-	raw := strings.TrimSpace(os.Getenv("GC_DOLT_CHAOS_DURATION"))
+	raw := strings.TrimSpace(os.Getenv("PC_DOLT_CHAOS_DURATION"))
 	if raw == "" {
 		return defaultManagedDoltChaosDuration
 	}
 	d, err := time.ParseDuration(raw)
 	if err != nil {
-		t.Fatalf("parse GC_DOLT_CHAOS_DURATION=%q: %v", raw, err)
+		t.Fatalf("parse PC_DOLT_CHAOS_DURATION=%q: %v", raw, err)
 	}
 	if d < minManagedDoltChaosDuration {
 		return minManagedDoltChaosDuration
@@ -439,13 +439,13 @@ func managedDoltChaosDurationFromEnv(t *testing.T) time.Duration {
 func managedDoltChaosSeedFromEnv(t *testing.T) int64 {
 	t.Helper()
 
-	raw := strings.TrimSpace(os.Getenv("GC_DOLT_CHAOS_SEED"))
+	raw := strings.TrimSpace(os.Getenv("PC_DOLT_CHAOS_SEED"))
 	if raw == "" {
 		return time.Now().UnixNano()
 	}
 	seed, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil {
-		t.Fatalf("parse GC_DOLT_CHAOS_SEED=%q: %v", raw, err)
+		t.Fatalf("parse PC_DOLT_CHAOS_SEED=%q: %v", raw, err)
 	}
 	return seed
 }
@@ -463,13 +463,13 @@ func (h *managedDoltChaosHarness) runRandomOperation() (string, error) {
 		return "city raw create " + title, err
 	case canCreate && roll == 1:
 		_, title, err := h.createCityGC()
-		return "city gc create " + title, err
+		return "city pc create " + title, err
 	case canCreate && roll == 2:
 		_, title, err := h.createRigRaw()
 		return "rig raw create " + title, err
 	case canCreate && roll == 3:
 		_, title, err := h.createRigGC()
-		return "rig gc create " + title, err
+		return "rig pc create " + title, err
 	case roll == 4:
 		return h.randomShow()
 	case roll == 5:
@@ -488,7 +488,7 @@ func (h *managedDoltChaosHarness) createCityRaw() (string, string, error) {
 }
 
 func (h *managedDoltChaosHarness) createCityGC() (string, string, error) {
-	return h.createWithRunner("city gc", managedDoltChaosCityScope, h.runCityGCBD)
+	return h.createWithRunner("city pc", managedDoltChaosCityScope, h.runCityGCBD)
 }
 
 func (h *managedDoltChaosHarness) createRigRaw() (string, string, error) {
@@ -496,7 +496,7 @@ func (h *managedDoltChaosHarness) createRigRaw() (string, string, error) {
 }
 
 func (h *managedDoltChaosHarness) createRigGC() (string, string, error) {
-	return h.createWithRunner("rig gc", managedDoltChaosRigScope, h.runRigGCBD)
+	return h.createWithRunner("rig pc", managedDoltChaosRigScope, h.runRigGCBD)
 }
 
 func (h *managedDoltChaosHarness) createWithRunner(name string, scope managedDoltChaosScope, run func(...string) (string, error)) (string, string, error) {
@@ -546,12 +546,12 @@ func (h *managedDoltChaosHarness) randomShow() (string, error) {
 		}
 		out, err := h.runCityGCBD("show", entry.ID, "--json")
 		if err != nil {
-			return "city gc show " + entry.ID, fmt.Errorf("city gc show: %v\n%s", err, out)
+			return "city pc show " + entry.ID, fmt.Errorf("city pc show: %v\n%s", err, out)
 		}
 		if err := assertManagedDoltChaosShow(out, entry); err != nil {
-			return "city gc show " + entry.ID, err
+			return "city pc show " + entry.ID, err
 		}
-		return "city gc show " + entry.ID, nil
+		return "city pc show " + entry.ID, nil
 	default:
 		if h.rng.Intn(2) == 0 {
 			out, err := h.runRigRawBD("show", entry.ID, "--json")
@@ -565,12 +565,12 @@ func (h *managedDoltChaosHarness) randomShow() (string, error) {
 		}
 		out, err := h.runRigGCBD("show", entry.ID, "--json")
 		if err != nil {
-			return "rig gc show " + entry.ID, fmt.Errorf("rig gc show: %v\n%s", err, out)
+			return "rig pc show " + entry.ID, fmt.Errorf("rig pc show: %v\n%s", err, out)
 		}
 		if err := assertManagedDoltChaosShow(out, entry); err != nil {
-			return "rig gc show " + entry.ID, err
+			return "rig pc show " + entry.ID, err
 		}
-		return "rig gc show " + entry.ID, nil
+		return "rig pc show " + entry.ID, nil
 	}
 }
 
@@ -588,12 +588,12 @@ func (h *managedDoltChaosHarness) randomList() (string, error) {
 	case 1:
 		out, err := h.runCityGCBD("list", "--json", "--all", "--limit=0")
 		if err != nil {
-			return "city gc list", fmt.Errorf("city gc list: %v\n%s", err, out)
+			return "city pc list", fmt.Errorf("city pc list: %v\n%s", err, out)
 		}
 		if _, err := parseManagedDoltChaosList(out); err != nil {
-			return "city gc list", err
+			return "city pc list", err
 		}
-		return "city gc list", nil
+		return "city pc list", nil
 	case 2:
 		out, err := h.runRigRawBD("list", "--json", "--all", "--limit=0")
 		if err != nil {
@@ -606,12 +606,12 @@ func (h *managedDoltChaosHarness) randomList() (string, error) {
 	default:
 		out, err := h.runRigGCBD("list", "--json", "--all", "--limit=0")
 		if err != nil {
-			return "rig gc list", fmt.Errorf("rig gc list: %v\n%s", err, out)
+			return "rig pc list", fmt.Errorf("rig pc list: %v\n%s", err, out)
 		}
 		if _, err := parseManagedDoltChaosList(out); err != nil {
-			return "rig gc list", err
+			return "rig pc list", err
 		}
-		return "rig gc list", nil
+		return "rig pc list", nil
 	}
 }
 
@@ -620,7 +620,7 @@ func (h *managedDoltChaosHarness) sendMail(recipient string) (string, error) {
 	body := fmt.Sprintf("managed-dolt-mail-%s-%02d", recipient, h.mailSeq)
 	out, err := gcDolt(h.cityDir, "mail", "send", recipient, body)
 	if err != nil {
-		return "mail send " + recipient, fmt.Errorf("gc mail send %s: %v\n%s", recipient, err, out)
+		return "mail send " + recipient, fmt.Errorf("pc mail send %s: %v\n%s", recipient, err, out)
 	}
 	h.mailLedger = append(h.mailLedger, managedDoltChaosMail{Recipient: recipient, Body: body})
 	return "mail send " + recipient, nil
@@ -712,25 +712,25 @@ func (h *managedDoltChaosHarness) runRecoveryTrigger() (string, string, error) {
 	switch h.rng.Intn(4) {
 	case 0:
 		out, err := h.runCityGCBD("list", "--json", "--all", "--limit=0")
-		return "city gc bd list", out, err
+		return "city pc bd list", out, err
 	case 1:
 		out, err := h.runRigGCBD("list", "--json", "--all", "--limit=0")
-		return "rig gc bd list", out, err
+		return "rig pc bd list", out, err
 	case 2:
 		out, err := gcDolt(h.cityDir, "mail", "inbox", "city-worker")
-		return "gc mail inbox city-worker", out, err
+		return "pc mail inbox city-worker", out, err
 	default:
 		out, err := gcDolt(h.cityDir, "mail", "inbox", "rig-worker")
-		return "gc mail inbox rig-worker", out, err
+		return "pc mail inbox rig-worker", out, err
 	}
 }
 
 func (h *managedDoltChaosHarness) assertInvariants() error {
-	cityRaw, cityGC, err := h.waitForExactListPair("city raw/gc", "city raw", h.runCityRawBD, "city gc", h.runCityGCBD, managedDoltInvariantTimeout)
+	cityRaw, cityGC, err := h.waitForExactListPair("city raw/pc", "city raw", h.runCityRawBD, "city pc", h.runCityGCBD, managedDoltInvariantTimeout)
 	if err != nil {
 		return err
 	}
-	rigRaw, rigGC, err := h.waitForExactListPair("rig raw/gc", "rig raw", h.runRigRawBD, "rig gc", h.runRigGCBD, managedDoltInvariantTimeout)
+	rigRaw, rigGC, err := h.waitForExactListPair("rig raw/pc", "rig raw", h.runRigRawBD, "rig pc", h.runRigGCBD, managedDoltInvariantTimeout)
 	if err != nil {
 		return err
 	}
@@ -744,26 +744,26 @@ func (h *managedDoltChaosHarness) assertInvariants() error {
 				return fmt.Errorf("city raw list missing %s title=%q got=%q", entry.ID, entry.Title, got)
 			}
 			if got := cityGC[entry.ID]; got != entry.Title {
-				return fmt.Errorf("city gc list missing %s title=%q got=%q", entry.ID, entry.Title, got)
+				return fmt.Errorf("city pc list missing %s title=%q got=%q", entry.ID, entry.Title, got)
 			}
 			if got := rigRaw[entry.ID]; got != "" {
 				return fmt.Errorf("rig raw list unexpectedly contains city bead %s title=%q", entry.ID, got)
 			}
 			if got := rigGC[entry.ID]; got != "" {
-				return fmt.Errorf("rig gc list unexpectedly contains city bead %s title=%q", entry.ID, got)
+				return fmt.Errorf("rig pc list unexpectedly contains city bead %s title=%q", entry.ID, got)
 			}
 		case managedDoltChaosRigScope:
 			if got := rigRaw[entry.ID]; got != entry.Title {
 				return fmt.Errorf("rig raw list missing %s title=%q got=%q", entry.ID, entry.Title, got)
 			}
 			if got := rigGC[entry.ID]; got != entry.Title {
-				return fmt.Errorf("rig gc list missing %s title=%q got=%q", entry.ID, entry.Title, got)
+				return fmt.Errorf("rig pc list missing %s title=%q got=%q", entry.ID, entry.Title, got)
 			}
 			if got := cityRaw[entry.ID]; got != "" {
 				return fmt.Errorf("city raw list unexpectedly contains rig bead %s title=%q", entry.ID, got)
 			}
 			if got := cityGC[entry.ID]; got != "" {
-				return fmt.Errorf("city gc list unexpectedly contains rig bead %s title=%q", entry.ID, got)
+				return fmt.Errorf("city pc list unexpectedly contains rig bead %s title=%q", entry.ID, got)
 			}
 		}
 	}
@@ -772,7 +772,7 @@ func (h *managedDoltChaosHarness) assertInvariants() error {
 		if err := h.assertShow("city raw show", entry, h.runCityRawBD); err != nil {
 			return err
 		}
-		if err := h.assertShow("city gc show", entry, h.runCityGCBD); err != nil {
+		if err := h.assertShow("city pc show", entry, h.runCityGCBD); err != nil {
 			return err
 		}
 	}
@@ -780,7 +780,7 @@ func (h *managedDoltChaosHarness) assertInvariants() error {
 		if err := h.assertShow("rig raw show", entry, h.runRigRawBD); err != nil {
 			return err
 		}
-		if err := h.assertShow("rig gc show", entry, h.runRigGCBD); err != nil {
+		if err := h.assertShow("rig pc show", entry, h.runRigGCBD); err != nil {
 			return err
 		}
 	}
@@ -821,14 +821,14 @@ func (h *managedDoltChaosHarness) assertFullLedgerVisibility() error {
 			if err := h.assertShow("city raw show", entry, h.runCityRawBD); err != nil {
 				return err
 			}
-			if err := h.assertShow("city gc show", entry, h.runCityGCBD); err != nil {
+			if err := h.assertShow("city pc show", entry, h.runCityGCBD); err != nil {
 				return err
 			}
 		case managedDoltChaosRigScope:
 			if err := h.assertShow("rig raw show", entry, h.runRigRawBD); err != nil {
 				return err
 			}
-			if err := h.assertShow("rig gc show", entry, h.runRigGCBD); err != nil {
+			if err := h.assertShow("rig pc show", entry, h.runRigGCBD); err != nil {
 				return err
 			}
 		}
@@ -885,14 +885,14 @@ func (h *managedDoltChaosHarness) assertMailLedger() error {
 	for _, recipient := range []string{"city-worker", "rig-worker"} {
 		out, err := gcDolt(h.cityDir, "mail", "inbox", recipient)
 		if err != nil {
-			return fmt.Errorf("gc mail inbox %s: %v\n%s", recipient, err, out)
+			return fmt.Errorf("pc mail inbox %s: %v\n%s", recipient, err, out)
 		}
 		for _, msg := range h.mailLedger {
 			if msg.Recipient != recipient {
 				continue
 			}
 			if !strings.Contains(out, msg.Body) {
-				return fmt.Errorf("gc mail inbox %s missing %q\n%s", recipient, msg.Body, out)
+				return fmt.Errorf("pc mail inbox %s missing %q\n%s", recipient, msg.Body, out)
 			}
 		}
 	}
@@ -1016,7 +1016,7 @@ func (h *managedDoltChaosHarness) waitForManagedRuntimeState(timeout time.Durati
 }
 
 func (h *managedDoltChaosHarness) readManagedRuntimeState() (managedDoltChaosRuntimeState, error) {
-	data, err := os.ReadFile(filepath.Join(h.cityDir, ".gc", "runtime", "packs", "dolt", "dolt-state.json"))
+	data, err := os.ReadFile(filepath.Join(h.cityDir, ".pc", "runtime", "packs", "dolt", "dolt-state.json"))
 	if err != nil {
 		return managedDoltChaosRuntimeState{}, err
 	}
@@ -1070,7 +1070,7 @@ func managedDoltChaosProcessLooksManagedDolt(pid int, cityDir string) bool {
 	if !strings.Contains(cmdline, "dolt") || !strings.Contains(cmdline, "sql-server") {
 		return false
 	}
-	configPath := filepath.Join(cityDir, ".gc", "runtime", "packs", "dolt", "dolt-config.yaml")
+	configPath := filepath.Join(cityDir, ".pc", "runtime", "packs", "dolt", "dolt-config.yaml")
 	return strings.Contains(cmdline, configPath)
 }
 

@@ -22,7 +22,7 @@ Merge base: `c1a5f331a396a9699bf9ef5db8d8bff4b751e34a`
 
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
-| 1 | Review PASS present | PASS | Parent review bead `ga-tkg45j` is closed with close reason `pass`; notes contain `PASS (gascity/reviewer)` and record the reviewed cache-key fix. Clean-branch bead `ga-b1jf1r.1` is closed and records branch `fix/golangci-cache-key-clean` at `34e48ee36616836b1e321bca5df4a74b69fd9ec6`. |
+| 1 | Review PASS present | PASS | Parent review bead `ga-tkg45j` is closed with close reason `pass`; notes contain `PASS (plasmacity/reviewer)` and record the reviewed cache-key fix. Clean-branch bead `ga-b1jf1r.1` is closed and records branch `fix/golangci-cache-key-clean` at `34e48ee36616836b1e321bca5df4a74b69fd9ec6`. |
 | 2 | Acceptance criteria met | PASS | The effective diff from `origin/main` is scoped to `.github/workflows/ci.yml`, with one line removing `Makefile` from the golangci-lint `hashFiles(...)` cache key. `test/integration/review_formula_test.go` is absent from the diff. |
 | 3 | Tests pass | PASS | `make build` passed. `go vet ./...` passed. `make lint-full` passed with `0 issues`. `make test-fast-parallel` passed all 8 fast jobs. |
 | 4 | No high-severity review findings open | PASS | Source review notes list all findings as PASS and record no blockers or HIGH findings. |
@@ -76,5 +76,5 @@ make test-fast-parallel
 ## Decision
 
 Gate PASS. Push `fix/golangci-cache-key-clean`, open a scoped PR to
-`gastownhall/gascity:main`, then route the merge-request to mayor/mpr. Do not
+`honki12345/plasma-city:main`, then route the merge-request to mayor/mpr. Do not
 merge from the deployer session.

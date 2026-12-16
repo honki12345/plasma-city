@@ -13,11 +13,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/shellquote"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // testConfigRef is the workspace every test in this package binds to.
@@ -159,7 +159,7 @@ func TestFactoryRefusesASpecificationThatIsNotThisProvidersScope(t *testing.T) {
 	}{
 		{"another provider's binding", storebinding.BindingSpec{Name: "infra", Provider: storebinding.ProviderID(config.StorageProviderSQLiteBeads), ConfigRef: "infra", CityRoot: city}},
 		{"no workspace named", storebinding.BindingSpec{Name: "infra", Provider: ProviderID, CityRoot: city}},
-		{"a path instead of a reference", storebinding.BindingSpec{Name: "infra", Provider: ProviderID, Path: ".gc/store", CityRoot: city}},
+		{"a path instead of a reference", storebinding.BindingSpec{Name: "infra", Provider: ProviderID, Path: ".pc/store", CityRoot: city}},
 		{"a reference that is not a directory name", storebinding.BindingSpec{Name: "infra", Provider: ProviderID, ConfigRef: "..", CityRoot: city}},
 		{"no binding name", storebinding.BindingSpec{Provider: ProviderID, ConfigRef: "infra", CityRoot: city}},
 		{"no city to resolve against", storebinding.BindingSpec{Name: "infra", Provider: ProviderID, ConfigRef: "infra"}},
@@ -192,7 +192,7 @@ func TestWorkspaceRootIsUnderTheCityTheBindingNames(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolving %s: %v", city, err)
 	}
-	if want := filepath.Join(canonical, ".gc", "storage", testConfigRef); root != want {
+	if want := filepath.Join(canonical, ".pc", "storage", testConfigRef); root != want {
 		t.Errorf("workspace root = %s, want %s", root, want)
 	}
 }
@@ -533,11 +533,11 @@ func TestOpenEngineHostedCredentialCommandIsInvokedAndAmbientEnvIsWithheld(t *te
 	t.Setenv("BEADS_DB", "/poison/db")
 	t.Setenv("BEADS_DOLT_SERVER_HOST", "ambient.example.com")
 
-	helperDir := filepath.Join(t.TempDir(), "running gc path with ' quote")
+	helperDir := filepath.Join(t.TempDir(), "running pc path with ' quote")
 	if err := os.MkdirAll(helperDir, 0o700); err != nil {
 		t.Fatalf("creating helper directory: %v", err)
 	}
-	helperPath := filepath.Join(helperDir, "gc")
+	helperPath := filepath.Join(helperDir, "pc")
 	markerPath := filepath.Join(t.TempDir(), "credential-command-invocation")
 	script := "#!/bin/sh\n" +
 		"{\n" +
@@ -720,7 +720,7 @@ func TestOpenEngineRequiresTheReservedClassPrefixAndClosesWhatItRefuses(t *testi
 		t.Errorf("an admitted workspace was closed %d time(s) before its caller asked", admitted.closes)
 	}
 
-	for _, observed := range []string{"", "gc", "gr"} {
+	for _, observed := range []string{"", "pc", "gr"} {
 		refused := &recordingEngine{Store: beads.NewMemStore(), prefix: observed}
 		store, closer, err := workspace.admit(refused, reserved)
 		if !errors.Is(err, ErrInvalidWorkspaceBinding) {

@@ -14,10 +14,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/mail"
+	"github.com/honki12345/plasma-city/internal/mail"
 )
 
-const messageNotFoundMarker = "gc-mail-error:not-found"
+const messageNotFoundMarker = "pc-mail-error:not-found"
 
 // Provider implements [mail.Provider] by delegating to a user-supplied script.
 type Provider struct {
@@ -234,7 +234,7 @@ func (p *Provider) ensureRunning() {
 // Any other non-zero exit code returns an error wrapping stderr.
 //
 // Stdin is always explicitly set so the script never inherits the caller's
-// stdin (which would break shell loops over gc mail archive / delete).
+// stdin (which would break shell loops over pc mail archive / delete).
 func (p *Provider) run(stdinData []byte, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), p.timeout)
 	defer cancel()

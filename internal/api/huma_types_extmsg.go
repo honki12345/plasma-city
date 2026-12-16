@@ -1,11 +1,11 @@
 package api
 
-// ExtMsg Huma input/output types. Mirror cmd/gc handlers in
+// ExtMsg Huma input/output types. Mirror cmd/pc handlers in
 // huma_handlers_extmsg.go. Split out of the original huma_types.go
 // for navigability.
 
 import (
-	"github.com/gastownhall/gascity/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/extmsg"
 )
 
 // --- ExtMsg types ---

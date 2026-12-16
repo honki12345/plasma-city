@@ -35,7 +35,7 @@ func readMakefile(t *testing.T) string {
 // recognize the worktree as a repository root and keeps walking up the
 // filesystem. Polecat worktrees live under the city directory, which is itself
 // a git repo, so buildvcs finds the *city's* `.git` and stamps the city's
-// commit and the city's dirtiness into gc — a pristine gascity checkout gets
+// commit and the city's dirtiness into pc — a pristine plasmacity checkout gets
 // labeled with an unrelated repository's revision and a false `-dirty`
 // (ga-u7fb).
 //
@@ -51,12 +51,12 @@ func TestBuildTargetDisablesToolchainVCSStamping(t *testing.T) {
 	}
 	if !strings.Contains(recipe, "-buildvcs=false") {
 		t.Fatalf("build recipe must pass -buildvcs=false so the Go toolchain cannot stamp an "+
-			"enclosing repository's commit into gc when built from a git worktree (ga-u7fb):\n%s", recipe)
+			"enclosing repository's commit into pc when built from a git worktree (ga-u7fb):\n%s", recipe)
 	}
 }
 
 // TestBuildStampsWorkingTreeDirtiness asserts that disabling buildvcs did not
-// silently drop dirty detection along with the bogus stamp. `gc version
+// silently drop dirty detection along with the bogus stamp. `pc version
 // --long`, the supervisor's /health build_id, and binary-drift detection all
 // read the same injected commit string, so the `-dirty` marker has to come
 // from somewhere — and with buildvcs off, that somewhere is git run in the
@@ -84,7 +84,7 @@ func TestBuildStampsWorkingTreeDirtiness(t *testing.T) {
 		t.Fatalf("LDFLAGS does not inject main.commit:\n%s", ldflags[1])
 	}
 	if !strings.Contains(commitFlag[1], "$(DIRTY)") {
-		t.Fatalf("main.commit must carry $(DIRTY) so a modified tree is visible in `gc version --long`, got: %s", commitFlag[1])
+		t.Fatalf("main.commit must carry $(DIRTY) so a modified tree is visible in `pc version --long`, got: %s", commitFlag[1])
 	}
 }
 

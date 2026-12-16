@@ -16,7 +16,7 @@ import { supervisorApi } from '../supervisor/client';
 import { loadSupervisorRunSummaryMountSource } from '../supervisor/runSummary';
 import { AmbientHomePage } from './AmbientHome';
 
-// gascity-dashboard-kb3 — AmbientHome integration coverage.
+// plasmacity-dashboard-kb3 — AmbientHome integration coverage.
 //
 // The unit-level tests on useStaleness, useFaviconSignal, and the three
 // component primitives cover their respective derivations. These
@@ -24,7 +24,7 @@ import { AmbientHomePage } from './AmbientHome';
 // criteria are written against:
 //   • One Mark Rule       — at most 1 .text-accent in the rendered DOM
 //                           (delegated to assertAtMostOneMark — the
-//                           shared mechanical gate per gascity-dashboard-mz8).
+//                           shared mechanical gate per plasmacity-dashboard-mz8).
 //   • R10 withholding     — a fully-calm city renders NO concern rows.
 //   • R2 maroon-on-inferred — inferred lanes never produce a maroon token.
 //   • Non-fresh paths     — runs.status='error' and census.unavailable.
@@ -55,7 +55,7 @@ afterEach(() => {
   invalidateKey('runs:summary:racoon-city');
   invalidateKey('home:work:racoon-city');
   // Keep the first-run note's dismissal from leaking across tests.
-  window.localStorage.removeItem('gascity:home-intro-dismissed');
+  window.localStorage.removeItem('plasmacity:home-intro-dismissed');
   vi.useRealTimers();
 });
 
@@ -243,7 +243,7 @@ beforeEach(() => {
 });
 
 describe('AmbientHomePage', () => {
-  it('renders the first-run orientation note until dismissed (gascity-dashboard-q89b)', async () => {
+  it('renders the first-run orientation note until dismissed (plasmacity-dashboard-q89b)', async () => {
     mount();
     await waitFor(() => expect(screen.getByTestId('phase-census')).toBeTruthy());
     expect(screen.getByTestId('first-run-note')).toBeTruthy();
@@ -282,7 +282,7 @@ describe('AmbientHomePage', () => {
     expect(screen.getByTestId('phase-census-failing').textContent).not.toContain('of');
   });
 
-  it('surfaces the in-progress work count in the synopsis (gascity-dashboard-aw75)', async () => {
+  it('surfaces the in-progress work count in the synopsis (plasmacity-dashboard-aw75)', async () => {
     // The bug: a claimed (in_progress) bead never surfaced because the
     // run-lane census only counts formula-run lanes. The work headline metric
     // closes that gap — its value must appear in the Home synopsis.
@@ -338,7 +338,7 @@ describe('AmbientHomePage', () => {
       id: 'stalled/with chars',
       externalLabel: 'adopt-pr-271',
       scopeKind: 'rig',
-      scopeRef: 'gascity',
+      scopeRef: 'plasmacity',
       updatedAt: '2026-05-29T18:00:00.000Z',
       health: knownHealth({
         thrashingDetected: true,
@@ -376,7 +376,7 @@ describe('AmbientHomePage', () => {
     expect(href).toMatch(/^\/runs\/stalled%2Fwith%20chars\?/);
     expect(href).toContain('node=review%3Acheck%2F2');
     expect(href).toContain('scope_kind=rig');
-    expect(href).toContain('scope_ref=gascity');
+    expect(href).toContain('scope_ref=plasmacity');
 
     // One Mark Rule (DESIGN.md): the single maroon fires here — the
     // shared helper pins the <=1 invariant; the surrounding assertions

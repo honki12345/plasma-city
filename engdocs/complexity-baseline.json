@@ -1,24 +1,24 @@
 {
-  "schema": "gascity.complexity/v1",
+  "schema": "plasmacity.complexity/v1",
   "tool": "gocyclo@v0.6.0",
   "threshold": 20,
   "items": [
     {
       "package": "main",
       "function": "reconcileSessionBeadsTracedWithNamedDemand",
-      "file": "cmd/gc/session_reconciler.go",
+      "file": "cmd/pc/session_reconciler.go",
       "ccn": 461
     },
     {
       "package": "main",
       "function": "syncSessionBeadsWithSnapshotAndRigStores",
-      "file": "cmd/gc/session_beads.go",
+      "file": "cmd/pc/session_beads.go",
       "ccn": 256
     },
     {
       "package": "main",
       "function": "ComputeAwakeSet",
-      "file": "cmd/gc/compute_awake_set.go",
+      "file": "cmd/pc/compute_awake_set.go",
       "ccn": 137
     },
     {
@@ -30,7 +30,7 @@
     {
       "package": "main",
       "function": "buildDesiredStateWithSessionBeadsAt",
-      "file": "cmd/gc/build_desired_state.go",
+      "file": "cmd/pc/build_desired_state.go",
       "ccn": 112
     },
     {
@@ -42,7 +42,7 @@
     {
       "package": "main",
       "function": "doStorageRecoverStranded",
-      "file": "cmd/gc/infra_class_recover.go",
+      "file": "cmd/pc/infra_class_recover.go",
       "ccn": 95
     },
     {
@@ -66,7 +66,7 @@
     {
       "package": "main",
       "function": "resolveTemplate",
-      "file": "cmd/gc/template_resolve.go",
+      "file": "cmd/pc/template_resolve.go",
       "ccn": 86
     },
     {
@@ -84,37 +84,37 @@
     {
       "package": "main",
       "function": "lookupPoolSessionNameCandidates",
-      "file": "cmd/gc/session_name_lookup.go",
+      "file": "cmd/pc/session_name_lookup.go",
       "ccn": 71
     },
     {
       "package": "main",
       "function": "executePlannedStartsTraced",
-      "file": "cmd/gc/session_lifecycle_parallel.go",
+      "file": "cmd/pc/session_lifecycle_parallel.go",
       "ccn": 68
     },
     {
       "package": "main",
       "function": "(*CityRuntime).reloadConfigTraced",
-      "file": "cmd/gc/city_runtime.go",
+      "file": "cmd/pc/city_runtime.go",
       "ccn": 66
     },
     {
       "package": "main",
       "function": "cmdSessionNew",
-      "file": "cmd/gc/cmd_session.go",
+      "file": "cmd/pc/cmd_session.go",
       "ccn": 65
     },
     {
       "package": "main",
       "function": "discoverSessionBeadsWithRoots",
-      "file": "cmd/gc/build_desired_state.go",
+      "file": "cmd/pc/build_desired_state.go",
       "ccn": 63
     },
     {
       "package": "main",
       "function": "(*CityRuntime).run",
-      "file": "cmd/gc/city_runtime.go",
+      "file": "cmd/pc/city_runtime.go",
       "ccn": 62
     },
     {
@@ -126,19 +126,19 @@
     {
       "package": "main",
       "function": "doStartStandalone",
-      "file": "cmd/gc/cmd_start.go",
+      "file": "cmd/pc/cmd_start.go",
       "ccn": 58
     },
     {
       "package": "main",
       "function": "runSupervisor",
-      "file": "cmd/gc/cmd_supervisor.go",
+      "file": "cmd/pc/cmd_supervisor.go",
       "ccn": 58
     },
     {
       "package": "main",
       "function": "startOneCity",
-      "file": "cmd/gc/cmd_supervisor.go",
+      "file": "cmd/pc/cmd_supervisor.go",
       "ccn": 58
     },
     {
@@ -174,7 +174,7 @@
     {
       "package": "main",
       "function": "buildPreparedStartWithWorkDirResolver",
-      "file": "cmd/gc/session_lifecycle_parallel.go",
+      "file": "cmd/pc/session_lifecycle_parallel.go",
       "ccn": 55
     },
     {
@@ -186,13 +186,13 @@
     {
       "package": "main",
       "function": "(*CityRuntime).tick",
-      "file": "cmd/gc/city_runtime.go",
+      "file": "cmd/pc/city_runtime.go",
       "ccn": 54
     },
     {
       "package": "main",
       "function": "computePoolDesiredStatesAt",
-      "file": "cmd/gc/pool_desired_state.go",
+      "file": "cmd/pc/pool_desired_state.go",
       "ccn": 54
     },
     {
@@ -204,7 +204,7 @@
     {
       "package": "main",
       "function": "newFormulaCookCmd",
-      "file": "cmd/gc/cmd_formula.go",
+      "file": "cmd/pc/cmd_formula.go",
       "ccn": 52
     },
     {
@@ -246,19 +246,19 @@
     {
       "package": "main",
       "function": "doPrimeWithHookFormatOpts",
-      "file": "cmd/gc/cmd_prime.go",
+      "file": "cmd/pc/cmd_prime.go",
       "ccn": 49
     },
     {
       "package": "main",
       "function": "reapClosedBeadWorktrees",
-      "file": "cmd/gc/bead_worktree_reaper.go",
+      "file": "cmd/pc/bead_worktree_reaper.go",
       "ccn": 49
     },
     {
       "package": "main",
       "function": "runBdStoreBridge",
-      "file": "cmd/gc/cmd_bd_store_bridge.go",
+      "file": "cmd/pc/cmd_bd_store_bridge.go",
       "ccn": 49
     },
     {
@@ -282,7 +282,7 @@
     {
       "package": "main",
       "function": "(*memoryOrderDispatcher).dispatch",
-      "file": "cmd/gc/order_dispatch.go",
+      "file": "cmd/pc/order_dispatch.go",
       "ccn": 47
     },
     {
@@ -324,25 +324,25 @@
     {
       "package": "main",
       "function": "doOrderCheckWithStoresResolverScopedJSON",
-      "file": "cmd/gc/cmd_order.go",
+      "file": "cmd/pc/cmd_order.go",
       "ccn": 44
     },
     {
       "package": "main",
       "function": "materializeSessionForTemplateWithOptions",
-      "file": "cmd/gc/session_template_start.go",
+      "file": "cmd/pc/session_template_start.go",
       "ccn": 44
     },
     {
       "package": "main",
       "function": "newDoltStateCmd",
-      "file": "cmd/gc/cmd_dolt_state.go",
+      "file": "cmd/pc/cmd_dolt_state.go",
       "ccn": 44
     },
     {
       "package": "main",
       "function": "newFormulaShowCmd",
-      "file": "cmd/gc/cmd_formula.go",
+      "file": "cmd/pc/cmd_formula.go",
       "ccn": 44
     },
     {
@@ -372,13 +372,13 @@
     {
       "package": "main",
       "function": "applyReconcileDecision",
-      "file": "cmd/gc/dolt_project_id.go",
+      "file": "cmd/pc/dolt_project_id.go",
       "ccn": 42
     },
     {
       "package": "main",
       "function": "normalizeNonExpandingPoolSessionInfo",
-      "file": "cmd/gc/build_desired_state_pool_info.go",
+      "file": "cmd/pc/build_desired_state_pool_info.go",
       "ccn": 42
     },
     {
@@ -402,7 +402,7 @@
     {
       "package": "main",
       "function": "buildDoctorChecks",
-      "file": "cmd/gc/cmd_doctor.go",
+      "file": "cmd/pc/cmd_doctor.go",
       "ccn": 41
     },
     {
@@ -450,13 +450,13 @@
     {
       "package": "main",
       "function": "advanceSessionDrainsWithSessionsTraced",
-      "file": "cmd/gc/session_wake.go",
+      "file": "cmd/pc/session_wake.go",
       "ccn": 38
     },
     {
       "package": "main",
       "function": "runAdoptionBarrier",
-      "file": "cmd/gc/adoption_barrier.go",
+      "file": "cmd/pc/adoption_barrier.go",
       "ccn": 38
     },
     {
@@ -498,19 +498,19 @@
     {
       "package": "main",
       "function": "doInit",
-      "file": "cmd/gc/cmd_init.go",
+      "file": "cmd/pc/cmd_init.go",
       "ccn": 37
     },
     {
       "package": "main",
       "function": "recoverManagedDoltProcessWithOps",
-      "file": "cmd/gc/dolt_recover_managed.go",
+      "file": "cmd/pc/dolt_recover_managed.go",
       "ccn": 37
     },
     {
       "package": "main",
       "function": "runPreparedStartCandidate",
-      "file": "cmd/gc/session_lifecycle_parallel.go",
+      "file": "cmd/pc/session_lifecycle_parallel.go",
       "ccn": 37
     },
     {
@@ -558,13 +558,13 @@
     {
       "package": "main",
       "function": "initBeadsForDirWithExecutor",
-      "file": "cmd/gc/beads_provider_lifecycle.go",
+      "file": "cmd/pc/beads_provider_lifecycle.go",
       "ccn": 36
     },
     {
       "package": "main",
       "function": "resolveGraphStepBindingWithVars",
-      "file": "cmd/gc/cmd_sling.go",
+      "file": "cmd/pc/cmd_sling.go",
       "ccn": 36
     },
     {
@@ -582,13 +582,13 @@
     {
       "package": "main",
       "function": "doBeadsCityEndpoint",
-      "file": "cmd/gc/cmd_beads_city.go",
+      "file": "cmd/pc/cmd_beads_city.go",
       "ccn": 35
     },
     {
       "package": "main",
       "function": "prepareWaitWakeStateWithSnapshot",
-      "file": "cmd/gc/cmd_wait.go",
+      "file": "cmd/pc/cmd_wait.go",
       "ccn": 35
     },
     {
@@ -624,25 +624,25 @@
     {
       "package": "main",
       "function": "cmdHookWithOptions",
-      "file": "cmd/gc/cmd_hook.go",
+      "file": "cmd/pc/cmd_hook.go",
       "ccn": 34
     },
     {
       "package": "main",
       "function": "doBd",
-      "file": "cmd/gc/cmd_bd.go",
+      "file": "cmd/pc/cmd_bd.go",
       "ccn": 34
     },
     {
       "package": "main",
       "function": "realizePoolDesiredSessionsAt",
-      "file": "cmd/gc/build_desired_state.go",
+      "file": "cmd/pc/build_desired_state.go",
       "ccn": 34
     },
     {
       "package": "main",
       "function": "releaseOrphanedPoolAssignments",
-      "file": "cmd/gc/pool_session_name.go",
+      "file": "cmd/pc/pool_session_name.go",
       "ccn": 34
     },
     {
@@ -672,37 +672,37 @@
     {
       "package": "main",
       "function": "(*sessionModelDoctorCheck).Run",
-      "file": "cmd/gc/doctor_session_model.go",
+      "file": "cmd/pc/doctor_session_model.go",
       "ccn": 33
     },
     {
       "package": "main",
       "function": "cmdNudgeDrainWithFormat",
-      "file": "cmd/gc/cmd_nudge.go",
+      "file": "cmd/pc/cmd_nudge.go",
       "ccn": 33
     },
     {
       "package": "main",
       "function": "dispatchAllQueuedNudges",
-      "file": "cmd/gc/nudge_dispatcher.go",
+      "file": "cmd/pc/nudge_dispatcher.go",
       "ccn": 33
     },
     {
       "package": "main",
       "function": "doOrderHistoryBounded",
-      "file": "cmd/gc/cmd_order.go",
+      "file": "cmd/pc/cmd_order.go",
       "ccn": 33
     },
     {
       "package": "main",
       "function": "healStatePatchWithRollbackInfo",
-      "file": "cmd/gc/session_reconcile.go",
+      "file": "cmd/pc/session_reconcile.go",
       "ccn": 33
     },
     {
       "package": "main",
       "function": "installSupervisorSystemd",
-      "file": "cmd/gc/cmd_supervisor_lifecycle.go",
+      "file": "cmd/pc/cmd_supervisor_lifecycle.go",
       "ccn": 33
     },
     {
@@ -756,25 +756,25 @@
     {
       "package": "main",
       "function": "cmdMailSendJSON",
-      "file": "cmd/gc/cmd_mail.go",
+      "file": "cmd/pc/cmd_mail.go",
       "ccn": 32
     },
     {
       "package": "main",
       "function": "initWizardConfigFromFlags",
-      "file": "cmd/gc/cmd_init.go",
+      "file": "cmd/pc/cmd_init.go",
       "ccn": 32
     },
     {
       "package": "main",
       "function": "reapOrphanedClosedWisps",
-      "file": "cmd/gc/wisp_gc.go",
+      "file": "cmd/pc/wisp_gc.go",
       "ccn": 32
     },
     {
       "package": "main",
       "function": "rewriteLegacyPublicPackImportsFS",
-      "file": "cmd/gc/import_state_doctor_check.go",
+      "file": "cmd/pc/import_state_doctor_check.go",
       "ccn": 32
     },
     {
@@ -840,7 +840,7 @@
     {
       "package": "main",
       "function": "mergeScaleCheckDemand",
-      "file": "cmd/gc/build_desired_state.go",
+      "file": "cmd/pc/build_desired_state.go",
       "ccn": 31
     },
     {
@@ -894,43 +894,43 @@
     {
       "package": "main",
       "function": "bdRigQualifiedMetadataRefusal",
-      "file": "cmd/gc/cmd_bd.go",
+      "file": "cmd/pc/cmd_bd.go",
       "ccn": 30
     },
     {
       "package": "main",
       "function": "buildAwakeInputFromReconciler",
-      "file": "cmd/gc/compute_awake_bridge.go",
+      "file": "cmd/pc/compute_awake_bridge.go",
       "ccn": 30
     },
     {
       "package": "main",
       "function": "collectCityStatusSnapshotFromStoreSnapshot",
-      "file": "cmd/gc/city_status_snapshot.go",
+      "file": "cmd/pc/city_status_snapshot.go",
       "ccn": 30
     },
     {
       "package": "main",
       "function": "enqueueQueuedNudgeWithStoreAndClock",
-      "file": "cmd/gc/cmd_nudge.go",
+      "file": "cmd/pc/cmd_nudge.go",
       "ccn": 30
     },
     {
       "package": "main",
       "function": "parseBdByIDUpdateArgs",
-      "file": "cmd/gc/cmd_bd_by_id.go",
+      "file": "cmd/pc/cmd_bd_by_id.go",
       "ccn": 30
     },
     {
       "package": "main",
       "function": "runStartDriftCheck",
-      "file": "cmd/gc/cmd_start_drift.go",
+      "file": "cmd/pc/cmd_start_drift.go",
       "ccn": 30
     },
     {
       "package": "main",
       "function": "startManagedDoltProcessWithOptions",
-      "file": "cmd/gc/dolt_start_managed.go",
+      "file": "cmd/pc/dolt_start_managed.go",
       "ccn": 30
     },
     {
@@ -996,49 +996,49 @@
     {
       "package": "main",
       "function": "cmdInitFromTOMLFileWithOptionsInternal",
-      "file": "cmd/gc/cmd_init.go",
+      "file": "cmd/pc/cmd_init.go",
       "ccn": 29
     },
     {
       "package": "main",
       "function": "doOrderRunWithJSON",
-      "file": "cmd/gc/cmd_order.go",
+      "file": "cmd/pc/cmd_order.go",
       "ccn": 29
     },
     {
       "package": "main",
       "function": "matchesTraceFilter",
-      "file": "cmd/gc/session_reconciler_trace_types.go",
+      "file": "cmd/pc/session_reconciler_trace_types.go",
       "ccn": 29
     },
     {
       "package": "main",
       "function": "prepareCityForSupervisor",
-      "file": "cmd/gc/cmd_supervisor.go",
+      "file": "cmd/pc/cmd_supervisor.go",
       "ccn": 29
     },
     {
       "package": "main",
       "function": "stopManagedDoltProcessWithOptions",
-      "file": "cmd/gc/dolt_stop_managed.go",
+      "file": "cmd/pc/dolt_stop_managed.go",
       "ccn": 29
     },
     {
       "package": "main",
       "function": "syncDesiredPoolSlots",
-      "file": "cmd/gc/session_beads.go",
+      "file": "cmd/pc/session_beads.go",
       "ccn": 29
     },
     {
       "package": "main",
       "function": "validateDeferredProductMetricsResolvers",
-      "file": "cmd/gc/metrics_census.go",
+      "file": "cmd/pc/metrics_census.go",
       "ccn": 29
     },
     {
       "package": "main",
       "function": "validateProductMetricsCensusEntry",
-      "file": "cmd/gc/metrics_census.go",
+      "file": "cmd/pc/metrics_census.go",
       "ccn": 29
     },
     {
@@ -1116,49 +1116,49 @@
     {
       "package": "main",
       "function": "defaultScaleCheckCountsAndDemand",
-      "file": "cmd/gc/build_desired_state.go",
+      "file": "cmd/pc/build_desired_state.go",
       "ccn": 28
     },
     {
       "package": "main",
       "function": "evaluateWakeReasonsInfo",
-      "file": "cmd/gc/session_reconcile.go",
+      "file": "cmd/pc/session_reconcile.go",
       "ccn": 28
     },
     {
       "package": "main",
       "function": "existingPoolSlotWithConfig",
-      "file": "cmd/gc/build_desired_state.go",
+      "file": "cmd/pc/build_desired_state.go",
       "ccn": 28
     },
     {
       "package": "main",
       "function": "existingPoolSlotWithConfigInfo",
-      "file": "cmd/gc/build_desired_state.go",
+      "file": "cmd/pc/build_desired_state.go",
       "ccn": 28
     },
     {
       "package": "main",
       "function": "packCommandTreeRequest",
-      "file": "cmd/gc/cmd_pack_commands.go",
+      "file": "cmd/pc/cmd_pack_commands.go",
       "ccn": 28
     },
     {
       "package": "main",
       "function": "runControlDispatcherWithStoreAndConfig",
-      "file": "cmd/gc/cmd_convoy_dispatch.go",
+      "file": "cmd/pc/cmd_convoy_dispatch.go",
       "ccn": 28
     },
     {
       "package": "main",
       "function": "runReapStage",
-      "file": "cmd/gc/cmd_dolt_cleanup.go",
+      "file": "cmd/pc/cmd_dolt_cleanup.go",
       "ccn": 28
     },
     {
       "package": "main",
       "function": "syncConfiguredDoltPortFiles",
-      "file": "cmd/gc/beads_provider_lifecycle.go",
+      "file": "cmd/pc/beads_provider_lifecycle.go",
       "ccn": 28
     },
     {
@@ -1218,37 +1218,37 @@
     {
       "package": "main",
       "function": "(*CityRuntime).beadReconcileTick",
-      "file": "cmd/gc/city_runtime.go",
+      "file": "cmd/pc/city_runtime.go",
       "ccn": 27
     },
     {
       "package": "main",
       "function": "(*CityRuntime).emitDueComputeFacts",
-      "file": "cmd/gc/usage_compute.go",
+      "file": "cmd/pc/usage_compute.go",
       "ccn": 27
     },
     {
       "package": "main",
       "function": "classificationFromCommandAnnotations",
-      "file": "cmd/gc/metrics_classifier.go",
+      "file": "cmd/pc/metrics_classifier.go",
       "ccn": 27
     },
     {
       "package": "main",
       "function": "cleanupClosedBeadAgentHomeWorktrees",
-      "file": "cmd/gc/agent_home_worktree_cleanup.go",
+      "file": "cmd/pc/agent_home_worktree_cleanup.go",
       "ccn": 27
     },
     {
       "package": "main",
       "function": "deepCopyAgent",
-      "file": "cmd/gc/pool.go",
+      "file": "cmd/pc/pool.go",
       "ccn": 27
     },
     {
       "package": "main",
       "function": "newConvergeListCmd",
-      "file": "cmd/gc/cmd_converge.go",
+      "file": "cmd/pc/cmd_converge.go",
       "ccn": 27
     },
     {
@@ -1368,43 +1368,43 @@
     {
       "package": "main",
       "function": "doRigSetEndpoint",
-      "file": "cmd/gc/cmd_rig_endpoint.go",
+      "file": "cmd/pc/cmd_rig_endpoint.go",
       "ccn": 26
     },
     {
       "package": "main",
       "function": "explainAgent",
-      "file": "cmd/gc/cmd_config.go",
+      "file": "cmd/pc/cmd_config.go",
       "ccn": 26
     },
     {
       "package": "main",
       "function": "registerCityWithSupervisorNamed",
-      "file": "cmd/gc/cmd_supervisor_city.go",
+      "file": "cmd/pc/cmd_supervisor_city.go",
       "ccn": 26
     },
     {
       "package": "main",
       "function": "runController",
-      "file": "cmd/gc/controller.go",
+      "file": "cmd/pc/controller.go",
       "ccn": 26
     },
     {
       "package": "main",
       "function": "streamSupervisorEventsOnce",
-      "file": "cmd/gc/cmd_events.go",
+      "file": "cmd/pc/cmd_events.go",
       "ccn": 26
     },
     {
       "package": "main",
       "function": "validateCanonicalCompatDoltDrift",
-      "file": "cmd/gc/beads_provider_lifecycle.go",
+      "file": "cmd/pc/beads_provider_lifecycle.go",
       "ccn": 26
     },
     {
       "package": "main",
       "function": "watchConfigTargets",
-      "file": "cmd/gc/controller.go",
+      "file": "cmd/pc/controller.go",
       "ccn": 26
     },
     {
@@ -1470,79 +1470,79 @@
     {
       "package": "main",
       "function": "(*SessionReconcilerTraceStore).AppendBatch",
-      "file": "cmd/gc/session_reconciler_trace_store.go",
+      "file": "cmd/pc/session_reconciler_trace_store.go",
       "ccn": 25
     },
     {
       "package": "main",
       "function": "cleanupDeadRuntimeSessionCorpses",
-      "file": "cmd/gc/session_beads.go",
+      "file": "cmd/pc/session_beads.go",
       "ccn": 25
     },
     {
       "package": "main",
       "function": "cmdSlingWithJSON",
-      "file": "cmd/gc/cmd_sling.go",
+      "file": "cmd/pc/cmd_sling.go",
       "ccn": 25
     },
     {
       "package": "main",
       "function": "collectAssignedWorkBeadsWithStores",
-      "file": "cmd/gc/build_desired_state.go",
+      "file": "cmd/pc/build_desired_state.go",
       "ccn": 25
     },
     {
       "package": "main",
       "function": "computePoolTriggerBindingPatch",
-      "file": "cmd/gc/build_desired_state.go",
+      "file": "cmd/pc/build_desired_state.go",
       "ccn": 25
     },
     {
       "package": "main",
       "function": "doAgentAdd",
-      "file": "cmd/gc/cmd_agent.go",
+      "file": "cmd/pc/cmd_agent.go",
       "ccn": 25
     },
     {
       "package": "main",
       "function": "doConfigShow",
-      "file": "cmd/gc/cmd_config.go",
+      "file": "cmd/pc/cmd_config.go",
       "ccn": 25
     },
     {
       "package": "main",
       "function": "doInitFromDirWithOptionsFSInternal",
-      "file": "cmd/gc/cmd_init.go",
+      "file": "cmd/pc/cmd_init.go",
       "ccn": 25
     },
     {
       "package": "main",
       "function": "doPackRegistrySearch",
-      "file": "cmd/gc/cmd_pack_registry.go",
+      "file": "cmd/pc/cmd_pack_registry.go",
       "ccn": 25
     },
     {
       "package": "main",
       "function": "doPackRegistryShow",
-      "file": "cmd/gc/cmd_pack_registry.go",
+      "file": "cmd/pc/cmd_pack_registry.go",
       "ccn": 25
     },
     {
       "package": "main",
       "function": "finalizeDrainAckStoppedSession",
-      "file": "cmd/gc/session_reconciler.go",
+      "file": "cmd/pc/session_reconciler.go",
       "ccn": 25
     },
     {
       "package": "main",
       "function": "healthBeadsProviderContext",
-      "file": "cmd/gc/beads_provider_lifecycle.go",
+      "file": "cmd/pc/beads_provider_lifecycle.go",
       "ccn": 25
     },
     {
       "package": "main",
       "function": "selectOrPlanPoolSessionBead",
-      "file": "cmd/gc/build_desired_state.go",
+      "file": "cmd/pc/build_desired_state.go",
       "ccn": 25
     },
     {
@@ -1650,67 +1650,67 @@
     {
       "package": "main",
       "function": "(*cityRegistry).TransientCityEventProviders",
-      "file": "cmd/gc/city_registry.go",
+      "file": "cmd/pc/city_registry.go",
       "ccn": 24
     },
     {
       "package": "main",
       "function": "chooseManagedDoltPort",
-      "file": "cmd/gc/dolt_port_selection.go",
+      "file": "cmd/pc/dolt_port_selection.go",
       "ccn": 24
     },
     {
       "package": "main",
       "function": "doRegistryPublish",
-      "file": "cmd/gc/cmd_registry.go",
+      "file": "cmd/pc/cmd_registry.go",
       "ccn": 24
     },
     {
       "package": "main",
       "function": "doSlingBatchWithJSON",
-      "file": "cmd/gc/cmd_sling.go",
+      "file": "cmd/pc/cmd_sling.go",
       "ccn": 24
     },
     {
       "package": "main",
       "function": "finalizeInit",
-      "file": "cmd/gc/init_provider_readiness.go",
+      "file": "cmd/pc/init_provider_readiness.go",
       "ccn": 24
     },
     {
       "package": "main",
       "function": "gracefulStopAllWithForceSignal",
-      "file": "cmd/gc/controller.go",
+      "file": "cmd/pc/controller.go",
       "ccn": 24
     },
     {
       "package": "main",
       "function": "handleControllerConn",
-      "file": "cmd/gc/controller.go",
+      "file": "cmd/pc/controller.go",
       "ccn": 24
     },
     {
       "package": "main",
       "function": "resolveBdScopeTarget",
-      "file": "cmd/gc/cmd_bd.go",
+      "file": "cmd/pc/cmd_bd.go",
       "ccn": 24
     },
     {
       "package": "main",
       "function": "retireDuplicateConfiguredNamedSessionBeads",
-      "file": "cmd/gc/session_beads.go",
+      "file": "cmd/pc/session_beads.go",
       "ccn": 24
     },
     {
       "package": "main",
       "function": "staleOrderWispSubtreeBatchCloseIDs",
-      "file": "cmd/gc/order_dispatch.go",
+      "file": "cmd/pc/order_dispatch.go",
       "ccn": 24
     },
     {
       "package": "main",
       "function": "templatedMarkdownPrompts",
-      "file": "cmd/gc/doctor_v2_checks.go",
+      "file": "cmd/pc/doctor_v2_checks.go",
       "ccn": 24
     },
     {
@@ -1848,73 +1848,73 @@
     {
       "package": "main",
       "function": "(*builtinImportDoctorCheck).Fix",
-      "file": "cmd/gc/builtin_include_doctor_check.go",
+      "file": "cmd/pc/builtin_include_doctor_check.go",
       "ccn": 23
     },
     {
       "package": "main",
       "function": "cmdReload",
-      "file": "cmd/gc/cmd_reload.go",
+      "file": "cmd/pc/cmd_reload.go",
       "ccn": 23
     },
     {
       "package": "main",
       "function": "cmdWorkflowDeleteSource",
-      "file": "cmd/gc/cmd_convoy_dispatch.go",
+      "file": "cmd/pc/cmd_convoy_dispatch.go",
       "ccn": 23
     },
     {
       "package": "main",
       "function": "decideReconcile",
-      "file": "cmd/gc/dolt_project_id.go",
+      "file": "cmd/pc/dolt_project_id.go",
       "ccn": 23
     },
     {
       "package": "main",
       "function": "doRigAddWithResult",
-      "file": "cmd/gc/cmd_rig.go",
+      "file": "cmd/pc/cmd_rig.go",
       "ccn": 23
     },
     {
       "package": "main",
       "function": "dryRunSingle",
-      "file": "cmd/gc/cmd_sling.go",
+      "file": "cmd/pc/cmd_sling.go",
       "ccn": 23
     },
     {
       "package": "main",
       "function": "filterAssignedWorkBeadsForSessionWake",
-      "file": "cmd/gc/assigned_work_scope.go",
+      "file": "cmd/pc/assigned_work_scope.go",
       "ccn": 23
     },
     {
       "package": "main",
       "function": "findSupervisorWorkspaceServiceProcesses",
-      "file": "cmd/gc/cmd_supervisor_lifecycle.go",
+      "file": "cmd/pc/cmd_supervisor_lifecycle.go",
       "ccn": 23
     },
     {
       "package": "main",
       "function": "qualifyPoolInDir",
-      "file": "cmd/gc/order_dispatch.go",
+      "file": "cmd/pc/order_dispatch.go",
       "ccn": 23
     },
     {
       "package": "main",
       "function": "resolveSessionIDWithOptions",
-      "file": "cmd/gc/session_resolve.go",
+      "file": "cmd/pc/session_resolve.go",
       "ccn": 23
     },
     {
       "package": "main",
       "function": "runEventsReemitExecution",
-      "file": "cmd/gc/cmd_events_reemit_execution.go",
+      "file": "cmd/pc/cmd_events_reemit_execution.go",
       "ccn": 23
     },
     {
       "package": "main",
       "function": "validateRigEndpointOptions",
-      "file": "cmd/gc/cmd_rig_endpoint.go",
+      "file": "cmd/pc/cmd_rig_endpoint.go",
       "ccn": 23
     },
     {
@@ -2052,67 +2052,67 @@
     {
       "package": "main",
       "function": "(*routeRecoveryLane).backstopLeg",
-      "file": "cmd/gc/route_recovery_lane.go",
+      "file": "cmd/pc/route_recovery_lane.go",
       "ccn": 22
     },
     {
       "package": "main",
       "function": "bestStoreWithWork",
-      "file": "cmd/gc/hook_cross_store.go",
+      "file": "cmd/pc/hook_cross_store.go",
       "ccn": 22
     },
     {
       "package": "main",
       "function": "classRoutedHookClaimOps",
-      "file": "cmd/gc/claim_class_route.go",
+      "file": "cmd/pc/claim_class_route.go",
       "ccn": 22
     },
     {
       "package": "main",
       "function": "cmdNudgePoll",
-      "file": "cmd/gc/cmd_nudge.go",
+      "file": "cmd/pc/cmd_nudge.go",
       "ccn": 22
     },
     {
       "package": "main",
       "function": "materializeSessionForAgentConfig",
-      "file": "cmd/gc/session_template_start.go",
+      "file": "cmd/pc/session_template_start.go",
       "ccn": 22
     },
     {
       "package": "main",
       "function": "parseProductMetricsLiteralFlagToken",
-      "file": "cmd/gc/metrics_classifier.go",
+      "file": "cmd/pc/metrics_classifier.go",
       "ccn": 22
     },
     {
       "package": "main",
       "function": "reconcileCities",
-      "file": "cmd/gc/cmd_supervisor.go",
+      "file": "cmd/pc/cmd_supervisor.go",
       "ccn": 22
     },
     {
       "package": "main",
       "function": "resolvedRuntimeCityDoltTargetContext",
-      "file": "cmd/gc/bd_env.go",
+      "file": "cmd/pc/bd_env.go",
       "ccn": 22
     },
     {
       "package": "main",
       "function": "runManagedDoltTestWatchdog",
-      "file": "cmd/gc/dolt_start_managed.go",
+      "file": "cmd/pc/dolt_start_managed.go",
       "ccn": 22
     },
     {
       "package": "main",
       "function": "streamCityEventsOnce",
-      "file": "cmd/gc/cmd_events.go",
+      "file": "cmd/pc/cmd_events.go",
       "ccn": 22
     },
     {
       "package": "main",
       "function": "tryDeliverQueuedNudgesByPoller",
-      "file": "cmd/gc/cmd_nudge.go",
+      "file": "cmd/pc/cmd_nudge.go",
       "ccn": 22
     },
     {
@@ -2298,115 +2298,115 @@
     {
       "package": "main",
       "function": "(*CityRuntime).convergenceTickScope",
-      "file": "cmd/gc/convergence_tick.go",
+      "file": "cmd/pc/convergence_tick.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "(*SessionReconcilerTraceCycle).End",
-      "file": "cmd/gc/session_reconciler_trace_collector.go",
+      "file": "cmd/pc/session_reconciler_trace_collector.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "(*asyncStartTracker).waitUntil",
-      "file": "cmd/gc/session_lifecycle_parallel.go",
+      "file": "cmd/pc/session_lifecycle_parallel.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "(*doltDriftCheck).Run",
-      "file": "cmd/gc/cmd_doctor_drift.go",
+      "file": "cmd/pc/cmd_doctor_drift.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "(agentScriptExecutor).runAction",
-      "file": "cmd/gc/cmd_agent_script.go",
+      "file": "cmd/pc/cmd_agent_script.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "beadUsesACPTransport",
-      "file": "cmd/gc/providers.go",
+      "file": "cmd/pc/providers.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "cmdMailReplyJSON",
-      "file": "cmd/gc/cmd_mail.go",
+      "file": "cmd/pc/cmd_mail.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "decorateDynamicFragmentRecipe",
-      "file": "cmd/gc/cmd_convoy_dispatch.go",
+      "file": "cmd/pc/cmd_convoy_dispatch.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "doGitHubPRBackfill",
-      "file": "cmd/gc/cmd_github.go",
+      "file": "cmd/pc/cmd_github.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "doSessionListFallback",
-      "file": "cmd/gc/cmd_session.go",
+      "file": "cmd/pc/cmd_session.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "doSessionWake",
-      "file": "cmd/gc/cmd_session_wake.go",
+      "file": "cmd/pc/cmd_session_wake.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "infoUsesACPTransport",
-      "file": "cmd/gc/providers.go",
+      "file": "cmd/pc/providers.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "newPoolContinuationCandidateSnapshot",
-      "file": "cmd/gc/idle_nudge.go",
+      "file": "cmd/pc/idle_nudge.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "newRigAddCmd",
-      "file": "cmd/gc/cmd_rig.go",
+      "file": "cmd/pc/cmd_rig.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "reopenClosedConfiguredNamedSessionBead",
-      "file": "cmd/gc/session_beads.go",
+      "file": "cmd/pc/session_beads.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "runNudgeBackstop",
-      "file": "cmd/gc/nudge_backstop.go",
+      "file": "cmd/pc/nudge_backstop.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "selectIdleProbeTargets",
-      "file": "cmd/gc/session_reconciler.go",
+      "file": "cmd/pc/session_reconciler.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "supervisorServiceExtraEnv",
-      "file": "cmd/gc/cmd_supervisor_lifecycle.go",
+      "file": "cmd/pc/cmd_supervisor_lifecycle.go",
       "ccn": 21
     },
     {
       "package": "main",
       "function": "sweepStaleOrderWispSubtreesMode",
-      "file": "cmd/gc/order_dispatch.go",
+      "file": "cmd/pc/order_dispatch.go",
       "ccn": 21
     },
     {
@@ -2634,199 +2634,199 @@
     {
       "package": "main",
       "function": "(*CityRuntime).shutdown",
-      "file": "cmd/gc/city_runtime.go",
+      "file": "cmd/pc/city_runtime.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "(*builtinImportDoctorCheck).Run",
-      "file": "cmd/gc/builtin_include_doctor_check.go",
+      "file": "cmd/pc/builtin_include_doctor_check.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "beadCopyDifference",
-      "file": "cmd/gc/infra_class_migrate.go",
+      "file": "cmd/pc/infra_class_migrate.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "buildResumeCommand",
-      "file": "cmd/gc/cmd_session.go",
+      "file": "cmd/pc/cmd_session.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "canonicalizeLegacyBoundAssignedWork",
-      "file": "cmd/gc/build_desired_state.go",
+      "file": "cmd/pc/build_desired_state.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "cmdOrderSweepTrackingWithOptions",
-      "file": "cmd/gc/cmd_order.go",
+      "file": "cmd/pc/cmd_order.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "cmdSessionKill",
-      "file": "cmd/gc/cmd_session.go",
+      "file": "cmd/pc/cmd_session.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "cmdWorkflowReopenSource",
-      "file": "cmd/gc/cmd_convoy_dispatch.go",
+      "file": "cmd/pc/cmd_convoy_dispatch.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "collectExpiredBeadClosure",
-      "file": "cmd/gc/wisp_gc.go",
+      "file": "cmd/pc/wisp_gc.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "deliverSessionNudgeWithWorker",
-      "file": "cmd/gc/cmd_nudge.go",
+      "file": "cmd/pc/cmd_nudge.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "doGraph",
-      "file": "cmd/gc/cmd_graph.go",
+      "file": "cmd/pc/cmd_graph.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "doMailArchiveSelectedJSON",
-      "file": "cmd/gc/cmd_mail.go",
+      "file": "cmd/pc/cmd_mail.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "doStartWithNameOverrideJSON",
-      "file": "cmd/gc/cmd_start.go",
+      "file": "cmd/pc/cmd_start.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "doStorageStatus",
-      "file": "cmd/gc/cmd_storage.go",
+      "file": "cmd/pc/cmd_storage.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "fileOpenedByAnyProcessFromProc",
-      "file": "cmd/gc/dolt_preflight_cleanup.go",
+      "file": "cmd/pc/dolt_preflight_cleanup.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "legacyShimLinksFS",
-      "file": "cmd/gc/script_resolve.go",
+      "file": "cmd/pc/script_resolve.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "newAgentBuildParams",
-      "file": "cmd/gc/agent_build_params.go",
+      "file": "cmd/pc/agent_build_params.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "nudgeTargetLiveGenerationMatches",
-      "file": "cmd/gc/cmd_nudge.go",
+      "file": "cmd/pc/cmd_nudge.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "parseBdDepTreeArgs",
-      "file": "cmd/gc/cmd_bd_by_id.go",
+      "file": "cmd/pc/cmd_bd_by_id.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "providerStatusFixHint",
-      "file": "cmd/gc/init_provider_readiness.go",
+      "file": "cmd/pc/init_provider_readiness.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "readTraceRecordsFile",
-      "file": "cmd/gc/session_reconciler_trace_store.go",
+      "file": "cmd/pc/session_reconciler_trace_store.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "reapRuntimesBoundToClosedBeads",
-      "file": "cmd/gc/session_beads.go",
+      "file": "cmd/pc/session_beads.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "registryDeviceLogin",
-      "file": "cmd/gc/cmd_registry_auth.go",
+      "file": "cmd/pc/cmd_registry_auth.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "resolveSessionTemplate",
-      "file": "cmd/gc/cmd_session.go",
+      "file": "cmd/pc/cmd_session.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "resolveStoredSessionLogSource",
-      "file": "cmd/gc/session_logs_resolve.go",
+      "file": "cmd/pc/session_logs_resolve.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "retireDuplicateConfiguredNamedSessionRows",
-      "file": "cmd/gc/session_beads.go",
+      "file": "cmd/pc/session_beads.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "rewriteSupersededBundledPinsFS",
-      "file": "cmd/gc/import_state_doctor_check.go",
+      "file": "cmd/pc/import_state_doctor_check.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "selectReadyContinuationClaimCandidates",
-      "file": "cmd/gc/build_desired_state.go",
+      "file": "cmd/pc/build_desired_state.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "stampPackRelease",
-      "file": "cmd/gc/cmd_pack_release.go",
+      "file": "cmd/pc/cmd_pack_release.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "stampRunSessionIdentity",
-      "file": "cmd/gc/build_desired_state.go",
+      "file": "cmd/pc/build_desired_state.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "stopTargetsForNames",
-      "file": "cmd/gc/session_lifecycle_parallel.go",
+      "file": "cmd/pc/session_lifecycle_parallel.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "stripDefaultFormulasDirDeclaration",
-      "file": "cmd/gc/doctor_v2_checks.go",
+      "file": "cmd/pc/doctor_v2_checks.go",
       "ccn": 20
     },
     {
       "package": "main",
       "function": "validateProductMetricsCommandCensus",
-      "file": "cmd/gc/metrics_census.go",
+      "file": "cmd/pc/metrics_census.go",
       "ccn": 20
     },
     {

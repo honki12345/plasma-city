@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // bdExit stands in for the *exec.ExitError the bd runner wraps. bdExitCode
@@ -234,7 +234,7 @@ func TestReleaseIfCurrentTreatsAnUnresolvableIDAsNotHeld(t *testing.T) {
 func TestReleaseIfCurrentRefusesAFuzzyIDCollision(t *testing.T) {
 	runner := &releaseVerbRunner{
 		// bd resolved a LONGER id — the gcy-g4o shape ("gcy-dv7" →
-		// "gcy-wisp-dv78"), which gascity meets constantly because formula steps
+		// "gcy-wisp-dv78"), which plasmacity meets constantly because formula steps
 		// run as <prefix>-wisp-<suffix> wisps.
 		show: func(string) ([]byte, error) { return []byte(`[{"id":"bd-42-wisp-7"}]`), nil },
 		// A capable bd would happily perform this write and exit 0.
@@ -398,7 +398,7 @@ func TestReleaseIfCurrentDoesNotLatchOnARealFailure(t *testing.T) {
 // TestReleaseIfCurrentUnknownFlagMatchIsAnchored guards the latch against a
 // capable bd's cobra usage echo, which lists every flag it HAS whenever any
 // flag is wrong. A floating substring check would latch a capable bd into the
-// SQL path forever the first time gascity passed an unrelated bad flag.
+// SQL path forever the first time plasmacity passed an unrelated bad flag.
 func TestReleaseIfCurrentUnknownFlagMatchIsAnchored(t *testing.T) {
 	runner := &releaseVerbRunner{}
 	runner.reply = func(args []string) ([]byte, error) {

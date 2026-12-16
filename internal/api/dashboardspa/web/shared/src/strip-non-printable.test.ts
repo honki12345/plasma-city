@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { stripNonPrintable } from './strip-non-printable.js';
 
-// gascity-dashboard-vibg: stripNonPrintable must mirror
+// plasmacity-dashboard-vibg: stripNonPrintable must mirror
 // exec.ts::sanitiseTerminalOutput's OSC handling. An OSC sequence can be
 // terminated either by BEL (\x07, the xterm-legacy form) or by ST as
 // ESC \\ (\x1b\\, the spec form most modern terminals emit). Only matching

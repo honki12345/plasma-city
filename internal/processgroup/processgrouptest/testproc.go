@@ -14,13 +14,13 @@ import (
 // unless the process-backed test lane explicitly opted in.
 func RequireRealProcessSignals(t testing.TB) {
 	t.Helper()
-	if strings.TrimSpace(os.Getenv("GC_REAL_PROCESS_SIGNAL_TESTS")) == "1" {
+	if strings.TrimSpace(os.Getenv("PC_REAL_PROCESS_SIGNAL_TESTS")) == "1" {
 		return
 	}
-	if strings.TrimSpace(os.Getenv("GC_FAST_UNIT")) == "0" {
+	if strings.TrimSpace(os.Getenv("PC_FAST_UNIT")) == "0" {
 		return
 	}
-	t.Skip("skipping real process signal test in unit lane; set GC_FAST_UNIT=0 or GC_REAL_PROCESS_SIGNAL_TESTS=1")
+	t.Skip("skipping real process signal test in unit lane; set PC_FAST_UNIT=0 or PC_REAL_PROCESS_SIGNAL_TESTS=1")
 }
 
 // KillFromPIDFile terminates the process whose PID is recorded at path.

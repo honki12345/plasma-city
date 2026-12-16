@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api"
+	"github.com/honki12345/plasma-city/internal/api"
 )
 
 // S4 of the keyset-cursor track: one pagination vocabulary, enforced by

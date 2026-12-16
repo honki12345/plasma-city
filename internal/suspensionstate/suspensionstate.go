@@ -1,9 +1,9 @@
 // Package suspensionstate manages the city-local runtime suspension
-// state file (.gc/runtime/suspension-state.json). It is the single
+// state file (.pc/runtime/suspension-state.json). It is the single
 // source of truth for **live** city, rig, and (eventually) agent
 // suspension preferences. Authored startup defaults live in
 // city.toml's suspended_on_start fields; this package holds only the
-// transient runtime overrides recorded by `gc suspend` / `gc resume`
+// transient runtime overrides recorded by `pc suspend` / `pc resume`
 // and their rig/agent counterparts.
 //
 // The file is intentionally per-clone and gitignored: it never leaks
@@ -48,8 +48,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // Override holds one scope's runtime overrides. New fields can be

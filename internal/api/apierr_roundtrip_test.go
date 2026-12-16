@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
 )
 
 // The huma.NewError override is the load-bearing seam for the error contract:
@@ -27,7 +27,7 @@ func TestNewErrorOverride_ValidationFailedStamped(t *testing.T) {
 	if !ok {
 		t.Fatalf("override must return *apierr.ErrorModel, got %T", err)
 	}
-	if em.Type != "urn:gascity:error:validation-failed" || em.Code != "validation-failed" {
+	if em.Type != "urn:plasmacity:error:validation-failed" || em.Code != "validation-failed" {
 		t.Fatalf("validation 422 type/code = %q/%q, want validation-failed", em.Type, em.Code)
 	}
 	if em.Title != "Validation Failed" {
@@ -107,7 +107,7 @@ func TestNewErrorOverride_EndToEndValidation(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("unmarshal problem body: %v (%s)", err, rec.Body.String())
 	}
-	if body.Type != "urn:gascity:error:validation-failed" || body.Code != "validation-failed" {
+	if body.Type != "urn:plasmacity:error:validation-failed" || body.Code != "validation-failed" {
 		t.Fatalf("end-to-end validation type/code = %q/%q, want validation-failed", body.Type, body.Code)
 	}
 }
@@ -134,7 +134,7 @@ func TestNewErrorOverride_ValidationFailedAtNon422Status(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("unmarshal problem body: %v (%s)", err, rec.Body.String())
 	}
-	if body.Type != "urn:gascity:error:validation-failed" || body.Code != "validation-failed" {
+	if body.Type != "urn:plasmacity:error:validation-failed" || body.Code != "validation-failed" {
 		t.Fatalf("400 validation type/code = %q/%q, want validation-failed", body.Type, body.Code)
 	}
 	if body.Status != http.StatusBadRequest {

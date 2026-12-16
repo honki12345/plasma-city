@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
 )
 
 func TestIsRemoteInclude(t *testing.T) {
@@ -320,7 +320,7 @@ func TestValidateInstalledRemoteCacheLockedMemoizesSuccess(t *testing.T) {
 	}
 
 	// Touching the checkout invalidates the fingerprint → revalidate.
-	// Simulate a gc import install / git checkout by updating .git/index (a
+	// Simulate a pc import install / git checkout by updating .git/index (a
 	// checkout rewrites the index to reflect the new tree). The .git directory
 	// itself is excluded from the fingerprint because git status --porcelain
 	// creates/removes a lock file inside .git/, updating .git dir mtime on every
@@ -352,7 +352,7 @@ func setupLockedPackRefTest(t *testing.T, ref string) (cityDir, cacheDir string)
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityDir = filepath.Join(dir, "city")
 	mustMkdirAll(t, cityDir, 0o755)
 	writeTestFile(t, cityDir, "packs.lock", fmt.Sprintf(`
@@ -364,7 +364,7 @@ commit = %q
 fetched = "2026-06-06T00:00:00Z"
 `, ref, commit, commit))
 
-	cacheDir = filepath.Join(home, ".gc", "cache", "repos", RepoCacheKey(ref, commit))
+	cacheDir = filepath.Join(home, ".pc", "cache", "repos", RepoCacheKey(ref, commit))
 	mustMkdirAll(t, filepath.Join(cacheDir, ".git"), 0o755)
 	if err := os.WriteFile(filepath.Join(cacheDir, ".git", "index"), []byte("idx"), 0o644); err != nil {
 		t.Fatal(err)
@@ -413,7 +413,7 @@ func TestResolvePackRefFallsBackToIncludeCacheWhenUnlocked(t *testing.T) {
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityDir := filepath.Join(dir, "city")
 	mustMkdirAll(t, cityDir, 0o755)
 
@@ -428,7 +428,7 @@ func TestResolvePackRefFallsBackToIncludeCacheWhenUnlocked(t *testing.T) {
 }
 
 // TestRepoCacheKeyIncludesSyntheticContentComponent pins the durable fix for
-// the citywide pack-cache wedge (ga-s9p): two gc binaries with different
+// the citywide pack-cache wedge (ga-s9p): two pc binaries with different
 // embedded pack content must resolve to different synthetic cache directories,
 // so a binary built from one revision cannot re-materialize the cache out from
 // under a binary built from another. The synthetic cache key therefore folds in
@@ -444,7 +444,7 @@ func TestResolveBundledSourceWithoutLockHitsFastPathOnPreMaterializedCache(t *te
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	source := builtinpacks.MustSource("core")
 	commit := strings.TrimPrefix(BundledSourcePinnedVersion(source), "sha:")
@@ -479,7 +479,7 @@ func TestValidateInstalledRemoteCacheAcceptsBundledCanonicalPinFast(t *testing.T
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	source := builtinpacks.MustSource("core")
 	commit := strings.TrimPrefix(BundledSourcePinnedVersion(source), "sha:")

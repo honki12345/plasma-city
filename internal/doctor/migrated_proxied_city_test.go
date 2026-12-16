@@ -5,16 +5,16 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // writeMigratedProxiedCity reproduces the on-disk shape
-// `gc beads city migrate-proxied` leaves behind: bd's metadata binds the scope
+// `pc beads city migrate-proxied` leaves behind: bd's metadata binds the scope
 // to proxied-server, bd's proxy root exists under <city>/.beads/dolt, the
-// canonical config still records gc.endpoint_origin: managed_city (the city is
-// still what its rigs inherit from), and gc's own dolt-config.yaml was retired
-// on purpose because gc will never start a server for this scope again.
+// canonical config still records pc.endpoint_origin: managed_city (the city is
+// still what its rigs inherit from), and pc's own dolt-config.yaml was retired
+// on purpose because pc will never start a server for this scope again.
 func writeMigratedProxiedCity(t *testing.T) string {
 	t.Helper()
 	city := t.TempDir()
@@ -49,7 +49,7 @@ func writeMigratedProxiedCity(t *testing.T) string {
 // A migrated city carries managed_city in its canonical config and a .beads/dolt
 // directory that is bd's proxy root, so the gate read it as managed-local and
 // DoltConfigCheck then warned that the dolt-config.yaml migrate-proxied
-// deliberately retired was "not found" — with a fix hint (gc start / gc dolt
+// deliberately retired was "not found" — with a fix hint (pc start / pc dolt
 // restart) that is a typed no-op on a proxied scope. Every operator who followed
 // the documented migration ended with a warning nothing could clear.
 func TestMigratedProxiedCityIsNotManagedLocal(t *testing.T) {
@@ -63,7 +63,7 @@ func TestMigratedProxiedCityIsNotManagedLocal(t *testing.T) {
 		t.Fatalf("dolt-config on a migrated proxied city = %v (%q), want ok", result.Status, result.Message)
 	}
 	if result.FixHint != "" {
-		t.Fatalf("dolt-config emitted guidance for a scope gc does not manage: %q", result.FixHint)
+		t.Fatalf("dolt-config emitted guidance for a scope pc does not manage: %q", result.FixHint)
 	}
 }
 

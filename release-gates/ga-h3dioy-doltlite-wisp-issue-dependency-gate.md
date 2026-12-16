@@ -37,7 +37,7 @@ Commands and results:
 1. `go test -tags gascity_native_beads -count=1 -run '^TestDoltliteReadStoreReadyGraphOnlyExcludesBlockedWispsByIssueDependency$' -v ./internal/beads`
    — **1 PASS, 0 FAIL, 0 SKIP**.
 2. `make test-native-doltlite-beads`
-   — **PASS** (`ok github.com/gastownhall/gascity/internal/beads`).
+   — **PASS** (`ok github.com/honki12345/plasma-city/internal/beads`).
 3. `make test-local-full-parallel`
    — **FAIL** (Make exit 2; runner exit 123):
    **26 PASS, 14 FAIL, 0 SKIP, 40 total** at job level.
@@ -74,7 +74,7 @@ trackers:
 - `ga-3l0vyy`: workspace-service publication-refresh test failure, newly
   tracked.
 
-Two integration `cmd/gc` jobs had no named test evidence from which to make a
+Two integration `cmd/pc` jobs had no named test evidence from which to make a
 sounder attribution and remain explicitly recorded as unattributed rather than
 guessed. The full per-test and per-job breakdown is in `ga-h3dioy`'s notes and
 is linked from `ga-cqq3hs`.

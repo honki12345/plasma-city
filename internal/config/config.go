@@ -13,13 +13,13 @@ import (
 	"unicode"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/orders"
-	"github.com/gastownhall/gascity/internal/pricing"
-	"github.com/gastownhall/gascity/internal/remotesource"
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/orders"
+	"github.com/honki12345/plasma-city/internal/pricing"
+	"github.com/honki12345/plasma-city/internal/remotesource"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 )
 
 // validAgentName matches names safe for use in session identifiers.
@@ -37,49 +37,49 @@ const (
 	// graph.v2 workflow control beads.
 	ControlDispatcherAgentName = "control-dispatcher"
 	// controlDispatcherDefaultTracePathExpr is the watcher-safe default trace
-	// target for the control-dispatcher. The controller ignores the hidden .gc
+	// target for the control-dispatcher. The controller ignores the hidden .pc
 	// subtree recursively, so defaults must stay under it to avoid self-triggered
 	// config-watch churn. The trace intentionally stays a flat, well-known file
-	// under .gc/runtime because operators and tests tail a single canonical path.
+	// under .pc/runtime because operators and tests tail a single canonical path.
 	//
 	// Per-dispatcher distinction (closes #1650) is layered on top in
-	// cmd/gc/template_resolve.go at session-spawn time: agentEnv there
-	// overrides GC_CONTROL_DISPATCHER_TRACE_DEFAULT with a per-name absolute
-	// path, which the ${GC_CONTROL_DISPATCHER_TRACE_DEFAULT:-...} expression
+	// cmd/pc/template_resolve.go at session-spawn time: agentEnv there
+	// overrides PC_CONTROL_DISPATCHER_TRACE_DEFAULT with a per-name absolute
+	// path, which the ${PC_CONTROL_DISPATCHER_TRACE_DEFAULT:-...} expression
 	// below consumes. The shell template stays uniform so the trust decision
 	// lives in Go.
-	controlDispatcherDefaultTracePathExpr = `${GC_CONTROL_DISPATCHER_TRACE_DEFAULT:-${GC_CITY}/` + citylayout.RuntimeDataRoot + `/control-dispatcher-trace.log}`
+	controlDispatcherDefaultTracePathExpr = `${PC_CONTROL_DISPATCHER_TRACE_DEFAULT:-${PC_CITY}/` + citylayout.RuntimeDataRoot + `/control-dispatcher-trace.log}`
 	// controlDispatcherTraceInit exports the resolved trace path. Explicit
-	// GC_WORKFLOW_TRACE overrides win first; otherwise the runtime injects a
+	// PC_WORKFLOW_TRACE overrides win first; otherwise the runtime injects a
 	// precomputed watcher-safe default trace path for the current city/session.
-	controlDispatcherTraceInit = `export GC_WORKFLOW_TRACE="${GC_WORKFLOW_TRACE:-` + controlDispatcherDefaultTracePathExpr + `}"`
+	controlDispatcherTraceInit = `export PC_WORKFLOW_TRACE="${PC_WORKFLOW_TRACE:-` + controlDispatcherDefaultTracePathExpr + `}"`
 	// controlDispatcherTraceDirInit creates the parent directory for the
-	// resolved trace path. This preserves explicit GC_WORKFLOW_TRACE overrides
+	// resolved trace path. This preserves explicit PC_WORKFLOW_TRACE overrides
 	// instead of unconditionally depending on the default runtime root.
-	controlDispatcherTraceDirInit = `trace_dir="${GC_WORKFLOW_TRACE%/*}"; if [ "$trace_dir" = "$GC_WORKFLOW_TRACE" ]; then trace_dir="."; elif [ -z "$trace_dir" ]; then trace_dir="/"; fi; mkdir -p "$trace_dir"`
+	controlDispatcherTraceDirInit = `trace_dir="${PC_WORKFLOW_TRACE%/*}"; if [ "$trace_dir" = "$PC_WORKFLOW_TRACE" ]; then trace_dir="."; elif [ -z "$trace_dir" ]; then trace_dir="/"; fi; mkdir -p "$trace_dir"`
 	// ControlDispatcherStartCommand runs the built-in control-dispatcher worker.
 	// Wrapped in `sh -c` so any appended prompt suffix is ignored as $0.
 	// The control lane is kept resident and blocks on workflow-relevant city
 	// events instead of exiting after each one-shot drain.
 	//
-	// The trace log default is under .gc/runtime/ so it sits inside the
-	// controller's fsnotify exclusion (cmd/gc/controller.go shouldIgnoreConfigWatchEvent
-	// excludes the .gc and .beads path segments). Placing it at city root
+	// The trace log default is under .pc/runtime/ so it sits inside the
+	// controller's fsnotify exclusion (cmd/pc/controller.go shouldIgnoreConfigWatchEvent
+	// excludes the .pc and .beads path segments). Placing it at city root
 	// caused every append to fire markDirty() through the watcher debouncer,
 	// which kept the patrol loop in continuous reconciliation and blew patrol
 	// cycle duration well past the configured patrol_interval. See
 	// engdocs/design/session-reconciler-tracing.md for the canonical
-	// .gc/runtime/ convention for trace data.
-	ControlDispatcherStartCommand = `sh -c '` + controlDispatcherTraceInit + `; ` + controlDispatcherTraceDirInit + `; exec "${GC_BIN:-gc}" convoy control --serve --follow ` + ControlDispatcherAgentName + `'`
+	// .pc/runtime/ convention for trace data.
+	ControlDispatcherStartCommand = `sh -c '` + controlDispatcherTraceInit + `; ` + controlDispatcherTraceDirInit + `; exec "${PC_BIN:-gc}" convoy control --serve --follow ` + ControlDispatcherAgentName + `'`
 )
 
 // ControlDispatcherStartCommandFor returns the start command for a
 // control-dispatcher agent with the given qualified name. The shell-level
 // trace default is uniform across dispatchers; per-dispatcher distinction
-// (closes #1650) is injected via agentEnv in cmd/gc/template_resolve.go at
+// (closes #1650) is injected via agentEnv in cmd/pc/template_resolve.go at
 // session-spawn time so the trust decision happens in Go.
 func ControlDispatcherStartCommandFor(qualifiedName string) string {
-	return `sh -c '` + controlDispatcherTraceInit + `; ` + controlDispatcherTraceDirInit + `; exec "${GC_BIN:-gc}" convoy control --serve --follow ` + qualifiedName + `'`
+	return `sh -c '` + controlDispatcherTraceInit + `; ` + controlDispatcherTraceDirInit + `; exec "${PC_BIN:-gc}" convoy control --serve --follow ` + qualifiedName + `'`
 }
 
 // IsDeterministicControlDispatcher reports whether an agent is the providerless
@@ -214,7 +214,7 @@ func AgentMatchesIdentity(a *Agent, identity string) bool {
 	return false
 }
 
-// City is the top-level configuration for a Gas City instance.
+// City is the top-level configuration for a Plasma City instance.
 // Parsed from city.toml at the root of a city directory.
 type City struct {
 	// Include lists config fragment files to merge into this config.
@@ -285,7 +285,7 @@ type City struct {
 	SessionSleep SessionSleepConfig `toml:"session_sleep,omitempty"`
 	// Convergence configures convergence loop limits.
 	Convergence ConvergenceConfig `toml:"convergence,omitempty"`
-	// Doctor configures gc doctor thresholds and policy toggles
+	// Doctor configures pc doctor thresholds and policy toggles
 	// (worktree size warnings, nested-worktree auto-prune).
 	Doctor DoctorConfig `toml:"doctor,omitempty"`
 	// Maintenance configures periodic store-maintenance loops.
@@ -404,7 +404,7 @@ type City struct {
 	// catalogs composed from that rig's imports. Runtime-only.
 	RigPackSkills map[string][]DiscoveredSkillCatalog `toml:"-" json:"-"`
 	// ImplicitImportBindings records which city-level import bindings were
-	// injected from ~/.gc/implicit-import.toml. Runtime-only.
+	// injected from ~/.pc/implicit-import.toml. Runtime-only.
 	ImplicitImportBindings map[string]bool `toml:"-" json:"-"`
 	// BootstrapImportBindings records which implicit-import bindings are
 	// bootstrap-managed. Runtime-only.
@@ -470,7 +470,7 @@ type NamedSession struct {
 	// an explicit reference requires it.
 	// "always": keep the canonical session controller-managed.
 	// Note: mode="always" is independent of min_active_sessions; both produce
-	// sessions, and gc doctor reports accidental duplicate-pool combinations.
+	// sessions, and pc doctor reports accidental duplicate-pool combinations.
 	Mode string `toml:"mode,omitempty" jsonschema:"enum=on_demand,enum=always"`
 	// SourceDir is the directory where this named session's config was
 	// defined. Set during pack/fragment loading; empty for inline config.
@@ -591,7 +591,7 @@ type Rig struct {
 	// DefaultBranch is the rig repository's mainline branch (e.g. "main",
 	// "master", "develop"). When set, routing formulas use this as the
 	// default merge target instead of probing origin/HEAD at sling time.
-	// Captured by `gc rig add` from the rig's git config; set manually for
+	// Captured by `pc rig add` from the rig's git config; set manually for
 	// rigs whose mainline isn't reachable via origin/HEAD.
 	DefaultBranch string `toml:"default_branch,omitempty"`
 	// Suspended is the deprecated pre-runtime-state suspension flag.
@@ -599,14 +599,14 @@ type Rig struct {
 	// SuspendedOnStart by [Rig.EffectiveSuspendedOnStart], so existing
 	// cities with `suspended = true` continue to start their rigs
 	// suspended after upgrade. Live suspend/resume commands no longer
-	// write this field. `gc doctor` flags it and offers `--fix` to
+	// write this field. `pc doctor` flags it and offers `--fix` to
 	// rename to suspended_on_start.
 	Suspended bool `toml:"suspended,omitempty"`
 	// SuspendedOnStart is the rig's desired suspension state at city
 	// start. When true and no explicit entry exists for this rig in
-	// .gc/runtime/suspension-state.json, the rig is treated as
+	// .pc/runtime/suspension-state.json, the rig is treated as
 	// suspended. Once the user has explicitly suspended or resumed the
-	// rig via `gc rig suspend/resume`, the runtime state wins.
+	// rig via `pc rig suspend/resume`, the runtime state wins.
 	SuspendedOnStart bool `toml:"suspended_on_start,omitempty"`
 	// FormulasDir is a rig-local formula directory — the highest-priority
 	// formula layer, above city pack formulas, the city formulas/
@@ -631,12 +631,12 @@ type Rig struct {
 	// Patches is the V2 name for rig-level agent overrides. Takes
 	// precedence over Overrides if both are set.
 	RigPatches []AgentOverride `toml:"patches,omitempty"`
-	// DefaultSlingTarget is the agent qualified name used when gc sling is
+	// DefaultSlingTarget is the agent qualified name used when pc sling is
 	// invoked with only a bead ID (no explicit target). Resolved via
 	// resolveAgentIdentity. Example: "rig/polecat"
 	DefaultSlingTarget string `toml:"default_sling_target,omitempty"`
 	// DefaultSlingTargets is the plural form of DefaultSlingTarget.
-	// When set, targetless gc sling picks one entry at random each dispatch.
+	// When set, targetless pc sling picks one entry at random each dispatch.
 	// Takes precedence over DefaultSlingTarget when non-empty. Each entry is
 	// resolved the same way as DefaultSlingTarget. Example:
 	//   default_sling_targets = ["rig/polecat-a", "rig/polecat-b"]
@@ -853,7 +853,7 @@ type PackMeta struct {
 	Version string `toml:"version"`
 	// Schema is the pack format version (currently 1).
 	Schema int `toml:"schema" jsonschema:"required"`
-	// RequiresGC is an optional minimum gc version requirement.
+	// RequiresGC is an optional minimum pc version requirement.
 	RequiresGC string `toml:"requires_gc,omitempty"`
 	// Description is an optional human-readable summary of the pack.
 	Description string `toml:"description,omitempty"`
@@ -1089,7 +1089,7 @@ type PackRequirement struct {
 }
 
 // PackDoctorEntry declares a diagnostic check shipped with a pack.
-// The script is executed by gc doctor to validate pack-specific
+// The script is executed by pc doctor to validate pack-specific
 // prerequisites (binaries, permissions, directory structures, etc.).
 type PackDoctorEntry struct {
 	// Name is a short identifier for the check (e.g. "check-binaries").
@@ -1103,10 +1103,10 @@ type PackDoctorEntry struct {
 	// Description is an optional human-readable description of the check.
 	Description string `toml:"description,omitempty"`
 	// Fix is an optional path to a remediation script, relative to the pack
-	// directory. When set, the check opts into `gc doctor --fix`.
+	// directory. When set, the check opts into `pc doctor --fix`.
 	Fix string `toml:"fix,omitempty"`
-	// Warmup, when true, includes this check in the `gc start` warm-up
-	// scan. Default false. The check still runs on demand via `gc doctor`
+	// Warmup, when true, includes this check in the `pc start` warm-up
+	// scan. Default false. The check still runs on demand via `pc doctor`
 	// regardless of this flag.
 	Warmup bool `toml:"warmup,omitempty"`
 }
@@ -1128,19 +1128,19 @@ type PackRuntimeEntry struct {
 	// bumps fail at composition instead of at session start.
 	Protocol int `toml:"protocol,omitempty"`
 	// PromptDelivery opts this runtime into a non-default oversized-prompt
-	// delivery strategy (cmd/gc promptDeliverySupportFor). Unset (the zero
+	// delivery strategy (cmd/pc promptDeliverySupportFor). Unset (the zero
 	// value) keeps today's behavior: an oversized prompt hard-fails for any
 	// runtime this package cannot positively classify. The only other
 	// accepted value is "nudge-fallback", asserting the runtime has a
 	// working post-start Nudge path an oversized prompt can reroute
-	// through. This is a pack-composition-time assertion, not something gc
+	// through. This is a pack-composition-time assertion, not something pc
 	// verifies against the runtime executable — see
 	// docs/reference/specs/pack-spec.md sec 1.2.8.
 	PromptDelivery string `toml:"prompt_delivery,omitempty" jsonschema:"enum=nudge-fallback"`
 }
 
 // PackCommandEntry declares a CLI subcommand provided by a pack.
-// Pack commands appear as gc <pack-name> <command-name> and let packs
+// Pack commands appear as pc <pack-name> <command-name> and let packs
 // ship operational tooling alongside orchestration config.
 type PackCommandEntry struct {
 	// Name is the subcommand name (e.g. "status", "audit").
@@ -1148,7 +1148,7 @@ type PackCommandEntry struct {
 	// Description is a short one-line description shown in help listings.
 	Description string `toml:"description" jsonschema:"required"`
 	// LongDescription is a path (relative to pack dir) to a text file
-	// with the full help text shown by gc <pack> <command> --help.
+	// with the full help text shown by pc <pack> <command> --help.
 	LongDescription string `toml:"long_description" jsonschema:"required"`
 	// Script is the path to the script (relative to pack dir).
 	// Supports Go text/template variables: {{.CityRoot}}, {{.ConfigDir}}, etc.
@@ -1203,7 +1203,7 @@ func (r *Rig) EffectiveDefaultBranch() string {
 // an alias for `suspended_on_start` so legacy city.toml files keep
 // their behavior on upgrade. Use this everywhere a read site needs
 // the authored default — never read r.Suspended directly for
-// behavior; only `gc doctor` consults it (to warn about the legacy
+// behavior; only `pc doctor` consults it (to warn about the legacy
 // field).
 func (r *Rig) EffectiveSuspendedOnStart() bool {
 	return r.Suspended || r.SuspendedOnStart
@@ -1264,7 +1264,7 @@ func DeriveBeadsPrefix(name string) string {
 }
 
 // splitCompoundWord splits a camelCase or PascalCase word into parts.
-// e.g. "myFrontend" → ["my", "Frontend"], "GasCity" → ["Gas", "City"]
+// e.g. "myFrontend" → ["my", "Frontend"], "PlasmaCity" → ["Plasma", "City"]
 func splitCompoundWord(word string) []string {
 	if word == "" {
 		return []string{word}
@@ -1289,8 +1289,8 @@ func splitCompoundWord(word string) []string {
 // to all agents unless overridden per-agent.
 type Workspace struct {
 	// Name is the legacy checked-in city name. Runtime identity now resolves
-	// from site binding (.gc/site.toml workspace_name), declared config, and
-	// basename precedence instead; gc init writes the machine-local name to
+	// from site binding (.pc/site.toml workspace_name), declared config, and
+	// basename precedence instead; pc init writes the machine-local name to
 	// site.toml and omits it from city.toml.
 	Name string `toml:"name,omitempty"`
 	// Prefix overrides the auto-derived HQ bead ID prefix. When empty,
@@ -1310,14 +1310,14 @@ type Workspace struct {
 	// for SuspendedOnStart by [Workspace.EffectiveSuspendedOnStart], so
 	// existing cities with `suspended = true` continue to start
 	// suspended after upgrade. Live suspend/resume commands no longer
-	// write this field. `gc doctor` flags it and offers `--fix` to
+	// write this field. `pc doctor` flags it and offers `--fix` to
 	// rename to suspended_on_start.
 	Suspended bool `toml:"suspended,omitempty"`
 	// SuspendedOnStart is the city's desired suspension state at start.
 	// When true and no explicit entry exists in
-	// .gc/runtime/suspension-state.json, the city is treated as
+	// .pc/runtime/suspension-state.json, the city is treated as
 	// suspended. Once the user has explicitly suspended or resumed via
-	// `gc suspend/resume`, the runtime state wins.
+	// `pc suspend/resume`, the runtime state wins.
 	SuspendedOnStart bool `toml:"suspended_on_start,omitempty"`
 	// MaxActiveSessions is the workspace-level cap on total concurrent sessions.
 	// Nil means unlimited. Agents and rigs inherit this if they don't set their own.
@@ -1340,21 +1340,21 @@ type Workspace struct {
 	GlobalFragments []string `toml:"global_fragments,omitempty"`
 	// Includes is the legacy city.toml pack-composition list.
 	//
-	// Deprecated: use root pack.toml [imports.*] instead. Run gc doctor to
-	// inspect; gc doctor --fix handles the safe mechanical rewrites available
+	// Deprecated: use root pack.toml [imports.*] instead. Run pc doctor to
+	// inspect; pc doctor --fix handles the safe mechanical rewrites available
 	// in this release wave. Each entry is a local path, a git source//sub#ref
 	// URL, or a GitHub tree URL.
 	Includes []string `toml:"includes,omitempty"`
 	// DefaultRigIncludes is the legacy city.toml default-rig pack list.
 	//
 	// Deprecated: use city.toml [defaults.rig.imports.<binding>] instead.
-	// Run gc doctor to inspect; gc doctor --fix handles the safe mechanical
+	// Run pc doctor to inspect; pc doctor --fix handles the safe mechanical
 	// rewrites available in this release wave.
 	DefaultRigIncludes []string `toml:"default_rig_includes,omitempty"`
 	// Env defines workspace-wide environment variables applied to every
 	// managed session. Lowest config-precedence — overridden by provider,
 	// agent, and patch env. Use for cross-cutting variables like
-	// GC_TARGET_BRANCH that every agent should inherit.
+	// PC_TARGET_BRANCH that every agent should inherit.
 	Env map[string]string `toml:"env,omitempty"`
 }
 
@@ -1383,7 +1383,7 @@ func (w *Workspace) SetLegacyDefaultRigIncludes(includes []string) {
 // honored as an alias for `suspended_on_start` so legacy city.toml
 // files keep their behavior on upgrade. Use this everywhere a read
 // site needs the authored default — never read w.Suspended directly
-// for behavior; only `gc doctor` consults it (to warn about the
+// for behavior; only `pc doctor` consults it (to warn about the
 // legacy field).
 func (w *Workspace) EffectiveSuspendedOnStart() bool {
 	return w.Suspended || w.SuspendedOnStart
@@ -1401,13 +1401,13 @@ type BeadsConfig struct {
 	Backend string `toml:"backend,omitempty"`
 	// EventHooks controls installation of the bead event-forwarding hooks
 	// (.beads/hooks/on_create,on_update,on_close) that shell out to
-	// `gc event emit` on every bead write. Defaults to true. Set to false
+	// `pc event emit` on every bead write. Defaults to true. Set to false
 	// once the controller's native cache-events already observe bead changes
 	// (the bd_hooks doctor gate): the lifecycle then removes the event hooks
 	// (leaving git hooks untouched) and stops reinstalling them, clearing the
 	// per-write churn and the native-store gate.
 	EventHooks *bool `toml:"event_hooks,omitempty" jsonschema:"default=true"`
-	// BDCompatibility selects the bd CLI semantics Gas City may rely on.
+	// BDCompatibility selects the bd CLI semantics Plasma City may rely on.
 	// Empty defaults to "bd-1.0.4", which keeps claimable work history-backed
 	// and avoids bd ready/list flags that are unavailable or incomplete in bd
 	// 1.0.4.
@@ -1589,7 +1589,7 @@ type SessionConfig struct {
 	// Duration string. Defaults to "500ms".
 	NudgeRetryInterval string `toml:"nudge_retry_interval,omitempty" jsonschema:"default=500ms"`
 	// NudgePollInterval is the cycle interval for the per-session nudge
-	// poller sidecar (`gc nudge poll`). Each cycle observes the session and
+	// poller sidecar (`pc nudge poll`). Each cycle observes the session and
 	// checks the queued-nudge state, so on hosts running many sessions a
 	// longer interval trades nudge-delivery latency for less standing load.
 	// Duration string. Unset means the poller's built-in default (2s).
@@ -1629,7 +1629,7 @@ type SessionConfig struct {
 	// RemoteMatch is a substring pattern for the hybrid provider to route
 	// sessions to the remote (K8s) backend. Sessions whose names contain
 	// this pattern go to K8s; all others stay local (tmux).
-	// Overridden by the GC_HYBRID_REMOTE_MATCH env var if set.
+	// Overridden by the PC_HYBRID_REMOTE_MATCH env var if set.
 	RemoteMatch string `toml:"remote_match,omitempty"`
 }
 
@@ -1785,10 +1785,10 @@ func (a *ACPSessionConfig) OutputBufferLinesOrDefault() int {
 }
 
 // K8sConfig holds native K8s session provider settings.
-// Env vars (GC_K8S_*) override TOML values.
+// Env vars (PC_K8S_*) override TOML values.
 type K8sConfig struct {
-	// Namespace is the K8s namespace for agent pods. Default: "gc".
-	Namespace string `toml:"namespace,omitempty" jsonschema:"default=gc"`
+	// Namespace is the K8s namespace for agent pods. Default: "pc".
+	Namespace string `toml:"namespace,omitempty" jsonschema:"default=pc"`
 	// Image is the container image for agents.
 	Image string `toml:"image,omitempty"`
 	// Context is the kubectl/kubeconfig context. Default: current.
@@ -1802,7 +1802,7 @@ type K8sConfig struct {
 	// MemLimit is the pod memory limit. Default: "4Gi".
 	MemLimit string `toml:"mem_limit,omitempty" jsonschema:"default=4Gi"`
 	// Prebaked skips init container staging and EmptyDir volumes when true.
-	// Use with images built by `gc build-image` that have city content baked in.
+	// Use with images built by `pc build-image` that have city content baked in.
 	Prebaked bool `toml:"prebaked,omitempty"`
 }
 
@@ -1851,7 +1851,7 @@ type UsageConfig struct {
 	// Provider selects the usage sink backend:
 	//   - "discard" / "fake" → drop all facts
 	//   - "exec:<script>" → user-supplied script (JSON fact per line on stdin)
-	//   - "" / "local" → durable file-backed JSONL at .gc/usage.jsonl (default)
+	//   - "" / "local" → durable file-backed JSONL at .pc/usage.jsonl (default)
 	Provider string `toml:"provider,omitempty"`
 }
 
@@ -1991,7 +1991,7 @@ type DoltConfig struct {
 	// DefaultDoltWaitTimeoutSeconds); read_timeout is the only reaper. The
 	// knob is kept and still emitted regardless: it is harmless, and becomes
 	// correct the moment dolt implements it. Before this field existed the
-	// only way to set it was GC_DOLT_WAIT_TIMEOUT in the supervisor's process
+	// only way to set it was PC_DOLT_WAIT_TIMEOUT in the supervisor's process
 	// environment, which no city.toml could express and no shell-invoked
 	// restart inherited — so a restart from an operator shell silently
 	// rewrote the value. 0 (omitted) means use the managed default.
@@ -2004,14 +2004,14 @@ type DoltConfig struct {
 	// second `dolt sql-server` against a data_dir whose lock is still held —
 	// a prior instance that is shutting down holds the lock until its chunk
 	// journal is flushed, and binding before release corrupts the journal
-	// (see gastownhall/gascity#3174). The stop path uses the same window to
+	// (see honki12345/plasma-city#3174). The stop path uses the same window to
 	// wait for lock release after process exit before reporting success.
 	// Duration string (e.g., "1m", "90s"). Defaults to "1m", which covers
 	// the flush window of multi-GB journals on commodity SSDs. Set to "0s"
 	// to probe once with no wait (still fail-closed when held). Negative
 	// values are rejected at config load. The managed lifecycle also
-	// projects this value into the gc-beads-bd.sh shell fallback as
-	// GC_DOLT_LOCK_RELEASE_TIMEOUT_MS (milliseconds), so both paths honor
+	// projects this value into the pc-beads-bd.sh shell fallback as
+	// PC_DOLT_LOCK_RELEASE_TIMEOUT_MS (milliseconds), so both paths honor
 	// the configured window.
 	DoltLockReleaseTimeout string `toml:"dolt_lock_release_timeout,omitempty" jsonschema:"default=1m"`
 }
@@ -2079,7 +2079,7 @@ func (d DoltConfig) EffectiveWriteTimeoutMillis() int {
 //
 // Deliberately not paired with an Effective* accessor like the other [dolt]
 // fields: wait_timeout resolves three ways, not two. An unset field must fall
-// through to GC_DOLT_WAIT_TIMEOUT, which can itself select "omit the system
+// through to PC_DOLT_WAIT_TIMEOUT, which can itself select "omit the system
 // variable entirely" with a negative value, so collapsing unset to this default
 // would silently discard the env layer.
 const DefaultDoltWaitTimeoutSeconds = 30
@@ -2087,7 +2087,7 @@ const DefaultDoltWaitTimeoutSeconds = 30
 // DefaultDoltLockReleaseTimeout is the wait window for dolt's on-disk
 // exclusive store lock to be released when no value is configured. 1m covers
 // the longest observed clean-shutdown flush of a multi-GB chunk journal on
-// commodity SSDs (gastownhall/gascity#3174) while still bounding how long a
+// commodity SSDs (honki12345/plasma-city#3174) while still bounding how long a
 // start or stop can stall on a wedged holder before failing closed.
 const DefaultDoltLockReleaseTimeout = time.Minute
 
@@ -2104,7 +2104,7 @@ func (d *DoltConfig) DoltLockReleaseTimeoutDuration() time.Duration {
 
 // FormulasConfig is the legacy [formulas] table with no supported fields:
 // authored [formulas].dir is rejected at config load (use the well-known
-// formulas/ directory instead), and gc doctor flags any declaration as a
+// formulas/ directory instead), and pc doctor flags any declaration as a
 // fixable v2-formulas-dir error.
 type FormulasConfig struct {
 	// Dir is the legacy path to the formulas directory. Authored
@@ -2232,15 +2232,15 @@ type APIConfig struct {
 	// only config edits. City registry creation (POST /v0/city) is not covered:
 	// a grant binds a path-resident city name, which a not-yet-created city
 	// lacks, so creation stays governed by the supervisor-registry guards.
-	// Built-in callers (the bundled gc API client and dashboard SPA) send only
+	// Built-in callers (the bundled pc API client and dashboard SPA) send only
 	// the CSRF header and mint no grant, so enabling this gate turns their direct
 	// city mutations away with a clear 401; such deployments front mutations
 	// through the trusted authority that mints grants instead. The value is one
 	// or more "kid:base64-ed25519-pubkey" entries, comma separated.
-	// The GC_CITY_WRITE_PUBKEY env var overrides this. Grant revocation via an
+	// The PC_CITY_WRITE_PUBKEY env var overrides this. Grant revocation via an
 	// epoch floor is an ops-plane control set only through the
-	// GC_CITY_WRITE_EPOCH_FLOOR env var; it has no config field. On hosted
-	// multi-tenant deployments the GC_CITY_WRITE_CID env var (ops-plane only,
+	// PC_CITY_WRITE_EPOCH_FLOOR env var; it has no config field. On hosted
+	// multi-tenant deployments the PC_CITY_WRITE_CID env var (ops-plane only,
 	// no config field) additionally binds the gate to the controller's own
 	// city id: every grant must then carry that exact cid claim, failing
 	// closed on a mismatching or missing cid.
@@ -2248,13 +2248,13 @@ type APIConfig struct {
 	// WriteAuthRequired makes a missing or empty WriteAuthVerifyKey a startup
 	// error instead of silently disabling the gate, so a config that intends to
 	// gate writes fails closed if the key is ever dropped. The
-	// GC_CITY_WRITE_REQUIRED=1 env var has the same effect.
+	// PC_CITY_WRITE_REQUIRED=1 env var has the same effect.
 	WriteAuthRequired bool `toml:"write_auth_required,omitempty"`
 	// WriteAuthAllowUnverified acknowledges running a non-loopback bind with
 	// allow_mutations and NO write-auth verify key — an unauthenticated write
 	// plane fronted only by the network. Without it, that combination is a
 	// fail-closed startup error (gate G10) so a hardened deployment cannot boot
-	// wide open by omission. Set it (or GC_CITY_WRITE_ALLOW_UNVERIFIED=1) only for
+	// wide open by omission. Set it (or PC_CITY_WRITE_ALLOW_UNVERIFIED=1) only for
 	// a network-fronted deployment that intentionally trusts its perimeter.
 	WriteAuthAllowUnverified bool `toml:"write_auth_allow_unverified,omitempty"`
 	// ReadAuthVerifyKey, when set, requires every read (GET/HEAD) of an
@@ -2276,23 +2276,23 @@ type APIConfig struct {
 	// only complete mitigation is to front the whole listener with the
 	// grant-minting authority/edge (the intended deployment), which protects
 	// every surface above. Disabling the dashboard host plane with
-	// GC_SUPERVISOR_DASHBOARD=0 is additive, not a substitute: it closes /api/*
+	// PC_SUPERVISOR_DASHBOARD=0 is additive, not a substitute: it closes /api/*
 	// only, while the supervisor-scope event feed /v0/events and
 	// /v0/events/stream stays readable by network position until the follow-up
 	// supervisor-scope grant lands. Gating those feeds is tracked as that
 	// follow-up work.
 	//
-	// Built-in callers (the bundled gc API client and dashboard SPA) mint no
+	// Built-in callers (the bundled pc API client and dashboard SPA) mint no
 	// grant, so enabling this gate turns their direct /v0/city reads away with a
 	// clear 401; such deployments front reads through the authority that mints
 	// grants. The value is one or more "kid:base64-ed25519-pubkey" entries, comma
-	// separated. The GC_CITY_READ_PUBKEY env var overrides this. Grant revocation
+	// separated. The PC_CITY_READ_PUBKEY env var overrides this. Grant revocation
 	// via an epoch floor is an ops-plane control set only through the
-	// GC_CITY_READ_EPOCH_FLOOR env var; it has no config field.
+	// PC_CITY_READ_EPOCH_FLOOR env var; it has no config field.
 	ReadAuthVerifyKey string `toml:"read_auth_verify_key,omitempty"`
 	// ReadAuthRequired makes a missing or empty ReadAuthVerifyKey a startup error
 	// instead of silently disabling the gate, so a config that intends to gate
-	// reads fails closed if the key is ever dropped. The GC_CITY_READ_REQUIRED=1
+	// reads fails closed if the key is ever dropped. The PC_CITY_READ_REQUIRED=1
 	// env var has the same effect.
 	ReadAuthRequired bool `toml:"read_auth_required,omitempty"`
 }
@@ -2366,14 +2366,14 @@ type LocalDoctorCheck struct {
 	Fix string `toml:"fix,omitempty"`
 }
 
-// DoctorConfig holds settings for the gc doctor surface. Operator-tunable
+// DoctorConfig holds settings for the pc doctor surface. Operator-tunable
 // thresholds and policy toggles live here; mechanical structural checks
 // (broken-worktree pointers, missing files) remain hardcoded since they
 // cannot be operator-tuned in any meaningful sense.
 type DoctorConfig struct {
 	// WorktreeRigWarnSize is the per-rig warning threshold for a
 	// worktree population's total disk footprint. Reported by the
-	// worktree-disk-size check for .gc/worktrees/<rig>/, and by the
+	// worktree-disk-size check for .pc/worktrees/<rig>/, and by the
 	// rig:<rig>:worktrees check for the per-bead worktrees at
 	// <rig>/worktrees/. Go-style human size string ("10GB", "500MB").
 	// Empty or unparseable falls back to the default (10 GB).
@@ -2388,7 +2388,7 @@ type DoctorConfig struct {
 	// NestedWorktreePrune escalates the nested-worktree-prune check
 	// from warning to error severity when safely-prunable nested
 	// worktrees are present, so CI / scripted doctor runs fail until
-	// the operator runs `gc doctor --fix`. Actual removal still
+	// the operator runs `pc doctor --fix`. Actual removal still
 	// requires --fix; this flag does not auto-prune. Safety is
 	// enforced by mechanical checks (no uncommitted changes, no
 	// unpushed commits, no stashes) — never by role identity.
@@ -2504,11 +2504,11 @@ type DoltMaintenance struct {
 	// string (e.g., "168h"). Defaults to 168h (weekly).
 	Interval string `toml:"interval,omitempty" jsonschema:"default=168h"`
 	// AlertTo is the agent identity to mail on failure (e.g.,
-	// "gascity/mayor"). Empty disables alert mail.
+	// "plasmacity/mayor"). Empty disables alert mail.
 	AlertTo string `toml:"alert_to,omitempty"`
 	// GCTimeout is the ceiling for CALL DOLT_GC() as a duration string.
 	// Defaults to 10m.
-	GCTimeout string `toml:"gc_timeout,omitempty" jsonschema:"default=10m"`
+	GCTimeout string `toml:"pc_timeout,omitempty" jsonschema:"default=10m"`
 }
 
 // IntervalOrDefault returns the parsed Interval, falling back to 168h
@@ -2571,11 +2571,11 @@ type DaemonConfig struct {
 	// slow session drain cannot steal dolt's flush window. Duration string
 	// (e.g., "30s", "1m"). A too-short value risks SIGKILL during a journal
 	// index update or manifest rotation, which corrupts dolt's chunk journal
-	// (see gastownhall/gascity#2090). Defaults to "30s", which absorbs the
+	// (see honki12345/plasma-city#2090). Defaults to "30s", which absorbs the
 	// longest observed flush window on commodity SSDs without unduly delaying
 	// unregister. Set to "0s" for immediate SIGKILL with no grace. Negative
 	// values are rejected at config load. Note: when a city is stopped via the
-	// controller (`gc stop` while a controller is running), the standalone
+	// controller (`pc stop` while a controller is running), the standalone
 	// controller-stop wait budget is `shutdown_timeout` + 15s (20s at the
 	// default `shutdown_timeout` of "5s"); a `dolt_stop_timeout` larger than
 	// that budget can be cut short on that path even though the direct
@@ -2607,7 +2607,7 @@ type DaemonConfig struct {
 	// WispTTL is how long a closed wisp (an ephemeral v1 formula-run bead) survives
 	// before being purged. Go duration string (e.g., "24h", or "168h" for seven
 	// days). Day units are not accepted: a value such as "7d" does not parse, so
-	// `gc start --foreground` refuses it and otherwise wisp GC stays disabled.
+	// `pc start --foreground` refuses it and otherwise wisp GC stays disabled.
 	// Wisp GC is disabled unless both WispGCInterval and WispTTL are set.
 	WispTTL string `toml:"wisp_ttl,omitempty"`
 	// DriftDrainTimeout is the maximum time to wait for an agent to acknowledge
@@ -2633,13 +2633,13 @@ type DaemonConfig struct {
 	// positive integer to override.
 	MaxWakesPerTick *int `toml:"max_wakes_per_tick,omitempty" jsonschema:"default=5"`
 	// NudgeDispatcher selects how queued nudges get delivered to running
-	// sessions. "legacy" (default) auto-spawns a per-session `gc nudge poll`
+	// sessions. "legacy" (default) auto-spawns a per-session `pc nudge poll`
 	// process that polls the file-backed queue every 2s. "supervisor" runs
 	// the delivery loop inside the city runtime instead, with a unix-socket
 	// wake fast path triggered by enqueue, eliminating the per-session bd
 	// shellout storm.
 	NudgeDispatcher string `toml:"nudge_dispatcher,omitempty" jsonschema:"default=legacy,enum=legacy,enum=supervisor"`
-	// AutoRestartOnDrift controls whether `gc start` automatically restarts
+	// AutoRestartOnDrift controls whether `pc start` automatically restarts
 	// the supervisor when it detects the running supervisor's binary or
 	// pack snapshot has drifted from on-disk state. Nil (unset) defaults
 	// to true — operators get the correct-by-default behavior. Set to
@@ -2663,7 +2663,7 @@ type DaemonConfig struct {
 	// bead.worktree.reap_skipped events describing what it WOULD reap and
 	// what it protected, without removing anything. This is the safe
 	// staged-rollout surface: an operator enables dry-run first, confirms via
-	// `gc events` that no live worktree appears in the would-reap set, then
+	// `pc events` that no live worktree appears in the would-reap set, then
 	// enables AutoReapClosedBeadWorktrees for real removal. Those events are
 	// edge-triggered: each worktree is reported when the patrol first
 	// classifies it and again whenever its verdict changes, not once per
@@ -2676,7 +2676,7 @@ type DaemonConfig struct {
 	// in minutes, before a closed-bead worktree becomes eligible for reap
 	// classification at all (borrow-veto scan and beyond). This quarantines
 	// a worktree against the race between its creation and its owning
-	// bead's gc.work_dir/work_dir metadata being stamped by the next
+	// bead's pc.work_dir/work_dir metadata being stamped by the next
 	// reconcile pass — without it, a just-created worktree could look
 	// unclaimed to the borrow-veto scan before the metadata that would
 	// protect it has been written. Nil (unset) defaults to
@@ -2684,7 +2684,7 @@ type DaemonConfig struct {
 	// quarantine entirely (every closed-bead worktree is immediately
 	// eligible for the rest of the gate chain, regardless of age).
 	AutoReapClosedBeadWorktreesMinAgeMinutes *int `toml:"auto_reap_closed_bead_worktrees_min_age_minutes,omitempty" jsonschema:"default=10"`
-	// StartReadyTimeout is how long `gc start` and `gc register` wait for
+	// StartReadyTimeout is how long `pc start` and `pc register` wait for
 	// the supervisor to report the city as Running. Cities with many
 	// registered or adopted sessions take longer to start because the
 	// per-tick wake budget (max_wakes_per_tick) throttles startup: wall
@@ -2707,7 +2707,7 @@ type DaemonConfig struct {
 	// AutoPruneWorkerDir controls whether the reconciler removes a
 	// pool-managed session's worker_dir (agent worktree) after the session
 	// bead is closed. Removal is gated on: path lives under the city's
-	// .gc/worktrees/ tree, clean working tree, no unpushed commits, no
+	// .pc/worktrees/ tree, clean working tree, no unpushed commits, no
 	// stashed work. Nil (unset) defaults to true so pool worktrees do not
 	// accumulate without bound across pool recycles. Set to false to
 	// retain worktrees for post-session diagnostics.
@@ -2715,7 +2715,7 @@ type DaemonConfig struct {
 }
 
 // AutoRestartOnDriftEnabled reports whether the supervisor should be
-// auto-restarted when `gc start` detects binary or pack drift. The
+// auto-restarted when `pc start` detects binary or pack drift. The
 // default is true: operators get correct-by-default behavior. The
 // per-invocation `--no-auto-restart` flag does NOT override the config
 // kill switch — production safety wins.
@@ -2891,7 +2891,7 @@ func (d *DaemonConfig) DoltStartAddressInUseRetryWindowDuration() time.Duration 
 }
 
 // DefaultProbeConcurrency is the default bd probe concurrency limit.
-// Used by ProbeConcurrencyOrDefault and referenced by cmd/gc/pool.go
+// Used by ProbeConcurrencyOrDefault and referenced by cmd/pc/pool.go
 // so the default lives in one place.
 const DefaultProbeConcurrency = 8
 
@@ -2927,8 +2927,8 @@ func (d *DaemonConfig) DriftDrainTimeoutDuration() time.Duration {
 	return durationOr(d.DriftDrainTimeout, 2*time.Minute)
 }
 
-// DefaultStartReadyTimeout is the default wall-clock budget `gc start` and
-// `gc register` allow for the supervisor to report a city as Running.
+// DefaultStartReadyTimeout is the default wall-clock budget `pc start` and
+// `pc register` allow for the supervisor to report a city as Running.
 // Sized to cover cities with up to ~40 sessions at the default per-tick
 // wake budget; operators with larger cities override via
 // [daemon].start_ready_timeout.
@@ -3213,7 +3213,7 @@ type Agent struct {
 	// session_setup (Agent, AgentBase, Rig, RigRoot, CityRoot, CityName,
 	// DefaultBranch), sanitized for tmux, and validated as an explicit session name. For pool
 	// sessions, a live-name collision appends the bead ID as a deterministic
-	// suffix. For manual `gc session new` sessions, tmux_alias becomes the
+	// suffix. For manual `pc session new` sessions, tmux_alias becomes the
 	// explicit session_name and takes precedence over --alias, which remains the
 	// command/mail alias; duplicate explicit names fail closed. Configured named
 	// sessions keep their named-session runtime name instead of using
@@ -3225,7 +3225,7 @@ type Agent struct {
 	// both city and rig expansion contexts. Only meaningful for pack-defined
 	// agents; inline agents in city.toml use Dir directly.
 	Scope string `toml:"scope,omitempty" jsonschema:"enum=city,enum=rig"`
-	// Suspended prevents the reconciler from spawning this agent. Toggle with gc agent suspend/resume.
+	// Suspended prevents the reconciler from spawning this agent. Toggle with pc agent suspend/resume.
 	Suspended bool `toml:"suspended,omitempty"`
 	// PreStart is a list of shell commands run before session creation.
 	// Commands run on the target filesystem: locally for tmux, inside the
@@ -3241,7 +3241,7 @@ type Agent struct {
 	// Used for CLI agents that don't accept command-line prompts. For a known
 	// pool session whose trigger remains unclaimed after the 90-second recovery
 	// grace period, an empty or whitespace-only Nudge does not opt out: it sends
-	// "Run gc hook --claim --drain-ack --json now; if it returns work, execute
+	// "Run pc hook --claim --drain-ack --json now; if it returns work, execute
 	// it immediately." This fallback applies only to the initial stalled-claim
 	// recovery; continuation-claim recovery remains configured-only. Unknown
 	// templates receive no fallback.
@@ -3297,7 +3297,7 @@ type Agent struct {
 	// MinActiveSessions is the minimum number of sessions to keep alive.
 	// Agent-level only. Counts against rig/workspace caps. Replaces pool.min.
 	// This controls pool sessions independently of [[named_session]]
-	// mode="always"; both produce sessions, and gc doctor reports accidental
+	// mode="always"; both produce sessions, and pc doctor reports accidental
 	// combinations.
 	MinActiveSessions *int `toml:"min_active_sessions,omitempty"`
 	// ScaleCheck is a shell command template whose output reports new
@@ -3305,7 +3305,7 @@ type Agent struct {
 	// additive: assigned work is resumed separately, and ScaleCheck reports
 	// only how many new generic sessions to start, still bounded by all cap
 	// levels. Legacy no-store evaluation continues to treat the output as
-	// the desired session count. If it contains Go template placeholders, gc
+	// the desired session count. If it contains Go template placeholders, pc
 	// expands them using the same PathContext fields as work_dir and
 	// session_setup (Agent, AgentBase, Rig, RigRoot, CityRoot, CityName,
 	// DefaultBranch) before running the command.
@@ -3315,13 +3315,13 @@ type Agent struct {
 	// (e.g., "5m", "30m", "1h"). Defaults to "5m".
 	DrainTimeout string `toml:"drain_timeout,omitempty" jsonschema:"default=5m"`
 	// OnBoot is a shell command template run once at controller startup for
-	// this agent. If it contains Go template placeholders, gc expands them
+	// this agent. If it contains Go template placeholders, pc expands them
 	// using the same PathContext fields as work_dir and session_setup
 	// (Agent, AgentBase, Rig, RigRoot, CityRoot, CityName, DefaultBranch)
 	// before running the command.
 	OnBoot string `toml:"on_boot,omitempty"`
 	// OnDeath is a shell command template run when a session dies unexpectedly.
-	// If it contains Go template placeholders, gc expands them using the same
+	// If it contains Go template placeholders, pc expands them using the same
 	// PathContext fields as work_dir and session_setup (Agent, AgentBase,
 	// Rig, RigRoot, CityRoot, CityName, DefaultBranch) before running the
 	// command.
@@ -3333,26 +3333,26 @@ type Agent struct {
 	// time. Not serialized to TOML.
 	NamepoolNames []string `toml:"-"`
 	// WorkQuery is the shell command template to find available work for this
-	// agent. If it contains Go template placeholders, gc expands them using
+	// agent. If it contains Go template placeholders, pc expands them using
 	// the same PathContext fields as work_dir and session_setup (Agent,
 	// AgentBase, Rig, RigRoot, CityRoot, CityName, DefaultBranch) before
-	// probe, hook, and prompt-context execution. Used by gc hook and available in prompt
+	// probe, hook, and prompt-context execution. Used by pc hook and available in prompt
 	// templates as {{.WorkQuery}}.
-	// If unset, Gas City uses a three-tier default query:
+	// If unset, Plasma City uses a three-tier default query:
 	//   1. in_progress work assigned to this session/alias (crash recovery)
 	//   2. ready work assigned to this session/alias (pre-assigned work)
-	//   3. ready unassigned work with gc.routed_to=<qualified-name>
+	//   3. ready unassigned work with pc.routed_to=<qualified-name>
 	// When the controller probes for demand without session context, only the
 	// routed_to tier applies. Override to integrate with external task systems.
 	WorkQuery string `toml:"work_query,omitempty"`
 	// SlingQuery is the command template to route a bead to this session config.
-	// If it contains Go template placeholders, gc expands them using the same
+	// If it contains Go template placeholders, pc expands them using the same
 	// PathContext fields as work_dir and session_setup (Agent, AgentBase,
 	// Rig, RigRoot, CityRoot, CityName, DefaultBranch) before replacing {}
-	// with the bead ID. Used by gc sling to make a bead visible to the target's work_query.
+	// with the bead ID. Used by pc sling to make a bead visible to the target's work_query.
 	// The placeholder {} is replaced with the bead ID at runtime.
 	// Default for all agents:
-	// "bd update {} --set-metadata gc.routed_to=<qualified-name>".
+	// "bd update {} --set-metadata pc.routed_to=<qualified-name>".
 	// Routing is metadata-based; sling stamps the target template and the
 	// reconciler/scale_check paths decide when sessions are created.
 	// Custom sling_query and work_query can be overridden independently.
@@ -3397,7 +3397,7 @@ type Agent struct {
 	// SleepAfterIdle overrides idle sleep policy for this agent. Accepts a
 	// duration string (e.g., "30s") or "off".
 	SleepAfterIdle string `toml:"sleep_after_idle,omitempty"`
-	// AutoReclaimStaleClaims opts this agent into gc hook --claim attempting
+	// AutoReclaimStaleClaims opts this agent into pc hook --claim attempting
 	// a scoped stale-lease reclaim (via `bd reclaim --id`) when a
 	// route-matched candidate's only claim blocker is an existing assignee.
 	// Off by default; staleness is decided entirely by bd's own lease TTL.
@@ -3428,7 +3428,7 @@ type Agent struct {
 	// {{.DefaultBranch}} is the rig's configured default_branch (empty for
 	// city-scoped agents and rigs that record none); it is never probed from
 	// git, so scripts should keep their own origin/HEAD fallback.
-	// Commands run in gc's process (not inside the agent session) via sh -c.
+	// Commands run in pc's process (not inside the agent session) via sh -c.
 	// On failure, the last 4 KiB of the command's stdout/stderr is included
 	// in the error and may appear in controller and reconciler logs; avoid
 	// set -x or echoing secrets in setup commands.
@@ -3436,8 +3436,8 @@ type Agent struct {
 	// SessionSetupScript is the path to a script run after session_setup commands.
 	// Relative paths resolve against the declaring config file's directory
 	// (pack-safe). Paths prefixed with "//" resolve against the city root.
-	// The script receives context via environment variables (GC_SESSION plus
-	// existing GC_* vars). On failure, the last 4 KiB of the script's
+	// The script receives context via environment variables (PC_SESSION plus
+	// existing PC_* vars). On failure, the last 4 KiB of the script's
 	// stdout/stderr is included in the error and may appear in controller
 	// and reconciler logs; avoid set -x or echoing secrets in setup scripts.
 	SessionSetupScript string `toml:"session_setup_script,omitempty"`
@@ -3495,7 +3495,7 @@ type Agent struct {
 	// InheritedAppendFragments records pack-scoped append_fragments inherited
 	// from an imported pack's [agent_defaults]. Runtime-only.
 	InheritedAppendFragments []string `toml:"-" json:"-"`
-	// InjectAssignedSkills controls whether gc appends an
+	// InjectAssignedSkills controls whether pc appends an
 	// "assigned skills" appendix to the agent's rendered prompt. The
 	// appendix lists every skill visible to this agent, partitioned
 	// into (assigned-to-you, shared-with-every-agent), so agents
@@ -3534,7 +3534,7 @@ type Agent struct {
 	// Runtime-only — not persisted to TOML or JSON.
 	SleepAfterIdleSource string `toml:"-" json:"-"`
 	// PoolName is the template agent's qualified name, set during pool
-	// expansion. Pool instances use this for gc.routed_to-based work
+	// expansion. Pool instances use this for pc.routed_to-based work
 	// discovery (e.g., dog) rather than their concrete instance name (e.g., dog-1).
 	PoolName string `toml:"-"`
 	// BindingName is the name of the [imports.X] block that brought this
@@ -3570,7 +3570,7 @@ type Agent struct {
 // source/layout provenance enums) are carried over by the initial struct copy.
 //
 // This is the single deep-copy source for Agent: deepCopyAgents (pack cache)
-// and cmd/gc's pool deepCopyAgent both call through here. TestAgentCloneIsDeep
+// and cmd/pc's pool deepCopyAgent both call through here. TestAgentCloneIsDeep
 // enforces completeness — any new reference-type field must be cloned here or
 // the build fails.
 func (a Agent) Clone() Agent {
@@ -3891,7 +3891,7 @@ func ApplyAgentDefaults(cfg *City) {
 // DefaultOrderTrackingDeleteAfterClose is the canonical default closed-bead
 // TTL for the order_tracking policy. Applied by ApplyBeadPolicyDefaults when
 // [beads.policies.order_tracking].delete_after_close is unset in city.toml.
-// cmd/gc/order_dispatch.go derives its runtime fallback from this constant so
+// cmd/pc/order_dispatch.go derives its runtime fallback from this constant so
 // both values stay in sync.
 const DefaultOrderTrackingDeleteAfterClose = "7d"
 
@@ -3937,7 +3937,7 @@ func applyAgentSharedAttachmentDefaults(agents []Agent, defaults AgentDefaults) 
 // deprecatedAttachmentWarning is the canonical warning message emitted when
 // a loaded config still references the tombstone attachment-list fields
 // removed from the active materializer path in v0.15.1.
-const deprecatedAttachmentWarning = "gc: warning: attachment-list fields (`skills`, `mcp`, `skills_append`, `mcp_append`, `shared_skills`) are deprecated as of v0.15.1 and ignored. They may appear on agents, [agent_defaults], [[patches.agent]], [[rigs.overrides]], or [[rigs.patches]]. Remove them from your config (or run `gc doctor --fix` once available). Hard parse error lands in v0.16."
+const deprecatedAttachmentWarning = "pc: warning: attachment-list fields (`skills`, `mcp`, `skills_append`, `mcp_append`, `shared_skills`) are deprecated as of v0.15.1 and ignored. They may appear on agents, [agent_defaults], [[patches.agent]], [[rigs.overrides]], or [[rigs.patches]]. Remove them from your config (or run `pc doctor --fix` once available). Hard parse error lands in v0.16."
 
 // WarnDeprecatedAttachmentFields returns the canonical deprecation warning if
 // any v0.15.0 attachment-list tombstone field appears populated anywhere in
@@ -4176,7 +4176,7 @@ func ValidateNamedSessions(cfg *City) (warnings []string, err error) {
 // agent template does not resolve after pack expansion is reported as a
 // non-fatal warning and the session is skipped, rather than failing the whole
 // config load. This keeps one broken named session from bricking every command
-// (a typo'd template should not stop `gc session attach <other>`). The session
+// (a typo'd template should not stop `pc session attach <other>`). The session
 // still errors clearly when a command actually targets it, at materialization
 // time. Genuine structural problems (duplicate identity, invalid scope/mode,
 // name collisions, capacity overflow) remain fatal.
@@ -4385,7 +4385,7 @@ func validateDependsOn(agents []Agent) error {
 // seam — every class store resolves to the work store and the by-id class-prefix
 // routing arm never fires — so a work prefix that shadows one is harmless until
 // the multi-backend fork makes per-class stores independently routable. Making
-// the prefix fatal would break gc start and config reload for an existing city
+// the prefix fatal would break pc start and config reload for an existing city
 // that already uses one, so ReservedPrefixWarnings surfaces it as a non-fatal
 // advisory instead. Promote it back into a hard error here once per-class
 // routing activates.
@@ -4431,7 +4431,7 @@ func ValidateRigs(rigs []Rig, hqPrefix string) error {
 // accepts for default_branch. Git itself allows more (a single quote is a
 // legal ref character), but the value flows into template interpolation on
 // shell surfaces — {{base_branch}} in formula steps and
-// GC_DEFAULT_BRANCH='{{.DefaultBranch}}' in pre_start lines — where quotes and
+// PC_DEFAULT_BRANCH='{{.DefaultBranch}}' in pre_start lines — where quotes and
 // metacharacters silently break or rewrite the command line.
 var defaultBranchCharset = regexp.MustCompile(`^[A-Za-z0-9._/@+=-]+$`)
 
@@ -4459,7 +4459,7 @@ func ReservedPrefixWarnings(rigs []Rig, hqPrefix string) []string {
 }
 
 // DefaultCity returns a City with the given name and a single default
-// agent named "mayor". This is the config written by "gc init".
+// agent named "mayor". This is the config written by "pc init".
 func DefaultCity(name string) City {
 	return City{
 		Workspace:     Workspace{Name: name},
@@ -4514,7 +4514,7 @@ func EmptyCity(name string) City {
 
 // WizardCity returns a City with the given name, a workspace-level provider
 // or start command, and one agent (mayor). This is the config written by
-// "gc init" when the interactive wizard runs. If startCommand is set, it
+// "pc init" when the interactive wizard runs. If startCommand is set, it
 // takes precedence over provider.
 func WizardCity(name, provider, startCommand string) City {
 	ws := Workspace{Name: name}
@@ -4546,92 +4546,6 @@ func WizardCityWithProviders(name, defaultProvider string, providers []string) C
 			{Name: "mayor", PromptTemplate: "prompts/mayor.md"},
 		},
 		NamedSessions: []NamedSession{{Template: "mayor", Mode: "always"}},
-	}
-}
-
-// GastownCity returns a City configured for the gastown orchestration pack.
-// Agents come from the public gastown pack; no inline agents are defined. The
-// root city pack imports gastown explicitly and sets canonical
-// DefaultRigImports so newly added rigs inherit the same pack by default. It
-// also sets global fragments and daemon config. If startCommand is set, it
-// takes precedence over provider.
-func GastownCity(name, provider, startCommand string) City {
-	ws := Workspace{
-		Name:            name,
-		GlobalFragments: []string{"command-glossary", "operational-awareness"},
-	}
-	if startCommand != "" {
-		ws.StartCommand = startCommand
-		return gastownCityWithWorkspace(name, ws, nil)
-	}
-	return GastownCityWithProviders(name, provider, []string{provider})
-}
-
-// GascityCityWithProviders returns a minimal managed city that imports the
-// public gascity planning/implementation skills pack: a single mayor agent
-// plus [imports.gc] (skills, formulas, and commands) pinned to the registry release.
-// The gascity formulas route their steps to role agents (gc.run-operator,
-// gc.requirements-planner, ...) that ship in the separate gc-roles subpack, so
-// the template also seeds that pack as a default rig import bound "gc" — every
-// rig added to the city then inherits the providerless, rig-scoped roles the
-// formulas coordinate. Without it a fresh city can discover a formula but fails
-// to launch with `agent "gc.run-operator" not found in city.toml` (gascity#3832).
-func GascityCityWithProviders(name, defaultProvider string, providers []string) City {
-	city := WizardCityWithProviders(name, defaultProvider, providers)
-	city.Imports = map[string]Import{
-		"gc": {
-			Source:  PublicGascityPackSource,
-			Version: PublicGascityPackVersion,
-		},
-	}
-	city.DefaultRigImports = map[string]Import{
-		"gc": {
-			Source:  PublicGascityRolesPackSource,
-			Version: PublicGascityPackVersion,
-		},
-	}
-	city.DefaultRigImportOrder = []string{"gc"}
-	return city
-}
-
-// GastownCityWithProviders returns a Gas Town city whose default provider is
-// selected from an explicit built-in provider catalog.
-func GastownCityWithProviders(name, defaultProvider string, providers []string) City {
-	ws := Workspace{
-		Name:            name,
-		GlobalFragments: []string{"command-glossary", "operational-awareness"},
-	}
-	if defaultProvider != "" {
-		ws.Provider = defaultProvider
-	}
-	ws.InstallAgentHooks = defaultInstallAgentHooksForProviders(providers)
-	return gastownCityWithWorkspace(name, ws, builtinProviderAliases(providers))
-}
-
-func gastownCityWithWorkspace(_ string, ws Workspace, providers map[string]ProviderSpec) City {
-	maxRestarts := 5
-	return City{
-		Workspace: ws,
-		Providers: providers,
-		Imports: map[string]Import{
-			"gastown": {
-				Source:  PublicGastownPackSource,
-				Version: PublicGastownPackVersion,
-			},
-		},
-		DefaultRigImports: map[string]Import{
-			"gastown": {
-				Source:  PublicGastownPackSource,
-				Version: PublicGastownPackVersion,
-			},
-		},
-		DefaultRigImportOrder: []string{"gastown"},
-		Daemon: DaemonConfig{
-			PatrolInterval:  "30s",
-			MaxRestarts:     &maxRestarts,
-			RestartWindow:   "1h",
-			ShutdownTimeout: "5s",
-		},
 	}
 }
 

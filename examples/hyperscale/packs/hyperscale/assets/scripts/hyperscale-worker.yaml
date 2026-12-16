@@ -6,7 +6,7 @@ description: |
   parallel to demonstrate pool scaling on K8s.
 
   One process = one turn. The worker probes its hook once, processes a
-  single bead, and exits; gc's reconciler re-spawns it while pool work
+  single bead, and exits; pc's reconciler re-spawns it while pool work
   remains. This replaces mock-worker.sh's 10-attempt claim loop —
   retry-until-claimed is the reconciler's job now, not the script's.
 

@@ -19,8 +19,8 @@ import (
 func TestCleanupRemovesSquashMergedWorktreeAfterRemoteBranchDeleted(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-merged")
-	spec := managedSpec(repo, root, wt, "work/gc-merged", base)
+	wt := filepath.Join(root, "pc-merged")
+	spec := managedSpec(repo, root, wt, "work/pc-merged", base)
 	rep, err := Ensure(spec)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
@@ -57,8 +57,8 @@ func TestCleanupRemovesSquashMergedWorktreeAfterRemoteBranchDeleted(t *testing.T
 func TestRollbackAttemptRefusesToOrphanCommittedWork(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-committed")
-	spec := managedSpec(repo, root, wt, "work/gc-committed", base)
+	wt := filepath.Join(root, "pc-committed")
+	spec := managedSpec(repo, root, wt, "work/pc-committed", base)
 	report, err := Ensure(spec)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
@@ -77,7 +77,7 @@ func TestRollbackAttemptRefusesToOrphanCommittedWork(t *testing.T) {
 	}
 
 	// The commit must still be reachable from the branch.
-	if got := runGit(t, repo, "rev-parse", "work/gc-committed"); got != committed {
+	if got := runGit(t, repo, "rev-parse", "work/pc-committed"); got != committed {
 		t.Fatalf("branch tip = %q, want the committed work %q to survive rollback", got, committed)
 	}
 }

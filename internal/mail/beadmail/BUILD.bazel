@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "beadmail",
     srcs = ["beadmail.go"],
-    importpath = "github.com/gastownhall/gascity/internal/mail/beadmail",
+    importpath = "github.com/honki12345/plasma-city/internal/mail/beadmail",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beads",

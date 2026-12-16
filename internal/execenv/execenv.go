@@ -12,8 +12,8 @@ import (
 // Redacted is the replacement marker used when removing secrets from text.
 const Redacted = "[redacted]"
 
-// UsageMetricsDisableEnv is the process-level Gas City usage-metrics opt-out.
-const UsageMetricsDisableEnv = "GC_DISABLE_USAGE_METRICS"
+// UsageMetricsDisableEnv is the process-level Plasma City usage-metrics opt-out.
+const UsageMetricsDisableEnv = "PC_DISABLE_USAGE_METRICS"
 
 // UsageMetricsDisableValue is the canonical disabled value.
 const UsageMetricsDisableValue = "1"

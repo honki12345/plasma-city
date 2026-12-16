@@ -3,17 +3,17 @@ package api
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
 )
 
 func TestSessionsFromGenList_Valid(t *testing.T) {
 	alias := "mayor"
 	lastActive := "2026-04-23T12:00:00Z"
 	reason := "config"
-	workDir := "/tmp/gc/workspaces/mayor"
+	workDir := "/tmp/pc/workspaces/mayor"
 	items := []genclient.SessionResponse{
 		{
-			Id:          "gc-abc",
+			Id:          "pc-abc",
 			Template:    "mayor",
 			State:       "active",
 			Title:       "Overseer",
@@ -27,7 +27,7 @@ func TestSessionsFromGenList_Valid(t *testing.T) {
 			WorkDir:     &workDir,
 		},
 		{
-			Id:          "gc-xyz",
+			Id:          "pc-xyz",
 			Template:    "polecat",
 			State:       "closed",
 			Title:       "Done",
@@ -43,14 +43,14 @@ func TestSessionsFromGenList_Valid(t *testing.T) {
 		t.Fatalf("len = %d, want 2", len(got))
 	}
 	want0 := SessionView{
-		ID:          "gc-abc",
+		ID:          "pc-abc",
 		Template:    "mayor",
 		State:       "active",
 		Reason:      "config",
 		Title:       "Overseer",
 		Alias:       "mayor",
 		SessionName: "mayor",
-		WorkDir:     "/tmp/gc/workspaces/mayor",
+		WorkDir:     "/tmp/pc/workspaces/mayor",
 		CreatedAt:   "2026-04-23T10:00:00Z",
 		LastActive:  "2026-04-23T12:00:00Z",
 		Attached:    true,
@@ -60,7 +60,7 @@ func TestSessionsFromGenList_Valid(t *testing.T) {
 		t.Errorf("got[0] = %+v\nwant    = %+v", got[0], want0)
 	}
 	want1 := SessionView{
-		ID:          "gc-xyz",
+		ID:          "pc-xyz",
 		Template:    "polecat",
 		State:       "closed",
 		Title:       "Done",
@@ -102,7 +102,7 @@ func TestSessionsFromGenList_Empty(t *testing.T) {
 func TestSessionsFromGenList_PartialMissingFields(t *testing.T) {
 	items := []genclient.SessionResponse{
 		{
-			Id:          "gc-noopts",
+			Id:          "pc-noopts",
 			Template:    "agent",
 			State:       "active",
 			Title:       "",
@@ -121,7 +121,7 @@ func TestSessionsFromGenList_PartialMissingFields(t *testing.T) {
 	if v.Alias != "" || v.LastActive != "" || v.Reason != "" || v.LastOutput != "" {
 		t.Errorf("optional pointer fields must default to empty, got %+v", v)
 	}
-	if v.ID != "gc-noopts" || v.Template != "agent" {
+	if v.ID != "pc-noopts" || v.Template != "agent" {
 		t.Errorf("required fields mismatch: %+v", v)
 	}
 }

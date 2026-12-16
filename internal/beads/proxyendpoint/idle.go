@@ -15,8 +15,8 @@ import (
 // internal/storage/uow/dolt_sql_provider.go defaultProxyIdleTimeout).
 //
 // It is the value that makes an operator-initialized proxied scope a different
-// animal from a gc-initialized one: after this much quiet bd retires the proxy
-// AND its Dolt child, so a long-lived gc connection to such a scope would hold
+// animal from a pc-initialized one: after this much quiet bd retires the proxy
+// AND its Dolt child, so a long-lived pc connection to such a scope would hold
 // open a process bd has decided to stop.
 const BdDefaultIdleTimeout = 30 * time.Second
 
@@ -26,7 +26,7 @@ const BdDefaultIdleTimeout = 30 * time.Second
 const IdleTimeoutNever = -1 * time.Nanosecond
 
 // IdleKind classifies a proxy's idle behavior. It is an enum and not a bool
-// because "we could not tell" is a real third answer: an argv gc could not read
+// because "we could not tell" is a real third answer: an argv pc could not read
 // on a scope with no sidecar leaves the question open, and a caller that has to
 // choose between a resident pool and a per-operation open must not read that as
 // "never".
@@ -61,7 +61,7 @@ func (k IdleKind) String() string {
 // the two sources can legitimately disagree — an operator can edit the sidecar
 // under a live proxy, and only the argv describes the process that is actually
 // running — and an operator debugging an unexpected retirement needs to know
-// which one gc believed.
+// which one pc believed.
 type IdleSource int
 
 // Idle policy sources.
@@ -115,8 +115,8 @@ func (p IdlePolicy) String() string {
 // Known reports whether any source answered.
 func (p IdlePolicy) Known() bool { return p.Kind != IdleUnknown }
 
-// Sidecar is the subset of bd's .beads/proxied_server_client_info.json gc
-// reads. It is a read contract like the record: gc never writes this file, and
+// Sidecar is the subset of bd's .beads/proxied_server_client_info.json pc
+// reads. It is a read contract like the record: pc never writes this file, and
 // `bd init` is the only thing that should.
 //
 // IdleTimeout is a POINTER on purpose. bd's own struct tags the field
@@ -172,9 +172,9 @@ func (s Sidecar) ResolvedRootPath(beadsDir string) string {
 // ExplicitIdleNever reports whether the sidecar states, in writing, that its
 // proxy has no idle timeout.
 //
-// This is the property a gc-owned scope must have and the one the doctor check
-// asserts. gc's provider script passes `--proxied-server-idle-timeout 0` at
-// init, which bd maps to IdleTimeoutNever before persisting, so a gc-owned
+// This is the property a pc-owned scope must have and the one the doctor check
+// asserts. pc's provider script passes `--proxied-server-idle-timeout 0` at
+// init, which bd maps to IdleTimeoutNever before persisting, so a pc-owned
 // scope's sidecar reads back negative. An ABSENT key on such a scope is not the
 // same scope: bd's provider would substitute 30s and retire the proxy under a
 // resident reader.
@@ -204,7 +204,7 @@ func (s Sidecar) IdlePolicy() IdlePolicy {
 	}
 }
 
-// ResolveIdlePolicy picks the policy that describes the proxy gc would actually
+// ResolveIdlePolicy picks the policy that describes the proxy pc would actually
 // talk to. The live supervisor's argv wins whenever it answered, because it is
 // the only source that describes the running process: bd passes the effective
 // value into the fork-exec, and an operator who edited the sidecar afterwards

@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 const (
@@ -39,7 +39,7 @@ const (
 
 var recordIDPattern = regexp.MustCompile(`^\d{8}T\d{6}Z-[0-9a-f]{8}$`)
 
-// Record is the JSON spool record persisted under .gc/emergency/.
+// Record is the JSON spool record persisted under .pc/emergency/.
 type Record struct {
 	ID         string            `json:"id"`
 	Severity   string            `json:"severity"`

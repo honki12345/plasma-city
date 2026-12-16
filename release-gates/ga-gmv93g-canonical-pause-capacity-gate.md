@@ -55,7 +55,7 @@ patch-id remained `e100994f6b80d19e3f886c153a3184b8ae2cf53a`.
   modify a testcontainers-backed test.
 
 Raw full-suite log: `/var/tmp/ga-gmv93g-full-suite.log`  
-Per-job logs: `/var/tmp/gc-local-tests.RF7POH/`
+Per-job logs: `/var/tmp/pc-local-tests.RF7POH/`
 
 ## Failure attribution
 
@@ -66,11 +66,11 @@ has no path overlap with `internal/productmetrics`.
 - `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix` →
   `ga-esyijp`. Clause 3(b), cross-diff: the tracker records the same
   beads#4566 dirty-schema migration during fixture initialization across many
-  unrelated candidates. The failure occurred in `cmd/gc/cmd_bd_test.go`
+  unrelated candidates. The failure occurred in `cmd/pc/cmd_bd_test.go`
   before pause-message behavior.
 - `TestAdoptPRFormulaRetriesTransientReviewerStep` → `ga-esyijp`. Clause
   3(b), cross-diff: identical dirty-schema migration at shared Dolt port 28231
-  during `gc init`, before formula behavior. The failing test is under
+  during `pc init`, before formula behavior. The failing test is under
   `test/integration`, outside the diff.
 - `TestBdFlagManifestCurrent` → `ga-f0uceo`. Clause 3(d), base-ref
   reproduction: the tracker records the identical installed-`bd` flag drift

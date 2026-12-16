@@ -8,7 +8,7 @@
 | Issue | — |
 | Supersedes | [external-messaging-fabric.md](./external-messaging-fabric.md) |
 
-Design update for Gas City's external messaging fabric so sessions can
+Design update for Plasma City's external messaging fabric so sessions can
 participate in an external thread like humans in a shared room: when a
 session joins, it can read prior thread history; once joined, it sees
 all subsequent thread traffic; public reply choice stays separate from

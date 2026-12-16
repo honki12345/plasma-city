@@ -9,25 +9,25 @@ import (
 
 func TestFakeStatDir(t *testing.T) {
 	f := NewFake()
-	f.Dirs["/city/.gc"] = true
+	f.Dirs["/city/.pc"] = true
 
-	fi, err := f.Stat("/city/.gc")
+	fi, err := f.Stat("/city/.pc")
 	if err != nil {
 		t.Fatalf("Stat existing dir: %v", err)
 	}
 	if !fi.IsDir() {
 		t.Error("expected IsDir() = true")
 	}
-	if fi.Name() != ".gc" {
-		t.Errorf("Name() = %q, want %q", fi.Name(), ".gc")
+	if fi.Name() != ".pc" {
+		t.Errorf("Name() = %q, want %q", fi.Name(), ".pc")
 	}
 }
 
 func TestFakeStatDirModeIncludesDirBit(t *testing.T) {
 	f := NewFake()
-	f.Dirs["/city/.gc"] = true
+	f.Dirs["/city/.pc"] = true
 
-	fi, err := f.Stat("/city/.gc")
+	fi, err := f.Stat("/city/.pc")
 	if err != nil {
 		t.Fatalf("Stat existing dir: %v", err)
 	}
@@ -156,9 +156,9 @@ func TestFakeStatMissing(t *testing.T) {
 func TestFakeStatErrorInjection(t *testing.T) {
 	f := NewFake()
 	injected := fmt.Errorf("disk on fire")
-	f.Errors["/city/.gc"] = injected
+	f.Errors["/city/.pc"] = injected
 
-	_, err := f.Stat("/city/.gc")
+	_, err := f.Stat("/city/.pc")
 	if !errors.Is(err, injected) {
 		t.Errorf("Stat error = %v, want %v", err, injected)
 	}
@@ -167,12 +167,12 @@ func TestFakeStatErrorInjection(t *testing.T) {
 func TestFakeMkdirAll(t *testing.T) {
 	f := NewFake()
 
-	if err := f.MkdirAll("/city/.gc/agents", 0o755); err != nil {
+	if err := f.MkdirAll("/city/.pc/agents", 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
 	}
 
 	// Should record the directory and parents.
-	for _, d := range []string{"/city/.gc/agents", "/city/.gc", "/city"} {
+	for _, d := range []string{"/city/.pc/agents", "/city/.pc", "/city"} {
 		if !f.Dirs[d] {
 			t.Errorf("Dirs[%q] = false, want true", d)
 		}
@@ -187,9 +187,9 @@ func TestFakeMkdirAll(t *testing.T) {
 func TestFakeMkdirAllError(t *testing.T) {
 	f := NewFake()
 	injected := fmt.Errorf("permission denied")
-	f.Errors["/city/.gc"] = injected
+	f.Errors["/city/.pc"] = injected
 
-	err := f.MkdirAll("/city/.gc", 0o755)
+	err := f.MkdirAll("/city/.pc", 0o755)
 	if !errors.Is(err, injected) {
 		t.Errorf("MkdirAll error = %v, want %v", err, injected)
 	}
@@ -567,12 +567,12 @@ func TestFakeRemoveVariants(t *testing.T) {
 
 	t.Run("dir", func(t *testing.T) {
 		f := NewFake()
-		f.Dirs["/city/.gc"] = true
+		f.Dirs["/city/.pc"] = true
 
-		if err := f.Remove("/city/.gc"); err != nil {
+		if err := f.Remove("/city/.pc"); err != nil {
 			t.Fatalf("Remove dir: %v", err)
 		}
-		if f.Dirs["/city/.gc"] {
+		if f.Dirs["/city/.pc"] {
 			t.Fatal("dir still exists after Remove")
 		}
 	})
@@ -596,10 +596,10 @@ func TestFakeChmodVariants(t *testing.T) {
 	if err := f.WriteFile("/city/city.toml", []byte("hello"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
-	f.Dirs["/city/.gc"] = true
+	f.Dirs["/city/.pc"] = true
 	f.Symlinks["/city/link"] = "/city/city.toml"
 
-	for _, path := range []string{"/city/city.toml", "/city/.gc", "/city/link"} {
+	for _, path := range []string{"/city/city.toml", "/city/.pc", "/city/link"} {
 		if err := f.Chmod(path, 0o600); err != nil {
 			t.Fatalf("Chmod(%s): %v", path, err)
 		}

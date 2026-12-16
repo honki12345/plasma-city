@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 func TestNamedSessionContinuityEligible_ArchivedRequiresExplicitContinuity(t *testing.T) {
@@ -414,7 +414,7 @@ func TestResolveNamedSessionSpecForConfigTarget_BareNameIgnoresRigScopedOutsideR
 func TestFindClosedNamedSessionBead_AcceptsLegacySessionType(t *testing.T) {
 	store := beads.NewMemStore()
 	legacy, err := store.Create(beads.Bead{
-		Type:   "gc:session",
+		Type:   "pc:session",
 		Labels: []string{LabelSession},
 		Metadata: map[string]string{
 			"session_name":               "mayor",
@@ -658,7 +658,7 @@ func TestLookupConfiguredNamedSession_DifferentIdentitySimilarAliasStillConflict
 // while running under a visibly different session_name (a "squatter") is
 // real evidence of a distinct live session, not spec's own bead under a
 // different label, and must still be reported as a conflict — mirroring
-// cmd/gc's TestResolveSessionIDWithConfig_ReservedNamedTargetConflictsWithLiveAlias.
+// cmd/pc's TestResolveSessionIDWithConfig_ReservedNamedTargetConflictsWithLiveAlias.
 func TestLookupConfiguredNamedSession_AliasMatchWithMismatchedSessionNameStillConflicts(t *testing.T) {
 	store := beads.NewMemStore()
 	spec := NamedSessionSpec{
@@ -1215,7 +1215,7 @@ func TestClosedNamedSessionBeadIndexMatchesPerIdentityLookup(t *testing.T) {
 
 	// idLegacyType: the ga-uvwxp8 regression shape — Type is the LABEL
 	// constant's value, not BeadType, but the Label itself is still correct.
-	create("closed", meta(idLegacyType, map[string]string{"session_name": "rt-legacy"}), "gc:session", []string{LabelSession})
+	create("closed", meta(idLegacyType, map[string]string{"session_name": "rt-legacy"}), "pc:session", []string{LabelSession})
 
 	// idRepairable: the "repairable" shape from IsSessionBeadOrRepairable —
 	// Type == "" but LabelSession is present. Both the per-identity query
@@ -1344,7 +1344,7 @@ func TestClosedNamedSessionBeadIndexMissesBeadWithNeitherTypeNorLabel(t *testing
 // TestIsDemandOnlySingletonTemplate pins the template shape whose only session
 // the controller starts purely from pool demand (#6858): max_active_sessions = 1,
 // no namepool, and no configured [[named_session]] backing it. It is the same
-// shape `gc config show --validate` warns about.
+// shape `pc config show --validate` warns about.
 func TestIsDemandOnlySingletonTemplate(t *testing.T) {
 	one, two, zero := 1, 2, 0
 	tests := []struct {

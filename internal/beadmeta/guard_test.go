@@ -14,19 +14,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 // keyShape matches a literal that is a whole bead-metadata key and nothing else:
-// the gc. namespace followed only by key-body characters. This excludes strings
-// that merely begin with a key — log messages ("gc.routed_to backfill ..."), jq
-// --metadata-field filter fragments ("gc.run_target="), and YAML renderings
-// ("gc.endpoint_status:") — so the guard checks keys, not every gc.-prefixed
+// the pc. namespace followed only by key-body characters. This excludes strings
+// that merely begin with a key — log messages ("pc.routed_to backfill ..."), jq
+// --metadata-field filter fragments ("pc.run_target="), and YAML renderings
+// ("pc.endpoint_status:") — so the guard checks keys, not every pc.-prefixed
 // string. Those embedded-key surfaces are a deliberate, separately-tracked
 // follow-up (the jq/SQL path slice).
-var keyShape = regexp.MustCompile(`^gc\.[A-Za-z0-9_.]+$`)
+var keyShape = regexp.MustCompile(`^pc\.[A-Za-z0-9_.]+$`)
 
-// allowedNonMetadata lists gc.*-prefixed string literals that appear in
+// allowedNonMetadata lists pc.*-prefixed string literals that appear in
 // non-test Go but are NOT bead-metadata keys, so the drift guard must not
 // require them to be declared in KnownMetadataKeys. Each entry documents why it
 // is a different namespace. This list is the explicit, audited boundary of what
@@ -38,43 +38,43 @@ var keyShape = regexp.MustCompile(`^gc\.[A-Za-z0-9_.]+$`)
 var allowedNonMetadata = map[string]string{
 	// JSON envelope schema-version contract strings (their own per-module
 	// owners; versioned independently of the metadata vocabulary).
-	"gc.dolt.cleanup.v1":       "dolt cleanup manifest schema version (cmd/gc/cmd_dolt_cleanup.go)",
-	"gc.healthz.v1":            "workspace healthz workflow contract (internal/workspacesvc)",
-	"gc.worker.conformance.v1": "worker conformance report schema version (internal/worker/workertest)",
+	"pc.dolt.cleanup.v1":       "dolt cleanup manifest schema version (cmd/pc/cmd_dolt_cleanup.go)",
+	"pc.healthz.v1":            "workspace healthz workflow contract (internal/workspacesvc)",
+	"pc.worker.conformance.v1": "worker conformance report schema version (internal/worker/workertest)",
 
 	// Cobra command-tree annotations (not bead metadata).
-	"gc.docgen.skip":                "cobra annotation: skip CLI doc generation",
-	"gc.json.schema_dir":            "cobra annotation: JSON schema output dir",
-	"gc.productmetrics.census":      "testhook cobra annotation: omit a synthetic command from the production census",
-	"gc.productmetrics.class":       "cobra annotation: closed product-metrics command classification",
-	"gc.productmetrics.conditional": "cobra annotation: product-metrics conditional policy",
-	"gc.productmetrics.exclusion":   "cobra annotation: product-metrics exclusion reason",
-	"gc.productmetrics.id":          "cobra annotation: stable product-metrics command ID",
-	"gc.productmetrics.mode":        "cobra annotation: product-metrics command handling mode",
-	"gc.productmetrics.notice":      "cobra annotation: product-metrics notice policy",
-	"gc.productmetrics.owner":       "cobra annotation: product-metrics command owner",
-	"gc.productmetrics.recording":   "cobra annotation: product-metrics recording policy",
-	"gc.productmetrics.resolver":    "cobra annotation: product-metrics dynamic resolver",
+	"pc.docgen.skip":                "cobra annotation: skip CLI doc generation",
+	"pc.json.schema_dir":            "cobra annotation: JSON schema output dir",
+	"pc.productmetrics.census":      "testhook cobra annotation: omit a synthetic command from the production census",
+	"pc.productmetrics.class":       "cobra annotation: closed product-metrics command classification",
+	"pc.productmetrics.conditional": "cobra annotation: product-metrics conditional policy",
+	"pc.productmetrics.exclusion":   "cobra annotation: product-metrics exclusion reason",
+	"pc.productmetrics.id":          "cobra annotation: stable product-metrics command ID",
+	"pc.productmetrics.mode":        "cobra annotation: product-metrics command handling mode",
+	"pc.productmetrics.notice":      "cobra annotation: product-metrics notice policy",
+	"pc.productmetrics.owner":       "cobra annotation: product-metrics command owner",
+	"pc.productmetrics.recording":   "cobra annotation: product-metrics recording policy",
+	"pc.productmetrics.resolver":    "cobra annotation: product-metrics dynamic resolver",
 
 	// Generated shell-completion filenames, not metadata keys.
-	"gc.bash": "shell completion filename (cmd/gc/cmd_shell.go)",
-	"gc.fish": "shell completion filename (cmd/gc/cmd_shell.go)",
+	"pc.bash": "shell completion filename (cmd/pc/cmd_shell.go)",
+	"pc.fish": "shell completion filename (cmd/pc/cmd_shell.go)",
 
 	// City config YAML keys (config-file rewrite, not bead metadata).
-	"gc.endpoint_origin": "city config YAML key (internal/beads/contract/files.go)",
-	"gc.endpoint_status": "city config YAML key (internal/beads/contract/files.go)",
+	"pc.endpoint_origin": "city config YAML key (internal/beads/contract/files.go)",
+	"pc.endpoint_status": "city config YAML key (internal/beads/contract/files.go)",
 
 	// Bead LABEL value (not a Metadata key) and a test-binary name marker.
-	"gc.session": "bead Label value, not a Metadata key (internal/agentutil/pool.go)",
-	"gc.test":    "go test binary name marker (cmd/gc/test_guard.go)",
+	"pc.session": "bead Label value, not a Metadata key (internal/agentutil/pool.go)",
+	"pc.test":    "go test binary name marker (cmd/pc/test_guard.go)",
 }
 
-// excludedDirs are package directories whose gc.* literals belong to a different
+// excludedDirs are package directories whose pc.* literals belong to a different
 // owner than the bead-metadata vocabulary and are therefore not scanned.
 var excludedDirs = []string{
 	"internal/beadmeta",         // this package declares the vocabulary
-	"internal/events",           // gc.* event-type names (events.KnownEventTypes)
-	"internal/telemetry",        // gc.* metric/counter names
+	"internal/events",           // pc.* event-type names (events.KnownEventTypes)
+	"internal/telemetry",        // pc.* metric/counter names
 	"internal/runtime/t3bridge", // t3bridge UI thread-metadata namespace
 	"internal/api/genclient",    // generated client code
 }
@@ -82,7 +82,7 @@ var excludedDirs = []string{
 // TestNoUndeclaredMetadataKeys is the inverted analog of the events package's
 // TestEveryKnownEventTypeHasRegisteredPayload: rather than asserting a closed
 // declared set is fully registered, it scans non-test Go source and asserts every
-// whole gc.*-key-shaped string literal is either covered by a declared open-world
+// whole pc.*-key-shaped string literal is either covered by a declared open-world
 // prefix or in the audited non-metadata allowlist. A literal that spells out a
 // DECLARED key is also a violation — reference the beadmeta constant instead, so
 // the vocabulary stays compiler-checked. This is the open-world-safe shape —
@@ -115,7 +115,7 @@ func TestNoUndeclaredMetadataKeys(t *testing.T) {
 				return true
 			}
 			if !keyShape.MatchString(val) {
-				return true // not a whole bead-metadata key (bare "gc.", message, filter, ...)
+				return true // not a whole bead-metadata key (bare "pc.", message, filter, ...)
 			}
 			if hasKnownPrefix(val) {
 				return true
@@ -134,7 +134,7 @@ func TestNoUndeclaredMetadataKeys(t *testing.T) {
 	}
 
 	if len(violations) > 0 {
-		t.Fatalf("found %d raw gc.* bead-metadata key literal(s) in non-test Go.\n"+
+		t.Fatalf("found %d raw pc.* bead-metadata key literal(s) in non-test Go.\n"+
 			"Use the beadmeta constant (declaring it in internal/beadmeta/keys.go and\n"+
 			"KnownMetadataKeys if new), or, if the literal is not a bead-metadata key, add\n"+
 			"it to allowedNonMetadata with a justification:\n%s",
@@ -164,11 +164,11 @@ func isExcludedDir(rel string) bool {
 // (the directory containing go.mod).
 func repoRoot(t *testing.T) string {
 	t.Helper()
-	// GC_TEST_REPO_ROOT lets `bazel test` point whole-repo scan guards at a
+	// PC_TEST_REPO_ROOT lets `bazel test` point whole-repo scan guards at a
 	// real checkout; runfiles trees cannot stand in for the repository.
 	if root := bazeltest.OverrideRoot(); root != "" {
 		if _, err := os.Stat(filepath.Join(root, "go.mod")); err != nil {
-			t.Fatalf("GC_TEST_REPO_ROOT=%s has no go.mod: %v", root, err)
+			t.Fatalf("PC_TEST_REPO_ROOT=%s has no go.mod: %v", root, err)
 		}
 		return root
 	}
@@ -192,7 +192,7 @@ func repoRoot(t *testing.T) string {
 // the same scaffold-noise class that tripped internal/api/apierr_guard_test.go
 // before PR#4118: a raw filepath.WalkDir over the repo tree descends into
 // whatever happens to be sitting on disk, including stray ga-* bead-worktree
-// checkouts and .gascity-worktree-stage.* staging dirs that a concurrent
+// checkouts and .plasmacity-worktree-stage.* staging dirs that a concurrent
 // fleet agent may have left under repo root. trackedGoFiles must scan
 // git-tracked files only, so untracked scaffold noise can never be walked,
 // regardless of its name. See ga-5vzfgb.
@@ -233,8 +233,8 @@ func TestTrackedGoFilesExcludesUntrackedScaffoldNoise(t *testing.T) {
 	// be scanned, regardless of the fact that its name matches a bead id.
 	writeFile("internal/example/ga-9zzzzz-stray/scaffold.go", "package stray\n\nconst y = \"scaffold-marker\"\n")
 
-	// Untracked .gascity-worktree-stage.* staging dir — must never be scanned.
-	writeFile("internal/example/.gascity-worktree-stage.abc/scaffold.go", "package stage\n\nconst z = \"stage-marker\"\n")
+	// Untracked .plasmacity-worktree-stage.* staging dir — must never be scanned.
+	writeFile("internal/example/.plasmacity-worktree-stage.abc/scaffold.go", "package stage\n\nconst z = \"stage-marker\"\n")
 
 	got := trackedGoFiles(t, root, []string{"internal", "cmd"})
 	for i, f := range got {
@@ -246,7 +246,7 @@ func TestTrackedGoFilesExcludesUntrackedScaffoldNoise(t *testing.T) {
 	}
 	for _, unwanted := range []string{
 		"internal/example/ga-9zzzzz-stray/scaffold.go",
-		"internal/example/.gascity-worktree-stage.abc/scaffold.go",
+		"internal/example/.plasmacity-worktree-stage.abc/scaffold.go",
 	} {
 		if slices.Contains(got, unwanted) {
 			t.Fatalf("trackedGoFiles = %v must NOT contain untracked scaffold file %q", got, unwanted)
@@ -260,7 +260,7 @@ func TestTrackedGoFilesExcludesUntrackedScaffoldNoise(t *testing.T) {
 // filepath.WalkDir previously enforced during the walk itself), using
 // `git ls-files` instead of a filesystem walk. This is immune by
 // construction to untracked scaffold noise landing under root — a stray
-// ga-* bead-worktree checkout or .gascity-worktree-stage.* staging dir is
+// ga-* bead-worktree checkout or .plasmacity-worktree-stage.* staging dir is
 // never git-tracked, so it can never appear in the result, regardless of
 // its name. Mirrors internal/api/apierr_guard_test.go (PR#4118).
 func trackedGoFiles(t *testing.T, root string, tops []string) []string {

@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // sessionResponseFromBead is the pre-S2 response builder: it constructs the
@@ -135,7 +135,7 @@ func wireSessionBeadFixtures() []beads.Bead {
 			"__title":            "Active One",
 			"template":           "polecat",
 			"state":              "active",
-			"alias":              "pc-1",
+			"alias":              "gc-1",
 			"agent_name":         "polecat-7",
 			"provider":           "claude",
 			"session_name":       "s-active",

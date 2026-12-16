@@ -13,7 +13,7 @@
 
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
-| 1 | Review PASS present | **PASS** | The deploy bead contains a fresh `gascity/reviewer` verdict of PASS for the exact rewritten commit `2e35396a6d82d9f9a5e0101e41420ff79c48c719`. The reviewer verified that the rewrite changed commit messages only, preserved both tree objects, fixed the accepted bead citations, and re-ran build, vet, and package tests. |
+| 1 | Review PASS present | **PASS** | The deploy bead contains a fresh `plasmacity/reviewer` verdict of PASS for the exact rewritten commit `2e35396a6d82d9f9a5e0101e41420ff79c48c719`. The reviewer verified that the rewrite changed commit messages only, preserved both tree objects, fixed the accepted bead citations, and re-ran build, vet, and package tests. |
 | 2 | Acceptance criteria met | **PASS** | D1 is already present: `03549ad968` is an ancestor of the reviewed source, so failed Order Events retain the bounded, redacted output tail. D2 is supplied here: the sync command records each failed database and emits `sync: N/M database(s) failed: name (reason)` as its last stderr line. The full-scope verbose run records `TestSyncCLIPushReportsExitCode` PASS and `TestSyncSummaryNamesFailedDatabaseAmongHealthyOnes` PASS. |
 | 3 | Tests pass | **PASS** | `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 GOFLAGS=-v make test-local-full-parallel`; `test_cmd_scope: full-suite`. Rootless Podman 5.8.4 was reachable and `docker.io/dolthub/dolt-sql-server:2.2.0` was cached before the run. Result: 31/40 jobs PASS, 9/40 jobs raw FAIL, 0 skipped jobs; 45,540 top-level test executions PASS, 10 raw FAIL, 187 SKIP. Every raw failure is attributed below to a predating tracker. `diff_tests_executed: TestSyncCLIPushReportsExitCode PASS; TestSyncSummaryNamesFailedDatabaseAmongHealthyOnes PASS`. |
 | 3a | Pre-existing failures may be attributed | **PASS** | All failing test files are outside the two changed paths. The failing test sources contain no reference to `commands/sync/run.sh`; the fixture failures occur in `bd init` before any sync order runs. Exact trackers, mechanism proofs, and raw dispositions are recorded below and appended to the trackers. |
@@ -36,7 +36,7 @@ All four attribution clauses pass for each entry: the test is not diff-owned; th
 | `TestCleanInstallTutorialPath` | `ga-z08s5l` | Clause 3(a), tracked Dolt TCP read timeout followed by database-existence `invalid connection` during fixture bootstrap. The same shard passed in the immediately preceding full-scope run. |
 | `TestE2E_SuspendResume_City` | `ga-yc0e3a` | Clause 3(a), tracked timeout waiting for `citysus.report`; the sync command is not executed by suspend/resume. |
 
-The immediately preceding non-verbose run used the same full scope and recorded 35/40 jobs PASS and five raw failing jobs. It additionally observed the tracked `TestSessionReconcilerTraceGH1654WorkRequestedStartCandidates` async-start timeout (`ga-hgjlhi`); all six `cmd/gc` process shards passed in the authoritative verbose rerun.
+The immediately preceding non-verbose run used the same full scope and recorded 35/40 jobs PASS and five raw failing jobs. It additionally observed the tracked `TestSessionReconcilerTraceGH1654WorkRequestedStartCandidates` async-start timeout (`ga-hgjlhi`); all six `cmd/pc` process shards passed in the authoritative verbose rerun.
 
 ## Skip justification
 

@@ -65,7 +65,7 @@ describe('api client error handling', () => {
 
   it('rejects a config body missing the read-only posture at the edge', async () => {
     // readOnly drives whether the SPA disables its mutating controls
-    // (gascity-dashboard-uzhr). A body that omits it must fail at the edge
+    // (plasmacity-dashboard-uzhr). A body that omits it must fail at the edge
     // rather than default-coerce a missing flag to a writable dashboard.
     vi.stubGlobal(
       'fetch',
@@ -74,7 +74,7 @@ describe('api client error handling', () => {
           new Response(
             JSON.stringify({
               cityName: 'demo-city',
-              cityRoot: '/srv/gc/demo',
+              cityRoot: '/srv/pc/demo',
               useFixtures: false,
               enabledModules: null,
               defaultView: null,
@@ -101,7 +101,7 @@ describe('api client error handling', () => {
           new Response(
             JSON.stringify({
               cityName: 'demo-city',
-              cityRoot: '/srv/gc/demo',
+              cityRoot: '/srv/pc/demo',
               useFixtures: false,
               readOnly: true,
               operatorAlias: 'operator',
@@ -131,7 +131,7 @@ describe('api client error handling', () => {
         async () =>
           new Response(
             JSON.stringify({
-              gc: tool,
+              pc: tool,
               beads: tool,
               dolt: { version: '2.1.2' },
             }),
@@ -250,7 +250,7 @@ describe('api client error handling', () => {
   });
 
   it('decodes a cached supervisor-status report at the edge', async () => {
-    // gascity-dashboard-4bol: the Health status widgets read the dashboard
+    // plasmacity-dashboard-4bol: the Health status widgets read the dashboard
     // backend's cached /supervisor-status snapshot; the report envelope is
     // validated at the API edge before the page consumes it.
     const report = {

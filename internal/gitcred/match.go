@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/remotesource"
+	"github.com/honki12345/plasma-city/internal/remotesource"
 )
 
 // transport classifies a clone URL so the matcher can gate rule pointer types

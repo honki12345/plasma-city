@@ -29,11 +29,11 @@ const (
 )
 
 // PinnedSchemaCursors returns the pair a proxied database must already be at
-// before gc may open the linked library against it.
+// before pc may open the linked library against it.
 //
 // "Already at", exactly — not "at least". A database BEHIND the library is one
 // the library would migrate on open, and a database AHEAD is one the library
-// would issue old-shape SQL against; neither is gc's to fix through a store it
+// would issue old-shape SQL against; neither is pc's to fix through a store it
 // opened for a read.
 //
 // It returns two ints, the shape contract.PreflightChecker's schema ceilings

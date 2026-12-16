@@ -102,7 +102,7 @@
       "external": {
         "status": "available",
         "label": "PR #42",
-        "url": "https://github.com/gastownhall/gascity/pull/42"
+        "url": "https://github.com/honki12345/plasma-city/pull/42"
       },
       "phase": "review",
       "phaseLabel": "Review loop",
@@ -198,7 +198,7 @@
       "external": {
         "status": "available",
         "label": "Issue #17",
-        "url": "https://github.com/gastownhall/gascity/issues/17"
+        "url": "https://github.com/honki12345/plasma-city/issues/17"
       },
       "phase": "complete",
       "phaseLabel": "complete",
@@ -269,8 +269,8 @@
       "scope": {
         "status": "available",
         "kind": "rig",
-        "ref": "gascity-dashboard",
-        "rootStoreRef": "rig:gascity-dashboard"
+        "ref": "plasmacity-dashboard",
+        "rootStoreRef": "rig:plasmacity-dashboard"
       },
       "external": {
         "status": "unavailable",

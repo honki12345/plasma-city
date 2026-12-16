@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // blockValidatingStore wraps a beads.Store and rejects CloseAll when the
@@ -109,7 +109,7 @@ func TestCloseSubtreeClosesLogicalRootMembersAndTheirChildren(t *testing.T) {
 	detached, err := store.Create(beads.Bead{
 		Title: "detached control",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
+			"pc.root_bead_id": root.ID,
 		},
 	})
 	if err != nil {
@@ -152,7 +152,7 @@ func TestCloseSubtreeClosesLogicalMembersAcrossStorageTiers(t *testing.T) {
 		Title:     "ephemeral detached control",
 		Ephemeral: true,
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
+			"pc.root_bead_id": root.ID,
 		},
 	})
 	if err != nil {

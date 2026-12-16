@@ -4,7 +4,7 @@ Bead: ga-5o2x5n
 Branch: builder/ga-ntbpyb.4-tmpdir-redirect
 Candidate commit: b24b0be0d3798d957980d07deb30ed2a1a2b6b92
 Base: origin/main b8818d945b502ddd84e6d627dead657dca9b639c
-Gate worktree: /var/tmp/gascity-deployer-ga-5o2x5n.Y1dcNU
+Gate worktree: /var/tmp/plasmacity-deployer-ga-5o2x5n.Y1dcNU
 Gate date: 2026-07-16
 
 ## Criteria
@@ -33,7 +33,7 @@ scripts/tmpdir_default_test.go
 ## Test Summary
 
 ```text
-ok  	github.com/gastownhall/gascity/scripts	0.124s
-ok  	github.com/gastownhall/gascity/scripts/cipolicy	0.003s [no tests to run]
+ok  	github.com/honki12345/plasma-city/scripts	0.124s
+ok  	github.com/honki12345/plasma-city/scripts/cipolicy	0.003s [no tests to run]
 All fast jobs passed
 ```

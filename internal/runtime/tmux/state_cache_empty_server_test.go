@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	gcruntime "github.com/gastownhall/gascity/internal/runtime"
+	gcruntime "github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // An alive tmux server holding zero sessions is a normal steady state for every
-// gc city: ConfigureServer sets `exit-empty off`, so the server outlives its
+// pc city: ConfigureServer sets `exit-empty off`, so the server outlives its
 // last session. `list-panes -a` against such a server exits non-zero with
 // "no current target" (see wrapError / ErrNoCurrentTarget), which is a
 // SUCCESSFUL observation of an empty server — not a failed observation of an

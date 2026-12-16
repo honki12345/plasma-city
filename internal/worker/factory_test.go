@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
 )
 
 func TestFactorySessionAndCatalogShareWorkerBoundary(t *testing.T) {
@@ -445,8 +445,8 @@ func TestFactoryHandleForTargetResolvesRuntimeSessionMeta(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	if err := sp.SetMeta("legacy-runtime-name", "GC_SESSION_ID", info.ID); err != nil {
-		t.Fatalf("SetMeta(GC_SESSION_ID): %v", err)
+	if err := sp.SetMeta("legacy-runtime-name", "PC_SESSION_ID", info.ID); err != nil {
+		t.Fatalf("SetMeta(PC_SESSION_ID): %v", err)
 	}
 
 	factory, err := NewFactory(FactoryConfig{
@@ -477,8 +477,8 @@ func TestFactoryHandleForTargetRuntimeFallbackPreservesRecorder(t *testing.T) {
 	if err := sp.Start(context.Background(), "legacy-runtime-name", runtime.Config{}); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
-	if err := sp.SetMeta("legacy-runtime-name", "GC_PROVIDER", "claude"); err != nil {
-		t.Fatalf("SetMeta(GC_PROVIDER): %v", err)
+	if err := sp.SetMeta("legacy-runtime-name", "PC_PROVIDER", "claude"); err != nil {
+		t.Fatalf("SetMeta(PC_PROVIDER): %v", err)
 	}
 
 	factory, err := NewFactory(FactoryConfig{

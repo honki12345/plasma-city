@@ -5,7 +5,7 @@
 Please report suspected vulnerabilities through GitHub private vulnerability
 reporting:
 
-https://github.com/gastownhall/gascity/security/advisories/new
+https://github.com/honki12345/plasma-city/security/advisories/new
 
 Do not open a public issue, public discussion, or public pull request for a
 security vulnerability before the maintainers have had time to investigate and
@@ -36,7 +36,7 @@ not download or run them.**
 How to stay safe:
 
 - **Official builds and releases come only from this repository's
-  [Releases](https://github.com/gastownhall/gascity/releases) page** and the project's documented install
+  [Releases](https://github.com/honki12345/plasma-city/releases) page** and the project's documented install
   instructions. Maintainers will never ask you to download a zip or executable
   posted in an issue, pull request, or discussion comment.
 - A link that points to `github.com/user-attachments/files/...` is a file
@@ -63,18 +63,18 @@ window is announced in release notes.
 
 ## Scope
 
-Gas City coordinates local and remote agent workflows. Security reports are in
+Plasma City coordinates local and remote agent workflows. Security reports are in
 scope when they affect confidentiality, integrity, or availability in normal
 supported use, including:
 
 - Agent isolation, workspace boundaries, and command execution.
 - Git operations, release workflows, and repository publishing paths.
 - Secrets handling, logs, generated artifacts, and configuration files.
-- Beads data in `.gc/` directories when used through Gas City.
+- Beads data in `.pc/` directories when used through Plasma City.
 
 Expected behavior in trusted local development environments, documented
 administrative actions, and vulnerabilities in third-party tools should be
-reported to the relevant upstream project unless Gas City creates a new or
+reported to the relevant upstream project unless Plasma City creates a new or
 materially worse exposure.
 
 ## Release Integrity

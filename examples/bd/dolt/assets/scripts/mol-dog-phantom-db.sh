@@ -8,11 +8,11 @@
 # Runs as an exec order (no LLM, no agent, no wisp).
 set -euo pipefail
 
-PACK_DIR="${GC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+PACK_DIR="${PC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 . "$PACK_DIR/assets/scripts/runtime.sh"
 . "$PACK_DIR/assets/scripts/_notify.sh"
 
-DATA_DIR="${GC_PHANTOM_DATA_DIR:-$DOLT_DATA_DIR}"
+DATA_DIR="${PC_PHANTOM_DATA_DIR:-$DOLT_DATA_DIR}"
 
 # --- Step 1: Scan for phantom database directories ---
 

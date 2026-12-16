@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // fakeRunner returns a CommandRunner that returns canned output for specific
@@ -63,7 +63,7 @@ func doltliteBdStoreMetadataTestDir(t *testing.T, metadata string) string {
 // TestBdStoreDirReturnsConstructionDir proves Dir() reports the exact root
 // a BdStore was constructed with, so callers that need to build an
 // equivalent throwaway store elsewhere (e.g. a ctx-bound clone for a
-// bounded read, gascity ga-cdmx6x) don't need a second, parallel way to
+// bounded read, plasmacity ga-cdmx6x) don't need a second, parallel way to
 // track it.
 func TestBdStoreDirReturnsConstructionDir(t *testing.T) {
 	store := beads.NewBdStore("/city/root", fakeRunner(nil))
@@ -375,7 +375,7 @@ func TestBdStoreGetFallsBackToEphemeralForWisps(t *testing.T) {
 	// bd show does not query the wisps table, so Get for a wisp ID returns
 	// ErrNotFound from bd show. Get must fall back to bd query with
 	// ephemeral=true so that wisp-tier beads (e.g. auto-handoff mail created
-	// by gc handoff --auto) are retrievable.
+	// by pc handoff --auto) are retrievable.
 	runner := fakeRunner(map[string]struct {
 		out []byte
 		err error
@@ -1308,7 +1308,7 @@ func TestBdStoreUpdateAllBatchesIDsAndRetriesTransientWrite(t *testing.T) {
 		Status: &status,
 		Metadata: map[string]string{
 			"phase":      "abort",
-			"gc.outcome": "skipped",
+			"pc.outcome": "skipped",
 		},
 	})
 	if err != nil {
@@ -1320,7 +1320,7 @@ func TestBdStoreUpdateAllBatchesIDsAndRetriesTransientWrite(t *testing.T) {
 	want := []string{
 		"update", "--json", "bd-1", "bd-2",
 		"--status", "closed",
-		"--set-metadata", "gc.outcome=skipped",
+		"--set-metadata", "pc.outcome=skipped",
 		"--set-metadata", "phase=abort",
 	}
 	if len(calls) != 2 {
@@ -2232,11 +2232,11 @@ func TestBdStoreListReturnsHardErrorWithoutUsableSurvivors(t *testing.T) {
 }
 
 // TestBdStoreListErrorIncludesRawBdOutput is a regression net for the
-// gascity #1726 / #2040 failure mode: when `bd list --json` returns non-JSON
+// plasmacity #1726 / #2040 failure mode: when `bd list --json` returns non-JSON
 // output, the resulting error must include the raw bd stdout so the failure
 // surface is diagnosable rather than the opaque json.Unmarshal message
 // (e.g. "invalid character 'N' looking for beginning of value" with no clue
-// what 'N' was). Historical example: bd shipped with Gas City v1.0.0
+// what 'N' was). Historical example: bd shipped with Plasma City v1.0.0
 // returned the literal string "None\n" instead of a JSON array.
 func TestBdStoreListErrorIncludesRawBdOutput(t *testing.T) {
 	tests := []struct {
@@ -2455,7 +2455,7 @@ func TestBdStoreReadyWithTierBothAssigneeAppliesLimitAfterClientFilter(t *testin
 	}{
 		`bd ready --json --include-ephemeral --assignee worker-1 --limit 0`: {
 			out: []byte(`[
-				{"id":"bd-session","title":"session marker","status":"open","issue_type":"task","assignee":"worker-1","created_at":"2025-01-15T10:29:00Z","labels":["gc:session"]},
+				{"id":"bd-session","title":"session marker","status":"open","issue_type":"task","assignee":"worker-1","created_at":"2025-01-15T10:29:00Z","labels":["pc:session"]},
 				{"id":"bd-worker","title":"ready one","status":"open","issue_type":"task","assignee":"worker-1","created_at":"2025-01-15T10:30:00Z"},
 				{"id":"bd-wisp","title":"ready wisp","status":"open","issue_type":"task","assignee":"worker-1","created_at":"2025-01-15T10:31:00Z","ephemeral":true}
 			]`),
@@ -2510,7 +2510,7 @@ func TestBdStoreReadyDoesNotSpecialCaseSyntheticMetadata(t *testing.T) {
 	}{
 		`bd ready --json --limit 0`: {
 			out: []byte(`[
-				{"id":"bd-synthetic","title":"synthetic unit","status":"open","issue_type":"task","created_at":"2025-01-15T10:29:00Z","metadata":{"gc.synthetic":"true"}},
+				{"id":"bd-synthetic","title":"synthetic unit","status":"open","issue_type":"task","created_at":"2025-01-15T10:29:00Z","metadata":{"pc.synthetic":"true"}},
 				{"id":"bd-task","title":"ready one","status":"open","issue_type":"task","created_at":"2025-01-15T10:30:00Z"},
 				{"id":"bd-extra","title":"ready two","status":"open","issue_type":"task","created_at":"2025-01-15T10:31:00Z"}
 			]`),
@@ -2646,19 +2646,19 @@ func bdStoreWorkOutcomeReadyRunner(blockerMetadata string) (beads.CommandRunner,
 
 // TestBdStoreReadyExcludesDependentWhenBlockerClosedAsWorkOutcomeBlocked pins
 // the veto on the path it actually runs on: bd offers a candidate because its
-// blocking dependency IS closed (bd's own check is satisfied), and gc removes
-// it because that close recorded gc.work_outcome=blocked. This only reaches
+// blocking dependency IS closed (bd's own check is satisfied), and pc removes
+// it because that close recorded pc.work_outcome=blocked. This only reaches
 // the veto when the inline dependency projection is witnessed, which is why
 // the ready row carries a dependency_count matching its inline edges.
 func TestBdStoreReadyExcludesDependentWhenBlockerClosedAsWorkOutcomeBlocked(t *testing.T) {
-	runner, listArgs := bdStoreWorkOutcomeReadyRunner(`,"metadata":{"gc.work_outcome":"blocked"}`)
+	runner, listArgs := bdStoreWorkOutcomeReadyRunner(`,"metadata":{"pc.work_outcome":"blocked"}`)
 	s := beads.NewBdStore("/city", runner)
 	got, err := s.Ready()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(got) != 0 {
-		t.Fatalf("Ready() = %+v, want empty: a blocker closed with gc.work_outcome=blocked must not satisfy the dependent's blocking dependency", got)
+		t.Fatalf("Ready() = %+v, want empty: a blocker closed with pc.work_outcome=blocked must not satisfy the dependent's blocking dependency", got)
 	}
 	if len(*listArgs) == 0 {
 		t.Fatal("Ready() never issued the blocker lookup: the work-outcome veto cannot fire without it")
@@ -2675,7 +2675,7 @@ func TestBdStoreReadyExcludesDependentWhenBlockerClosedAsWorkOutcomeBlocked(t *t
 
 // TestBdStoreReadyKeepsDependentWhenBlockerClosedWithNoWorkOutcome is the
 // paired negative: the same shape, but the blocker closed carrying no
-// gc.work_outcome at all (the legacy/pre-ADR-0009 case). That must still
+// pc.work_outcome at all (the legacy/pre-ADR-0009 case). That must still
 // satisfy the dependency — the veto is narrow, not a re-block of every closed
 // blocker the lookup now returns.
 func TestBdStoreReadyKeepsDependentWhenBlockerClosedWithNoWorkOutcome(t *testing.T) {
@@ -2686,41 +2686,41 @@ func TestBdStoreReadyKeepsDependentWhenBlockerClosedWithNoWorkOutcome(t *testing
 		t.Fatal(err)
 	}
 	if len(got) != 1 || got[0].ID != "bd-dependent" {
-		t.Fatalf("Ready() = %+v, want [bd-dependent]: a blocker closed with no gc.work_outcome must still satisfy the dependency", got)
+		t.Fatalf("Ready() = %+v, want [bd-dependent]: a blocker closed with no pc.work_outcome must still satisfy the dependency", got)
 	}
 }
 
 // TestBdStoreReadyKeepsDependentWhenBlockerStepPassedDespiteWorkOutcomeBlocked
 // is the shape that stalled real builds: a graph.v2 step closed with the
-// control-plane result gc.outcome=pass, which dispatch advances on, while its
-// worker recorded gc.work_outcome=blocked (a plan review that found required
+// control-plane result pc.outcome=pass, which dispatch advances on, while its
+// worker recorded pc.work_outcome=blocked (a plan review that found required
 // changes). Vetoing the dependent here leaves the workflow waiting on work the
 // controller never counts as demand.
 func TestBdStoreReadyKeepsDependentWhenBlockerStepPassedDespiteWorkOutcomeBlocked(t *testing.T) {
-	runner, _ := bdStoreWorkOutcomeReadyRunner(`,"metadata":{"gc.step_ref":"review","gc.outcome":"pass","gc.work_outcome":"blocked"}`)
+	runner, _ := bdStoreWorkOutcomeReadyRunner(`,"metadata":{"pc.step_ref":"review","pc.outcome":"pass","pc.work_outcome":"blocked"}`)
 	s := beads.NewBdStore("/city", runner)
 	got, err := s.Ready()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(got) != 1 || got[0].ID != "bd-dependent" {
-		t.Fatalf("Ready() = %+v, want [bd-dependent]: a blocker whose step passed must satisfy the dependency whatever its gc.work_outcome", got)
+		t.Fatalf("Ready() = %+v, want [bd-dependent]: a blocker whose step passed must satisfy the dependency whatever its pc.work_outcome", got)
 	}
 }
 
 // TestBdStoreReadyExcludesDependentWhenWorkBeadPassedWithWorkOutcomeBlocked
-// pins the default worker path: core mol-do-work stamps gc.outcome=pass on the
-// work bead itself (no gc.step_ref) even when the work is blocked, so the pass
+// pins the default worker path: core mol-do-work stamps pc.outcome=pass on the
+// work bead itself (no pc.step_ref) even when the work is blocked, so the pass
 // must not release the blocked work's dependents.
 func TestBdStoreReadyExcludesDependentWhenWorkBeadPassedWithWorkOutcomeBlocked(t *testing.T) {
-	runner, _ := bdStoreWorkOutcomeReadyRunner(`,"metadata":{"gc.outcome":"pass","gc.work_outcome":"blocked"}`)
+	runner, _ := bdStoreWorkOutcomeReadyRunner(`,"metadata":{"pc.outcome":"pass","pc.work_outcome":"blocked"}`)
 	s := beads.NewBdStore("/city", runner)
 	got, err := s.Ready()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(got) != 0 {
-		t.Fatalf("Ready() = %+v, want empty: a non-step work bead closed with gc.outcome=pass and gc.work_outcome=blocked must not satisfy its dependent", got)
+		t.Fatalf("Ready() = %+v, want empty: a non-step work bead closed with pc.outcome=pass and pc.work_outcome=blocked must not satisfy its dependent", got)
 	}
 }
 
@@ -2850,10 +2850,10 @@ func TestBdStoreInitWithServerHost(t *testing.T) {
 		return nil, nil
 	}
 	s := beads.NewBdStore("/my/city", runner)
-	if err := s.Init("gc", "dolt.gc.svc.cluster.local", "3307"); err != nil {
+	if err := s.Init("pc", "dolt.gc.svc.cluster.local", "3307"); err != nil {
 		t.Fatal(err)
 	}
-	wantArgs := "init --server -p gc --skip-hooks --server-host dolt.gc.svc.cluster.local --server-port 3307"
+	wantArgs := "init --server -p pc --skip-hooks --server-host dolt.gc.svc.cluster.local --server-port 3307"
 	if strings.Join(gotArgs, " ") != wantArgs {
 		t.Errorf("args = %q, want %q", strings.Join(gotArgs, " "), wantArgs)
 	}
@@ -4631,16 +4631,16 @@ func TestBdStoreDepListEmpty(t *testing.T) {
 }
 
 func TestExecCommandRunnerWithEnvOverridesInheritedValues(t *testing.T) {
-	t.Setenv("GC_CITY_PATH", "/wrong")
-	t.Setenv("GC_DOLT_PORT", "9999")
+	t.Setenv("PC_CITY_PATH", "/wrong")
+	t.Setenv("PC_DOLT_PORT", "9999")
 
 	dir := t.TempDir()
 	runner := beads.ExecCommandRunnerWithEnv(map[string]string{
-		"GC_CITY_PATH": "/city",
-		"GC_DOLT_PORT": "31364",
+		"PC_CITY_PATH": "/city",
+		"PC_DOLT_PORT": "31364",
 	})
 
-	out, err := runner(dir, "sh", "-c", `printf '%s\n%s\n' "$GC_CITY_PATH" "$GC_DOLT_PORT"`)
+	out, err := runner(dir, "sh", "-c", `printf '%s\n%s\n' "$PC_CITY_PATH" "$PC_DOLT_PORT"`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -4650,10 +4650,10 @@ func TestExecCommandRunnerWithEnvOverridesInheritedValues(t *testing.T) {
 		t.Fatalf("lines = %q, want 2 lines", string(out))
 	}
 	if lines[0] != "/city" {
-		t.Fatalf("GC_CITY_PATH = %q, want %q", lines[0], "/city")
+		t.Fatalf("PC_CITY_PATH = %q, want %q", lines[0], "/city")
 	}
 	if lines[1] != "31364" {
-		t.Fatalf("GC_DOLT_PORT = %q, want %q", lines[1], "31364")
+		t.Fatalf("PC_DOLT_PORT = %q, want %q", lines[1], "31364")
 	}
 	if _, err := os.Stat(dir); err != nil {
 		t.Fatalf("runner should preserve working dir usability: %v", err)
@@ -4674,7 +4674,7 @@ exit 1
 	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 
 	runner := beads.ExecCommandRunnerWithEnv(map[string]string{
-		"GC_CITY_PATH": "/city",
+		"PC_CITY_PATH": "/city",
 	})
 
 	out, err := runner(t.TempDir(), "bd", "dep", "list", "bd-missing", "--json")
@@ -4714,7 +4714,7 @@ func TestBdStoreApplyGraphPlan(t *testing.T) {
 
 	s := beads.NewBdStore(dir, runner)
 	result, err := s.ApplyGraphPlan(t.Context(), &beads.GraphApplyPlan{
-		CommitMessage: "gc: instantiate mol",
+		CommitMessage: "pc: instantiate mol",
 		Nodes: []beads.GraphApplyNode{
 			{Key: "mol.root", Title: "Root"},
 			{Key: "mol.step", Title: "Step"},
@@ -4729,13 +4729,13 @@ func TestBdStoreApplyGraphPlan(t *testing.T) {
 	if got := result.IDs["mol.step"]; got != "bd-2" {
 		t.Fatalf("result ID = %q, want bd-2", got)
 	}
-	if got := capturedPlan.CommitMessage; got != "gc: instantiate mol" {
+	if got := capturedPlan.CommitMessage; got != "pc: instantiate mol" {
 		t.Fatalf("captured commit message = %q", got)
 	}
 	if len(capturedPlan.Nodes) != 2 || len(capturedPlan.Edges) != 1 {
 		t.Fatalf("captured plan = %+v", capturedPlan)
 	}
-	if matches, _ := filepath.Glob(filepath.Join(dir, ".gc", "tmp", "graph-apply-*.json")); len(matches) != 0 {
+	if matches, _ := filepath.Glob(filepath.Join(dir, ".pc", "tmp", "graph-apply-*.json")); len(matches) != 0 {
 		t.Fatalf("temp graph apply files were not cleaned up: %v", matches)
 	}
 }
@@ -5321,7 +5321,7 @@ func TestBdStoreListWispsFallsBackToClientFilteringForUnsafeQueryValues(t *testi
 	}{
 		{
 			name:  "slash assignee",
-			query: beads.ListQuery{Assignee: "gascity/workflows.codex-max", Type: "message", Status: "open", TierMode: beads.TierWisps},
+			query: beads.ListQuery{Assignee: "plasmacity/workflows.codex-max", Type: "message", Status: "open", TierMode: beads.TierWisps},
 			want:  "bd-match-assignee",
 		},
 		{
@@ -5342,7 +5342,7 @@ func TestBdStoreListWispsFallsBackToClientFilteringForUnsafeQueryValues(t *testi
 				gotCmd := name + " " + strings.Join(args, " ")
 				calls = append(calls, gotCmd)
 				return []byte(`[
-					{"id":"bd-match-assignee","title":"message","status":"open","issue_type":"message","assignee":"gascity/workflows.codex-max","created_at":"2026-05-01T00:00:00Z","ephemeral":true},
+					{"id":"bd-match-assignee","title":"message","status":"open","issue_type":"message","assignee":"plasmacity/workflows.codex-max","created_at":"2026-05-01T00:00:00Z","ephemeral":true},
 					{"id":"bd-match-label","title":"label","status":"open","issue_type":"task","created_at":"2026-05-01T00:00:00Z","ephemeral":true,"labels":["order tracking"]},
 					{"id":"bd-match-type","title":"reserved","status":"open","issue_type":"or","created_at":"2026-05-01T00:00:00Z","ephemeral":true},
 					{"id":"bd-other","title":"other","status":"open","issue_type":"task","assignee":"someone-else","created_at":"2026-05-01T00:00:00Z","ephemeral":true}
@@ -5366,7 +5366,7 @@ func TestBdStoreListWispsFallsBackToClientFilteringForUnsafeQueryValues(t *testi
 			queryCmd := firstCommandWithPrefix(calls, "bd query ")
 			switch tc.name {
 			case "slash assignee":
-				if strings.Contains(queryCmd, "gascity/workflows.codex-max") {
+				if strings.Contains(queryCmd, "plasmacity/workflows.codex-max") {
 					t.Fatalf("query cmd = %q, unsafe slash assignee must be client-filtered", queryCmd)
 				}
 			case "label with space":

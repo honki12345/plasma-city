@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // This file hosts stable, CLI-facing read-path envelope types that are
@@ -12,7 +12,7 @@ import (
 //
 // Domain-specific CLI types (SessionSummary, MailHeader, RigView, ...)
 // live alongside their decode_<domain>.go translator in this package so
-// cmd/gc/ never imports internal/api/genclient directly. A new per-file
+// cmd/pc/ never imports internal/api/genclient directly. A new per-file
 // migration typically adds:
 //
 //   - internal/api/decode_<domain>.go  — translators from genclient response
@@ -20,7 +20,7 @@ import (
 //                                        small, focused unit tests.
 //   - internal/api/client.go           — one typed read wrapper per endpoint
 //                                        returning (<CLIType>, float64 age, error).
-//   - cmd/gc/cmd_<domain>.go           — routes via apiClient(cityPath);
+//   - cmd/pc/cmd_<domain>.go           — routes via apiClient(cityPath);
 //                                        logs route=... on every exit path.
 //
 // The CacheAge float64 returned from each wrapper is the supervisor's
@@ -45,9 +45,9 @@ type CachedRead[T any] struct {
 // wrappers through cacheAgeFromResponse.
 const cacheAgeHeader = "X-GC-Cache-Age-S"
 
-// StatusView is the CLI-facing shape for `gc status` and `gc rig status`.
+// StatusView is the CLI-facing shape for `pc status` and `pc rig status`.
 // It mirrors the subset of StatusBody fields the CLI formatter reads so
-// cmd/gc/ never imports genclient directly. The detail slices (Agents,
+// cmd/pc/ never imports genclient directly. The detail slices (Agents,
 // Rigs, NamedSessions) are pre-filtered by the server to match what the
 // fallback snapshot would collect. Controller authority is resolved
 // locally by the CLI (controllerStatusForCity) because the server
@@ -100,7 +100,7 @@ type StatusNamedSessionView struct {
 }
 
 // StatusSessionCountsView mirrors the "Sessions: N active, M suspended"
-// line appended to `gc status` text output.
+// line appended to `pc status` text output.
 type StatusSessionCountsView struct {
 	Active    int
 	Suspended int
@@ -150,7 +150,7 @@ type MaintenanceRunView struct {
 	DurationSeconds float64 `json:"duration_s"`
 }
 
-// MaintenanceStatusView is the CLI-facing response to `gc maintenance
+// MaintenanceStatusView is the CLI-facing response to `pc maintenance
 // status`. History is ordered chronologically (oldest first); LastRun
 // mirrors the newest history entry when present. InFlightStart is populated
 // only while a run is executing; callers use it to tell the user the run

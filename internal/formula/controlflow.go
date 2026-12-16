@@ -228,7 +228,7 @@ func expandLoopIteration(step *Step, iteration int, iterVars map[string]string) 
 
 		// Substitute loop variables in title and description while preserving
 		// only the already-resolved path embedded in an oversized
-		// description_file stub (gastownhall/gascity#4860).
+		// description_file stub (honki12345/plasma-city#4860).
 		title := substituteLoopVars(bodyStep.Title, iterVars)
 		description := substituteDescriptionPreservingPath(
 			bodyStep.Description,

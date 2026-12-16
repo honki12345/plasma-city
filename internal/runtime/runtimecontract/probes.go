@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // probe checks one requirement against the executable and returns its
@@ -70,7 +70,7 @@ func probeDuplicateErr(ctx context.Context, r *runner, _ runtime.ProtocolInfo) (
 	case again.unsupported:
 		return StatusFail, "second start returned exit 2; start is a required op"
 	case again.ok():
-		return StatusFail, "start on an already-running session succeeded; it must fail (exit 1) so gc never double-launches a session"
+		return StatusFail, "start on an already-running session succeeded; it must fail (exit 1) so pc never double-launches a session"
 	default:
 		return StatusPass, "duplicate start rejected"
 	}
@@ -111,10 +111,10 @@ func probeUnknownNotRunning(ctx context.Context, r *runner, _ runtime.ProtocolIn
 // probeExec verifies the slim connection primitive: exec runs the piped
 // command inside the box, the command's output reaches stdout, and the
 // command's exit code becomes the op's exit code. This is the wire op a
-// carrier drives the legacy driving ops through. It is Optional for now: gc
+// carrier drives the legacy driving ops through. It is Optional for now: pc
 // still delivers input/observation via the driving-op methods, so a runtime
 // that has not implemented exec SKIPs (rather than failing) until the carrier
-// rewrite makes exec the way gc drives every runtime.
+// rewrite makes exec the way pc drives every runtime.
 func probeExec(ctx context.Context, r *runner, _ runtime.ProtocolInfo) (Status, string) {
 	name := r.nextName()
 	if status, detail := requireStart(ctx, r, name); status != StatusPass {
@@ -122,11 +122,11 @@ func probeExec(ctx context.Context, r *runner, _ runtime.ProtocolInfo) (Status, 
 	}
 	defer r.stop(ctx, name)
 
-	const sentinel = "GC_RPP_CONN_EXEC_OK"
+	const sentinel = "PC_RPP_CONN_EXEC_OK"
 	out := r.execOp(ctx, name, "echo "+sentinel)
 	switch {
 	case out.unsupported:
-		return StatusSkip, "exec not implemented (exit 2) — optional until gc drives the legacy driving ops over exec"
+		return StatusSkip, "exec not implemented (exit 2) — optional until pc drives the legacy driving ops over exec"
 	case out.err != nil:
 		return StatusFail, "exec failed: " + out.err.Error()
 	}
@@ -184,7 +184,7 @@ func probeProvision(ctx context.Context, r *runner, hs runtime.ProtocolInfo) (St
 	// exec — provision "returns when the box is exec-able". A provision-capable
 	// pack therefore also implements exec (proc.exec); if it cannot, the
 	// controller could never launch into the box it provisioned.
-	const sentinel = "GC_RPP_PROVISION_OK"
+	const sentinel = "PC_RPP_PROVISION_OK"
 	out := r.execOp(ctx, name, "echo "+sentinel)
 	switch {
 	case out.unsupported:

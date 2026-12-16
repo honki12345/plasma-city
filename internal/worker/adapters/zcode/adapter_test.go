@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/pathutil"
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	zcodeadapter "github.com/gastownhall/gascity/internal/worker/adapters/zcode"
+	"github.com/honki12345/plasma-city/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	zcodeadapter "github.com/honki12345/plasma-city/internal/worker/adapters/zcode"
 )
 
 // The adapter is exercised end-to-end with the real bash script and a stubbed
@@ -217,8 +217,8 @@ func newHarness(t *testing.T, stubEnv map[string]string) *harness {
 			"ZCODE_API_KEY":           "dummy-not-a-real-key",
 			"ZCODE_MODEL":             "glm-test",
 			"ZCODE_NODE_BIN":          stub,
-			"GC_ZCODE_TRANSCRIPT_DIR": mirrorDir,
-			"GC_SESSION":              "test-session",
+			"PC_ZCODE_TRANSCRIPT_DIR": mirrorDir,
+			"PC_SESSION":              "test-session",
 			"STUB_LOG":                filepath.Join(root, "stub.log"),
 			"STUB_CTL":                filepath.Join(root, "stub.ctl"),
 		},
@@ -505,18 +505,18 @@ func (h *harness) resetLog() {
 }
 
 func (h *harness) sidPath(key string) string {
-	epoch := h.env["GC_CONTINUATION_EPOCH"]
+	epoch := h.env["PC_CONTINUATION_EPOCH"]
 	if epoch == "" {
 		epoch = "1"
 	}
-	return filepath.Join(h.home, ".local", "state", "gascity", "zcode", "sids", key+"#"+epoch)
+	return filepath.Join(h.home, ".local", "state", "plasmacity", "zcode", "sids", key+"#"+epoch)
 }
 
 // seatKey mirrors the adapter's seat key: the session name, plus the session
-// bead id when gc exported one.
+// bead id when pc exported one.
 func (h *harness) seatKey() string {
-	key := h.env["GC_SESSION"]
-	if id := h.env["GC_SESSION_ID"]; id != "" {
+	key := h.env["PC_SESSION"]
+	if id := h.env["PC_SESSION_ID"]; id != "" {
 		key += "@" + id
 	}
 	return key
@@ -664,7 +664,7 @@ func TestNodeProbeSpawnFailureIsNotReportedAsAnOldNode(t *testing.T) {
 	}
 }
 
-// Behavior 3: gc's pre-Enter Escape and stray control bytes never reach the
+// Behavior 3: pc's pre-Enter Escape and stray control bytes never reach the
 // model.
 func TestControlBytesAreStripped(t *testing.T) {
 	t.Parallel()
@@ -917,7 +917,7 @@ func TestTurnInFlightIsAnnouncedBeforeTheReadyMarker(t *testing.T) {
 	}
 }
 
-// A turn is silent from its announcement until the reply lands, and gc's
+// A turn is silent from its announcement until the reply lands, and pc's
 // execution backstop reads a pane with no output inside its grace window as a
 // stalled seat and drains it — which is what happened to every turn longer
 // than ~90 s (2026-09-09). On a tty the adapter therefore redraws the busy
@@ -1247,13 +1247,13 @@ func TestStaleSidFallsBackToAFreshSession(t *testing.T) {
 	}
 }
 
-// A conversation reset must not resume: gc bumps GC_CONTINUATION_EPOCH when it
+// A conversation reset must not resume: pc bumps PC_CONTINUATION_EPOCH when it
 // commits one, and a plain restart leaves it alone.
 func TestContinuationEpochScopesTheSid(t *testing.T) {
 	t.Parallel()
 
 	h := newHarness(t, map[string]string{"STUB_SID": "sess_epoch_1"})
-	h.env["GC_CONTINUATION_EPOCH"] = "1"
+	h.env["PC_CONTINUATION_EPOCH"] = "1"
 	h.run("first conversation\n")
 	if got := h.sid(); got != "sess_epoch_1" {
 		t.Fatalf("sid = %q, want sess_epoch_1", got)
@@ -1268,7 +1268,7 @@ func TestContinuationEpochScopesTheSid(t *testing.T) {
 
 	// Reset bumps the epoch: the first turn must be a fresh session.
 	h.resetLog()
-	h.env["GC_CONTINUATION_EPOCH"] = "2"
+	h.env["PC_CONTINUATION_EPOCH"] = "2"
 	h.env["STUB_SID"] = "sess_epoch_2"
 	h.run("fresh conversation\n")
 	for _, arg := range h.calls()[0] {
@@ -1280,7 +1280,7 @@ func TestContinuationEpochScopesTheSid(t *testing.T) {
 		t.Fatalf("post-reset sid = %q, want sess_epoch_2", got)
 	}
 	// The superseded epoch's sid file is pruned, not left to accumulate.
-	stale := filepath.Join(h.home, ".local", "state", "gascity", "zcode", "sids", "test-session#1")
+	stale := filepath.Join(h.home, ".local", "state", "plasmacity", "zcode", "sids", "test-session#1")
 	if _, err := os.Stat(stale); !os.IsNotExist(err) {
 		t.Fatalf("superseded epoch sid file still present: %v", err)
 	}
@@ -1290,11 +1290,11 @@ func TestSessionKeyComesFromGCSession(t *testing.T) {
 	t.Parallel()
 
 	h := newHarness(t, map[string]string{"STUB_SID": "sess_keyed"})
-	h.env["GC_SESSION"] = "gascity/gc.worker-9"
+	h.env["PC_SESSION"] = "plasmacity/pc.worker-9"
 	h.run("key me\n")
 
 	// Path-unsafe characters are folded to underscores.
-	if _, err := os.Stat(h.sidPath("gascity_gc.worker-9")); err != nil {
+	if _, err := os.Stat(h.sidPath("plasmacity_pc.worker-9")); err != nil {
 		t.Fatalf("sid file not written under the folded session key: %v", err)
 	}
 }
@@ -1307,8 +1307,8 @@ func TestNonASCIISessionNameSanitizesByteWiseOnBothSides(t *testing.T) {
 	t.Parallel()
 
 	h := newHarness(t, map[string]string{"STUB_SID": "sess_utf8"})
-	h.env["GC_SESSION"] = "wörker"
-	h.env["GC_SESSION_ID"] = "gcg-sessïon"
+	h.env["PC_SESSION"] = "wörker"
+	h.env["PC_SESSION_ID"] = "gcg-sessïon"
 	h.run("non-ascii name\n")
 
 	// "ö" and "ï" are two UTF-8 bytes each: two underscores, not one.
@@ -1438,25 +1438,25 @@ func TestExportMirrorPublishesTheUserTurnBeforeTheReply(t *testing.T) {
 // A conversation reset must move the prior conversation out of the directory the
 // model browses — that adjacency is the leak that was actually observed (GLM
 // reproduced a pre-reset anchor byte-exact out of a stale mirror sitting beside
-// the fresh one). It must NOT destroy it: gc reads the pre-reset transcript
+// the fresh one). It must NOT destroy it: pc reads the pre-reset transcript
 // after the reset is issued, so the record has to survive somewhere resolvable.
 func TestResetArchivesTheSupersededEpochsState(t *testing.T) {
 	t.Parallel()
 
 	h := newHarness(t, map[string]string{"STUB_SID": "sess_epoch_one"})
-	h.env["GC_CONTINUATION_EPOCH"] = "1"
+	h.env["PC_CONTINUATION_EPOCH"] = "1"
 	h.run("first conversation\n")
 
 	oldMirror := filepath.Join(h.mirrorDir, h.epochScope(), "sess_epoch_one.json")
 	if _, err := os.Stat(oldMirror); err != nil {
 		t.Fatalf("epoch 1 mirror missing: %v", err)
 	}
-	oldHome := filepath.Join(h.home, ".local", "state", "gascity", "zcode", "homes", h.epochScope())
+	oldHome := filepath.Join(h.home, ".local", "state", "plasmacity", "zcode", "homes", h.epochScope())
 	if _, err := os.Stat(oldHome); err != nil {
 		t.Fatalf("epoch 1 CLI home missing: %v", err)
 	}
 
-	h.env["GC_CONTINUATION_EPOCH"] = "2"
+	h.env["PC_CONTINUATION_EPOCH"] = "2"
 	h.env["STUB_SID"] = "sess_epoch_two"
 	h.run("fresh conversation\n")
 
@@ -1465,7 +1465,7 @@ func TestResetArchivesTheSupersededEpochsState(t *testing.T) {
 		t.Fatalf("superseded epoch's transcript stayed adjacent to the fresh one: %v", err)
 	}
 	// ...but preserved in the archive, still keyed by its own scope.
-	archived := filepath.Join(h.home, ".local", "state", "gascity", "zcode",
+	archived := filepath.Join(h.home, ".local", "state", "plasmacity", "zcode",
 		"archived-transcripts", "test-session#1", "sess_epoch_one.json")
 	if _, err := os.Stat(archived); err != nil {
 		t.Fatalf("superseded epoch's transcript was destroyed rather than archived: %v", err)
@@ -1500,7 +1500,7 @@ func TestCLIChildGetsAPerEpochHome(t *testing.T) {
 	h := newHarness(t, map[string]string{"STUB_SID": "sess_home"})
 	h.run("a turn\n")
 
-	want := filepath.Join(h.home, ".local", "state", "gascity", "zcode", "homes", h.epochScope())
+	want := filepath.Join(h.home, ".local", "state", "plasmacity", "zcode", "homes", h.epochScope())
 	data, err := os.ReadFile(filepath.Join(want, "child-home"))
 	if err != nil {
 		t.Fatalf("CLI child did not run with the per-epoch HOME: %v", err)
@@ -1510,7 +1510,7 @@ func TestCLIChildGetsAPerEpochHome(t *testing.T) {
 	}
 }
 
-// The first turn of a session is the boot/priming turn — the one gc is most
+// The first turn of a session is the boot/priming turn — the one pc is most
 // likely to interrupt — and it has no session id yet to key a mirror by. It
 // still must not vanish.
 func TestCancelledFirstTurnStaysVisibleAndIsAdopted(t *testing.T) {
@@ -1625,7 +1625,7 @@ func TestInterruptedTurnClosesTheMirrorEntry(t *testing.T) {
 	}
 }
 
-// Entry ids are identities to gc: HistorySnapshot.Cursor.AfterEntryID is one,
+// Entry ids are identities to pc: HistorySnapshot.Cursor.AfterEntryID is one,
 // and history comparison short-circuits on id equality. Positional ids alone
 // made every conversation emit the same sequence, so two unrelated
 // conversations compared as the same history and a cursor from one addressed a
@@ -1639,7 +1639,7 @@ func TestMirrorEntryIDsAreUniqueAcrossConversations(t *testing.T) {
 	first := h.readExport("sess_first")
 
 	// A second conversation, same length, same prompts, same scope.
-	h.env["GC_CONTINUATION_EPOCH"] = "2"
+	h.env["PC_CONTINUATION_EPOCH"] = "2"
 	h.env["STUB_SID"] = "sess_second"
 	h.run("turn one\n")
 	h.run("turn two\n")
@@ -1747,14 +1747,14 @@ func (h *harness) assertLiveScopes(scopes ...string) {
 
 // archiveRoot is where the adapter moves superseded mirror scopes.
 func (h *harness) archiveRoot() string {
-	return filepath.Join(h.home, ".local", "state", "gascity", "zcode", "archived-transcripts")
+	return filepath.Join(h.home, ".local", "state", "plasmacity", "zcode", "archived-transcripts")
 }
 
 // epochScope mirrors the adapter's per-seat, per-epoch mirror directory, which
 // is how a conversation reset orphans the prior conversation's plaintext and
 // how two seats of one session name stay apart.
 func (h *harness) epochScope() string {
-	epoch := h.env["GC_CONTINUATION_EPOCH"]
+	epoch := h.env["PC_CONTINUATION_EPOCH"]
 	if epoch == "" {
 		epoch = "1"
 	}
@@ -1995,14 +1995,14 @@ func TestUnparsableResponseClosesTheMirrorEntry(t *testing.T) {
 // Two seats can share a session name and continuation epoch — a pool slot
 // re-seated within one run does exactly that — and keyed by name alone they
 // resumed each other's conversation and wrote one mirror between them, so one
-// seat's transcript showed for both. gc exports the session bead id to the
-// pane as GC_SESSION_ID; that is the seat, and every piece of per-conversation
+// seat's transcript showed for both. pc exports the session bead id to the
+// pane as PC_SESSION_ID; that is the seat, and every piece of per-conversation
 // state is keyed by it.
 func TestSeatsSharingASessionNameKeepSeparateConversations(t *testing.T) {
 	t.Parallel()
 
 	h := newHarness(t, map[string]string{"STUB_SID": "sess_seat_a"})
-	h.env["GC_SESSION_ID"] = "gcg-session-575a839d"
+	h.env["PC_SESSION_ID"] = "gcg-session-575a839d"
 	h.run("seat a speaks\n")
 	if got := h.sid(); got != "sess_seat_a" {
 		t.Fatalf("seat a sid = %q, want sess_seat_a", got)
@@ -2012,7 +2012,7 @@ func TestSeatsSharingASessionNameKeepSeparateConversations(t *testing.T) {
 	if _, err := os.Stat(seatAMirror); err != nil {
 		t.Fatalf("seat a mirror missing: %v", err)
 	}
-	seatAHome := filepath.Join(h.home, ".local", "state", "gascity", "zcode", "homes", h.epochScope())
+	seatAHome := filepath.Join(h.home, ".local", "state", "plasmacity", "zcode", "homes", h.epochScope())
 	if _, err := os.Stat(seatAHome); err != nil {
 		t.Fatalf("seat a CLI home missing: %v", err)
 	}
@@ -2020,7 +2020,7 @@ func TestSeatsSharingASessionNameKeepSeparateConversations(t *testing.T) {
 	// A second seat of the same name starts its own conversation: it must
 	// neither resume seat a's session nor sweep seat a's state as superseded.
 	h.resetLog()
-	h.env["GC_SESSION_ID"] = "gcg-session-b2f5746a"
+	h.env["PC_SESSION_ID"] = "gcg-session-b2f5746a"
 	h.env["STUB_SID"] = "sess_seat_b"
 	h.run("seat b speaks\n")
 	for _, arg := range h.calls()[0] {
@@ -2050,16 +2050,16 @@ func TestSeatsSharingASessionNameKeepSeparateConversations(t *testing.T) {
 
 // State persisted before the scope carried the seat belongs to the one seat
 // that then had the name. A RESTARTED seat's first start under the seat scope
-// takes it over — gc bumps GC_RUNTIME_EPOCH on every wake, so a generation
+// takes it over — pc bumps PC_RUNTIME_EPOCH on every wake, so a generation
 // above one says this seat already ran — and the conversation resumes across
 // the adapter upgrade with no stale mirror left adjacent to the live one.
 func TestSeatAdoptsStateLeftUnderTheNameOnlyScope(t *testing.T) {
 	t.Parallel()
 
 	h := newHarness(t, map[string]string{"STUB_SID": "sess_before_upgrade"})
-	h.env["GC_RUNTIME_EPOCH"] = "1"
+	h.env["PC_RUNTIME_EPOCH"] = "1"
 	h.run("before the upgrade\n")
-	stateRoot := filepath.Join(h.home, ".local", "state", "gascity", "zcode")
+	stateRoot := filepath.Join(h.home, ".local", "state", "plasmacity", "zcode")
 	legacy := []string{
 		h.sidPath("test-session"),
 		filepath.Join(h.mirrorDir, "test-session#1"),
@@ -2072,8 +2072,8 @@ func TestSeatAdoptsStateLeftUnderTheNameOnlyScope(t *testing.T) {
 	}
 
 	h.resetLog()
-	h.env["GC_SESSION_ID"] = "gcg-session-575a839d"
-	h.env["GC_RUNTIME_EPOCH"] = "2"
+	h.env["PC_SESSION_ID"] = "gcg-session-575a839d"
+	h.env["PC_RUNTIME_EPOCH"] = "2"
 	h.run("after the upgrade\n")
 	if call := h.calls()[0]; !containsString(call, "--resume=sess_before_upgrade") {
 		t.Fatalf("seat did not resume the conversation it inherited: %q", call)
@@ -2118,11 +2118,11 @@ func TestFreshSeatDoesNotAdoptAClosedSiblingsNameOnlyState(t *testing.T) {
 	t.Parallel()
 
 	h := newHarness(t, map[string]string{"STUB_SID": "sess_closed_sibling"})
-	h.env["GC_RUNTIME_EPOCH"] = "1"
+	h.env["PC_RUNTIME_EPOCH"] = "1"
 	h.run("the sibling speaks\n")
 
 	h.resetLog()
-	h.env["GC_SESSION_ID"] = "gcg-session-b2f5746a"
+	h.env["PC_SESSION_ID"] = "gcg-session-b2f5746a"
 	h.env["STUB_SID"] = "sess_fresh_seat"
 	h.run("the fresh seat speaks\n")
 	for _, arg := range h.calls()[0] {
@@ -2147,7 +2147,7 @@ func TestFreshSeatDoesNotAdoptAClosedSiblingsNameOnlyState(t *testing.T) {
 		t.Fatalf("fresh seat mirror prompts = %q, want only its own: %q", prompts, want)
 	}
 
-	// The sibling's bead never wrote a seat scope, so gc resolves its transcript
+	// The sibling's bead never wrote a seat scope, so pc resolves its transcript
 	// through the name-only scope (live root or archive). It must still be the
 	// sibling's file, not the fresh seat's.
 	sibling := sessionlog.FindZCodeSessionFileByScope(
@@ -2161,7 +2161,7 @@ func TestFreshSeatDoesNotAdoptAClosedSiblingsNameOnlyState(t *testing.T) {
 		t.Fatalf("closed sibling's transcript at %q, want archived at %q", sibling, want)
 	}
 	h.assertLiveScopes(h.epochScope())
-	stateRoot := filepath.Join(h.home, ".local", "state", "gascity", "zcode")
+	stateRoot := filepath.Join(h.home, ".local", "state", "plasmacity", "zcode")
 	for _, gone := range []string{h.sidPath("test-session"), filepath.Join(stateRoot, "homes", "test-session#1")} {
 		if _, err := os.Stat(gone); !os.IsNotExist(err) {
 			t.Fatalf("closed sibling's name-only state survived the seat's start: %s (%v)", gone, err)
@@ -2177,7 +2177,7 @@ func TestSeatSweepsStaleNameOnlyStateOfItsName(t *testing.T) {
 	t.Parallel()
 
 	h := newHarness(t, map[string]string{"STUB_SID": "sess_epoch_four"})
-	stateRoot := filepath.Join(h.home, ".local", "state", "gascity", "zcode")
+	stateRoot := filepath.Join(h.home, ".local", "state", "plasmacity", "zcode")
 	staleSid := filepath.Join(stateRoot, "sids", "test-session#3")
 	staleHome := filepath.Join(stateRoot, "homes", "test-session#3")
 	staleMirror := filepath.Join(h.mirrorDir, "test-session#3")
@@ -2197,9 +2197,9 @@ func TestSeatSweepsStaleNameOnlyStateOfItsName(t *testing.T) {
 		t.Fatalf("seed stale mirror: %v", err)
 	}
 
-	h.env["GC_SESSION_ID"] = "gcg-session-575a839d"
-	h.env["GC_CONTINUATION_EPOCH"] = "4"
-	h.env["GC_RUNTIME_EPOCH"] = "2"
+	h.env["PC_SESSION_ID"] = "gcg-session-575a839d"
+	h.env["PC_CONTINUATION_EPOCH"] = "4"
+	h.env["PC_RUNTIME_EPOCH"] = "2"
 	h.run("epoch four\n")
 	for _, arg := range h.calls()[0] {
 		if strings.HasPrefix(arg, "--resume=") {
@@ -2249,9 +2249,9 @@ func TestArchiveMergesIntoAnAlreadyArchivedNameOnlyScope(t *testing.T) {
 		t.Fatalf("seed live mirror: %v", err)
 	}
 
-	h.env["GC_SESSION_ID"] = "gcg-session-575a839d"
-	h.env["GC_CONTINUATION_EPOCH"] = "4"
-	h.env["GC_RUNTIME_EPOCH"] = "2"
+	h.env["PC_SESSION_ID"] = "gcg-session-575a839d"
+	h.env["PC_CONTINUATION_EPOCH"] = "4"
+	h.env["PC_RUNTIME_EPOCH"] = "2"
 	h.run("epoch four\n")
 
 	h.assertLiveScopes(h.epochScope())
@@ -2298,9 +2298,9 @@ func TestArchiveKeepsTheLiveScopeWhenTheMergeCopyFails(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(archivedScope, 0o755) })
 
-	h.env["GC_SESSION_ID"] = "gcg-session-575a839d"
-	h.env["GC_CONTINUATION_EPOCH"] = "4"
-	h.env["GC_RUNTIME_EPOCH"] = "2"
+	h.env["PC_SESSION_ID"] = "gcg-session-575a839d"
+	h.env["PC_CONTINUATION_EPOCH"] = "4"
+	h.env["PC_RUNTIME_EPOCH"] = "2"
 	h.run("epoch four\n")
 
 	if _, err := os.Stat(live); err != nil {

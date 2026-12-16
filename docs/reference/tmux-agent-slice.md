@@ -1,9 +1,9 @@
 ---
-title: "Tmux Agent Slice (GC_AGENT_SLICE)"
+title: "Tmux Agent Slice (PC_AGENT_SLICE)"
 ---
 
-Setting the `GC_AGENT_SLICE` environment variable to a systemd user slice
-(for example `gascity-agents.slice`) makes the tmux session provider wrap
+Setting the `PC_AGENT_SLICE` environment variable to a systemd user slice
+(for example `plasmacity-agents.slice`) makes the tmux session provider wrap
 every pane's initial command in a transient systemd user scope:
 
 ```
@@ -25,21 +25,21 @@ agents collectively.
 ## Scope and activation
 
 - **Tmux provider only.** The subprocess and exec session providers spawn
-  children of the gc process directly, so those already inherit gc's own
+  children of the pc process directly, so those already inherit pc's own
   cgroup; only tmux panes escape and need re-parenting.
 - **Env var, not `city.toml`.** This is a host-level deployment knob, not
-  per-city configuration: it is set by whatever supervises the gc process
+  per-city configuration: it is set by whatever supervises the pc process
   (a systemd unit, shell profile, or CI environment) and applies to every
   city served by that process. The slice it names is host systemd state
   that must exist on the user manager, outside any city's config layering.
 - **Keep the value stable for the process lifetime.** The availability
   probe runs at most once per tmux provider instance, for the first
-  non-empty value that instance sees; a value changed while gc is running
-  is embedded in later wrapper commands without being re-probed. gc
+  non-empty value that instance sees; a value changed while pc is running
+  is embedded in later wrapper commands without being re-probed. pc
   constructs provider instances both long-lived (the orchestrator's
   reconcile loop) and fresh per operation (template session starts), so a
   changed or repaired slice takes effect on some spawn paths and not
-  others. Restart gc to converge every path on one verdict.
+  others. Restart pc to converge every path on one verdict.
 
 ## Probe and fallback
 
@@ -50,7 +50,7 @@ reachable user manager, or an invalid slice — that instance logs one
 warning and every pane command it spawns runs unwrapped:
 
 ```
-tmux agent slice: GC_AGENT_SLICE="..." set but transient user scopes are unavailable; pane commands run unwrapped: ...
+tmux agent slice: PC_AGENT_SLICE="..." set but transient user scopes are unavailable; pane commands run unwrapped: ...
 ```
 
 Because operations like template session starts construct fresh provider
@@ -58,9 +58,9 @@ instances, a persistently broken host repeats this warning as new
 instances probe, while long-lived instances (the orchestrator's reconcile
 loop) keep their first verdict until restart.
 
-The probe runs in the gc process's environment, while pane commands execute
-with the tmux server's environment. gc normally spawns the tmux server
-itself, so the two match; if you point gc at a pre-existing tmux server
+The probe runs in the pc process's environment, while pane commands execute
+with the tmux server's environment. pc normally spawns the tmux server
+itself, so the two match; if you point pc at a pre-existing tmux server
 whose global environment lacks a reachable user bus (`XDG_RUNTIME_DIR`,
 `DBUS_SESSION_BUS_ADDRESS`), wrapped spawns can fail even after a
 successful probe. The systemd-run error is visible in the dead pane's
@@ -95,6 +95,6 @@ The agent command line (and its tmux session name, via `tmux list-panes -a
 ## Detection
 
 A wrapped pane reports `pane_current_command = "systemd-run"` instead of
-the agent process name. All gc liveness, zombie-cleanup, and pane-finding
+the agent process name. All pc liveness, zombie-cleanup, and pane-finding
 paths handle this by walking pane process descendants, so health patrol
 and nudge targeting behave the same with wrapping on or off.

@@ -17,9 +17,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/execenv"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/execenv"
 )
 
 const (
@@ -32,7 +32,7 @@ var errProxyProcessExitedEarly = errors.New("process exited before listener beca
 
 // extraHelperEnv is an env-list builder that proxy_process tests can augment
 // to inject additional KEY=VALUE entries into the helper subprocess
-// environment (e.g. GC_TESTENV_PASSTHROUGH for internal/testenv). Production
+// environment (e.g. PC_TESTENV_PASSTHROUGH for internal/testenv). Production
 // leaves it nil. Tests are serial so no locking is needed.
 var extraHelperEnv []string
 
@@ -118,7 +118,7 @@ func (p *proxyProcessInstance) HandleHTTP(w http.ResponseWriter, r *http.Request
 		return true
 	}
 
-	target := &url.URL{Scheme: "http", Host: "gc-service"}
+	target := &url.URL{Scheme: "http", Host: "pc-service"}
 	proxy := &httputil.ReverseProxy{
 		Transport: transport,
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
@@ -207,17 +207,17 @@ func (p *proxyProcessInstance) start(now time.Time) error {
 	cmd.Dir = p.commandDir()
 	cmd.Env = append(os.Environ(), citylayout.CityRuntimeEnvForRuntimeDir(p.rt.CityPath(), citylayout.TrustedAmbientCityRuntimeDir(p.rt.CityPath()))...)
 	cmd.Env = append(cmd.Env,
-		"GC_SERVICE_NAME="+p.svc.Name,
-		"GC_SERVICE_STATE_ROOT="+p.absStateRoot,
+		"PC_SERVICE_NAME="+p.svc.Name,
+		"PC_SERVICE_STATE_ROOT="+p.absStateRoot,
 		// Scaffolded at 0700 by ensureStateRoot; the sanctioned home for
 		// pack-managed credentials (bot tokens etc.).
-		"GC_SERVICE_SECRETS_DIR="+filepath.Join(p.absStateRoot, "secrets"),
-		"GC_SERVICE_RUN_ROOT="+filepath.Join(p.absStateRoot, "run"),
-		"GC_SERVICE_SOCKET="+p.socketPath,
-		"GC_SERVICE_URL_PREFIX="+citylayout.PublicServiceMountPath(p.rt.CityName(), p.svc.Name),
-		"GC_SERVICE_PUBLIC_URL="+p.publication.URL,
-		"GC_SERVICE_VISIBILITY="+p.publication.Visibility,
-		"GC_PUBLISHED_SERVICES_DIR="+citylayout.PublishedServicesDir(p.rt.CityPath()),
+		"PC_SERVICE_SECRETS_DIR="+filepath.Join(p.absStateRoot, "secrets"),
+		"PC_SERVICE_RUN_ROOT="+filepath.Join(p.absStateRoot, "run"),
+		"PC_SERVICE_SOCKET="+p.socketPath,
+		"PC_SERVICE_URL_PREFIX="+citylayout.PublicServiceMountPath(p.rt.CityName(), p.svc.Name),
+		"PC_SERVICE_PUBLIC_URL="+p.publication.URL,
+		"PC_SERVICE_VISIBILITY="+p.publication.Visibility,
+		"PC_PUBLISHED_SERVICES_DIR="+citylayout.PublishedServicesDir(p.rt.CityPath()),
 	)
 	cmd.Env = append(cmd.Env, extraHelperEnv...)
 	cmd.Env = execenv.WithUsageMetricsDisabled(cmd.Env)
@@ -324,7 +324,7 @@ func (p *proxyProcessInstance) checkHealth(now time.Time) error {
 		Timeout:   500 * time.Millisecond,
 		Transport: p.transport,
 	}
-	req, err := http.NewRequest(http.MethodGet, "http://gc-service"+p.healthPath, nil)
+	req, err := http.NewRequest(http.MethodGet, "http://pc-service"+p.healthPath, nil)
 	if err != nil {
 		return fmt.Errorf("build health request: %w", err)
 	}

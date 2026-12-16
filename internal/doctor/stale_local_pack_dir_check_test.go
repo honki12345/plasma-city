@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 func TestStaleLocalPackDirCheckWarnsForConfiguredActualBinding(t *testing.T) {
@@ -16,7 +16,7 @@ func TestStaleLocalPackDirCheckWarnsForConfiguredActualBinding(t *testing.T) {
 	}
 
 	check := NewStaleLocalPackDirCheck(map[string]config.PackSource{
-		"actual": {Source: "https://github.com/gastownhall/gc-actual-packs"},
+		"actual": {Source: "https://github.com/gastownhall/pc-actual-packs"},
 	}, nil, nil, cityPath)
 
 	result := check.Run(&CheckContext{})
@@ -26,7 +26,7 @@ func TestStaleLocalPackDirCheckWarnsForConfiguredActualBinding(t *testing.T) {
 	if result.Message != "stale local pack directory: packs/actual" {
 		t.Fatalf("message = %q, want stale local pack directory summary", result.Message)
 	}
-	if !strings.Contains(result.FixHint, "delete `packs/actual/` (it's stale); edits go via PR on gc-actual-packs") {
+	if !strings.Contains(result.FixHint, "delete `packs/actual/` (it's stale); edits go via PR on pc-actual-packs") {
 		t.Fatalf("fix hint = %q, want operator action", result.FixHint)
 	}
 }
@@ -35,7 +35,7 @@ func TestStaleLocalPackDirCheckOKWhenConfiguredActualBindingHasNoLocalDir(t *tes
 	cityPath := t.TempDir()
 
 	check := NewStaleLocalPackDirCheck(map[string]config.PackSource{
-		"actual": {Source: "https://github.com/gastownhall/gc-actual-packs"},
+		"actual": {Source: "https://github.com/gastownhall/pc-actual-packs"},
 	}, nil, nil, cityPath)
 
 	result := check.Run(&CheckContext{})
@@ -67,7 +67,7 @@ func TestStaleLocalPackDirCheckWarnsForRemoteImportBinding(t *testing.T) {
 	}
 
 	check := NewStaleLocalPackDirCheck(nil, map[string]config.Import{
-		"actual": {Source: "https://github.com/gastownhall/gc-actual-packs"},
+		"actual": {Source: "https://github.com/gastownhall/pc-actual-packs"},
 	}, nil, cityPath)
 
 	result := check.Run(&CheckContext{})
@@ -89,7 +89,7 @@ func TestStaleLocalPackDirCheckWarnsForDefaultRigRemoteImportBinding(t *testing.
 	}
 
 	check := NewStaleLocalPackDirCheck(nil, nil, map[string]config.Import{
-		"actual": {Source: "https://github.com/gastownhall/gc-actual-packs"},
+		"actual": {Source: "https://github.com/gastownhall/pc-actual-packs"},
 	}, cityPath)
 
 	result := check.Run(&CheckContext{})
@@ -113,7 +113,7 @@ func TestStaleLocalPackDirCheckWarnsForRigRemoteImportBinding(t *testing.T) {
 	rig := config.Rig{
 		Name: "demo-rig",
 		Imports: map[string]config.Import{
-			"actual": {Source: "https://github.com/gastownhall/gc-actual-packs"},
+			"actual": {Source: "https://github.com/gastownhall/pc-actual-packs"},
 		},
 	}
 	check := NewStaleLocalPackDirCheck(nil, nil, nil, cityPath, rig)
@@ -137,9 +137,9 @@ func TestStaleLocalPackDirCheckDedupesSameLocalPackDirForPackAndImport(t *testin
 	}
 
 	check := NewStaleLocalPackDirCheck(map[string]config.PackSource{
-		"actual": {Source: "https://github.com/gastownhall/gc-actual-packs"},
+		"actual": {Source: "https://github.com/gastownhall/pc-actual-packs"},
 	}, map[string]config.Import{
-		"actual": {Source: "https://github.com/gastownhall/gc-actual-packs"},
+		"actual": {Source: "https://github.com/gastownhall/pc-actual-packs"},
 	}, nil, cityPath)
 
 	result := check.Run(&CheckContext{})
@@ -211,7 +211,7 @@ func TestStaleLocalPackDirCheckIgnoresFileInsteadOfDirectory(t *testing.T) {
 	}
 
 	check := NewStaleLocalPackDirCheck(map[string]config.PackSource{
-		"actual": {Source: "https://github.com/gastownhall/gc-actual-packs"},
+		"actual": {Source: "https://github.com/gastownhall/pc-actual-packs"},
 	}, nil, nil, cityPath)
 
 	result := check.Run(&CheckContext{})

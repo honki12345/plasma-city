@@ -8,13 +8,13 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // Both API spellings of "close this bead" must announce bead.closed exactly
 // once through the caching store that serves the city, so a client watching
 // the event stream for closes sees them whichever route the closer used
-// (gastownhall/gascity#6860).
+// (honki12345/plasma-city#6860).
 func TestBeadCloseRoutesEmitBeadClosedOnce(t *testing.T) {
 	cases := []struct {
 		name string

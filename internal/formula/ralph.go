@@ -5,13 +5,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // ApplyRalph expands inline Ralph steps into control + iteration beads.
 //
 // A Ralph step:
-//   - keeps its original step ID as the control bead (gc.kind=ralph)
+//   - keeps its original step ID as the control bead (pc.kind=ralph)
 //   - emits a first iteration: <step>.iteration.1
 //
 // The control bead blocks on the iteration. When the iteration closes, the
@@ -103,8 +103,8 @@ func expandRalph(step *Step) ([]*Step, error) {
 		beadmeta.StepIDMetadataKey:      step.ID,
 		beadmeta.RalphStepIDMetadataKey: step.ID,
 		beadmeta.StepRefMetadataKey:     iterationID,
-		// gc.control_for is the durable lineage pointer to the ralph control
-		// (step.ID here, which the control carries as gc.step_id).
+		// pc.control_for is the durable lineage pointer to the ralph control
+		// (step.ID here, which the control carries as pc.step_id).
 		beadmeta.ControlForMetadataKey: step.ID,
 	})
 	delete(iteration.Metadata, beadmeta.ScopeRefMetadataKey)
@@ -148,8 +148,8 @@ func expandNestedRalph(step, control, specStep *Step, iterationID string, attemp
 		beadmeta.AttemptMetadataKey:     strconv.Itoa(attempt),
 		beadmeta.IterationMetadataKey:   strconv.Itoa(attempt),
 		beadmeta.StepRefMetadataKey:     iterationID,
-		// gc.control_for on the scope root only (body children hang off it via
-		// gc.scope_ref and are not attempt roots — they must not be stamped).
+		// pc.control_for on the scope root only (body children hang off it via
+		// pc.scope_ref and are not attempt roots — they must not be stamped).
 		beadmeta.ControlForMetadataKey: step.ID,
 	})
 	if step.OnComplete != nil {
@@ -163,13 +163,13 @@ func expandNestedRalph(step, control, specStep *Step, iterationID string, attemp
 	return out, nil
 }
 
-// RalphBodyChildAttempt returns the gc.attempt a ralph body child carries: the
+// RalphBodyChildAttempt returns the pc.attempt a ralph body child carries: the
 // iteration it runs in. That is the v1.4.2 contract, and pack gates join the
 // beads of one iteration on it (workflows adopt-pr-review-approved.sh
-// load_verdict matches gc.attempt == the iteration). #5635 briefly stamped a
+// load_verdict matches pc.attempt == the iteration). #5635 briefly stamped a
 // retry child's own counter here instead, which silently wedged those loops
-// from iteration 2 on; the counter now lives in gc.retry_attempt
-// (RalphBodyChildRetryAttempt), so gc.attempt can keep meaning the iteration.
+// from iteration 2 on; the counter now lives in pc.retry_attempt
+// (RalphBodyChildRetryAttempt), so pc.attempt can keep meaning the iteration.
 //
 // Both the compile-time expansion (namespaceRalphBodySteps) and the runtime
 // re-spawn (dispatch.buildAttemptRecipe) route through here so iteration 1 and
@@ -178,16 +178,16 @@ func RalphBodyChildAttempt(_ *Step, iterationNum int) string {
 	return strconv.Itoa(iterationNum)
 }
 
-// RalphBodyChildRetryAttempt returns the gc.retry_attempt a ralph body child
+// RalphBodyChildRetryAttempt returns the pc.retry_attempt a ralph body child
 // carries, or "" when the child is not a retry attempt root. A frozen body
 // arrives already retry-expanded, so a retry child's first attempt is in the
 // child list as <step>.attempt.1; it restarts at that number in every
 // iteration, which is what keeps a retry first reached in iteration N from
 // being born at attempt N against its own max_attempts (ga-v7pu5).
 //
-// Specs frozen before gc.retry_attempt existed carry the counter only in the
+// Specs frozen before pc.retry_attempt existed carry the counter only in the
 // ".attempt.<n>" suffix of the child ID (and, for v1.5.0 pre-releases, in
-// gc.attempt), so the ID is the fallback: it is the one place every binary has
+// pc.attempt), so the ID is the fallback: it is the one place every binary has
 // always written the retry number.
 func RalphBodyChildRetryAttempt(child *Step) string {
 	if v := strings.TrimSpace(child.Metadata[beadmeta.RetryAttemptMetadataKey]); v != "" {
@@ -265,11 +265,11 @@ func namespaceRalphBodySteps(steps []*Step, iterationID string, owner *Step, att
 				beadmeta.IterationMetadataKey:   strconv.Itoa(attempt),
 				beadmeta.StepRefMetadataKey:     clone.ID,
 			}
-			// A nested control's attempt/iteration root carries gc.control_for as
+			// A nested control's attempt/iteration root carries pc.control_for as
 			// the bare inner-control step id (stamped by expandRetry/expandRalph
 			// before this body was namespaced). Rewrite it to the namespaced
 			// control ref (iterationID-prefixed, matching the cloned inner
-			// control's gc.step_ref above) so findLatestAttempt scopes it to THIS
+			// control's pc.step_ref above) so findLatestAttempt scopes it to THIS
 			// outer iteration's inner control instead of matching every sibling
 			// outer iteration through the shared bare step id. This mirrors the
 			// runtime buildNestedControlSeed stamp for outer iterations 2+ (both
@@ -328,7 +328,7 @@ func markRalphBodyOutputSinks(steps []*Step) {
 			continue
 		}
 		// Control/structural kinds are never worker-executed, so they cannot
-		// honor gc.output_json_required. KindRalph is additionally exempt
+		// honor pc.output_json_required. KindRalph is additionally exempt
 		// here: a nested ralph control's output contract is owned by its own
 		// OnComplete, not by the enclosing body.
 		if kind := step.Metadata[beadmeta.KindMetadataKey]; beadmeta.IsScopeCheckExemptKind(kind) || kind == beadmeta.KindRalph {

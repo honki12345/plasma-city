@@ -16,7 +16,7 @@ This gate evaluates a single test-only change to `examples/bd/dolt/compact_real_
 
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
-| 1 | Review PASS present | PASS | Deploy bead states "Reviewed + PASSED by reviewer gascity/reviewer"; source bead `ga-29lmx5` is referenced in the deploy bead. |
+| 1 | Review PASS present | PASS | Deploy bead states "Reviewed + PASSED by reviewer plasmacity/reviewer"; source bead `ga-29lmx5` is referenced in the deploy bead. |
 | 2 | Acceptance criteria met | PASS | The only code delta changes the build constraint from `//go:build dolt_integration` to `//go:build integration || dolt_integration`, matching the intended behavior. Targeted tests passed under both tags. |
 | 3 | Tests pass | PASS | `go test -tags integration ./examples/bd/dolt/... -run TestCompactScriptRealDoltRemotePush -count=1` passed. `go test -tags dolt_integration ./examples/bd/dolt/... -run TestCompactScriptRealDoltRemotePush -count=1` passed. `TMPDIR=/tmp/gtg make test-fast-parallel` passed all 8 shards. `TMPDIR=/tmp/gtg go vet ./...` passed. `gofmt -l examples/bd/dolt/compact_real_dolt_test.go` produced no output. |
 | 4 | No high-severity review findings open | PASS | No open HIGH findings are recorded in the deploy bead. The reviewed change is a one-line test build-tag fix with no production or security surface. |
@@ -26,4 +26,4 @@ This gate evaluates a single test-only change to `examples/bd/dolt/compact_real_
 
 ## Notes
 
-An initial `make test-fast-parallel` run used a long `/var/tmp/gotmp-ga-tyghvn-fast2...` path and failed in cmd/gc shards because Unix socket paths exceeded platform limits (`bind: invalid argument`) and controller-poke tests timed out. Rerunning the same fast gate with the short `TMPDIR=/tmp/gtg` path passed all shards. `/tmp` had sufficient free space before the short-path rerun.
+An initial `make test-fast-parallel` run used a long `/var/tmp/gotmp-ga-tyghvn-fast2...` path and failed in cmd/pc shards because Unix socket paths exceeded platform limits (`bind: invalid argument`) and controller-poke tests timed out. Rerunning the same fast gate with the short `TMPDIR=/tmp/gtg` path passed all shards. `/tmp` had sufficient free space before the short-path rerun.

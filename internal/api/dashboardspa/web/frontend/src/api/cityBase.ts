@@ -1,4 +1,4 @@
-// Active-city request-plane base (gascity-dashboard-ucc).
+// Active-city request-plane base (plasmacity-dashboard-ucc).
 //
 // The dashboard addresses one city at a time via the `/city/:cityName/*`
 // browser route, which maps to the backend's `/api/city/:cityName/*` request

@@ -37,7 +37,7 @@ Date: 2026-09-07
 - `policy_lane`: `make test-ci-policy` — PASS
 - `ci_lane_run`: n/a; the candidate does not change CI configuration
 - `waiver_ref`: `mayor-2026-09-06-ga-6nnqo2-c3-clause4` — authorizes the prior exact-commit gate's same-package `TestWatcherSurvivesRotationWithoutGap` occurrence. That test did not fail in this fresh run; the waiver is cited as directed but is not needed for either current attribution.
-- Full-union logs: `/var/tmp/gc-local-tests.8KQbgz`
+- Full-union logs: `/var/tmp/pc-local-tests.8KQbgz`
 
 The independent fast-unit baseline used:
 
@@ -45,7 +45,7 @@ The independent fast-unit baseline used:
 make test EXTRA_TEST_ENV='DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true'
 ```
 
-Its JSON action log, `/var/tmp/gascity-test.jsonl.8Zou4H`, recorded 42,974 test PASS actions, 0 FAIL actions, and 189 SKIP actions. The skips are the documented `GC_FAST_UNIT=1` exclusions for process and live-infrastructure coverage; the full local union separately exercised the required process-backed and integration lanes.
+Its JSON action log, `/var/tmp/plasmacity-test.jsonl.8Zou4H`, recorded 42,974 test PASS actions, 0 FAIL actions, and 189 SKIP actions. The skips are the documented `PC_FAST_UNIT=1` exclusions for process and live-infrastructure coverage; the full local union separately exercised the required process-backed and integration lanes.
 
 `diff_tests_executed`:
 
@@ -83,7 +83,7 @@ All seven release criteria pass. The two full-union failures satisfy the complet
 
 ```text
 git fetch origin main
-gh api repos/gastownhall/gascity/commits/58e989a1b41f6ac74ea8d3d204415ab2ae0baecd/pulls
+gh api repos/honki12345/plasma-city/commits/58e989a1b41f6ac74ea8d3d204415ab2ae0baecd/pulls
 git merge-tree --write-tree --messages origin/main 58e989a1b41f6ac74ea8d3d204415ab2ae0baecd
 assert_deploy_ancestry_scope origin/main 58e989a1b41f6ac74ea8d3d204415ab2ae0baecd ga-japz50 ga-li4qa4 ga-zje19p ga-6nnqo2
 DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true make test-local-full-parallel

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citywriteauth"
+	"github.com/honki12345/plasma-city/internal/citywriteauth"
 )
 
 func mustKeypair(t *testing.T) (ed25519.PublicKey, ed25519.PrivateKey) {
@@ -543,7 +543,7 @@ func TestSupervisorMux_WriteAuthGuardsMutation(t *testing.T) {
 
 // Opt-in/off-by-default contract: with no verifying key configured the gate is
 // not installed, so a first-party mutation carrying only the CSRF header — what
-// the bundled gc API client and dashboard SPA send — is never turned away for a
+// the bundled pc API client and dashboard SPA send — is never turned away for a
 // missing grant. This is the other half of the write-auth contract: enabling
 // the gate is what fronts first-party clients with the authority
 // (TestSupervisorMux_WriteAuthGuardsMutation covers the gate-on rejection);
@@ -644,39 +644,39 @@ func TestResolveWriteAuthVerifier(t *testing.T) {
 	b64 := base64.StdEncoding.EncodeToString(pub)
 
 	t.Run("not enabled returns nil", func(t *testing.T) {
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "")
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "")
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "")
 		v, err := ResolveWriteAuthVerifier("", false)
 		if err != nil || v != nil {
 			t.Fatalf("want (nil,nil) got (%v,%v)", v, err)
 		}
 	})
 	t.Run("env key enables", func(t *testing.T) {
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "k1:"+b64)
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "k1:"+b64)
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "")
 		v, err := ResolveWriteAuthVerifier("", false)
 		if err != nil || v == nil {
 			t.Fatalf("env key should enable: (%v,%v)", v, err)
 		}
 	})
 	t.Run("config fallback when env empty", func(t *testing.T) {
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "")
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "")
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "")
 		v, err := ResolveWriteAuthVerifier("k1:"+b64, false)
 		if err != nil || v == nil {
 			t.Fatalf("config key should enable: (%v,%v)", v, err)
 		}
 	})
 	t.Run("env required but missing errors (fail-closed boot)", func(t *testing.T) {
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "")
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "1")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "")
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "1")
 		if _, err := ResolveWriteAuthVerifier("", false); err == nil {
 			t.Fatal("env-required + missing key must error")
 		}
 	})
 	t.Run("config required but missing errors (fail-closed boot)", func(t *testing.T) {
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "")
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "")
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "")
 		if _, err := ResolveWriteAuthVerifier("", true); err == nil {
 			t.Fatal("config-required + missing key must error")
 		}
@@ -685,14 +685,14 @@ func TestResolveWriteAuthVerifier(t *testing.T) {
 
 // The v2 audience cutover is a compile-time forcing function (see the crucible
 // cityWriteAudience doc): this build carries the cid claim, so its expected
-// audience is "gc-city-write.v2". Pin both constants so neither can silently
+// audience is "pc-city-write.v2". Pin both constants so neither can silently
 // revert or drift from the mint side.
 func TestWriteAuthAudienceConstants(t *testing.T) {
-	if writeAuthAudience != "gc-city-write.v2" {
-		t.Fatalf("writeAuthAudience = %q, want gc-city-write.v2", writeAuthAudience)
+	if writeAuthAudience != "pc-city-write.v2" {
+		t.Fatalf("writeAuthAudience = %q, want pc-city-write.v2", writeAuthAudience)
 	}
-	if writeAuthLegacyAudience != "gc-city-write" {
-		t.Fatalf("writeAuthLegacyAudience = %q, want gc-city-write", writeAuthLegacyAudience)
+	if writeAuthLegacyAudience != "pc-city-write" {
+		t.Fatalf("writeAuthLegacyAudience = %q, want pc-city-write", writeAuthLegacyAudience)
 	}
 }
 
@@ -704,8 +704,8 @@ func TestWriteAuthAudienceConstants(t *testing.T) {
 // end to end on the HTTP surface.
 func TestWriteAuthMiddleware_AcceptsCrucibleGoldenMint(t *testing.T) {
 	const (
-		goldenToken     = "eyJraWQiOiJrMSIsImF1ZCI6ImdjLWNpdHktd3JpdGUudjIiLCJjaXR5IjoiYWNtZSIsImNpZCI6ImNpdHlfYWNtZSIsImVwb2NoIjo3LCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMDAzMCwianRpIjoianRpLWZpeGVkIiwicmVxIjoiYWRlZTY5YzgyOTI4ZGI2N2I3OGI5NTM5ZDNhYjllOTY2Yzk2OGExNDllZWQ0NjJlZDg1NzM5YzBhOGE4ZTZlOCJ9.yFUNyRHlJ_lkPFy98GkiqFb1yO-CdOSi6KHSnCTa0VGCHiR7RNIMvb8DnsM4XDDbyh8XrHgjsqLAxfL2_c8QAw"
-		goldenPubStdB64 = "1hcioE4eYD4PsM66wVJ8oBErEfCTyNPt9Q/+ZT0drmk="
+		goldenToken     = "eyJraWQiOiJrMSIsImF1ZCI6InBjLWNpdHktd3JpdGUudjIiLCJjaXR5IjoiYWNtZSIsImNpZCI6ImNpdHlfYWNtZSIsImVwb2NoIjo3LCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMDAzMCwianRpIjoianRpLWZpeGVkIiwicmVxIjoiYWRlZTY5YzgyOTI4ZGI2N2I3OGI5NTM5ZDNhYjllOTY2Yzk2OGExNDllZWQ0NjJlZDg1NzM5YzBhOGE4ZTZlOCJ9.BfotCxLBuyb7SnpCvhBjxdVSgHQB_95_uBdImFfiDeojhqNGydNRxTt3JdHGv1wgKQrHERs1s5SQJh3d6jXHAQ"
+		goldenPubStdB64 = "ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ="
 		goldenCID       = "city_acme"
 	)
 	pubRaw, err := base64.StdEncoding.DecodeString(goldenPubStdB64)
@@ -767,7 +767,7 @@ func grantForCID(now time.Time, city, cid, method, path string, body []byte, jti
 	return g
 }
 
-// GC_CITY_WRITE_CID turns on the tenancy binding for the env-resolved verifier:
+// PC_CITY_WRITE_CID turns on the tenancy binding for the env-resolved verifier:
 // grants must carry that exact cid, mismatching/missing cids fail closed, and a
 // legacy-audience grant is rejected on the audience gate even when it carries a
 // matching cid — a tenancy-scoped verifier accepts only the v2 audience.
@@ -775,10 +775,10 @@ func grantForCID(now time.Time, city, cid, method, path string, body []byte, jti
 // plumbing itself is under test.
 func TestResolveWriteAuthVerifier_CIDEnforcedEndToEnd(t *testing.T) {
 	pub, priv := mustKeypair(t)
-	t.Setenv("GC_CITY_WRITE_PUBKEY", "k1:"+base64.StdEncoding.EncodeToString(pub))
-	t.Setenv("GC_CITY_WRITE_REQUIRED", "1")
-	t.Setenv("GC_CITY_WRITE_CID", "city_acme")
-	t.Setenv("GC_CITY_WRITE_EPOCH_FLOOR", "")
+	t.Setenv("PC_CITY_WRITE_PUBKEY", "k1:"+base64.StdEncoding.EncodeToString(pub))
+	t.Setenv("PC_CITY_WRITE_REQUIRED", "1")
+	t.Setenv("PC_CITY_WRITE_CID", "city_acme")
+	t.Setenv("PC_CITY_WRITE_EPOCH_FLOOR", "")
 
 	body := []byte(`{"name":"worker"}`)
 	const path = "/v0/city/acme/agents"
@@ -839,15 +839,15 @@ func TestResolveWriteAuthVerifier_CIDEnforcedEndToEnd(t *testing.T) {
 	})
 }
 
-// Without GC_CITY_WRITE_CID the env-resolved verifier still accepts legacy v1
-// grants (aud "gc-city-write", no cid), so operator-minted v1 grants keep
+// Without PC_CITY_WRITE_CID the env-resolved verifier still accepts legacy v1
+// grants (aud "pc-city-write", no cid), so operator-minted v1 grants keep
 // working through the v2 cutover on untenanted deployments.
 func TestResolveWriteAuthVerifier_LegacyAudAcceptedWithoutCID(t *testing.T) {
 	pub, priv := mustKeypair(t)
-	t.Setenv("GC_CITY_WRITE_PUBKEY", "k1:"+base64.StdEncoding.EncodeToString(pub))
-	t.Setenv("GC_CITY_WRITE_REQUIRED", "")
-	t.Setenv("GC_CITY_WRITE_CID", "")
-	t.Setenv("GC_CITY_WRITE_EPOCH_FLOOR", "")
+	t.Setenv("PC_CITY_WRITE_PUBKEY", "k1:"+base64.StdEncoding.EncodeToString(pub))
+	t.Setenv("PC_CITY_WRITE_REQUIRED", "")
+	t.Setenv("PC_CITY_WRITE_CID", "")
+	t.Setenv("PC_CITY_WRITE_EPOCH_FLOOR", "")
 
 	v, err := ResolveWriteAuthVerifier("", false)
 	if err != nil || v == nil {
@@ -872,14 +872,14 @@ func TestResolveWriteAuthVerifier_LegacyAudAcceptedWithoutCID(t *testing.T) {
 	}
 }
 
-// Hosted boot contract: the launcher injects GC_CITY_WRITE_CID into every
+// Hosted boot contract: the launcher injects PC_CITY_WRITE_CID into every
 // controller pod, with the pubkey (and required flag) only when the write plane
 // is configured.
 func TestResolveWriteAuthVerifier_CIDBootBehavior(t *testing.T) {
 	t.Run("required with cid but no key fails closed at boot", func(t *testing.T) {
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "")
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "1")
-		t.Setenv("GC_CITY_WRITE_CID", "city_acme")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "")
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "1")
+		t.Setenv("PC_CITY_WRITE_CID", "city_acme")
 		if _, err := ResolveWriteAuthVerifier("", false); err == nil {
 			t.Fatal("required + cid + missing key must error at boot")
 		}
@@ -887,9 +887,9 @@ func TestResolveWriteAuthVerifier_CIDBootBehavior(t *testing.T) {
 	t.Run("cid alone stays inert while the write plane is off", func(t *testing.T) {
 		// Read-only hosted controllers get the cid without a pubkey; that must
 		// not enable (or crash) the gate.
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "")
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "")
-		t.Setenv("GC_CITY_WRITE_CID", "city_acme")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "")
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "")
+		t.Setenv("PC_CITY_WRITE_CID", "city_acme")
 		v, err := ResolveWriteAuthVerifier("", false)
 		if err != nil || v != nil {
 			t.Fatalf("cid without key: want (nil,nil) got (%v,%v)", v, err)
@@ -902,8 +902,8 @@ func TestInstallWriteAuth(t *testing.T) {
 	b64 := base64.StdEncoding.EncodeToString(pub)
 
 	t.Run("installs the gate when a key is configured", func(t *testing.T) {
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "")
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "")
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "")
 		sm := NewSupervisorMux(nil, nil, false, "t", "", time.Now())
 		if err := InstallWriteAuth(sm, "k1:"+b64, false, WriteAuthBindContext{}); err != nil {
 			t.Fatalf("install: %v", err)
@@ -913,8 +913,8 @@ func TestInstallWriteAuth(t *testing.T) {
 		}
 	})
 	t.Run("no-op when unconfigured", func(t *testing.T) {
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "")
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "")
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "")
 		sm := NewSupervisorMux(nil, nil, false, "t", "", time.Now())
 		if err := InstallWriteAuth(sm, "", false, WriteAuthBindContext{}); err != nil {
 			t.Fatalf("install: %v", err)
@@ -924,17 +924,17 @@ func TestInstallWriteAuth(t *testing.T) {
 		}
 	})
 	t.Run("errors when required but missing", func(t *testing.T) {
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "")
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "")
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "")
 		sm := NewSupervisorMux(nil, nil, false, "t", "", time.Now())
 		if err := InstallWriteAuth(sm, "", true, WriteAuthBindContext{}); err == nil {
 			t.Fatal("expected fail-closed error")
 		}
 	})
 	t.Run("G10: non-loopback + mutations + no key refuses boot", func(t *testing.T) {
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "")
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "")
-		t.Setenv("GC_CITY_WRITE_ALLOW_UNVERIFIED", "")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "")
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "")
+		t.Setenv("PC_CITY_WRITE_ALLOW_UNVERIFIED", "")
 		sm := NewSupervisorMux(nil, nil, false, "t", "", time.Now())
 		if err := InstallWriteAuth(sm, "", false, WriteAuthBindContext{NonLocal: true, AllowMutations: true}); err == nil {
 			t.Fatal("an unverified non-loopback write plane must refuse to boot")
@@ -945,7 +945,7 @@ func TestInstallWriteAuth(t *testing.T) {
 // writeAuthBootGate (G10) refuses only the genuinely-open combination and lets
 // every safe bind through.
 func TestWriteAuthBootGate(t *testing.T) {
-	t.Setenv("GC_CITY_WRITE_ALLOW_UNVERIFIED", "")
+	t.Setenv("PC_CITY_WRITE_ALLOW_UNVERIFIED", "")
 	cases := []struct {
 		name        string
 		haveKey     bool
@@ -967,7 +967,7 @@ func TestWriteAuthBootGate(t *testing.T) {
 		})
 	}
 	t.Run("env ack allows", func(t *testing.T) {
-		t.Setenv("GC_CITY_WRITE_ALLOW_UNVERIFIED", "1")
+		t.Setenv("PC_CITY_WRITE_ALLOW_UNVERIFIED", "1")
 		if err := writeAuthBootGate(false, WriteAuthBindContext{NonLocal: true, AllowMutations: true}); err != nil {
 			t.Fatalf("env ack must allow boot: %v", err)
 		}
@@ -987,12 +987,12 @@ func captureWriteAuthBootLog(t *testing.T) *[]string {
 	return &lines
 }
 
-// A verifying key without GC_CITY_WRITE_CID means grant tenancy binding is
+// A verifying key without PC_CITY_WRITE_CID means grant tenancy binding is
 // city-name-only: a grant minted for another tenant's same-named city would
 // verify. That is legitimate for untenanted operator-run single-tenant
-// deployments (which may even run GC_CITY_WRITE_REQUIRED=1 without a cid), so
+// deployments (which may even run PC_CITY_WRITE_REQUIRED=1 without a cid), so
 // boot WARNS rather than fails — but hosted launchers are expected to inject
-// GC_CITY_WRITE_CID into every controller pod, so the warning must be loud
+// PC_CITY_WRITE_CID into every controller pod, so the warning must be loud
 // enough to catch a launcher that stopped doing so.
 func TestResolveWriteAuthVerifier_WarnsOnKeyWithoutCID(t *testing.T) {
 	pub, _ := mustKeypair(t)
@@ -1000,9 +1000,9 @@ func TestResolveWriteAuthVerifier_WarnsOnKeyWithoutCID(t *testing.T) {
 
 	t.Run("key without cid warns", func(t *testing.T) {
 		lines := captureWriteAuthBootLog(t)
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "k1:"+b64)
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "")
-		t.Setenv("GC_CITY_WRITE_CID", "")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "k1:"+b64)
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "")
+		t.Setenv("PC_CITY_WRITE_CID", "")
 		v, err := ResolveWriteAuthVerifier("", false)
 		if err != nil || v == nil {
 			t.Fatalf("resolve: (%v, %v)", v, err)
@@ -1011,16 +1011,16 @@ func TestResolveWriteAuthVerifier_WarnsOnKeyWithoutCID(t *testing.T) {
 			t.Fatalf("want exactly one boot warning, got %q", *lines)
 		}
 		warn := (*lines)[0]
-		if !strings.Contains(warn, "WARNING") || !strings.Contains(warn, "GC_CITY_WRITE_CID") ||
+		if !strings.Contains(warn, "WARNING") || !strings.Contains(warn, "PC_CITY_WRITE_CID") ||
 			!strings.Contains(warn, "city-name-only") {
-			t.Fatalf("warning must name GC_CITY_WRITE_CID and the city-name-only binding, got %q", warn)
+			t.Fatalf("warning must name PC_CITY_WRITE_CID and the city-name-only binding, got %q", warn)
 		}
 	})
 	t.Run("required key without cid still boots, with the warn", func(t *testing.T) {
 		lines := captureWriteAuthBootLog(t)
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "k1:"+b64)
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "1")
-		t.Setenv("GC_CITY_WRITE_CID", "")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "k1:"+b64)
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "1")
+		t.Setenv("PC_CITY_WRITE_CID", "")
 		v, err := ResolveWriteAuthVerifier("", false)
 		if err != nil || v == nil {
 			t.Fatalf("required + key + no cid must boot (warn, not fail): (%v, %v)", v, err)
@@ -1031,9 +1031,9 @@ func TestResolveWriteAuthVerifier_WarnsOnKeyWithoutCID(t *testing.T) {
 	})
 	t.Run("key with cid does not warn", func(t *testing.T) {
 		lines := captureWriteAuthBootLog(t)
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "k1:"+b64)
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "")
-		t.Setenv("GC_CITY_WRITE_CID", "city_acme")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "k1:"+b64)
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "")
+		t.Setenv("PC_CITY_WRITE_CID", "city_acme")
 		v, err := ResolveWriteAuthVerifier("", false)
 		if err != nil || v == nil {
 			t.Fatalf("resolve: (%v, %v)", v, err)
@@ -1044,9 +1044,9 @@ func TestResolveWriteAuthVerifier_WarnsOnKeyWithoutCID(t *testing.T) {
 	})
 	t.Run("no key does not warn", func(t *testing.T) {
 		lines := captureWriteAuthBootLog(t)
-		t.Setenv("GC_CITY_WRITE_PUBKEY", "")
-		t.Setenv("GC_CITY_WRITE_REQUIRED", "")
-		t.Setenv("GC_CITY_WRITE_CID", "")
+		t.Setenv("PC_CITY_WRITE_PUBKEY", "")
+		t.Setenv("PC_CITY_WRITE_REQUIRED", "")
+		t.Setenv("PC_CITY_WRITE_CID", "")
 		v, err := ResolveWriteAuthVerifier("", false)
 		if err != nil || v != nil {
 			t.Fatalf("want (nil,nil) got (%v,%v)", v, err)

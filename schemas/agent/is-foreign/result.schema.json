@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Verdict from 'gc agent is-foreign': whether this city can vouch for a claim's assignee. The EXIT CODE is the primary contract for shell callers (0 local, 1 foreign, 2 cannot answer), and this document is emitted for all three. 'ok' is true whenever the verb ran: a 'foreign' verdict is an answer, not a failure.",
+  "description": "Verdict from 'pc agent is-foreign': whether this city can vouch for a claim's assignee. The EXIT CODE is the primary contract for shell callers (0 local, 1 foreign, 2 cannot answer), and this document is emitted for all three. 'ok' is true whenever the verb ran: a 'foreign' verdict is an answer, not a failure.",
   "type": "object",
   "required": [
     "schema_version",

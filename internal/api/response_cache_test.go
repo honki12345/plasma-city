@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/clock"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/clock"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 type countingStore struct {
@@ -50,7 +50,7 @@ func (s *countingStore) ListByAssignee(assignee, status string, limit int) ([]be
 	return s.Store.ListByAssignee(assignee, status, limit)
 }
 
-// TestHandleStatusCachesAcrossIndexChanges pins the gascity#3186 fix: /status
+// TestHandleStatusCachesAcrossIndexChanges pins the plasmacity#3186 fix: /status
 // keys its response cache on a wall-clock TTL bucket, not the event sequence,
 // so a busy city (whose sequence advances every poll) still hits the cache
 // instead of rebuilding the O(store-size) body on every request. Recording an
@@ -173,7 +173,7 @@ func TestHandleStatusServesStaleAndRefreshesInBackground(t *testing.T) {
 	// observation is staleSnapshotAgeS old. That is the lagging-reconciler
 	// case: the response entry below is milliseconds old, the snapshot it was
 	// built from is minutes old, and X-GC-Cache-Age-S must report the worse
-	// of the two so `gc status`'s staleness banner still fires.
+	// of the two so `pc status`'s staleness banner still fires.
 	const staleSnapshotAgeS = 300.0
 	now := time.Date(2026, 7, 8, 12, 0, 0, 0, time.UTC)
 	t.Cleanup(SetLivenessClockForTest(&clock.Fake{Time: now}))
@@ -386,7 +386,7 @@ func TestHandleStatusBackgroundRefreshPanicDoesNotCrashServer(t *testing.T) {
 // TestHandleStatusBlockingBypassesTimeCache verifies the preserved
 // strict-freshness path: a blocking ?index=&wait= request must rebuild the
 // body (reflecting the event it waited for) instead of being served a
-// time-bucketed cache entry built before that event (gascity#3186).
+// time-bucketed cache entry built before that event (plasmacity#3186).
 func TestHandleStatusBlockingBypassesTimeCache(t *testing.T) {
 	state := newFakeState(t)
 	store := &countingStore{Store: beads.NewMemStore()}
@@ -440,7 +440,7 @@ func TestHandleAgentListCachesUntilIndexChanges(t *testing.T) {
 		t.Fatalf("ListByAssignee calls after cached repeat = %d, want 2", store.listByAssigneeCalls)
 	}
 
-	state.eventProv.Record(events.Event{Type: events.SessionWoke, Actor: "gc"})
+	state.eventProv.Record(events.Event{Type: events.SessionWoke, Actor: "pc"})
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
@@ -454,7 +454,7 @@ func TestHandleAgentListCachesUntilIndexChanges(t *testing.T) {
 // listCallsPerFeedBuild is how many store List calls one workflow-projection
 // build costs: listActiveWorkflowProjectionBeads issues one Live,
 // status-scoped read per active status, because bd is the only reader that can
-// filter on the raw status (gc-4zb). These tests assert how often the feed
+// filter on the raw status (pc-4zb). These tests assert how often the feed
 // rebuilds, so they count builds in reads rather than pinning a literal.
 var listCallsPerFeedBuild = len(activeWorkflowProjectionStatuses)
 
@@ -469,11 +469,11 @@ func TestHandleOrdersFeedCachesUntilIndexChanges(t *testing.T) {
 		Title: "Adopt PR",
 		Ref:   "mol-adopt-pr-v2",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf-123",
-			"gc.scope_kind":       "rig",
-			"gc.scope_ref":        "myrig",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf-123",
+			"pc.scope_kind":       "rig",
+			"pc.scope_ref":        "myrig",
 		},
 	})
 	if err != nil {
@@ -530,11 +530,11 @@ func newFormulaFeedCacheFixture(t *testing.T) (*fakeState, *countingStore, http.
 		Title: "Adopt PR",
 		Ref:   "mol-adopt-pr-v2",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf-123",
-			"gc.scope_kind":       "rig",
-			"gc.scope_ref":        "myrig",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf-123",
+			"pc.scope_kind":       "rig",
+			"pc.scope_ref":        "myrig",
 		},
 	}); err != nil {
 		t.Fatalf("create workflow root: %v", err)

@@ -15,7 +15,7 @@ test-command guidance in `TESTING.md`.
 | Commit | Scope | Summary |
 | --- | --- | --- |
 | 916802027 | internal/doctor | feat(doctor): add named session pool conflict check |
-| 316b8d1af | cmd/gc, internal/doctor | feat(doctor): register named session conflict check |
+| 316b8d1af | cmd/pc, internal/doctor | feat(doctor): register named session conflict check |
 | 82f799a28 | internal/beads tests | test(beads): stabilize same-size filestore rewrite helper |
 
 Stack context: PR #2762 and PR #2768 are prerequisite named-session doctor
@@ -27,8 +27,8 @@ merge order should keep #2762, then #2768, then this PR.
 
 | # | Criterion | Result | Evidence |
 | --- | --- | --- | --- |
-| 1 | Review PASS present | PASS | Review bead ga-x8kdsz is closed with `PASS: reviewer gascity/reviewer 2026-05-29`; deploy bead notes record reviewer PASS for branch `builder/ga-ihrikr.4-gates`. |
-| 2 | Acceptance criteria met | PASS | Focused verification passed: `go test -count=1 ./internal/doctor ./internal/beads ./cmd/gc -run 'TestNamed|TestBuildDoctorChecks|TestCommandDoctorChecksWarmupEligibleDefaultsFalse|TestDoctor|TestFileStoreRefreshesSameSizeExternalRewrite|TestFileStoreMutatorReloadsSameSizeExternalRewriteWithUnchangedFreshness'`. The changed lines add no hardcoded role names or role-specific logic. |
+| 1 | Review PASS present | PASS | Review bead ga-x8kdsz is closed with `PASS: reviewer plasmacity/reviewer 2026-05-29`; deploy bead notes record reviewer PASS for branch `builder/ga-ihrikr.4-gates`. |
+| 2 | Acceptance criteria met | PASS | Focused verification passed: `go test -count=1 ./internal/doctor ./internal/beads ./cmd/pc -run 'TestNamed|TestBuildDoctorChecks|TestCommandDoctorChecksWarmupEligibleDefaultsFalse|TestDoctor|TestFileStoreRefreshesSameSizeExternalRewrite|TestFileStoreMutatorReloadsSameSizeExternalRewriteWithUnchangedFreshness'`. The changed lines add no hardcoded role names or role-specific logic. |
 | 3 | Tests pass | PASS | `make test-fast-parallel` passed (`All fast jobs passed`). `go vet ./...` passed. |
 | 4 | No high-severity review findings open | PASS | Review notes for ga-x8kdsz say `No issues found`; no HIGH findings are recorded in the deploy bead notes. |
 | 5 | Final branch is clean | PASS | `git status --short` was empty before writing this gate file. The branch will be rechecked after committing the gate file and before push. |
@@ -38,10 +38,10 @@ merge order should keep #2762, then #2768, then this PR.
 ## Test Log
 
 ```text
-$ go test -count=1 ./internal/doctor ./internal/beads ./cmd/gc -run 'TestNamed|TestBuildDoctorChecks|TestCommandDoctorChecksWarmupEligibleDefaultsFalse|TestDoctor|TestFileStoreRefreshesSameSizeExternalRewrite|TestFileStoreMutatorReloadsSameSizeExternalRewriteWithUnchangedFreshness'
-ok  	github.com/gastownhall/gascity/internal/doctor	0.013s
-ok  	github.com/gastownhall/gascity/internal/beads	0.010s
-ok  	github.com/gastownhall/gascity/cmd/gc	0.845s
+$ go test -count=1 ./internal/doctor ./internal/beads ./cmd/pc -run 'TestNamed|TestBuildDoctorChecks|TestCommandDoctorChecksWarmupEligibleDefaultsFalse|TestDoctor|TestFileStoreRefreshesSameSizeExternalRewrite|TestFileStoreMutatorReloadsSameSizeExternalRewriteWithUnchangedFreshness'
+ok  	github.com/honki12345/plasma-city/internal/doctor	0.013s
+ok  	github.com/honki12345/plasma-city/internal/beads	0.010s
+ok  	github.com/honki12345/plasma-city/cmd/pc	0.845s
 
 $ make test-fast-parallel
 [fsys-darwin-compile] ok

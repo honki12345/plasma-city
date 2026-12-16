@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/citylayout"
 )
 
 // Options configures the build context assembly.
@@ -18,7 +18,7 @@ type Options struct {
 	CityPath string
 	// OutputDir is where to write the build context (Dockerfile + workspace/).
 	OutputDir string
-	// BaseImage is the Docker base image. Default: "gc-agent:latest".
+	// BaseImage is the Docker base image. Default: "pc-agent:latest".
 	BaseImage string
 	// Tag is the image tag for docker build.
 	Tag string
@@ -45,12 +45,12 @@ func excludedPath(rel string) bool {
 		return true
 	}
 	// Runtime state files.
-	if rel == ".gc/controller.lock" || rel == ".gc/controller.sock" ||
-		rel == ".gc/events.jsonl" {
+	if rel == ".pc/controller.lock" || rel == ".pc/controller.sock" ||
+		rel == ".pc/events.jsonl" {
 		return true
 	}
 	// Agent registry (runtime state).
-	if strings.HasPrefix(rel, ".gc/agents/") {
+	if strings.HasPrefix(rel, ".pc/agents/") {
 		return true
 	}
 	// Secrets: match exact base names and specific extensions, not substrings.
@@ -73,7 +73,7 @@ func AssembleContext(opts Options) error {
 		return fmt.Errorf("output dir is required")
 	}
 	if opts.BaseImage == "" {
-		opts.BaseImage = "gc-agent:latest"
+		opts.BaseImage = "pc-agent:latest"
 	}
 	stderr := opts.Stderr
 	if stderr == nil {

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citywriteauth"
+	"github.com/honki12345/plasma-city/internal/citywriteauth"
 )
 
 // Read-auth gates per-city reads on a signed, single-use, request-bound grant
@@ -32,13 +32,13 @@ import (
 // in-process is follow-up work under the supervisor-scope grant. See the
 // ReadAuthVerifyKey config doc for the operator guidance.
 //
-// The bundled first-party callers (the gc API client and dashboard SPA) mint no
+// The bundled first-party callers (the pc API client and dashboard SPA) mint no
 // grant, so enabling the gate turns their direct /v0/city reads away with a clear
 // 401; an authority-fronted deployment supplies grants out of band rather than
 // minting them in this process.
 const (
 	readAuthHeader   = "X-GC-City-Read"
-	readAuthAudience = "gc-city-read"
+	readAuthAudience = "pc-city-read"
 
 	// readAuthMaxTTL and readAuthSkew bound grant lifetime and clock drift.
 	// Kept as independent consts from the write-auth pair so the tiers can
@@ -126,17 +126,17 @@ var (
 )
 
 // ResolveReadAuthVerifier builds a read-auth verifier from the configured key
-// material, preferring the GC_CITY_READ_PUBKEY env over the supplied config
+// material, preferring the PC_CITY_READ_PUBKEY env over the supplied config
 // value. It returns (nil, nil) when no key is configured and read-auth is not
 // required. When read-auth is required (configRequired, or
-// GC_CITY_READ_REQUIRED=1) but no key is present it returns an error so the
+// PC_CITY_READ_REQUIRED=1) but no key is present it returns an error so the
 // caller can fail closed at boot rather than serve reads unguarded.
 func ResolveReadAuthVerifier(configKey string, configRequired bool) (*citywriteauth.Verifier, error) {
-	raw := strings.TrimSpace(os.Getenv("GC_CITY_READ_PUBKEY"))
+	raw := strings.TrimSpace(os.Getenv("PC_CITY_READ_PUBKEY"))
 	if raw == "" {
 		raw = strings.TrimSpace(configKey)
 	}
-	required := configRequired || os.Getenv("GC_CITY_READ_REQUIRED") == "1"
+	required := configRequired || os.Getenv("PC_CITY_READ_REQUIRED") == "1"
 	if raw == "" {
 		if required {
 			return nil, errors.New("read-auth required but no verifying key configured")
@@ -148,10 +148,10 @@ func ResolveReadAuthVerifier(configKey string, configRequired bool) (*citywritea
 		return nil, err
 	}
 	var epochFloor int64
-	if e := strings.TrimSpace(os.Getenv("GC_CITY_READ_EPOCH_FLOOR")); e != "" {
+	if e := strings.TrimSpace(os.Getenv("PC_CITY_READ_EPOCH_FLOOR")); e != "" {
 		epochFloor, err = strconv.ParseInt(e, 10, 64)
 		if err != nil {
-			return nil, fmt.Errorf("GC_CITY_READ_EPOCH_FLOOR: %w", err)
+			return nil, fmt.Errorf("PC_CITY_READ_EPOCH_FLOOR: %w", err)
 		}
 	}
 	return citywriteauth.New(citywriteauth.Options{
@@ -166,7 +166,7 @@ func ResolveReadAuthVerifier(configKey string, configRequired bool) (*citywritea
 // InstallReadAuth resolves the read-auth verifier from config + env and, when
 // configured, installs it on sm — the single seam every serve path uses so none
 // can forget to gate reads. It fails closed: if read-auth is required
-// (configRequired or GC_CITY_READ_REQUIRED=1) but no usable key is configured,
+// (configRequired or PC_CITY_READ_REQUIRED=1) but no usable key is configured,
 // it returns an error so the caller can refuse to start.
 func InstallReadAuth(sm *SupervisorMux, configKey string, configRequired bool) error {
 	v, err := ResolveReadAuthVerifier(configKey, configRequired)

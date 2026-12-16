@@ -34,7 +34,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // errTallyRemoved rejects the removed [steps.tally] authoring surface. The
@@ -145,7 +145,7 @@ type Formula struct {
 	compilerRequirementSources []formulaCompilerConstraint
 }
 
-// CatalogMetadata describes a formula exposed through gc formula catalog.
+// CatalogMetadata describes a formula exposed through pc formula catalog.
 type CatalogMetadata struct {
 	// Name is the runnable formula name shown in the catalog.
 	Name string `json:"name,omitempty" toml:"name,omitempty"`
@@ -253,7 +253,7 @@ type Step struct {
 	Labels []string `json:"labels,omitempty" toml:"tags,omitempty"`
 
 	// Metadata is copied to the cooked issue metadata as string key/value pairs.
-	// Reserved runtime keys under the gc.* namespace may be added by transforms.
+	// Reserved runtime keys under the pc.* namespace may be added by transforms.
 	Metadata map[string]string `json:"metadata,omitempty" toml:"metadata,omitempty"`
 
 	// DependsOn lists step IDs this step blocks on (within the formula).
@@ -345,7 +345,7 @@ type Step struct {
 	// the resolved-path segment while still expanding the rest of the stub.
 	// Otherwise a placeholder that also appears literally in the resolved path
 	// (e.g. an asset shipped under a literal "{target}.md" filename) gets
-	// corrupted by the same substitution pass (gastownhall/gascity#4860).
+	// corrupted by the same substitution pass (honki12345/plasma-city#4860).
 	DescriptionFileResolvedPath string `json:"-"` // Internal only, not serialized to JSON
 }
 
@@ -1058,7 +1058,7 @@ func metadataRequiresGraphContract(metadata map[string]string) bool {
 	return false
 }
 
-// engineMintedAuthoringSurfaces maps each engine-minted-only gc.kind value to
+// engineMintedAuthoringSurfaces maps each engine-minted-only pc.kind value to
 // the TOML authoring surface a formula author should use instead. The set
 // membership is data in beadmeta (EngineMintedOnlyKinds); the guidance is
 // formula-package judgment. TestEngineMintedAuthoringSurfacesCoverEngineMintedOnlyKinds
@@ -1067,7 +1067,7 @@ var engineMintedAuthoringSurfaces = map[string]string{
 	beadmeta.KindFanout: "[steps.on_complete]",
 }
 
-// validateEngineMintedKindMetadata rejects hand-written gc.kind values that
+// validateEngineMintedKindMetadata rejects hand-written pc.kind values that
 // only the formula compiler may mint (beadmeta.EngineMintedOnlyKinds). Without
 // this check a hand-written fanout step passes validation — the kind
 // is intentionally excluded from the graph-contract metadata trigger because
@@ -1521,7 +1521,7 @@ func validateRalph(spec *RalphSpec, errs *[]string, prefix string, step *Step) {
 		*errs = append(*errs, fmt.Sprintf("%s: check cannot be combined with expand", prefix))
 	}
 	if step.Assignee != "" {
-		*errs = append(*errs, fmt.Sprintf("%s: check cannot be combined with assignee (route work via gc.run_target instead)", prefix))
+		*errs = append(*errs, fmt.Sprintf("%s: check cannot be combined with assignee (route work via pc.run_target instead)", prefix))
 	}
 	if step.Retry != nil {
 		*errs = append(*errs, fmt.Sprintf("%s: check cannot be combined with retry", prefix))
@@ -1630,7 +1630,7 @@ func validateDrain(spec *DrainSpec, errs *[]string, prefix string, step *Step, g
 		*errs = append(*errs, fmt.Sprintf("%s: drain cannot be combined with timeout", prefix))
 	}
 	if step.Metadata[beadmeta.KindMetadataKey] != "" {
-		*errs = append(*errs, fmt.Sprintf("%s.metadata.gc.kind: drain controls own gc.kind metadata", prefix))
+		*errs = append(*errs, fmt.Sprintf("%s.metadata.gc.kind: drain controls own pc.kind metadata", prefix))
 	}
 }
 

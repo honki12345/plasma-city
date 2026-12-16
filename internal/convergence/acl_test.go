@@ -3,7 +3,7 @@ package convergence
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/processenv"
+	"github.com/honki12345/plasma-city/internal/processenv"
 )
 
 func TestRequiresToken(t *testing.T) {
@@ -59,15 +59,15 @@ func TestRequiresToken(t *testing.T) {
 // overlay on an environment the session already inherits, so a deleted key just
 // defers to the inherited value: the tmux pane falls through to the tmux
 // server's global env, and the subprocess/ACP runtimes exec with os.Environ()
-// underneath. An empty value is what tmux turns into `env -u GC_CONTROLLER_TOKEN`
+// underneath. An empty value is what tmux turns into `env -u PC_CONTROLLER_TOKEN`
 // on the pane command, which is the only thing that makes the key genuinely
 // absent from the child.
 func TestScrubTokenEnvPinsTokenEmpty(t *testing.T) {
 	env := map[string]string{
 		"PATH":      "/usr/bin",
-		"GC_AGENT":  "worker-1",
+		"PC_AGENT":  "worker-1",
 		TokenEnvVar: "secret-token-value",
-		"GC_CITY":   "/tmp/city",
+		"PC_CITY":   "/tmp/city",
 		"HOME":      "/home/user",
 	}
 
@@ -81,7 +81,7 @@ func TestScrubTokenEnvPinsTokenEmpty(t *testing.T) {
 	}
 
 	// Other keys should be preserved.
-	for _, key := range []string{"PATH", "GC_AGENT", "GC_CITY", "HOME"} {
+	for _, key := range []string{"PATH", "PC_AGENT", "PC_CITY", "HOME"} {
 		if v, ok := got[key]; !ok || v != env[key] {
 			t.Errorf("ScrubTokenEnv lost key %q: got %q, want %q", key, v, env[key])
 		}
@@ -111,7 +111,7 @@ func TestScrubTokenEnvNil(t *testing.T) {
 func TestScrubTokenEnvPinsTokenAbsentFromInput(t *testing.T) {
 	env := map[string]string{
 		"PATH":     "/usr/bin",
-		"GC_AGENT": "worker-1",
+		"PC_AGENT": "worker-1",
 	}
 
 	got := ScrubTokenEnv(env)
@@ -121,7 +121,7 @@ func TestScrubTokenEnvPinsTokenAbsentFromInput(t *testing.T) {
 	if val, ok := got[TokenEnvVar]; !ok || val != "" {
 		t.Errorf("ScrubTokenEnv()[%s] = %q (present=%v), want present and empty", TokenEnvVar, val, ok)
 	}
-	if got["PATH"] != "/usr/bin" || got["GC_AGENT"] != "worker-1" {
+	if got["PATH"] != "/usr/bin" || got["PC_AGENT"] != "worker-1" {
 		t.Errorf("ScrubTokenEnv modified values: %v", got)
 	}
 	if _, ok := env[TokenEnvVar]; ok {

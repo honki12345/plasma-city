@@ -1,0 +1,64 @@
+# Gas Town sling dispatch — route work to session configs.
+#
+# Tests pc sling CLI surface: target resolution, error paths,
+# warning messages for suspended/empty multi-session configs.
+# Actual bd update routing is tested in unit tests (cmd_sling_test.go).
+
+env PC_BEADS=file
+env PC_DOLT=skip
+env PC_SESSION=fake
+
+# Initialize city with agents
+exec pc init --file $WORK/sling-city.toml $WORK/sling
+cd $WORK/sling
+
+# --- 1. Sling missing args ---
+
+! exec pc sling
+stderr 'requires 1 or 2 arguments'
+
+# --- 2. Sling to nonexistent target ---
+
+exec bd create 'Test work'
+! exec pc sling nonexistent pc-1
+stderr 'not found in city.toml'
+
+# --- 3. Sling to suspended agent warns ---
+
+exec pc agent suspend worker
+! exec pc sling worker pc-1
+stderr 'warning.*suspended'
+
+exec pc agent resume worker
+
+# --- 4. Sling to empty multi-session config warns ---
+
+! exec pc sling empty-pool pc-1
+stderr 'warning.*session config.*max_active_sessions=0'
+
+# --- 5. Sling with --formula but no bd mol cook ---
+
+! exec pc sling mayor fake-formula --formula
+stderr 'instantiating formula'
+
+-- sling-city.toml --
+[workspace]
+name = "sling"
+
+[[agent]]
+name = "mayor"
+start_command = "echo hello"
+sling_query = "bd update {} --assignee=mayor"
+
+[[agent]]
+name = "worker"
+start_command = "echo hello"
+sling_query = "bd update {} --assignee=worker"
+
+[[agent]]
+name = "empty-pool"
+start_command = "echo hello"
+sling_query = "bd update {} --label=pool:empty-pool"
+min_active_sessions = 0
+max_active_sessions = 0
+scale_check = "echo 0"

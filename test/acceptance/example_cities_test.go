@@ -3,9 +3,9 @@
 // Example city acceptance tests.
 //
 // These verify that every example city shipped with the project can be
-// initialized via gc init --from, passes config validation, and has
+// initialized via pc init --from, passes config validation, and has
 // the expected pack artifacts. This catches broken examples early —
-// a user's first experience with gc is often "gc init --from gastown".
+// a user's first experience with pc is often "pc init --from gastown".
 package acceptance_test
 
 import (
@@ -14,8 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 // TestExampleInit_AllCities_Succeed is a table-driven test that verifies
@@ -49,15 +48,15 @@ func TestExampleInit_AllCities_Succeed(t *testing.T) {
 			if !c.HasFile("city.toml") {
 				t.Fatal("city.toml not created")
 			}
-			if !c.HasFile(".gc") {
-				t.Fatal(".gc/ scaffold not created")
+			if !c.HasFile(".pc") {
+				t.Fatal(".pc/ scaffold not created")
 			}
 		})
 	}
 }
 
 // TestExampleValidate_AllCities_PassValidation verifies that every example
-// city's config passes gc config show --validate after initialization.
+// city's config passes pc config show --validate after initialization.
 func TestExampleValidate_AllCities_PassValidation(t *testing.T) {
 	examplesDir := helpers.ExamplesDir()
 	entries, err := os.ReadDir(examplesDir)
@@ -91,39 +90,6 @@ func TestExampleValidate_AllCities_PassValidation(t *testing.T) {
 // TestExamplePacks_PackArtifacts groups tests that verify materialized pack
 // artifacts for specific example cities, sharing one init per city.
 func TestExamplePacks_PackArtifacts(t *testing.T) {
-	t.Run("Gastown", func(t *testing.T) {
-		c := helpers.NewCity(t, testEnv)
-		c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
-
-		// The gastown pack arrives via the pinned public import, not a
-		// city-local packs/ copy: the city carries the import pin plus the
-		// lock entry, and the pack content is materialized into the
-		// user-global repo cache.
-		for _, rel := range []string{"city.toml", "pack.toml", "packs.lock"} {
-			if !c.HasFile(rel) {
-				t.Errorf("missing expected artifact: %s", rel)
-			}
-		}
-		packToml := c.ReadFile("pack.toml")
-		if !strings.Contains(packToml, `source = "`+config.PublicGastownPackSource+`"`) {
-			t.Errorf("pack.toml missing pinned public gastown source:\n%s", packToml)
-		}
-
-		packDir := gastownCachePackDir(t, c)
-		expected := []string{
-			"pack.toml",
-			"agents",
-			"template-fragments",
-			"formulas",
-			filepath.Join("assets", "scripts"),
-		}
-		for _, rel := range expected {
-			if _, err := os.Stat(filepath.Join(packDir, rel)); err != nil {
-				t.Errorf("missing expected cached pack artifact %s: %v", rel, err)
-			}
-		}
-	})
-
 	t.Run("Hyperscale", func(t *testing.T) {
 		c := helpers.NewCity(t, testEnv)
 		c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "hyperscale"))
@@ -159,7 +125,7 @@ func TestExamplePacks_PackArtifacts(t *testing.T) {
 	})
 }
 
-// TestExampleDoctor_AllCities_RunWithoutCrash verifies that gc doctor
+// TestExampleDoctor_AllCities_RunWithoutCrash verifies that pc doctor
 // runs without crashing on every example city (it may report warnings
 // for missing infrastructure, but should never panic).
 func TestExampleDoctor_AllCities_RunWithoutCrash(t *testing.T) {
@@ -184,7 +150,7 @@ func TestExampleDoctor_AllCities_RunWithoutCrash(t *testing.T) {
 			// Doctor may return non-zero for warnings, but should not crash.
 			out, _ := c.GC("doctor")
 			if out == "" {
-				t.Error("gc doctor produced no output")
+				t.Error("pc doctor produced no output")
 			}
 		})
 	}

@@ -7,7 +7,7 @@ go_library(
         "run.go",
         "spec.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/worker/fake",
+    importpath = "github.com/honki12345/plasma-city/internal/worker/fake",
     visibility = ["//:__subpackages__"],
     deps = ["@in_gopkg_yaml_v3//:yaml_v3"],
 )

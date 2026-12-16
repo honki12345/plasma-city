@@ -28,7 +28,7 @@ interface BeadDetailModalProps {
   /** Optional pre-loaded bead. When present and complete, skips the fetch. */
   initialBead?: SupervisorBead | null;
   /**
-   * Re-center the modal on a related bead (gascity-dashboard-j4x). When
+   * Re-center the modal on a related bead (plasmacity-dashboard-j4x). When
    * omitted, related bead rows render as plain text (no in-place
    * navigation) so the modal can be used standalone.
    */

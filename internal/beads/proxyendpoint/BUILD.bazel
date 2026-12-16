@@ -12,7 +12,7 @@ go_library(
         "probe.go",
         "record.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/beads/proxyendpoint",
+    importpath = "github.com/honki12345/plasma-city/internal/beads/proxyendpoint",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beads/contract",

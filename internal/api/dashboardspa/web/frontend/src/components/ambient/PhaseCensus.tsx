@@ -1,6 +1,6 @@
 import type { RunCensus } from 'gas-city-dashboard-shared';
 
-// gascity-dashboard-kb3 PRD §4 line 1 — "the <1s pattern-match target".
+// plasmacity-dashboard-kb3 PRD §4 line 1 — "the <1s pattern-match target".
 // Headline scale, tabular figures, interpunct separators. Deterministic
 // counts, NO model call. Its *shape* changes when state changes
 // ("nothing failing" → "1 failing" in maroon), which is what peripheral

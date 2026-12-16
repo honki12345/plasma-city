@@ -241,22 +241,22 @@ func TestCompoundSubcommandFlagSets(t *testing.T) {
 
 func TestScanUnknownFlagsCleanInvocationsProduceNoFindings(t *testing.T) {
 	cases := []string{
-		`gc bd list --json --assignee="{{.AgentName}}" --status=in-progress`,
-		`gc bd update <bead_id> --set-metadata work_dir=<absolute_worktree_path>`,
-		"gc bd update <id> --claim",
-		"gc bd show <id> --json",
-		"`gc bd ready --unassigned`",
-		"`gc bd update <id> --claim`",
-		"`gc bd close <id>`",
-		"gc bd reopen <id>",
-		"`gc bd close <bead-id> --reason \"Hyperscale demo: task completed\"`",
-		"gc bd ready --label=pool:worker --unassigned --limit=1 --json",
-		`gc bd create "..." -t task`,
-		"gc bd dep add <tests-id> <auth-id>   # tests need auth first",
-		"`gc bd list --status=open`",
-		"`gc bd list --status=in_progress`",
-		"`gc bd ready --unassigned`",
-		`gc mail send --all "New tasks filed - check gc bd ready --unassigned"`,
+		`pc bd list --json --assignee="{{.AgentName}}" --status=in-progress`,
+		`pc bd update <bead_id> --set-metadata work_dir=<absolute_worktree_path>`,
+		"pc bd update <id> --claim",
+		"pc bd show <id> --json",
+		"`pc bd ready --unassigned`",
+		"`pc bd update <id> --claim`",
+		"`pc bd close <id>`",
+		"pc bd reopen <id>",
+		"`pc bd close <bead-id> --reason \"Hyperscale demo: task completed\"`",
+		"pc bd ready --label=pool:worker --unassigned --limit=1 --json",
+		`pc bd create "..." -t task`,
+		"pc bd dep add <tests-id> <auth-id>   # tests need auth first",
+		"`pc bd list --status=open`",
+		"`pc bd list --status=in_progress`",
+		"`pc bd ready --unassigned`",
+		`pc mail send --all "New tasks filed - check pc bd ready --unassigned"`,
 	}
 	for _, line := range cases {
 		findings := ScanUnknownFlags([]byte(line))
@@ -267,14 +267,14 @@ func TestScanUnknownFlagsCleanInvocationsProduceNoFindings(t *testing.T) {
 }
 
 func TestScanUnknownFlagsOutOfScopeSubcommandIsSkipped(t *testing.T) {
-	findings := ScanUnknownFlags([]byte("gc bd formula show <formula-name> --json"))
+	findings := ScanUnknownFlags([]byte("pc bd formula show <formula-name> --json"))
 	if len(findings) != 0 {
 		t.Fatalf("ScanUnknownFlags(formula show) = %v, want no findings (out of scope, silently skipped)", findings)
 	}
 }
 
 func TestScanUnknownFlagsDetectsTypo(t *testing.T) {
-	findings := ScanUnknownFlags([]byte("gc bd update <id> --asignee bob"))
+	findings := ScanUnknownFlags([]byte("pc bd update <id> --asignee bob"))
 	if len(findings) != 1 {
 		t.Fatalf("ScanUnknownFlags() = %v, want exactly 1 finding", findings)
 	}
@@ -291,7 +291,7 @@ func TestScanUnknownFlagsDetectsTypo(t *testing.T) {
 }
 
 func TestScanUnknownFlagsDetectsTypoInCompoundSubcommand(t *testing.T) {
-	findings := ScanUnknownFlags([]byte("gc bd mol pour mol-tdd-build --asignee builder"))
+	findings := ScanUnknownFlags([]byte("pc bd mol pour mol-tdd-build --asignee builder"))
 	if len(findings) != 1 {
 		t.Fatalf("ScanUnknownFlags() = %v, want exactly 1 finding", findings)
 	}
@@ -304,7 +304,7 @@ func TestScanUnknownFlagsDetectsTypoInCompoundSubcommand(t *testing.T) {
 }
 
 func TestScanUnknownFlagsReportsCorrectLineNumbers(t *testing.T) {
-	source := "line one is fine\ngc bd update <id> --asignee bob\nline three is fine too"
+	source := "line one is fine\npc bd update <id> --asignee bob\nline three is fine too"
 	findings := ScanUnknownFlags([]byte(source))
 	if len(findings) != 1 {
 		t.Fatalf("ScanUnknownFlags() = %v, want exactly 1 finding", findings)
@@ -315,7 +315,7 @@ func TestScanUnknownFlagsReportsCorrectLineNumbers(t *testing.T) {
 }
 
 func TestScanUnknownFlagsDoubleDashTerminatesFlagScanning(t *testing.T) {
-	findings := ScanUnknownFlags([]byte("gc bd update <id> --claim -- --asignee"))
+	findings := ScanUnknownFlags([]byte("pc bd update <id> --claim -- --asignee"))
 	if len(findings) != 0 {
 		t.Fatalf("ScanUnknownFlags() = %v, want no findings (positional after --)", findings)
 	}
@@ -329,15 +329,15 @@ func TestScanUnknownFlagsBareBdWithoutGcPrefix(t *testing.T) {
 }
 
 func TestScanUnknownFlagsAcceptsGCScopeFlagsOnGCBD(t *testing.T) {
-	// --city and --rig are gc-owned: cmd/gc/cmd_bd.go extractBdScopeFlags
-	// strips them before forwarding the remaining args to bd, and gc's own
-	// help documents "gc bd list --rig my-project -s open".
+	// --city and --rig are pc-owned: cmd/pc/cmd_bd.go extractBdScopeFlags
+	// strips them before forwarding the remaining args to bd, and pc's own
+	// help documents "pc bd list --rig my-project -s open".
 	cases := []string{
-		"gc bd list --rig my-project --status open --json",
-		"gc bd list --rig={{ .Rig }} --status=open --json",
-		"gc bd --rig my-project create \"New task\"",
-		"gc bd create --city /path/to/city --type task \"t\"",
-		"gc bd --city=/path/to/city list --json",
+		"pc bd list --rig my-project --status open --json",
+		"pc bd list --rig={{ .Rig }} --status=open --json",
+		"pc bd --rig my-project create \"New task\"",
+		"pc bd create --city /path/to/city --type task \"t\"",
+		"pc bd --city=/path/to/city list --json",
 	}
 	for _, line := range cases {
 		if findings := ScanUnknownFlags([]byte(line)); len(findings) != 0 {
@@ -347,8 +347,8 @@ func TestScanUnknownFlagsAcceptsGCScopeFlagsOnGCBD(t *testing.T) {
 }
 
 func TestScanUnknownFlagsRejectsGCScopeFlagsOnBareBD(t *testing.T) {
-	// Bare bd has no --rig: "bd list --rig gascity" exits with
-	// "Error: unknown flag: --rig". Only the "gc bd" form accepts it.
+	// Bare bd has no --rig: "bd list --rig plasmacity" exits with
+	// "Error: unknown flag: --rig". Only the "pc bd" form accepts it.
 	findings := ScanUnknownFlags([]byte("bd list --rig my-project --json"))
 	if len(findings) != 1 {
 		t.Fatalf("ScanUnknownFlags() = %v, want exactly 1 finding", findings)
@@ -359,7 +359,7 @@ func TestScanUnknownFlagsRejectsGCScopeFlagsOnBareBD(t *testing.T) {
 }
 
 func TestScanUnknownFlagsDetectsTypoAfterLeadingScopeFlags(t *testing.T) {
-	// "gc bd --rig <name> <sub> ..." and the --city form place the gc-owned
+	// "pc bd --rig <name> <sub> ..." and the --city form place the pc-owned
 	// scope flags before the subcommand. The scanner must consume the leading
 	// scope flags and still validate the resolved subcommand, so a typo after
 	// the verb is reported instead of the whole invocation being skipped.
@@ -368,11 +368,11 @@ func TestScanUnknownFlagsDetectsTypoAfterLeadingScopeFlags(t *testing.T) {
 		flag string
 		sub  string
 	}{
-		{"gc bd --rig my-project create --asignee bob", "--asignee", "create"},
-		{"gc bd --rig=my-project create --asignee bob", "--asignee", "create"},
-		{"gc bd --city /path/to/city update <id> --asignee bob", "--asignee", "update"},
-		{"gc bd --city=/path/to/city update <id> --asignee bob", "--asignee", "update"},
-		{"gc bd --rig my-project mol pour <id> --asignee builder", "--asignee", "mol pour"},
+		{"pc bd --rig my-project create --asignee bob", "--asignee", "create"},
+		{"pc bd --rig=my-project create --asignee bob", "--asignee", "create"},
+		{"pc bd --city /path/to/city update <id> --asignee bob", "--asignee", "update"},
+		{"pc bd --city=/path/to/city update <id> --asignee bob", "--asignee", "update"},
+		{"pc bd --rig my-project mol pour <id> --asignee builder", "--asignee", "mol pour"},
 	}
 	for _, tc := range cases {
 		findings := ScanUnknownFlags([]byte(tc.line))
@@ -394,9 +394,9 @@ func TestScanUnknownFlagsAcceptsCleanLeadingScopeFlags(t *testing.T) {
 	// findings after the scanner starts validating the subcommand that
 	// follows the consumed scope flags.
 	cases := []string{
-		"gc bd --rig my-project create --json",
-		"gc bd --city /path/to/city update <id> --claim",
-		"gc bd --rig=my-project list --status open --json",
+		"pc bd --rig my-project create --json",
+		"pc bd --city /path/to/city update <id> --claim",
+		"pc bd --rig=my-project list --status open --json",
 	}
 	for _, line := range cases {
 		if findings := ScanUnknownFlags([]byte(line)); len(findings) != 0 {
@@ -408,10 +408,10 @@ func TestScanUnknownFlagsAcceptsCleanLeadingScopeFlags(t *testing.T) {
 func TestScanUnknownFlagsStopsAtShellSeparators(t *testing.T) {
 	// Flags after a pipe belong to the downstream command, not to bd.
 	cases := []string{
-		"gc bd show <id> --json | jq -r '.metadata.reason'",
-		"gc bd list --json | head -5",
-		"gc bd ready --json && echo -n done",
-		"gc bd show <id> --json ; grep -c foo",
+		"pc bd show <id> --json | jq -r '.metadata.reason'",
+		"pc bd list --json | head -5",
+		"pc bd ready --json && echo -n done",
+		"pc bd show <id> --json ; grep -c foo",
 	}
 	for _, line := range cases {
 		if findings := ScanUnknownFlags([]byte(line)); len(findings) != 0 {
@@ -423,7 +423,7 @@ func TestScanUnknownFlagsStopsAtShellSeparators(t *testing.T) {
 func TestScanUnknownFlagsAngleBracketPlaceholdersDoNotSplit(t *testing.T) {
 	// "<id>" is a placeholder in prompt templates, not a redirection, so it
 	// must not end the invocation and hide a typo that follows it.
-	findings := ScanUnknownFlags([]byte("gc bd update <id> --asignee bob"))
+	findings := ScanUnknownFlags([]byte("pc bd update <id> --asignee bob"))
 	if len(findings) != 1 {
 		t.Fatalf("ScanUnknownFlags() = %v, want exactly 1 finding", findings)
 	}
@@ -435,7 +435,7 @@ func TestScanUnknownFlagsAngleBracketPlaceholdersDoNotSplit(t *testing.T) {
 func TestScanUnknownFlagsQuotedSeparatorDoesNotSplit(t *testing.T) {
 	// A pipe inside a quoted argument is data, not a shell separator, so the
 	// bd invocation continues and a real typo after it is still reported.
-	findings := ScanUnknownFlags([]byte(`gc bd list --json --title "a | b" --asignee bob`))
+	findings := ScanUnknownFlags([]byte(`pc bd list --json --title "a | b" --asignee bob`))
 	if len(findings) != 1 {
 		t.Fatalf("ScanUnknownFlags() = %v, want exactly 1 finding", findings)
 	}
@@ -447,7 +447,7 @@ func TestScanUnknownFlagsQuotedSeparatorDoesNotSplit(t *testing.T) {
 func TestScanUnknownFlagsMarkdownTableCellIsolatesInvocations(t *testing.T) {
 	// Prompt templates document commands in markdown tables; the cell pipes
 	// must not carry a neighboring cell's flags into the bd invocation.
-	line := "| Show bead | `gc bd show <id> --json` | pipe to `jq -r .id` |"
+	line := "| Show bead | `pc bd show <id> --json` | pipe to `jq -r .id` |"
 	if findings := ScanUnknownFlags([]byte(line)); len(findings) != 0 {
 		t.Errorf("ScanUnknownFlags(%q) = %v, want no findings", line, findings)
 	}
@@ -457,7 +457,7 @@ func TestScanUnknownFlagsMarkdownTableCellIsolatesInvocations(t *testing.T) {
 // the fixed one with nothing else changed. It deliberately does NOT rely on help
 // discovery: discovery ignores its own errors, so a build where `bd` cannot be
 // run falls back to the pinned table, and the pinned table is what broke fenced
-// dispatch. gc-sling works around the gap by writing --if-assignee=VALUE, which
+// dispatch. pc-sling works around the gap by writing --if-assignee=VALUE, which
 // the argv scanner skips entirely; this is the fix that workaround points at.
 func TestUpdateCompareAndSetFlagsArePinned(t *testing.T) {
 	for _, flag := range []string{"--if-assignee", "--if-status"} {

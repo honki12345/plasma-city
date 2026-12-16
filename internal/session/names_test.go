@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 type noBroadSessionIdentifierStore struct {
@@ -190,7 +190,7 @@ func TestEnsureSessionNameAvailable_AllowsBareVsQualifiedCoexistence(t *testing.
 
 // Same multi-rig scenario via the production entry point
 // EnsureSessionNameAvailableWithConfigForOwner — the reconciler calls this path
-// (cmd/gc/session_beads.go, cmd/gc/session_template_start.go), so regression
+// (cmd/pc/session_beads.go, cmd/pc/session_template_start.go), so regression
 // coverage must include it alongside the helper-level test above.
 func TestEnsureSessionNameAvailableWithConfigForOwner_AllowsBareVsQualifiedCoexistence(t *testing.T) {
 	store := beads.NewMemStore()
@@ -322,7 +322,7 @@ func TestEnsureSessionNameAvailable_AllowsClosedNamedSessionByIdentity(t *testin
 		Type:   BeadType,
 		Labels: []string{LabelSession},
 		Metadata: map[string]string{
-			"session_name":              "gascity--gastown__refinery",
+			"session_name":              "plasmacity--gastown__refinery",
 			"configured_named_identity": "gastown.refinery",
 			// configured_named_session flag intentionally absent.
 		},
@@ -337,7 +337,7 @@ func TestEnsureSessionNameAvailable_AllowsClosedNamedSessionByIdentity(t *testin
 	// A closed configured named session — recognized by its identity even
 	// without the boolean flag — releases its runtime name so the reconciler
 	// can materialize a fresh canonical bead.
-	if err := ensureSessionNameAvailable(store, "gascity--gastown__refinery"); err != nil {
+	if err := ensureSessionNameAvailable(store, "plasmacity--gastown__refinery"); err != nil {
 		t.Fatalf("ensureSessionNameAvailable(closed named-by-identity) = %v, want nil", err)
 	}
 }
@@ -353,7 +353,7 @@ func TestEnsureSessionNameAvailable_RejectsLiveNamedSessionByIdentity(t *testing
 		Type:   BeadType,
 		Labels: []string{LabelSession},
 		Metadata: map[string]string{
-			"session_name":              "gascity--gastown__refinery",
+			"session_name":              "plasmacity--gastown__refinery",
 			"configured_named_identity": "gastown.refinery",
 			"configured_named_session":  "true",
 		},
@@ -361,7 +361,7 @@ func TestEnsureSessionNameAvailable_RejectsLiveNamedSessionByIdentity(t *testing
 		t.Fatalf("Create: %v", err)
 	}
 
-	if err := ensureSessionNameAvailable(store, "gascity--gastown__refinery"); !errors.Is(err, ErrSessionNameExists) {
+	if err := ensureSessionNameAvailable(store, "plasmacity--gastown__refinery"); !errors.Is(err, ErrSessionNameExists) {
 		t.Fatalf("ensureSessionNameAvailable(live named) = %v, want %v", err, ErrSessionNameExists)
 	}
 }
@@ -632,8 +632,8 @@ func TestWithCitySessionNameLock_EmptyCityPathFallsBackWithoutLockFile(t *testin
 	if !called {
 		t.Fatal("lock function did not execute")
 	}
-	if _, err := os.Stat(filepath.Join(tmp, ".gc")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf(".gc should not be created for empty cityPath, got err=%v", err)
+	if _, err := os.Stat(filepath.Join(tmp, ".pc")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf(".pc should not be created for empty cityPath, got err=%v", err)
 	}
 }
 
@@ -738,7 +738,7 @@ func TestEnsureSessionNameAvailableWithConfigForOwner_AllowsClosedSelfReopen(t *
 func TestEnsureConfiguredSessionNameAvailable_AllowsClosedLegacyBeadForOwner(t *testing.T) {
 	store := beads.NewMemStore()
 	cfg := &config.City{
-		ResolvedWorkspaceName: "gc-management",
+		ResolvedWorkspaceName: "pc-management",
 		NamedSessions: []config.NamedSession{
 			{Template: "mayor"},
 		},
@@ -780,7 +780,7 @@ func TestEnsureConfiguredSessionNameAvailable_AllowsClosedLegacyBeadForOwner(t *
 func TestEnsureConfiguredSessionNameAvailable_RejectsClosedLegacyBeadWrongOwner(t *testing.T) {
 	store := beads.NewMemStore()
 	cfg := &config.City{
-		ResolvedWorkspaceName: "gc-management",
+		ResolvedWorkspaceName: "pc-management",
 		NamedSessions: []config.NamedSession{
 			{Template: "foreman"},
 		},
@@ -815,7 +815,7 @@ func TestEnsureConfiguredSessionNameAvailable_RejectsClosedLegacyBeadWrongOwner(
 func TestEnsureConfiguredSessionNameAvailable_RejectsLiveLegacyBead(t *testing.T) {
 	store := beads.NewMemStore()
 	cfg := &config.City{
-		ResolvedWorkspaceName: "gc-management",
+		ResolvedWorkspaceName: "pc-management",
 		NamedSessions: []config.NamedSession{
 			{Template: "mayor"},
 		},
@@ -869,7 +869,7 @@ func TestEnsureConfiguredSessionNameAvailable_RejectsWithoutConfig(t *testing.T)
 
 // TestEnsureConfiguredSessionNameAvailable_AllowsClosedLegacyWithWorkspacePrefix
 // covers the case where the runtime name includes a workspace prefix
-// (e.g., "gc-management--mayor") which is the standard production format.
+// (e.g., "pc-management--mayor") which is the standard production format.
 func TestEnsureConfiguredSessionNameAvailable_AllowsClosedLegacyWithWorkspacePrefix(t *testing.T) {
 	store := beads.NewMemStore()
 	cfg := &config.City{
@@ -908,7 +908,7 @@ func TestEnsureConfiguredSessionNameAvailable_AllowsClosedLegacyWithWorkspacePre
 func TestEnsureConfiguredSessionNameAvailable_RejectsLiveAliasCollisionDespiteLegacyBypass(t *testing.T) {
 	store := beads.NewMemStore()
 	cfg := &config.City{
-		ResolvedWorkspaceName: "gc-management",
+		ResolvedWorkspaceName: "pc-management",
 		NamedSessions: []config.NamedSession{
 			{Template: "mayor"},
 		},
@@ -954,7 +954,7 @@ func TestEnsureConfiguredSessionNameAvailable_RejectsLiveAliasCollisionDespiteLe
 func TestEnsureConfiguredSessionNameAvailable_AllowsLiveAliasHistoryReuseDespiteLegacyBypass(t *testing.T) {
 	store := beads.NewMemStore()
 	cfg := &config.City{
-		ResolvedWorkspaceName: "gc-management",
+		ResolvedWorkspaceName: "pc-management",
 		NamedSessions: []config.NamedSession{
 			{Template: "mayor"},
 		},
@@ -999,7 +999,7 @@ func TestEnsureConfiguredSessionNameAvailable_AllowsLiveAliasHistoryReuseDespite
 func TestEnsureConfiguredSessionNameAvailable_RejectsLiveIdentifierCollisionDespiteLegacyBypass(t *testing.T) {
 	store := beads.NewMemStore()
 	cfg := &config.City{
-		ResolvedWorkspaceName: "gc-management",
+		ResolvedWorkspaceName: "pc-management",
 		NamedSessions: []config.NamedSession{
 			{Template: "mayor"},
 		},
@@ -1196,7 +1196,7 @@ func TestEnsureSessionAliasAvailable_DrainedNamedPredecessorBlocksLiveSelfOwnerC
 	// A third party (different selfOwner) must still be refused the alias:
 	// the drained bead still legitimately reserves the identity against
 	// anyone who is not that identity's own live holder.
-	if err := ensureSessionAliasAvailable(store, nil, "perrin", "gc-stranger", "siuan"); !errors.Is(err, ErrSessionAliasExists) {
+	if err := ensureSessionAliasAvailable(store, nil, "perrin", "pc-stranger", "siuan"); !errors.Is(err, ErrSessionAliasExists) {
 		t.Fatalf("ensureSessionAliasAvailable(different owner vs drained predecessor) = %v, want ErrSessionAliasExists", err)
 	}
 }
@@ -1328,7 +1328,7 @@ func TestEnsureSessionNameAvailable_RetiredPoolSlotReleasesConfiguredName(t *tes
 //
 // The third case is the load-bearing one: session_origin=="ephemeral" WITHOUT
 // pool_managed is the legacy manual multi-session shape recognized by
-// isLegacyManualSessionBeadForAgent (cmd/gc/session_origin.go), whose name must
+// isLegacyManualSessionBeadForAgent (cmd/pc/session_origin.go), whose name must
 // stay permanent. Simplifying the release to a single pool_managed check would
 // silently release it — this test fails loudly instead.
 func TestEnsureSessionNameAvailable_RejectsNonReleasablePoolSlotShapes(t *testing.T) {

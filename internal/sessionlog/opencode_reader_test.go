@@ -14,7 +14,7 @@ func TestReadOpenCodeFileNormalizesExportedMessages(t *testing.T) {
 	body := `{
   "info": {
     "id": "ses_opencode_phase1",
-    "directory": "/tmp/gascity/phase1/opencode"
+    "directory": "/tmp/plasmacity/phase1/opencode"
   },
   "messages": [
     {
@@ -22,7 +22,7 @@ func TestReadOpenCodeFileNormalizesExportedMessages(t *testing.T) {
       "parts": [{"id":"part_user_1","sessionID":"ses_opencode_phase1","messageID":"msg_user_1","type":"text","text":"hello opencode"}]
     },
     {
-      "info": {"id":"msg_assistant_1","sessionID":"ses_opencode_phase1","role":"assistant","time":{"created":1770000001000},"parentID":"msg_user_1","providerID":"google","modelID":"gemini-2.5-flash","mode":"build","path":{"cwd":"/tmp/gascity/phase1/opencode","root":"/tmp/gascity/phase1/opencode"},"cost":0,"tokens":{"input":1,"output":1,"reasoning":0,"cache":{"read":0,"write":0}}},
+      "info": {"id":"msg_assistant_1","sessionID":"ses_opencode_phase1","role":"assistant","time":{"created":1770000001000},"parentID":"msg_user_1","providerID":"google","modelID":"gemini-2.5-flash","mode":"build","path":{"cwd":"/tmp/plasmacity/phase1/opencode","root":"/tmp/plasmacity/phase1/opencode"},"cost":0,"tokens":{"input":1,"output":1,"reasoning":0,"cache":{"read":0,"write":0}}},
       "parts": [{"id":"part_assistant_1","sessionID":"ses_opencode_phase1","messageID":"msg_assistant_1","type":"text","text":"hello from Gemini through OpenCode"}]
     }
   ]
@@ -91,14 +91,14 @@ func TestReadOpenCodeFilePreservesRepeatedIdlessMessages(t *testing.T) {
 func TestReadOpenCodeFileNormalizesTools(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session_export.json")
 	body := `{
-  "info": {"id": "ses_tool", "directory": "/tmp/gascity/phase2/opencode"},
+  "info": {"id": "ses_tool", "directory": "/tmp/plasmacity/phase2/opencode"},
   "messages": [
     {
       "info": {"id":"msg_user_1","sessionID":"ses_tool","role":"user","time":{"created":1770000000000},"agent":"build","model":{"providerID":"google","modelID":"gemini-2.5-flash"}},
       "parts": [{"id":"part_user_1","sessionID":"ses_tool","messageID":"msg_user_1","type":"text","text":"read the file"}]
     },
     {
-      "info": {"id":"msg_assistant_1","sessionID":"ses_tool","role":"assistant","time":{"created":1770000001000},"parentID":"msg_user_1","providerID":"google","modelID":"gemini-2.5-flash","mode":"build","path":{"cwd":"/tmp/gascity/phase2/opencode","root":"/tmp/gascity/phase2/opencode"},"cost":0,"tokens":{"input":1,"output":1,"reasoning":0,"cache":{"read":0,"write":0}}},
+      "info": {"id":"msg_assistant_1","sessionID":"ses_tool","role":"assistant","time":{"created":1770000001000},"parentID":"msg_user_1","providerID":"google","modelID":"gemini-2.5-flash","mode":"build","path":{"cwd":"/tmp/plasmacity/phase2/opencode","root":"/tmp/plasmacity/phase2/opencode"},"cost":0,"tokens":{"input":1,"output":1,"reasoning":0,"cache":{"read":0,"write":0}}},
       "parts": [{"id":"part_tool_1","sessionID":"ses_tool","messageID":"msg_assistant_1","type":"tool","callID":"call-1","tool":"Read","state":{"status":"completed","input":{"path":"README.md"},"output":"file data","title":"Read README.md","metadata":{},"time":{"start":1770000001000,"end":1770000002000}}}]
     }
   ]
@@ -132,7 +132,7 @@ func TestReadOpenCodeFileNormalizesTools(t *testing.T) {
 func TestReadOpenCodeFileNormalizesToolObjectsToNeutralKeys(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session_export.json")
 	body := `{
-  "info": {"id": "ses_tool", "directory": "/tmp/gascity/phase2/opencode"},
+  "info": {"id": "ses_tool", "directory": "/tmp/plasmacity/phase2/opencode"},
   "messages": [
     {
       "info": {"id":"msg_assistant_1","sessionID":"ses_tool","role":"assistant","time":{"created":1770000001000}},

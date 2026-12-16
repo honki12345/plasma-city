@@ -1,6 +1,6 @@
 package storebinding
 
-import "github.com/gastownhall/gascity/internal/events"
+import "github.com/honki12345/plasma-city/internal/events"
 
 // StorageBindingOutcomePayload is the shape of every storage.binding.* event.
 //
@@ -12,7 +12,7 @@ import "github.com/gastownhall/gascity/internal/events"
 // It carries no census. The gate that emits it at boot reads the marker, the
 // manifest and — only when there is no marker — the source rows; making it
 // report what the source and the binding hold right now would put a full scan of
-// two stores on every boot to decorate a notification. `gc storage status`
+// two stores on every boot to decorate a notification. `pc storage status`
 // reports those counts on demand, which is what a read-only surface is for.
 //
 // ProvenBeads is the one number that is free, and it is here for that reason.

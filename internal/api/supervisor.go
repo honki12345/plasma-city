@@ -13,9 +13,9 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/cityinit"
-	"github.com/gastownhall/gascity/internal/citywriteauth"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/cityinit"
+	"github.com/honki12345/plasma-city/internal/citywriteauth"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // CityInfo describes a managed city for the /v0/cities endpoint.
@@ -69,7 +69,7 @@ type SupervisorEventSource interface {
 //
 // Resolvers that implement this return one entry per transient
 // city; the key is the city name, the value is an event provider
-// backed by that city's .gc/events.jsonl file. The supervisor
+// backed by that city's .pc/events.jsonl file. The supervisor
 // multiplexer adds these on top of the Running-city providers it
 // already picks up via ListCities + CityState.
 type TransientCityEventSource interface {
@@ -164,7 +164,7 @@ const defaultEventStreamResync = 30 * time.Second
 // resolved by the given CityResolver. The initializer is invoked by the
 // POST /v0/city handler to scaffold new cities in-process; passing nil
 // is allowed for tests that don't exercise city creation (the handler
-// returns 501 Not Implemented in that case). buildID identifies the gc
+// returns 501 Not Implemented in that case). buildID identifies the pc
 // binary the supervisor was built from (typically the short git commit hash
 // with a "-dirty" suffix when built from an unclean tree); empty disables
 // binary-drift comparison on the client side.
@@ -394,12 +394,12 @@ func (sm *SupervisorMux) supervisorEventRecorder() events.Recorder {
 	return nil
 }
 
-// StartPprof starts a pprof HTTP server on 127.0.0.1:<port> if GC_PPROF=1
+// StartPprof starts a pprof HTTP server on 127.0.0.1:<port> if PC_PPROF=1
 // is set. The listener runs on a dedicated mux (not http.DefaultServeMux)
 // and is returned so the caller can Shutdown it. Returns (nil, nil) when
-// GC_PPROF is unset.
+// PC_PPROF is unset.
 func StartPprof(addr string) (*http.Server, error) {
-	if os.Getenv("GC_PPROF") != "1" {
+	if os.Getenv("PC_PPROF") != "1" {
 		return nil, nil
 	}
 	if addr == "" {
@@ -421,7 +421,7 @@ func StartPprof(addr string) (*http.Server, error) {
 			log.Printf("pprof: %v", err)
 		}
 	}()
-	log.Printf("pprof: listening on %s (GC_PPROF=1)", addr)
+	log.Printf("pprof: listening on %s (PC_PPROF=1)", addr)
 	return srv, nil
 }
 

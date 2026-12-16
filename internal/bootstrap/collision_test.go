@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 func TestCollidesWithBootstrapPack(t *testing.T) {
@@ -110,7 +110,7 @@ func TestEnsureBootstrapForCityRefusesWriteOnCollision(t *testing.T) {
 	old := BootstrapPacks
 	BootstrapPacks = []Entry{{
 		Name:     "core",
-		Source:   "github.com/gastownhall/gc-core",
+		Source:   "github.com/gastownhall/pc-core",
 		Version:  "0.1.0",
 		AssetDir: "packs/core",
 	}}
@@ -148,7 +148,7 @@ func TestEnsureBootstrapForCityNilImportsBehavesAsLegacy(t *testing.T) {
 	old := BootstrapPacks
 	BootstrapPacks = []Entry{{
 		Name:     "core",
-		Source:   "github.com/gastownhall/gc-core",
+		Source:   "github.com/gastownhall/pc-core",
 		Version:  "0.1.0",
 		AssetDir: "packs/core",
 	}}
@@ -171,7 +171,7 @@ func TestEnsureBootstrapForCityNonCollidingImportsAllowWrite(t *testing.T) {
 	old := BootstrapPacks
 	BootstrapPacks = []Entry{{
 		Name:     "core",
-		Source:   "github.com/gastownhall/gc-core",
+		Source:   "github.com/gastownhall/pc-core",
 		Version:  "0.1.0",
 		AssetDir: "packs/core",
 	}}

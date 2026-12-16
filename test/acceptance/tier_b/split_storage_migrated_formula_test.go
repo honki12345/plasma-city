@@ -1,14 +1,14 @@
 //go:build acceptance_b
 
-// Split-storage end-to-end acceptance (#5987, gc 1.5.1 lane split151).
+// Split-storage end-to-end acceptance (#5987, pc 1.5.1 lane split151).
 //
 // A real controller and a scripted, non-inference worker run a graph.v2
-// formula across a storage cutover. The worker claims through `gc hook
-// --claim` and closes through `gc bd`, the same front doors a real agent uses,
-// so every by-id write lands wherever gc routes it and every demand read is
+// formula across a storage cutover. The worker claims through `pc hook
+// --claim` and closes through `pc bd`, the same front doors a real agent uses,
+// so every by-id write lands wherever pc routes it and every demand read is
 // whatever the controller and the hook federate.
 //
-// The defect this pins: after `gc storage migrate --from-work --fleet-stopped`
+// The defect this pins: after `pc storage migrate --from-work --fleet-stopped`
 // every relocated infrastructure bead is co-resident — the binding copy plus
 // the retained work-store copy. Claims and closes reach the binding, demand
 // reads the work copy first, so a step closed in the binding stays open in the
@@ -20,9 +20,9 @@
 //   - FreshMigration: a city without [storage] runs half the formula, stops,
 //     authors the split, migrates with this binary, starts and finishes.
 //   - MigratedByV150RC1: the same, but everything up to and including the
-//     migration is run by a v1.5.0-rc1 gc (GC_ACCEPTANCE_SPLIT_RC1_GC_BIN, or
+//     migration is run by a v1.5.0-rc1 pc (PC_ACCEPTANCE_SPLIT_RC1_GC_BIN, or
 //     built here from the tag when the clone has it) on the bd that release
-//     shipped with (GC_ACCEPTANCE_SPLIT_RC1_BD_BIN, a bd 1.3.x; see
+//     shipped with (PC_ACCEPTANCE_SPLIT_RC1_BD_BIN, a bd 1.3.x; see
 //     splitRC1BD). The city is then handed to this binary and the pinned bd
 //     the way beads documents an upgrade, `bd migrate schema` before anything
 //     else touches the store. Booting that city with this binary must refuse
@@ -32,12 +32,12 @@
 // Requires: bd >= 1.3.0, dolt, jq. The work store is a bd city bound to an
 // external Dolt server the test owns (the --dolt-host canonical-endpoint
 // shape, AC-M M3a). That shape is chosen because it is the one a stopped city
-// can still be migrated from by every binary involved: gc reads it through the
-// native Dolt store, which reports edge payloads. A gc-managed or bd-proxied
-// server goes down with `gc stop`, leaving only the BdStore lane, which the
+// can still be migrated from by every binary involved: pc reads it through the
+// native Dolt store, which reports edge payloads. A pc-managed or bd-proxied
+// server goes down with `pc stop`, leaving only the BdStore lane, which the
 // migration's edge-payload check refuses (v1.5.0-rc1 has no proxied-native
 // lane at all), and the file store has no CLI write path a scripted worker
-// could close a step through. Each scenario gets its own GC_HOME,
+// could close a step through. Each scenario gets its own PC_HOME,
 // XDG_RUNTIME_DIR, supervisor port, bd/dolt tool home and Dolt server on an
 // ephemeral loopback port, asserted never to be 3307.
 //
@@ -45,10 +45,10 @@
 //
 //	git fetch --no-tags --depth=1 origin +refs/tags/v1.5.0-rc1:refs/tags/v1.5.0-rc1
 //	BD_INSTALL_BIN_DIR=/path/to/bd-1.3.1 .github/scripts/install-bd-archive.sh v1.3.1
-//	make test-acceptance-split-storage GC_ACCEPTANCE_BD_BIN=/path/to/bd \
-//	    GC_ACCEPTANCE_SPLIT_RC1_BD_BIN=/path/to/bd-1.3.1/bd
+//	make test-acceptance-split-storage PC_ACCEPTANCE_BD_BIN=/path/to/bd \
+//	    PC_ACCEPTANCE_SPLIT_RC1_BD_BIN=/path/to/bd-1.3.1/bd
 //
-// GC_ACCEPTANCE_SPLIT_RC1_BD_BIN may be left unset when GC_ACCEPTANCE_BD_BIN
+// PC_ACCEPTANCE_SPLIT_RC1_BD_BIN may be left unset when PC_ACCEPTANCE_BD_BIN
 // is itself a bd 1.3.x.
 package tierb_test
 
@@ -67,26 +67,26 @@ import (
 	"testing"
 	"time"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 const (
-	// splitRC1GCBinEnv names a gc built from tag v1.5.0-rc1, the release whose
+	// splitRC1GCBinEnv names a pc built from tag v1.5.0-rc1, the release whose
 	// migration retains the work-store copies this test catches re-dispatching.
-	splitRC1GCBinEnv = "GC_ACCEPTANCE_SPLIT_RC1_GC_BIN"
-	// splitRC1BDBinEnv names the bd the v1.5.0-rc1 gc runs on: a bd 1.3.x,
+	splitRC1GCBinEnv = "PC_ACCEPTANCE_SPLIT_RC1_GC_BIN"
+	// splitRC1BDBinEnv names the bd the v1.5.0-rc1 pc runs on: a bd 1.3.x,
 	// ideally splitRC1BDRelease.
-	splitRC1BDBinEnv = "GC_ACCEPTANCE_SPLIT_RC1_BD_BIN"
+	splitRC1BDBinEnv = "PC_ACCEPTANCE_SPLIT_RC1_BD_BIN"
 	// splitRC1BDRelease is the bd v1.5.0-rc1 shipped with: that tag's deps.env
 	// BD_VERSION, and the beads module its go.mod requires.
 	splitRC1BDRelease = "v1.3.1"
-	// splitRequireRC1Env makes a missing rc1 gc or rc1 bd fatal instead of a
+	// splitRequireRC1Env makes a missing rc1 pc or rc1 bd fatal instead of a
 	// skip.
-	splitRequireRC1Env = "GC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC"
+	splitRequireRC1Env = "PC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC"
 
 	// splitRepairCommand is the command a boot refusal of an unrepaired
 	// migrated city must name, and the one that repairs it.
-	splitRepairCommand = "gc storage migrate --from-work --fleet-stopped"
+	splitRepairCommand = "pc storage migrate --from-work --fleet-stopped"
 
 	splitFormulaName = "split-e2e"
 	// splitWorkerSteps is the number of formula steps the worker closes; the
@@ -99,7 +99,7 @@ const (
 	// tracer (the home-isolation audit runs the scenarios under strace)
 	// raises it with splitPhaseTimeoutEnv.
 	splitPhaseTimeoutDefault = 4 * time.Minute
-	splitPhaseTimeoutEnv     = "GC_ACCEPTANCE_SPLIT_PHASE_TIMEOUT"
+	splitPhaseTimeoutEnv     = "PC_ACCEPTANCE_SPLIT_PHASE_TIMEOUT"
 )
 
 const splitFormulaTOML = `formula = "split-e2e"
@@ -140,23 +140,23 @@ nudges = "infra"
 
 [storage.bindings.infra]
 provider = "sqlite-beads"
-path = ".gc/store"
+path = ".pc/store"
 `
 
 // splitWorkerScript is the scripted worker. It claims one routed bead at a
-// time through the hook and closes it through gc bd. While the budget file
+// time through the hook and closes it through pc bd. While the budget file
 // exists it closes at most that many beads, which is how the test stops the
 // formula halfway at a deterministic point.
 const splitWorkerScript = `#!/bin/bash
 set -u
-cd "$GC_CITY" || exit 1
-# GC_BIN is the exact binary the controller runs as; a bare gc is whatever
+cd "$PC_CITY" || exit 1
+# PC_BIN is the exact binary the controller runs as; a bare pc is whatever
 # PATH holds.
-GC="${GC_BIN:-gc}"
-LOG="$GC_CITY/.gc/split-e2e-worker.log"
-BUDGET="$GC_CITY/.gc/split-e2e-budget"
+GC="${PC_BIN:-gc}"
+LOG="$PC_CITY/.pc/split-e2e-worker.log"
+BUDGET="$PC_CITY/.pc/split-e2e-budget"
 log() { printf '%s %s\n' "$(date -u +%H:%M:%S.%N)" "$*" >> "$LOG"; }
-log "start session=${GC_SESSION_NAME:-} id=${GC_SESSION_ID:-} gc=$GC"
+log "start session=${PC_SESSION_NAME:-} id=${PC_SESSION_ID:-} gc=$GC"
 while true; do
   if [ -f "$BUDGET" ] && [ "$(cat "$BUDGET" 2>/dev/null || echo 0)" -le 0 ]; then
     sleep 0.3
@@ -171,7 +171,7 @@ while true; do
     continue
   fi
   log "claimed $id"
-  if timeout 60 "$GC" bd update "$id" --set-metadata gc.outcome=pass --set-metadata gc.work_outcome=no-op --status closed >>"$LOG.bd" 2>&1; then
+  if timeout 60 "$GC" bd update "$id" --set-metadata pc.outcome=pass --set-metadata pc.work_outcome=no-op --status closed >>"$LOG.bd" 2>&1; then
     log "closed $id"
     if [ -f "$BUDGET" ]; then
       echo $(( $(cat "$BUDGET") - 1 )) > "$BUDGET"
@@ -185,7 +185,7 @@ done
 func TestSplitStorageMigratedFormulaCompletes(t *testing.T) {
 	bdPath, doltPath := helpers.RequireTopologyTooling(t)
 	if _, err := exec.LookPath("jq"); err != nil {
-		helpers.MissingTooling(t, "jq is not installed; the scripted worker parses gc hook --claim --json with it")
+		helpers.MissingTooling(t, "jq is not installed; the scripted worker parses pc hook --claim --json with it")
 	}
 
 	t.Run("FreshMigration", func(t *testing.T) {
@@ -236,7 +236,7 @@ func splitPhaseTimeout() time.Duration {
 // splitRC1Tag is the release whose migration retains the work-store copies.
 const splitRC1Tag = "v1.5.0-rc1"
 
-// splitRC1Binary returns the v1.5.0-rc1 gc: GC_ACCEPTANCE_SPLIT_RC1_GC_BIN when
+// splitRC1Binary returns the v1.5.0-rc1 pc: PC_ACCEPTANCE_SPLIT_RC1_GC_BIN when
 // set, otherwise one built here from the tag in this clone's history. It skips
 // (or fails under splitRequireRC1Env) only when neither is available — a
 // shallow CI checkout has no tags until it fetches this one. A set-but-unusable
@@ -257,15 +257,15 @@ func splitRC1Binary(t *testing.T) string {
 	return bin
 }
 
-// splitRC1BD returns the bd the v1.5.0-rc1 gc runs on.
+// splitRC1BD returns the bd the v1.5.0-rc1 pc runs on.
 //
-// That gc links beads v1.3.1, which opens a database at schema v66 at most,
+// That pc links beads v1.3.1, which opens a database at schema v66 at most,
 // and beads 1.4.0's schema upgrade is one-way: a database a bd >= 1.4.0
 // created or migrated is at v74. The v1.5.0-rc1 native store refuses it
 // ("database is at v74, binary knows up to v66"), and the migration then runs
 // over the BdStore fallback, which cannot read edge payloads. So the rc1 half
 // runs on a bd 1.3.x, as it did when that release shipped:
-// GC_ACCEPTANCE_SPLIT_RC1_BD_BIN, or the pinned bd when it is one. With
+// PC_ACCEPTANCE_SPLIT_RC1_BD_BIN, or the pinned bd when it is one. With
 // neither, it skips, or fails under splitRequireRC1Env. A set path that names
 // no file, or a bd that is not 1.3.x, is always a failure.
 func splitRC1BD(t *testing.T, bdPath string) string {
@@ -289,7 +289,7 @@ func splitRC1BD(t *testing.T, bdPath string) string {
 		return bdPath
 	}
 	reason := fmt.Sprintf("%s is unset and the pinned bd %s is bd %s, not a bd 1.3.x, so there is no bd for the %s half of the upgraded-city scenario: "+
-		"that gc links beads v1.3.1 and refuses a database a bd >= 1.4.0 created (beads 1.4.0's one-way schema upgrade). "+
+		"that pc links beads v1.3.1 and refuses a database a bd >= 1.4.0 created (beads 1.4.0's one-way schema upgrade). "+
 		"Install the bd it shipped with (BD_INSTALL_BIN_DIR=<dir> .github/scripts/install-bd-archive.sh %s) and set %s=<dir>/bd",
 		splitRC1BDBinEnv, bdPath, version, splitRC1Tag, splitRC1BDRelease, splitRC1BDBinEnv)
 	if v := strings.TrimSpace(os.Getenv(splitRequireRC1Env)); v != "" && v != "0" {
@@ -321,7 +321,7 @@ func splitBDVersion(t *testing.T, bin string) string {
 }
 
 // buildSplitRC1FromTag extracts the tagged tree with git archive (no worktree
-// is registered, nothing in the clone changes) and builds its gc into a
+// is registered, nothing in the clone changes) and builds its pc into a
 // test-owned temp dir. The only network it can need is the Go module proxy
 // for dependencies the module cache lacks, the same access `go test` has.
 func buildSplitRC1FromTag(t *testing.T) string {
@@ -329,7 +329,7 @@ func buildSplitRC1FromTag(t *testing.T) string {
 	repo := helpers.FindModuleRoot()
 	commit, err := exec.Command("git", "-C", repo, "rev-parse", "--verify", "--quiet", splitRC1Tag+"^{commit}").Output()
 	if err != nil || strings.TrimSpace(string(commit)) == "" {
-		reason := fmt.Sprintf("%s is unset and tag %s is not in this clone (git fetch --no-tags --depth=1 origin +refs/tags/%s:refs/tags/%s), so there is no v1.5.0-rc1 gc for the upgraded-city scenario",
+		reason := fmt.Sprintf("%s is unset and tag %s is not in this clone (git fetch --no-tags --depth=1 origin +refs/tags/%s:refs/tags/%s), so there is no v1.5.0-rc1 pc for the upgraded-city scenario",
 			splitRC1GCBinEnv, splitRC1Tag, splitRC1Tag, splitRC1Tag)
 		if v := strings.TrimSpace(os.Getenv(splitRequireRC1Env)); v != "" && v != "0" {
 			t.Fatalf("%s is set, so this scenario must run, but %s", splitRequireRC1Env, reason)
@@ -345,15 +345,15 @@ func buildSplitRC1FromTag(t *testing.T) string {
 	if out, err := archive.CombinedOutput(); err != nil {
 		t.Fatalf("extract %s: %v\n%s", splitRC1Tag, err, out)
 	}
-	bin := filepath.Join(dir, "bin", "gc")
-	build := exec.Command("go", "build", "-o", bin, "./cmd/gc")
+	bin := filepath.Join(dir, "bin", "pc")
+	build := exec.Command("go", "build", "-o", bin, "./cmd/pc")
 	build.Dir = src
 	build.Env = splitGoBuildEnv(t, dir)
 	started := time.Now()
 	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("build gc from %s: %v\n%s", splitRC1Tag, err, out)
+		t.Fatalf("build pc from %s: %v\n%s", splitRC1Tag, err, out)
 	}
-	t.Logf("built gc %s (%s) in %s", splitRC1Tag, strings.TrimSpace(string(commit))[:10], time.Since(started).Round(time.Second))
+	t.Logf("built pc %s (%s) in %s", splitRC1Tag, strings.TrimSpace(string(commit))[:10], time.Since(started).Round(time.Second))
 	return bin
 }
 
@@ -422,18 +422,18 @@ type splitE2ECity struct {
 	root string
 	dir  string
 	// preEnv runs everything before the hand-over: the binary under test, or
-	// for the upgrade scenario the v1.5.0-rc1 gc, first on PATH as `gc` so
-	// the worker's own gc calls and the supervisor resolve the same binary,
-	// and the bd it shipped with as the bd every gc of that phase runs.
+	// for the upgrade scenario the v1.5.0-rc1 pc, first on PATH as `pc` so
+	// the worker's own pc calls and the supervisor resolve the same binary,
+	// and the bd it shipped with as the bd every pc of that phase runs.
 	preEnv *helpers.Env
 	// bd is the pinned bd, the one the binary under test runs.
 	bd string
 	// preBD is the bd preEnv runs when that is not bd, else "".
 	preBD string
-	// standalone runs the city's controller as `gc start --foreground`
+	// standalone runs the city's controller as `pc start --foreground`
 	// instead of under a supervisor: the v1.5.0-rc1 phase does, because that
 	// binary's supervisor refuses any HOME but the passwd one, and this test
-	// never hands any gc the real HOME.
+	// never hands any pc the real HOME.
 	standalone bool
 	// startedControllers counts the controllers this test has seen start.
 	startedControllers int
@@ -446,16 +446,16 @@ type splitE2ECity struct {
 }
 
 // newSplitE2ECity builds one city on the pinned bd. preBin and preBD, when
-// set, are the gc and bd that run it until handOver; "" is the binary under
+// set, are the pc and bd that run it until handOver; "" is the binary under
 // test, or the pinned bd.
 func newSplitE2ECity(t *testing.T, bdPath, doltPath string, bornSplit bool, preBin, preBD string) *splitE2ECity {
 	t.Helper()
 	gcBin, err := helpers.ResolveGCPath(testEnvB)
 	if err != nil {
-		t.Fatalf("resolve gc binary: %v", err)
+		t.Fatalf("resolve pc binary: %v", err)
 	}
 	root := helpers.TempDir(t)
-	gcHome := filepath.Join(root, "gc-home")
+	gcHome := filepath.Join(root, "pc-home")
 	runtimeDir := filepath.Join(root, "runtime")
 	for _, dir := range []string{gcHome, runtimeDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -465,17 +465,17 @@ func newSplitE2ECity(t *testing.T, bdPath, doltPath string, bornSplit bool, preB
 	if err := helpers.WriteSupervisorConfig(gcHome); err != nil {
 		t.Fatalf("write supervisor config: %v", err)
 	}
-	base := splitIsolatedUserDirs(t, helpers.NewEnv(gcBin, gcHome, runtimeDir).With("GC_SESSION", "subprocess"), root)
-	// The binary under test is installed as `gc` in a directory of its own.
+	base := splitIsolatedUserDirs(t, helpers.NewEnv(gcBin, gcHome, runtimeDir).With("PC_SESSION", "subprocess"), root)
+	// The binary under test is installed as `pc` in a directory of its own.
 	// helpers.NewEnv only prepends the binary's directory to PATH, so a binary
-	// not named gc (gc-a2, say) left the worker's `gc hook`/`gc bd` calls and
-	// the sessions resolving whatever `gc` sat beside it — a different build.
-	env := splitBinaryEnv(t, helpers.TopologyEnv(t, base, root, bdPath, doltPath), gcBin, filepath.Join(root, "gc-bin"))
+	// not named pc (pc-a2, say) left the worker's `pc hook`/`pc bd` calls and
+	// the sessions resolving whatever `pc` sat beside it — a different build.
+	env := splitBinaryEnv(t, helpers.TopologyEnv(t, base, root, bdPath, doltPath), gcBin, filepath.Join(root, "pc-bin"))
 	// hotfix/1.5.1 predates the isolated-HOME harness (#7033): helpers.NewEnv
-	// hands gc the real HOME, and bd children inherit it. Every gc in this
-	// test gets a HOME under the test root instead, and because a gc
+	// hands pc the real HOME, and bd children inherit it. Every pc in this
+	// test gets a HOME under the test root instead, and because a pc
 	// supervisor refuses any HOME but the passwd one on this line, every
-	// controller here is a standalone one (`gc start --foreground`), which
+	// controller here is a standalone one (`pc start --foreground`), which
 	// never goes through the supervisor.
 	isolatedHome := filepath.Join(root, "home")
 	if err := os.MkdirAll(isolatedHome, 0o755); err != nil {
@@ -485,7 +485,7 @@ func newSplitE2ECity(t *testing.T, bdPath, doltPath string, bornSplit bool, preB
 	preEnv := env
 	if preBin != "" {
 		// The pre-cutover binary keeps the isolated HOME too. v1.5.0-rc1
-		// predates GC_SUPERVISOR_ISOLATED_HOME (#7033), and its supervisor
+		// predates PC_SUPERVISOR_ISOLATED_HOME (#7033), and its supervisor
 		// start paths refuse any HOME but the passwd one, so that phase runs
 		// a standalone controller instead (see splitE2ECity.standalone).
 		preEnv = splitBinaryEnv(t, env, preBin, filepath.Join(root, "pre-bin"))
@@ -523,24 +523,24 @@ func newSplitE2ECity(t *testing.T, bdPath, doltPath string, bornSplit bool, preB
 	t.Cleanup(func() {
 		city.CleanupRuntime()
 		// Whichever binary the city ended on, stop the other one's
-		// supervisor too; both share this test's GC_HOME.
+		// supervisor too; both share this test's PC_HOME.
 		helpers.RunGC(preEnv, root, "supervisor", "stop", "--wait") //nolint:errcheck // best-effort cleanup
 		helpers.RunGC(env, root, "supervisor", "stop", "--wait")    //nolint:errcheck // best-effort cleanup
 	})
-	// Every gc and bd here runs from inside the test root: bd walks up from
+	// Every pc and bd here runs from inside the test root: bd walks up from
 	// its working directory looking for a .beads, and the test process's own
 	// cwd is the package directory, under the developer's home.
 	out, err := helpers.RunGC(preEnv, root, "init", "--skip-provider-readiness", "--no-start", "--provider", "claude",
 		"--dolt-host", upstream.Host, "--dolt-port", upstream.Port,
 		"--dolt-database", upstream.Database, "--dolt-project-id", upstream.ProjectID, dir)
 	if err != nil {
-		// A loaded host can blow the 2s `dolt config` identity probe. gc init
+		// A loaded host can blow the 2s `dolt config` identity probe. pc init
 		// has created the city by then and only startup is blocked, which the
 		// first start (retried on the same symptom) completes.
 		if !strings.Contains(out, splitDoltProbeTimeout) {
-			t.Fatalf("gc init --dolt-host: %v\n%s", err, out)
+			t.Fatalf("pc init --dolt-host: %v\n%s", err, out)
 		}
-		t.Logf("gc init hit the dolt identity probe timeout; gc start completes it:\n%s", out)
+		t.Logf("pc init hit the dolt identity probe timeout; pc start completes it:\n%s", out)
 	}
 	c := &splitE2ECity{t: t, env: env, city: city, root: root, dir: dir, preEnv: preEnv, bd: bdPath, preBD: preBD, standalone: true}
 	t.Cleanup(c.stopStandaloneController)
@@ -551,7 +551,7 @@ func newSplitE2ECity(t *testing.T, bdPath, doltPath string, bornSplit bool, preB
 	return c
 }
 
-// splitIsolatedUserDirs points every per-user state directory a gc, bd, dolt
+// splitIsolatedUserDirs points every per-user state directory a pc, bd, dolt
 // or agent could reach at the test root: Claude's config dir, the XDG base
 // directories and Dolt's root. HOME itself is already isolated by
 // helpers.NewEnv; these close the paths that do not go through HOME.
@@ -563,7 +563,7 @@ func splitIsolatedUserDirs(t *testing.T, env *helpers.Env, root string) *helpers
 		"XDG_DATA_HOME":     filepath.Join(root, "user", "data"),
 		"XDG_STATE_HOME":    filepath.Join(root, "user", "state"),
 		"XDG_CACHE_HOME":    filepath.Join(root, "user", "cache"),
-		"DOLT_ROOT_PATH":    env.Get("GC_HOME"),
+		"DOLT_ROOT_PATH":    env.Get("PC_HOME"),
 	}
 	for key, dir := range dirs {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -574,29 +574,29 @@ func splitIsolatedUserDirs(t *testing.T, env *helpers.Env, root string) *helpers
 	return env
 }
 
-// splitBinaryEnv is env with bin as the gc every child resolves: the harness's
-// pinned binary and the first `gc` on PATH, so the supervisor, the sessions it
-// spawns and the worker's own `gc hook`/`gc bd` calls all run bin.
+// splitBinaryEnv is env with bin as the pc every child resolves: the harness's
+// pinned binary and the first `pc` on PATH, so the supervisor, the sessions it
+// spawns and the worker's own `pc hook`/`pc bd` calls all run bin.
 func splitBinaryEnv(t *testing.T, env *helpers.Env, bin, linkDir string) *helpers.Env {
 	t.Helper()
 	if err := os.MkdirAll(linkDir, 0o755); err != nil {
 		t.Fatalf("create %s: %v", linkDir, err)
 	}
-	// A real file, not a symlink: gc puts the directory of its resolved
+	// A real file, not a symlink: pc puts the directory of its resolved
 	// executable first on every session's PATH, and a symlink resolves back
-	// to bin's own directory and whatever `gc` sits there.
-	link := filepath.Join(linkDir, "gc")
+	// to bin's own directory and whatever `pc` sits there.
+	link := filepath.Join(linkDir, "pc")
 	if err := os.Link(bin, link); err != nil {
 		if err := copySplitBinary(bin, link); err != nil {
 			t.Fatalf("install %s as %s: %v", bin, link, err)
 		}
 	}
 	return env.Clone().
-		With("GC_ACCEPTANCE_GC_BIN", link).
+		With("PC_ACCEPTANCE_GC_BIN", link).
 		With("PATH", linkDir+string(os.PathListSeparator)+env.Get("PATH"))
 }
 
-// splitBDEnv is env with bin as the bd every gc and bd child resolves: BD_BIN,
+// splitBDEnv is env with bin as the bd every pc and bd child resolves: BD_BIN,
 // and a directory holding only a bd link to it first on PATH, ahead of the
 // pinned bd TopologyEnv linked.
 func splitBDEnv(t *testing.T, env *helpers.Env, bin, linkDir string) *helpers.Env {
@@ -632,8 +632,8 @@ func copySplitBinary(src, dst string) error {
 // handOver retires the pre-cutover binary's supervisor with that binary and
 // gives the city to the binary under test and the pinned bd. The order
 // matters: a supervisor is stopped by the build that started it, before the
-// next build starts its own against the same GC_HOME, and the store is
-// upgraded for the pinned bd before any gc of the new build opens it.
+// next build starts its own against the same PC_HOME, and the store is
+// upgraded for the pinned bd before any pc of the new build opens it.
 func (c *splitE2ECity) handOver() {
 	c.t.Helper()
 	if c.controller != nil {
@@ -652,14 +652,14 @@ func (c *splitE2ECity) handOver() {
 // upgradeStoreForPinnedBD is the beads half of the hand-over when the
 // pre-cutover phase ran another bd: the upgrade beads documents for a
 // database on a shared or external server, `bd migrate schema` with the new
-// bd once every client is upgraded (the beads 1.4.0 upgrade notes). Every gc
+// bd once every client is upgraded (the beads 1.4.0 upgrade notes). Every pc
 // and bd of the old phase has stopped by now. From beads 1.4.0 on, bd
 // migrates an existing database only with that explicit consent, and the
-// migration is one-way: after it, the v1.5.0-rc1 gc and its bd 1.3.x refuse
+// migration is one-way: after it, the v1.5.0-rc1 pc and its bd 1.3.x refuse
 // this store. Between two bd releases of one schema it is a no-op.
 //
-// On this line the step is the operator's, never gc's: no gc of the 1.5.x
-// line runs `bd migrate schema` (cmd/gc/no_auto_migrate_test.go pins that),
+// On this line the step is the operator's, never pc's: no pc of the 1.5.x
+// line runs `bd migrate schema` (cmd/pc/no_auto_migrate_test.go pins that),
 // so without it a bd 1.4.x pin would refuse every read of the store.
 func (c *splitE2ECity) upgradeStoreForPinnedBD() {
 	c.t.Helper()
@@ -682,12 +682,12 @@ const splitLegacyDoltPort = 3307
 
 var (
 	splitDoltSectionRE  = regexp.MustCompile(`(?ms)^\[dolt\]\n.*?(?:\n\n|\z)`)
-	splitImportGCRE     = regexp.MustCompile(`(?ms)^\[imports\.gc\]\n(?:[^\[\n][^\n]*\n)*`)
+	splitImportGCRE     = regexp.MustCompile(`(?ms)^\[imports\.pc\]\n(?:[^\[\n][^\n]*\n)*`)
 	splitNamedSessionRE = regexp.MustCompile(`(?ms)^\[\[named_session\]\]\n(?:[^\[\n][^\n]*\n?)*`)
 )
 
-// reduceToScriptedWorker turns the `gc init --dolt-host` scaffold into a city
-// that runs nothing but the scripted worker: the canonical [dolt] endpoint gc
+// reduceToScriptedWorker turns the `pc init --dolt-host` scaffold into a city
+// that runs nothing but the scripted worker: the canonical [dolt] endpoint pc
 // init wrote is kept verbatim, the inference-backed default role pack and its
 // always-on session are dropped, and the worker becomes the one named session.
 func (c *splitE2ECity) reduceToScriptedWorker(scriptPath string, bornSplit bool) {
@@ -695,7 +695,7 @@ func (c *splitE2ECity) reduceToScriptedWorker(scriptPath string, bornSplit bool)
 	cityTOML := c.city.ReadFile("city.toml")
 	dolt := splitDoltSectionRE.FindString(cityTOML)
 	if dolt == "" {
-		c.t.Fatalf("gc init --dolt-host wrote no [dolt] endpoint:\n%s", cityTOML)
+		c.t.Fatalf("pc init --dolt-host wrote no [dolt] endpoint:\n%s", cityTOML)
 	}
 	if regexp.MustCompile(`(?m)^port\s*=\s*` + strconv.Itoa(splitLegacyDoltPort) + `\s*$`).MatchString(dolt) {
 		c.t.Fatalf("the city's Dolt endpoint is port %d, the host's shared default:\n%s", splitLegacyDoltPort, dolt)
@@ -752,21 +752,21 @@ func (c *splitE2ECity) runFirstHalf() string {
 
 	out, err := c.city.GCStdout("sling", "worker", splitFormulaName, "--formula", "--json")
 	if err != nil {
-		c.t.Fatalf("gc sling worker %s --formula: %v\n%s", splitFormulaName, err, out)
+		c.t.Fatalf("pc sling worker %s --formula: %v\n%s", splitFormulaName, err, out)
 	}
 	var slung struct {
 		WorkflowID string `json:"workflow_id"`
 		BeadID     string `json:"bead_id"`
 	}
 	if err := json.Unmarshal([]byte(lastJSONObject(out)), &slung); err != nil {
-		c.t.Fatalf("decode gc sling --json: %v\n%s", err, out)
+		c.t.Fatalf("decode pc sling --json: %v\n%s", err, out)
 	}
 	root := slung.WorkflowID
 	if root == "" {
 		root = slung.BeadID
 	}
 	if root == "" {
-		c.t.Fatalf("gc sling returned no workflow id:\n%s", out)
+		c.t.Fatalf("pc sling returned no workflow id:\n%s", out)
 	}
 
 	if !c.city.WaitForCondition(func() bool {
@@ -779,7 +779,7 @@ func (c *splitE2ECity) runFirstHalf() string {
 	return root
 }
 
-// splitDoltProbeTimeout is gc's 2s `dolt config` identity probe giving up on
+// splitDoltProbeTimeout is pc's 2s `dolt config` identity probe giving up on
 // a loaded host; it says nothing about the city.
 const splitDoltProbeTimeout = "dolt config probe timed out"
 
@@ -792,11 +792,11 @@ func (c *splitE2ECity) start() {
 	}
 	helpers.RunGC(c.city.Env, c.root, "supervisor", "stop", "--wait") //nolint:errcheck // a stale supervisor must not carry an old env
 	if out, err := c.tryStart(); err != nil {
-		c.t.Fatalf("gc start: %v\n%s", err, out)
+		c.t.Fatalf("pc start: %v\n%s", err, out)
 	}
 }
 
-// tryStart runs gc start, retrying only the dolt identity probe timeout.
+// tryStart runs pc start, retrying only the dolt identity probe timeout.
 func (c *splitE2ECity) tryStart() (string, error) {
 	if c.standalone {
 		return c.tryStartStandaloneController()
@@ -808,7 +808,7 @@ func (c *splitE2ECity) tryStart() (string, error) {
 		if err == nil || !strings.Contains(out, splitDoltProbeTimeout) {
 			return out, err
 		}
-		c.t.Logf("gc start attempt %d hit the dolt identity probe timeout; retrying", attempt)
+		c.t.Logf("pc start attempt %d hit the dolt identity probe timeout; retrying", attempt)
 	}
 	return out, err
 }
@@ -816,28 +816,28 @@ func (c *splitE2ECity) tryStart() (string, error) {
 func (c *splitE2ECity) stop() {
 	c.t.Helper()
 	if out, err := c.city.GC("stop", c.dir); err != nil {
-		c.t.Fatalf("gc stop: %v\n%s", err, out)
+		c.t.Fatalf("pc stop: %v\n%s", err, out)
 	}
 	if c.controller != nil {
 		select {
 		case <-c.controllerDone:
 		case <-time.After(splitControllerStopTimeout):
-			c.t.Fatalf("the standalone controller did not exit within %s of gc stop", splitControllerStopTimeout)
+			c.t.Fatalf("the standalone controller did not exit within %s of pc stop", splitControllerStopTimeout)
 		}
 		c.controller = nil
 	}
 }
 
 // splitControllerStopTimeout bounds how long a standalone controller may take
-// to exit after `gc stop`.
+// to exit after `pc stop`.
 const splitControllerStopTimeout = time.Minute
 
-// startStandaloneController runs `gc start --foreground` in the background,
+// startStandaloneController runs `pc start --foreground` in the background,
 // which never touches a supervisor, and waits for the controller to answer.
 func (c *splitE2ECity) startStandaloneController() {
 	c.t.Helper()
 	if out, err := c.tryStartStandaloneController(); err != nil {
-		c.t.Fatalf("gc start --foreground: %v\n%s", err, out)
+		c.t.Fatalf("pc start --foreground: %v\n%s", err, out)
 	}
 }
 
@@ -848,7 +848,7 @@ func (c *splitE2ECity) tryStartStandaloneController() (string, error) {
 	c.t.Helper()
 	gcPath, err := helpers.ResolveGCPath(c.city.Env)
 	if err != nil {
-		c.t.Fatalf("resolve gc: %v", err)
+		c.t.Fatalf("resolve pc: %v", err)
 	}
 	logPath := filepath.Join(c.root, fmt.Sprintf("standalone-controller-%d.log", c.startedControllers+c.refusedStarts))
 	logFile, err := os.Create(logPath)
@@ -862,7 +862,7 @@ func (c *splitE2ECity) tryStartStandaloneController() (string, error) {
 	cmd.Stderr = logFile
 	if err := cmd.Start(); err != nil {
 		_ = logFile.Close()
-		c.t.Fatalf("gc start --foreground: %v", err)
+		c.t.Fatalf("pc start --foreground: %v", err)
 	}
 	done := make(chan struct{})
 	var waitErr error
@@ -895,7 +895,7 @@ func (c *splitE2ECity) tryStartStandaloneController() (string, error) {
 		log, _ := os.ReadFile(logPath)
 		c.refusedStarts++
 		if waitErr == nil {
-			waitErr = fmt.Errorf("gc start --foreground exited 0 before serving")
+			waitErr = fmt.Errorf("pc start --foreground exited 0 before serving")
 		}
 		return string(log), waitErr
 	}
@@ -933,7 +933,7 @@ func (c *splitE2ECity) migrate() string {
 	c.t.Helper()
 	bin, err := helpers.ResolveGCPath(c.city.Env)
 	if err != nil {
-		c.t.Fatalf("resolve gc: %v", err)
+		c.t.Fatalf("resolve pc: %v", err)
 	}
 	out, err := c.city.GC("storage", "migrate", "--from-work", "--fleet-stopped")
 	if err != nil {
@@ -951,23 +951,23 @@ func (c *splitE2ECity) expectBootRefusalNamingRepair() {
 	// Whatever the verdict, the next step needs a stopped city.
 	defer func() {
 		if stopOut, stopErr := c.city.GC("stop", c.dir); stopErr != nil {
-			c.t.Logf("gc stop after the refused boot: %v\n%s", stopErr, stopOut)
+			c.t.Logf("pc stop after the refused boot: %v\n%s", stopErr, stopOut)
 		}
 	}()
 	if err == nil {
-		c.t.Fatalf("gc start served a city migrated by v1.5.0-rc1 whose work store still holds the relocated copies; want a refusal naming %q\n%s", splitRepairCommand, out)
+		c.t.Fatalf("pc start served a city migrated by v1.5.0-rc1 whose work store still holds the relocated copies; want a refusal naming %q\n%s", splitRepairCommand, out)
 	}
 	if !strings.Contains(out, splitRepairCommand) {
-		c.t.Fatalf("gc start refused the rc1-migrated city without naming %q:\n%s", splitRepairCommand, out)
+		c.t.Fatalf("pc start refused the rc1-migrated city without naming %q:\n%s", splitRepairCommand, out)
 	}
-	c.t.Logf("gc start refused the rc1-migrated city as required:\n%s", out)
+	c.t.Logf("pc start refused the rc1-migrated city as required:\n%s", out)
 }
 
 // finishAndAssert lifts the budget, starts the city, waits for the root to
 // close (or for the re-dispatch loop to show itself), and asserts the run.
 func (c *splitE2ECity) finishAndAssert(root string) {
 	c.t.Helper()
-	if err := os.Remove(c.path(".gc", "split-e2e-budget")); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(c.path(".pc", "split-e2e-budget")); err != nil && !os.IsNotExist(err) {
 		c.t.Fatalf("lift worker budget: %v", err)
 	}
 	c.start()
@@ -1016,11 +1016,11 @@ func (c *splitE2ECity) finishAndAssert(root string) {
 
 	statusOut, err := c.city.GC("storage", "status")
 	if err != nil {
-		c.t.Fatalf("gc storage status exited non-zero on the finished city: %v\n%s", err, statusOut)
+		c.t.Fatalf("pc storage status exited non-zero on the finished city: %v\n%s", err, statusOut)
 	}
 	m := regexp.MustCompile(`(?m)^source:\s+(\d+)`).FindStringSubmatch(statusOut)
 	if m == nil {
-		c.t.Fatalf("gc storage status printed no source: census:\n%s", statusOut)
+		c.t.Fatalf("pc storage status printed no source: census:\n%s", statusOut)
 	}
 	if m[1] != "0" {
 		c.t.Errorf("work store still holds %s infrastructure bead(s) after the cutover, want 0:\n%s", m[1], statusOut)
@@ -1081,7 +1081,7 @@ func (c *splitE2ECity) events() splitEventSummary {
 		started:           map[string]int{},
 		startedAfterClose: map[string]int{},
 	}
-	f, err := os.Open(c.path(".gc", "events.jsonl"))
+	f, err := os.Open(c.path(".pc", "events.jsonl"))
 	if err != nil {
 		return s
 	}
@@ -1138,7 +1138,7 @@ type splitWorkerLog struct {
 
 func (c *splitE2ECity) workerLog() splitWorkerLog {
 	wl := splitWorkerLog{claimed: map[string]int{}, closed: map[string]int{}}
-	data, err := os.ReadFile(c.path(".gc", "split-e2e-worker.log"))
+	data, err := os.ReadFile(c.path(".pc", "split-e2e-worker.log"))
 	if err != nil {
 		return wl
 	}
@@ -1160,13 +1160,13 @@ func (c *splitE2ECity) workerLog() splitWorkerLog {
 
 func (c *splitE2ECity) setBudget(n int) {
 	c.t.Helper()
-	if err := os.WriteFile(c.path(".gc", "split-e2e-budget"), []byte(strconv.Itoa(n)+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(c.path(".pc", "split-e2e-budget"), []byte(strconv.Itoa(n)+"\n"), 0o644); err != nil {
 		c.t.Fatalf("write worker budget: %v", err)
 	}
 }
 
 func (c *splitE2ECity) budget() int {
-	data, err := os.ReadFile(c.path(".gc", "split-e2e-budget"))
+	data, err := os.ReadFile(c.path(".pc", "split-e2e-budget"))
 	if err != nil {
 		return -1
 	}
@@ -1177,7 +1177,7 @@ func (c *splitE2ECity) budget() int {
 	return n
 }
 
-// status reads a bead's status through gc bd, which answers a relocated id
+// status reads a bead's status through pc bd, which answers a relocated id
 // from the binding and a work id from the work store. "" means unreadable.
 func (c *splitE2ECity) status(id string) string {
 	out, err := c.city.GCStdout("bd", "show", id, "--json")
@@ -1221,7 +1221,7 @@ func (c *splitE2ECity) dumpDiagnostics(root string) {
 		marks = marks[len(marks)-60:]
 	}
 	c.t.Logf("worker log (claims/closes):\n%s", strings.Join(marks, "\n"))
-	// Everything else the worker logged is its gc calls' stderr; the tail is
+	// Everything else the worker logged is its pc calls' stderr; the tail is
 	// what explains a worker that started and never claimed.
 	var other []string
 	for _, l := range lines {
@@ -1236,10 +1236,10 @@ func (c *splitE2ECity) dumpDiagnostics(root string) {
 		other = other[len(other)-15:]
 	}
 	if len(other) > 0 {
-		c.t.Logf("worker log (gc stderr tail):\n%s", strings.Join(other, "\n"))
+		c.t.Logf("worker log (pc stderr tail):\n%s", strings.Join(other, "\n"))
 	}
 	out, err := c.city.GC("storage", "status")
-	c.t.Logf("gc storage status (err=%v):\n%s", err, out)
+	c.t.Logf("pc storage status (err=%v):\n%s", err, out)
 }
 
 func lastJSONObject(out string) string {
@@ -1286,7 +1286,7 @@ nudges = "work"
 // runbook's restore recipe against the backup the migration wrote, and boot.
 func (c *splitE2ECity) rollbackAndRestoreFromBackup(root string) {
 	c.t.Helper()
-	backup := c.path(".gc", "store", "infra.retained-source.jsonl")
+	backup := c.path(".pc", "store", "infra.retained-source.jsonl")
 	rows := readSplitBackup(c.t, backup)
 
 	// (1) stop; (2) point every class back at work and drop the binding.
@@ -1301,22 +1301,22 @@ func (c *splitE2ECity) rollbackAndRestoreFromBackup(root string) {
 	// (3) the boot holds the reverted city: its work store has nothing.
 	out, err := c.tryStart()
 	if err == nil {
-		c.t.Fatalf("gc start served a reverted city whose infrastructure state lives only in the backup:\n%s", out)
+		c.t.Fatalf("pc start served a reverted city whose infrastructure state lives only in the backup:\n%s", out)
 	}
 	for _, want := range []string{"NO infrastructure state", "Restoring the work store from the backup"} {
 		if !strings.Contains(out, want) {
 			c.t.Errorf("reverted-city boot refusal does not mention %q:\n%s", want, out)
 		}
 	}
-	c.t.Logf("gc start refused the reverted city as required:\n%s", out)
+	c.t.Logf("pc start refused the reverted city as required:\n%s", out)
 	if stopOut, stopErr := c.city.GC("stop", c.dir); stopErr != nil {
-		c.t.Logf("gc stop after the refused boot: %v\n%s", stopErr, stopOut)
+		c.t.Logf("pc stop after the refused boot: %v\n%s", stopErr, stopOut)
 	}
 
 	// (4) the operator's attestation: remove the notes.
 	for _, note := range []string{"storage-infra-cleared.json", "storage-served-binding.json"} {
-		if err := os.Remove(c.path(".gc", note)); err != nil {
-			c.t.Fatalf("remove .gc/%s: %v", note, err)
+		if err := os.Remove(c.path(".pc", note)); err != nil {
+			c.t.Fatalf("remove .pc/%s: %v", note, err)
 		}
 	}
 
@@ -1352,7 +1352,7 @@ func (c *splitE2ECity) rollbackAndRestoreFromBackup(root string) {
 	stepChecked := false
 	for _, id := range sortedKeys(rows) {
 		row := rows[id]
-		if id == root || row.Metadata["gc.root_bead_id"] != root || len(row.Deps) == 0 {
+		if id == root || row.Metadata["pc.root_bead_id"] != root || len(row.Deps) == 0 {
 			continue
 		}
 		step := c.show(id)
@@ -1448,10 +1448,10 @@ func splitRunbookRestoreRecipe(t *testing.T, backup, scratch string) string {
 		t.Fatalf("create %s: %v", scratch, err)
 	}
 	recipe = strings.Replace(recipe, placeholder, "B="+strconv.Quote(backup), 1)
-	return strings.ReplaceAll(recipe, "/tmp/gc-restore", filepath.Join(scratch, "gc-restore"))
+	return strings.ReplaceAll(recipe, "/tmp/pc-restore", filepath.Join(scratch, "pc-restore"))
 }
 
-// splitShownBead is the part of `gc bd show --json` the rollback leg reads.
+// splitShownBead is the part of `pc bd show --json` the rollback leg reads.
 type splitShownBead struct {
 	Status       string            `json:"status"`
 	Parent       string            `json:"parent"`
@@ -1473,12 +1473,12 @@ func (b splitShownBead) hasDep(on, typ string) bool {
 	return false
 }
 
-// show reads one bead through gc bd and fails the test if it is unreadable.
+// show reads one bead through pc bd and fails the test if it is unreadable.
 func (c *splitE2ECity) show(id string) splitShownBead {
 	c.t.Helper()
 	out, err := c.city.GCStdout("bd", "show", id, "--json")
 	if err != nil {
-		c.t.Fatalf("gc bd show %s --json: %v\n%s", id, err, out)
+		c.t.Fatalf("pc bd show %s --json: %v\n%s", id, err, out)
 	}
 	payload := strings.TrimSpace(out)
 	if i := strings.IndexAny(payload, "[{"); i >= 0 {
@@ -1490,7 +1490,7 @@ func (c *splitE2ECity) show(id string) splitShownBead {
 	}
 	var one splitShownBead
 	if err := json.Unmarshal([]byte(payload), &one); err != nil {
-		c.t.Fatalf("decode gc bd show %s --json: %v\n%s", id, err, out)
+		c.t.Fatalf("decode pc bd show %s --json: %v\n%s", id, err, out)
 	}
 	return one
 }
@@ -1501,7 +1501,7 @@ type splitCrossEdge struct {
 	work, target, kind string
 }
 
-// String is the spelling the migration, `gc storage status` and the event all
+// String is the spelling the migration, `pc storage status` and the event all
 // use for an edge: "issue -[type]-> depends_on".
 func (e splitCrossEdge) String() string {
 	return fmt.Sprintf("%s -[%s]-> %s", e.work, e.kind, e.target)
@@ -1514,7 +1514,7 @@ func (c *splitE2ECity) addWorkEdgeInto(target string) splitCrossEdge {
 	c.t.Helper()
 	out, err := c.city.GCStdout("bd", "create", "--json", "--type", "task", "split-e2e work bead tracking the run")
 	if err != nil {
-		c.t.Fatalf("gc bd create: %v\n%s", err, out)
+		c.t.Fatalf("pc bd create: %v\n%s", err, out)
 	}
 	var created struct {
 		ID string `json:"id"`
@@ -1524,11 +1524,11 @@ func (c *splitE2ECity) addWorkEdgeInto(target string) splitCrossEdge {
 		payload = payload[i:]
 	}
 	if err := json.Unmarshal([]byte(payload), &created); err != nil || created.ID == "" {
-		c.t.Fatalf("decode gc bd create --json: %v\n%s", err, out)
+		c.t.Fatalf("decode pc bd create --json: %v\n%s", err, out)
 	}
 	edge := splitCrossEdge{work: created.ID, target: target, kind: "tracks"}
 	if out, err := c.city.GC("bd", "dep", "add", edge.work, edge.target, "--type", edge.kind); err != nil {
-		c.t.Fatalf("gc bd dep add %s: %v\n%s", edge, err, out)
+		c.t.Fatalf("pc bd dep add %s: %v\n%s", edge, err, out)
 	}
 	if !c.show(edge.work).hasDep(edge.target, edge.kind) {
 		c.t.Fatalf("work bead %s does not carry the edge %s it was just given", edge.work, edge)
@@ -1542,19 +1542,19 @@ func (c *splitE2ECity) assertEdgeAtRiskBeforeClear(out string, edge splitCrossEd
 	c.t.Helper()
 	risk := strings.Index(out, "cross-store edges AT RISK")
 	if risk < 0 {
-		c.t.Fatalf("gc storage migrate did not announce the cross-store edges AT RISK:\n%s", out)
+		c.t.Fatalf("pc storage migrate did not announce the cross-store edges AT RISK:\n%s", out)
 	}
 	at := strings.Index(out[risk:], edge.String())
 	if at < 0 {
-		c.t.Fatalf("gc storage migrate's AT RISK list does not name %s:\n%s", edge, out)
+		c.t.Fatalf("pc storage migrate's AT RISK list does not name %s:\n%s", edge, out)
 	}
 	if cleared := strings.Index(out, "cop(ies) cleared"); cleared >= 0 && cleared < risk+at {
-		c.t.Errorf("gc storage migrate named %s AT RISK only after reporting the clear:\n%s", edge, out)
+		c.t.Errorf("pc storage migrate named %s AT RISK only after reporting the clear:\n%s", edge, out)
 	}
 }
 
 // assertEdgeLost pins what a bd/Dolt work store does with the edge once its
-// target is cleared: drops it, and says so in `gc storage status` and in the
+// target is cleared: drops it, and says so in `pc storage status` and in the
 // storage.binding.converged event.
 func (c *splitE2ECity) assertEdgeLost(edge splitCrossEdge) {
 	c.t.Helper()
@@ -1563,11 +1563,11 @@ func (c *splitE2ECity) assertEdgeLost(edge splitCrossEdge) {
 	}
 	status, err := c.city.GC("storage", "status")
 	if err != nil {
-		c.t.Fatalf("gc storage status: %v\n%s", err, status)
+		c.t.Fatalf("pc storage status: %v\n%s", err, status)
 	}
 	lost := strings.Index(status, "lost cross-store edges:")
 	if lost < 0 || !strings.Contains(status[lost:], edge.String()) {
-		c.t.Errorf("gc storage status does not list %s under lost cross-store edges:\n%s", edge, status)
+		c.t.Errorf("pc storage status does not list %s under lost cross-store edges:\n%s", edge, status)
 	}
 	found := false
 	for _, e := range c.convergedEvents() {
@@ -1588,7 +1588,7 @@ func (c *splitE2ECity) assertEdgeRestored(edge splitCrossEdge) {
 	c.t.Helper()
 	got := c.show(edge.work)
 	if !got.hasDep(edge.target, edge.kind) {
-		c.t.Errorf("the runbook restore did not put back %s: gc bd show %s gives deps %+v", edge, edge.work, got.Dependencies)
+		c.t.Errorf("the runbook restore did not put back %s: pc bd show %s gives deps %+v", edge, edge.work, got.Dependencies)
 	}
 }
 
@@ -1600,7 +1600,7 @@ type splitConvergedEvent struct {
 }
 
 func (c *splitE2ECity) convergedEvents() []splitConvergedEvent {
-	data, err := os.ReadFile(c.path(".gc", "events.jsonl"))
+	data, err := os.ReadFile(c.path(".pc", "events.jsonl"))
 	if err != nil {
 		return nil
 	}

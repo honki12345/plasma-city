@@ -17,7 +17,7 @@ import (
 // instead of materializing + hydrating the whole retained corpus — ~22k closed
 // order-tracking wisps for the dispatcher's RecentRunsAll read, 5-8s per call,
 // twice a tick (sr-dp9o). The limit only survives for shapes the backing can
-// resolve exactly: created-asc (its `id ASC` tie-break matches Gas City's
+// resolve exactly: created-asc (its `id ASC` tie-break matches Plasma City's
 // canonical order) always keeps it, but created-desc keeps it only for aggregate
 // callers that opt in (AllowBackingCreatedLimit), because the backing breaks
 // created_at ties by `id ASC` while the canonical desc order breaks them by
@@ -199,7 +199,7 @@ func TestNativeDoltStoreListCreatedDescOptInBoundsTheFetch(t *testing.T) {
 // same-second burst exceeds the bound. Without the opt-in the store fetches the
 // full set and cuts the canonical (created_at DESC, id DESC) prefix, keeping the
 // max-seq row; with the opt-in it silently regresses the cursor. Regression guard
-// for the gastownhall/gascity#4214 attempt-2 finding.
+// for the honki12345/plasma-city#4214 attempt-2 finding.
 func TestNativeDoltStoreListCreatedDescMaxSeqReducerKeepsHighSeqWithoutOptIn(t *testing.T) {
 	ts := time.Date(2026, 7, 11, 12, 0, 0, 0, time.UTC)
 	// Six runs in one wall-clock second; seq is forward-only, so the max seq (6)

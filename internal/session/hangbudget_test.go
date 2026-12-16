@@ -1,7 +1,7 @@
 package session
 
 import (
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 // goroutineHangBudget is the wall-clock ceiling for test-side waits in this
@@ -14,9 +14,9 @@ import (
 // TESTING.md "Floors, ceilings, and inputs".
 //
 // Derived from testutil.GoroutineRaceTimeout (the floor) using the same 6x
-// multiplier as cmd/gc's hangBudget (cmd/gc/hangbudget_test.go, ga-h51wa1),
+// multiplier as cmd/pc's hangBudget (cmd/pc/hangbudget_test.go, ga-h51wa1),
 // since this package has no dedicated load-contention measurement of its own
-// yet. If a site here starts flaking under fleet load the way cmd/gc's did,
+// yet. If a site here starts flaking under fleet load the way cmd/pc's did,
 // re-derive from fresh measurement rather than assuming this number still
 // holds.
 const goroutineHangBudget = 6 * testutil.GoroutineRaceTimeout
@@ -30,7 +30,7 @@ const goroutineHangBudget = 6 * testutil.GoroutineRaceTimeout
 // raising this number does not slow a passing run.
 //
 // Derived from testutil.ExecRaceTimeout (the floor) using the same 6x
-// multiplier as cmd/gc's hangBudget, for the same reason: no
+// multiplier as cmd/pc's hangBudget, for the same reason: no
 // internal/session-specific contention measurement exists yet. See
 // ga-ap7lpd for measured exec-boundary latency under contention in a sibling
 // package (storebinding/sqlite) if this budget needs re-deriving.

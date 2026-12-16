@@ -112,7 +112,7 @@ func repoCacheRootCandidates() []string {
 		add(filepath.Join(gcHome, "cache", "repos"))
 	}
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		add(filepath.Join(home, ".gc", "cache", "repos"))
+		add(filepath.Join(home, ".pc", "cache", "repos"))
 	}
 	return roots
 }

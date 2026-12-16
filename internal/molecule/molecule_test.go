@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/formulatest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/formulatest"
 )
 
 // TestBuildRecipeApplyPlanBugReportFlowV2 checks that the plan built
@@ -88,8 +88,8 @@ func TestBuildRecipeApplyPlanSkipsRootTrackWhenExplicitRootEdgeExists(t *testing
 				Type:   "task",
 				IsRoot: true,
 				Metadata: map[string]string{
-					"gc.attempt":  "2",
-					"gc.step_ref": "wf.review.attempt.2",
+					"pc.attempt":  "2",
+					"pc.step_ref": "wf.review.attempt.2",
 				},
 			},
 			{
@@ -97,10 +97,10 @@ func TestBuildRecipeApplyPlanSkipsRootTrackWhenExplicitRootEdgeExists(t *testing
 				Title: "Finalize scope for Review attempt",
 				Type:  "task",
 				Metadata: map[string]string{
-					"gc.kind":        "scope-check",
-					"gc.control_for": "wf.review.attempt.2",
-					"gc.scope_role":  "control",
-					"gc.step_ref":    "wf.review.attempt.2-scope-check",
+					"pc.kind":        "scope-check",
+					"pc.control_for": "wf.review.attempt.2",
+					"pc.scope_role":  "control",
+					"pc.step_ref":    "wf.review.attempt.2-scope-check",
 				},
 			},
 		},
@@ -134,8 +134,8 @@ func TestBuildFragmentApplyPlanSkipsRootTrackWhenExternalRootEdgeExists(t *testi
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	if err != nil {
@@ -252,21 +252,21 @@ func TestBuildRecipeApplyPlanReviewQuorumSubstitutesSynthesisTarget(t *testing.T
 	if synthesisNode == nil {
 		t.Fatal("synthesis node missing")
 	}
-	if got := synthesisNode.Metadata["gc.run_target"]; got != "custom-review-synthesis" {
-		t.Fatalf("synthesis gc.run_target = %q, want custom-review-synthesis", got)
+	if got := synthesisNode.Metadata["pc.run_target"]; got != "custom-review-synthesis" {
+		t.Fatalf("synthesis pc.run_target = %q, want custom-review-synthesis", got)
 	}
 	wantNodes := map[string]map[string]string{
 		"mol-review-quorum.review-lane-one.attempt.1": {
-			"gc.run_target":         "target-a",
-			"gc.provider":           "provider-a",
+			"pc.run_target":         "target-a",
+			"pc.provider":           "provider-a",
 			"opt_model":             "model-a",
-			"gc.review_quorum_lane": "primary",
+			"pc.review_quorum_lane": "primary",
 		},
 		"mol-review-quorum.review-lane-two.attempt.1": {
-			"gc.run_target":         "target-b",
-			"gc.provider":           "provider-b",
+			"pc.run_target":         "target-b",
+			"pc.provider":           "provider-b",
 			"opt_model":             "model-b",
-			"gc.review_quorum_lane": "secondary",
+			"pc.review_quorum_lane": "secondary",
 		},
 	}
 	for key, wantMetadata := range wantNodes {
@@ -279,11 +279,11 @@ func TestBuildRecipeApplyPlanReviewQuorumSubstitutesSynthesisTarget(t *testing.T
 				t.Fatalf("%s %s = %q, want %q", key, name, got, want)
 			}
 		}
-		if got := node.Metadata["gc.output_json"]; got != "" {
-			t.Fatalf("%s gc.output_json = %q, want empty until worker writes JSON", key, got)
+		if got := node.Metadata["pc.output_json"]; got != "" {
+			t.Fatalf("%s pc.output_json = %q, want empty until worker writes JSON", key, got)
 		}
-		if got := node.Metadata["gc.output_json_schema"]; got != "review-quorum.lane.v1" {
-			t.Fatalf("%s gc.output_json_schema = %q, want review-quorum.lane.v1", key, got)
+		if got := node.Metadata["pc.output_json_schema"]; got != "review-quorum.lane.v1" {
+			t.Fatalf("%s pc.output_json_schema = %q, want review-quorum.lane.v1", key, got)
 		}
 	}
 }
@@ -319,12 +319,12 @@ contract = "graph.v2"
 id = "body"
 title = "Body"
 needs = ["work"]
-metadata = { "gc.kind" = "scope", "gc.scope_role" = "body", "gc.scope_name" = "work" }
+metadata = { "pc.kind" = "scope", "pc.scope_role" = "body", "pc.scope_name" = "work" }
 
 [[steps]]
 id = "work"
 title = "Work"
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope" }
 
 [steps.retry]
 max_attempts = 3
@@ -333,7 +333,7 @@ max_attempts = 3
 id = "verify-cleanup"
 title = "Verify cleanup ran"
 needs = ["cleanup"]
-metadata = { "gc.continuation_group" = "main" }
+metadata = { "pc.continuation_group" = "main" }
 
 [steps.retry]
 max_attempts = 3
@@ -342,7 +342,7 @@ max_attempts = 3
 id = "cleanup"
 title = "Cleanup"
 needs = ["body"]
-metadata = { "gc.kind" = "cleanup", "gc.scope_ref" = "body", "gc.scope_role" = "teardown" }
+metadata = { "pc.kind" = "cleanup", "pc.scope_ref" = "body", "pc.scope_role" = "teardown" }
 
 [steps.retry]
 max_attempts = 3
@@ -514,7 +514,7 @@ func TestInstantiateExternalDepsCreateBlockingDeps(t *testing.T) {
 	recipe := &formula.Recipe{
 		Name: "wf",
 		Steps: []formula.RecipeStep{
-			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
+			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
 			{ID: "wf.step", Title: "Work", Type: "task"},
 		},
 		Deps: []formula.RecipeDep{
@@ -544,7 +544,7 @@ func TestInstantiateUsesGraphApplyStoreWhenAvailable(t *testing.T) {
 	recipe := &formula.Recipe{
 		Name: "wf",
 		Steps: []formula.RecipeStep{
-			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
+			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
 			{ID: "wf.step", Title: "Work", Type: "task", Assignee: "worker"},
 		},
 		Deps: []formula.RecipeDep{
@@ -569,8 +569,8 @@ func TestInstantiateUsesGraphApplyStoreWhenAvailable(t *testing.T) {
 	if !step.AssignAfterCreate {
 		t.Fatalf("step.AssignAfterCreate = false, want true")
 	}
-	if got := step.MetadataRefs["gc.root_bead_id"]; got != "wf" {
-		t.Fatalf("gc.root_bead_id ref = %q, want wf", got)
+	if got := step.MetadataRefs["pc.root_bead_id"]; got != "wf" {
+		t.Fatalf("pc.root_bead_id ref = %q, want wf", got)
 	}
 	hasParentChild := false
 	for _, e := range store.plan.Edges {
@@ -596,7 +596,7 @@ func TestInstantiateGraphApplyIncludesExternalDeps(t *testing.T) {
 	recipe := &formula.Recipe{
 		Name: "wf",
 		Steps: []formula.RecipeStep{
-			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
+			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
 			{ID: "wf.step", Title: "Work", Type: "task"},
 		},
 		Deps: []formula.RecipeDep{
@@ -633,7 +633,7 @@ func TestInstantiateRetriesTransientGraphApplyBeforeFallback(t *testing.T) {
 	recipe := &formula.Recipe{
 		Name: "wf",
 		Steps: []formula.RecipeStep{
-			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
+			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
 			{ID: "wf.step", Title: "Work", Type: "task"},
 		},
 		Deps: []formula.RecipeDep{
@@ -671,7 +671,7 @@ func TestInstantiateFallsBackWhenGraphApplyDoltConnectionTimesOut(t *testing.T) 
 	recipe := &formula.Recipe{
 		Name: "wf",
 		Steps: []formula.RecipeStep{
-			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
+			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
 			{ID: "wf.step", Title: "Work", Type: "task"},
 		},
 		Deps: []formula.RecipeDep{
@@ -711,7 +711,7 @@ func TestInstantiateFallsBackWhenNativeGraphApplyCycleCheckTimesOut(t *testing.T
 	recipe := &formula.Recipe{
 		Name: "wf",
 		Steps: []formula.RecipeStep{
-			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
+			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
 			{ID: "wf.step", Title: "Work", Type: "task"},
 		},
 		Deps: []formula.RecipeDep{
@@ -788,10 +788,10 @@ func TestBuildRecipeApplyPlan_GraphWorkflowOwnershipUsesTracks(t *testing.T) {
 	recipe := &formula.Recipe{
 		Name: "wf",
 		Steps: []formula.RecipeStep{
-			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
-			{ID: "wf.body", Title: "Body", Type: "task", Metadata: map[string]string{"gc.kind": "scope"}},
-			{ID: "wf.body2", Title: "Body 2", Type: "task", Metadata: map[string]string{"gc.kind": "scope"}},
-			{ID: "wf.workflow-finalize", Title: "Finalize", Type: "task", Metadata: map[string]string{"gc.kind": "workflow-finalize"}},
+			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
+			{ID: "wf.body", Title: "Body", Type: "task", Metadata: map[string]string{"pc.kind": "scope"}},
+			{ID: "wf.body2", Title: "Body 2", Type: "task", Metadata: map[string]string{"pc.kind": "scope"}},
+			{ID: "wf.workflow-finalize", Title: "Finalize", Type: "task", Metadata: map[string]string{"pc.kind": "workflow-finalize"}},
 		},
 		Deps: []formula.RecipeDep{
 			{StepID: "wf", DependsOnID: "wf.workflow-finalize", Type: "tracks"},
@@ -851,9 +851,9 @@ func TestBuildRecipeApplyPlan_SingleStepOmitsFinalizeRootTracks(t *testing.T) {
 	recipe := &formula.Recipe{
 		Name: "wf",
 		Steps: []formula.RecipeStep{
-			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
+			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
 			{ID: "wf.review", Title: "Review", Type: "task"},
-			{ID: "wf.workflow-finalize", Title: "Finalize", Type: "task", Metadata: map[string]string{"gc.kind": "workflow-finalize"}},
+			{ID: "wf.workflow-finalize", Title: "Finalize", Type: "task", Metadata: map[string]string{"pc.kind": "workflow-finalize"}},
 		},
 		Deps: []formula.RecipeDep{
 			{StepID: "wf", DependsOnID: "wf.workflow-finalize", Type: "tracks"},
@@ -911,8 +911,8 @@ func TestInstantiateSequentialGraphWorkflowDefersRoutingUntilGraphWired(t *testi
 				IsRoot:   true,
 				Assignee: "controller",
 				Metadata: map[string]string{
-					"gc.kind":      "workflow",
-					"gc.routed_to": "gascity/control-dispatcher",
+					"pc.kind":      "workflow",
+					"pc.routed_to": "plasmacity/control-dispatcher",
 				},
 			},
 			{
@@ -921,8 +921,8 @@ func TestInstantiateSequentialGraphWorkflowDefersRoutingUntilGraphWired(t *testi
 				Type:     "task",
 				Assignee: "worker",
 				Metadata: map[string]string{
-					"gc.kind":      "scope",
-					"gc.routed_to": "gascity/worker",
+					"pc.kind":      "scope",
+					"pc.routed_to": "plasmacity/worker",
 				},
 			},
 			{
@@ -930,10 +930,10 @@ func TestInstantiateSequentialGraphWorkflowDefersRoutingUntilGraphWired(t *testi
 				Title: "Finalize",
 				Type:  "task",
 				Metadata: map[string]string{
-					"gc.kind":                  "workflow-finalize",
-					"gc.execution_routed_to":   "gascity/control-dispatcher",
-					"gc.step_timeout":          "5m",
-					"gc.control_dispatch_kind": "finalize",
+					"pc.kind":                  "workflow-finalize",
+					"pc.execution_routed_to":   "plasmacity/control-dispatcher",
+					"pc.step_timeout":          "5m",
+					"pc.control_dispatch_kind": "finalize",
 				},
 			},
 		},
@@ -962,7 +962,7 @@ func TestInstantiateSequentialGraphWorkflowDefersRoutingUntilGraphWired(t *testi
 		if created.Type != "gate" {
 			t.Fatalf("created bead %s type = %q, want gate", created.ID, created.Type)
 		}
-		if created.Metadata["gc.routed_to"] != "" || created.Metadata["gc.execution_routed_to"] != "" {
+		if created.Metadata["pc.routed_to"] != "" || created.Metadata["pc.execution_routed_to"] != "" {
 			t.Fatalf("created bead %s exposed routing metadata during instantiation: %#v", created.ID, created.Metadata)
 		}
 	}
@@ -974,7 +974,7 @@ func TestInstantiateSequentialGraphWorkflowDefersRoutingUntilGraphWired(t *testi
 	if root.Metadata[InstantiatingMetadataKey] != "" {
 		t.Fatalf("root instantiating metadata after instantiate = %q, want cleared", root.Metadata[InstantiatingMetadataKey])
 	}
-	if root.Assignee != "controller" || root.Type != "task" || root.Metadata["gc.routed_to"] != "gascity/control-dispatcher" {
+	if root.Assignee != "controller" || root.Type != "task" || root.Metadata["pc.routed_to"] != "plasmacity/control-dispatcher" {
 		t.Fatalf("root routing not restored: type=%q assignee=%q metadata=%#v", root.Type, root.Assignee, root.Metadata)
 	}
 
@@ -985,7 +985,7 @@ func TestInstantiateSequentialGraphWorkflowDefersRoutingUntilGraphWired(t *testi
 	if body.Metadata[InstantiatingMetadataKey] != "" {
 		t.Fatalf("body instantiating metadata after instantiate = %q, want cleared", body.Metadata[InstantiatingMetadataKey])
 	}
-	if body.Assignee != "worker" || body.Type != "task" || body.Metadata["gc.routed_to"] != "gascity/worker" {
+	if body.Assignee != "worker" || body.Type != "task" || body.Metadata["pc.routed_to"] != "plasmacity/worker" {
 		t.Fatalf("body routing not restored: type=%q assignee=%q metadata=%#v", body.Type, body.Assignee, body.Metadata)
 	}
 
@@ -996,7 +996,7 @@ func TestInstantiateSequentialGraphWorkflowDefersRoutingUntilGraphWired(t *testi
 	if finalize.Metadata[InstantiatingMetadataKey] != "" {
 		t.Fatalf("finalize instantiating metadata after instantiate = %q, want cleared", finalize.Metadata[InstantiatingMetadataKey])
 	}
-	if finalize.Type != "task" || finalize.Metadata["gc.execution_routed_to"] != "gascity/control-dispatcher" {
+	if finalize.Type != "task" || finalize.Metadata["pc.execution_routed_to"] != "plasmacity/control-dispatcher" {
 		t.Fatalf("finalize routing not restored: type=%q metadata=%#v", finalize.Type, finalize.Metadata)
 	}
 }
@@ -1018,8 +1018,8 @@ func TestInstantiateGraphWorkflowFailureClearsInstantiationFence(t *testing.T) {
 				IsRoot:   true,
 				Assignee: "controller",
 				Metadata: map[string]string{
-					"gc.kind":      "workflow",
-					"gc.routed_to": "gascity/control-dispatcher",
+					"pc.kind":      "workflow",
+					"pc.routed_to": "plasmacity/control-dispatcher",
 				},
 			},
 			{
@@ -1028,8 +1028,8 @@ func TestInstantiateGraphWorkflowFailureClearsInstantiationFence(t *testing.T) {
 				Type:     "task",
 				Assignee: "worker",
 				Metadata: map[string]string{
-					"gc.kind":      "scope",
-					"gc.routed_to": "gascity/worker",
+					"pc.kind":      "scope",
+					"pc.routed_to": "plasmacity/worker",
 				},
 			},
 		},
@@ -1067,7 +1067,7 @@ func TestInstantiateGraphWorkflowFailureClearsInstantiationFence(t *testing.T) {
 		if full.Assignee != "" {
 			t.Errorf("bead %s assignee = %q, want deferred", full.ID, full.Assignee)
 		}
-		if full.Metadata["gc.routed_to"] != "" {
+		if full.Metadata["pc.routed_to"] != "" {
 			t.Errorf("bead %s restored routing metadata after failed instantiation: %#v", full.ID, full.Metadata)
 		}
 	}
@@ -1094,10 +1094,10 @@ func TestInstantiateGraphApplyPreservesStepMetadata(t *testing.T) {
 	recipe := &formula.Recipe{
 		Name: "wf",
 		Steps: []formula.RecipeStep{
-			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
+			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
 			{ID: "wf.step", Title: "Work", Type: "task", Assignee: "worker", Metadata: map[string]string{
-				"gc.routed_to":      "test-agent",
-				"gc.root_store_ref": "store-ref",
+				"pc.routed_to":      "test-agent",
+				"pc.root_store_ref": "store-ref",
 			}},
 		},
 		Deps: []formula.RecipeDep{
@@ -1116,11 +1116,11 @@ func TestInstantiateGraphApplyPreservesStepMetadata(t *testing.T) {
 		t.Fatal("ApplyGraphPlan was not called")
 	}
 	step := store.plan.Nodes[1]
-	if got := step.Metadata["gc.routed_to"]; got != "test-agent" {
-		t.Fatalf("gc.routed_to = %q, want test-agent; full metadata = %v", got, step.Metadata)
+	if got := step.Metadata["pc.routed_to"]; got != "test-agent" {
+		t.Fatalf("pc.routed_to = %q, want test-agent; full metadata = %v", got, step.Metadata)
 	}
-	if got := step.Metadata["gc.root_store_ref"]; got != "store-ref" {
-		t.Fatalf("gc.root_store_ref = %q, want store-ref; full metadata = %v", got, step.Metadata)
+	if got := step.Metadata["pc.root_store_ref"]; got != "store-ref" {
+		t.Fatalf("pc.root_store_ref = %q, want store-ref; full metadata = %v", got, step.Metadata)
 	}
 }
 
@@ -1133,10 +1133,10 @@ func TestInstantiateSequentialPathPreservesStepMetadata(t *testing.T) {
 	recipe := &formula.Recipe{
 		Name: "wf",
 		Steps: []formula.RecipeStep{
-			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
+			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
 			{ID: "wf.step", Title: "Work", Type: "task", Assignee: "worker", Metadata: map[string]string{
-				"gc.routed_to":      "test-agent",
-				"gc.root_store_ref": "store-ref",
+				"pc.routed_to":      "test-agent",
+				"pc.root_store_ref": "store-ref",
 			}},
 		},
 		Deps: []formula.RecipeDep{
@@ -1158,17 +1158,17 @@ func TestInstantiateSequentialPathPreservesStepMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get(%q): %v", stepID, err)
 	}
-	if got := stepBead.Metadata["gc.routed_to"]; got != "test-agent" {
-		t.Fatalf("gc.routed_to = %q, want test-agent; full metadata = %v", got, stepBead.Metadata)
+	if got := stepBead.Metadata["pc.routed_to"]; got != "test-agent" {
+		t.Fatalf("pc.routed_to = %q, want test-agent; full metadata = %v", got, stepBead.Metadata)
 	}
-	if got := stepBead.Metadata["gc.root_store_ref"]; got != "store-ref" {
-		t.Fatalf("gc.root_store_ref = %q, want store-ref; full metadata = %v", got, stepBead.Metadata)
+	if got := stepBead.Metadata["pc.root_store_ref"]; got != "store-ref" {
+		t.Fatalf("pc.root_store_ref = %q, want store-ref; full metadata = %v", got, stepBead.Metadata)
 	}
 }
 
 // TestInstantiateStampsWorkflowExpandedForRealChildren pins #5900: a graph.v2
 // root compiled with real child steps (RootOnly=false) must carry
-// gc.workflow_expanded=true so hookClaimMatchesRoute's gc.run_target
+// pc.workflow_expanded=true so hookClaimMatchesRoute's pc.run_target
 // fallback - built for a genuinely root-only molecule - never resurrects a
 // fully-expanded root once its real children have all closed but
 // workflow-finalize has not yet run. Runs both instantiation paths: graph-apply
@@ -1178,7 +1178,7 @@ func TestInstantiateStampsWorkflowExpandedForRealChildren(t *testing.T) {
 		return &formula.Recipe{
 			Name: "wf",
 			Steps: []formula.RecipeStep{
-				{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
+				{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
 				{ID: "wf.step", Title: "Work", Type: "task"},
 			},
 			Deps: []formula.RecipeDep{
@@ -1201,7 +1201,7 @@ func TestInstantiateStampsWorkflowExpandedForRealChildren(t *testing.T) {
 			t.Fatalf("Nodes[0] = %+v, want the root node (key wf)", root)
 		}
 		if got := root.Metadata[beadmeta.WorkflowExpandedMetadataKey]; got != "true" {
-			t.Fatalf("root gc.workflow_expanded = %q, want true; full metadata = %v", got, root.Metadata)
+			t.Fatalf("root pc.workflow_expanded = %q, want true; full metadata = %v", got, root.Metadata)
 		}
 	})
 
@@ -1220,15 +1220,15 @@ func TestInstantiateStampsWorkflowExpandedForRealChildren(t *testing.T) {
 			t.Fatalf("Get(%s): %v", result.RootID, err)
 		}
 		if got := root.Metadata[beadmeta.WorkflowExpandedMetadataKey]; got != "true" {
-			t.Fatalf("root gc.workflow_expanded = %q, want true; full metadata = %v", got, root.Metadata)
+			t.Fatalf("root pc.workflow_expanded = %q, want true; full metadata = %v", got, root.Metadata)
 		}
 	})
 }
 
 // TestInstantiateRootOnlyGraphWorkflowOmitsWorkflowExpanded pins the other
 // half of #5900's fix: a genuinely root-only graph.v2 wisp (no compiled
-// children - the #2763 shape) must NOT carry gc.workflow_expanded, so the
-// root stays claimable via the gc.run_target fallback as its own unit of
+// children - the #2763 shape) must NOT carry pc.workflow_expanded, so the
+// root stays claimable via the pc.run_target fallback as its own unit of
 // work.
 func TestInstantiateRootOnlyGraphWorkflowOmitsWorkflowExpanded(t *testing.T) {
 	store := beads.NewMemStore()
@@ -1236,7 +1236,7 @@ func TestInstantiateRootOnlyGraphWorkflowOmitsWorkflowExpanded(t *testing.T) {
 		Name:     "wf",
 		RootOnly: true,
 		Steps: []formula.RecipeStep{
-			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
+			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
 		},
 	}
 
@@ -1249,7 +1249,7 @@ func TestInstantiateRootOnlyGraphWorkflowOmitsWorkflowExpanded(t *testing.T) {
 		t.Fatalf("Get(%s): %v", result.RootID, err)
 	}
 	if got, ok := root.Metadata[beadmeta.WorkflowExpandedMetadataKey]; ok {
-		t.Fatalf("root-only workflow root carries gc.workflow_expanded = %q, want unset", got)
+		t.Fatalf("root-only workflow root carries pc.workflow_expanded = %q, want unset", got)
 	}
 }
 
@@ -1258,7 +1258,7 @@ func TestStepToBeadSubstitutesMetadataAndNotes(t *testing.T) {
 		Title: "Work",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.routed_to": "{{agent}}",
+			"pc.routed_to": "{{agent}}",
 		},
 		Notes: "retry {{attempt}}",
 	}, map[string]string{
@@ -1266,8 +1266,8 @@ func TestStepToBeadSubstitutesMetadataAndNotes(t *testing.T) {
 		"attempt": "1",
 	}, nil)
 
-	if got := bead.Metadata["gc.routed_to"]; got != "worker" {
-		t.Fatalf("gc.routed_to = %q, want worker", got)
+	if got := bead.Metadata["pc.routed_to"]; got != "worker" {
+		t.Fatalf("pc.routed_to = %q, want worker", got)
 	}
 	if got := bead.Metadata["notes"]; got != "retry 1" {
 		t.Fatalf("notes = %q, want retry 1", got)
@@ -1324,10 +1324,10 @@ func TestInstantiateUsesGraphApplyStoreForRetryLogicalRefs(t *testing.T) {
 	recipe := &formula.Recipe{
 		Name: "wf",
 		Steps: []formula.RecipeStep{
-			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
-			{ID: "wf.review", Title: "Review", Type: "task", Metadata: map[string]string{"gc.kind": "retry"}},
-			{ID: "wf.review.run.1", Title: "Review attempt 1", Type: "task", Assignee: "polecat", Metadata: map[string]string{"gc.kind": "retry-run", "gc.attempt": "1"}},
-			{ID: "wf.review.eval.1", Title: "Evaluate review attempt 1", Type: "task", Metadata: map[string]string{"gc.kind": "retry-eval", "gc.attempt": "1"}},
+			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
+			{ID: "wf.review", Title: "Review", Type: "task", Metadata: map[string]string{"pc.kind": "retry"}},
+			{ID: "wf.review.run.1", Title: "Review attempt 1", Type: "task", Assignee: "polecat", Metadata: map[string]string{"pc.kind": "retry-run", "pc.attempt": "1"}},
+			{ID: "wf.review.eval.1", Title: "Evaluate review attempt 1", Type: "task", Metadata: map[string]string{"pc.kind": "retry-eval", "pc.attempt": "1"}},
 		},
 		Deps: []formula.RecipeDep{
 			{StepID: "wf.review", DependsOnID: "wf", Type: "parent-child"},
@@ -1350,12 +1350,12 @@ func TestInstantiateUsesGraphApplyStoreForRetryLogicalRefs(t *testing.T) {
 	}
 
 	run := nodesByKey["wf.review.run.1"]
-	if got := run.MetadataRefs["gc.logical_bead_id"]; got != "wf.review" {
-		t.Fatalf("run gc.logical_bead_id ref = %q, want wf.review", got)
+	if got := run.MetadataRefs["pc.logical_bead_id"]; got != "wf.review" {
+		t.Fatalf("run pc.logical_bead_id ref = %q, want wf.review", got)
 	}
 	eval := nodesByKey["wf.review.eval.1"]
-	if got := eval.MetadataRefs["gc.logical_bead_id"]; got != "wf.review" {
-		t.Fatalf("eval gc.logical_bead_id ref = %q, want wf.review", got)
+	if got := eval.MetadataRefs["pc.logical_bead_id"]; got != "wf.review" {
+		t.Fatalf("eval pc.logical_bead_id ref = %q, want wf.review", got)
 	}
 }
 
@@ -1402,7 +1402,7 @@ func TestInstantiateUsesGraphApplyPriorityOverride(t *testing.T) {
 	recipe := &formula.Recipe{
 		Name: "wf",
 		Steps: []formula.RecipeStep{
-			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "workflow"}},
+			{ID: "wf", Title: "Workflow", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "workflow"}},
 			{ID: "wf.step", Title: "Work", Type: "task", Priority: priorityPtr(0)},
 		},
 		Deps: []formula.RecipeDep{
@@ -1437,7 +1437,7 @@ func TestLogicalRecipeStepIDV2AttemptAndIteration(t *testing.T) {
 			name: "v2 retry attempt",
 			step: formula.RecipeStep{
 				ID:       "mol-feature.review.attempt.2",
-				Metadata: map[string]string{"gc.attempt": "2"},
+				Metadata: map[string]string{"pc.attempt": "2"},
 			},
 			wantID: "mol-feature.review",
 			wantOK: true,
@@ -1446,7 +1446,7 @@ func TestLogicalRecipeStepIDV2AttemptAndIteration(t *testing.T) {
 			name: "v2 ralph iteration",
 			step: formula.RecipeStep{
 				ID:       "mol-feature.design-review-loop.iteration.1",
-				Metadata: map[string]string{"gc.attempt": "1"},
+				Metadata: map[string]string{"pc.attempt": "1"},
 			},
 			wantID: "mol-feature.design-review-loop",
 			wantOK: true,
@@ -1455,18 +1455,18 @@ func TestLogicalRecipeStepIDV2AttemptAndIteration(t *testing.T) {
 			name: "v2 nested iteration",
 			step: formula.RecipeStep{
 				ID:       "mol-arch.converge.iteration.3",
-				Metadata: map[string]string{"gc.attempt": "3", "gc.kind": "scope"},
+				Metadata: map[string]string{"pc.attempt": "3", "pc.kind": "scope"},
 			},
 			wantID: "mol-arch.converge",
 			wantOK: true,
 		},
 		{
-			// Inside a ralph body gc.attempt is the iteration and the retry
-			// counter is gc.retry_attempt; the ref suffix names the latter.
+			// Inside a ralph body pc.attempt is the iteration and the retry
+			// counter is pc.retry_attempt; the ref suffix names the latter.
 			name: "v2 retry attempt inside a later ralph iteration",
 			step: formula.RecipeStep{
 				ID:       "mol-feature.loop.iteration.3.review.attempt.1",
-				Metadata: map[string]string{"gc.attempt": "3", "gc.iteration": "3", "gc.retry_attempt": "1"},
+				Metadata: map[string]string{"pc.attempt": "3", "pc.iteration": "3", "pc.retry_attempt": "1"},
 			},
 			wantID: "mol-feature.loop.iteration.3.review",
 			wantOK: true,
@@ -1475,7 +1475,7 @@ func TestLogicalRecipeStepIDV2AttemptAndIteration(t *testing.T) {
 			name: "v1 retry-run still works",
 			step: formula.RecipeStep{
 				ID:       "mol-feature.review.run.1",
-				Metadata: map[string]string{"gc.kind": "retry-run", "gc.attempt": "1"},
+				Metadata: map[string]string{"pc.kind": "retry-run", "pc.attempt": "1"},
 			},
 			wantID: "mol-feature.review",
 			wantOK: true,
@@ -1484,7 +1484,7 @@ func TestLogicalRecipeStepIDV2AttemptAndIteration(t *testing.T) {
 			name: "no attempt metadata returns false",
 			step: formula.RecipeStep{
 				ID:       "mol-feature.review",
-				Metadata: map[string]string{"gc.kind": "retry"},
+				Metadata: map[string]string{"pc.kind": "retry"},
 			},
 			wantID: "",
 			wantOK: false,
@@ -1599,13 +1599,13 @@ func TestInstantiateGraphWorkflowIgnoresParentIDOnRoot(t *testing.T) {
 				Title:    "Graph Demo",
 				Type:     "task",
 				IsRoot:   true,
-				Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2"},
+				Metadata: map[string]string{"pc.kind": "workflow", "pc.formula_contract": "graph.v2"},
 			},
 			{
 				ID:       "graph-demo.step",
 				Title:    "Step",
 				Type:     "task",
-				Metadata: map[string]string{"gc.kind": "run"},
+				Metadata: map[string]string{"pc.kind": "run"},
 			},
 		},
 		Deps: []formula.RecipeDep{
@@ -1625,8 +1625,8 @@ func TestInstantiateGraphWorkflowIgnoresParentIDOnRoot(t *testing.T) {
 	if root.ParentID != "" {
 		t.Fatalf("graph workflow root ParentID = %q, want empty", root.ParentID)
 	}
-	if got := root.Metadata["gc.kind"]; got != "workflow" {
-		t.Fatalf("root gc.kind = %q, want workflow", got)
+	if got := root.Metadata["pc.kind"]; got != "workflow" {
+		t.Fatalf("root pc.kind = %q, want workflow", got)
 	}
 }
 
@@ -1664,7 +1664,7 @@ func TestInstantiateGraphWorkflowDefersAssignmentsUntilGraphWired(t *testing.T) 
 				Title:    "Graph Assign",
 				Type:     "task",
 				IsRoot:   true,
-				Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2"},
+				Metadata: map[string]string{"pc.kind": "workflow", "pc.formula_contract": "graph.v2"},
 			},
 			{
 				ID:       "graph-assign.run",
@@ -1755,7 +1755,7 @@ func TestInstantiateFragmentInheritsRootPriority(t *testing.T) {
 		Title:    "Workflow root",
 		Type:     "task",
 		Priority: priorityPtr(1),
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	if err != nil {
 		t.Fatalf("create root: %v", err)
@@ -1795,7 +1795,7 @@ func TestInstantiateFragmentRecordsParentChildDeps(t *testing.T) {
 		Title:    "Workflow root",
 		Type:     "task",
 		Priority: priorityPtr(1),
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	if err != nil {
 		t.Fatalf("create root: %v", err)
@@ -1850,7 +1850,7 @@ func TestInstantiateFragmentPrefersRecipeParentOverExternalParent(t *testing.T) 
 		Title:    "Workflow root",
 		Type:     "task",
 		Priority: priorityPtr(1),
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	if err != nil {
 		t.Fatalf("create root: %v", err)
@@ -1911,7 +1911,7 @@ func TestInstantiateFragmentPrefersRecipeParentWhenChildPrecedesParent(t *testin
 		Title:    "Workflow root",
 		Type:     "task",
 		Priority: priorityPtr(1),
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	if err != nil {
 		t.Fatalf("create root: %v", err)
@@ -1994,7 +1994,7 @@ func TestInstantiateFragmentGraphApplyPrefersRecipeParentOverExternalParent(t *t
 		Title:    "Workflow root",
 		Type:     "task",
 		Priority: priorityPtr(1),
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	if err != nil {
 		t.Fatalf("create root: %v", err)
@@ -2060,7 +2060,7 @@ func TestBuildFragmentApplyPlan_UsesTracksOwnershipEdges(t *testing.T) {
 	root, err := store.Create(beads.Bead{
 		Title:    "Workflow root",
 		Type:     "task",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	if err != nil {
 		t.Fatalf("create root: %v", err)
@@ -2130,7 +2130,7 @@ func TestInstantiateRunnableWispRootPreservesTaskType(t *testing.T) {
 		Name:     "patrol",
 		RootOnly: true,
 		Steps: []formula.RecipeStep{
-			{ID: "patrol", Title: "Patrol", Type: "task", IsRoot: true, Metadata: map[string]string{"gc.kind": "wisp"}},
+			{ID: "patrol", Title: "Patrol", Type: "task", IsRoot: true, Metadata: map[string]string{"pc.kind": "wisp"}},
 			{ID: "patrol.scan", Title: "Scan", Type: "task"},
 		},
 		Deps: []formula.RecipeDep{
@@ -2149,8 +2149,8 @@ func TestInstantiateRunnableWispRootPreservesTaskType(t *testing.T) {
 	if root.Type != "task" {
 		t.Fatalf("root Type = %q, want task", root.Type)
 	}
-	if got := root.Metadata["gc.kind"]; got != "wisp" {
-		t.Fatalf("root gc.kind = %q, want wisp", got)
+	if got := root.Metadata["pc.kind"]; got != "wisp" {
+		t.Fatalf("root pc.kind = %q, want wisp", got)
 	}
 	ready, err := store.Ready()
 	if err != nil {
@@ -2473,7 +2473,7 @@ max_attempts = 3
 
 [steps.check.check]
 mode = "exec"
-path = ".gascity/checks/widget.sh"
+path = ".plasmacity/checks/widget.sh"
 timeout = "2m"
 `
 	if err := os.WriteFile(filepath.Join(dir, "ralph-demo.toml"), []byte(toml), 0o644); err != nil {
@@ -2510,32 +2510,32 @@ timeout = "2m"
 		t.Fatalf("get iteration: %v", err)
 	}
 
-	if control.Metadata["gc.kind"] != "ralph" {
-		t.Fatalf("control gc.kind = %q, want ralph", control.Metadata["gc.kind"])
+	if control.Metadata["pc.kind"] != "ralph" {
+		t.Fatalf("control pc.kind = %q, want ralph", control.Metadata["pc.kind"])
 	}
-	if root.Metadata["gc.kind"] != "workflow" {
-		t.Fatalf("root gc.kind = %q, want workflow", root.Metadata["gc.kind"])
+	if root.Metadata["pc.kind"] != "workflow" {
+		t.Fatalf("root pc.kind = %q, want workflow", root.Metadata["pc.kind"])
 	}
 	if root.Type != "task" {
 		t.Fatalf("root type = %q, want task", root.Type)
 	}
-	if control.Metadata["gc.check_mode"] != "exec" {
-		t.Fatalf("control gc.check_mode = %q, want exec", control.Metadata["gc.check_mode"])
+	if control.Metadata["pc.check_mode"] != "exec" {
+		t.Fatalf("control pc.check_mode = %q, want exec", control.Metadata["pc.check_mode"])
 	}
-	if control.Metadata["gc.check_path"] != ".gascity/checks/widget.sh" {
-		t.Fatalf("control gc.check_path = %q, want .gascity/checks/widget.sh", control.Metadata["gc.check_path"])
+	if control.Metadata["pc.check_path"] != ".plasmacity/checks/widget.sh" {
+		t.Fatalf("control pc.check_path = %q, want .plasmacity/checks/widget.sh", control.Metadata["pc.check_path"])
 	}
-	if _, ok := control.Metadata["gc.source_step_spec"]; ok {
-		t.Fatalf("control still has inline gc.source_step_spec metadata")
+	if _, ok := control.Metadata["pc.source_step_spec"]; ok {
+		t.Fatalf("control still has inline pc.source_step_spec metadata")
 	}
-	if spec.Metadata["gc.kind"] != "spec" {
-		t.Fatalf("spec gc.kind = %q, want spec", spec.Metadata["gc.kind"])
+	if spec.Metadata["pc.kind"] != "spec" {
+		t.Fatalf("spec pc.kind = %q, want spec", spec.Metadata["pc.kind"])
 	}
-	if spec.Metadata["gc.spec_for"] != "implement" {
-		t.Fatalf("spec gc.spec_for = %q, want implement", spec.Metadata["gc.spec_for"])
+	if spec.Metadata["pc.spec_for"] != "implement" {
+		t.Fatalf("spec pc.spec_for = %q, want implement", spec.Metadata["pc.spec_for"])
 	}
-	if spec.Metadata["gc.spec_for_ref"] != "implement" {
-		t.Fatalf("spec gc.spec_for_ref = %q, want implement", spec.Metadata["gc.spec_for_ref"])
+	if spec.Metadata["pc.spec_for_ref"] != "implement" {
+		t.Fatalf("spec pc.spec_for_ref = %q, want implement", spec.Metadata["pc.spec_for_ref"])
 	}
 	var frozenSpec formula.Step
 	if err := json.Unmarshal([]byte(spec.Description), &frozenSpec); err != nil {
@@ -2544,17 +2544,17 @@ timeout = "2m"
 	if frozenSpec.ID != "implement" {
 		t.Fatalf("frozen spec id = %q, want implement", frozenSpec.ID)
 	}
-	if iteration.Metadata["gc.ralph_step_id"] != "implement" {
-		t.Fatalf("iteration gc.ralph_step_id = %q, want implement", iteration.Metadata["gc.ralph_step_id"])
+	if iteration.Metadata["pc.ralph_step_id"] != "implement" {
+		t.Fatalf("iteration pc.ralph_step_id = %q, want implement", iteration.Metadata["pc.ralph_step_id"])
 	}
-	if iteration.Metadata["gc.attempt"] != "1" {
-		t.Fatalf("iteration gc.attempt = %q, want 1", iteration.Metadata["gc.attempt"])
+	if iteration.Metadata["pc.attempt"] != "1" {
+		t.Fatalf("iteration pc.attempt = %q, want 1", iteration.Metadata["pc.attempt"])
 	}
 	if iteration.ParentID != "" {
 		t.Fatalf("iteration ParentID = %q, want empty for graph flow", iteration.ParentID)
 	}
-	if iteration.Metadata["gc.root_bead_id"] != result.RootID {
-		t.Fatalf("iteration gc.root_bead_id = %q, want %q", iteration.Metadata["gc.root_bead_id"], result.RootID)
+	if iteration.Metadata["pc.root_bead_id"] != result.RootID {
+		t.Fatalf("iteration pc.root_bead_id = %q, want %q", iteration.Metadata["pc.root_bead_id"], result.RootID)
 	}
 	if iteration.Metadata["custom"] != "value" {
 		t.Fatalf("iteration custom metadata = %q, want value", iteration.Metadata["custom"])
@@ -2627,18 +2627,18 @@ contract = "graph.v2"
 id = "body"
 title = "Body"
 needs = ["work"]
-metadata = { "gc.kind" = "scope", "gc.scope_role" = "body", "gc.scope_name" = "worktree" }
+metadata = { "pc.kind" = "scope", "pc.scope_role" = "body", "pc.scope_name" = "worktree" }
 
 [[steps]]
 id = "work"
 title = "Work"
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope", "gc.continuation_group" = "main" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope", "pc.continuation_group" = "main" }
 
 [[steps]]
 id = "cleanup"
 title = "Cleanup"
 needs = ["body"]
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "teardown", "gc.kind" = "cleanup" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "teardown", "pc.kind" = "cleanup" }
 `
 	if err := os.WriteFile(filepath.Join(dir, "scoped-demo.toml"), []byte(toml), 0o644); err != nil {
 		t.Fatalf("writing formula: %v", err)
@@ -2657,63 +2657,63 @@ metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "teardown", "gc.kind" = 
 	if err != nil {
 		t.Fatalf("get root: %v", err)
 	}
-	if got := root.Metadata["gc.kind"]; got != "workflow" {
-		t.Fatalf("root gc.kind = %q, want workflow", got)
+	if got := root.Metadata["pc.kind"]; got != "workflow" {
+		t.Fatalf("root pc.kind = %q, want workflow", got)
 	}
-	if got := root.Metadata["gc.formula_contract"]; got != "graph.v2" {
-		t.Fatalf("root gc.formula_contract = %q, want graph.v2", got)
+	if got := root.Metadata["pc.formula_contract"]; got != "graph.v2" {
+		t.Fatalf("root pc.formula_contract = %q, want graph.v2", got)
 	}
 
 	body, err := store.Get(result.IDMapping["scoped-demo.body"])
 	if err != nil {
 		t.Fatalf("get body: %v", err)
 	}
-	if got := body.Metadata["gc.step_ref"]; got != "scoped-demo.body" {
-		t.Fatalf("body gc.step_ref = %q, want %q", got, "scoped-demo.body")
+	if got := body.Metadata["pc.step_ref"]; got != "scoped-demo.body" {
+		t.Fatalf("body pc.step_ref = %q, want %q", got, "scoped-demo.body")
 	}
 
 	work, err := store.Get(result.IDMapping["scoped-demo.work"])
 	if err != nil {
 		t.Fatalf("get work: %v", err)
 	}
-	if got := work.Metadata["gc.root_bead_id"]; got != result.RootID {
-		t.Fatalf("work gc.root_bead_id = %q, want %q", got, result.RootID)
+	if got := work.Metadata["pc.root_bead_id"]; got != result.RootID {
+		t.Fatalf("work pc.root_bead_id = %q, want %q", got, result.RootID)
 	}
-	if got := work.Metadata["gc.step_ref"]; got != "scoped-demo.work" {
-		t.Fatalf("work gc.step_ref = %q, want %q", got, "scoped-demo.work")
+	if got := work.Metadata["pc.step_ref"]; got != "scoped-demo.work" {
+		t.Fatalf("work pc.step_ref = %q, want %q", got, "scoped-demo.work")
 	}
-	if got := work.Metadata["gc.scope_ref"]; got != "body" {
-		t.Fatalf("work gc.scope_ref = %q, want %q", got, "body")
+	if got := work.Metadata["pc.scope_ref"]; got != "body" {
+		t.Fatalf("work pc.scope_ref = %q, want %q", got, "body")
 	}
 
 	cleanup, err := store.Get(result.IDMapping["scoped-demo.cleanup"])
 	if err != nil {
 		t.Fatalf("get cleanup: %v", err)
 	}
-	if got := cleanup.Metadata["gc.scope_ref"]; got != "body" {
-		t.Fatalf("cleanup gc.scope_ref = %q, want %q", got, "body")
+	if got := cleanup.Metadata["pc.scope_ref"]; got != "body" {
+		t.Fatalf("cleanup pc.scope_ref = %q, want %q", got, "body")
 	}
 
 	scopeCheck, err := store.Get(result.IDMapping["scoped-demo.work-scope-check"])
 	if err != nil {
 		t.Fatalf("get scope-check: %v", err)
 	}
-	if got := scopeCheck.Metadata["gc.scope_ref"]; got != "body" {
-		t.Fatalf("scope-check gc.scope_ref = %q, want %q", got, "body")
+	if got := scopeCheck.Metadata["pc.scope_ref"]; got != "body" {
+		t.Fatalf("scope-check pc.scope_ref = %q, want %q", got, "body")
 	}
-	if got := scopeCheck.Metadata["gc.root_bead_id"]; got != result.RootID {
-		t.Fatalf("scope-check gc.root_bead_id = %q, want %q", got, result.RootID)
+	if got := scopeCheck.Metadata["pc.root_bead_id"]; got != result.RootID {
+		t.Fatalf("scope-check pc.root_bead_id = %q, want %q", got, result.RootID)
 	}
-	if got := scopeCheck.Metadata["gc.step_ref"]; got != "scoped-demo.work-scope-check" {
-		t.Fatalf("scope-check gc.step_ref = %q, want %q", got, "scoped-demo.work-scope-check")
+	if got := scopeCheck.Metadata["pc.step_ref"]; got != "scoped-demo.work-scope-check" {
+		t.Fatalf("scope-check pc.step_ref = %q, want %q", got, "scoped-demo.work-scope-check")
 	}
 
 	finalizer, err := store.Get(result.IDMapping["scoped-demo.workflow-finalize"])
 	if err != nil {
 		t.Fatalf("get workflow-finalize: %v", err)
 	}
-	if got := finalizer.Metadata["gc.root_bead_id"]; got != result.RootID {
-		t.Fatalf("workflow-finalize gc.root_bead_id = %q, want %q", got, result.RootID)
+	if got := finalizer.Metadata["pc.root_bead_id"]; got != result.RootID {
+		t.Fatalf("workflow-finalize pc.root_bead_id = %q, want %q", got, result.RootID)
 	}
 }
 
@@ -2871,7 +2871,7 @@ func TestInstantiateRejectsResidualRoutingMetadataVars(t *testing.T) {
 			Vars: map[string]string{"topic": "widgets"},
 		})
 		if err == nil {
-			t.Fatal("Instantiate should reject unresolved {{review_target}} in gc.run_target")
+			t.Fatal("Instantiate should reject unresolved {{review_target}} in pc.run_target")
 		}
 		if !strings.Contains(err.Error(), "unresolved variable") {
 			t.Errorf("unexpected error: %v", err)
@@ -2883,7 +2883,7 @@ func TestInstantiateRejectsResidualRoutingMetadataVars(t *testing.T) {
 
 	t.Run("sequential path allows resolved routing var", func(t *testing.T) {
 		result, err := Instantiate(context.Background(), beads.NewMemStore(), recipe, Options{
-			Vars: map[string]string{"topic": "widgets", "review_target": "gc.review-synthesizer"},
+			Vars: map[string]string{"topic": "widgets", "review_target": "pc.review-synthesizer"},
 		})
 		if err != nil {
 			t.Fatalf("Instantiate should succeed: %v", err)
@@ -2903,7 +2903,7 @@ func TestInstantiateRejectsResidualRoutingMetadataVars(t *testing.T) {
 			Vars: map[string]string{"topic": "widgets"},
 		})
 		if err == nil {
-			t.Fatal("graph-apply Instantiate should reject unresolved {{review_target}} in gc.run_target")
+			t.Fatal("graph-apply Instantiate should reject unresolved {{review_target}} in pc.run_target")
 		}
 		if !strings.Contains(err.Error(), "unresolved variable") {
 			t.Errorf("unexpected error: %v", err)
@@ -2913,7 +2913,7 @@ func TestInstantiateRejectsResidualRoutingMetadataVars(t *testing.T) {
 		}
 	})
 
-	t.Run("graph-apply path rejects unresolved gc.routed_to", func(t *testing.T) {
+	t.Run("graph-apply path rejects unresolved pc.routed_to", func(t *testing.T) {
 		routedToRecipe := &formula.Recipe{
 			Name: "residual-routed-to-check",
 			Steps: []formula.RecipeStep{
@@ -2942,7 +2942,7 @@ func TestInstantiateRejectsResidualRoutingMetadataVars(t *testing.T) {
 
 		_, err := Instantiate(context.Background(), gaStore, routedToRecipe, Options{})
 		if err == nil {
-			t.Fatal("graph-apply Instantiate should reject unresolved {{review_target}} in gc.routed_to")
+			t.Fatal("graph-apply Instantiate should reject unresolved {{review_target}} in pc.routed_to")
 		}
 		if !strings.Contains(err.Error(), beadmeta.RoutedToMetadataKey) || !strings.Contains(err.Error(), "review_target") {
 			t.Errorf("error should mention %s and review_target: %v", beadmeta.RoutedToMetadataKey, err)
@@ -2999,10 +2999,10 @@ func TestInstantiateRejectsResidualTimeoutVars(t *testing.T) {
 					Title: "Check",
 					Type:  "task",
 					Metadata: map[string]string{
-						"gc.kind":          "ralph",
-						"gc.check_path":    "checks/pass.sh",
-						"gc.step_timeout":  stepTimeout,
-						"gc.check_timeout": "{{check_timeout}}",
+						"pc.kind":          "ralph",
+						"pc.check_path":    "checks/pass.sh",
+						"pc.step_timeout":  stepTimeout,
+						"pc.check_timeout": "{{check_timeout}}",
 					},
 				},
 			},
@@ -3023,8 +3023,8 @@ func TestInstantiateRejectsResidualTimeoutVars(t *testing.T) {
 	if err == nil {
 		t.Fatal("Instantiate should reject unresolved single-brace timeout var")
 	}
-	if !strings.Contains(err.Error(), "gc.step_timeout") || !strings.Contains(err.Error(), "step_timeout") {
-		t.Fatalf("Instantiate error = %v, want gc.step_timeout unresolved step_timeout", err)
+	if !strings.Contains(err.Error(), "pc.step_timeout") || !strings.Contains(err.Error(), "step_timeout") {
+		t.Fatalf("Instantiate error = %v, want pc.step_timeout unresolved step_timeout", err)
 	}
 
 	gaStore := &graphApplySpyStore{MemStore: beads.NewMemStore()}
@@ -3038,8 +3038,8 @@ func TestInstantiateRejectsResidualTimeoutVars(t *testing.T) {
 	if err == nil {
 		t.Fatal("graph-apply Instantiate should reject unresolved single-brace timeout var")
 	}
-	if !strings.Contains(err.Error(), "gc.step_timeout") || !strings.Contains(err.Error(), "step_timeout") {
-		t.Fatalf("graph-apply Instantiate error = %v, want gc.step_timeout unresolved step_timeout", err)
+	if !strings.Contains(err.Error(), "pc.step_timeout") || !strings.Contains(err.Error(), "step_timeout") {
+		t.Fatalf("graph-apply Instantiate error = %v, want pc.step_timeout unresolved step_timeout", err)
 	}
 }
 
@@ -3075,35 +3075,35 @@ func TestInstantiateRejectsInvalidSubstitutedTimeoutVars(t *testing.T) {
 		{
 			name: "step timeout",
 			metadata: map[string]string{
-				"gc.kind":          "ralph",
-				"gc.check_path":    "checks/pass.sh",
-				"gc.step_timeout":  "{{step_timeout}}",
-				"gc.check_timeout": "30s",
+				"pc.kind":          "ralph",
+				"pc.check_path":    "checks/pass.sh",
+				"pc.step_timeout":  "{{step_timeout}}",
+				"pc.check_timeout": "30s",
 			},
 			vars:    map[string]string{"step_timeout": "bogus"},
-			wantKey: "gc.step_timeout",
+			wantKey: "pc.step_timeout",
 		},
 		{
 			name: "check timeout",
 			metadata: map[string]string{
-				"gc.kind":          "ralph",
-				"gc.check_path":    "checks/pass.sh",
-				"gc.step_timeout":  "30s",
-				"gc.check_timeout": "{{check_timeout}}",
+				"pc.kind":          "ralph",
+				"pc.check_path":    "checks/pass.sh",
+				"pc.step_timeout":  "30s",
+				"pc.check_timeout": "{{check_timeout}}",
 			},
 			vars:    map[string]string{"check_timeout": "0s"},
-			wantKey: "gc.check_timeout",
+			wantKey: "pc.check_timeout",
 		},
 		{
 			name: "negative timeout",
 			metadata: map[string]string{
-				"gc.kind":          "ralph",
-				"gc.check_path":    "checks/pass.sh",
-				"gc.step_timeout":  "{{step_timeout}}",
-				"gc.check_timeout": "30s",
+				"pc.kind":          "ralph",
+				"pc.check_path":    "checks/pass.sh",
+				"pc.step_timeout":  "{{step_timeout}}",
+				"pc.check_timeout": "30s",
 			},
 			vars:    map[string]string{"step_timeout": "-1s"},
-			wantKey: "gc.step_timeout",
+			wantKey: "pc.step_timeout",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -3212,7 +3212,7 @@ func TestInstantiateFragmentRejectsResidualRoutingMetadataVars(t *testing.T) {
 			RootID: root.ID,
 		})
 		if err == nil {
-			t.Fatal("InstantiateFragment should reject unresolved {{review_target}} in gc.run_target")
+			t.Fatal("InstantiateFragment should reject unresolved {{review_target}} in pc.run_target")
 		}
 		if !strings.Contains(err.Error(), beadmeta.RunTargetMetadataKey) || !strings.Contains(err.Error(), "review_target") {
 			t.Errorf("error should mention %s and review_target: %v", beadmeta.RunTargetMetadataKey, err)
@@ -3234,7 +3234,7 @@ func TestInstantiateFragmentRejectsResidualRoutingMetadataVars(t *testing.T) {
 			RootID: root.ID,
 		})
 		if err == nil {
-			t.Fatal("graph-apply InstantiateFragment should reject unresolved {{review_target}} in gc.run_target")
+			t.Fatal("graph-apply InstantiateFragment should reject unresolved {{review_target}} in pc.run_target")
 		}
 		if !strings.Contains(err.Error(), beadmeta.RunTargetMetadataKey) || !strings.Contains(err.Error(), "review_target") {
 			t.Errorf("error should mention %s and review_target: %v", beadmeta.RunTargetMetadataKey, err)
@@ -3292,19 +3292,19 @@ func TestBuildRecipeApplyPlanStampsFormulaHash(t *testing.T) {
 	if root == nil {
 		t.Fatal("root node missing")
 	}
-	if got := root.Metadata["gc.formula_hash"]; got != "abc123def456" {
-		t.Errorf("gc.formula_hash = %q, want %q", got, "abc123def456")
+	if got := root.Metadata["pc.formula_hash"]; got != "abc123def456" {
+		t.Errorf("pc.formula_hash = %q, want %q", got, "abc123def456")
 	}
-	if got := root.Metadata["gc.formula_source"]; got != "/path/to/mol-hash-check.toml" {
-		t.Errorf("gc.formula_source = %q, want %q", got, "/path/to/mol-hash-check.toml")
+	if got := root.Metadata["pc.formula_source"]; got != "/path/to/mol-hash-check.toml" {
+		t.Errorf("pc.formula_source = %q, want %q", got, "/path/to/mol-hash-check.toml")
 	}
 
 	stepA := nodeByKey(plan.Nodes, "mol-hash-check.step-a")
 	if stepA == nil {
 		t.Fatal("step-a node missing")
 	}
-	if _, ok := stepA.Metadata["gc.formula_hash"]; ok {
-		t.Error("non-root node should not have gc.formula_hash")
+	if _, ok := stepA.Metadata["pc.formula_hash"]; ok {
+		t.Error("non-root node should not have pc.formula_hash")
 	}
 }
 
@@ -3325,8 +3325,8 @@ func TestBuildRecipeApplyPlanNoHashWhenEmpty(t *testing.T) {
 	if root == nil {
 		t.Fatal("root node missing")
 	}
-	if _, ok := root.Metadata["gc.formula_hash"]; ok {
-		t.Error("gc.formula_hash should not be set when ContentHash is empty")
+	if _, ok := root.Metadata["pc.formula_hash"]; ok {
+		t.Error("pc.formula_hash should not be set when ContentHash is empty")
 	}
 }
 
@@ -3356,11 +3356,11 @@ func TestInstantiateStampsFormulaHash(t *testing.T) {
 		t.Fatalf("Get root: %v", err)
 	}
 
-	if got := root.Metadata["gc.formula_hash"]; got != "abc123def456" {
-		t.Errorf("gc.formula_hash = %q, want %q", got, "abc123def456")
+	if got := root.Metadata["pc.formula_hash"]; got != "abc123def456" {
+		t.Errorf("pc.formula_hash = %q, want %q", got, "abc123def456")
 	}
-	if got := root.Metadata["gc.formula_source"]; got != "/path/to/mol-hash-check.toml" {
-		t.Errorf("gc.formula_source = %q, want %q", got, "/path/to/mol-hash-check.toml")
+	if got := root.Metadata["pc.formula_source"]; got != "/path/to/mol-hash-check.toml" {
+		t.Errorf("pc.formula_source = %q, want %q", got, "/path/to/mol-hash-check.toml")
 	}
 
 	// Non-root beads should NOT have formula hash metadata
@@ -3369,8 +3369,8 @@ func TestInstantiateStampsFormulaHash(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get step-a: %v", err)
 	}
-	if _, ok := stepA.Metadata["gc.formula_hash"]; ok {
-		t.Error("non-root bead should not have gc.formula_hash")
+	if _, ok := stepA.Metadata["pc.formula_hash"]; ok {
+		t.Error("non-root bead should not have pc.formula_hash")
 	}
 }
 
@@ -3393,8 +3393,8 @@ func TestInstantiateNoHashWhenEmpty(t *testing.T) {
 		t.Fatalf("Get root: %v", err)
 	}
 
-	if _, ok := root.Metadata["gc.formula_hash"]; ok {
-		t.Error("gc.formula_hash should not be set when ContentHash is empty")
+	if _, ok := root.Metadata["pc.formula_hash"]; ok {
+		t.Error("pc.formula_hash should not be set when ContentHash is empty")
 	}
 }
 
@@ -3429,11 +3429,11 @@ func TestInstantiateStampsFormulaVarsOnRoot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get root: %v", err)
 	}
-	if got := root.Metadata["gc.var.problem"]; got != "SAF-88 API Guidelines" {
-		t.Errorf("gc.var.problem = %q, want %q", got, "SAF-88 API Guidelines")
+	if got := root.Metadata["pc.var.problem"]; got != "SAF-88 API Guidelines" {
+		t.Errorf("pc.var.problem = %q, want %q", got, "SAF-88 API Guidelines")
 	}
-	if got := root.Metadata["gc.var.linear_id"]; got != "SAF-88" {
-		t.Errorf("gc.var.linear_id = %q, want %q", got, "SAF-88")
+	if got := root.Metadata["pc.var.linear_id"]; got != "SAF-88" {
+		t.Errorf("pc.var.linear_id = %q, want %q", got, "SAF-88")
 	}
 }
 
@@ -3466,11 +3466,11 @@ func TestInstantiateDoesNotStampEmptyVars(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get root: %v", err)
 	}
-	if got := root.Metadata["gc.var.problem"]; got != "real problem" {
-		t.Errorf("gc.var.problem = %q, want %q", got, "real problem")
+	if got := root.Metadata["pc.var.problem"]; got != "real problem" {
+		t.Errorf("pc.var.problem = %q, want %q", got, "real problem")
 	}
-	if _, exists := root.Metadata["gc.var.linear_id"]; exists {
-		t.Errorf("gc.var.linear_id should not be stamped for empty value")
+	if _, exists := root.Metadata["pc.var.linear_id"]; exists {
+		t.Errorf("pc.var.linear_id should not be stamped for empty value")
 	}
 }
 
@@ -3498,14 +3498,14 @@ func TestBuildRecipeApplyPlanStampsFormulaVarsOnRoot(t *testing.T) {
 	}
 
 	rootNode := plan.Nodes[0]
-	if got := rootNode.Metadata["gc.var.problem"]; got != "SAF-88 API Guidelines" {
-		t.Errorf("gc.var.problem = %q, want %q", got, "SAF-88 API Guidelines")
+	if got := rootNode.Metadata["pc.var.problem"]; got != "SAF-88 API Guidelines" {
+		t.Errorf("pc.var.problem = %q, want %q", got, "SAF-88 API Guidelines")
 	}
-	if got := rootNode.Metadata["gc.var.linear_id"]; got != "SAF-88" {
-		t.Errorf("gc.var.linear_id = %q, want %q", got, "SAF-88")
+	if got := rootNode.Metadata["pc.var.linear_id"]; got != "SAF-88" {
+		t.Errorf("pc.var.linear_id = %q, want %q", got, "SAF-88")
 	}
-	if _, exists := rootNode.Metadata["gc.var.context"]; exists {
-		t.Errorf("gc.var.context should not be stamped for empty value")
+	if _, exists := rootNode.Metadata["pc.var.context"]; exists {
+		t.Errorf("pc.var.context should not be stamped for empty value")
 	}
 }
 
@@ -3638,7 +3638,7 @@ func TestBuildRecipeApplyPlan_NonRootStepsGetStepType(t *testing.T) {
 
 // TestInstantiate_GraphWorkflowSkipsStepCoercion verifies that non-root
 // steps of a graph.v2 workflow (recipe.Steps[0] marked with
-// gc.kind=workflow) retain their original type rather than being
+// pc.kind=workflow) retain their original type rather than being
 // coerced to "step". Graph workflows use step beads as independently
 // claimable actionable work; coercing them would hide real work from
 // `bd ready` and stall the workflow (#1039 regression guard).
@@ -3649,7 +3649,7 @@ func TestInstantiate_GraphWorkflowSkipsStepCoercion(t *testing.T) {
 		Steps: []formula.RecipeStep{
 			{
 				ID: "wf", Title: "Workflow root", Type: "task", IsRoot: true,
-				Metadata: map[string]string{"gc.kind": "workflow"},
+				Metadata: map[string]string{"pc.kind": "workflow"},
 			},
 			{ID: "wf.body", Title: "Body work", Type: "task"},
 		},
@@ -3678,7 +3678,7 @@ func TestBuildRecipeApplyPlan_GraphWorkflowSkipsStepCoercion(t *testing.T) {
 		Steps: []formula.RecipeStep{
 			{
 				ID: "wf", Title: "Workflow root", Type: "task", IsRoot: true,
-				Metadata: map[string]string{"gc.kind": "workflow"},
+				Metadata: map[string]string{"pc.kind": "workflow"},
 			},
 			{ID: "wf.body", Title: "Body work", Type: "task"},
 		},
@@ -3740,9 +3740,9 @@ func graphAttemptRecipeForStepTypeTest() *formula.Recipe {
 				Type:   "task",
 				IsRoot: true,
 				Metadata: map[string]string{
-					"gc.kind":     "scope",
-					"gc.attempt":  "1",
-					"gc.step_ref": "wf.review.iteration.1",
+					"pc.kind":     "scope",
+					"pc.attempt":  "1",
+					"pc.step_ref": "wf.review.iteration.1",
 				},
 			},
 			{
@@ -3750,8 +3750,8 @@ func graphAttemptRecipeForStepTypeTest() *formula.Recipe {
 				Title: "Body work",
 				Type:  "task",
 				Metadata: map[string]string{
-					"gc.scope_ref": "wf.review.iteration.1",
-					"gc.step_ref":  "wf.review.iteration.1.body",
+					"pc.scope_ref": "wf.review.iteration.1",
+					"pc.step_ref":  "wf.review.iteration.1.body",
 				},
 			},
 		},

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/packregistry"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/packregistry"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 const realRegistryFixture = "testdata/gascity-packs-registry.toml"
@@ -85,13 +85,13 @@ type fixtureRelease struct {
 	version, commit, hash string
 }
 
-// writeRegistry writes a one-pack catalog for repo and points a fresh Gas City
+// writeRegistry writes a one-pack catalog for repo and points a fresh Plasma City
 // home's only registry ("fixture") at it. It returns the catalog path so a test
 // can publish more releases.
 func writeRegistry(t *testing.T, repo registryRepo, releases ...fixtureRelease) string {
 	t.Helper()
 	home := t.TempDir()
-	t.Setenv("GC_HOME", home)
+	t.Setenv("PC_HOME", home)
 	catalog := filepath.Join(t.TempDir(), "registry.toml")
 	writeCatalogReleases(t, catalog, repo, releases...)
 	if err := packregistry.SaveConfig(home, packregistry.Config{
@@ -139,12 +139,12 @@ func TestSyncLockResolvesRegistryPackConstraintToReleaseNotTag(t *testing.T) {
 	}
 }
 
-// A lock entry an older gc resolved from the repository tag satisfies the
+// A lock entry an older pc resolved from the repository tag satisfies the
 // constraint textually but is no registry release; install re-resolves it.
 func TestSyncLockReResolvesLegacyTagLockForRegistryPack(t *testing.T) {
 	repo := newRegistryRepo(t)
 	writeRegistry(t, repo, fixtureRelease{"0.1.0", repo.commit1, repo.hash1}, fixtureRelease{"0.2.0", repo.commit2, repo.hash2})
-	if _, err := packregistry.LookupPacksBySource(t.Context(), os.Getenv("GC_HOME"), repo.source); err != nil {
+	if _, err := packregistry.LookupPacksBySource(t.Context(), os.Getenv("PC_HOME"), repo.source); err != nil {
 		t.Fatalf("seeding the registry cache: %v", err)
 	}
 	city := t.TempDir()
@@ -308,10 +308,10 @@ func TestSelectRegistryReleaseAgainstRealRegistry(t *testing.T) {
 	cases := []struct {
 		pack, constraint, version, commit string
 	}{
-		{"gascity", "0.1.6", "0.1.6", "3b3b89f2011e06d84459aa7bea1552382f13930a"},
-		{"gascity", ">=0.1.6", "0.1.6", "3b3b89f2011e06d84459aa7bea1552382f13930a"},
-		{"gascity", "0.1.4", "0.1.4", "99464ed9240b1f6e6b7ab1d351f67016e1a973ff"},
-		{"gascity", "", "0.1.6", "3b3b89f2011e06d84459aa7bea1552382f13930a"},
+		{"plasmacity", "0.1.6", "0.1.6", "3b3b89f2011e06d84459aa7bea1552382f13930a"},
+		{"plasmacity", ">=0.1.6", "0.1.6", "3b3b89f2011e06d84459aa7bea1552382f13930a"},
+		{"plasmacity", "0.1.4", "0.1.4", "99464ed9240b1f6e6b7ab1d351f67016e1a973ff"},
+		{"plasmacity", "", "0.1.6", "3b3b89f2011e06d84459aa7bea1552382f13930a"},
 		{"gastown", "^0.1", "0.1.10", "33d3a430a67d1782ad364556cb566bdb01d0afe3"},
 		{"gstack", "0.1.1", "0.1.1", "390cac1a8a0478b6dfde603dae00a43ed9748d13"},
 		{"compound-engineering", "0.1.1", "0.1.1", "390cac1a8a0478b6dfde603dae00a43ed9748d13"},
@@ -334,52 +334,5 @@ func TestSelectRegistryReleaseAgainstRealRegistry(t *testing.T) {
 		if got.Version != tc.version || got.Commit != tc.commit {
 			t.Errorf("%s %q = %s@%s, want %s@%s", tc.pack, tc.constraint, got.Version, got.Commit, tc.version, tc.commit)
 		}
-	}
-}
-
-// Fully unstubbed against the real registry copy: the canonical gascity pin is
-// served offline from the synthetic cache gc materializes from its embedded
-// gascity pack, and that content must hash to the registry release it claims
-// to be. This also guards that the embedded gascity pack and its pin agree
-// with the published release.
-func TestSyncLockRealRegistryCanonicalGascityReleaseVerifiesEmbeddedContent(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("GC_HOME", home)
-	abs, err := filepath.Abs(realRegistryFixture)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := packregistry.SaveConfig(home, packregistry.Config{Registries: []packregistry.Registry{{Name: "main", Source: abs}}}); err != nil {
-		t.Fatal(err)
-	}
-	data, err := os.ReadFile(realRegistryFixture)
-	if err != nil {
-		t.Fatal(err)
-	}
-	catalog, err := packregistry.ParseCatalog(data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	pinned := strings.TrimPrefix(config.PublicGascityPackVersion, "sha:")
-	version := ""
-	for _, pack := range catalog.Packs {
-		for _, release := range pack.Releases {
-			if pack.Name == "gascity" && release.Commit == pinned {
-				version = release.Version
-			}
-		}
-	}
-	if version == "" {
-		t.Fatalf("config.PublicGascityPackVersion %s is not a gascity release in %s; refresh the fixture from gascity-packs", pinned, realRegistryFixture)
-	}
-
-	lock, err := SyncLock(t.TempDir(), map[string]config.Import{
-		"gascity": {Source: config.PublicGascityPackSource, Version: version},
-	}, InstallResolveIfNeeded)
-	if err != nil {
-		t.Fatalf("SyncLock gascity %s: %v", version, err)
-	}
-	if got := lock.Packs[config.PublicGascityPackSource]; got.Version != version || got.Commit != pinned {
-		t.Fatalf("locked %s@%s, want %s@%s", got.Version, got.Commit, version, pinned)
 	}
 }

@@ -45,7 +45,7 @@ func TestCopyDirForProvidersWithSkip_SkipsMergeablePerProviderFile(t *testing.T)
 
 // TestCopyDirForProvidersWithSkip_StillSkipsRuntimeMirrors locks the guard that
 // a caller-supplied SkipFunc is strictly additive: supplying a skip must never
-// re-enable staging of the runtime `.gc` mirror, in either the universal or the
+// re-enable staging of the runtime `.pc` mirror, in either the universal or the
 // per-provider copy phase. TestCopyDirForProviders_SkipsRuntimeMirrors covers
 // the nil-skip path; this is its non-nil counterpart.
 func TestCopyDirForProvidersWithSkip_StillSkipsRuntimeMirrors(t *testing.T) {
@@ -54,11 +54,11 @@ func TestCopyDirForProvidersWithSkip_StillSkipsRuntimeMirrors(t *testing.T) {
 
 	mustWriteFile(t, filepath.Join(src, "AGENTS.md"), []byte("universal"), 0o644)
 	// Universal-phase runtime mirror.
-	mustMkdirAll(t, filepath.Join(src, ".gc", "agents", "mayor"))
-	mustWriteFile(t, filepath.Join(src, ".gc", "agents", "mayor", "AGENTS.md"), []byte("mirror"), 0o644)
-	// Per-provider-phase runtime mirror (flattens to a top-level .gc/).
-	mustMkdirAll(t, filepath.Join(src, "per-provider", "codex", ".gc", "worktrees", "polecat"))
-	mustWriteFile(t, filepath.Join(src, "per-provider", "codex", ".gc", "worktrees", "polecat", "AGENTS.md"), []byte("mirror"), 0o644)
+	mustMkdirAll(t, filepath.Join(src, ".pc", "agents", "mayor"))
+	mustWriteFile(t, filepath.Join(src, ".pc", "agents", "mayor", "AGENTS.md"), []byte("mirror"), 0o644)
+	// Per-provider-phase runtime mirror (flattens to a top-level .pc/).
+	mustMkdirAll(t, filepath.Join(src, "per-provider", "codex", ".pc", "worktrees", "polecat"))
+	mustWriteFile(t, filepath.Join(src, "per-provider", "codex", ".pc", "worktrees", "polecat", "AGENTS.md"), []byte("mirror"), 0o644)
 	mustWriteFile(t, filepath.Join(src, "per-provider", "codex", "AGENTS.codex.md"), []byte("codex"), 0o644)
 
 	skip := func(relPath string, isDir bool) bool {
@@ -68,8 +68,8 @@ func TestCopyDirForProvidersWithSkip_StillSkipsRuntimeMirrors(t *testing.T) {
 		t.Fatalf("CopyDirForProvidersWithSkip: %v", err)
 	}
 
-	if _, err := os.Stat(filepath.Join(dst, ".gc")); !os.IsNotExist(err) {
-		t.Fatalf("runtime .gc mirror staged despite the unconditional guard, stat err = %v", err)
+	if _, err := os.Stat(filepath.Join(dst, ".pc")); !os.IsNotExist(err) {
+		t.Fatalf("runtime .pc mirror staged despite the unconditional guard, stat err = %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(dst, "AGENTS.md")); err != nil {
 		t.Fatalf("universal file should still be copied: %v", err)

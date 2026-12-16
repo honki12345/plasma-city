@@ -11,7 +11,7 @@ import (
 
 	beadsschema "github.com/steveyegge/beads/schema"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
 )
 
 // BD_IGNORE_SCHEMA_SKEW turns off the linked library's only forward-drift
@@ -171,7 +171,7 @@ func TestOpenStoreAtForCityBDSeriesFailIsExpectedFallbackWithoutNativeOpen(t *te
 	if !result.Diagnostic.ExpectedFallback {
 		t.Fatal("ExpectedFallback = false, want true for a bd_series FAIL")
 	}
-	// One-shot gc commands log at Info and above: an expected fallback prints
+	// One-shot pc commands log at Info and above: an expected fallback prints
 	// nothing there.
 	if got := logs.String(); strings.Contains(got, "level=WARN") || strings.Contains(got, "level=INFO") {
 		t.Fatalf("an expected bd_series fallback should log below INFO, got: %q", got)

@@ -3,12 +3,12 @@ package api
 import (
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
 )
 
 // documentProblemTypes annotates the generated OpenAPI ErrorModel schema with
 // the catalog of machine-readable problem-type URNs the API can return. It
-// generates the `x-gascity-problem-types` extension and the `type` examples
+// generates the `x-plasmacity-problem-types` extension and the `type` examples
 // directly from the apierr registry (apierr.Registered()), so the published
 // contract stays in lockstep with the codes the server actually mints — adding
 // a catalog entry surfaces in the spec with no edit here.
@@ -38,7 +38,7 @@ func documentProblemTypes(oapi *huma.OpenAPI) {
 	if typeSchema.Extensions == nil {
 		typeSchema.Extensions = map[string]any{}
 	}
-	typeSchema.Extensions["x-gascity-problem-types"] = urns
+	typeSchema.Extensions["x-plasmacity-problem-types"] = urns
 }
 
 func hasProblemTypeExample(examples []any, problemType string) bool {

@@ -116,7 +116,7 @@ const (
 	// stagedDirPrefix names the private directories this package creates on the
 	// box; the mktemp template and the sweep's glob are both derived from it so
 	// the two cannot drift apart.
-	stagedDirPrefix = "gc-session-"
+	stagedDirPrefix = "pc-session-"
 	// staleStagedDirMinutes is how long a staged directory must have gone
 	// untouched before the sweep treats it as orphaned. A live one exists only
 	// for the duration of a single Start, so an hour is far outside any
@@ -136,7 +136,7 @@ const (
 // cleanly, and the session comes up missing exactly the credentials it needed.
 //
 // The sweep at the top is opportunistic litter collection for the crash case: a
-// gc killed between mktemp and its cleanup leaves a secret-bearing directory on
+// pc killed between mktemp and its cleanup leaves a secret-bearing directory on
 // the box with nothing to remove it. Session staging is the only moment we know
 // the box's temp dir is in use, so it is where the previous incarnation's litter
 // gets collected. It is best-effort and its failure never blocks a session.
@@ -196,7 +196,7 @@ func heredocTag(body string) (string, error) {
 		if _, err := rand.Read(raw[:]); err != nil {
 			return "", fmt.Errorf("generating heredoc delimiter: %w", err)
 		}
-		tag := "GC_EOF_" + strings.ToUpper(hex.EncodeToString(raw[:]))
+		tag := "PC_EOF_" + strings.ToUpper(hex.EncodeToString(raw[:]))
 		if !strings.Contains(body, tag) {
 			return tag, nil
 		}

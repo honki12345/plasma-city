@@ -17,7 +17,7 @@ import (
 )
 
 // ReadCodexFile reads a Codex JSONL session file and converts it to the
-// standard Session format used by gc session logs.
+// standard Session format used by pc session logs.
 //
 // Codex entries use a different schema than Claude:
 //   - session_meta: session initialization (skipped)

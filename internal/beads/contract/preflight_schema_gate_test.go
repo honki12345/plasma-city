@@ -21,7 +21,7 @@ func schemaGateChecker(bdVersionLine string, cursors func(string) (int, int, boo
 	checker := testPreflightChecker(preflightMetadataJSON(`{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
+		"dolt_database": "plasmacity",
 		"project_id": "gc-local"
 	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server", BDVersion: "1.3.2"}, "gc-local")
 	checker.BeadsLibraryVersion = "v1.3.2"
@@ -48,8 +48,8 @@ func TestPreflightBDSeriesGate(t *testing.T) {
 		{name: "same series release", line: "bd version 1.3.2 (Homebrew)", want: PreflightCheckPass, wantVerdict: PreflightVerdictEligible},
 		{name: "same series newer patch", line: "bd version 1.3.4 (Homebrew)", want: PreflightCheckPass, wantVerdict: PreflightVerdictEligible},
 		{name: "older series is not this gate's business", line: "bd version 1.2.2 (abc)", want: PreflightCheckPass, wantVerdict: PreflightVerdictEligible},
-		{name: "bd 1.4 release candidate", line: "bd version 1.4.0-rc.4 (Build: release/1.4.0@7c0e969e2)", want: PreflightCheckFail, wantInSumm: "bd 1.4.x is a newer release series than this gc's linked beads library v1.3.2", wantVerdict: PreflightVerdictBlocked},
-		{name: "bd 1.4 GA", line: "bd version 1.4.0 (Homebrew)", want: PreflightCheckFail, wantInSumm: "gc uses the bd CLI for this scope", wantVerdict: PreflightVerdictBlocked},
+		{name: "bd 1.4 release candidate", line: "bd version 1.4.0-rc.4 (Build: release/1.4.0@7c0e969e2)", want: PreflightCheckFail, wantInSumm: "bd 1.4.x is a newer release series than this pc's linked beads library v1.3.2", wantVerdict: PreflightVerdictBlocked},
+		{name: "bd 1.4 GA", line: "bd version 1.4.0 (Homebrew)", want: PreflightCheckFail, wantInSumm: "pc uses the bd CLI for this scope", wantVerdict: PreflightVerdictBlocked},
 		{name: "bd 2.0", line: "bd version 2.0.0", want: PreflightCheckFail, wantInSumm: "bd 2.0.x", wantVerdict: PreflightVerdictBlocked},
 		{name: "v-prefixed", line: "bd version v1.4.1", want: PreflightCheckFail, wantVerdict: PreflightVerdictBlocked},
 		{name: "unparseable dev build", line: "bd version dev", want: PreflightCheckWarn, wantInSumm: "not recognized", wantVerdict: PreflightVerdictDegraded},
@@ -133,7 +133,7 @@ func TestPreflightSchemaCompatGate(t *testing.T) {
 		wantInSumm string
 	}{
 		{name: "equal", cursors: cursorsAt(66, 26), want: PreflightCheckPass},
-		{name: "main ahead", cursors: cursorsAt(74, 31), want: PreflightCheckFail, wantInSumm: "database main-lane schema is v74, ahead of the linked beads library's v66 (schema skew); gc uses the bd CLI"},
+		{name: "main ahead", cursors: cursorsAt(74, 31), want: PreflightCheckFail, wantInSumm: "database main-lane schema is v74, ahead of the linked beads library's v66 (schema skew); pc uses the bd CLI"},
 		{name: "ignored ahead only", cursors: cursorsAt(66, 31), want: PreflightCheckFail, wantInSumm: "database ignored-lane schema is v31, ahead of the linked beads library's v26"},
 		{name: "behind is not gated", cursors: cursorsAt(60, 20), want: PreflightCheckPass},
 		{name: "fresh database", cursors: cursorsAt(0, 0), want: PreflightCheckPass},
@@ -241,7 +241,7 @@ func TestClassifyBDSeries(t *testing.T) {
 	}
 }
 
-// bdNotInstalled is the error gc's bd runner returns when no bd executable is
+// bdNotInstalled is the error pc's bd runner returns when no bd executable is
 // on PATH.
 func bdNotInstalled() error { return &exec.Error{Name: "bd", Err: exec.ErrNotFound} }
 
@@ -318,7 +318,7 @@ func TestPreflightPromotionAcceptsOnlyAnAbsentBd(t *testing.T) {
 
 // A bd version that failed any other way than a missing executable leaves a
 // bd that may still be serving the scope (agent sessions run bd from PATH even
-// when gc's own runner cannot): the scope stays DEGRADED even though bd context
+// when pc's own runner cannot): the scope stays DEGRADED even though bd context
 // failed the same way and identity was verified, and the check names the
 // error.
 func TestPreflightPromotionRefusesAnUnreadableBd(t *testing.T) {
@@ -352,7 +352,7 @@ func TestPreflightPromotionRefusesAnUnreadableBd(t *testing.T) {
 // package's bd_series check and the beads-workspace binding) use for "no bd
 // answers this scope": only a missing executable counts, however it is
 // wrapped, and only as a typed error (exec.ErrNotFound, or ErrBDNotFound from
-// gc's own bd resolver), never as message text.
+// pc's own bd resolver), never as message text.
 func TestIsBDAbsentErrorMatchesOnlyAMissingExecutable(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -361,7 +361,7 @@ func TestIsBDAbsentErrorMatchesOnlyAMissingExecutable(t *testing.T) {
 	}{
 		{"no bd executable", bdNotInstalled(), true},
 		{"wrapped", fmt.Errorf("running bd version: %w", bdNotInstalled()), true},
-		{"gc's resolver found no bd", fmt.Errorf("%w: %w", ErrBDNotFound, errors.New("bd not found in PATH")), true},
+		{"pc's resolver found no bd", fmt.Errorf("%w: %w", ErrBDNotFound, errors.New("bd not found in PATH")), true},
 		{"no error", nil, false},
 		{"pinned bd is gone", &os.PathError{Op: "fork/exec", Path: "/opt/bd/1.3.4/bd", Err: syscall.ENOENT}, false},
 		{"timeout", fmt.Errorf("bd version: %w", context.DeadlineExceeded), false},

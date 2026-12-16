@@ -93,8 +93,8 @@ func TestAgentImageRebuildsBDAndGCWithPatchedGRPC(t *testing.T) {
 	}
 
 	dockerfile := readFile(t, root, "contrib/k8s/Dockerfile.agent")
-	// The agent image also ships gc, built straight from go.mod, so these floors keep
-	// gc's own grpc and x/net at or above the patched versions as well as bd's.
+	// The agent image also ships pc, built straight from go.mod, so these floors keep
+	// pc's own grpc and x/net at or above the patched versions as well as bd's.
 	requireArgsMatchGoMod(t, "contrib/k8s/Dockerfile.agent", dockerfile, readFile(t, root, "go.mod"),
 		goModPinnedArg{"GRPC_VERSION", "google.golang.org/grpc", "v1.83.2"},
 		goModPinnedArg{"THRIFT_VERSION", "github.com/apache/thrift", "v0.24.0"},
@@ -121,8 +121,8 @@ func TestAgentImageRebuildsBDAndGCWithPatchedGRPC(t *testing.T) {
 		`-X main.Commit=${BD_SOURCE_REF}`,
 		`-X main.Branch=${BD_BRANCH}`,
 		`COPY --from=bd-builder /out/bd /usr/local/bin/bd`,
-		`CGO_ENABLED=0 go build -o gc ./cmd/gc`,
-		`RUN gc version`,
+		`CGO_ENABLED=0 go build -o pc ./cmd/pc`,
+		`RUN pc version`,
 	} {
 		if !strings.Contains(dockerfile, want) {
 			t.Errorf("contrib/k8s/Dockerfile.agent missing %q", want)
@@ -143,10 +143,6 @@ func TestAgentImageRebuildsBDAndGCWithPatchedGRPC(t *testing.T) {
 		t.Error("contrib/k8s/Dockerfile.agent must declare BASE_IMAGE globally before its first FROM")
 	}
 
-	workflow := readFile(t, root, ".github/workflows/container-scan.yml")
-	if !strings.Contains(workflow, "CGO_ENABLED=0 go build -o gc ./cmd/gc") {
-		t.Error("container scan must build gc with the release's portable CGO_ENABLED=0 configuration")
-	}
 }
 
 func TestMCPMailImagePinsPatchedPythonDependencies(t *testing.T) {
@@ -398,7 +394,7 @@ func TestTrivyIgnoreRejectsPurlScopedWaivers(t *testing.T) {
 // it forces grpc, so a waiver on those paths would let the scan gate mask a regressed
 // rebuild instead of proving the fix holds. The one surviving reviewed waiver is
 // CVE-2026-56852 for kubectl, which is an upstream-signed prebuilt this repo installs
-// rather than builds, so nothing here can move its dependencies. gc's module waivers
+// rather than builds, so nothing here can move its dependencies. pc's module waivers
 // are enforced separately by TestTrivyIgnoreDropsGCModuleWaiversPastThreshold.
 func TestTrivyIgnoreDropsStdlibWaiversForRebuiltTools(t *testing.T) {
 	root := repoRoot(t)
@@ -427,7 +423,7 @@ func TestTrivyIgnoreDropsStdlibWaiversForRebuiltTools(t *testing.T) {
 	}
 	// Waivers that survive, checked as present so an entry cannot be dropped without
 	// a deliberate edit here, and as the only rebuilt-path entries allowed, so the set
-	// cannot grow without one either. The bd and gc paths of the grpc pair were removed
+	// cannot grow without one either. The bd and pc paths of the grpc pair were removed
 	// after both moved to 1.83.2; the gh and Dolt grpc paths (CVE-2026-84304,
 	// CVE-2026-84445) were removed once Dockerfile.base's own GRPC_VERSION also reached
 	// 1.83.2, clearing both CVEs for both binaries. The thrift entry (CVE-2026-43871)
@@ -544,13 +540,13 @@ func requireArgsMatchGoMod(t *testing.T, name, dockerfile, goMod string, pins ..
 	}
 }
 
-// TestTrivyIgnoreDropsGCModuleWaiversPastThreshold enforces that no usr/local/bin/gc
+// TestTrivyIgnoreDropsGCModuleWaiversPastThreshold enforces that no usr/local/bin/pc
 // x/net, x/crypto, or grpc CVE waiver outlives the go.mod bump that fixes it. Unlike the
-// rebuilt tools (bd, dolt, gh), gc is built straight from this module, so a waiver on a
-// gc path is only honest while go.mod still pins a vulnerable version. Each CVE records
+// rebuilt tools (bd, dolt, gh), pc is built straight from this module, so a waiver on a
+// pc path is only honest while go.mod still pins a vulnerable version. Each CVE records
 // the module and the first version that fixes it (taken from the waiver's own removal
-// text); once go.mod reaches that version the gc path must be dropped, or the container
-// scan would stay green without proving the gc binary is clean.
+// text); once go.mod reaches that version the pc path must be dropped, or the container
+// scan would stay green without proving the pc binary is clean.
 func TestTrivyIgnoreDropsGCModuleWaiversPastThreshold(t *testing.T) {
 	root := repoRoot(t)
 
@@ -609,7 +605,7 @@ func TestTrivyIgnoreDropsGCModuleWaiversPastThreshold(t *testing.T) {
 		}
 		waivesGC := false
 		for _, p := range v.Paths {
-			if p == "usr/local/bin/gc" {
+			if p == "usr/local/bin/pc" {
 				waivesGC = true
 			}
 		}
@@ -617,25 +613,25 @@ func TestTrivyIgnoreDropsGCModuleWaiversPastThreshold(t *testing.T) {
 			continue
 		}
 		if semverAtLeast(have[fix.module], parseModuleSemver(t, fix.fixVersion)) {
-			t.Errorf("%s still waives usr/local/bin/gc but go.mod pins %s >= %s, which fixes it; drop the gc path so the container scan proves the gc binary is clean", v.ID, fix.module, fix.fixVersion)
+			t.Errorf("%s still waives usr/local/bin/pc but go.mod pins %s >= %s, which fixes it; drop the pc path so the container scan proves the pc binary is clean", v.ID, fix.module, fix.fixVersion)
 		}
 	}
 }
 
-// TestGoModPinsXModPastGCFinding guards the gc half of the same container-scan
-// finding the Dockerfile overrides cover for gh. gc is built straight from this
+// TestGoModPinsXModPastGCFinding guards the pc half of the same container-scan
+// finding the Dockerfile overrides cover for gh. pc is built straight from this
 // module rather than from pinned third-party source, so no `go get` in a Dockerfile
 // can move it: the only floor is go.mod's own pin, and dropping that pin back below
-// the fixed version would put the vulnerable module into usr/local/bin/gc with
+// the fixed version would put the vulnerable module into usr/local/bin/pc with
 // nothing in the build failing.
 func TestGoModPinsXModPastGCFinding(t *testing.T) {
-	// The first version Trivy names as fixed for the x/mod findings on usr/local/bin/gc.
+	// The first version Trivy names as fixed for the x/mod findings on usr/local/bin/pc.
 	const xmodFixVersion = "v0.40.0"
 
 	goMod := readFile(t, repoRoot(t), "go.mod")
 	have := goModVersion(t, goMod, "golang.org/x/mod")
 	if !semverAtLeast(have, parseModuleSemver(t, xmodFixVersion)) {
-		t.Errorf("go.mod pins golang.org/x/mod below %s, so the gc binary carries the flagged module; raise the pin rather than waiving the gc path", xmodFixVersion)
+		t.Errorf("go.mod pins golang.org/x/mod below %s, so the pc binary carries the flagged module; raise the pin rather than waiving the pc path", xmodFixVersion)
 	}
 }
 

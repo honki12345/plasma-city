@@ -1,14 +1,14 @@
 // Package transcriptmeta records, in a small sidecar file next to a provider
-// transcript, the gc session id that produced that transcript. A reader that
-// sees only the transcript file by its path — with no access to gc's internal
+// transcript, the pc session id that produced that transcript. A reader that
+// sees only the transcript file by its path — with no access to pc's internal
 // session state — can read the sidecar to recover the session id and correlate
-// the transcript with gc's event stream.
+// the transcript with pc's event stream.
 //
 // Writing is off unless SetEnabled(true) is called for the process. Installs
 // that do not opt into event-stream correlation never create these files. The
 // gate is per-process: it is armed in the supervisor, which delivers the runs
 // this targets. A one-shot CLI process that delivers a turn in-process (no
-// supervisor, e.g. GC_NO_API) does not arm it, so those turns write no sidecar
+// supervisor, e.g. PC_NO_API) does not arm it, so those turns write no sidecar
 // until the supervisor next touches the transcript — an accepted coverage gap,
 // not a correctness risk (it only ever under-writes, never writes when off).
 package transcriptmeta
@@ -20,7 +20,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // Suffix is appended to a transcript's resolved path to form its sidecar path.

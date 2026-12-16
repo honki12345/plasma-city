@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 const (
@@ -20,7 +20,7 @@ const (
 func waitForBeadCondition(t *testing.T, cityDir, beadID string, timeout time.Duration, predicate func(graphBead) bool) (graphBead, error) {
 	t.Helper()
 
-	eventLog := filepath.Join(cityDir, ".gc", "events.jsonl")
+	eventLog := filepath.Join(cityDir, ".pc", "events.jsonl")
 	offset := eventLogOffset(eventLog)
 
 	if bead, err := tryShowBead(cityDir, beadID); err == nil {

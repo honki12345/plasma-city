@@ -25,9 +25,9 @@ func TestResolveHomeReportsBranchProvenanceWithoutPathGuessing(t *testing.T) {
 		wantTempCalls int
 	}{
 		{
-			name:          "explicit GC_HOME that resembles temp remains explicit",
-			gcHome:        "  /tmp/gc-home-explicit  ",
-			wantPath:      "/tmp/gc-home-explicit",
+			name:          "explicit PC_HOME that resembles temp remains explicit",
+			gcHome:        "  /tmp/pc-home-explicit  ",
+			wantPath:      "/tmp/pc-home-explicit",
 			wantSource:    ProvenanceExplicit,
 			wantUserCalls: 0,
 			wantTempCalls: 0,
@@ -35,7 +35,7 @@ func TestResolveHomeReportsBranchProvenanceWithoutPathGuessing(t *testing.T) {
 		{
 			name:          "user home",
 			userHome:      "/home/alice",
-			wantPath:      "/home/alice/.gc",
+			wantPath:      "/home/alice/.pc",
 			wantSource:    ProvenanceUserHome,
 			wantUserCalls: 1,
 			wantTempCalls: 0,
@@ -43,8 +43,8 @@ func TestResolveHomeReportsBranchProvenanceWithoutPathGuessing(t *testing.T) {
 		{
 			name:          "MkdirTemp fallback",
 			userHomeErr:   errNoHome,
-			temporaryHome: "/tmp/gc-home-random",
-			wantPath:      "/tmp/gc-home-random",
+			temporaryHome: "/tmp/pc-home-random",
+			wantPath:      "/tmp/pc-home-random",
 			wantSource:    ProvenanceMkdirTemp,
 			wantUserCalls: 1,
 			wantTempCalls: 1,
@@ -53,7 +53,7 @@ func TestResolveHomeReportsBranchProvenanceWithoutPathGuessing(t *testing.T) {
 			name:          "last resort fallback",
 			userHomeErr:   errNoHome,
 			temporaryErr:  errNoTemp,
-			wantPath:      "/var/tmp/gc-home-4242",
+			wantPath:      "/var/tmp/pc-home-4242",
 			wantSource:    ProvenanceLastResort,
 			wantUserCalls: 1,
 			wantTempCalls: 1,
@@ -64,8 +64,8 @@ func TestResolveHomeReportsBranchProvenanceWithoutPathGuessing(t *testing.T) {
 			userCalls, tempCalls := 0, 0
 			deps := homeResolverDeps{
 				getenv: func(name string) string {
-					if name != "GC_HOME" {
-						t.Fatalf("getenv(%q), want GC_HOME", name)
+					if name != "PC_HOME" {
+						t.Fatalf("getenv(%q), want PC_HOME", name)
 					}
 					return test.gcHome
 				},
@@ -75,7 +75,7 @@ func TestResolveHomeReportsBranchProvenanceWithoutPathGuessing(t *testing.T) {
 				},
 				mkdirTemp: func(dir, pattern string) (string, error) {
 					tempCalls++
-					if dir != "" || pattern != "gc-home-*" {
+					if dir != "" || pattern != "pc-home-*" {
 						t.Fatalf("MkdirTemp(%q, %q)", dir, pattern)
 					}
 					return test.temporaryHome, test.temporaryErr
@@ -110,7 +110,7 @@ func TestResolveHomeReadOnlyNeverCreatesFallback(t *testing.T) {
 	if tempCalls != 0 {
 		t.Fatalf("read-only resolve called MkdirTemp %d times", tempCalls)
 	}
-	if got.Path() != "/tmp/gc-home-99" || got.Provenance() != ProvenanceLastResort {
+	if got.Path() != "/tmp/pc-home-99" || got.Provenance() != ProvenanceLastResort {
 		t.Fatalf("read-only resolve = (%q, %v), want deterministic last-resort candidate", got.Path(), got.Provenance())
 	}
 }
@@ -137,7 +137,7 @@ func TestProvenanceStringValuesAreStable(t *testing.T) {
 		want       string
 	}{
 		{name: "zero value is unknown", provenance: Provenance(0), want: "unknown"},
-		{name: "explicit GC_HOME", provenance: ProvenanceExplicit, want: "explicit-gc-home"},
+		{name: "explicit PC_HOME", provenance: ProvenanceExplicit, want: "explicit-gc-home"},
 		{name: "user home", provenance: ProvenanceUserHome, want: "user-home"},
 		{name: "temporary fallback", provenance: ProvenanceMkdirTemp, want: "temporary-fallback"},
 		{name: "last-resort fallback", provenance: ProvenanceLastResort, want: "last-resort-fallback"},
@@ -154,7 +154,7 @@ func TestProvenanceStringValuesAreStable(t *testing.T) {
 
 func TestPublicResolversUseExplicitGCHome(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "explicit-gc-home")
-	t.Setenv("GC_HOME", "  "+dir+"  ")
+	t.Setenv("PC_HOME", "  "+dir+"  ")
 
 	resolvers := []struct {
 		name    string
@@ -178,7 +178,7 @@ func TestResolveReadOnlyPublicNeverCreatesTemporaryFallback(t *testing.T) {
 		t.Skip("controlled os.TempDir and os.UserHomeDir environment applies to Unix")
 	}
 	tempRoot := t.TempDir()
-	t.Setenv("GC_HOME", "")
+	t.Setenv("PC_HOME", "")
 	t.Setenv("HOME", "")
 	t.Setenv("TMPDIR", tempRoot)
 
@@ -256,25 +256,25 @@ func TestInspectProductUsageHomeRejectsUnstableRelativeAndUncleanPaths(t *testin
 
 func TestDefaultUsesGCHome(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("GC_HOME", dir)
+	t.Setenv("PC_HOME", dir)
 
 	if got := Default(); got != dir {
 		t.Fatalf("Default() = %q, want %q", got, dir)
 	}
 }
 
-// TestDefaultAvoidsSharedTempFallback guards #3506: when GC_HOME is unset and
+// TestDefaultAvoidsSharedTempFallback guards #3506: when PC_HOME is unset and
 // the user home cannot be resolved, Default() must not hand back the shared
-// os.TempDir()/.gc path. That path is world-writable and shared across every
+// os.TempDir()/.pc path. That path is world-writable and shared across every
 // process and user on the host, so concurrent processes clobber each other's
 // state and unrelated city scans pick it up as a real city.
 func TestDefaultAvoidsSharedTempFallback(t *testing.T) {
-	t.Setenv("GC_HOME", "")
+	t.Setenv("PC_HOME", "")
 	t.Setenv("HOME", "") // forces os.UserHomeDir() to fail on unix
 
 	got := Default()
 
-	if shared := filepath.Join(os.TempDir(), ".gc"); got == shared {
+	if shared := filepath.Join(os.TempDir(), ".pc"); got == shared {
 		t.Fatalf("Default() = %q, want a process-isolated path, not the shared %q", got, shared)
 	}
 	// Must never be empty: callers join the result into a path (e.g.
@@ -289,7 +289,7 @@ func TestDefaultAvoidsSharedTempFallback(t *testing.T) {
 }
 
 func TestRegistryPathsUseHome(t *testing.T) {
-	home := filepath.Join(t.TempDir(), "gc")
+	home := filepath.Join(t.TempDir(), "pc")
 
 	if got, want := RegistriesPath(home), filepath.Join(home, "registries.toml"); got != want {
 		t.Fatalf("RegistriesPath() = %q, want %q", got, want)

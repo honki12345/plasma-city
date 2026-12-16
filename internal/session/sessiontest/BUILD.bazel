@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "sessiontest",
     srcs = ["sessiontest.go"],
-    importpath = "github.com/gastownhall/gascity/internal/session/sessiontest",
+    importpath = "github.com/honki12345/plasma-city/internal/session/sessiontest",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beads",

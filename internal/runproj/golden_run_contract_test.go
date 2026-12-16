@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // This file is the end-to-end contract gate for the run projection. The rest of
@@ -98,7 +98,7 @@ func TestContractGraphV2RunProjectsThroughEventsToSummaryAndDetail(t *testing.T)
 	if activeLane.Phase == "complete" {
 		t.Errorf("in-flight lane phase = %q, want a non-terminal phase", activeLane.Phase)
 	}
-	// Formula identity must survive the event chain (it rides gc.formula metadata).
+	// Formula identity must survive the event chain (it rides pc.formula metadata).
 	if activeLane.Formula.Status != "known" || activeLane.Formula.Name != "mol-adopt-pr-v2" {
 		t.Errorf("in-flight lane formula = %+v, want known/mol-adopt-pr-v2", activeLane.Formula)
 	}
@@ -139,7 +139,7 @@ func TestContractGraphV2RunProjectsThroughEventsToSummaryAndDetail(t *testing.T)
 }
 
 // TestContractFailedStepPresentsFailedNodeThroughEvents proves a step that closes
-// with gc.outcome=fail surfaces as a "failed" node once its lifecycle is projected
+// with pc.outcome=fail surfaces as a "failed" node once its lifecycle is projected
 // through the event chain. The root is left in_progress so the terminal-root clamp
 // stays inert: the "failed" status is unambiguously the work of presentationStatus
 // (detail_nodeshape.go), not the clamp.
@@ -153,7 +153,7 @@ func TestContractFailedStepPresentsFailedNodeThroughEvents(t *testing.T) {
 		runBeadEvent(3, events.BeadCreated, clampStepBead(rootID, rootID+".1", "preflight", "open", nil)),
 		runBeadEvent(4, events.BeadClosed, clampStepBead(rootID, rootID+".1", "preflight", "closed", nil)),
 		// A review step that runs then closes failed: created → in_progress → closed
-		// carrying gc.outcome=fail.
+		// carrying pc.outcome=fail.
 		runBeadEvent(5, events.BeadCreated, clampStepBead(rootID, rootID+".2", "review-loop", "open", nil)),
 		runBeadEvent(6, events.BeadUpdated, clampStepBead(rootID, rootID+".2", "review-loop", "in_progress", nil)),
 		runBeadEvent(7, events.BeadClosed, clampStepBead(rootID, rootID+".2", "review-loop", "closed",
@@ -178,7 +178,7 @@ func TestContractFailedStepPresentsFailedNodeThroughEvents(t *testing.T) {
 		t.Fatalf("failed step node %q not found; nodes=%+v", "review-loop", detail.Nodes)
 	}
 	if node.Status != "failed" {
-		t.Errorf("failed step node status = %q, want failed (closed + gc.outcome=fail)", node.Status)
+		t.Errorf("failed step node status = %q, want failed (closed + pc.outcome=fail)", node.Status)
 	}
 	if statuses := nodeStatusByID(detail); statuses["preflight"] != "completed" {
 		t.Errorf("clean step node status = %q, want completed", statuses["preflight"])

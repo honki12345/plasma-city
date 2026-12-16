@@ -10,7 +10,7 @@ import (
 func TestPreflightResultRedactsBeforeSerialization(t *testing.T) {
 	result := NewPreflightResult(PreflightResult{
 		Verdict: PreflightVerdictBlocked,
-		Scope:   "/tmp/gascity",
+		Scope:   "/tmp/plasmacity",
 		Checks: []PreflightCheckResult{
 			NewPreflightCheckResult(
 				PreflightCheckMetadataBackend,
@@ -23,10 +23,10 @@ func TestPreflightResultRedactsBeforeSerialization(t *testing.T) {
 					MetadataProjectID: "gc-local-visible",
 					DBProjectID:       "db-visible",
 					AdditionalDiagnostics: []PreflightDetailField{
-						// A diagnostic contributed for a backend gc does not
+						// A diagnostic contributed for a backend pc does not
 						// implement travels through the extension field, which
 						// is exactly where the redaction rules have to hold.
-						{Key: "storage_dsn", Value: "postgres://operator:swordfish@db.example.com/gascity"},
+						{Key: "storage_dsn", Value: "postgres://operator:swordfish@db.example.com/plasmacity"},
 						{Key: "session_passwd", Value: "passwd-value"},
 						{Key: "client_secret", Value: "secret-value"},
 						{Key: "routing_token", Value: "routing-token-value"},
@@ -75,7 +75,7 @@ func TestPreflightResultRedactsBeforeSerialization(t *testing.T) {
 func TestPreflightBlockedDiagnosticStableFields(t *testing.T) {
 	result := NewPreflightResult(PreflightResult{
 		Verdict: PreflightVerdictBlocked,
-		Scope:   "/home/operator/projects/gascity",
+		Scope:   "/home/operator/projects/plasmacity",
 		Checks: []PreflightCheckResult{
 			NewPreflightCheckResult(
 				PreflightCheckIdentityMatch,

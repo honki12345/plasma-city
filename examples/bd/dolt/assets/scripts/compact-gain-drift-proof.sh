@@ -1,6 +1,6 @@
 #!/bin/sh
 # compact-gain-drift-proof.sh — Option A row-preservation proof for the
-# post-flatten gain+drift case (gastownhall/gascity#2846).
+# post-flatten gain+drift case (honki12345/plasma-city#2846).
 #
 # When verify_counts sees a table gain rows AND its value hash drift, the
 # safety property at stake ("pre-flight rows remain reachable") cannot be

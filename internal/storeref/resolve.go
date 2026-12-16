@@ -5,7 +5,7 @@ package storeref
 //
 // The typed-store split shipped a PLACEMENT contract — every class has exactly
 // one authoritative accessor for "which store OWNS creates of class C"
-// (cmd/gc/class_store.go's resolveClassStore). It never shipped a LOOKUP
+// (cmd/pc/class_store.go's resolveClassStore). It never shipped a LOOKUP
 // contract, and lookup was answered instead at ~90 call sites, each assembling
 // its own store list from two binding-blind base enumerators plus a per-site
 // re-derivation of the identity gate, the leg order, the dedupe rule and the
@@ -22,7 +22,7 @@ package storeref
 //     and never routed (#5128).
 //
 //   ByID, id outside every reserved namespace
-//     [binding as a residence probe, work, shadows]. `gc storage migrate`
+//     [binding as a residence probe, work, shadows]. `pc storage migrate`
 //     preserves ids, so a relocated bead keeps its work-era prefix; nil from
 //     the namespace gate means "cannot decide", never "work owns it"
 //     (ga-axin6/#5245, #5132). Retired per ClassBinding.MintsReserved. The
@@ -78,8 +78,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // Intent is a QUESTION about residency. The six are the census's own pattern
@@ -142,7 +142,7 @@ type WorkAxisRouter interface {
 	WorkLegsForID(id string) []Leg
 }
 
-// RoutedWork is the claimable/ready federation: `gc ready`, demand tiers.
+// RoutedWork is the claimable/ready federation: `pc ready`, demand tiers.
 type RoutedWork struct{}
 
 // AssignedWorkPurpose selects between the two leg shapes the assigned-work
@@ -612,7 +612,7 @@ func ResolveOwnerRow(p ResolvedPlan, id string) (Owner, error) {
 // ResolveBindingOwner is the ModeFirstOwner executor for a caller that owns its
 // own work axis: it answers only the BINDING half of the by-id question.
 //
-// `gc convoy`'s member scan and `gc beads show`'s store fallback reach a work
+// `pc convoy`'s member scan and `pc beads show`'s store fallback reach a work
 // store that is not a beads.Store — a directory of files, a subprocess they
 // shell out to — so they cannot let the resolver walk the work leg on their
 // behalf. What they need is the one thing they cannot compute themselves:
@@ -620,15 +620,15 @@ func ResolveOwnerRow(p ResolvedPlan, id string) (Owner, error) {
 // answered; run your own axis", and it is returned WITHOUT touching the work
 // leg the plan carries for everyone else.
 //
-// The `gc bd` class door is a caller of that SHAPE which this seam does not yet
+// The `pc bd` class door is a caller of that SHAPE which this seam does not yet
 // serve, and naming it here would misreport the tree. It reaches its binding
-// through cmd/gc's plain bindings memo and hand-rolls the tolerated-refusal
-// carve-out over its own graph handle (cmd/gc/cmd_bd_by_id.go,
-// cmd/gc/claim_class_route.go), so it never sees the proven-relic bit and still
+// through cmd/pc's plain bindings memo and hand-rolls the tolerated-refusal
+// carve-out over its own graph handle (cmd/pc/cmd_bd_by_id.go,
+// cmd/pc/claim_class_route.go), so it never sees the proven-relic bit and still
 // answers — and closes — a refused city's by-id read from the frozen
 // pre-migration copy. Converting it is deferred, not done: ga-3htcm.
 //
-// That untouched work leg is the whole point. `gc storage migrate` preserved
+// That untouched work leg is the whole point. `pc storage migrate` preserved
 // ids and deleted nothing, so the work store still holds a frozen copy of every
 // relocated bead. Probing it here would hand a caller its own stale copy as an
 // authoritative owner — succeeding, against the wrong store, with no
@@ -664,7 +664,7 @@ func ResolveBindingOwner(p ResolvedPlan, id string) (Owner, bool, error) {
 //
 // It is a sentinel as well as a sentence because the remedy is the CALLER's to
 // phrase: this package knows the reason, and not what a plane has to do to make
-// the condition go away. cmd/gc's by-id seam matches on it and appends its own.
+// the condition go away. cmd/pc's by-id seam matches on it and appends its own.
 var ErrProvenRelicRefusal = errors.New("a relic proof for this id (the binding holds it, the migration's copy manifest records delivering it there, or, with no manifest to read, the binding holds ids outside its reserved namespaces) makes this binding's standing storage refusal a denial rather than a leg to skip")
 
 // resolveByID is the leg walk both ModeFirstOwner executors share. found
@@ -827,7 +827,7 @@ func Union[T any](p ResolvedPlan, id func(T) string, fn func(Leg) ([]T, error)) 
 // inside Walk: one that fans the legs out CONCURRENTLY (the controller's census
 // arms, which read every leg in parallel and fold per-arm partials), or one that
 // resolves the leg set once and reads it repeatedly under different queries (the
-// `gc ready` reader, whose three arms share one leg set).
+// `pc ready` reader, whose three arms share one leg set).
 //
 // Those consumers still must not hand-roll a store list, because the two things
 // a hand-rolled list loses are the two things that were wrong at 31 call sites:

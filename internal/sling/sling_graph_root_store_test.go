@@ -3,13 +3,13 @@ package sling
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/splittest"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/splittest"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
 )
 
 // This file pins the store the source-workflow REPLACEMENT machinery reads and
@@ -111,7 +111,7 @@ func TestSourceWorkflowRootByIDReadsTheGraphStore(t *testing.T) {
 // open — a live root with no source, which the dispatcher keeps trying to run.
 func TestPendingGraphWorkflowLaunchRollbackClosesTheGraphSubtree(t *testing.T) {
 	deps, _, graph := splitSlingDeps(t, &config.City{Workspace: config.Workspace{Name: "test"}})
-	root, member := newGraphResidentWorkflowRoot(t, graph, "gc-source", "city:test-city")
+	root, member := newGraphResidentWorkflowRoot(t, graph, "pc-source", "city:test-city")
 
 	launch := pendingGraphWorkflowLaunch(root.ID, "", config.Agent{Name: "mayor"}, "formula", "graph-work", deps)
 	if err := launch.rollback(); err != nil {
@@ -139,7 +139,7 @@ func TestPendingGraphWorkflowLaunchRollbackClosesTheGraphSubtree(t *testing.T) {
 // rollback that restores it when the replacement's launch fails.
 //
 // Both are called with one store expression inside attachFormulaToBead, and both
-// have the same subject — a graph.v2 root keyed by gc.graphv2_root_key, which
+// have the same subject — a graph.v2 root keyed by pc.graphv2_root_key, which
 // only ever exists in the graph store. A snapshot taken from the work ledger is
 // empty, so --force silently replaces nothing and the rollback has nothing to
 // restore.
@@ -205,7 +205,7 @@ func TestGraphRootStoreCollapsesWhenGraphIsNotRelocated(t *testing.T) {
 	}
 }
 
-// rootKeyQuerySpy counts the gc.graphv2_root_key lookups a store answers. That
+// rootKeyQuerySpy counts the pc.graphv2_root_key lookups a store answers. That
 // query is the replacement machinery's own fingerprint — closeFailedGraphV2RootsByKey
 // and snapshotGraphV2ReplacementRoot both run it — so counting it names WHICH
 // STORE the call site reached for, which a test that calls the helper directly
@@ -225,7 +225,7 @@ func (s *rootKeyQuerySpy) ListByMetadata(match map[string]string, limit int, opt
 // TestForcedGraphV2ReplacementQueriesTheGraphStoreNotTheWorkLedger is the
 // CALL-SITE assertion for the snapshot/rollback pair in attachFormulaToBead.
 //
-// A forced launch looks up the root it is replacing by gc.graphv2_root_key.
+// A forced launch looks up the root it is replacing by pc.graphv2_root_key.
 // Only the graph store ever holds such a root, so the work ledger must never be
 // asked: a lookup there returns empty, --force replaces nothing, and a second
 // live root is launched beside the first.
@@ -250,10 +250,10 @@ func TestForcedGraphV2ReplacementQueriesTheGraphStoreNotTheWorkLedger(t *testing
 	}
 
 	if graphSpy.rootKeyQueries == 0 {
-		t.Errorf("the forced launch never asked the graph store for a gc.graphv2_root_key root; the replacement lookup ran somewhere else")
+		t.Errorf("the forced launch never asked the graph store for a pc.graphv2_root_key root; the replacement lookup ran somewhere else")
 	}
 	if workSpy.rootKeyQueries != 0 {
-		t.Errorf("the forced launch asked the WORK ledger for a gc.graphv2_root_key root %d time(s); only the graph store holds one, so that lookup is always empty and --force silently replaces nothing", workSpy.rootKeyQueries)
+		t.Errorf("the forced launch asked the WORK ledger for a pc.graphv2_root_key root %d time(s); only the graph store holds one, so that lookup is always empty and --force silently replaces nothing", workSpy.rootKeyQueries)
 	}
 }
 

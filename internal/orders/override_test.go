@@ -274,7 +274,7 @@ func TestApplyOverrides_RiglessHintExcludesUnrelatedOrders(t *testing.T) {
 }
 
 // TestApplyOverrides_PreservesNotFoundSubstring is a regression guard for
-// cmd/gc/order_dispatch_test.go's TestBuildOrderDispatcherOverrideNotFoundNonFatal,
+// cmd/pc/order_dispatch_test.go's TestBuildOrderDispatcherOverrideNotFoundNonFatal,
 // which asserts strings.Contains(stderr, "not found"). If we change the
 // error wording in the future, this test fails first and forces an update
 // to the dispatcher test in the same change.

@@ -105,19 +105,19 @@ func TestCopyDirForProviders_SkipsRuntimeMirrors(t *testing.T) {
 	dst := t.TempDir()
 
 	mustWriteFile(t, filepath.Join(src, "AGENTS.md"), []byte("instructions"), 0o644)
-	mustMkdirAll(t, filepath.Join(src, ".gc", "agents", "mayor", ".codex"))
-	mustWriteFile(t, filepath.Join(src, ".gc", "agents", "mayor", ".codex", "hooks.json"), []byte(`{"hooks":{}}`), 0o644)
+	mustMkdirAll(t, filepath.Join(src, ".pc", "agents", "mayor", ".codex"))
+	mustWriteFile(t, filepath.Join(src, ".pc", "agents", "mayor", ".codex", "hooks.json"), []byte(`{"hooks":{}}`), 0o644)
 	mustMkdirAll(t, filepath.Join(src, "per-provider", "codex", ".codex"))
 	mustWriteFile(t, filepath.Join(src, "per-provider", "codex", ".codex", "hooks.json"), []byte(`{"hooks":{"SessionStart":[]}}`), 0o644)
-	mustMkdirAll(t, filepath.Join(src, "per-provider", "codex", ".gc", "worktrees", "polecat", ".codex"))
-	mustWriteFile(t, filepath.Join(src, "per-provider", "codex", ".gc", "worktrees", "polecat", ".codex", "hooks.json"), []byte(`{"hooks":{}}`), 0o644)
+	mustMkdirAll(t, filepath.Join(src, "per-provider", "codex", ".pc", "worktrees", "polecat", ".codex"))
+	mustWriteFile(t, filepath.Join(src, "per-provider", "codex", ".pc", "worktrees", "polecat", ".codex", "hooks.json"), []byte(`{"hooks":{}}`), 0o644)
 
 	if err := CopyDirForProviders(src, dst, []string{"codex"}, io.Discard); err != nil {
 		t.Fatalf("CopyDirForProviders: %v", err)
 	}
 
-	if _, err := os.Stat(filepath.Join(dst, ".gc")); !os.IsNotExist(err) {
-		t.Fatalf("runtime .gc mirror copied into destination, stat err = %v", err)
+	if _, err := os.Stat(filepath.Join(dst, ".pc")); !os.IsNotExist(err) {
+		t.Fatalf("runtime .pc mirror copied into destination, stat err = %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(dst, "AGENTS.md")); err != nil {
 		t.Fatalf("universal file should still be copied: %v", err)
@@ -133,7 +133,7 @@ func TestCopyDirForProviders_KiroPreservesExistingWorkspaceInstructions(t *testi
 
 	mustMkdirAll(t, filepath.Join(src, "per-provider", "kiro", ".kiro", "agents"))
 	mustWriteFile(t, filepath.Join(src, "per-provider", "kiro", "AGENTS.md"), []byte("fallback instructions"), 0o644)
-	mustWriteFile(t, filepath.Join(src, "per-provider", "kiro", ".kiro", "agents", "gascity.json"), []byte(`{"name":"gascity"}`), 0o644)
+	mustWriteFile(t, filepath.Join(src, "per-provider", "kiro", ".kiro", "agents", "plasmacity.json"), []byte(`{"name":"plasmacity"}`), 0o644)
 	mustWriteFile(t, filepath.Join(dst, "AGENTS.md"), []byte("project instructions"), 0o600)
 
 	if err := CopyDirForProviders(src, dst, []string{"kiro"}, io.Discard); err != nil {
@@ -154,7 +154,7 @@ func TestCopyDirForProviders_KiroPreservesExistingWorkspaceInstructions(t *testi
 	if got := info.Mode().Perm(); got != 0o600 {
 		t.Fatalf("AGENTS.md mode = %v, want 0600", got)
 	}
-	if _, err := os.Stat(filepath.Join(dst, ".kiro", "agents", "gascity.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(dst, ".kiro", "agents", "plasmacity.json")); err != nil {
 		t.Fatalf("expected Kiro agent config to be staged: %v", err)
 	}
 }

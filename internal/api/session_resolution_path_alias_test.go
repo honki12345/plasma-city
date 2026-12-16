@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // createPoolSessionBead creates a session bead that simulates a pool session
@@ -39,9 +39,9 @@ func TestResolveSessionTargetID_MatchesPoolSessionPathAlias(t *testing.T) {
 	}
 	srv := New(fs)
 
-	pool := createPoolSessionBead(t, fs.cityBeadStore, "gascity-maintenance-pl", "s-gc-pool-001", "active")
+	pool := createPoolSessionBead(t, fs.cityBeadStore, "plasmacity-maintenance-pl", "s-gc-pool-001", "active")
 
-	id, err := srv.resolveSessionIDWithConfig(fs.cityBeadStore, "gascity-maintenance-pl")
+	id, err := srv.resolveSessionIDWithConfig(fs.cityBeadStore, "plasmacity-maintenance-pl")
 	if err != nil {
 		t.Fatalf("resolveSessionIDWithConfig(path-alias): %v", err)
 	}
@@ -89,7 +89,7 @@ func (p *pathAliasFakeStore) List(_ beads.ListQuery) ([]beads.Bead, error) {
 func TestResolveLiveSessionByPathAlias_TiebreakerPrefersMostRecent(t *testing.T) {
 	base := time.Date(2026, 5, 9, 12, 0, 0, 0, time.UTC)
 	older := beads.Bead{
-		ID:        "gc-older",
+		ID:        "pc-older",
 		Title:     "shared-pl",
 		Type:      session.BeadType,
 		Labels:    []string{session.LabelSession},
@@ -97,7 +97,7 @@ func TestResolveLiveSessionByPathAlias_TiebreakerPrefersMostRecent(t *testing.T)
 		CreatedAt: base,
 	}
 	newer := beads.Bead{
-		ID:        "gc-newer",
+		ID:        "pc-newer",
 		Title:     "shared-pl",
 		Type:      session.BeadType,
 		Labels:    []string{session.LabelSession},
@@ -347,7 +347,7 @@ func TestResolveLiveSessionByPathAlias_NilStore(t *testing.T) {
 }
 
 // TestResolveSessionTargetID_PathAliasResolvesViaContextHelper exercises the
-// context-aware entry point used by /extmsg/inbound and gc session nudge.
+// context-aware entry point used by /extmsg/inbound and pc session nudge.
 func TestResolveSessionTargetID_PathAliasResolvesViaContextHelper(t *testing.T) {
 	fs := newSessionFakeState(t)
 	fs.cfg = &config.City{Workspace: config.Workspace{Name: "test-city"}}
@@ -370,7 +370,7 @@ func TestResolveSessionTargetID_PathAliasResolvesViaContextHelper(t *testing.T) 
 // session.ResolveSessionID (session_name/alias index) wins. The Title-based
 // path-alias step runs after, so its match is used only when nothing more
 // specific resolved. Guards against the cross-bead collision codex flagged
-// during /gascity-ship review.
+// during /plasmacity-ship review.
 func TestResolveSessionTargetID_SessionNameWinsOverPathAliasTitle(t *testing.T) {
 	fs := newSessionFakeState(t)
 	fs.cfg = &config.City{Workspace: config.Workspace{Name: "test-city"}}

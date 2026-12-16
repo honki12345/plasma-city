@@ -16,7 +16,7 @@ import (
 type AuthError struct {
 	// Host is the remote host, e.g. "github.com".
 	Host string
-	// OrgPrefix is "host/first-path-segment", e.g. "github.com/gascity"; it
+	// OrgPrefix is "host/first-path-segment", e.g. "github.com/plasmacity"; it
 	// drives the CLI hint's suggested credential match.
 	OrgPrefix string
 	// Repo is the redacted clone URL.

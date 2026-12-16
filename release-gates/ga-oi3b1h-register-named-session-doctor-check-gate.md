@@ -12,7 +12,7 @@
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | `ga-lxpw04` is closed with reviewer PASS from `gascity/reviewer`; deploy bead records reviewed + PASSED evidence. |
+| 1 | Review PASS present | PASS | `ga-lxpw04` is closed with reviewer PASS from `plasmacity/reviewer`; deploy bead records reviewed + PASSED evidence. |
 | 2 | Acceptance criteria met | PASS | `buildDoctorChecks` now registers `NamedAlwaysMinConflictCheck`, the check remains absent when city config is unavailable, and the doctor check-name golden file is updated. |
 | 3 | Tests pass | PASS | See "Test runs" below. |
 | 4 | No high-severity review findings open | PASS | Review notes report no findings; unresolved HIGH count is 0. |
@@ -24,10 +24,10 @@
 
 ```
 $ go test ./internal/doctor -run TestNamedAlwaysMinConflictCheck -count=1
-ok  	github.com/gastownhall/gascity/internal/doctor	0.005s
+ok  	github.com/honki12345/plasma-city/internal/doctor	0.005s
 
-$ go test ./cmd/gc -run 'TestBuildDoctorChecks_(NameSetUnchanged|RegistersNamedAlwaysMinConflictCheck|SkipsNamedAlwaysMinConflictCheckWithoutConfig)' -count=1
-ok  	github.com/gastownhall/gascity/cmd/gc	1.061s
+$ go test ./cmd/pc -run 'TestBuildDoctorChecks_(NameSetUnchanged|RegistersNamedAlwaysMinConflictCheck|SkipsNamedAlwaysMinConflictCheckWithoutConfig)' -count=1
+ok  	github.com/honki12345/plasma-city/cmd/pc	1.061s
 
 $ go vet ./...
 (clean)
@@ -41,9 +41,9 @@ All fast jobs passed
 GitHub PR diff (`origin/main...HEAD`) is six files:
 
 ```
-cmd/gc/cmd_doctor.go
-cmd/gc/cmd_doctor_extract_test.go
-cmd/gc/testdata/doctor_check_names.golden
+cmd/pc/cmd_doctor.go
+cmd/pc/cmd_doctor_extract_test.go
+cmd/pc/testdata/doctor_check_names.golden
 internal/doctor/checks_named_session.go
 internal/doctor/checks_named_session_test.go
 internal/doctor/warmup_eligible.go

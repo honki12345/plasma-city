@@ -5,7 +5,7 @@ containerized Claude Code agent, built on the Claude Agent SDK's streaming
 input mode.
 
 This is contrib reference code: it demonstrates a pattern, it is not part of
-the `gc` binary and is not on the same support tier as Gas City itself.
+the `pc` binary and is not on the same support tier as Plasma City itself.
 
 ## Layout
 
@@ -51,12 +51,12 @@ docker exec -it mayor-chat node /app/chat.mjs
 
 The image sets `CMD`, not `ENTRYPOINT`, so the keepalive command above
 replaces it. That is also what makes the image usable with
-`scripts/gc-session-docker`, which starts every container as
+`scripts/pc-session-docker`, which starts every container as
 `<image> sleep infinity` and drives the agent through `tmux` inside it —
 hence the `tmux` install in the Dockerfile.
 
 Credentials are discovered by the Agent SDK from `$HOME/.claude/` at
-runtime. Mount them (`GC_DOCKER_HOME_MOUNT=true` under `gc-session-docker`,
+runtime. Mount them (`PC_DOCKER_HOME_MOUNT=true` under `pc-session-docker`,
 or your own `-v`). Never bake them into the image.
 
 ### `docker exec` needs `-it`
@@ -64,7 +64,7 @@ or your own `-v`). Never bake them into the image.
 Ink puts stdin into raw mode. Without an attached TTY it throws
 `Raw mode is not supported`, so the `-it` flags on `docker exec` are
 required, not cosmetic. This is why the UI cannot be the container's
-foreground process under `gc-session-docker` — `tmux` supplies the TTY.
+foreground process under `pc-session-docker` — `tmux` supplies the TTY.
 
 ## Tool permissions
 

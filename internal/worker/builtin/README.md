@@ -2,7 +2,7 @@
 
 Every builtin provider in `profiles.go` is more than a config entry — it is
 a **conformance-tested integration**. The worker conformance program proves,
-per provider, that Gas City can launch the CLI, deliver work to it, read its
+per provider, that Plasma City can launch the CLI, deliver work to it, read its
 conversation back, survive restarts without losing context, and isolate fresh
 sessions from old ones. The grid below is generated from the conformance
 suite's report artifacts; a cell is only ✅ when a real test run produced a
@@ -76,10 +76,10 @@ _Generated 2026-08-16 from 32 conformance report(s); `zcode` row added 2026-08-1
 Deterministic tests over provider-native transcript fixtures. No network, no
 models; this is the data contract.
 
-- **Transcript discovery** (`WC-TX-001`) — Gas City finds the provider's
+- **Transcript discovery** (`WC-TX-001`) — Plasma City finds the provider's
   on-disk conversation for a session's working directory.
 - **Transcript normalization** (`WC-TX-002`) — the provider-native format
-  (JSONL, export JSON, sqlite-mirrored exports, …) converts into Gas City's
+  (JSONL, export JSON, sqlite-mirrored exports, …) converts into Plasma City's
   canonical message shape: roles, text, thinking, tool calls.
 - **Continuation continuity** (`WC-CONT-001`) — a continued session keeps the
   same logical conversation and its full history.
@@ -120,7 +120,7 @@ production worker stack (tmux transport, hook plugins, transcript mirrors).
 - **Continuation** (`WI-CONT-001`) — stop the worker, start it again, and the
   resumed session recalls context from before the restart. For hook-managed
   providers this exercises the full production chain: provider hook plugin →
-  `gc prime --hook` → session-key persistence in the city store → resume flag
+  `pc prime --hook` → session-key persistence in the city store → resume flag
   on relaunch.
 - **Fresh reset** (`WI-RESET-001`) — resetting a session rotates the provider
   conversation and provably suppresses recall of the prior anchor.
@@ -147,10 +147,10 @@ python3 scripts/worker_conformance_grid.py \
 Full regeneration (only correct when the report dirs cover every provider):
 
 ```bash
-GC_WORKER_REPORT_DIR=/tmp/grid/phase1 make test-worker-core
-GC_WORKER_REPORT_DIR=/tmp/grid/phase2 make test-worker-core-phase2
+PC_WORKER_REPORT_DIR=/tmp/grid/phase1 make test-worker-core
+PC_WORKER_REPORT_DIR=/tmp/grid/phase2 make test-worker-core-phase2
 # per provider, with that provider's credentials staged:
-GC_WORKER_REPORT_DIR=/tmp/grid/live PROFILE=<provider>/tmux-cli make test-worker-inference
+PC_WORKER_REPORT_DIR=/tmp/grid/live PROFILE=<provider>/tmux-cli make test-worker-inference
 python3 scripts/worker_conformance_grid.py \
   --report-dir /tmp/grid/phase1 --report-dir /tmp/grid/phase2 \
   --report-dir /tmp/grid/live \
@@ -164,7 +164,7 @@ python3 scripts/worker_conformance_grid.py \
   available there at generation time, not that the integration is broken.
 - Live continuation for hook-managed providers (`opencode`, `mimocode`,
   `kimi`, `pi`, `antigravity`) runs through the production hook chain:
-  provider hook plugin → `gc prime --hook` → city-store session key →
+  provider hook plugin → `pc prime --hook` → city-store session key →
   resume flag. `mimocode` (model `xiaomi-token-plan-sgp/mimo-v2.5-pro`),
   `kimi` (Ollama Cloud `kimi-k2.6`), and `antigravity` have recorded live
   passes through that chain. `pi` is wired identically but its bootstrap
@@ -175,7 +175,7 @@ python3 scripts/worker_conformance_grid.py \
 - `opencode` live runs are backed by the Gemini free-tier model on this host;
   task-completion timeouts there reflect model capability, not the
   integration contract. Its managed-city live tests (reset, workspace) also
-  need an `opencode` provider-readiness entry before `gc init --provider
+  need an `opencode` provider-readiness entry before `pc init --provider
   opencode` accepts them.
 - `antigravity` and `mimocode` cannot cancel an in-flight turn
   (`WI-INT-001` ➖) — documented CLI limitations, both discovered live by
@@ -197,9 +197,9 @@ python3 scripts/worker_conformance_grid.py \
   surfaces tool calls or permission prompts. Wiring real tool-part extraction is
   a follow-up, not something these cells already cover.
 - A `zcode` conversation reset ARCHIVES the superseded conversation rather than
-  deleting it: gc's reset contract issues the reset and then reads the pre-reset
+  deleting it: pc's reset contract issues the reset and then reads the pre-reset
   transcript, so the record has to stay resolvable by its own scope. Superseded
-  scopes move to `$XDG_STATE_HOME/gascity/zcode/archived-transcripts/`, a
+  scopes move to `$XDG_STATE_HOME/plasmacity/zcode/archived-transcripts/`, a
   different tree from the live mirror root the model browses, and discovery
   unions both. The anti-leak guarantee is therefore "the prior conversation is
   not adjacent", not "not present" — adjacency is the leak that was observed

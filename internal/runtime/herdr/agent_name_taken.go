@@ -15,9 +15,9 @@ type agentStartOps struct {
 }
 
 // resolveAgentNameTaken recovers from herdr's agent_name_taken rejection, which
-// fires when gc re-issues `agent start` for a name herdr still holds. herdr can
-// report a live agent's pane as status=Unknown, so gc's liveness deems it dead
-// and tries to recreate it; without recovery gc then spawns a fresh tab and
+// fires when pc re-issues `agent start` for a name herdr still holds. herdr can
+// report a live agent's pane as status=Unknown, so pc's liveness deems it dead
+// and tries to recreate it; without recovery pc then spawns a fresh tab and
 // retries indefinitely — the pane/PTY/process storm.
 //
 // startInfo/startErr are the original startAgent result. On success, or on any

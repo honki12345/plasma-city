@@ -27,11 +27,11 @@ Outcome: PASS
 
 | Command | Result |
 |---------|--------|
-| `go test -tags acceptance_a -run TestSessionDefaultNamedSession -count=1 -v ./test/acceptance` | PASS: `ok github.com/gastownhall/gascity/test/acceptance 14.504s` |
-| `go test -tags integration -run TestCleanInstallTutorialPath -count=1 -v ./test/integration` | PASS: `ok github.com/gastownhall/gascity/test/integration 34.126s`; cleanup noted supervisor was already stopped. |
+| `go test -tags acceptance_a -run TestSessionDefaultNamedSession -count=1 -v ./test/acceptance` | PASS: `ok github.com/honki12345/plasma-city/test/acceptance 14.504s` |
+| `go test -tags integration -run TestCleanInstallTutorialPath -count=1 -v ./test/integration` | PASS: `ok github.com/honki12345/plasma-city/test/integration 34.126s`; cleanup noted supervisor was already stopped. |
 | `make test-fast-parallel` | PASS: all fast jobs passed. |
 | `go vet ./...` | PASS |
-| `go build ./cmd/gc/` | PASS |
+| `go build ./cmd/pc/` | PASS |
 | `git diff --check origin/main...HEAD` | PASS |
 
 ## Scope Check

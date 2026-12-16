@@ -20,18 +20,18 @@ expanded-identity named session has no canonical session bead.
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | `bd show ga-mojprz` is closed with reason `pass` and notes include `REVIEW: PASS (gascity/reviewer)`. |
-| 2 | Acceptance criteria met | PASS | `bd show ga-7x9khs` asks for one self-contained in-memory test in `cmd/gc/build_desired_state_ga80pen8_test.go`, matching sibling test style, with gofmt/go vet/fast-unit coverage clean and a doc comment referencing ga-tpe9od. The candidate adds only `TestNamedWorkReady_ExpandedIdentityTemplate_NoCanonicalBead_DoesNotMaterialize`. |
-| 3 | Tests pass | PASS | `TMPDIR=/var/tmp/gc-ga-9e524n-test make test-fast-parallel` passed all fast shards. `TMPDIR=/var/tmp/gc-ga-9e524n-test go vet ./...` passed. `git diff --check origin/main..HEAD` passed. |
+| 1 | Review PASS present | PASS | `bd show ga-mojprz` is closed with reason `pass` and notes include `REVIEW: PASS (plasmacity/reviewer)`. |
+| 2 | Acceptance criteria met | PASS | `bd show ga-7x9khs` asks for one self-contained in-memory test in `cmd/pc/build_desired_state_ga80pen8_test.go`, matching sibling test style, with gofmt/go vet/fast-unit coverage clean and a doc comment referencing ga-tpe9od. The candidate adds only `TestNamedWorkReady_ExpandedIdentityTemplate_NoCanonicalBead_DoesNotMaterialize`. |
+| 3 | Tests pass | PASS | `TMPDIR=/var/tmp/pc-ga-9e524n-test make test-fast-parallel` passed all fast shards. `TMPDIR=/var/tmp/pc-ga-9e524n-test go vet ./...` passed. `git diff --check origin/main..HEAD` passed. |
 | 4 | No high-severity review findings open | PASS | Reviewer notes have no open HIGH findings; the review marks security N/A because this is a pure in-memory Go unit test with no external input, auth, serialization, or injection surface. |
 | 5 | Final branch is clean | PASS | `git status --short` was empty before writing this gate file. The only release-only change is this gate checklist, committed as the branch tip. |
 | 6 | Branch diverges cleanly from main | PASS | The deploy branch is based directly on current `origin/main`; `git merge-tree $(git merge-base origin/main HEAD) origin/main HEAD` reports a clean merge. |
-| 7 | Single feature theme | PASS | The commit set touches one subsystem and one purpose: one `cmd/gc` desired-state regression test for namedWorkReady Candidate-B behavior. |
+| 7 | Single feature theme | PASS | The commit set touches one subsystem and one purpose: one `cmd/pc` desired-state regression test for namedWorkReady Candidate-B behavior. |
 
 ## Diff Scope
 
 ```text
-cmd/gc/build_desired_state_ga80pen8_test.go | 77 +++++++++++++++++++++++++++++
+cmd/pc/build_desired_state_ga80pen8_test.go | 77 +++++++++++++++++++++++++++++
 1 file changed, 77 insertions(+)
 ```
 

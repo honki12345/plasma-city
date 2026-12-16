@@ -11,7 +11,7 @@ A molecule starts as a `*.formula.toml` file, becomes active through formula
 layer resolution, is instantiated by the configured beads backend, gets routed
 to an agent or pool, and eventually closes and ages out through wisp GC.
 
-The crucial current-state detail is that Gas City resolves formula files, but
+The crucial current-state detail is that Plasma City resolves formula files, but
 the store backend performs runtime formula instantiation.
 
 ## Phase 1: Definition
@@ -41,7 +41,7 @@ For the file format itself, see [the v1 formula spec](../../docs/reference/specs
 
 `ComputeFormulaLayers()` in `internal/config/pack.go` builds ordered formula
 layers for the city and each rig. `ResolveFormulas()` in
-[`cmd/gc/formula_resolve.go`](https://github.com/gastownhall/gascity/blob/main/cmd/gc/formula_resolve.go) then:
+[`cmd/pc/formula_resolve.go`](https://github.com/honki12345/plasma-city/blob/main/cmd/pc/formula_resolve.go) then:
 
 1. scans all layers for `*.formula.toml`
 2. keeps the highest-priority file for each filename
@@ -68,11 +68,11 @@ For a production city, `BdStore` is the normal path.
 
 ## Phase 4: Routing
 
-After instantiation, `gc sling` or order dispatch routes the molecule root:
+After instantiation, `pc sling` or order dispatch routes the molecule root:
 
-- [`cmd/gc/cmd_sling.go`](https://github.com/gastownhall/gascity/blob/main/cmd/gc/cmd_sling.go) handles explicit user
+- [`cmd/pc/cmd_sling.go`](https://github.com/honki12345/plasma-city/blob/main/cmd/pc/cmd_sling.go) handles explicit user
   dispatch
-- [`cmd/gc/order_dispatch.go`](https://github.com/gastownhall/gascity/blob/main/cmd/gc/order_dispatch.go) handles
+- [`cmd/pc/order_dispatch.go`](https://github.com/honki12345/plasma-city/blob/main/cmd/pc/order_dispatch.go) handles
   formula-backed scheduled work
 
 The routing step labels or assigns the resulting root bead so an agent or pool
@@ -82,13 +82,13 @@ can discover it through its normal work query.
 
 The agent picks up the molecule through the bead store and works through the
 resulting tasks. In production, `bd` owns the detailed step-bead materialization
-and dependency handling. Gas City does not currently provide a separate
+and dependency handling. Plasma City does not currently provide a separate
 in-process formula executor for the main runtime path.
 
 At this layer, the important contributor rule is simple:
 
 - molecule creation is a store concern
-- routing is a `cmd/gc/` concern
+- routing is a `cmd/pc/` concern
 - step execution is an agent plus backend concern
 
 ## Phase 6: Completion
@@ -104,7 +104,7 @@ That closed root still matters because it is:
 
 ## Phase 7: Garbage Collection
 
-`cmd/gc/wisp_gc.go` periodically purges closed molecules older than
+`cmd/pc/wisp_gc.go` periodically purges closed molecules older than
 `[daemon].wisp_ttl`, on the cadence set by `[daemon].wisp_gc_interval`.
 
 This cleanup is intentionally conservative:
@@ -118,15 +118,15 @@ This cleanup is intentionally conservative:
 | Phase | Function | File |
 |---|---|---|
 | Layer computation | `ComputeFormulaLayers()` | `internal/config/pack.go` |
-| Symlink staging | `ResolveFormulas()` | `cmd/gc/formula_resolve.go` |
+| Symlink staging | `ResolveFormulas()` | `cmd/pc/formula_resolve.go` |
 | Wisp creation | `Store.MolCook()` | `internal/beads/beads.go` |
 | Attached molecule creation | `Store.MolCookOn()` | `internal/beads/beads.go` |
 | Production backend cook | `BdStore.MolCook()` / `BdStore.MolCookOn()` | `internal/beads/bdstore.go` |
 | Script backend cook | `exec.Store.MolCook()` / `exec.Store.MolCookOn()` | `internal/beads/exec/exec.go` |
-| User dispatch | `doSling()` | `cmd/gc/cmd_sling.go` |
-| Order dispatch | `dispatchWisp()` | `cmd/gc/order_dispatch.go` |
-| GC creation | `newWispGC()` | `cmd/gc/wisp_gc.go` |
-| GC execution | `memoryWispGC.runGC()` | `cmd/gc/wisp_gc.go` |
+| User dispatch | `doSling()` | `cmd/pc/cmd_sling.go` |
+| Order dispatch | `dispatchWisp()` | `cmd/pc/order_dispatch.go` |
+| GC creation | `newWispGC()` | `cmd/pc/wisp_gc.go` |
+| GC execution | `memoryWispGC.runGC()` | `cmd/pc/wisp_gc.go` |
 
 ## See Also
 

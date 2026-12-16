@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // TestRunOnce_SuccessEmitsExactlyOneDoneEvent covers the happy path:
 // a single successful runOnce must record exactly one event on the
-// supplied recorder, and that event must be gc.store.maintenance.done with
+// supplied recorder, and that event must be pc.store.maintenance.done with
 // a decodable StoreMaintenanceDonePayload envelope.
 func TestRunOnce_SuccessEmitsExactlyOneDoneEvent(t *testing.T) {
 	t.Parallel()
@@ -51,7 +51,7 @@ func TestRunOnce_SuccessEmitsExactlyOneDoneEvent(t *testing.T) {
 // TestEmitRunEvent_FailureEmitsExactlyOneFailedEvent covers the error
 // path. Downstream beads (ga-74d, ga-zoj) produce failing MaintenanceRun
 // values when a stage errors; this bead's contract is that the completion path
-// translates any such run into exactly one gc.store.maintenance.failed
+// translates any such run into exactly one pc.store.maintenance.failed
 // event whose payload faithfully reproduces the stage, message, and
 // snapshot path.
 func TestEmitRunEvent_FailureEmitsExactlyOneFailedEvent(t *testing.T) {

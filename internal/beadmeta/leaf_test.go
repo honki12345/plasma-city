@@ -8,7 +8,7 @@ package beadmeta
 // internal/worker/builtin -> internal/runtime: asking "which namespace does
 // this class mint under" was linking a process-spawning cone into every
 // package that asked. Nothing keeps it out except this test — one convenience
-// import of a gascity package would restore the cone silently, because the
+// import of a plasmacity package would restore the cone silently, because the
 // relocation's only visible symptom is a build graph nobody reads.
 //
 // Test files are exempt on purpose: the generated testenv import is one, and a
@@ -45,7 +45,7 @@ func TestPackageImportsNothingFromGasCity(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s: unquoting import %s: %v", name, spec.Path.Value, err)
 			}
-			if strings.HasPrefix(path, "github.com/gastownhall/gascity/") {
+			if strings.HasPrefix(path, "github.com/honki12345/plasma-city/") {
 				t.Errorf("%s imports %s; beadmeta must stay a leaf so a residency decision does not link a process-spawning cone", name, path)
 			}
 		}

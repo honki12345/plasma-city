@@ -320,7 +320,7 @@ func TestFileRecorderPreservesTimestamp(t *testing.T) {
 // TestFileRecorderNormalizesExplicitTsToLocalZone is a regression test for
 // #5300: writeRecordLocked only filled Ts when zero, so a caller-supplied Ts
 // serialized in whatever zone the caller happened to construct it in --
-// three cmd/gc emitters pass .UTC() while every other row on the host goes
+// three cmd/pc emitters pass .UTC() while every other row on the host goes
 // through the IsZero() branch and gets local-with-offset. The log ends up
 // mixing "...Z" and "...-04:00" rows for the same instant, which silently
 // breaks lexical/window filters over ts (a filter written against one form
@@ -439,7 +439,7 @@ func TestFakeList(t *testing.T) {
 	f := NewFake()
 	f.Record(Event{Type: BeadCreated, Actor: "human", Subject: "gc-1"})
 	f.Record(Event{Type: BeadClosed, Actor: "human", Subject: "gc-1"})
-	f.Record(Event{Type: SessionWoke, Actor: "gc", Subject: "session-alpha"})
+	f.Record(Event{Type: SessionWoke, Actor: "pc", Subject: "session-alpha"})
 
 	all, err := f.List(Filter{})
 	if err != nil {
@@ -463,7 +463,7 @@ func TestFakeListTailFiltersLimitModesAndErrors(t *testing.T) {
 	f.Record(Event{Type: BeadCreated, Actor: "human", Subject: "old"})
 	f.Record(Event{Type: BeadClosed, Actor: "human", Subject: "ignored"})
 	f.Record(Event{Type: BeadCreated, Actor: "human", Subject: "middle"})
-	f.Record(Event{Type: BeadCreated, Actor: "gc", Subject: "wrong-actor"})
+	f.Record(Event{Type: BeadCreated, Actor: "pc", Subject: "wrong-actor"})
 	f.Record(Event{Type: BeadCreated, Actor: "human", Subject: "new"})
 
 	tail, err := f.ListTail(Filter{Type: BeadCreated, Actor: "human"}, 2)
@@ -573,7 +573,7 @@ func TestReadFiltered(t *testing.T) {
 	past := now.Add(-2 * time.Hour)
 	rec.Record(Event{Type: BeadCreated, Actor: "human", Subject: "gc-1", Ts: past})
 	rec.Record(Event{Type: BeadClosed, Actor: "human", Subject: "gc-1", Ts: past})
-	rec.Record(Event{Type: SessionWoke, Actor: "gc", Subject: "session-alpha", Ts: now})
+	rec.Record(Event{Type: SessionWoke, Actor: "pc", Subject: "session-alpha", Ts: now})
 	rec.Close() //nolint:errcheck // test cleanup
 
 	t.Run("by_type", func(t *testing.T) {
@@ -590,15 +590,15 @@ func TestReadFiltered(t *testing.T) {
 	})
 
 	t.Run("by_actor", func(t *testing.T) {
-		got, err := ReadFiltered(path, Filter{Actor: "gc"})
+		got, err := ReadFiltered(path, Filter{Actor: "pc"})
 		if err != nil {
 			t.Fatal(err)
 		}
 		if len(got) != 1 {
 			t.Fatalf("got %d, want 1", len(got))
 		}
-		if got[0].Actor != "gc" {
-			t.Errorf("Actor = %q, want %q", got[0].Actor, "gc")
+		if got[0].Actor != "pc" {
+			t.Errorf("Actor = %q, want %q", got[0].Actor, "pc")
 		}
 	})
 
@@ -1100,7 +1100,7 @@ func TestReadFrom(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rec2.Record(Event{Type: SessionWoke, Actor: "gc", Subject: "session-alpha"})
+	rec2.Record(Event{Type: SessionWoke, Actor: "pc", Subject: "session-alpha"})
 	rec2.Close() //nolint:errcheck // test cleanup
 
 	// Read from mid-file offset → only new event
@@ -1176,7 +1176,7 @@ func TestFileRecorderList(t *testing.T) {
 
 	rec.Record(Event{Type: BeadCreated, Actor: "human", Subject: "gc-1"})
 	rec.Record(Event{Type: BeadClosed, Actor: "human", Subject: "gc-1"})
-	rec.Record(Event{Type: SessionWoke, Actor: "gc", Subject: "session-alpha"})
+	rec.Record(Event{Type: SessionWoke, Actor: "pc", Subject: "session-alpha"})
 
 	// List all
 	all, err := rec.List(Filter{})

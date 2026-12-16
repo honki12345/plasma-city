@@ -10,7 +10,7 @@ Reviewed source: `c98dbc740ee61b86226bf29a686cfa37bb3f3d62`, resolved against gi
 
 Full-sweep base `8cc1d366331cb7a7a27f09ceaf11e9ce974c5848`; canonical merge `2aa3fac2a21b2d379d0295a558deb072f88ae66e`; tree `211e14155058c35fdb2a9ca6d0afefbc2fad7808`. Required supplemental lanes, whole-tree build and vet use base `b193fc79eec8c1b3af2a1a366e82a860d145910e`, canonical merge `08074d323313b06629b8347e5d4f45ab009a4582`, tree `29f9b6144330cf54c032fb295c770eb5238a795a`. Both merge trees and parent SHAs are verified. Between these bases main changed only an unrelated Linux SQLite fixture and its prior gate record. Completed full evidence remains pinned to its recorded snapshot; it was not rerun on the new base.
 
-Mode remote, publication remote fork, base repository gastownhall/gascity. docs/PROJECT_MANIFEST.md is absent; supplied release criteria, TESTING.md, Makefile and required CI jobs define this evaluation. Evidence retained at `/var/tmp/gc-ga-qircmx-apg4m0yd`.
+Mode remote, publication remote fork, base repository honki12345/plasma-city. docs/PROJECT_MANIFEST.md is absent; supplied release criteria, TESTING.md, Makefile and required CI jobs define this evaluation. Evidence retained at `/var/tmp/pc-ga-qircmx-apg4m0yd`.
 
 | Criterion | Result | Evidence |
 |---|---|---|
@@ -74,12 +74,12 @@ All 40 jobs completed: 36 PASS / 4 FAIL jobs; raw command exit 2, no TRIPWIRE or
 
 All four clauses are verified for each failure:
 
-1. No failing test is modified; source changes only examples/bd/assets/scripts/gc-beads-bd.sh and cmd/gc/gc_beads_bd_force_reinit_guard_test.go.
+1. No failing test is modified; source changes only examples/bd/assets/scripts/pc-beads-bd.sh and cmd/pc/pc_beads_bd_force_reinit_guard_test.go.
 2. Opened ga-4w6d2r predates this run (2026-09-26T23:55:25Z) and names all six signatures, with untouched-main reproduction and prefix-only fix evidence. Final sighting 4419f3de-61f9-5c0d-a258-deb112302ef4 and helper-name correction 36ed00f9-5362-5034-92a9-17abe6a5b248 were read back with exact-text verification.
-3. Mechanism (a): Mail_BashAgent uses writeAgentsToml with beads.provider=file (helpers_test.go:468); five Gastown cases use renderGasTownToml with provider=file (gastown_helpers_test.go:112). initBeadsForDirWithExecutor dispatches file directly to initFileStoreForDir before the exec-provider path (beads_provider_lifecycle.go:1812), so the changed bd op_init never executes in these six tests. The changed cmd/gc _test.go is excluded from the real gc binary and integration package. Unchanged helpers and loop-mail.sh/mayor-dispatch.sh still reject non-gc fixture IDs. Actual symptoms include valid tk-16 and ci-19 IDs rejected and acknowledgment/work timeouts.
+3. Mechanism (a): Mail_BashAgent uses writeAgentsToml with beads.provider=file (helpers_test.go:468); five Gastown cases use renderGasTownToml with provider=file (gastown_helpers_test.go:112). initBeadsForDirWithExecutor dispatches file directly to initFileStoreForDir before the exec-provider path (beads_provider_lifecycle.go:1812), so the changed bd op_init never executes in these six tests. The changed cmd/pc _test.go is excluded from the real pc binary and integration package. Unchanged helpers and loop-mail.sh/mayor-dispatch.sh still reject non-pc fixture IDs. Actual symptoms include valid tk-16 and ci-19 IDs rejected and acknowledgment/work timeouts.
 4. Failing package test/integration has no production changes in this diff. This is conclusive mechanism attribution, not the inconclusive or same-package path.
 
-First prefix sighting on this deploy. Typed cross-fix eligibility also independently qualifies: own build ga-h8haz6 has gc.fixes_tracker=ga-n75ap3; blocking fix ga-c2atlu has gc.fixes_tracker=ga-4w6d2r, closed blocked but source 66b9671a38491c723479ee56d13fc3cb3bfb8732 not landed at the named base. No census bump, new suite target or new test file; the two new unit cases are appended to the existing file. No waiver or suppressed result.
+First prefix sighting on this deploy. Typed cross-fix eligibility also independently qualifies: own build ga-h8haz6 has pc.fixes_tracker=ga-n75ap3; blocking fix ga-c2atlu has pc.fixes_tracker=ga-4w6d2r, closed blocked but source 66b9671a38491c723479ee56d13fc3cb3bfb8732 not landed at the named base. No census bump, new suite target or new test file; the two new unit cases are appended to the existing file. No waiver or suppressed result.
 
 ## Required lanes and load
 
@@ -110,7 +110,7 @@ All 27 supplemental commands passed. Lanes include pinned private-cache policy/l
 | dashboard-render | PASS | 19 / 0 / 0 browser tests; retries=0 |
 | bazel-sync | PASS | command exit 0 |
 
-Worker phase 2: 52/52 reports pass across exactly four required profiles, zero failures/unsupported/environment errors and no missing profiles. Phase 1 path filter is false. Acceptance A uses the CI no-bd/no-dolt PATH: 133 top-level PASS / 15 SKIP; unchanged selfhost placeholders and opt-in live registry explain its skips. Strict-tool lanes exercise proxied default, shared-server isolation, native lifecycle/safety and M1; two migration roots and M5 skip for CI's documented missing pre-journal gc binary. These legacy fixtures do not execute the new source. No diff-owned test skips. Current-bd conditional CAS path filter is false; the minimum-bd CLI lane ran.
+Worker phase 2: 52/52 reports pass across exactly four required profiles, zero failures/unsupported/environment errors and no missing profiles. Phase 1 path filter is false. Acceptance A uses the CI no-bd/no-dolt PATH: 133 top-level PASS / 15 SKIP; unchanged selfhost placeholders and opt-in live registry explain its skips. Strict-tool lanes exercise proxied default, shared-server isolation, native lifecycle/safety and M1; two migration roots and M5 skip for CI's documented missing pre-journal pc binary. These legacy fixtures do not execute the new source. No diff-owned test skips. Current-bd conditional CAS path filter is false; the minimum-bd CLI lane ran.
 
 - Full: LOAD_GATE_SUMMARY threshold=15 waited_seconds=60 wait_timed_out=0 load_start=15.52 load_max=37.23 load_mean=20.67 samples=121 read_errors=0.
 - Supplement: LOAD_GATE_SUMMARY threshold=15 waited_seconds=1201 wait_timed_out=0 load_start=28.39 load_max=33.56 load_mean=22.03 samples=104 read_errors=0.

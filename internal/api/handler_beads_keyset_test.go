@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // These tests pin the keyset-cursor contract on GET /v0/beads: opaque v1
@@ -169,10 +169,10 @@ func TestBeadListKeysetWalkAcrossZeroCreatedAtRows(t *testing.T) {
 		{ID: "gc-2", Title: "ok", Status: "open", CreatedAt: ts.Add(time.Second)},
 		{ID: "gc-3", Title: "ok", Status: "open", CreatedAt: ts.Add(2 * time.Second)},
 		// Degraded tail: zero CreatedAt.
-		{ID: "gc-z1", Title: "degraded", Status: "open"},
-		{ID: "gc-z2", Title: "degraded", Status: "open"},
-		{ID: "gc-z3", Title: "degraded", Status: "open"},
-		{ID: "gc-z4", Title: "degraded", Status: "open"},
+		{ID: "pc-z1", Title: "degraded", Status: "open"},
+		{ID: "pc-z2", Title: "degraded", Status: "open"},
+		{ID: "pc-z3", Title: "degraded", Status: "open"},
+		{ID: "pc-z4", Title: "degraded", Status: "open"},
 	}
 	state := newFakeState(t)
 	state.stores["myrig"] = beads.NewMemStoreFrom(100, seeded, nil)

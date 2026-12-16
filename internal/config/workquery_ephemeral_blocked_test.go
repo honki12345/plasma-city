@@ -8,7 +8,7 @@ import (
 
 // ephemeralQueryFixture mirrors, key-for-key, a real
 // `bd query --json 'ephemeral=true AND status=<s>'` row as emitted by
-// bd 1.1.0 (d076e6346). Captured 2026-07-31 against the gascity store.
+// bd 1.1.0 (d076e6346). Captured 2026-07-31 against the plasmacity store.
 //
 // The load-bearing property is what is ABSENT: there is no `dependencies`
 // array, no `blocked_by`, and no `is_blocked`. Readiness is summarized only
@@ -32,7 +32,7 @@ const ephemeralQueryFixture = `[
     "created_at": "2026-07-31T04:54:07Z",
     "updated_at": "2026-07-31T04:54:07Z",
     "started_at": "2026-07-31T04:54:07Z",
-    "metadata": {"gc.step_ref": "mol-code-review.security"},
+    "metadata": {"pc.step_ref": "mol-code-review.security"},
     "ephemeral": true,
     "dependency_count": 1,
     "dependent_count": 1,

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/validation"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/validation"
 )
 
 // SkillCollisionCheck surfaces agent-local skill-name collisions that
@@ -14,7 +14,7 @@ import (
 //
 // The check is a thin wrapper around validation.ValidateSkillCollisions;
 // the validator is the single source of truth. The same function is
-// invoked at `gc start` and every supervisor tick (Phase 4A); surfacing
+// invoked at `pc start` and every supervisor tick (Phase 4A); surfacing
 // it here lets operators diagnose outside a startup gate.
 type SkillCollisionCheck struct {
 	cfg      *config.City

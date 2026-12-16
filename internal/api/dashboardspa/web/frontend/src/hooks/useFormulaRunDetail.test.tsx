@@ -179,13 +179,13 @@ describe('useFormulaRunDetail', () => {
   });
 
   it('surfaces a 404 as not_found, not v1-unsupported', async () => {
-    // gascity-dashboard (Major 2): a 404 (no run root in the projection) is
+    // plasmacity-dashboard (Major 2): a 404 (no run root in the projection) is
     // AMBIGUOUS — a v1/wisp id, a completed run whose events rotated out, a
     // pruned run, or a wrong derived scope. It gets its own honest 'not_found'
     // state, never mislabeled as the definitive v1 'unsupported'.
     mockLoadDetail.mockRejectedValue(new ApiClientError(404, 'unknown run'));
 
-    const { result } = renderHook(() => useFormulaRunDetail('gc-p7yf1m', 'city', 'test-city'));
+    const { result } = renderHook(() => useFormulaRunDetail('pc-p7yf1m', 'city', 'test-city'));
 
     await waitFor(() => expect(result.current.kind).toBe('not_found'));
     expect(result.current.kind).not.toBe('unsupported');

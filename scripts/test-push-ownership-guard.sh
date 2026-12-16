@@ -45,7 +45,7 @@ unset GIT_DIR GIT_WORK_TREE 2>/dev/null || true
 # new_repo: create an isolated git repo in a fresh tmpdir, print its path.
 new_repo() {
     local d
-    d="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-test.XXXXXX")"
+    d="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-test.XXXXXX")"
     git -C "$d" init -q -b main
     git -C "$d" config commit.gpgsign false
     printf '%s' "$d"
@@ -68,7 +68,7 @@ new_repo_with_branch() {
 # new_bare_remote: an isolated bare repo standing in for `origin`.
 new_bare_remote() {
     local d
-    d="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-remote.XXXXXX")"
+    d="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-remote.XXXXXX")"
     git init -q --bare -b main "$d"
     printf '%s' "$d"
 }
@@ -173,15 +173,15 @@ FAKE
 write_show_json() {
     local fbd="$1" id="$2" status="$3" assignee="$4" routed_to="$5" labels="${6:-[]}"
     mkdir -p "$fbd/fake-bd-state"
-    printf '[{"id":"%s","status":"%s","assignee":"%s","metadata":{"gc.routed_to":"%s"},"labels":%s}]' \
+    printf '[{"id":"%s","status":"%s","assignee":"%s","metadata":{"pc.routed_to":"%s"},"labels":%s}]' \
         "$id" "$status" "$assignee" "$routed_to" "$labels" > "$fbd/fake-bd-state/show-json"
 }
 
-# run_guard <repo> <fake-bd-dir> <gc-agent> <gc-template> [pog-timeout-seconds] [gc-session-id] [gc-session-name]
+# run_guard <repo> <fake-bd-dir> <pc-agent> <pc-template> [pog-timeout-seconds] [pc-session-id] [pc-session-name]
 #
 # Runs assert_bead_still_claimed with cwd=<repo>, PATH prefixed with
-# <fake-bd-dir>, and the given env. GC_SESSION_ID/GC_SESSION_NAME are
-# optional (empty by default) so existing GC_AGENT-only callers are
+# <fake-bd-dir>, and the given env. PC_SESSION_ID/PC_SESSION_NAME are
+# optional (empty by default) so existing PC_AGENT-only callers are
 # unchanged; supply them to exercise the session identity-set match.
 # Combined stdout+stderr is the caller's to capture; the subshell's exit
 # code is assert_bead_still_claimed's.
@@ -197,8 +197,8 @@ run_guard() {
     local read_attempts="${POG_READ_ATTEMPTS:-1}"
     (
         cd "$repo" || exit 1
-        PATH="$fbd:$PATH" GC_AGENT="$agent" GC_TEMPLATE="$template" \
-            GC_SESSION_ID="$session_id" GC_SESSION_NAME="$session_name" \
+        PATH="$fbd:$PATH" PC_AGENT="$agent" PC_TEMPLATE="$template" \
+            PC_SESSION_ID="$session_id" PC_SESSION_NAME="$session_name" \
             POG_TIMEOUT_SECONDS="$pog_timeout" POG_READ_ATTEMPTS="$read_attempts" LIB="$LIB" \
             bash -c '. "$LIB"; assert_bead_still_claimed'
     )
@@ -215,8 +215,8 @@ run_guard_zsh() {
     local session_id="${6:-}" session_name="${7:-}"
     (
         cd "$repo" || exit 1
-        PATH="$fbd:$PATH" GC_AGENT="$agent" GC_TEMPLATE="$template" \
-            GC_SESSION_ID="$session_id" GC_SESSION_NAME="$session_name" \
+        PATH="$fbd:$PATH" PC_AGENT="$agent" PC_TEMPLATE="$template" \
+            PC_SESSION_ID="$session_id" PC_SESSION_NAME="$session_name" \
             POG_TIMEOUT_SECONDS="$pog_timeout" LIB="$LIB" \
             zsh -c '. "$LIB"; assert_bead_still_claimed'
     )
@@ -229,7 +229,7 @@ run_guard_zsh() {
 test_allow_clean_claim() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     write_show_json "$fbd" "ga-abc123.1" "in_progress" "agent-x" "tmpl-x" "[]"
     out="$(run_guard "$repo" "$fbd" "agent-x" "tmpl-x" 2>&1)"; rc=$?
@@ -255,7 +255,7 @@ test_allow_clean_claim_under_zsh() {
     fi
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     write_show_json "$fbd" "ga-abc123.1" "in_progress" "agent-x" "tmpl-x" "[]"
     out="$(run_guard_zsh "$repo" "$fbd" "agent-x" "tmpl-x" 2>&1)"; rc=$?
@@ -270,7 +270,7 @@ test_allow_clean_claim_under_zsh() {
 test_block_on_closed() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     write_show_json "$fbd" "ga-abc123.1" "closed" "agent-x" "tmpl-x" "[]"
     out="$(run_guard "$repo" "$fbd" "agent-x" "tmpl-x" 2>&1)"; rc=$?
@@ -285,10 +285,10 @@ test_block_on_closed() {
 test_block_on_reassigned() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     # assignee differs from EVERY supplied session identity
-    # (GC_AGENT=agent-x, GC_SESSION_ID=sess-id-x, GC_SESSION_NAME=sess-name-x)
+    # (PC_AGENT=agent-x, PC_SESSION_ID=sess-id-x, PC_SESSION_NAME=sess-name-x)
     # → the identity-set match finds no owner → still blocks.
     write_show_json "$fbd" "ga-abc123.1" "in_progress" "someone-else" "tmpl-x" "[]"
     out="$(run_guard "$repo" "$fbd" "agent-x" "tmpl-x" 5 "sess-id-x" "sess-name-x" 2>&1)"; rc=$?
@@ -301,19 +301,19 @@ test_block_on_reassigned() {
 }
 
 # The claim path sets bead.assignee from the first non-empty of
-# GC_SESSION_NAME/GC_SESSION_ID/GC_ALIAS/GC_AGENT, so a bead legitimately
+# PC_SESSION_NAME/PC_SESSION_ID/PC_ALIAS/PC_AGENT, so a bead legitimately
 # owned by this session can carry the session id (or name) as its assignee
-# while GC_AGENT differs. These two tests pin that the guard accepts ANY
-# current-session identity, not GC_AGENT alone (the false-block fixed here).
+# while PC_AGENT differs. These two tests pin that the guard accepts ANY
+# current-session identity, not PC_AGENT alone (the false-block fixed here).
 test_allow_when_assignee_is_session_id() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     write_show_json "$fbd" "ga-abc123.1" "in_progress" "sess-id-x" "tmpl-x" "[]"
     out="$(run_guard "$repo" "$fbd" "agent-x" "tmpl-x" 5 "sess-id-x" "sess-name-x" 2>&1)"; rc=$?
     if [[ $rc -eq 0 ]]; then
-        record_pass "allow/assignee-is-session-id (rc=0, GC_AGENT differs)"
+        record_pass "allow/assignee-is-session-id (rc=0, PC_AGENT differs)"
     else
         record_fail "allow/assignee-is-session-id" "expected rc=0, got rc=$rc, output: $out"
     fi
@@ -323,12 +323,12 @@ test_allow_when_assignee_is_session_id() {
 test_allow_when_assignee_is_session_name() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     write_show_json "$fbd" "ga-abc123.1" "in_progress" "sess-name-x" "tmpl-x" "[]"
     out="$(run_guard "$repo" "$fbd" "agent-x" "tmpl-x" 5 "sess-id-x" "sess-name-x" 2>&1)"; rc=$?
     if [[ $rc -eq 0 ]]; then
-        record_pass "allow/assignee-is-session-name (rc=0, GC_AGENT differs)"
+        record_pass "allow/assignee-is-session-name (rc=0, PC_AGENT differs)"
     else
         record_fail "allow/assignee-is-session-name" "expected rc=0, got rc=$rc, output: $out"
     fi
@@ -336,26 +336,26 @@ test_allow_when_assignee_is_session_name() {
 }
 
 # Regression (ga-kzl21p): a session running as pool instance "<agent>-N" has
-# GC_TEMPLATE set to the bare pool identity "<agent>" (stamped by the SDK at
+# PC_TEMPLATE set to the bare pool identity "<agent>" (stamped by the SDK at
 # session start regardless of which instance is running — see
 # internal/session/lifecycle.go), but work routed to the whole pool can carry
 # that same bare "<agent>" string as bead.assignee (not any instance-suffixed
-# form). GC_TEMPLATE was missing from the identity-set match, so a session
-# whose GC_AGENT/GC_SESSION_ID/GC_SESSION_NAME are all instance-specific could
+# form). PC_TEMPLATE was missing from the identity-set match, so a session
+# whose PC_AGENT/PC_SESSION_ID/PC_SESSION_NAME are all instance-specific could
 # never match a pool-level assignee — completed, gate-verified work became
 # unpushable with no reassignment and no bypass. Concrete instance: TEMPLATE=
-# gascity/builder, TARGET=gascity/builder-1, assignee=gascity/builder.
+# plasmacity/builder, TARGET=plasmacity/builder-1, assignee=plasmacity/builder.
 test_allow_when_assignee_is_bare_pool_template() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
-    # assignee is the bare pool template ("tmpl-x"), matching GC_TEMPLATE —
-    # not GC_AGENT/GC_SESSION_ID/GC_SESSION_NAME, which are all instance-shaped.
+    # assignee is the bare pool template ("tmpl-x"), matching PC_TEMPLATE —
+    # not PC_AGENT/PC_SESSION_ID/PC_SESSION_NAME, which are all instance-shaped.
     write_show_json "$fbd" "ga-abc123.1" "in_progress" "tmpl-x" "tmpl-x" "[]"
     out="$(run_guard "$repo" "$fbd" "agent-x" "tmpl-x" 5 "sess-id-x" "sess-name-x" 2>&1)"; rc=$?
     if [[ $rc -eq 0 ]]; then
-        record_pass "allow/assignee-is-bare-pool-template (rc=0, GC_AGENT/SESSION_ID/SESSION_NAME all differ)"
+        record_pass "allow/assignee-is-bare-pool-template (rc=0, PC_AGENT/SESSION_ID/SESSION_NAME all differ)"
     else
         record_fail "allow/assignee-is-bare-pool-template" "expected rc=0, got rc=$rc, output: $out"
     fi
@@ -365,7 +365,7 @@ test_allow_when_assignee_is_bare_pool_template() {
 test_block_on_routed_to_changed() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     write_show_json "$fbd" "ga-abc123.1" "in_progress" "agent-x" "other-tmpl" "[]"
     out="$(run_guard "$repo" "$fbd" "agent-x" "tmpl-x" 2>&1)"; rc=$?
@@ -380,7 +380,7 @@ test_block_on_routed_to_changed() {
 test_block_on_hold_mayor() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     write_show_json "$fbd" "ga-abc123.1" "in_progress" "agent-x" "tmpl-x" '["hold:mayor"]'
     out="$(run_guard "$repo" "$fbd" "agent-x" "tmpl-x" 2>&1)"; rc=$?
@@ -395,7 +395,7 @@ test_block_on_hold_mayor() {
 test_block_on_hold_external() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     write_show_json "$fbd" "ga-abc123.1" "in_progress" "agent-x" "tmpl-x" '["hold:external"]'
     out="$(run_guard "$repo" "$fbd" "agent-x" "tmpl-x" 2>&1)"; rc=$?
@@ -410,7 +410,7 @@ test_block_on_hold_external() {
 test_block_on_bd_unreachable() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     mkdir -p "$fbd/fake-bd-state"
     echo 1 > "$fbd/fake-bd-state/show-exit"
@@ -426,7 +426,7 @@ test_block_on_bd_unreachable() {
 test_block_on_bd_timeout() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     mkdir -p "$fbd/fake-bd-state"
     echo 3 > "$fbd/fake-bd-state/show-sleep"
@@ -448,7 +448,7 @@ test_block_on_bd_timeout() {
 test_retry_recovers_from_transient_failure() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     write_show_json "$fbd" "ga-abc123.1" "in_progress" "agent-x" "tmpl-x" "[]"
     echo 1 > "$fbd/fake-bd-state/show-fail-count"  # first bd show call fails, second succeeds
@@ -464,7 +464,7 @@ test_retry_recovers_from_transient_failure() {
 test_retry_exhausted_still_blocks() {
     local repo fbd out rc calls
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     echo 99 > "$fbd/fake-bd-state/show-fail-count"  # never succeeds within any attempt budget
     out="$(POG_READ_ATTEMPTS=3 run_guard "$repo" "$fbd" "agent-x" "tmpl-x" 2>&1)"; rc=$?
@@ -480,7 +480,7 @@ test_retry_exhausted_still_blocks() {
 test_retry_recovers_then_still_blocks_on_real_ownership_change() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     write_show_json "$fbd" "ga-abc123.1" "closed" "agent-x" "tmpl-x" "[]"
     echo 1 > "$fbd/fake-bd-state/show-fail-count"
@@ -496,7 +496,7 @@ test_retry_recovers_then_still_blocks_on_real_ownership_change() {
 test_retry_unreachable_message_mentions_retry_before_no_verify() {
     local repo fbd out rc before_noverify
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     mkdir -p "$fbd/fake-bd-state"
     echo 1 > "$fbd/fake-bd-state/show-exit"
@@ -513,7 +513,7 @@ test_retry_unreachable_message_mentions_retry_before_no_verify() {
 test_retry_parse_failure_message_mentions_retry_before_no_verify() {
     local repo fbd out rc before_noverify
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     mkdir -p "$fbd/fake-bd-state"
     printf 'not valid json' > "$fbd/fake-bd-state/show-json"
@@ -534,7 +534,7 @@ test_retry_parse_failure_message_mentions_retry_before_no_verify() {
 test_bead_id_branch_wins_and_warns_on_disagreement() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-abc123.1-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     # Branch resolves to ga-abc123.1; the assignee fallback disagrees.
     printf '[{"id":"ga-zzz999.2"}]' > "$fbd/fake-bd-state/list-json"
@@ -559,7 +559,7 @@ test_bead_id_branch_wins_and_warns_on_disagreement() {
 test_bead_id_branch_resolves_multi_level_subbead_id() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "builder/ga-o3ko1j.4.3-dead-assignee-fallback")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     printf '[{"id":"ga-other01.9"}]' > "$fbd/fake-bd-state/list-json"
     write_show_json "$fbd" "ga-o3ko1j.4.3" "in_progress" "agent-x" "tmpl-x" "[]"
@@ -575,7 +575,7 @@ test_bead_id_branch_resolves_multi_level_subbead_id() {
 test_bead_id_fallback_used_when_branch_no_match() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "chore/unrelated-cleanup")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     printf '[{"id":"ga-fallbk.3"}]' > "$fbd/fake-bd-state/list-json"
     write_show_json "$fbd" "ga-fallbk.3" "in_progress" "agent-x" "tmpl-x" "[]"
@@ -613,7 +613,7 @@ test_bead_id_fallback_used_when_branch_no_match() {
 test_bead_id_branch_reused_prefers_open_successor_when_branch_bead_closed() {
     local repo fbd out rc show_ids
     repo="$(new_repo_with_branch "builder/ga-oldbld-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     cat > "$fbd/bd" <<'FAKE'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -621,8 +621,8 @@ case "$1" in
   show)
     echo "$2" >> "$(dirname "$0")/show-ids.log"
     case "$2" in
-      ga-oldbld) printf '[{"id":"ga-oldbld","status":"closed","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
-      ga-newsuc) printf '[{"id":"ga-newsuc","status":"in_progress","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-oldbld) printf '[{"id":"ga-oldbld","status":"closed","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-newsuc) printf '[{"id":"ga-newsuc","status":"in_progress","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
       *) exit 1 ;;
     esac
     ;;
@@ -651,7 +651,7 @@ FAKE
 test_bead_id_branch_reused_successor_match_via_branch_metadata_alone() {
     local repo fbd out rc show_ids
     repo="$(new_repo_with_branch "builder/ga-oldbld-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     cat > "$fbd/bd" <<'FAKE'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -659,8 +659,8 @@ case "$1" in
   show)
     echo "$2" >> "$(dirname "$0")/show-ids.log"
     case "$2" in
-      ga-oldbld) printf '[{"id":"ga-oldbld","status":"closed","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
-      ga-newsuc) printf '[{"id":"ga-newsuc","status":"in_progress","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-oldbld) printf '[{"id":"ga-oldbld","status":"closed","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-newsuc) printf '[{"id":"ga-newsuc","status":"in_progress","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
       *) exit 1 ;;
     esac
     ;;
@@ -688,7 +688,7 @@ FAKE
 test_bead_id_branch_reused_successor_match_via_build_bead_metadata_alone() {
     local repo fbd out rc show_ids
     repo="$(new_repo_with_branch "builder/ga-oldbld-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     cat > "$fbd/bd" <<'FAKE'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -696,8 +696,8 @@ case "$1" in
   show)
     echo "$2" >> "$(dirname "$0")/show-ids.log"
     case "$2" in
-      ga-oldbld) printf '[{"id":"ga-oldbld","status":"closed","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
-      ga-newsuc) printf '[{"id":"ga-newsuc","status":"in_progress","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-oldbld) printf '[{"id":"ga-oldbld","status":"closed","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-newsuc) printf '[{"id":"ga-newsuc","status":"in_progress","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
       *) exit 1 ;;
     esac
     ;;
@@ -739,7 +739,7 @@ FAKE
 test_bead_id_branch_reused_does_not_pick_unrelated_inprogress_bead_as_successor() {
     local repo fbd out rc show_ids
     repo="$(new_repo_with_branch "builder/ga-oldbld-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     cat > "$fbd/bd" <<'FAKE'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -747,8 +747,8 @@ case "$1" in
   show)
     echo "$2" >> "$(dirname "$0")/show-ids.log"
     case "$2" in
-      ga-oldbld) printf '[{"id":"ga-oldbld","status":"closed","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
-      ga-unrel8d) printf '[{"id":"ga-unrel8d","status":"in_progress","assignee":"someone-else","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-oldbld) printf '[{"id":"ga-oldbld","status":"closed","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-unrel8d) printf '[{"id":"ga-unrel8d","status":"in_progress","assignee":"someone-else","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
       *) exit 1 ;;
     esac
     ;;
@@ -786,7 +786,7 @@ FAKE
 test_bead_id_branch_reused_accepts_undeclared_single_inprogress_match_when_branch_bead_closed() {
     local repo fbd out rc show_ids
     repo="$(new_repo_with_branch "builder/ga-oldbld-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     cat > "$fbd/bd" <<'FAKE'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -794,8 +794,8 @@ case "$1" in
   show)
     echo "$2" >> "$(dirname "$0")/show-ids.log"
     case "$2" in
-      ga-oldbld) printf '[{"id":"ga-oldbld","status":"closed","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
-      ga-undecl) printf '[{"id":"ga-undecl","status":"in_progress","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-oldbld) printf '[{"id":"ga-oldbld","status":"closed","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-undecl) printf '[{"id":"ga-undecl","status":"in_progress","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
       *) exit 1 ;;
     esac
     ;;
@@ -833,7 +833,7 @@ FAKE
 test_bead_id_branch_reused_undeclared_match_does_not_activate_with_multiple_inprogress() {
     local repo fbd out rc show_ids
     repo="$(new_repo_with_branch "builder/ga-oldbld-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     cat > "$fbd/bd" <<'FAKE'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -841,7 +841,7 @@ case "$1" in
   show)
     echo "$2" >> "$(dirname "$0")/show-ids.log"
     case "$2" in
-      ga-oldbld) printf '[{"id":"ga-oldbld","status":"closed","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-oldbld) printf '[{"id":"ga-oldbld","status":"closed","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
       *) exit 1 ;;
     esac
     ;;
@@ -873,7 +873,7 @@ FAKE
 test_bead_id_branch_reused_does_not_override_when_branch_bead_still_active() {
     local repo fbd out rc show_ids
     repo="$(new_repo_with_branch "builder/ga-oldbld-my-feature")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     cat > "$fbd/bd" <<'FAKE'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -881,8 +881,8 @@ case "$1" in
   show)
     echo "$2" >> "$(dirname "$0")/show-ids.log"
     case "$2" in
-      ga-oldbld) printf '[{"id":"ga-oldbld","status":"in_progress","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
-      ga-newsuc) printf '[{"id":"ga-newsuc","status":"in_progress","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-oldbld) printf '[{"id":"ga-oldbld","status":"in_progress","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-newsuc) printf '[{"id":"ga-newsuc","status":"in_progress","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
       *) exit 1 ;;
     esac
     ;;
@@ -910,7 +910,7 @@ FAKE
 # pushed (that's the whole point of a deploy gate) — the plain branch-wins
 # rule misresolved these pushes to the closed gated bead and blocked them.
 # Real repro pinned here verbatim: PR #4731 pushed from deploy/ga-g5ihlp-gate
-# by gascity/investigator, whose actual live claim was ga-mit0gh (assigned,
+# by plasmacity/investigator, whose actual live claim was ga-mit0gh (assigned,
 # in_progress) — the guard resolved to the closed ga-g5ihlp and blocked it.
 # Needs an id-aware fake bd (unlike the other resolve/* tests, which don't
 # care what id `bd show` was called with) because the real discriminator
@@ -919,15 +919,15 @@ FAKE
 test_bead_id_deploy_gate_branch_prefers_live_assignee() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "deploy/ga-g5ihlp-gate")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     cat > "$fbd/bd" <<'FAKE'
 #!/usr/bin/env bash
 set -euo pipefail
 case "$1" in
   show)
     case "$2" in
-      ga-g5ihlp) printf '[{"id":"ga-g5ihlp","status":"closed","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
-      ga-mit0gh) printf '[{"id":"ga-mit0gh","status":"in_progress","assignee":"agent-x","metadata":{"gc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-g5ihlp) printf '[{"id":"ga-g5ihlp","status":"closed","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
+      ga-mit0gh) printf '[{"id":"ga-mit0gh","status":"in_progress","assignee":"agent-x","metadata":{"pc.routed_to":"tmpl-x"},"labels":[]}]' ;;
       *) exit 1 ;;
     esac
     ;;
@@ -959,7 +959,7 @@ FAKE
 test_bead_id_deploy_gate_branch_allows_when_no_live_assignee() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "deploy/ga-g5ihlp-gate")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     printf '[]' > "$fbd/fake-bd-state/list-json"
     # No show-json configured: with no id resolved, `bd show` must never be
@@ -982,7 +982,7 @@ test_bead_id_deploy_gate_branch_allows_when_no_live_assignee() {
 test_bead_id_deploy_gate_branch_blocks_when_assignee_lookup_fails() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "deploy/ga-g5ihlp-gate")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     echo 99 > "$fbd/fake-bd-state/list-fail-count"  # never succeeds within any attempt budget
     # POG_READ_ATTEMPTS=2 exercises the retry path while keeping the inter-
@@ -996,7 +996,7 @@ test_bead_id_deploy_gate_branch_blocks_when_assignee_lookup_fails() {
     rm -rf "$repo" "$fbd"
 }
 
-# Regression (ga-1qepfl mechanism 2, found by gascity/reviewer 2026-08-18,
+# Regression (ga-1qepfl mechanism 2, found by plasmacity/reviewer 2026-08-18,
 # verified by the mayor): the assignee fallback took .[0] of whatever
 # `bd list --status=in_progress` returned, so a session holding an UNRELATED
 # in-progress bead (e.g. one correctly held open for its own merge-tracking)
@@ -1016,7 +1016,7 @@ test_bead_id_deploy_gate_branch_blocks_when_assignee_lookup_fails() {
 test_bead_id_deploy_gate_branch_ignores_ambiguous_inprogress_beads() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "deploy/ga-bucf4p-gate")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     printf '[{"id":"ga-3fw26n"},{"id":"ga-other02"}]' > "$fbd/fake-bd-state/list-json"
     out="$(run_guard "$repo" "$fbd" "agent-x" "tmpl-x" 2>&1)"; rc=$?
@@ -1044,7 +1044,7 @@ test_bead_id_deploy_gate_branch_ignores_ambiguous_inprogress_beads() {
 test_bead_id_general_branch_ignores_ambiguous_inprogress_beads() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "chore/unrelated-cleanup")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     printf '[{"id":"ga-held01"},{"id":"ga-other9"}]' > "$fbd/fake-bd-state/list-json"
     write_show_json "$fbd" "ga-held01" "in_progress" "agent-x" "tmpl-x" '["hold:mayor"]'
@@ -1060,7 +1060,7 @@ test_bead_id_general_branch_ignores_ambiguous_inprogress_beads() {
 test_retry_recovers_bead_id_fallback_from_transient_failure() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "chore/unrelated-cleanup")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     echo 1 > "$fbd/fake-bd-state/list-fail-count"  # first bd list call fails, second succeeds
     printf '[{"id":"ga-fallbk.3"}]' > "$fbd/fake-bd-state/list-json"
@@ -1077,7 +1077,7 @@ test_retry_recovers_bead_id_fallback_from_transient_failure() {
 test_allow_when_no_bead_id_resolvable() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "chore/unrelated-cleanup")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     # No list-json configured -> fake `bd list` answers "[]"; no show-json
     # configured either, since nothing should ever call `bd show`.
@@ -1105,7 +1105,7 @@ test_allow_when_no_bead_id_resolvable() {
 test_fallback_cannot_detect_staleness_after_status_leaves_in_progress() {
     local repo fbd out rc
     repo="$(new_repo_with_branch "chore/unrelated-cleanup")"
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     # The fallback's `bd list --status=in_progress` sees nothing, exactly as
     # a real bd would once this session's bead flipped to closed — the same
@@ -1163,7 +1163,7 @@ setup_hook_push_scenario() {
     local status="$1"
     local remote work fbd branch="ga-abc123.1-my-feature"
     remote="$(new_bare_remote)"
-    work="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-hookwork.XXXXXX")"
+    work="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-hookwork.XXXXXX")"
     git clone -q "$remote" "$work" 2>/dev/null
     (
         cd "$work" || exit 1
@@ -1173,7 +1173,7 @@ setup_hook_push_scenario() {
         git checkout -q -b "$branch"
         printf 'more\n' >> f.txt; git add -A; git commit -qm work
     )
-    fbd="$(mktemp -d "${TMPDIR:-/tmp}/gc-pog-fakebd.XXXXXX")"
+    fbd="$(mktemp -d "${TMPDIR:-/tmp}/pc-pog-fakebd.XXXXXX")"
     write_fake_bd "$fbd"
     write_show_json "$fbd" "ga-abc123.1" "$status" "agent-x" "tmpl-x" "[]"
     printf '%s %s %s %s' "$remote" "$work" "$fbd" "$branch"
@@ -1182,7 +1182,7 @@ setup_hook_push_scenario() {
 test_hook_blocks_push_on_stale_claim() {
     local remote work fbd branch out rc
     read -r remote work fbd branch <<<"$(setup_hook_push_scenario closed)"
-    out="$(cd "$work" && PATH="$fbd:$PATH" GC_AGENT="agent-x" GC_TEMPLATE="tmpl-x" GIT_TERMINAL_PROMPT=0 git push origin "$branch" 2>&1)"; rc=$?
+    out="$(cd "$work" && PATH="$fbd:$PATH" PC_AGENT="agent-x" PC_TEMPLATE="tmpl-x" GIT_TERMINAL_PROMPT=0 git push origin "$branch" 2>&1)"; rc=$?
     if [[ $rc -ne 0 ]] && [[ -z "$(remote_sha "$remote" "refs/heads/$branch")" ]]; then
         record_pass "hook/blocks-push-on-stale-claim (rejected, remote untouched)"
     else
@@ -1194,7 +1194,7 @@ test_hook_blocks_push_on_stale_claim() {
 test_hook_no_verify_bypasses_guard() {
     local remote work fbd branch out rc
     read -r remote work fbd branch <<<"$(setup_hook_push_scenario closed)"
-    out="$(cd "$work" && PATH="$fbd:$PATH" GC_AGENT="agent-x" GC_TEMPLATE="tmpl-x" GIT_TERMINAL_PROMPT=0 git push --no-verify origin "$branch" 2>&1)"; rc=$?
+    out="$(cd "$work" && PATH="$fbd:$PATH" PC_AGENT="agent-x" PC_TEMPLATE="tmpl-x" GIT_TERMINAL_PROMPT=0 git push --no-verify origin "$branch" 2>&1)"; rc=$?
     if [[ $rc -eq 0 ]] && [[ -n "$(remote_sha "$remote" "refs/heads/$branch")" ]]; then
         record_pass "hook/no-verify-bypasses-guard (push succeeded despite stale claim)"
     else
@@ -1206,7 +1206,7 @@ test_hook_no_verify_bypasses_guard() {
 test_hook_allows_push_on_clean_claim() {
     local remote work fbd branch out rc
     read -r remote work fbd branch <<<"$(setup_hook_push_scenario in_progress)"
-    out="$(cd "$work" && PATH="$fbd:$PATH" GC_AGENT="agent-x" GC_TEMPLATE="tmpl-x" GIT_TERMINAL_PROMPT=0 git push origin "$branch" 2>&1)"; rc=$?
+    out="$(cd "$work" && PATH="$fbd:$PATH" PC_AGENT="agent-x" PC_TEMPLATE="tmpl-x" GIT_TERMINAL_PROMPT=0 git push origin "$branch" 2>&1)"; rc=$?
     if [[ $rc -eq 0 ]] && [[ -n "$(remote_sha "$remote" "refs/heads/$branch")" ]]; then
         record_pass "hook/allows-push-on-clean-claim"
     else

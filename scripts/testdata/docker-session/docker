@@ -2,9 +2,9 @@
 
 set -euo pipefail
 
-: "${GC_TEST_DOCKER_STATE_DIR:?GC_TEST_DOCKER_STATE_DIR is required}"
+: "${PC_TEST_DOCKER_STATE_DIR:?PC_TEST_DOCKER_STATE_DIR is required}"
 
-state_dir="$GC_TEST_DOCKER_STATE_DIR"
+state_dir="$PC_TEST_DOCKER_STATE_DIR"
 calls_dir="$state_dir/calls"
 containers_dir="$state_dir/containers"
 tmux_dir="$state_dir/tmux"
@@ -143,12 +143,12 @@ if [[ "$1" == "run" ]]; then
                 [[ $((index + 1)) -lt $run_argc ]] || unsupported
                 value="${run_argv[$((index + 1))]}"
                 case "$value" in
-                    gc.managed=true)
+                    pc.managed=true)
                         [[ $saw_managed_label -eq 0 ]] || unsupported
                         saw_managed_label=1
                         ;;
-                    gc.agent=*)
-                        [[ $saw_agent_label -eq 0 && -n "${value#gc.agent=}" ]] || unsupported
+                    pc.agent=*)
+                        [[ $saw_agent_label -eq 0 && -n "${value#pc.agent=}" ]] || unsupported
                         saw_agent_label=1
                         ;;
                     *)
@@ -262,7 +262,7 @@ if [[ "$1" == "exec" ]]; then
     if [[ $exec_argc -eq 6 && \
         "${exec_argv[0]}" == "--user" && "${exec_argv[1]}" == "0" && \
         "${exec_argv[3]}" == "sh" && "${exec_argv[4]}" == "-c" && \
-        "${exec_argv[5]}" == "mkdir -p '/run/gc-tmux' && chmod 1777 '/run/gc-tmux'" ]]; then
+        "${exec_argv[5]}" == "mkdir -p '/run/pc-tmux' && chmod 1777 '/run/pc-tmux'" ]]; then
         cname="${exec_argv[2]}"
         valid_container_name "$cname" || unsupported
         if [[ -r "$state_dir/fail-mkdir-status" ]]; then
@@ -276,7 +276,7 @@ if [[ "$1" == "exec" ]]; then
 
     if [[ $exec_argc -ge 6 && \
         "${exec_argv[0]}" == "-e" && \
-        "${exec_argv[1]}" == "TMUX_TMPDIR=/run/gc-tmux" && \
+        "${exec_argv[1]}" == "TMUX_TMPDIR=/run/pc-tmux" && \
         "${exec_argv[3]}" == "tmux" && "${exec_argv[4]}" == "-u" ]]; then
         cname="${exec_argv[2]}"
         valid_container_name "$cname" || unsupported

@@ -83,6 +83,6 @@ func TestNativeDoltStoreReadyAssigneeSingleBackingCall(t *testing.T) {
 		t.Fatalf("Assignee filter = %v, want probe-me", calls[0].Assignee)
 	}
 	if calls[0].Limit != 0 {
-		t.Fatalf("backing Limit = %d, want 0 (limit applies client-side after the gc post-filter)", calls[0].Limit)
+		t.Fatalf("backing Limit = %d, want 0 (limit applies client-side after the pc post-filter)", calls[0].Limit)
 	}
 }

@@ -12,14 +12,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/clock"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/clock"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // wakeSocketPathLimit caps the canonical socket path length below the
 // platform sockaddr_un limit (108 bytes on Linux, 104 on macOS). Matches
-// the controllerSocketPathLimit pattern in cmd/gc/controller.go.
+// the controllerSocketPathLimit pattern in cmd/pc/controller.go.
 const wakeSocketPathLimit = 100
 
 // Reference links a queued nudge back to the object that produced it.
@@ -57,10 +57,10 @@ type State struct {
 
 	// DispatchSkips counts, by reason, how many times the supervisor
 	// dispatch tick's per-session loop has silently skipped a target
-	// without delivering (see dispatchAllQueuedNudges in cmd/gc). It is a
+	// without delivering (see dispatchAllQueuedNudges in cmd/pc). It is a
 	// running total since this state file was first created; there is no
 	// reset/rotation. Persisted here (rather than kept in-process) so it
-	// stays visible to a `gc nudge status` invocation running in a
+	// stays visible to a `pc nudge status` invocation running in a
 	// different process than the supervisor that incremented it.
 	DispatchSkips map[string]int64 `json:"dispatch_skips,omitempty"`
 }
@@ -98,12 +98,12 @@ func SortState(state *State) {
 
 // defaultLockWaitTimeout bounds how long WithState waits to acquire the
 // queue's exclusive flock before giving up with a descriptive error
-// (ga-2kzci3 FR1/FR2). Set to 4x nudgeEnqueueMaintenanceBudget (cmd/gc,
+// (ga-2kzci3 FR1/FR2). Set to 4x nudgeEnqueueMaintenanceBudget (cmd/pc,
 // 2s), per NFR2 -- sized against normal uncontended turnaround, so it
 // doesn't false-trigger under ordinary contention while still failing fast
 // enough to diagnose in seconds, not the multi-minute hangs this fix
 // replaces. It is not a bound every holder respects: the supervisor sweep
-// runs against nudgeMaintenanceSweepBudget (cmd/gc, 5m) instead, and the
+// runs against nudgeMaintenanceSweepBudget (cmd/pc, 5m) instead, and the
 // lazy bead-store open in nudgeMaintenanceStore.frontForState runs inside
 // the locked callback, before the first per-item deadline check, with no
 // budget of its own. A waiter can legitimately time out behind either.
@@ -212,10 +212,10 @@ func LockPath(cityPath string) string {
 // dispatch; the supervisor listens on it when daemon.nudge_dispatcher is
 // "supervisor".
 //
-// Preserves the legacy `<city>/.gc/runtime/nudges/wake.sock` location for
+// Preserves the legacy `<city>/.pc/runtime/nudges/wake.sock` location for
 // short city paths but falls back to a deterministic short temp-path
 // when the legacy pathname is too close to the platform sockaddr_un
-// limit. Mirrors the controllerSocketPath pattern in cmd/gc/controller.go.
+// limit. Mirrors the controllerSocketPath pattern in cmd/pc/controller.go.
 func WakeSocketPath(cityPath string) string {
 	legacy := citylayout.RuntimePath(cityPath, "nudges", "wake.sock")
 	if len(legacy) <= wakeSocketPathLimit {
@@ -227,5 +227,5 @@ func WakeSocketPath(cityPath string) string {
 	}
 	canonical = filepath.Clean(canonical)
 	sum := sha256.Sum256([]byte(canonical))
-	return filepath.Join("/tmp", "gascity-nudge", fmt.Sprintf("%x.sock", sum[:16]))
+	return filepath.Join("/tmp", "plasmacity-nudge", fmt.Sprintf("%x.sock", sum[:16]))
 }

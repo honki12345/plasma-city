@@ -10,7 +10,7 @@ stale → fail-closed provider health → failover can't pick claude2/anything.
 Confirmed live: 60–90+min gaps between probe runs despite a 10m interval.
 
 A/B/C (PR #357) shipped a mitigation (hysteresis + wider TTL) that absorbs the
-skips. This plan is the deeper fix in gc-core (gascity): let an order OPT OUT
+skips. This plan is the deeper fix in pc-core (plasmacity): let an order OPT OUT
 of the open-work gates entirely, since they are meaningless for orders that
 consume no bead work. Same class as the decision-sweep rig-enum starvation.
 
@@ -33,14 +33,14 @@ Why a new flag, not reusing `Idempotent`:
   dispatch contingent on store health, which is exactly the bug.
 
 **Layer split (2026-07-05 re-plan, after the executor flagged the cross-layer
-blocker in T-003):** the gc-core mechanism — flag + decode + dispatcher
-gate-skip + end-to-end regression — all ships from **gascity** (T-001/T-002,
-done green; T-003 parse test + T-004 docs remain, both gascity-self-contained).
+blocker in T-003):** the pc-core mechanism — flag + decode + dispatcher
+gate-skip + end-to-end regression — all ships from **plasmacity** (T-001/T-002,
+done green; T-003 parse test + T-004 docs remain, both plasmacity-self-contained).
 Activating the flag on the live probe is a **separate deployed-pack-layer
 edit** (`packs/voxist-city/orders/provider-health-probe.toml`, which is NOT a
-file tracked in gascity or any voxist rig repo — see S-1). Per the
+file tracked in plasmacity or any voxist rig repo — see S-1). Per the
 one-bead-per-plan / plan-ends-at-the-boundary rule, that activation is sling
-S-1, not a micro-task. The gc-core PR is valuable and mergeable on its own:
+S-1, not a micro-task. The pc-core PR is valuable and mergeable on its own:
 it ships the opt-out mechanism + tests; the pack flip turns it on for the one
 order that needs it today.
 
@@ -58,7 +58,7 @@ export path is affected.
 
 No-op. This change is entirely outside the voxmemo→voxist-api clinical
 documentation pipeline (chain-of-evidence from microphone to exported
-clinical note). It touches gc-core dispatch scheduling only; no clinical
+clinical note). It touches pc-core dispatch scheduling only; no clinical
 recording, transcription, or documentation artifact is created, modified, or
 re-routed. The heading is retained per the writing-plan discipline so an
 auditor sees the explicit consideration.
@@ -78,12 +78,12 @@ auditor sees the explicit consideration.
   with `orderGateTimeout` shortened and a store whose gate queries sleep past
   it, an order with `NoWorkGate: true` STILL dispatches (creates a tracking
   bead) and records ZERO gate query calls; a plain order is skipped as before.
-- **files**: `cmd/gc/order_dispatch.go` (guard the two `gateOpenWorkBounded`
+- **files**: `cmd/pc/order_dispatch.go` (guard the two `gateOpenWorkBounded`
   call sites + the `gateBackoffActive` short-circuit so backoff is irrelevant
   when the gate never runs).
 - commit: `fix(dispatch): T-002 skip open-work gates for NoWorkGate orders — green at TestOrderDispatchNoWorkGateSkipsGatesUnderStoreDelay`
 
-### T-003 — Parse test: provider-health-probe-shaped order opts out (gascity-self-contained)
+### T-003 — Parse test: provider-health-probe-shaped order opts out (plasmacity-self-contained)
 - **acceptance**: `TestProviderHealthProbeOrderOptsOutOfWorkGate` — a TOML
   literal shaped like the shipped provider-health-probe order (cooldown
   trigger, 10m interval, real `exec` + 120s timeout) WITH `no_work_gate = true`
@@ -95,11 +95,11 @@ auditor sees the explicit consideration.
   (the field/decode landed in T-001).
 - **why not edit the shipped pack here**: the live
   `packs/voxist-city/orders/provider-health-probe.toml` is a *deployed
-  city pack-store artifact*, not a file tracked in the gascity repo or in any
+  city pack-store artifact*, not a file tracked in the plasmacity repo or in any
   voxist rig repo reachable from this session (voxist-platform/api/web have
   zero matching tracked files; voxist-city itself is not a git repo; the only
   local copy is `.pr337-fetch/`). Reaching across into that layer from a
-  gascity test would be machine-specific and break CI. The pack-flag flip is
+  plasmacity test would be machine-specific and break CI. The pack-flag flip is
   filed as the cross-layer sling below (S-1) and is NOT a micro-task in this
   plan — per the one-bead-per-plan / plan-ends-at-the-boundary rule.
 - commit: `test(orders): T-003 provider-health-probe-shaped order opts out of work gate — green at TestProviderHealthProbeOrderOptsOutOfWorkGate`
@@ -119,7 +119,7 @@ auditor sees the explicit consideration.
 
 ## Cross-layer slings (plan ends at the boundary)
 
-The gc-core mechanism (T-001/T-002) ships from gascity. Activating it for the
+The pc-core mechanism (T-001/T-002) ships from plasmacity. Activating it for the
 live probe requires flipping the flag on the deployed pack — a different layer
 (pack store, not a git repo here). That is sling S-1, NOT a micro-task.
 
@@ -144,31 +144,31 @@ live probe requires flipping the flag on the deployed pack — a different layer
   Title: pack: set no_work_gate=true on provider-health-probe (activates vp-cixi.6)
   Body: Flip `no_work_gate = true` on the [order] table of the deployed
   packs/voxist-city/orders/provider-health-probe.toml. This activates the
-  gc-core NoWorkGate opt-out (vp-cixi.6, PR <fill>) so the probe stops being
+  pc-core NoWorkGate opt-out (vp-cixi.6, PR <fill>) so the probe stops being
   skipped every cycle when the Dolt store is slow (#2893 dispatch starvation
   -> stale provider-health cache -> fail-closed health -> failover can't pick
   claude2). Depends on vp-cixi.6 merging first (the flag is a no-op without
-  the gc-core mechanism). One-line config edit; verify via supervisor.log
+  the pc-core mechanism). One-line config edit; verify via supervisor.log
   (no more gate-timeout-skip lines for provider-health-probe; cache refresh
   gaps back to ~10m). Same pack layer as the vc-flh.5 probe impl.
-  Labels: gc.pack, provider-health, failover. Blocks: none. Blocked-by: vp-cixi.6.
+  Labels: pc.pack, provider-health, failover. Blocks: none. Blocked-by: vp-cixi.6.
   ```
 
 ## Status
 
 - [x] T-001 — Order model: add NoWorkGate field + TOML decode + validation guard   ✅ green at 415429c91
 - [x] T-002 — Dispatcher: skip both gates when NoWorkGate   ✅ green at TestOrderDispatchNoWorkGateSkipsGatesUnderStoreDelay (6612e768c)
-- [x] T-003 — Parse test: provider-health-probe-shaped order opts out (gascity-self-contained)   ✅ green at TestProviderHealthProbeOrderOptsOutOfWorkGate (bd0ff6b40)
+- [x] T-003 — Parse test: provider-health-probe-shaped order opts out (plasmacity-self-contained)   ✅ green at TestProviderHealthProbeOrderOptsOutOfWorkGate (bd0ff6b40)
 - [x] T-004 — Docs: order-author guide note for `no_work_gate`   ✅ green at docs(orders): T-004 document no_work_gate opt-out (45a3548fa)
 - [ ] S-1 (sling, NOT a micro-task) — Flip `no_work_gate = true` on the deployed pack   ← cross-layer, separate bead (file after PR merges)
 
 **Re-plan note (2026-07-05):** original T-003 reached across into the deployed
-pack layer (a non-repo artifact) and was unexecutable from gascity. T-003 is
-now a gascity-self-contained parse test (house style: inline TOML → `Parse`);
+pack layer (a non-repo artifact) and was unexecutable from plasmacity. T-003 is
+now a plasmacity-self-contained parse test (house style: inline TOML → `Parse`);
 the pack-flag flip moved to sling S-1. T-001/T-002 are unchanged and green.
-The gc-core PR (T-001/T-002/T-003/T-004) is mergeable independently of S-1.
+The pc-core PR (T-001/T-002/T-003/T-004) is mergeable independently of S-1.
 
-**Completion note (2026-07-05):** all four gc-core micro-tasks are green on
+**Completion note (2026-07-05):** all four pc-core micro-tasks are green on
 branch `gc/vp-cixi.6`. T-003 was a parse-only test (the field/decode landed in
 T-001), so it went green on first run — no source change needed, matching the
 re-planned "test only" scope. T-004 landed in `docs/tutorials/07-orders.md`

@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 func TestGraphFenceReleaseRetainsCityClaimUntilComponentReleaseSucceeds(t *testing.T) {
@@ -25,7 +25,7 @@ func TestGraphFenceReleaseRetainsCityClaimUntilComponentReleaseSucceeds(t *testi
 	}
 
 	inspection := inspectProcessGraph(t, root)
-	cityGCDir := filepath.Join(root, ".gc")
+	cityGCDir := filepath.Join(root, ".pc")
 	if err := os.MkdirAll(cityGCDir, 0o700); err != nil {
 		t.Fatalf("creating city guard directory: %v", err)
 	}
@@ -104,7 +104,7 @@ func TestLegacyCombinedFenceReleaseRetainsCityClaimUntilComponentReleaseSucceeds
 		t.Fatalf("closing legacy source: %v", err)
 	}
 
-	cityGCDir := filepath.Join(city, ".gc")
+	cityGCDir := filepath.Join(city, ".pc")
 	guard, err := storebinding.AcquireMigrationGuard(context.Background(), cityGCDir, 42)
 	if err != nil {
 		t.Fatalf("acquiring guard: %v", err)
@@ -371,7 +371,7 @@ func TestGraphFenceAcquireFailureRetainsPartialReservationCleanup(t *testing.T) 
 	}
 
 	inspection := inspectProcessGraph(t, root)
-	cityGCDir := filepath.Join(root, ".gc")
+	cityGCDir := filepath.Join(root, ".pc")
 	if err := os.MkdirAll(cityGCDir, 0o700); err != nil {
 		t.Fatalf("creating city guard directory: %v", err)
 	}

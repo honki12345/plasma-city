@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 func goroutineCount() int { return goruntime.NumGoroutine() }
@@ -268,7 +268,7 @@ func TestSessionEventStreamStartupAndTranslation(t *testing.T) {
 		t.Errorf("pane_closed => %+v, want closed/alpha", ev)
 	}
 
-	// A pane gc has no mapping for still surfaces, unattributed.
+	// A pane pc has no mapping for still surfaces, unattributed.
 	stream.push(t, `{"data":{"pane_id":"w9:p9","type":"pane_exited","workspace_id":"w9"},"event":"pane_exited"}`)
 	if ev := recvEvent(t, ch, 2*time.Second); ev.Kind != runtime.SessionEventExited || ev.Session != "" || ev.Ref != "w9:p9" {
 		t.Errorf("unmapped pane_exited => %+v, want exited/(unattributed)/w9:p9", ev)

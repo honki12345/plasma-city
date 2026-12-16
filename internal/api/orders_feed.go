@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 const maxOrdersFeedLimit = 500
@@ -231,7 +231,7 @@ func buildWorkflowRunProjectionsRootOnly(state State, requestedScopeKind, reques
 			// The root-only projection reads only id/status/created/metadata,
 			// never labels, so skip the per-root label hydration on this
 			// closed-history scan — same rows and order, less work per root
-			// (gascity#3253). Bounding this scan further is not contract-safe
+			// (plasmacity#3253). Bounding this scan further is not contract-safe
 			// because the feed orders by computed status rank, not created_at.
 			SkipLabels: true,
 		})
@@ -306,17 +306,17 @@ var activeWorkflowProjectionStatuses = []string{"in_progress", "open"}
 func listActiveWorkflowProjectionBeads(store beads.Store) ([]beads.Bead, error) {
 	// One Live, status-scoped read per active status, unioned by ID.
 	//
-	// The old raw scan could not gate status at all (gc-4zb): mapBdStatus folds
-	// bd's blocked/deferred/review/testing into Gas City's three statuses, so a
+	// The old raw scan could not gate status at all (pc-4zb): mapBdStatus folds
+	// bd's blocked/deferred/review/testing into Plasma City's three statuses, so a
 	// scanned blocked root arrives with Status "open" and is indistinguishable
 	// from ready work. Filtering the snapshot on b.Status keeps every one of
 	// them for the same reason. Only the backing store filters on the raw
 	// status, by passing --status to bd, and only a Live query reaches it — a
 	// cached read matches on the collapsed status.
 	//
-	// This matters because the workflow-root spawn path selects on gc.routed_to
+	// This matters because the workflow-root spawn path selects on pc.routed_to
 	// without re-checking status: a blocked root that still carries a route is
-	// spawned against and burns a polecat slot on a no-op drain (gc-nz5i).
+	// spawned against and burns a polecat slot on a no-op drain (pc-nz5i).
 	seen := make(map[string]struct{})
 	var active []beads.Bead
 	for _, status := range activeWorkflowProjectionStatuses {

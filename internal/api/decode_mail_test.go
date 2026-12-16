@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
 )
 
 func TestMailMessagesFromGenList_Valid(t *testing.T) {

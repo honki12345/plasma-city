@@ -14,10 +14,10 @@ var scanRoot = "/proc"
 // liveScanGuard returns an error when a `go test` run would scan the live
 // "/proc" without injecting a fake root first.
 //
-// Why this guard exists (gastownhall/gascity#2839): the process-table scanner
+// Why this guard exists (honki12345/plasma-city#2839): the process-table scanner
 // reads the real /proc, and the orphan sweep SIGTERMs any runtime that is not
 // present in its bead store. Under `go test` that store is empty/sandboxed, so
-// on a host actually running gascity EVERY live agent (the mayor and every rig
+// on a host actually running plasmacity EVERY live agent (the mayor and every rig
 // worker) looks like an orphan and gets killed. Dev laptops and CI runners have
 // no live agents, so the orphan-cleanup tests pass there and the footgun only
 // fires on a machine running a real fleet. Refusing the live scan under test
@@ -26,7 +26,7 @@ var scanRoot = "/proc"
 func liveScanGuard() error {
 	if scanRoot == "/proc" && testing.Testing() {
 		return fmt.Errorf("proctable: refusing to scan the live /proc under go test; " +
-			"inject a fake procfs root with SetScanRootForTesting (guards against reaping real agent runtimes — see gastownhall/gascity#2839)")
+			"inject a fake procfs root with SetScanRootForTesting (guards against reaping real agent runtimes — see honki12345/plasma-city#2839)")
 	}
 	return nil
 }

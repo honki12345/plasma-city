@@ -3,7 +3,7 @@
 //
 // The binding names a workspace. The library opens it, and the workspace's own
 // configuration names the backend that serves it. That split is the whole
-// point: gc chooses the workspace, never the engine behind it. A workspace
+// point: pc chooses the workspace, never the engine behind it. A workspace
 // whose backend the linked library learns to serve later needs no change here,
 // because nothing in this package asks which backend it got.
 //
@@ -20,11 +20,11 @@
 // arrive already fit to serve. Three things are required of whoever provisions
 // it, and a city refuses rather than repairing any of them:
 //
-//   - The workspace exists at <city>/.gc/storage/<config_ref>/ and carries the
+//   - The workspace exists at <city>/.pc/storage/<config_ref>/ and carries the
 //     linked library's own configuration file, .beads/metadata.json. That file
 //     is what names the backend; without it the library serves the directory
 //     with defaults, which for an empty directory means creating an engine.
-//   - Its configured issue prefix is the reserved graph-class prefix. gc cannot
+//   - Its configured issue prefix is the reserved graph-class prefix. pc cannot
 //     impose a prefix on a workspace, so a binding whose workspace mints under
 //     any other prefix is refused: its ids would be readable as the work
 //     store's. See mintsUnderReservedPrefix.
@@ -38,7 +38,7 @@
 // served: every ambient BEADS_-prefixed variable is withheld for the duration
 // of the open, so nothing a city process inherited can re-point it. A binding
 // that explicitly names the hosted credential provider is the one exception:
-// the opener projects a command back into this running gc binary while still
+// the opener projects a command back into this running pc binary while still
 // withholding every other ambient BEADS_ variable.
 //
 // One thing this provider does not exercise: a controller and a one-shot
@@ -58,8 +58,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 const (
@@ -247,7 +247,7 @@ func boundWorkspaceRoot(spec storebinding.BindingSpec) (string, error) {
 }
 
 // WorkspaceRoot resolves the workspace directory a city's configuration
-// reference names: <city>/.gc/storage/<config_ref>.
+// reference names: <city>/.pc/storage/<config_ref>.
 //
 // It is exported because the boot gate resolves the same directory when it
 // records which location served a city, and two spellings of one layout drift.
@@ -282,7 +282,7 @@ func WorkspaceRoot(cityRoot, configRef string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("resolving the city root %q: %w", root, err)
 	}
-	return filepath.Join(canonical, ".gc", "storage", ref), nil
+	return filepath.Join(canonical, ".pc", "storage", ref), nil
 }
 
 // canonicalCityRoot resolves a city's own path through its symlinks, the way
@@ -373,6 +373,6 @@ func workspaceIdentity(root string) storebinding.PhysicalIdentity {
 	if configured, err := workspaceIsConfigured(root); err == nil && configured {
 		state = "present"
 	}
-	sum := sha256.Sum256([]byte("gascity.beads-workspace.component.v1\x00" + state + "\x00" + root))
+	sum := sha256.Sum256([]byte("plasmacity.beads-workspace.component.v1\x00" + state + "\x00" + root))
 	return storebinding.PhysicalIdentity("sha256:" + hex.EncodeToString(sum[:]))
 }

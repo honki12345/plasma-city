@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/runproj"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
 )
 
 // runResourcePath is the canonical Run resource URL for one run — the value a
@@ -31,7 +31,7 @@ func runsListPath(cityName string) string {
 }
 
 // The canonical Run resource. These handlers project the city's append-only
-// event log (.gc/events.jsonl) into ONE typed run shape with a closed RunStatus
+// event log (.pc/events.jsonl) into ONE typed run shape with a closed RunStatus
 // enum, converging the several run-status vocabularies the API historically
 // exposed. The event log is the source of truth (the OSS-local analog of the
 // hosted run projection); the bead-store scan is deliberately NOT used here — its
@@ -102,7 +102,7 @@ func (s *Server) runFold(ctx context.Context) (runFoldResult, error) {
 	if cityRoot == "" {
 		return runFoldResult{ready: true}, nil
 	}
-	eventsPath := filepath.Join(cityRoot, ".gc", "events.jsonl")
+	eventsPath := filepath.Join(cityRoot, ".pc", "events.jsonl")
 	fi, err := os.Stat(eventsPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -406,9 +406,9 @@ func (s *Server) cancelRun(runID string) (cancelRunResult, error) {
 
 // findWorkflowRoots returns the graph-workflow roots in store that match runID
 // (Get by id + List by kind=workflow/workflow_id). Root membership uses
-// sourceworkflow.IsWorkflowRoot (gc.kind=workflow OR gc.formula_contract=graph.v2)
+// sourceworkflow.IsWorkflowRoot (pc.kind=workflow OR pc.formula_contract=graph.v2)
 // so a graph.v2-only root — one the Run resource lists but that lacks the
-// gc.kind=workflow marker — is still cancellable, not a false 404. A non-NotFound
+// pc.kind=workflow marker — is still cancellable, not a false 404. A non-NotFound
 // store error is returned so the caller reports a 5xx.
 func findWorkflowRoots(store beads.Store, runID string) ([]beads.Bead, error) {
 	var roots []beads.Bead
@@ -513,10 +513,10 @@ func deriveRunStepStatus(b beads.Bead) RunStepStatus {
 
 // runLastError returns the structured failure reason for a terminal, non-success
 // run, or nil otherwise. The code prefers the actionable graph failure reason
-// (gc.failure_reason, e.g. "rate_limited") that control/drain stamp on a failed
+// (pc.failure_reason, e.g. "rate_limited") that control/drain stamp on a failed
 // root, so clients get the stable code they can branch on rather than the coarse
-// gc.outcome; it falls back to that outcome and finally the status. The message
-// carries the controller's human-readable error (gc.controller_error) when
+// pc.outcome; it falls back to that outcome and finally the status. The message
+// carries the controller's human-readable error (pc.controller_error) when
 // present, else a close-reason marker.
 func runLastError(status RunStatus, root beads.Bead) *RunLastError {
 	if status != RunStatusFailed && status != RunStatusCanceled {
@@ -540,8 +540,8 @@ func runLastError(status RunStatus, root beads.Bead) *RunLastError {
 }
 
 // runMemberBeads returns a run's member beads: the runproj membership (root id,
-// parent, gc.root_bead_id, dotted prefix) plus v1/wisp members tagged only by
-// gc.molecule_id. Both the steps endpoint and the started-work count use it, so
+// parent, pc.root_bead_id, dotted prefix) plus v1/wisp members tagged only by
+// pc.molecule_id. Both the steps endpoint and the started-work count use it, so
 // the two never disagree about what belongs to a run.
 func runMemberBeads(beadList []beads.Bead, rootID string) []beads.Bead {
 	if rootID == "" {
@@ -673,6 +673,6 @@ func normalizeRunsListLimit(limit int) int {
 // runProjectionUnavailable wraps a fold/read failure as a 503 — reading the event
 // log is a backend availability concern the caller can retry.
 func runProjectionUnavailable(err error) error {
-	log.Printf("gc api: run projection unavailable: %v", err)
+	log.Printf("pc api: run projection unavailable: %v", err)
 	return apierr.ServiceUnavailable.Msg("run projection unavailable")
 }

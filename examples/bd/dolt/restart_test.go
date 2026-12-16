@@ -11,12 +11,12 @@ import (
 
 const restartScript = "commands/restart/run.sh"
 
-// writeFakeBeadsBDForRestart writes a stub gc-beads-bd that records each
+// writeFakeBeadsBDForRestart writes a stub pc-beads-bd that records each
 // invocation's first argument and exits with the code specified for that
 // op. ops that aren't in opExitCodes exit 0.
 func writeFakeBeadsBDForRestart(t *testing.T, cityPath string, opExitCodes map[string]int) string {
 	t.Helper()
-	scriptDir := filepath.Join(cityPath, ".gc", "scripts")
+	scriptDir := filepath.Join(cityPath, ".pc", "scripts")
 	if err := os.MkdirAll(scriptDir, 0o755); err != nil {
 		t.Fatalf("mkdir fake bd dir: %v", err)
 	}
@@ -31,7 +31,7 @@ case "$1" in
 ` + cases.String() + `  *) exit 0 ;;
 esac
 `
-	if err := os.WriteFile(filepath.Join(scriptDir, "gc-beads-bd.sh"), []byte(body), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(scriptDir, "pc-beads-bd.sh"), []byte(body), 0o755); err != nil {
 		t.Fatalf("write fake bd script: %v", err)
 	}
 	enospcHelper := `#!/bin/sh
@@ -51,7 +51,7 @@ recovery_should_skip_due_to_enospc() {
 
 func runRestart(t *testing.T, cityPath, root string, port int) ([]byte, error) {
 	t.Helper()
-	return runRestartWithEnv(t, cityPath, root, []string{fmt.Sprintf("GC_DOLT_PORT=%d", port)})
+	return runRestartWithEnv(t, cityPath, root, []string{fmt.Sprintf("PC_DOLT_PORT=%d", port)})
 }
 
 func runRestartWithEnv(t *testing.T, cityPath, root string, extraEnv []string, args ...string) ([]byte, error) {
@@ -59,16 +59,16 @@ func runRestartWithEnv(t *testing.T, cityPath, root string, extraEnv []string, a
 	script := filepath.Join(root, restartScript)
 	cmd := exec.Command("sh", append([]string{script}, args...)...)
 	cmd.Env = append(filteredEnv(
-		"PATH", "GC_DOLT_HOST", "GC_DOLT_PORT", "GC_DOLT_USER",
-		"GC_DOLT_PASSWORD", "GC_DOLT_DATA_DIR", "GC_CITY_PATH", "GC_PACK_DIR",
-		"GC_CITY_RUNTIME_DIR", "GC_PACK_STATE_DIR", "GC_DOLT_LOG_FILE",
-		"GC_BEADS_BD_SCRIPT",
+		"PATH", "PC_DOLT_HOST", "PC_DOLT_PORT", "PC_DOLT_USER",
+		"PC_DOLT_PASSWORD", "PC_DOLT_DATA_DIR", "PC_CITY_PATH", "PC_PACK_DIR",
+		"PC_CITY_RUNTIME_DIR", "PC_PACK_STATE_DIR", "PC_DOLT_LOG_FILE",
+		"PC_BEADS_BD_SCRIPT",
 	),
 		"PATH="+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	cmd.Env = append(cmd.Env, extraEnv...)
 	return cmd.CombinedOutput()
@@ -84,7 +84,7 @@ func TestRestartCallsStopThenStart_HappyPath(t *testing.T) {
 
 	out, err := runRestart(t, cityPath, root, port)
 	if err != nil {
-		t.Fatalf("gc dolt restart failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt restart failed: %v\n%s", err, out)
 	}
 
 	data, err := os.ReadFile(bdLog)
@@ -109,7 +109,7 @@ func TestRestartCallsStartWhenStopReportsNothingRunning(t *testing.T) {
 
 	out, err := runRestart(t, cityPath, root, port)
 	if err != nil {
-		t.Fatalf("gc dolt restart failed when stop reported nothing-running: %v\n%s", err, out)
+		t.Fatalf("pc dolt restart failed when stop reported nothing-running: %v\n%s", err, out)
 	}
 
 	data, err := os.ReadFile(bdLog)
@@ -129,7 +129,7 @@ func TestRestartDoesNotRequirePortWhenStopReportsNothingRunning(t *testing.T) {
 
 	out, err := runRestartWithEnv(t, cityPath, root, nil)
 	if err != nil {
-		t.Fatalf("gc dolt restart failed without a resolved runtime port: %v\n%s", err, out)
+		t.Fatalf("pc dolt restart failed without a resolved runtime port: %v\n%s", err, out)
 	}
 
 	data, err := os.ReadFile(bdLog)
@@ -155,7 +155,7 @@ func TestRestartAbortsAndDoesNotStartWhenStopFails(t *testing.T) {
 
 	out, err := runRestart(t, cityPath, root, port)
 	if err == nil {
-		t.Fatalf("gc dolt restart unexpectedly succeeded when stop failed:\n%s", out)
+		t.Fatalf("pc dolt restart unexpectedly succeeded when stop failed:\n%s", out)
 	}
 
 	data, err := os.ReadFile(bdLog)
@@ -177,9 +177,9 @@ func TestRestartPropagatesStartFailureWithDiagnostic(t *testing.T) {
 
 	out, err := runRestart(t, cityPath, root, port)
 	if err == nil {
-		t.Fatalf("gc dolt restart unexpectedly succeeded when start failed:\n%s", out)
+		t.Fatalf("pc dolt restart unexpectedly succeeded when start failed:\n%s", out)
 	}
-	if !strings.Contains(string(out), "gc dolt restart: start failed (exit 1)") {
+	if !strings.Contains(string(out), "pc dolt restart: start failed (exit 1)") {
 		t.Fatalf("restart did not report start failure; output:\n%s", out)
 	}
 
@@ -200,7 +200,7 @@ func TestRestartRefusesRecentENOSPCUnlessForced(t *testing.T) {
 
 	cityPath := t.TempDir()
 	bdLog := writeFakeBeadsBDForRestart(t, cityPath, map[string]int{"stop": 0, "start": 0})
-	logPath := filepath.Join(cityPath, ".gc", "runtime", "packs", "dolt", "dolt.log")
+	logPath := filepath.Join(cityPath, ".pc", "runtime", "packs", "dolt", "dolt.log")
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o755); err != nil {
 		t.Fatalf("mkdir dolt log dir: %v", err)
 	}
@@ -210,18 +210,18 @@ func TestRestartRefusesRecentENOSPCUnlessForced(t *testing.T) {
 
 	out, err := runRestart(t, cityPath, root, port)
 	if err == nil {
-		t.Fatalf("gc dolt restart unexpectedly ignored recent ENOSPC:\n%s", out)
+		t.Fatalf("pc dolt restart unexpectedly ignored recent ENOSPC:\n%s", out)
 	}
 	if !strings.Contains(string(out), "recent Dolt log shows ENOSPC") {
 		t.Fatalf("restart did not explain ENOSPC refusal; output:\n%s", out)
 	}
 	if data, err := os.ReadFile(bdLog); err == nil && strings.TrimSpace(string(data)) != "" {
-		t.Fatalf("restart invoked gc-beads-bd despite ENOSPC refusal; ops log:\n%s\noutput:\n%s", data, out)
+		t.Fatalf("restart invoked pc-beads-bd despite ENOSPC refusal; ops log:\n%s\noutput:\n%s", data, out)
 	}
 
-	out, err = runRestartWithEnv(t, cityPath, root, []string{fmt.Sprintf("GC_DOLT_PORT=%d", port)}, "--force")
+	out, err = runRestartWithEnv(t, cityPath, root, []string{fmt.Sprintf("PC_DOLT_PORT=%d", port)}, "--force")
 	if err != nil {
-		t.Fatalf("gc dolt restart --force failed despite fake stop/start success: %v\n%s", err, out)
+		t.Fatalf("pc dolt restart --force failed despite fake stop/start success: %v\n%s", err, out)
 	}
 	data, err := os.ReadFile(bdLog)
 	if err != nil {
@@ -237,7 +237,7 @@ func TestRestartRefusesRecentENOSPCUnlessForced(t *testing.T) {
 // host-classification contract: the managed-server bind default is
 // 127.0.0.1, and 0.0.0.0 remains the explicit wildcard opt-out — both must
 // be treated as a GC-managed local server (restart proceeds), exactly like
-// an unset GC_DOLT_HOST. Without 127.0.0.1 in the local set, adopting the
+// an unset PC_DOLT_HOST. Without 127.0.0.1 in the local set, adopting the
 // loopback bind default would break managed-server detection.
 func TestRestartTreatsLoopbackAndWildcardHostsAsLocalManaged(t *testing.T) {
 	root := repoRoot(t)
@@ -251,11 +251,11 @@ func TestRestartTreatsLoopbackAndWildcardHostsAsLocalManaged(t *testing.T) {
 			bdLog := writeFakeBeadsBDForRestart(t, cityPath, map[string]int{"stop": 0, "start": 0})
 
 			out, err := runRestartWithEnv(t, cityPath, root, []string{
-				fmt.Sprintf("GC_DOLT_PORT=%d", port),
-				"GC_DOLT_HOST=" + host,
+				fmt.Sprintf("PC_DOLT_PORT=%d", port),
+				"PC_DOLT_HOST=" + host,
 			})
 			if err != nil {
-				t.Fatalf("gc dolt restart refused GC_DOLT_HOST=%s as if remote: %v\n%s", host, err, out)
+				t.Fatalf("pc dolt restart refused PC_DOLT_HOST=%s as if remote: %v\n%s", host, err, out)
 			}
 
 			data, err := os.ReadFile(bdLog)
@@ -279,16 +279,16 @@ func TestRestartRejectsRemoteHostWithDiagnostic(t *testing.T) {
 	bdLog := writeFakeBeadsBDForRestart(t, cityPath, map[string]int{"stop": 0, "start": 0})
 
 	out, err := runRestartWithEnv(t, cityPath, root, []string{
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_HOST=example.internal",
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_HOST=example.internal",
 	})
 	if err == nil {
-		t.Fatalf("gc dolt restart unexpectedly succeeded for a remote host:\n%s", out)
+		t.Fatalf("pc dolt restart unexpectedly succeeded for a remote host:\n%s", out)
 	}
-	if !strings.Contains(string(out), "gc dolt restart: not supported for remote dolt servers") {
+	if !strings.Contains(string(out), "pc dolt restart: not supported for remote dolt servers") {
 		t.Fatalf("restart did not explain remote-host refusal; output:\n%s", out)
 	}
 	if data, err := os.ReadFile(bdLog); err == nil && strings.TrimSpace(string(data)) != "" {
-		t.Fatalf("restart invoked gc-beads-bd despite remote-host refusal; ops log:\n%s\noutput:\n%s", data, out)
+		t.Fatalf("restart invoked pc-beads-bd despite remote-host refusal; ops log:\n%s\noutput:\n%s", data, out)
 	}
 }

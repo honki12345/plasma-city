@@ -1,4 +1,4 @@
-# herdr as a gascity runtime provider — feasibility & interface mapping
+# herdr as a plasmacity runtime provider — feasibility & interface mapping
 
 **Status:** IMPLEMENTED & conformance-passing. **Rewritten 2026-07-26 for herdr ≥0.7.5
 — read the section below first; everything under "Implemented (2026-06-29)" describes
@@ -25,7 +25,7 @@ exhaustion; bead az-405 has the full evidence trail). The adapter was rewritten 
    Start failed AFTER placement had created a tab + shell pane, which then leaked per
    tick (the 0.7.5 storm mechanism). cwd/env are now pane properties, set at
    `workspace/tab create --cwd --env`.
-3. **0.7.5 enforces agent-name rules**: `^[a-z][a-z0-9_-]{0,31}$`. gc session names
+3. **0.7.5 enforces agent-name rules**: `^[a-z][a-z0-9_-]{0,31}$`. pc session names
    carry rig names verbatim (`Indigo--anthony`) and can exceed 32 chars → every such
    start rejected with `invalid_agent_name` on every tick.
 4. **Assorted surface changes:** `agent read`/`pane read` print raw text (no JSON
@@ -39,7 +39,7 @@ exhaustion; bead az-405 has the full evidence trail). The adapter was rewritten 
 
 - **Pane binding is the stable handle** (`panebinding.go`). Start persists pane/tab/
   workspace ids, launch mode, exact session name, and a timestamp in the meta sidecar
-  (`GC_HERDR_*` keys). All name→pane resolution funnels through `resolveBinding`:
+  (`PC_HERDR_*` keys). All name→pane resolution funnels through `resolveBinding`:
   registry name first (mapped via `herdrAgentName`), then the sidecar binding verified
   by a live `pane process-info` probe. Confirmed-gone panes clear the binding (pane ids
   recycle); transport errors clear nothing.
@@ -64,7 +64,7 @@ exhaustion; bead az-405 has the full evidence trail). The adapter was rewritten 
 - **Placement** (`ensurePlacement`): find-or-create workspace; close EVERY stale tab
   carrying the session's label; create the tab with cwd+env baked into its root shell
   pane — that root pane is the agent's pane (there is no stray pane to close anymore).
-- **Names** (`agentname.go`): `herdrAgentName` maps gc names deterministically
+- **Names** (`agentname.go`): `herdrAgentName` maps pc names deterministically
   (lowercase, charmap to `-`, 24-char head + fnv32 hash beyond 32). The sidecar's
   exact-name record is the reverse map; `ListRunning` enumerates bound sessions first
   and appends unmapped (foreign) registry agents.
@@ -85,7 +85,7 @@ exhaustion; bead az-405 has the full evidence trail). The adapter was rewritten 
   state inside the bound) sends no keys, since the agent may be mid-turn or
   `blocked` on a dialog an Enter would answer. Either way an unconfirmed
   delivery is recorded on the sidecar
-  (`GC_HERDR_STARTUP_DELIVERY_UNCONFIRMED`, cleared unconditionally by the next
+  (`PC_HERDR_STARTUP_DELIVERY_UNCONFIRMED`, cleared unconditionally by the next
   `Start`) and stderr. Every bound here is the shared boot budget
   (`startupBootBudgetMS`, 60s), not the 15s shell-prompt bounds. Mid-session
   nudges keep the fast un-waited form.
@@ -98,7 +98,7 @@ exhaustion; bead az-405 has the full evidence trail). The adapter was rewritten 
 - The herdr server dies with the supervisor's process group on
   `launchctl kickstart -k` — expect a server restart + layout restore + re-adoption
   wave after supervisor restarts.
-- `gc rig suspend` holds pack agents but NOT city.toml `[[named_session]]`s pointing at
+- `pc rig suspend` holds pack agents but NOT city.toml `[[named_session]]`s pointing at
   the rig; those respawn (mode=always) until their mode changes or the rig's sessions
   are closed.
 - Verification history: unit suite runs against a fake-0.7.5 shell-script herdr
@@ -110,8 +110,8 @@ exhaustion; bead az-405 has the full evidence trail). The adapter was rewritten 
 `internal/runtime/herdr/`: `client.go` (herdr CLI client), `provider.go` (the full
 `runtime.Provider` + `ServerLifecycleProvider`), `capabilities.go` (`IdleWaitProvider` →
 native `agent wait`, `ImmediateNudgeProvider`), `provider_live_test.go` +
-`conformance_test.go`. Registered as the `"herdr"` runtime in `cmd/gc/runtime_registry.go`;
-the full `cmd/gc` binary builds clean (cgo/ICU). **Passes the full `runtimetest` Provider
+`conformance_test.go`. Registered as the `"herdr"` runtime in `cmd/pc/runtime_registry.go`;
+the full `cmd/pc` binary builds clean (cgo/ICU). **Passes the full `runtimetest` Provider
 conformance suite + a live integration test against herdr 0.7.1.** One bug surfaced & fixed
 by conformance: some herdr verbs return an empty body on success, so `run()` treats
 whitespace-only output as a no-payload success.
@@ -143,7 +143,7 @@ this supersedes the doc-derived guesses in the tables below.
 **Works now, over the JSON socket API (clean request/response):**
 - `Provider.Start` ← `herdr agent start <name> --cwd PATH --env K=V --no-focus -- <argv>`
   (returns `pane_id`/`workspace_id`/`terminal_id`; **agents are addressable BY NAME** → 1:1 with
-  gascity sessions — cleaner than the pane-id path).
+  plasmacity sessions — cleaner than the pane-id path).
 - `IsRunning`/`ListRunning` ← `agent list` / `agent get <name>`.
 - `ProcessAlive` + the hard-kill PID ← `pane process-info` → `shell_pid` + the full foreground
   process tree (argv/cmdline/cwd/pid). Excellent — covers both.
@@ -157,8 +157,8 @@ this supersedes the doc-derived guesses in the tables below.
 **New finding — startup ordering:** a named session's **server must be running before any
 subcommand can reach its socket** (`herdr --session <name> <cmd>` → `NotFound` otherwise). So
 `Provider.Start` must ensure the session-server is up first. Maps to `ServerLifecycleProvider.
-ConfigureServer` = own one shared herdr session-server (≈ the tmux `-L gc` server), one agent/pane
-per gascity session. (`herdr server` works headless but prints a "did you mean the TUI?" hint —
+ConfigureServer` = own one shared herdr session-server (≈ the tmux `-L pc` server), one agent/pane
+per plasmacity session. (`herdr server` works headless but prints a "did you mean the TUI?" hint —
 find the blessed headless-start invocation.)
 
 **Confirmed gaps (real in 0.7.1):** no signal API (soft interrupt = `send-keys ctrl+c`; hard kill
@@ -178,7 +178,7 @@ not just docs.
 `internal/runtime` already abstracts the multiplexer: a core `Provider` interface
 (`runtime.go:119`) + ~11 optional capability interfaces, with backends for **tmux, ssh, k8s,
 exec, subprocess, hybrid, fake**. Backend selection is name-based via
-`internal/runtime/registry` ("builtin providers register from `cmd/gc`; pack-declared runtimes
+`internal/runtime/registry` ("builtin providers register from `cmd/pc`; pack-declared runtimes
 register during city load"). So adding herdr is: implement the contract → `registry.Register
 ("herdr", factory)` → pass the `runtimetest` conformance suite. `internal/runtime/tmux/`
 (~290 LOC) is the reference impl. **The "setting" the request wants largely already exists** —
@@ -194,7 +194,7 @@ herdr just becomes another selectable runtime name.
   `pane.report_agent` (native agent state).
 
 ## `Provider` method → herdr mapping (24 methods)
-| gascity method | herdr | notes |
+| plasmacity method | herdr | notes |
 |---|---|---|
 | `Start` | `workspace.create`/`pane.split` (`cwd`, `env`, `--no-focus`) + `pane.run` | headless via `--no-focus`/`--no-session` |
 | `Stop` | `workspace.close` / `pane.close` | idempotent |
@@ -222,8 +222,8 @@ herdr just becomes another selectable runtime name.
 | `ImmediateNudgeProvider.NudgeNow` | `pane.send_input`/`pane.run` (no wait-idle) | ✅ |
 | `DialogProvider.DismissKnownDialogs` | `pane.read --source detection` + `pane.send_keys` | ✅ |
 | `RelaunchProvider.Relaunch` | `pane.run` new agent cmd in the warm pane | ✅ (respawn-in-place) |
-| `ProcessTableScanner` | host `/proc`/`ps` scan for `GC_SESSION_ID` (+ `pane.process_info` for PID map); `TerminateRuntime` = OS kill | ✅ host-side, provider-agnostic |
-| `ServerLifecycleProvider` | `server.reload_config` / `server.stop` + per-session socket | ✅ (= the tmux server / `-L gc`) |
+| `ProcessTableScanner` | host `/proc`/`ps` scan for `PC_SESSION_ID` (+ `pane.process_info` for PID map); `TerminateRuntime` = OS kill | ✅ host-side, provider-agnostic |
+| `ServerLifecycleProvider` | `server.reload_config` / `server.stop` + per-session socket | ✅ (= the tmux server / `-L pc`) |
 | `InteractionProvider` | `pane.read` + `pane.send_keys`, or `agent_status=blocked` + `report_agent` | ◑ partial |
 | `InterruptedTurnResetProvider` | `pane.send_keys` (Gemini-specific) | ✅ |
 | `TransportCapabilityProvider` | self-report | ✅ |
@@ -231,7 +231,7 @@ herdr just becomes another selectable runtime name.
 
 ## Gaps (and bridges)
 1. **Per-session metadata** (`SetMeta/GetMeta/RemoveMeta`) — herdr's `report_metadata` is
-   display-only, not a KV. gascity uses meta for **drain signaling** + **config-fingerprint
+   display-only, not a KV. plasmacity uses meta for **drain signaling** + **config-fingerprint
    storage**. **Bridge:** a tiny host-side KV keyed by session name (a file under the city
    runtime dir). Low risk, fully owned by the provider.
 2. **`IsAttached`** — no dedicated query. **Bridge:** parse `herdr status` / infer from
@@ -247,7 +247,7 @@ herdr just becomes another selectable runtime name.
    output-changed subscription — `events.subscribe` rejects it) — the session-event
    stream only accelerates the next poll. Detected-idle revision ticks (TUI redraws) do
    not stamp, so idle detection cannot be poisoned. Live caveat: 0.7.3 moves the
-   revision only while a client renders the pane — a headless server (gc's normal
+   revision only while a client renders the pane — a headless server (pc's normal
    mode) holds it at 0, so the unknown-status leg contributes exactly when someone is
    attached, and detected agents carry the tracker everywhere else.
    `CanReportActivity=true`; `NeedsClaimBackstop=true` keeps the reconciler's
@@ -257,13 +257,13 @@ herdr just becomes another selectable runtime name.
    close+respawn the pane on restart.
 5. **Signals** — only keystroke `ctrl+c` (no signal API). **Bridge:** soft `Interrupt` =
    `send_keys ctrl+c`; hard kill (`Stop` / `TerminateRuntime`) = OS kill via
-   `pane.process_info` PID (gascity already OS-kills by PID — e.g. wedge recovery).
+   `pane.process_info` PID (plasmacity already OS-kills by PID — e.g. wedge recovery).
 6. **`ExecProvider`** — no capture-stdout+exit one-shot. **Skip it** (optional; the carrier
    falls back to the dedicated wire verbs Peek/SendKeys/Nudge).
 
 ## Upsides over tmux (worth the pilot)
 1. **Structured JSON socket API + error codes** vs scraping tmux text output (brittle).
-2. **Native push events** (`events.subscribe`) — gascity **polls** today for liveness/wedge
+2. **Native push events** (`events.subscribe`) — plasmacity **polls** today for liveness/wedge
    detection. `pane.exited` → instant dead-agent detection; `agent_status_changed` →
    real-time. **Directly relevant to this town's repeated wedged-agent incidents.**
    *Implemented:* `events.go` exposes this as `runtime.SessionEventProvider` (self-healing
@@ -278,7 +278,7 @@ herdr just becomes another selectable runtime name.
 ## Recommended approach
 1. `internal/runtime/herdr/` — implement `Provider` (mirror `tmux/`), driving a thin
    newline-JSON client over the unix socket (+ CLI fallback).
-2. `registry.Register("herdr", factory)` in the `cmd/gc` wiring.
+2. `registry.Register("herdr", factory)` in the `cmd/pc` wiring.
 3. Expose via the **existing** runtime-selection setting (per-agent / per-rig / city default —
    the same field that picks tmux/ssh/k8s). herdr is opt-in; tmux stays default.
 4. Implement the gap bridges (sidecar meta KV; PID-based hard-kill).

@@ -16,7 +16,7 @@
 
 | # | Criterion | Verdict | Evidence |
 |---|-----------|---------|----------|
-| 1 | Review PASS verdict in bead notes | PASS | `ga-qqguy0` notes contain `Review Verdict: PASS` from `gascity/reviewer`; reviewed commits are `a0e938ad1`, `61e6e4b36`, and `6cc405a64`. |
+| 1 | Review PASS verdict in bead notes | PASS | `ga-qqguy0` notes contain `Review Verdict: PASS` from `plasmacity/reviewer`; reviewed commits are `a0e938ad1`, `61e6e4b36`, and `6cc405a64`. |
 | 2 | Acceptance criteria met | PASS | `ga-s760.1`: `runtime.FingerprintVersion` is the single version constant; `ConfigFingerprint`, `CoreFingerprint`, and `LiveFingerprint` emit `v1:<sha256>`; legacy or version-mismatched stored hashes rebaseline through `silentRebaselineSessionHashes`; same-version real drift still drains. `ga-s760.4`: the Fingerprint Versioning section is present in current `engdocs/architecture/session.md`, with the v1 changelog, PR review checklist, bump/not-bump rules, and See Also link. The original `agent-protocol.md` target was stale; `session.md` is the current architecture doc for this surface. |
 | 3 | Tests pass on final branch | PASS | `git diff --check origin/main..HEAD`; focused runtime/reconciler/docsync tests; `make test-fast-parallel`; and `go vet ./...` all passed. Full command list below. |
 | 4 | No high-severity review findings open | PASS | Reviewer notes list three INFO findings only; unresolved HIGH findings count is 0. |
@@ -52,7 +52,7 @@
 
 - `git diff --check origin/main..HEAD` - PASS
 - `go test ./internal/runtime -run 'TestFingerprintVersionedOutputFormat|TestIsLegacyOrMismatchedVersion' -count=1` - PASS
-- `go test ./cmd/gc -run 'TestReconcilerSilentRebaseline|TestReconcilerStillDrainsOnSameVersionRealDrift' -count=1` - PASS
+- `go test ./cmd/pc -run 'TestReconcilerSilentRebaseline|TestReconcilerStillDrainsOnSameVersionRealDrift' -count=1` - PASS
 - `go test ./test/docsync -count=1` - PASS
 - `make test-fast-parallel` - PASS (`All fast jobs passed`)
 - `go vet ./...` - PASS

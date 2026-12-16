@@ -11,13 +11,13 @@ import (
 
 // BDIgnoreSchemaSkewEnv is bd's escape hatch that turns off the linked beads
 // library's only forward-drift guard (beads v1.3.2 CheckForwardDrift honors
-// it inside gc's process, because the native open does not withhold BD_*
-// variables). gc never sets it and never suggests it.
+// it inside pc's process, because the native open does not withhold BD_*
+// variables). pc never sets it and never suggests it.
 const BDIgnoreSchemaSkewEnv = "BD_IGNORE_SCHEMA_SKEW"
 
 const (
 	// BeadsGateIgnoreSchemaSkewEnv is the gate recorded when a scope is kept off
-	// the native store because BD_IGNORE_SCHEMA_SKEW is set in gc's
+	// the native store because BD_IGNORE_SCHEMA_SKEW is set in pc's
 	// environment. It is not an expected fallback: the operator should unset
 	// the variable.
 	BeadsGateIgnoreSchemaSkewEnv = "ignore_schema_skew_env"
@@ -36,7 +36,7 @@ func IsSchemaSkewError(err error) bool {
 
 // BDIgnoreSchemaSkewSet reports whether BD_IGNORE_SCHEMA_SKEW is set to
 // anything other than empty, "0" or "false". The library itself honors only
-// "1"; gc refuses more broadly so a near-miss spelling cannot slip through
+// "1"; pc refuses more broadly so a near-miss spelling cannot slip through
 // a future library that widens its own parsing.
 func BDIgnoreSchemaSkewSet() bool {
 	value := strings.ToLower(strings.TrimSpace(os.Getenv(BDIgnoreSchemaSkewEnv)))

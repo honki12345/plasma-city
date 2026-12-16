@@ -37,7 +37,7 @@ conventions.
 - The CLI removes its duplicate case-sensitive comparison and delegates to the
   existing case-insensitive `sling.CheckCrossRig` enforcement predicate.
 - The four-file diff contains 42 insertions and 14 deletions across only
-  `cmd/gc/cmd_sling.go`, `cmd/gc/cmd_sling_test.go`,
+  `cmd/pc/cmd_sling.go`, `cmd/pc/cmd_sling_test.go`,
   `internal/sling/sling.go`, and `internal/sling/sling_test.go`.
 
 `diff_tests_executed`:
@@ -67,11 +67,11 @@ skip_justification: all 192 skips are unchanged platform, optional-provider, per
 waiver_ref: mayor-2026-09-10-ga-pre4en-c3
 ci_lane_run: n/a (no CI configuration change)
 raw_logs: /var/tmp/ga-pre4en-artifacts.H6r4I5
-shard_logs: /var/tmp/gc-local-tests.MJD8wY
+shard_logs: /var/tmp/pc-local-tests.MJD8wY
 ```
 
 The full command scheduled the repository's entire 40-job local CI union,
-including all six non-short `cmd-gc-process` shards required for `cmd/gc/**`
+including all six non-short `cmd-gc-process` shards required for `cmd/pc/**`
 and `internal/**` changes. No focused or package-subset command was substituted
 for the gate run.
 
@@ -79,7 +79,7 @@ for the gate run.
 
 | Raw result | Tracker | Attribution |
 |---|---|---|
-| `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix` | `ga-20zoji`; waiver `mayor-2026-09-10-ga-pre4en-c3` | The test is not diff-owned but shares the changed `cmd/gc` package, so ordinary deployer attribution stops at clause 4. It passed alone in 17.425s and coverage showed 0.0% for every changed production function. The mayor independently granted the narrow exception for this exact full-load occurrence and candidate. |
+| `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix` | `ga-20zoji`; waiver `mayor-2026-09-10-ga-pre4en-c3` | The test is not diff-owned but shares the changed `cmd/pc` package, so ordinary deployer attribution stops at clause 4. It passed alone in 17.425s and coverage showed 0.0% for every changed production function. The mayor independently granted the narrow exception for this exact full-load occurrence and candidate. |
 | `TestBdFlagManifestCurrent` | `ga-f0uceo` | The unchanged test compares the externally installed `bd --help` surface with `internal/bdflags`. The candidate changes neither side and has no path overlap. |
 | `TestCatalogMatchesProductionWiringAndDocumentation` (2 occurrences) | `ga-cojd80` | Nine `runtime.Provider` waiver entries expired on 2026-08-12. This is a date-driven catalog-policy condition outside the sling diff, with a landed mechanism and no path overlap. |
 | `TestProviderLiveClaudeKindPath` | `ga-iepsvr` | The external herdr process returned `agent_pane_busy` for shared pane `w1:p1`; candidate code never executed and no runtime/herdr path changed. |
@@ -119,7 +119,7 @@ this gate required no rebase, so it remains on the original reviewed SHA.
 - `policy_lane: make test-ci-policy — PASS`
 - `static_lane: go vet ./... — PASS`
 - `format_lane: git diff --check origin/main...daa6f558... — PASS`
-- `pre_push_hook: make test-fast-parallel — all six cmd/gc shards and three
+- `pre_push_hook: make test-fast-parallel — all six cmd/pc shards and three
   auxiliary jobs PASS; unit-core raw FAIL only on ga-19onv3 and ga-cojd80`
 - `ci_lane_run: n/a (no CI configuration change)`
 
@@ -127,8 +127,8 @@ The ordinary push invoked all ten fast-hook jobs. Unit-core reproduced two
 non-diff conditions: external herdr reported `workspace_not_found` for `w1`
 before candidate code could execute (predating tracker `ga-19onv3`, which
 contains an `origin/main` reproduction), and the runtime-provider waiver dates
-remained expired (`ga-cojd80`). All six `cmd/gc` shards passed. The hook log is
-`/var/tmp/gc-local-tests.Gw7Blh`. Mayor was notified and the message was read
+remained expired (`ga-cojd80`). All six `cmd/pc` shards passed. The hook log is
+`/var/tmp/pc-local-tests.Gw7Blh`. Mayor was notified and the message was read
 back as `gm-wisp-10ukb` before using the hook's documented
 `git push --no-verify` bypass; the full gate and pre-commit hook were not
 bypassed.

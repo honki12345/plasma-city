@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // writeOrderFiringArchive writes a rotated, gzipped event archive beside the
 // city's active event log.
 func writeOrderFiringArchive(t *testing.T, cityPath, stamp string, firstSeq, lastSeq uint64, body string) {
 	t.Helper()
-	dir := filepath.Join(cityPath, ".gc")
+	dir := filepath.Join(cityPath, ".pc")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatalf("creating event dir: %v", err)
 	}
@@ -50,7 +50,7 @@ func TestLatestControllerStartedAtFallsBackToArchivesWithoutWalkingThemAll(t *te
 		events.Event{Type: events.OrderFired, Ts: time.Date(2026, 8, 5, 1, 0, 0, 0, time.UTC)},
 	)
 
-	dir := filepath.Join(cityPath, ".gc")
+	dir := filepath.Join(cityPath, ".pc")
 	for _, a := range []struct {
 		stamp             string
 		firstSeq, lastSeq uint64
@@ -89,7 +89,7 @@ func TestLatestControllerStartedAtPrefersTheActiveLog(t *testing.T) {
 		events.Event{Type: events.ControllerStarted, Ts: want},
 	)
 
-	dir := filepath.Join(cityPath, ".gc")
+	dir := filepath.Join(cityPath, ".pc")
 	if err := os.WriteFile(
 		filepath.Join(dir, "events.jsonl.archive-20260730T040012Z-seq-1-100.gz"),
 		[]byte("not gzip"), 0o600); err != nil {
@@ -116,7 +116,7 @@ func TestLatestControllerStartedAtReportsUnknownWhenNothingRecorded(t *testing.T
 	)
 
 	check := NewOrderFiringCurrentCheck(nil, cityPath)
-	got, err := check.latestControllerStartedAt(filepath.Join(cityPath, ".gc", "events.jsonl"))
+	got, err := check.latestControllerStartedAt(filepath.Join(cityPath, ".pc", "events.jsonl"))
 	if err != nil {
 		t.Fatalf("latestControllerStartedAt: %v", err)
 	}

@@ -10,7 +10,7 @@
 // stale fence SILENTLY SUCCEEDS, which is the lost update a fence exists to
 // prevent. Label mutations never touch updated_at at all. A store-maintained
 // counter is not a fence either: the Dolt database is multi-writer (the bd
-// CLI, other gascity processes, graph-apply), and a counter only the fencer
+// CLI, other plasmacity processes, graph-apply), and a counter only the fencer
 // maintains fences nothing.
 //
 // CompareAndSetMetadataKey needs no such token — it guards on the key's own
@@ -89,7 +89,7 @@ type MetadataCASWriterHandleProvider interface {
 //
 // It follows wrapper-declared resolution targets (ConditionalWritesResolveTargeter)
 // for the same reason ResolveConditionalWriter does: interface-embedding
-// wrappers — the cmd/gc policy store, the typed class wrappers in
+// wrappers — the cmd/pc policy store, the typed class wrappers in
 // class_store.go — do not promote optional capabilities, so a direct assertion
 // through them fails and the capability would look absent. As with
 // ConditionalWriterFor, this does NOT guess at unwrapping: a wrapper

@@ -20,7 +20,7 @@ Commit under review: 3f96fa0a5
 
 - Changed files: `test/integration/start_drift_test.go` only.
 - Diff stat: 1 file changed, 12 insertions, 11 deletions.
-- `cmd/gc/cmd_start_drift.go` remains unchanged relative to `origin/main`.
+- `cmd/pc/cmd_start_drift.go` remains unchanged relative to `origin/main`.
 - `driftReadyTimeout` remains unchanged in production code.
 - Old NFR-2 log string forms `NFR-2 violated:` and `NFR-2 OK:` have no hits under `docs`, `engdocs`, or `test`.
 

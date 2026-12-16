@@ -24,7 +24,7 @@ builder worktree.
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | Source review bead ga-acfcqc is closed with `Review Verdict: PASS` for commit 0a2b1e7edac3c1c9bf8d716652965d5d10266bfb. |
 | 2 | Acceptance criteria met | PASS | Branch delta adds a pre-check in `internal/formula/types.go` so string-valued `loop.count` fails with a friendly message that points users to `range = "1..{n}"` plus `var = "n"`. `TestCompile_LoopCountStringParseError` covers the parse error. `docs/tutorials/05-formulas.md` documents that `count` accepts only integer literals and points variable-driven loops to `range`. |
-| 3 | Tests pass | PASS | `make check-docs`, `go test ./internal/formula -run TestCompile_LoopCountStringParseError`, `go test ./internal/formula`, `make test-fast-parallel`, `go vet ./...`, and `go build -o /tmp/gc-ga-j40p4l ./cmd/gc` all passed. |
+| 3 | Tests pass | PASS | `make check-docs`, `go test ./internal/formula -run TestCompile_LoopCountStringParseError`, `go test ./internal/formula`, `make test-fast-parallel`, `go vet ./...`, and `go build -o /tmp/pc-ga-j40p4l ./cmd/pc` all passed. |
 | 4 | No high-severity review findings open | PASS | Review findings are PASS/LOW only; no unresolved HIGH or CRITICAL findings appear in the deploy or review bead notes. |
 | 5 | Final branch is clean | PASS | The gate ran in a dedicated clean worktree on `release/ga-j40p4l-loop-count-friendly-error-clean`; `git status --short --branch` was clean before adding this gate file. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-base --is-ancestor origin/main HEAD` passed on the reviewed commit; the release branch is a straight descendant of current `origin/main`. |
@@ -38,5 +38,5 @@ go test ./internal/formula -run TestCompile_LoopCountStringParseError
 go test ./internal/formula
 make test-fast-parallel
 go vet ./...
-go build -o /tmp/gc-ga-j40p4l ./cmd/gc
+go build -o /tmp/pc-ga-j40p4l ./cmd/pc
 ```

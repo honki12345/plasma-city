@@ -5,7 +5,7 @@ Evaluated: 2026-06-09T03:00:55Z
 Feature branch: `builder/ga-0mhj1r`
 Focused handoff commit: `51a9ad911a30da9fbc5f6b25410d8370090d3115`
 Base: `origin/main` at `ad1dd4e25d0b985733723c31b493c1a04f4803d3`
-PR: https://github.com/gastownhall/gascity/pull/3256
+PR: https://github.com/honki12345/plasma-city/pull/3256
 
 `docs/PROJECT_MANIFEST.md` is absent on both `origin/main` and the focused
 feature commit, so this gate uses the deployer release criteria, the
@@ -39,18 +39,18 @@ artifacts, generated dashboard types, and config docs. It does not include
 
 ```text
 go test ./internal/config/... -run 'TestAgentFieldSync|TestApplyAgentPatchCoversAllFields|TestApplyAgentOverrideCoversAllFields' -count=1
-ok  	github.com/gastownhall/gascity/internal/config	0.036s
+ok  	github.com/honki12345/plasma-city/internal/config	0.036s
 ```
 
 ```text
 go test ./internal/api/... -run 'TestOpenAPISpecInSync|TestGeneratedClientInSync' -count=1
-ok  	github.com/gastownhall/gascity/internal/api	0.078s
-ok  	github.com/gastownhall/gascity/internal/api/genclient	5.632s
+ok  	github.com/honki12345/plasma-city/internal/api	0.078s
+ok  	github.com/honki12345/plasma-city/internal/api/genclient	5.632s
 ```
 
 ```text
 go test ./test/docsync -run TestSchemaFreshness -count=1
-ok  	github.com/gastownhall/gascity/test/docsync	1.900s
+ok  	github.com/honki12345/plasma-city/test/docsync	1.900s
 ```
 
 ```text
@@ -75,7 +75,7 @@ make dashboard-check
 npm run gen: PASS
 npm run build: PASS
 npm run typecheck: PASS
-go test ./cmd/gc/dashboard/...: PASS
+go test ./cmd/pc/dashboard/...: PASS
 ```
 
 ```text

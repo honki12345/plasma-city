@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 func TestRunFileStoreReadyExcludesSessionBeads(t *testing.T) {
@@ -93,8 +93,8 @@ func TestRunFileStoreReadyRespectsAssigneeFilter(t *testing.T) {
 func newShimTestCity(t *testing.T) string {
 	t.Helper()
 	cityDir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cityDir, ".gc"), 0o755); err != nil {
-		t.Fatalf("MkdirAll(.gc): %v", err)
+	if err := os.MkdirAll(filepath.Join(cityDir, ".pc"), 0o755); err != nil {
+		t.Fatalf("MkdirAll(.pc): %v", err)
 	}
 	store, recorder, err := openFileStore(cityDir)
 	if err != nil {

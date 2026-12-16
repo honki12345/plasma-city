@@ -168,7 +168,7 @@ go_library(
         "worker_operation_watch.go",
         "writeauth.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/api",
+    importpath = "github.com/honki12345/plasma-city/internal/api",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/agent",

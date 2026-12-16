@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/packregistry"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/packregistry"
 )
 
 // ErrRegistryRelease marks a failure to answer a version constraint from a
@@ -22,7 +22,7 @@ var ErrRegistryRelease = errors.New("registry release resolution failed")
 // RegistryRelease is the registry catalog release that answers a version
 // constraint for a registry-published pack source.
 type RegistryRelease struct {
-	// Pack names the release's pack for messages, e.g. "main:gascity".
+	// Pack names the release's pack for messages, e.g. "main:plasmacity".
 	Pack string
 	// Version is the release's semver version.
 	Version string
@@ -58,8 +58,8 @@ type RegistryLookup func(source string, fetch RegistryFetch) (packregistry.PackL
 var lookupRegistryPacks RegistryLookup = defaultLookupRegistryPacks
 
 // defaultLookupRegistryPacks reads the registries configured under the same
-// Gas City home that holds the shared repo cache. With no home (hermetic unit
-// tests that did not opt into GC_HOME) no registry is consulted.
+// Plasma City home that holds the shared repo cache. With no home (hermetic unit
+// tests that did not opt into PC_HOME) no registry is consulted.
 func defaultLookupRegistryPacks(source string, fetch RegistryFetch) (packregistry.PackLookup, error) {
 	home := config.ImplicitGCHome()
 	if home == "" {
@@ -193,7 +193,7 @@ func isRegistryRelease(source string, locked LockedPack) (isRelease, ok bool) {
 }
 
 // RegistryReleaseLabel names the registry release a locked (version, commit)
-// pair is, e.g. "main:gascity 0.1.6", using cached catalogs only. It returns
+// pair is, e.g. "main:plasmacity 0.1.6", using cached catalogs only. It returns
 // "" when no cached registry publishes that release.
 func RegistryReleaseLabel(source string, locked LockedPack) string {
 	lookup, err := lookupRegistryPacks(source, RegistryCachedOnly)
@@ -212,7 +212,7 @@ func RegistryReleaseLabel(source string, locked LockedPack) string {
 
 // verifyRegistryReleaseContent checks the cached source@commit pack content
 // against the release hash. A git checkout is hashed from its tree at commit;
-// the synthetic cache gc materializes from its embedded packs (a bundled
+// the synthetic cache pc materializes from its embedded packs (a bundled
 // source at its canonical pin) has no git history, so its files are hashed
 // directly with the same manifest format.
 func verifyRegistryReleaseContent(source string, release RegistryRelease) error {

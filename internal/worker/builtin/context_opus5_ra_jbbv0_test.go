@@ -4,8 +4,8 @@ import "testing"
 
 // TestBuiltinClaudeModelChoicesIncludeOpus5 is the falsifiable floor for
 // ra-jbbv0 / ra-4cq5w: the builtin claude provider's "model" select is a
-// closed enum, and a value outside it yields no FlagArgs — so gc silently
-// emits no --model flag at all rather than erroring, and 'gc config show'
+// closed enum, and a value outside it yields no FlagArgs — so pc silently
+// emits no --model flag at all rather than erroring, and 'pc config show'
 // keeps reporting the pin while the launched process runs the provider
 // default model. claude-sonnet-5 (#3867) and claude-fable-5 (#3284) were
 // added to this enum; claude-opus-5 was not.
@@ -34,7 +34,7 @@ func TestBuiltinClaudeModelChoicesIncludeOpus5(t *testing.T) {
 	choice, ok := byValue["opus-5"]
 	if !ok {
 		t.Fatal("claude model choices missing \"opus-5\" (claude-opus-5 has no enum entry, " +
-			"so resolving it yields no --model FlagArgs and gc silently launches the provider default)")
+			"so resolving it yields no --model FlagArgs and pc silently launches the provider default)")
 	}
 	wantFlagArgs := []string{"--model", "claude-opus-5"}
 	if len(choice.FlagArgs) != 2 || choice.FlagArgs[0] != wantFlagArgs[0] || choice.FlagArgs[1] != wantFlagArgs[1] {

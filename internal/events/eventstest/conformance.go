@@ -12,8 +12,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 // hangBudget is the wall-clock ceiling for hang-detector waits in this file.
@@ -24,7 +24,7 @@ import (
 //
 // testutil.GoroutineRaceTimeout is a FLOOR, not a target (TESTING.md "Floors,
 // ceilings, and inputs"). Mirrors the reference implementation in
-// cmd/gc/hangbudget_test.go (hangBudget = 6 * testutil.GoroutineRaceTimeout).
+// cmd/pc/hangbudget_test.go (hangBudget = 6 * testutil.GoroutineRaceTimeout).
 const hangBudget = 6 * testutil.GoroutineRaceTimeout
 
 // rotatableProvider is the small interface a Provider must satisfy
@@ -193,7 +193,7 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 
 		p.Record(events.Event{Type: events.BeadCreated, Actor: "human"})
 		p.Record(events.Event{Type: events.BeadClosed, Actor: "human"})
-		p.Record(events.Event{Type: events.SessionWoke, Actor: "gc"})
+		p.Record(events.Event{Type: events.SessionWoke, Actor: "pc"})
 
 		got, err := p.List(events.Filter{})
 		if err != nil {
@@ -228,7 +228,7 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 
 		p.Record(events.Event{Type: events.BeadCreated, Actor: "human"})
 		p.Record(events.Event{Type: events.BeadClosed, Actor: "human"})
-		p.Record(events.Event{Type: events.SessionWoke, Actor: "gc"})
+		p.Record(events.Event{Type: events.SessionWoke, Actor: "pc"})
 
 		got, err := p.List(events.Filter{Type: events.BeadCreated})
 		if err != nil {
@@ -247,18 +247,18 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 		defer cleanup()
 
 		p.Record(events.Event{Type: events.BeadCreated, Actor: "human"})
-		p.Record(events.Event{Type: events.SessionWoke, Actor: "gc"})
+		p.Record(events.Event{Type: events.SessionWoke, Actor: "pc"})
 		p.Record(events.Event{Type: events.BeadClosed, Actor: "human"})
 
-		got, err := p.List(events.Filter{Actor: "gc"})
+		got, err := p.List(events.Filter{Actor: "pc"})
 		if err != nil {
 			t.Fatalf("List: %v", err)
 		}
 		if len(got) != 1 {
-			t.Fatalf("List(actor=gc) returned %d events, want 1", len(got))
+			t.Fatalf("List(actor=pc) returned %d events, want 1", len(got))
 		}
-		if got[0].Actor != "gc" {
-			t.Errorf("Actor = %q, want %q", got[0].Actor, "gc")
+		if got[0].Actor != "pc" {
+			t.Errorf("Actor = %q, want %q", got[0].Actor, "pc")
 		}
 	})
 
@@ -268,7 +268,7 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 
 		p.Record(events.Event{Type: events.BeadCreated, Actor: "human"})
 		p.Record(events.Event{Type: events.BeadClosed, Actor: "human"})
-		p.Record(events.Event{Type: events.SessionWoke, Actor: "gc"})
+		p.Record(events.Event{Type: events.SessionWoke, Actor: "pc"})
 
 		// Get all events to find seq values.
 		all, err := p.List(events.Filter{})
@@ -303,7 +303,7 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 		now := time.Now().UTC()
 		past := now.Add(-2 * time.Hour)
 		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Ts: past})
-		p.Record(events.Event{Type: events.SessionWoke, Actor: "gc"}) // auto-filled = now
+		p.Record(events.Event{Type: events.SessionWoke, Actor: "pc"}) // auto-filled = now
 
 		since := now.Add(-1 * time.Hour)
 		got, err := p.List(events.Filter{Since: since})
@@ -487,7 +487,7 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 
 		p.Record(events.Event{Type: events.BeadCreated, Actor: "human"})
 		p.Record(events.Event{Type: events.BeadClosed, Actor: "human"})
-		p.Record(events.Event{Type: events.SessionWoke, Actor: "gc"})
+		p.Record(events.Event{Type: events.SessionWoke, Actor: "pc"})
 
 		seq, err := p.LatestSeq()
 		if err != nil {
@@ -573,14 +573,14 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 
 		// The watcher is attached before the event is recorded. Providers must
 		// deliver that event without requiring an authored settling delay.
-		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "gc-new"})
+		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "pc-new"})
 
 		e, err := w.Next()
 		if err != nil {
 			t.Fatalf("Next: %v", err)
 		}
-		if e.Subject != "gc-new" {
-			t.Errorf("Subject = %q, want %q", e.Subject, "gc-new")
+		if e.Subject != "pc-new" {
+			t.Errorf("Subject = %q, want %q", e.Subject, "pc-new")
 		}
 	})
 
@@ -612,7 +612,7 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 		defer w.Close() //nolint:errcheck // test cleanup
 
 		// Record after the watcher is positioned at the retained tail.
-		p.Record(events.Event{Type: events.SessionWoke, Actor: "gc", Subject: "worker-1"})
+		p.Record(events.Event{Type: events.SessionWoke, Actor: "pc", Subject: "worker-1"})
 
 		e, err := w.Next()
 		if err != nil {
@@ -911,7 +911,7 @@ func RunInMemoryWakeTests(t *testing.T, newProvider func(t *testing.T) (events.P
 			// Establish that both Next calls are blocked before recording.
 			synctest.Wait()
 			start := time.Now()
-			p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "gc-broadcast"})
+			p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "pc-broadcast"})
 			synctest.Wait()
 			elapsed := time.Since(start)
 
@@ -944,8 +944,8 @@ func RunInMemoryWakeTests(t *testing.T, newProvider func(t *testing.T) (events.P
 				if got[i].err != nil {
 					t.Fatalf("watcher %d Next: %v", i, got[i].err)
 				}
-				if got[i].event.Subject != "gc-broadcast" {
-					t.Fatalf("watcher %d Subject = %q, want %q", i, got[i].event.Subject, "gc-broadcast")
+				if got[i].event.Subject != "pc-broadcast" {
+					t.Fatalf("watcher %d Subject = %q, want %q", i, got[i].event.Subject, "pc-broadcast")
 				}
 			}
 			if got[0].event.Seq != got[1].event.Seq {

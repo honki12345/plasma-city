@@ -7,12 +7,12 @@ describe('extractTurnTimestamp', () => {
   });
 
   it('extracts an ISO datetime after a prompt prefix separator', () => {
-    const text = '[ds-research] /home/ds/gascity/polecat-4 • 2026-05-20T10:53:10\n\nRun `gc prime`';
+    const text = '[ds-research] /home/ds/plasmacity/polecat-4 • 2026-05-20T10:53:10\n\nRun `pc prime`';
     expect(extractTurnTimestamp(text)).toBe('2026-05-20T10:53:10');
   });
 
   it('preserves the Z suffix when present', () => {
-    expect(extractTurnTimestamp('captured 2026-05-20T10:53:10Z by gc')).toBe(
+    expect(extractTurnTimestamp('captured 2026-05-20T10:53:10Z by pc')).toBe(
       '2026-05-20T10:53:10Z',
     );
   });

@@ -3,8 +3,8 @@ package config
 import (
 	"fmt"
 
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pathdurability"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pathdurability"
 )
 
 // classifyRigPathDurability is the injectable durability probe. Tests replace it
@@ -29,7 +29,7 @@ const nonPersistentRigPathWarningFragment = "does not survive a restart of this 
 // running city that a warning could have saved.
 //
 // "Only ever warns" is not automatic: these strings ride Provenance.Warnings
-// into `gc start`, whose strict mode (on by default) promotes every warning it
+// into `pc start`, whose strict mode (on by default) promotes every warning it
 // does not recognize into a fatal error. IsNonFatalSiteBindingWarning matches
 // nonPersistentRigPathWarningFragment to keep that promise, and
 // TestNonPersistentRigPathWarningIsExemptFromStrictMode fails if the exemption
@@ -55,7 +55,7 @@ func nonPersistentRigPathWarnings(fs fsys.FS, cityRoot string, rigs []Rig) []str
 			continue
 		}
 		warnings = append(warnings, fmt.Sprintf(
-			"rig %q is bound to %s, which is on %s and %s. Move it under the city directory (%s) and re-register it with `gc rig add`",
+			"rig %q is bound to %s, which is on %s and %s. Move it under the city directory (%s) and re-register it with `pc rig add`",
 			rig.Name, rig.Path, res.Filesystem, nonPersistentRigPathWarningFragment, cityRoot,
 		))
 	}

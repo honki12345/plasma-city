@@ -1,7 +1,7 @@
 # Release Gate: isolate command tests from tmux leak-guard diagnostics
 
 Date: 2026-09-02
-Deployer: gascity/deployer
+Deployer: plasmacity/deployer
 Status: PASS
 Deploy bead: ga-f9qq6o
 Build bead: ga-5pe5xv
@@ -23,7 +23,7 @@ the deployer release criteria and the repository testing policy in `TESTING.md`.
 | 4 | No high-severity review findings open | PASS | The review records no style, security, or specification blocker and no HIGH finding. It reports clean formatting, vet, build, and lint results. |
 | 5 | Final branch is clean | PASS | The carryover checkout was clean before the gate artifact was written. The gate artifact is committed on the isolated deploy branch; no implementation edits or unrelated files are present. |
 | 6 | Branch diverges cleanly from main | PASS | The verified carryover commit contains `origin/main@faf4e3b89d115316e556edb0dcc2b4f2952c0e64` (`git merge-base --is-ancestor` exit 0), and `git merge-tree --write-tree` completed at tree `1be1696676e92c0661df542f6bc727c8fbb7827b`. No self-rebase was needed. |
-| 7 | Single feature theme | PASS | The two-commit series changes only `cmd/gc/cmd_commands_test.go` to make command-process stderr assertions independent of concurrent tmux leak-guard diagnostics. |
+| 7 | Single feature theme | PASS | The two-commit series changes only `cmd/pc/cmd_commands_test.go` to make command-process stderr assertions independent of concurrent tmux leak-guard diagnostics. |
 
 ## Criterion 3 evidence
 
@@ -52,7 +52,7 @@ gate on this feature reported the same 208-skip baseline.
 `diff_tests_executed`:
 
 - `TestStripTmuxLeakGuardNoise` — PASS in the process-backed and integration
-  `cmd/gc` shards.
+  `cmd/pc` shards.
 - `TestPackCommandCobraHelpAndUnknownParity` — PASS in both shard families.
 - `TestPackCommandExitReturnsThroughRun` — PASS in both shard families.
 - `TestPackCommandGroupMissRejectsUnknownSubcommands` — PASS in both shard
@@ -60,7 +60,7 @@ gate on this feature reported the same 208-skip baseline.
 
 `failure_attribution`: `TestBdFlagManifestCurrent` -> `ga-f0uceo` | clause
 3(a), mechanism. The candidate modifies only package-local test code in
-`cmd/gc/cmd_commands_test.go`; it cannot affect `internal/bdflags` or change
+`cmd/pc/cmd_commands_test.go`; it cannot affect `internal/bdflags` or change
 the installed `bd` binary. The failing test file is not diff-owned, the tracker
 predates this run and names the exact installed-binary/manifest skew, and there
 is no path overlap. This recurrence was appended to the tracker.

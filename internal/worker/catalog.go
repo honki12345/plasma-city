@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
 )
 
 type (
@@ -74,7 +74,7 @@ func sessionRecordViaManager(m *sessionpkg.Manager, id string) (sessionpkg.Info,
 
 // bridgeSessionRecordError maps a session.Store persisted-read error back to the
 // error contract the API session-manager mappers (writeSessionManagerError /
-// humaSessionManagerError) and cmd/gc nudge fall-through expected from the retired
+// humaSessionManagerError) and cmd/pc nudge fall-through expected from the retired
 // Manager.GetWithBead, preserving the status codes. A present-but-non-session bead
 // swaps ErrSessionNotFound for ErrNotSession (→ 400); every other error (including
 // the beads.ErrNotFound-chained absence that yields 404) passes through unchanged.
@@ -92,7 +92,7 @@ func bridgeSessionRecordError(id string, err error) error {
 // ListFromInfos filters a pre-loaded persisted Info feed by state and template
 // and applies the live runtime overlay to the survivors. It is the typed
 // pre-fed listing the CLI session snapshot feeds (the Info analog of the retired
-// ListFullFromBeads), keeping cmd/gc on the worker boundary while it lists off a
+// ListFullFromBeads), keeping cmd/pc on the worker boundary while it lists off a
 // snapshot it already loaded.
 func (c *SessionCatalog) ListFromInfos(infos []SessionInfo, stateFilter, templateFilter string) []SessionInfo {
 	return c.manager.ListFromInfos(infos, stateFilter, templateFilter)

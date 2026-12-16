@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // The golden tests pin one graph.v2 adopt-pr run byte-for-byte. These parity
@@ -113,7 +113,7 @@ func TestReviewRoundDetectionAcrossIterations(t *testing.T) {
 }
 
 // TestBuildRunDetailUnsupportedRunReasons pins the run-classification bug fix
-// (gascity-dashboard-9w3k): a non-graph.v2 run reports not_run_view (an honest
+// (plasmacity-dashboard-9w3k): a non-graph.v2 run reports not_run_view (an honest
 // list-only run), while a graph.v2 run missing its snapshot identity reports
 // invalid_snapshot (a genuine load failure) — the SPA renders these differently.
 func TestBuildRunDetailUnsupportedRunReasons(t *testing.T) {
@@ -130,7 +130,7 @@ func TestBuildRunDetailUnsupportedRunReasons(t *testing.T) {
 			beadmeta.KindMetadataKey:            "run",
 			beadmeta.ScopeKindMetadataKey:       "rig",
 			beadmeta.ScopeRefMetadataKey:        "demo",
-			// No gc.root_store_ref: the snapshot identity is incomplete.
+			// No pc.root_store_ref: the snapshot identity is incomplete.
 		},
 	}
 	assertUnsupported(t, []beads.Bead{invalidSnapshot}, "run-x", ReasonInvalidSnapshot)

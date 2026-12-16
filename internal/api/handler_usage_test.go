@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/usage"
+	"github.com/honki12345/plasma-city/internal/usage"
 )
 
 func usageLine(t *testing.T, fact usage.Fact) string {
@@ -24,7 +24,7 @@ func usageLine(t *testing.T, fact usage.Fact) string {
 
 func writeUsageLog(t *testing.T, cityPath, data string) {
 	t.Helper()
-	dir := filepath.Join(cityPath, ".gc")
+	dir := filepath.Join(cityPath, ".pc")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func TestBuildUsageBodySkipsInvalidFactsAndKeepsSessionIDsDistinct(t *testing.T)
 
 func TestHandleUsageIsRegisteredAndReturnsSanitizedAggregate(t *testing.T) {
 	state := newFakeState(t)
-	state.usageSink = usage.NewLocalSink(filepath.Join(state.cityPath, ".gc", "usage.jsonl"))
+	state.usageSink = usage.NewLocalSink(filepath.Join(state.cityPath, ".pc", "usage.jsonl"))
 	now := time.Now()
 	writeUsageLog(t, state.cityPath,
 		"{malformed\n"+usageLine(t, usage.Fact{
@@ -182,7 +182,7 @@ func TestHandleUsageIsRegisteredAndReturnsSanitizedAggregate(t *testing.T) {
 
 func TestHandleUsageAggregateOnlyOmitsSessionBreakdown(t *testing.T) {
 	state := newFakeState(t)
-	state.usageSink = usage.NewLocalSink(filepath.Join(state.cityPath, ".gc", "usage.jsonl"))
+	state.usageSink = usage.NewLocalSink(filepath.Join(state.cityPath, ".pc", "usage.jsonl"))
 	writeUsageLog(t, state.cityPath, usageLine(t, usage.Fact{
 		Kind: usage.KindModel, Worker: "private-worker", SessionID: "private-session",
 		InputTokens: 100, At: time.Now().UnixMilli(), IdempotencyKey: "fact-1",
@@ -216,7 +216,7 @@ func TestHandleUsageAggregateOnlyOmitsSessionBreakdown(t *testing.T) {
 
 func TestHandleUsageMissingLogIsAnAvailableEmptyReading(t *testing.T) {
 	state := newFakeState(t)
-	state.usageSink = usage.NewLocalSink(filepath.Join(state.cityPath, ".gc", "usage.jsonl"))
+	state.usageSink = usage.NewLocalSink(filepath.Join(state.cityPath, ".pc", "usage.jsonl"))
 	h := newTestCityHandler(t, state)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, cityURL(state, "/usage"), nil))

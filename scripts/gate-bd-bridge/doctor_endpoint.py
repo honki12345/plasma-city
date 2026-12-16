@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""doctor_endpoint.py: judge gc doctor's beads-store endpoint payload (WI-3).
+"""doctor_endpoint.py: judge pc doctor's beads-store endpoint payload (WI-3).
 
-`gc doctor --json` projects, for a bd-owned proxied city, a `beads-store`
-result whose payload carries gc's read-only account of bd's proxy:
+`pc doctor --json` projects, for a bd-owned proxied city, a `beads-store`
+result whose payload carries pc's read-only account of bd's proxy:
 results[name=beads-store].payload.endpoint. A bd 1.4 proxy's record carries
 `control_proto: 1`, and its data port accepts only bd's BDPROXY1 handshake, so
 doctor must not probe it: `probe` stays absent.
@@ -11,7 +11,7 @@ The wire sentinel alone cannot be trusted to see this defect. Doctor's probe
 gives up after 2s (proxyendpoint.ProbeSessionTimeout) while bd 1.4's proxy
 closes a silent client after 5s, so the dial ends client-first and looks like a
 TCP liveness probe unless the sentinel also times the silence (it does, see
-handshake_sentinel.py silent_until_client_gave_up). This judge reads gc's own
+handshake_sentinel.py silent_until_client_gave_up). This judge reads pc's own
 account instead, which has no timing to misread.
 
 Subcommands:

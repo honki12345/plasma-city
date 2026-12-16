@@ -77,7 +77,7 @@ func TestValidateSyntheticRepoDetectsSameSizeCorruptionAfterSuccessfulValidation
 }
 
 // BenchmarkValidateSyntheticRepoRepeated measures the repeated-validation path,
-// which is what a gc invocation actually does: the cache is materialized once
+// which is what a pc invocation actually does: the cache is materialized once
 // and then validated many times over the life of the process.
 func BenchmarkValidateSyntheticRepoRepeated(b *testing.B) {
 	dst := b.TempDir()

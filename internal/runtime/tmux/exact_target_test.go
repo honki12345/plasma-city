@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // tmux resolves a bare "-t name" by unique prefix: once "worker-1" has exited,
@@ -193,24 +193,24 @@ func TestEnvironmentOpsTargetExactSession(t *testing.T) {
 		want []string
 	}{
 		{
-			"SetEnvironment", "", func(tm *Tmux) error { return tm.SetEnvironment("worker-1", "GC_SESSION_ID", "gc-1") },
-			[]string{"-u", "set-environment", "-t", "=worker-1", "GC_SESSION_ID", "gc-1"},
+			"SetEnvironment", "", func(tm *Tmux) error { return tm.SetEnvironment("worker-1", "PC_SESSION_ID", "gc-1") },
+			[]string{"-u", "set-environment", "-t", "=worker-1", "PC_SESSION_ID", "gc-1"},
 		},
 		{
-			"RemoveEnvironment", "", func(tm *Tmux) error { return tm.RemoveEnvironment("worker-1", "GC_K") },
-			[]string{"-u", "set-environment", "-t", "=worker-1", "-u", "GC_K"},
+			"RemoveEnvironment", "", func(tm *Tmux) error { return tm.RemoveEnvironment("worker-1", "PC_K") },
+			[]string{"-u", "set-environment", "-t", "=worker-1", "-u", "PC_K"},
 		},
 		{
-			"GetEnvironment", "GC_K=v", func(tm *Tmux) error { _, err := tm.GetEnvironment("worker-1", "GC_K"); return err },
-			[]string{"-u", "show-environment", "-t", "=worker-1", "GC_K"},
+			"GetEnvironment", "PC_K=v", func(tm *Tmux) error { _, err := tm.GetEnvironment("worker-1", "PC_K"); return err },
+			[]string{"-u", "show-environment", "-t", "=worker-1", "PC_K"},
 		},
 		{
-			"GetAllEnvironment", "GC_K=v", func(tm *Tmux) error { _, err := tm.GetAllEnvironment("worker-1"); return err },
+			"GetAllEnvironment", "PC_K=v", func(tm *Tmux) error { _, err := tm.GetAllEnvironment("worker-1"); return err },
 			[]string{"-u", "show-environment", "-t", "=worker-1"},
 		},
 		{
-			"markSessionEnvRemoved", "", func(tm *Tmux) error { return tm.markSessionEnvRemoved("worker-1", []string{"GC_K"}) },
-			[]string{"-u", "set-environment", "-t", "=worker-1", "-r", "GC_K"},
+			"markSessionEnvRemoved", "", func(tm *Tmux) error { return tm.markSessionEnvRemoved("worker-1", []string{"PC_K"}) },
+			[]string{"-u", "set-environment", "-t", "=worker-1", "-r", "PC_K"},
 		},
 		{
 			"RenameSession", "", func(tm *Tmux) error { return tm.RenameSession("worker-1", "worker-2") },
@@ -374,13 +374,13 @@ func TestGetMetaUnsetKeyIsEmpty(t *testing.T) {
 		out  string
 		err  error
 	}{
-		{"unknown variable", "", wrapError(errors.New("exit status 1"), "unknown variable: GC_K", []string{"show-environment"})},
-		{"marked for removal", "-GC_K", nil},
+		{"unknown variable", "", wrapError(errors.New("exit status 1"), "unknown variable: PC_K", []string{"show-environment"})},
+		{"marked for removal", "-PC_K", nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			p := &Provider{tm: &Tmux{exec: &fakeExecutor{out: tc.out, err: tc.err}}}
-			got, err := p.GetMeta("worker-1", "GC_K")
+			got, err := p.GetMeta("worker-1", "PC_K")
 			if err != nil || got != "" {
 				t.Fatalf("GetMeta = (%q, %v), want (\"\", nil)", got, err)
 			}
@@ -428,7 +428,7 @@ func TestGetMetaFailuresAreTyped(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			p := &Provider{tm: &Tmux{exec: &fakeExecutor{out: tc.out, err: tc.err}}}
-			got, err := p.GetMeta("worker-1", "GC_K")
+			got, err := p.GetMeta("worker-1", "PC_K")
 			if err == nil || got != "" {
 				t.Fatalf("GetMeta = (%q, %v), want (\"\", error)", got, err)
 			}

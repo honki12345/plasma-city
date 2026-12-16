@@ -4,7 +4,7 @@
 // runner that drives an arbitrary executable and a structured report.
 //
 // The promise: an executable that passes every required catalog entry is
-// guaranteed to behave like a gascity runtime, because the catalog mirrors
+// guaranteed to behave like a plasmacity runtime, because the catalog mirrors
 // the in-tree provider contract (internal/runtime/runtimetest.RunProviderTests).
 // Two invariants enforce that the promise cannot rot:
 //
@@ -29,7 +29,7 @@
 //     instead of re-provisioning. In-repo Provision is still the welded Start,
 //     so there is no distinct RunProviderTests case to mirror yet.
 //
-// Unlike rppcheck (the lighter `gc runtime check` smoke test), this suite
+// Unlike rppcheck (the lighter `pc runtime check` smoke test), this suite
 // also proves each requirement is *gated*: a reference script that violates
 // one behavior fails exactly that requirement's check (the negative-gating
 // tests). "Probed" is not "guaranteed"; gating is.
@@ -57,7 +57,7 @@ const (
 )
 
 // Requirement is one behavior an RPP executable must satisfy to be a
-// gascity-compatible runtime. Each maps to a RunProviderTests case (see the
+// plasmacity-compatible runtime. Each maps to a RunProviderTests case (see the
 // runtimetest lockstep map).
 type Requirement struct {
 	// Code is the stable identifier (e.g. "RPP-LIFECYCLE-001").
@@ -88,10 +88,10 @@ const (
 	// watch-startup) are deliberately NOT catalog requirements — they are
 	// reproducible carrier-side over exec, so a runtime author is never
 	// contractually forced to implement them. It is Optional for now (absent =
-	// SKIP): gc still delivers input/observation via the driving-op methods, so
+	// SKIP): pc still delivers input/observation via the driving-op methods, so
 	// requiring exec before that carrier rewrite would let an exec-only runtime
-	// pass conformance while gc silently no-ops its nudge/peek calls. It flips
-	// to required in the slice that moves gc's own driving over exec. See
+	// pass conformance while pc silently no-ops its nudge/peek calls. It flips
+	// to required in the slice that moves pc's own driving over exec. See
 	// REQUIREMENTS.md (RUNTIME-RPP-013).
 	ReqConnectionExec Code = "RPP-CONN-001"
 
@@ -119,7 +119,7 @@ var catalog = []Requirement{
 	{ReqLifecycleStopIdempotent, GroupLifecycle, "stop on a missing session succeeds (idempotent)", false},
 	{ReqLifecycleUnknownNotRunning, GroupLifecycle, "is-running on a never-started session reports false", false},
 
-	{ReqConnectionExec, GroupConnection, "exec runs a command in the box: command on stdin, combined output on stdout, op exit == command exit (absent = SKIP; becomes required when gc drives its own input/observation over exec)", true},
+	{ReqConnectionExec, GroupConnection, "exec runs a command in the box: command on stdin, combined output on stdout, op exit == command exit (absent = SKIP; becomes required when pc drives its own input/observation over exec)", true},
 
 	{ReqProvisionBoxWithoutAgent, GroupProvision, "provision creates a reachable box WITHOUT launching the agent: after provision, is-running reports false yet the box is exec-able, so the controller launches the agent over exec (absent = SKIP; a welded start pack launches in one shot)", true},
 }

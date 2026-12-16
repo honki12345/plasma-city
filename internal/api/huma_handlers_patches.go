@@ -3,8 +3,8 @@ package api
 import (
 	"context"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // patchConfig returns the config the patch read paths serve. Patches are

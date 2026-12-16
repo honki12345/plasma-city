@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // inlineSetFingerprint is a verbatim copy of the pre-migration
-// cmd/gc.sessionBeadSnapshotFingerprint hash body (ID + Status + Assignee + ALL
+// cmd/pc.sessionBeadSnapshotFingerprint hash body (ID + Status + Assignee + ALL
 // sorted metadata keys, beads sorted by ID). It is the golden reference the
 // edge SetFingerprint must reproduce byte-for-byte: config-change caching
 // keys off this value, so a byte drift silently re-runs or skips demand rebuilds.
@@ -154,7 +154,7 @@ func TestReconcileRowsFromBeadsProjectsEachRow(t *testing.T) {
 }
 
 // TestListLabeledSessionInfosUnfilteredContract pins the city-stop sleep-reason
-// lister: it returns the Info of every OPEN gc:session-labeled bead WITHOUT the
+// lister: it returns the Info of every OPEN pc:session-labeled bead WITHOUT the
 // IsSessionBeadOrRepairable narrowing (so a damaged non-"session"-typed labeled bead
 // is still returned) and excludes closed beads.
 func TestListLabeledSessionInfosUnfilteredContract(t *testing.T) {
@@ -163,7 +163,7 @@ func TestListLabeledSessionInfosUnfilteredContract(t *testing.T) {
 			ID: "s-open", Type: BeadType, Status: "open", Labels: []string{LabelSession},
 			Metadata: map[string]string{"session_name": "open", "state": "active"},
 		},
-		// gc:session label but a non-empty non-"session" type: Store.List drops this
+		// pc:session label but a non-empty non-"session" type: Store.List drops this
 		// via IsSessionBeadOrRepairable; the unfiltered lister keeps it.
 		{
 			ID: "s-damaged", Type: "task", Status: "open", Labels: []string{LabelSession},
@@ -189,7 +189,7 @@ func TestListLabeledSessionInfosUnfilteredContract(t *testing.T) {
 		t.Error("missing the healthy open session")
 	}
 	if !got["s-damaged"] {
-		t.Error("dropped the damaged gc:session-labeled non-session-typed bead — the sweep must still mark it")
+		t.Error("dropped the damaged pc:session-labeled non-session-typed bead — the sweep must still mark it")
 	}
 	if got["s-closed"] {
 		t.Error("included a closed bead — the lister must be closed-excluded")

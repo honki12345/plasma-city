@@ -13,7 +13,7 @@ go_library(
         "rules_unix.go",
         "rules_windows.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/gitcred",
+    importpath = "github.com/honki12345/plasma-city/internal/gitcred",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/gchome",

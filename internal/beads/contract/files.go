@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 	"gopkg.in/yaml.v3"
 )
 
@@ -58,9 +58,9 @@ type ConfigState struct {
 	// (never narrowing — pre-existing entries are preserved) and writes the
 	// merged `types.custom: a,b,c` line. When empty, the existing
 	// `types.custom` value is left untouched (passthrough). The list itself is
-	// opaque to this package; cmd/gc sources it from doctor.RequiredCustomTypes.
+	// opaque to this package; cmd/pc sources it from doctor.RequiredCustomTypes.
 	//
-	// This is the Go-owned replacement for gc-beads-bd.sh's former
+	// This is the Go-owned replacement for pc-beads-bd.sh's former
 	// ensure_types_custom_in_yaml shell function; bd reads this YAML key as a
 	// fallback when its DB config table is unset, so materializing it here
 	// avoids bd's per-command auto-migrate cost on populated stores.
@@ -83,12 +83,12 @@ func (c DoltConfig) DisableEventFlushEnabled() bool {
 
 // MetadataState is the canonical subset of .beads/metadata.json used by GC.
 //
-// It is the subset gc *implements*, not the whole file. Backend names a
+// It is the subset pc *implements*, not the whole file. Backend names a
 // backend this build registers (backend_bundle.go) and the dolt fields are the
-// only backend-specific ones gc reads. Every other key on disk — including the
+// only backend-specific ones pc reads. Every other key on disk — including the
 // connection fields of a backend served by the linked beads library rather
-// than by gc — is passed through untouched by EnsureCanonicalMetadata, which
-// canonicalises over the raw object. gc must never force an operator to
+// than by pc — is passed through untouched by EnsureCanonicalMetadata, which
+// canonicalises over the raw object. pc must never force an operator to
 // hand-convert away from a shape bd itself writes.
 type MetadataState struct {
 	Database     string `json:"database"`
@@ -122,8 +122,8 @@ func (e *MetadataParseError) Error() string {
 // Unwrap exposes the typed cause for errors.Is and errors.As.
 func (e *MetadataParseError) Unwrap() error { return e.Err }
 
-// deprecatedMetadataKeys are the endpoint keys gc itself used to write into
-// metadata.json and no longer reads. Canonicalisation always removes them: gc
+// deprecatedMetadataKeys are the endpoint keys pc itself used to write into
+// metadata.json and no longer reads. Canonicalisation always removes them: pc
 // records its own endpoints in config.yaml, so a copy here is a leftover.
 var deprecatedMetadataKeys = []string{
 	"dolt_host",
@@ -133,16 +133,16 @@ var deprecatedMetadataKeys = []string{
 }
 
 // persistedServerBindingKeys are bd's record of the server a direct scope is
-// bound to, not gc's. `bd init --server --external --server-host <h>
+// bound to, not pc's. `bd init --server --external --server-host <h>
 // --server-port <p>` writes them and nothing else on disk carries that
 // endpoint — ReadPersistedServerBinding is the reader, and for a bd-owned
 // direct scope it is the whole upstream.
 //
 // Canonicalisation removes them only when what is on disk is not a usable
-// binding, i.e. a fragment gc can scrub without destroying an endpoint it
+// binding, i.e. a fragment pc can scrub without destroying an endpoint it
 // cannot put back. A real binding is left alone whoever owns the scope: for a
-// scope gc owns it is inert (ResolveDoltConnectionTarget consults the binding
-// only for a scope that carries no gc endpoint keys), and for a scope bd owns
+// scope pc owns it is inert (ResolveDoltConnectionTarget consults the binding
+// only for a scope that carries no pc endpoint keys), and for a scope bd owns
 // it is the only record of where the beads live.
 var persistedServerBindingKeys = []string{
 	"dolt_server_host",
@@ -153,10 +153,10 @@ var persistedServerBindingKeys = []string{
 // crossBackendKeysToScrub returns the on-disk metadata keys that should be
 // removed when canonicalising for the given backend.
 //
-// It scrubs only keys gc itself writes and a backend gc implements does not
-// read — today, dolt_mode on a doltlite scope. A key belonging to a backend gc
+// It scrubs only keys pc itself writes and a backend pc implements does not
+// read — today, dolt_mode on a doltlite scope. A key belonging to a backend pc
 // does not implement is left alone: it is the linked beads library's to read,
-// gc cannot tell an inert leftover from live configuration, and a scope bound
+// pc cannot tell an inert leftover from live configuration, and a scope bound
 // to such a backend never reaches this function at all.
 func crossBackendKeysToScrub(backend string) []string {
 	switch backend {
@@ -225,7 +225,7 @@ func ReadAutoStartDisabled(fs fsys.FS, path string) (bool, error) {
 // ReadExportAuto returns the configured value of export.auto along with a
 // presence indicator. ok=false means the key is absent from the config OR
 // the value is not a recognized boolean (the upstream bd default is true).
-// Used by gc to gate cleanup of stale .beads/issues.jsonl exports: when
+// Used by pc to gate cleanup of stale .beads/issues.jsonl exports: when
 // export.auto is explicitly false, the JSONL is a stale artifact that bd's
 // auto-import-on-write path (sa-41j3kp) would otherwise reload on every
 // write, stalling bd create for minutes on large datasets.
@@ -233,7 +233,7 @@ func ReadAutoStartDisabled(fs fsys.FS, path string) (bool, error) {
 // Because this gates destructive cleanup, parsing is strict: only the
 // boolean literals strconv.ParseBool accepts count as present. A garbage
 // value (e.g. "yes", "off", "foo") returns ok=false so callers fall back
-// to other gc-managed signals rather than mis-treating the scope as
+// to other pc-managed signals rather than mis-treating the scope as
 // canonical.
 func ReadExportAuto(fs fsys.FS, path string) (value bool, ok bool, err error) {
 	doc, err := readConfigDoc(fs, path)
@@ -276,7 +276,7 @@ func ReadDoltConfig(fs fsys.FS, path string) (DoltConfig, bool, error) {
 	return cfg, cfg.hasValues(), nil
 }
 
-// ReadEndpointStatus reads gc.endpoint_status when present.
+// ReadEndpointStatus reads pc.endpoint_status when present.
 func ReadEndpointStatus(fs fsys.FS, path string) (EndpointStatus, bool, error) {
 	doc, err := readConfigDoc(fs, path)
 	if err != nil {
@@ -284,7 +284,7 @@ func ReadEndpointStatus(fs fsys.FS, path string) (EndpointStatus, bool, error) {
 			return "", false, nil
 		}
 		if data, readErr := fs.ReadFile(path); readErr == nil {
-			if value, ok := scanConfigLineValueFromData(data, "gc.endpoint_status:"); ok {
+			if value, ok := scanConfigLineValueFromData(data, "pc.endpoint_status:"); ok {
 				status := EndpointStatus(value)
 				switch status {
 				case EndpointStatusVerified, EndpointStatusUnverified:
@@ -295,7 +295,7 @@ func ReadEndpointStatus(fs fsys.FS, path string) (EndpointStatus, bool, error) {
 		}
 		return "", false, err
 	}
-	if value, ok := configStringValue(mappingRoot(doc), "gc.endpoint_status"); ok {
+	if value, ok := configStringValue(mappingRoot(doc), "pc.endpoint_status"); ok {
 		status := EndpointStatus(value)
 		switch status {
 		case EndpointStatusVerified, EndpointStatusUnverified:
@@ -380,8 +380,8 @@ func ReadDoltMode(fs fsys.FS, path string) (string, bool, error) {
 // and uses it to root a scope's Dolt store somewhere other than
 // <scope>/.beads/dolt. Same tolerant reader contract as ReadDoltMode.
 //
-// The value is trimmed, which suits gc's own writers: SetMetadataDoltDataDir
-// trims before writing, so every value gc put there is already trimmed, and the
+// The value is trimmed, which suits pc's own writers: SetMetadataDoltDataDir
+// trims before writing, so every value pc put there is already trimmed, and the
 // callers that compare one against a path they built want the tidy form. A
 // caller that has to resolve the same directory bd resolves must not trim —
 // see ReadMetadataDoltDataDirRaw.
@@ -492,7 +492,7 @@ func ReadMetadataBackend(fs fsys.FS, path string) (string, bool, error) {
 // Validation order is deterministic: the operator always sees the same
 // top-most message when several things are wrong. Order is JSON parse (E1) →
 // unknown backend (E2), and E2 is now the last rung: the rejections that once
-// followed it all validated a connection shape for a backend gc no longer
+// followed it all validated a connection shape for a backend pc no longer
 // implements. Both remaining rungs are pinned by
 // TestLoadMetadataStateRejectionOrderIsPinned.
 //
@@ -539,9 +539,9 @@ func LoadMetadataState(fs fsys.FS, path string) (MetadataState, bool, error) {
 // argument only takes effect on create. bd creates both .beads/config.yaml and
 // .beads/metadata.json 0600 and re-saves metadata.json 0600 partway through
 // `bd migrate`, so canonicalising a bd-created scope would otherwise widen
-// those files to 0644 on every boot-door pass, every `gc rig set-endpoint`,
+// those files to 0644 on every boot-door pass, every `pc rig set-endpoint`,
 // and every migrate-proxied turn. Preserve whatever mode is already on disk;
-// fall back to gc's own 0644 default only when the file does not exist yet.
+// fall back to pc's own 0644 default only when the file does not exist yet.
 func canonicalScopeFilePerm(fs fsys.FS, path string) os.FileMode {
 	const defaultPerm os.FileMode = 0o644
 	info, err := fs.Stat(path)
@@ -591,20 +591,20 @@ func EnsureCanonicalConfig(fs fsys.FS, path string, state ConfigState) (bool, er
 	changed = deleteKeys(root, "dolt.disable-event-flush", "dolt.disable_event_flush") || changed
 	// Managed beads are Dolt-backed; issues.jsonl auto-export is redundant and
 	// triggers a re-import cycle that stalls bd writes for minutes on large
-	// datasets. BD_EXPORT_AUTO env-var suppression only covers gc's own calls,
+	// datasets. BD_EXPORT_AUTO env-var suppression only covers pc's own calls,
 	// so bake it into the on-disk config too.
 	changed = setConfigBool(root, "export.auto", false) || changed
 	// Managed scopes back up through mol-dog-backup; bd's PersistentPostRun
 	// auto-backup (the "backup_export" Dolt remote) is redundant and, when its
 	// remote state breaks, stuck-loops and saturates the commit path — the
 	// root cause of the 2026-06-08 town-wide wedge (ga-0eq). BD_BACKUP_ENABLED
-	// env-var suppression only covers gc's own calls, so bake it in too.
+	// env-var suppression only covers pc's own calls, so bake it in too.
 	changed = setConfigBool(root, "backup.enabled", false) || changed
 	if state.EndpointOrigin != "" {
-		changed = setConfigString(root, "gc.endpoint_origin", string(state.EndpointOrigin)) || changed
+		changed = setConfigString(root, "pc.endpoint_origin", string(state.EndpointOrigin)) || changed
 	}
 	if state.EndpointStatus != "" {
-		changed = setConfigString(root, "gc.endpoint_status", string(state.EndpointStatus)) || changed
+		changed = setConfigString(root, "pc.endpoint_status", string(state.EndpointStatus)) || changed
 	}
 
 	host := strings.TrimSpace(state.DoltHost)
@@ -637,7 +637,7 @@ func EnsureCanonicalConfig(fs fsys.FS, path string, state ConfigState) (bool, er
 	} else {
 		// Same rule as host/port/socket/user: a canonical state that does not
 		// set the mode means the key does not belong in the file. Leaving it
-		// meant a scope bd had migrated to proxied-server kept gc's
+		// meant a scope bd had migrated to proxied-server kept pc's
 		// pre-migration `dolt.mode: server` forever, with no writer able to
 		// clear it.
 		changed = deleteConfigKeys(root, "dolt.mode") || changed
@@ -767,10 +767,10 @@ func ensureCanonicalConfigFallback(fs fsys.FS, path string, state ConfigState) (
 		replacements["issue-prefix"] = "issue-prefix: " + prefix
 	}
 	if state.EndpointOrigin != "" {
-		replacements["gc.endpoint_origin"] = "gc.endpoint_origin: " + string(state.EndpointOrigin)
+		replacements["pc.endpoint_origin"] = "pc.endpoint_origin: " + string(state.EndpointOrigin)
 	}
 	if state.EndpointStatus != "" {
-		replacements["gc.endpoint_status"] = "gc.endpoint_status: " + string(state.EndpointStatus)
+		replacements["pc.endpoint_status"] = "pc.endpoint_status: " + string(state.EndpointStatus)
 	}
 
 	host := strings.TrimSpace(state.DoltHost)
@@ -815,9 +815,9 @@ func ensureCanonicalConfigFallback(fs fsys.FS, path string, state ConfigState) (
 	}
 	disableEventFlush := doltDisableEventFlushFallbackValue(data, state)
 
-	// Every dotted key this pass writes or removes is gc's, so its nested
+	// Every dotted key this pass writes or removes is pc's, so its nested
 	// spelling (bd >= 1.3.1) goes too; the flat line written below is then the
-	// only answer. The nested dolt.disable-event-flush is gc's canonical
+	// only answer. The nested dolt.disable-event-flush is pc's canonical
 	// spelling and is handled by ensureFallbackNestedDoltDisableEventFlush.
 	owned := make(map[string]struct{}, len(replacements)+len(deletions))
 	for key := range replacements {
@@ -876,8 +876,8 @@ func ensureCanonicalConfigFallback(fs fsys.FS, path string, state ConfigState) (
 		"dolt.auto-start",
 		"export.auto",
 		"backup.enabled",
-		"gc.endpoint_origin",
-		"gc.endpoint_status",
+		"pc.endpoint_origin",
+		"pc.endpoint_status",
 		"dolt.host",
 		"dolt.port",
 		"dolt.socket",
@@ -1140,8 +1140,8 @@ func scanNestedConfigLineValueFromData(data []byte, section string, keys ...stri
 func readConfigStateFromData(data []byte) ConfigState {
 	return ConfigState{
 		IssuePrefix:    scanConfigValueFromData(data, "issue_prefix:", "issue-prefix:"),
-		EndpointOrigin: endpointOriginValue(scanConfigValueFromData(data, "gc.endpoint_origin:")),
-		EndpointStatus: endpointStatusValue(scanConfigValueFromData(data, "gc.endpoint_status:")),
+		EndpointOrigin: endpointOriginValue(scanConfigValueFromData(data, "pc.endpoint_origin:")),
+		EndpointStatus: endpointStatusValue(scanConfigValueFromData(data, "pc.endpoint_status:")),
 		DoltHost:       scanConfigValueFromData(data, "dolt.host:"),
 		DoltPort:       scanConfigValueFromData(data, "dolt.port:"),
 		DoltSocket:     scanConfigValueFromData(data, "dolt.socket:"),
@@ -1154,8 +1154,8 @@ func readConfigStateFromData(data []byte) ConfigState {
 func readConfigStateFromRoot(root *yaml.Node) ConfigState {
 	return ConfigState{
 		IssuePrefix:    configValue(root, "issue_prefix", "issue-prefix"),
-		EndpointOrigin: endpointOriginValue(configValue(root, "gc.endpoint_origin")),
-		EndpointStatus: endpointStatusValue(configValue(root, "gc.endpoint_status")),
+		EndpointOrigin: endpointOriginValue(configValue(root, "pc.endpoint_origin")),
+		EndpointStatus: endpointStatusValue(configValue(root, "pc.endpoint_status")),
 		DoltHost:       configValue(root, "dolt.host"),
 		DoltPort:       configValue(root, "dolt.port"),
 		DoltSocket:     configValue(root, "dolt.socket"),
@@ -1399,15 +1399,15 @@ func findValue(root *yaml.Node, key string) *yaml.Node {
 }
 
 // findConfigValue resolves a bd config key in either spelling bd reads: the
-// flat dotted key (`dolt.host: x`, what gc and bd <= 1.3.0 write) or the nested
+// flat dotted key (`dolt.host: x`, what pc and bd <= 1.3.0 write) or the nested
 // path (`dolt:` / `  host: x`, what bd >= 1.3.1 writes on `bd config set`).
 // The flat spelling wins when both are present, matching bd's main resolution
 // paths: viper tries the longest key prefix first, and bd's WorkspaceYamlValue /
 // readYamlValueAtPath check the flat key before walking the path. Not every bd
 // reader agrees: config.GetStringFromDir walks the nested path only (bootstrap's
 // dolt.port, dolt.shared-server, the library's dolt.auto-start fallback), so a
-// flat-only key gc writes is invisible to it. Those reads are outranked by the
-// env and metadata gc supplies; nested is the one spelling every bd reader sees.
+// flat-only key pc writes is invisible to it. Those reads are outranked by the
+// env and metadata pc supplies; nested is the one spelling every bd reader sees.
 func findConfigValue(root *yaml.Node, key string) *yaml.Node {
 	if node := findValue(root, key); node != nil {
 		return node
@@ -1429,7 +1429,7 @@ func findConfigValue(root *yaml.Node, key string) *yaml.Node {
 // deleteNestedConfigKeys removes the nested spelling of each dotted key (the
 // `host:` under `dolt:` for "dolt.host"), dropping a section it leaves empty.
 // Flat keys are deleteKeys' job. A writer that owns a key clears both
-// spellings so bd, which reads either, never sees a value gc meant to replace
+// spellings so bd, which reads either, never sees a value pc meant to replace
 // or remove.
 func deleteNestedConfigKeys(root *yaml.Node, keys ...string) bool {
 	changed := false
@@ -1460,7 +1460,7 @@ func deleteNestedPath(root *yaml.Node, parts []string) bool {
 	return true
 }
 
-// setConfigString, setConfigBool and setConfigPort write a dotted key in gc's
+// setConfigString, setConfigBool and setConfigPort write a dotted key in pc's
 // flat spelling and clear any nested spelling of the same key, so the file
 // carries exactly one answer for it.
 func setConfigString(root *yaml.Node, key, value string) bool {

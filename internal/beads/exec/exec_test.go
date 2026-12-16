@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
 )
 
 // writeScript creates an executable shell script in dir and returns its path.
@@ -26,9 +26,9 @@ func writeScript(t *testing.T, dir, content string) string {
 // storeTargetEnv builds the GC-native store-target env used by exec tests.
 func storeTargetEnv(root string) map[string]string {
 	return map[string]string{
-		"GC_STORE_ROOT":   root,
-		"GC_STORE_SCOPE":  "rig",
-		"GC_BEADS_PREFIX": "gc",
+		"PC_STORE_ROOT":   root,
+		"PC_STORE_SCOPE":  "rig",
+		"PC_BEADS_PREFIX": "pc",
 	}
 }
 
@@ -297,9 +297,9 @@ esac
 	_, err := s.Create(beads.Bead{
 		Title:  "mayor",
 		Type:   "session",
-		Labels: []string{"gc:session"},
+		Labels: []string{"pc:session"},
 		Metadata: map[string]string{
-			"session_name": "gascity-mayor",
+			"session_name": "plasmacity-mayor",
 			"agent_name":   "mayor",
 			"state":        "stopped",
 		},
@@ -313,7 +313,7 @@ esac
 		t.Fatalf("read captured stdin: %v", err)
 	}
 	stdin := string(data)
-	if !strings.Contains(stdin, `"session_name":"gascity-mayor"`) {
+	if !strings.Contains(stdin, `"session_name":"plasmacity-mayor"`) {
 		t.Errorf("stdin missing metadata session_name, got: %s", stdin)
 	}
 	if !strings.Contains(stdin, `"agent_name":"mayor"`) {
@@ -339,9 +339,9 @@ func TestCreate_metadataRoundTripsViaConformance(t *testing.T) {
 	created, err := s.Create(beads.Bead{
 		Title:  "mayor",
 		Type:   "session",
-		Labels: []string{"gc:session"},
+		Labels: []string{"pc:session"},
 		Metadata: map[string]string{
-			"session_name": "gascity-mayor",
+			"session_name": "plasmacity-mayor",
 			"agent_name":   "mayor",
 		},
 	})
@@ -350,8 +350,8 @@ func TestCreate_metadataRoundTripsViaConformance(t *testing.T) {
 	}
 
 	// Verify Create return value has normalized metadata and labels.
-	if created.Metadata["session_name"] != "gascity-mayor" {
-		t.Errorf("created.Metadata[session_name] = %q, want %q", created.Metadata["session_name"], "gascity-mayor")
+	if created.Metadata["session_name"] != "plasmacity-mayor" {
+		t.Errorf("created.Metadata[session_name] = %q, want %q", created.Metadata["session_name"], "plasmacity-mayor")
 	}
 	if created.Metadata["agent_name"] != "mayor" {
 		t.Errorf("created.Metadata[agent_name] = %q, want %q", created.Metadata["agent_name"], "mayor")
@@ -367,8 +367,8 @@ func TestCreate_metadataRoundTripsViaConformance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
-	if got.Metadata["session_name"] != "gascity-mayor" {
-		t.Errorf("Metadata[session_name] = %q, want %q", got.Metadata["session_name"], "gascity-mayor")
+	if got.Metadata["session_name"] != "plasmacity-mayor" {
+		t.Errorf("Metadata[session_name] = %q, want %q", got.Metadata["session_name"], "plasmacity-mayor")
 	}
 	if got.Metadata["agent_name"] != "mayor" {
 		t.Errorf("Metadata[agent_name] = %q, want %q", got.Metadata["agent_name"], "mayor")
@@ -395,9 +395,9 @@ func TestUpdate_metadataRoundTripsViaConformance(t *testing.T) {
 	created, err := s.Create(beads.Bead{
 		Title:  "mayor",
 		Type:   "session",
-		Labels: []string{"gc:session"},
+		Labels: []string{"pc:session"},
 		Metadata: map[string]string{
-			"session_name": "gascity-mayor",
+			"session_name": "plasmacity-mayor",
 			"state":        "stopped",
 		},
 	})
@@ -420,8 +420,8 @@ func TestUpdate_metadataRoundTripsViaConformance(t *testing.T) {
 		t.Errorf("Metadata[state] = %q after Update, want %q", got.Metadata["state"], "running")
 	}
 	// Original metadata should be preserved.
-	if got.Metadata["session_name"] != "gascity-mayor" {
-		t.Errorf("Metadata[session_name] = %q, want %q (should be preserved)", got.Metadata["session_name"], "gascity-mayor")
+	if got.Metadata["session_name"] != "plasmacity-mayor" {
+		t.Errorf("Metadata[session_name] = %q, want %q (should be preserved)", got.Metadata["session_name"], "plasmacity-mayor")
 	}
 	// No duplicate meta: labels should exist.
 	for _, l := range got.Labels {
@@ -446,7 +446,7 @@ func TestSetMetadata_deduplicatesViaConformance(t *testing.T) {
 	created, err := s.Create(beads.Bead{
 		Title:  "test",
 		Type:   "session",
-		Labels: []string{"gc:session"},
+		Labels: []string{"pc:session"},
 		Metadata: map[string]string{
 			"state": "stopped",
 		},
@@ -472,7 +472,7 @@ func TestSetMetadata_deduplicatesViaConformance(t *testing.T) {
 // TestCreate_metadataWithSpecialCharsRoundTrips validates the exec.Store
 // protocol contract: metadata values containing quotes and commas must
 // round-trip correctly. This exercises conformance.sh (the reference
-// provider), not gc-beads-k8s directly. The gc-beads-k8s fix was verified
+// provider), not pc-beads-k8s directly. The pc-beads-k8s fix was verified
 // via K8s homelab deployment (see PR #367).
 func TestCreate_metadataWithSpecialCharsRoundTrips(t *testing.T) {
 	if _, err := exec.LookPath("jq"); err != nil {
@@ -489,11 +489,11 @@ func TestCreate_metadataWithSpecialCharsRoundTrips(t *testing.T) {
 	created, err := s.Create(beads.Bead{
 		Title:  "agent-session",
 		Type:   "session",
-		Labels: []string{"gc:session"},
+		Labels: []string{"pc:session"},
 		Metadata: map[string]string{
-			"command":      `claude --settings "/city/.gc/settings.json"`,
+			"command":      `claude --settings "/city/.pc/settings.json"`,
 			"csv_tricky":   `value,with,commas`,
-			"session_name": "gascity-mayor",
+			"session_name": "plasmacity-mayor",
 		},
 	})
 	if err != nil {
@@ -504,14 +504,14 @@ func TestCreate_metadataWithSpecialCharsRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
-	if got.Metadata["command"] != `claude --settings "/city/.gc/settings.json"` {
+	if got.Metadata["command"] != `claude --settings "/city/.pc/settings.json"` {
 		t.Errorf("Metadata[command] = %q, want value with quotes", got.Metadata["command"])
 	}
 	if got.Metadata["csv_tricky"] != "value,with,commas" {
 		t.Errorf("Metadata[csv_tricky] = %q, want value with commas", got.Metadata["csv_tricky"])
 	}
-	if got.Metadata["session_name"] != "gascity-mayor" {
-		t.Errorf("Metadata[session_name] = %q, want %q", got.Metadata["session_name"], "gascity-mayor")
+	if got.Metadata["session_name"] != "plasmacity-mayor" {
+		t.Errorf("Metadata[session_name] = %q, want %q", got.Metadata["session_name"], "plasmacity-mayor")
 	}
 	for _, l := range got.Labels {
 		if strings.HasPrefix(l, "meta:") {
@@ -523,7 +523,7 @@ func TestCreate_metadataWithSpecialCharsRoundTrips(t *testing.T) {
 // TestCreate_numericLookingMetadataStaysString validates the exec.Store
 // protocol contract: numeric-looking metadata values must round-trip as
 // strings. This exercises conformance.sh (the reference provider), not
-// gc-beads-k8s directly.
+// pc-beads-k8s directly.
 func TestCreate_numericLookingMetadataStaysString(t *testing.T) {
 	if _, err := exec.LookPath("jq"); err != nil {
 		t.Skip("jq not available")
@@ -1284,9 +1284,9 @@ func TestExecStoreConformanceUsesGCStoreRoot(t *testing.T) {
 	legacyDir := t.TempDir()
 	s := NewStore(scriptPath)
 	s.SetEnv(map[string]string{
-		"GC_STORE_ROOT":   storeRoot,
-		"GC_STORE_SCOPE":  "rig",
-		"GC_BEADS_PREFIX": "gc",
+		"PC_STORE_ROOT":   storeRoot,
+		"PC_STORE_SCOPE":  "rig",
+		"PC_BEADS_PREFIX": "pc",
 		"BEADS_DIR":       legacyDir,
 	})
 
@@ -1314,17 +1314,17 @@ func TestRunSanitizesAmbientLegacyAndStoreTargetEnv(t *testing.T) {
 	outFile := filepath.Join(dir, "env.txt")
 
 	t.Setenv("BEADS_DIR", "/ambient/.beads")
-	t.Setenv("GC_DOLT_HOST", "ambient-dolt")
-	t.Setenv("GC_STORE_ROOT", "/ambient/root")
-	t.Setenv("GC_STORE_SCOPE", "city")
-	t.Setenv("GC_BEADS_PREFIX", "ambient")
-	t.Setenv("GC_PROVIDER", "ambient-provider")
+	t.Setenv("PC_DOLT_HOST", "ambient-dolt")
+	t.Setenv("PC_STORE_ROOT", "/ambient/root")
+	t.Setenv("PC_STORE_SCOPE", "city")
+	t.Setenv("PC_BEADS_PREFIX", "ambient")
+	t.Setenv("PC_PROVIDER", "ambient-provider")
 
 	script := writeScript(t, dir, `
 case "$1" in
   create)
-    printf 'BEADS_DIR=%s\nGC_DOLT_HOST=%s\nGC_STORE_ROOT=%s\nGC_STORE_SCOPE=%s\nGC_BEADS_PREFIX=%s\nGC_PROVIDER=%s\nGC_RIG=%s\nGC_RIG_ROOT=%s\n' \
-      "${BEADS_DIR:-}" "${GC_DOLT_HOST:-}" "${GC_STORE_ROOT:-}" "${GC_STORE_SCOPE:-}" "${GC_BEADS_PREFIX:-}" "${GC_PROVIDER:-}" "${GC_RIG:-}" "${GC_RIG_ROOT:-}" > "`+outFile+`"
+    printf 'BEADS_DIR=%s\nPC_DOLT_HOST=%s\nPC_STORE_ROOT=%s\nPC_STORE_SCOPE=%s\nPC_BEADS_PREFIX=%s\nPC_PROVIDER=%s\nPC_RIG=%s\nPC_RIG_ROOT=%s\n' \
+      "${BEADS_DIR:-}" "${PC_DOLT_HOST:-}" "${PC_STORE_ROOT:-}" "${PC_STORE_SCOPE:-}" "${PC_BEADS_PREFIX:-}" "${PC_PROVIDER:-}" "${PC_RIG:-}" "${PC_RIG_ROOT:-}" > "`+outFile+`"
     cat >/dev/null
     echo '{"id":"EX-1","title":"test","status":"open","type":"task","created_at":"2026-02-27T10:00:00Z"}'
     ;;
@@ -1333,12 +1333,12 @@ esac
 `)
 	s := NewStore(script)
 	s.SetEnv(map[string]string{
-		"GC_STORE_ROOT":   "/scope/root",
-		"GC_STORE_SCOPE":  "rig",
-		"GC_BEADS_PREFIX": "fe",
-		"GC_PROVIDER":     "exec:/tmp/spy",
-		"GC_RIG":          "frontend",
-		"GC_RIG_ROOT":     "/scope/root",
+		"PC_STORE_ROOT":   "/scope/root",
+		"PC_STORE_SCOPE":  "rig",
+		"PC_BEADS_PREFIX": "fe",
+		"PC_PROVIDER":     "exec:/tmp/spy",
+		"PC_RIG":          "frontend",
+		"PC_RIG_ROOT":     "/scope/root",
 	})
 
 	if _, err := s.Create(beads.Bead{Title: "sanitized"}); err != nil {
@@ -1352,13 +1352,13 @@ esac
 	got := string(data)
 	for _, want := range []string{
 		"BEADS_DIR=\n",
-		"GC_DOLT_HOST=\n",
-		"GC_STORE_ROOT=/scope/root\n",
-		"GC_STORE_SCOPE=rig\n",
-		"GC_BEADS_PREFIX=fe\n",
-		"GC_PROVIDER=exec:/tmp/spy\n",
-		"GC_RIG=frontend\n",
-		"GC_RIG_ROOT=/scope/root\n",
+		"PC_DOLT_HOST=\n",
+		"PC_STORE_ROOT=/scope/root\n",
+		"PC_STORE_SCOPE=rig\n",
+		"PC_BEADS_PREFIX=fe\n",
+		"PC_PROVIDER=exec:/tmp/spy\n",
+		"PC_RIG=frontend\n",
+		"PC_RIG_ROOT=/scope/root\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("captured env missing %q in %q", want, got)

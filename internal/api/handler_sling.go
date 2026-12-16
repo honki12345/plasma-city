@@ -12,14 +12,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/agentutil"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/execenv"
-	gitpkg "github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/sling"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
+	"github.com/honki12345/plasma-city/internal/agentutil"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/execenv"
+	gitpkg "github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/sling"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
 )
 
 type slingBody struct {
@@ -61,13 +61,13 @@ type slingResponse struct {
 	Warnings       []string           `json:"warnings,omitempty"`
 	DashboardURL   string             `json:"dashboard_url,omitempty" doc:"Absolute dashboard deep link for the slung work: the run detail view when a graph workflow was launched, otherwise the runs list. Present only when the serving process also hosts the dashboard (the supervisor listener); the standalone controller API omits it."`
 	Run            *RunRef            `json:"run,omitempty" doc:"Reference to the launched run resource, present only when a graph workflow was launched (the same run the Location header addresses)."`
-	MoleculeID     string             `json:"molecule_id,omitempty" doc:"Root of the formula wisp attached to the bead, when a non-graph (v1) formula was attached. Matches gc sling --json molecule_id."`
-	ConvoyID       string             `json:"convoy_id,omitempty" doc:"Auto-convoy tracking the routed bead, when one was created or reused. Matches gc sling --json convoy_id."`
-	Batch          *SlingBatchSummary `json:"batch,omitempty" doc:"Per-child outcome counts, present only when the bead was a convoy whose open children were routed one by one (as gc sling does). Matches gc sling --json batch."`
+	MoleculeID     string             `json:"molecule_id,omitempty" doc:"Root of the formula wisp attached to the bead, when a non-graph (v1) formula was attached. Matches pc sling --json molecule_id."`
+	ConvoyID       string             `json:"convoy_id,omitempty" doc:"Auto-convoy tracking the routed bead, when one was created or reused. Matches pc sling --json convoy_id."`
+	Batch          *SlingBatchSummary `json:"batch,omitempty" doc:"Per-child outcome counts, present only when the bead was a convoy whose open children were routed one by one (as pc sling does). Matches pc sling --json batch."`
 }
 
 // SlingBatchSummary counts the outcome of a convoy sling that routed each
-// open child separately. Field names match gc sling --json.
+// open child separately. Field names match pc sling --json.
 type SlingBatchSummary struct {
 	ContainerType string              `json:"container_type,omitempty" doc:"Container bead type, e.g. convoy."`
 	Total         int                 `json:"total" doc:"Children tracked by the container."`
@@ -184,7 +184,7 @@ func (s *Server) execSling(ctx context.Context, body slingBody, _ string) (*slin
 	}
 
 	// Build the caller's whole intent and hand it to the same domain entry
-	// point `gc sling` uses, so the two cannot drift: the target's default
+	// point `pc sling` uses, so the two cannot drift: the target's default
 	// formula, title and vars on it, --on, --no-formula and convoy expansion
 	// are all decided in one place.
 	opts := sling.SlingOpts{
@@ -216,7 +216,7 @@ func (s *Server) execSling(ctx context.Context, body slingBody, _ string) (*slin
 	result, err := sl.Dispatch(ctx, opts, store)
 	// A convoy whose children were routed one by one reports per-child
 	// outcomes even when some failed. The routed children are committed, so
-	// the caller gets the batch result (as gc sling prints it) rather than a
+	// the caller gets the batch result (as pc sling prints it) rather than a
 	// bare error; a source-workflow conflict keeps its dedicated 409.
 	partial := false
 	if err != nil {
@@ -229,7 +229,7 @@ func (s *Server) execSling(ctx context.Context, body slingBody, _ string) (*slin
 	if err != nil && !partial {
 		var lookupErr *sling.BeadLookupError
 		if errors.As(err, &lookupErr) {
-			fmt.Fprintf(apiSlingStderr(), "gc api sling: %v\n", lookupErr) //nolint:errcheck
+			fmt.Fprintf(apiSlingStderr(), "pc api sling: %v\n", lookupErr) //nolint:errcheck
 			return nil, http.StatusInternalServerError, "internal", "sling bead lookup failed", nil
 		}
 		var missingBeadErr *sling.MissingBeadError
@@ -272,7 +272,7 @@ func (s *Server) execSling(ctx context.Context, body slingBody, _ string) (*slin
 	}
 	explicitFormula := opts.IsFormula || opts.OnFormula != ""
 	// The domain names the formula it cooked. On a plain bead that is the
-	// target's default formula, which `gc sling` reports as an attachment.
+	// target's default formula, which `pc sling` reports as an attachment.
 	defaultFormulaApplied := !explicitFormula && result.FormulaName != ""
 	if !explicitFormula && !defaultFormulaApplied {
 		return resp, http.StatusOK, "", "", nil
@@ -324,7 +324,7 @@ func slingBatchSummary(result sling.SlingResult) *SlingBatchSummary {
 // relocatedGraphStore returns the city's graph-class binding only when the city
 // relocates the graph class, and nil otherwise. With nil, the sling domain
 // cooks a workflow in the sling's selected work store, next to its source bead.
-// That is the rule `gc sling` applies through resolveGraphStore: the relocated
+// That is the rule `pc sling` applies through resolveGraphStore: the relocated
 // binding when there is one, else the bead's own work store. Passing the
 // non-relocated graph store here (the city store) put a rig bead's workflow in
 // the city store, where the rig's pool workers never look, so the bead was
@@ -356,7 +356,7 @@ func slingStoreBeadID(body slingBody) string {
 // source workflow. Surfaced in the conflict response body so users can fix
 // the state without grepping docs.
 func sourceWorkflowCleanupHint(sourceBeadID, storeRef string) string {
-	args := []string{"gc workflow delete-source", sourceBeadID}
+	args := []string{"pc workflow delete-source", sourceBeadID}
 	if storeRef = strings.TrimSpace(storeRef); storeRef != "" {
 		args = append(args, "--store-ref", storeRef)
 	}
@@ -588,7 +588,7 @@ func (r apiBeadRouter) Route(_ context.Context, req sling.RouteRequest) error {
 			}
 			slingCmd, slingWarn := sling.BuildSlingCommandForAgent("sling_query", agentCfg.EffectiveSlingQuery(), req.BeadID, r.server.state.CityPath(), r.server.state.CityName(), agentCfg, cfg.Rigs)
 			if slingWarn != "" {
-				fmt.Fprintf(apiSlingStderr(), "gc api sling: %s\n", slingWarn) //nolint:errcheck
+				fmt.Fprintf(apiSlingStderr(), "pc api sling: %s\n", slingWarn) //nolint:errcheck
 			}
 			_, err := runner(req.WorkDir, slingCmd, req.Env)
 			return err
@@ -613,7 +613,7 @@ func (r apiBeadRouter) Route(_ context.Context, req sling.RouteRequest) error {
 		if req.Force && errors.Is(err, beads.ErrNotFound) {
 			return nil
 		}
-		return fmt.Errorf("setting gc.routed_to on %s: %w", req.BeadID, err)
+		return fmt.Errorf("setting pc.routed_to on %s: %w", req.BeadID, err)
 	}
 	return nil
 }

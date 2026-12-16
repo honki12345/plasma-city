@@ -9,7 +9,7 @@ import (
 
 // TestCheckCoreBoundary runs the shell self-test for
 // scripts/check-core-boundary.sh, the structural open-core boundary guard
-// (gascity#4479). It exercises the tracked-file scan against real temp git
+// (plasmacity#4479). It exercises the tracked-file scan against real temp git
 // repos: an untracked in-tree Go build cache is invisible, tracked
 // vendor/testdata stay excluded, a `// boundary:allow org_` annotation still
 // suppresses, and a genuine tracked `org_` violation still blocks — including

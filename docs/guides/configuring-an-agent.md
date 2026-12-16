@@ -24,8 +24,8 @@ the model without changing the box, and so on.
 | **Harness** | which agent CLI? | agent `provider` | `provider = "claude"` |
 | **Model** | which model label? | agent `option_defaults.model` | `option_defaults = { model = "sonnet" }` |
 | **Upstream** | who serves the model? | agent `upstream` + `[upstreams.<name>]` | `upstream = "bedrock"` |
-| **Transport** | how does gc drive it? | agent `session` | `session = "acp"` |
-| **Runtime** | where does it run? | city `[session] provider` / `GC_SESSION` | `provider = "k8s"` |
+| **Transport** | how does pc drive it? | agent `session` | `session = "acp"` |
+| **Runtime** | where does it run? | city `[session] provider` / `PC_SESSION` | `provider = "k8s"` |
 
 > **A note on the word "provider."** It is overloaded by history. In an
 > `[[agent]]` / `agent.toml` block, `provider` selects the **harness** (the agent
@@ -39,7 +39,7 @@ the same backend).
 
 ## Axis 1 — Harness (`provider`)
 
-The harness is the agent CLI gc launches and drives. Gas City ships built-in
+The harness is the agent CLI pc launches and drives. Plasma City ships built-in
 presets for the popular ones — `claude`, `codex`, `gemini`, `grok`, `kimi`,
 `cursor`, `copilot`, `amp`, `opencode`, and more — so the minimal agent is just:
 
@@ -78,7 +78,7 @@ that would block an interactive agent.
 
 Keep wrapper diagnostics out of the interactive terminal so they cannot overwrite
 startup menu options. Match `process_names` to the executable actually running
-inside the wrapper, and verify that Gas City still reports the agent alive after
+inside the wrapper, and verify that Plasma City still reports the agent alive after
 startup and while it claims work.
 
 For copy-paste setup of each built-in harness — the env vars it reads and the
@@ -108,8 +108,8 @@ keeps the model selection portable and the flags server-side.
 `model` is not an agent field of its own: set it with `option_defaults` (a
 `--model` flag in `args` works too). A top-level `model = "sonnet"` in
 `agent.toml` is ignored without a warning. In a legacy city's `city.toml`
-`[[agent]]` block it is an unknown field: `gc config show` warns about it and
-`gc start --foreground` refuses to start.
+`[[agent]]` block it is an unknown field: `pc config show` warns about it and
+`pc start --foreground` refuses to start.
 
 ### Reasoning effort (`option_defaults.effort`)
 
@@ -147,7 +147,7 @@ in every rig); there is no wildcard for all agents, so use
 `[providers.claude]` for a city-wide default. Set `effort = ""` to launch
 without an `--effort` flag at all, leaving the choice to Claude Code.
 
-An agent's `args` cannot change `effort` on this version: gc appends the
+An agent's `args` cannot change `effort` on this version: pc appends the
 option defaults after them, so `args = ["--effort", "high"]` launches
 `claude --effort high --dangerously-skip-permissions --effort max`. Set
 `effort` through `option_defaults` instead.
@@ -259,7 +259,7 @@ gateways supply the name themselves.
 
 ## Axis 4 — Transport (`session`)
 
-The transport is *how* gc drives the harness. The default is **tmux** (gc sends
+The transport is *how* pc drives the harness. The default is **tmux** (pc sends
 keystrokes and captures the pane). Set `session = "acp"` to drive the harness
 over the [Agent Client Protocol](/reference/exec-session-provider) (JSON-RPC over
 stdio) instead — the harness's resolved provider must declare `supports_acp = true`.
@@ -273,7 +273,7 @@ session  = "acp"        # drive over ACP instead of tmux
 ## Axis 5 — Runtime (where it runs)
 
 The runtime is *where* the session's box lives. It is selected city-wide via the
-`[session]` block (or the `GC_SESSION` environment variable), not per-agent:
+`[session]` block (or the `PC_SESSION` environment variable), not per-agent:
 
 ```toml
 # city.toml
@@ -284,10 +284,10 @@ provider = "k8s"        # run every session in a Kubernetes pod
 Built-in runtime backends: `tmux` (local, default), `subprocess` (local,
 headless), `k8s` (pods), `ssh:user@host` (a remote box over SSH), and
 `exec:<script>` (a pluggable [exec session pack](/reference/exec-session-provider)
-— this is how sandbox / micro-VM runtime packs plug in). `GC_SESSION=ssh:user@host`
-or `GC_SESSION=exec:<runtime-pack>` selects one without editing `city.toml`.
+— this is how sandbox / micro-VM runtime packs plug in). `PC_SESSION=ssh:user@host`
+or `PC_SESSION=exec:<runtime-pack>` selects one without editing `city.toml`.
 
-> An agent that never needs interactive attach can set `attach = false` to let gc
+> An agent that never needs interactive attach can set `attach = false` to let pc
 > pick a lighter runtime (subprocess) where the city allows it.
 
 ## Putting it together
@@ -320,8 +320,8 @@ upstream        = "bedrock"                       # who serves it
 Inspect the result without launching anything:
 
 ```shell
-$ gc prime my-project/reviewer      # the rendered prompt
-$ gc doctor                          # validates your city / agent config
+$ pc prime my-project/reviewer      # the rendered prompt
+$ pc doctor                          # validates your city / agent config
 ```
 
 > A missing upstream binding (an abstract field with no harness `upstream_env`

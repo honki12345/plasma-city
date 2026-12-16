@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 func testConvoyDeps() ConvoyDeps {
@@ -193,7 +193,7 @@ func TestConvoyMembersKeepsDanglingTracksUnknownOps(t *testing.T) {
 	store := beads.NewMemStore()
 
 	convoy, _ := store.Create(beads.Bead{Title: "test", Type: "convoy"})
-	if err := store.DepAdd(convoy.ID, "gc-missing", "tracks"); err != nil {
+	if err := store.DepAdd(convoy.ID, "pc-missing", "tracks"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -204,8 +204,8 @@ func TestConvoyMembersKeepsDanglingTracksUnknownOps(t *testing.T) {
 	if len(members) != 1 {
 		t.Fatalf("members = %d, want 1", len(members))
 	}
-	if members[0].ID != "gc-missing" {
-		t.Errorf("member ID = %q, want gc-missing", members[0].ID)
+	if members[0].ID != "pc-missing" {
+		t.Errorf("member ID = %q, want pc-missing", members[0].ID)
 	}
 	if members[0].Status != "unknown" {
 		t.Errorf("member status = %q, want unknown", members[0].Status)

@@ -42,7 +42,7 @@ func TestProjectEvent_AllowlistAndExclusions(t *testing.T) {
 	}
 
 	// session subject with a path separator -> ref dropped, event still exported.
-	got, ok = proj(30, "session.woke", "gc", "gascity/codex-mini-1", "", "", opt)
+	got, ok = proj(30, "session.woke", "pc", "plasmacity/codex-mini-1", "", "", opt)
 	if !ok || got.Ref != "" {
 		t.Fatalf("session.woke: ok=%v ref=%q (ref must drop on '/')", ok, got.Ref)
 	}
@@ -55,7 +55,7 @@ func TestProjectEvent_AllowlistAndExclusions(t *testing.T) {
 	}
 
 	// project.identity.stamped subject is a scope-root directory name: dropped.
-	got, _ = proj(25, "project.identity.stamped", "gc", "acme-client-repo", "", "", opt)
+	got, _ = proj(25, "project.identity.stamped", "pc", "acme-client-repo", "", "", opt)
 	if got.Ref != "" {
 		t.Fatalf("project.identity.stamped must not export a ref, got %q", got.Ref)
 	}
@@ -67,16 +67,16 @@ func TestProjectEvent_AllowlistAndExclusions(t *testing.T) {
 	}
 
 	// mail.sent reduced to {type, ts}.
-	got, ok = proj(60, "mail.sent", "gc", "mc-x", "", "", opt)
+	got, ok = proj(60, "mail.sent", "pc", "mc-x", "", "", opt)
 	if !ok || got.ActorHash != "" || got.Ref != "" {
 		t.Fatalf("mail.sent must be {type,ts} only, got %+v", got)
 	}
 
 	// seq==0 and zero time are dropped — load-bearing for the cursor/dedup contract.
-	if _, ok := proj(0, "bead.closed", "gc", "mc-1", "", "", opt); ok {
+	if _, ok := proj(0, "bead.closed", "pc", "mc-1", "", "", opt); ok {
 		t.Fatal("seq==0 must be dropped")
 	}
-	if _, ok := ProjectEvent(TaggedEvent{Seq: 7, Type: "bead.closed", Ts: time.Time{}, Actor: "gc", Subject: "mc-1"}, opt); ok {
+	if _, ok := ProjectEvent(TaggedEvent{Seq: 7, Type: "bead.closed", Ts: time.Time{}, Actor: "pc", Subject: "mc-1"}, opt); ok {
 		t.Fatal("zero timestamp must be dropped")
 	}
 }
@@ -85,12 +85,12 @@ func TestProjectEvent_AllowlistAndExclusions(t *testing.T) {
 // shorter than 16 bytes drops the event rather than emit a brute-forceable hash.
 func TestProjectEvent_RejectsShortSalt(t *testing.T) {
 	for _, salt := range [][]byte{nil, {}, []byte("short"), []byte("fifteen-bytes!!")} {
-		if _, ok := proj(1, "bead.closed", "gc", "mc-1", "", "", Options{Salt: salt, ExportRef: true}); ok {
+		if _, ok := proj(1, "bead.closed", "pc", "mc-1", "", "", Options{Salt: salt, ExportRef: true}); ok {
 			t.Fatalf("salt of %d bytes must fail closed (require >= %d)", len(salt), minSaltLen)
 		}
 	}
 	// exactly 16 bytes is accepted.
-	if _, ok := proj(1, "bead.closed", "gc", "mc-1", "", "", Options{Salt: []byte("0123456789abcdef"), ExportRef: true}); !ok {
+	if _, ok := proj(1, "bead.closed", "pc", "mc-1", "", "", Options{Salt: []byte("0123456789abcdef"), ExportRef: true}); !ok {
 		t.Fatal("16-byte salt must be accepted")
 	}
 }
@@ -99,28 +99,28 @@ func TestProjectEvent_RunSessionGating(t *testing.T) {
 	// EmitCorrelation must be set for run_id/session_id to appear at all (the
 	// fail-closed default; the production export sets it true).
 	off := Options{Salt: testSalt, ExportRef: true}
-	got, _ := proj(1, "bead.closed", "gc", "mc-1", "wf-root-abc", "sess-9f2a", off)
+	got, _ := proj(1, "bead.closed", "pc", "mc-1", "wf-root-abc", "sess-9f2a", off)
 	if got.RunID != "" || got.SessionID != "" {
 		t.Fatalf("EmitCorrelation=false must drop run/session, got run=%q session=%q", got.RunID, got.SessionID)
 	}
 
 	on := Options{Salt: testSalt, ExportRef: true, EmitCorrelation: true}
-	got, ok := proj(1, "bead.closed", "gc", "mc-1", "wf-root-abc", "sess-9f2a", on)
+	got, ok := proj(1, "bead.closed", "pc", "mc-1", "wf-root-abc", "sess-9f2a", on)
 	if !ok || got.RunID != "wf-root-abc" || got.SessionID != "sess-9f2a" {
 		t.Fatalf("opaque run/session must round-trip when emitted, got run=%q session=%q", got.RunID, got.SessionID)
 	}
 
 	// non-opaque values dropped to "" by safeRef even with emission enabled —
 	// exercise a path, an address, an uppercase, and a space through BOTH slots.
-	for _, bad := range []string{"gascity/codex", "user@host", "My Run", "UPPER", "a b"} {
-		g, _ := proj(2, "bead.closed", "gc", "mc-2", bad, bad, on)
+	for _, bad := range []string{"plasmacity/codex", "user@host", "My Run", "UPPER", "a b"} {
+		g, _ := proj(2, "bead.closed", "pc", "mc-2", bad, bad, on)
 		if g.RunID != "" || g.SessionID != "" {
 			t.Fatalf("non-opaque %q must drop to empty, got run=%q session=%q", bad, g.RunID, g.SessionID)
 		}
 	}
 
 	// mail.sent stays {type,ts} only — never carries run/session.
-	got, _ = proj(3, "mail.sent", "gc", "mc-3", "wf-root-abc", "sess-9f2a", on)
+	got, _ = proj(3, "mail.sent", "pc", "mc-3", "wf-root-abc", "sess-9f2a", on)
 	if got.RunID != "" || got.SessionID != "" {
 		t.Fatalf("mail.sent must not carry run/session, got %+v", got)
 	}
@@ -130,7 +130,7 @@ func TestProjectEvent_RunSessionGating(t *testing.T) {
 // 256-byte domain rather than the 64-byte lowercase correlation-slug gate.
 func TestProjectEvent_StepIDGating(t *testing.T) {
 	te := func(step string) TaggedEvent {
-		return TaggedEvent{Seq: 1, Type: "bead.closed", Ts: fixedTS, Actor: "gc", Subject: "mc-1", RunID: "wf-root-abc", SessionID: "sess-9f2a", StepID: step}
+		return TaggedEvent{Seq: 1, Type: "bead.closed", Ts: fixedTS, Actor: "pc", Subject: "mc-1", RunID: "wf-root-abc", SessionID: "sess-9f2a", StepID: step}
 	}
 	off := Options{Salt: testSalt, ExportRef: true}
 	if g, _ := ProjectEvent(te("mc-step-7"), off); g.StepID != "" {
@@ -150,7 +150,7 @@ func TestProjectEvent_StepIDGating(t *testing.T) {
 	if g, _ := ProjectEvent(mail, on); g.StepID != "" {
 		t.Fatalf("mail.sent must not carry step_id, got %q", g.StepID)
 	}
-	// A non-work bead carries no gc.step_id → empty, omitted cleanly (no error).
+	// A non-work bead carries no pc.step_id → empty, omitted cleanly (no error).
 	if g, ok := ProjectEvent(te(""), on); !ok || g.StepID != "" {
 		t.Fatalf("empty step_id must be omitted cleanly, got %q ok=%v", g.StepID, ok)
 	}
@@ -159,7 +159,7 @@ func TestProjectEvent_StepIDGating(t *testing.T) {
 func TestProjectEventNormalizesNativeStepDependencies(t *testing.T) {
 	deps := []string{"step-c", "step-a"}
 	env, ok := ProjectEvent(TaggedEvent{
-		Seq: 1, Type: "bead.closed", Ts: fixedTS, Actor: "gc", Subject: "mc-1",
+		Seq: 1, Type: "bead.closed", Ts: fixedTS, Actor: "pc", Subject: "mc-1",
 		StepID: "step-b", DependsOnStepIDs: &deps,
 	}, Options{Salt: testSalt, EmitCorrelation: true})
 	if !ok || env.DependsOnStepIDs == nil {
@@ -174,7 +174,7 @@ func TestProjectEventNormalizesNativeStepDependencies(t *testing.T) {
 
 	root := []string{}
 	env, ok = ProjectEvent(TaggedEvent{
-		Seq: 2, Type: "bead.closed", Ts: fixedTS, Actor: "gc", Subject: "mc-2",
+		Seq: 2, Type: "bead.closed", Ts: fixedTS, Actor: "pc", Subject: "mc-2",
 		StepID: "step-root", DependsOnStepIDs: &root,
 	}, Options{Salt: testSalt, EmitCorrelation: true})
 	if !ok || env.DependsOnStepIDs == nil || len(*env.DependsOnStepIDs) != 0 {
@@ -280,7 +280,7 @@ func TestProjectEventExecutionLifecycleFactsRequireDurableIdentity(t *testing.T)
 func TestProjectEventRejectsInvalidPresentNativeTopology(t *testing.T) {
 	deps := []string{"step-a", "step-a"}
 	if _, ok := ProjectEvent(TaggedEvent{
-		Seq: 1, Type: "bead.closed", Ts: fixedTS, Actor: "gc", Subject: "mc-1",
+		Seq: 1, Type: "bead.closed", Ts: fixedTS, Actor: "pc", Subject: "mc-1",
 		StepID: "step-b", DependsOnStepIDs: &deps,
 	}, Options{Salt: testSalt, EmitCorrelation: true}); ok {
 		t.Fatal("ProjectEvent emitted invalid present topology")
@@ -293,7 +293,7 @@ func TestProjectEventAcceptsMoreThanSixtyFourNativeDependencies(t *testing.T) {
 		deps[i] = fmt.Sprintf("dependency-%03d", i)
 	}
 	env, ok := ProjectEvent(TaggedEvent{
-		Seq: 1, Type: "bead.closed", Ts: fixedTS, Actor: "gc", Subject: "mc-1",
+		Seq: 1, Type: "bead.closed", Ts: fixedTS, Actor: "pc", Subject: "mc-1",
 		StepID: "target", DependsOnStepIDs: &deps,
 	}, Options{Salt: testSalt, EmitCorrelation: true})
 	if !ok || env.DependsOnStepIDs == nil || len(*env.DependsOnStepIDs) != len(deps) {
@@ -319,11 +319,11 @@ func TestProject_NoLeak(t *testing.T) {
 		{1, "bead.updated", "cache-reconcile", "mc-6c9w", "", ""}, // dropped (not allowlisted)
 		{2, "bead.closed", "cache-reconcile", "mc-wisp-i6vz0e", "", ""},
 		{3, "order.failed", "controller", "orphan-sweep", "", ""},
-		{4, "session.stopped", "gc", "gascity-packs/gc.design-test-risk-reviewer", "", ""},
-		{5, "mail.sent", "gascity/codex-mini-1", "mc-wisp-wcvwm2", "", ""},
+		{4, "session.stopped", "pc", "gascity-packs/pc.design-test-risk-reviewer", "", ""},
+		{5, "mail.sent", "plasmacity/codex-mini-1", "mc-wisp-wcvwm2", "", ""},
 		{6, "extmsg.inbound", "discord", "chan", "", ""}, // dropped
 		{7, "convoy.closed", "human", "gcg-4216", "", ""},
-		{8, "project.identity.stamped", "gc", "acme-client-repo", "", ""},       // scope-root dir name
+		{8, "project.identity.stamped", "pc", "acme-client-repo", "", ""},       // scope-root dir name
 		{9, "order.completed", "controller", "deploy-to-clientco-prod", "", ""}, // author slug
 	}
 	var batch Batch
@@ -343,7 +343,7 @@ func TestProject_NoLeak(t *testing.T) {
 	}
 	blob := string(out)
 	forbidden := []string{
-		"/data/projects", "gascity/", "gascity-packs/",
+		"/data/projects", "plasmacity/", "gascity-packs/",
 		"acme-client-repo", "clientco", "deploy-to-clientco-prod",
 		"orphan-sweep", "@", "payload", "message",
 		cityName, // the cleartext city name must never appear; only its hash ships
@@ -407,7 +407,7 @@ func TestIsOpaqueRef(t *testing.T) {
 			t.Errorf("IsOpaqueRef(%q) = false, want true", ok)
 		}
 	}
-	for _, bad := range []string{"", "gascity/codex", "user@host", "My Run", "UPPER", "a b", strings.Repeat("a", maxRefLen+1)} {
+	for _, bad := range []string{"", "plasmacity/codex", "user@host", "My Run", "UPPER", "a b", strings.Repeat("a", maxRefLen+1)} {
 		if IsOpaqueRef(bad) {
 			t.Errorf("IsOpaqueRef(%q) = true, want false", bad)
 		}

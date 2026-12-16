@@ -25,7 +25,7 @@ const (
 	// binding omits path. Like any relative binding path it is resolved
 	// against the city, not against the working directory of whatever process
 	// opens the binding.
-	DefaultSQLiteStoragePath = ".gc/store"
+	DefaultSQLiteStoragePath = ".pc/store"
 )
 
 // StorageClass is one of the six closed semantic storage classes accepted by
@@ -68,7 +68,7 @@ func (c StorageClass) String() string { return string(c) }
 //
 //	[storage.bindings.infra]
 //	provider = "sqlite-beads"
-//	path = ".gc/store"
+//	path = ".pc/store"
 //
 // Every other provider — the other built-in ones as much as any an
 // out-of-tree build compiles in — is configured by an opaque reference that
@@ -105,14 +105,14 @@ type StorageClasses struct {
 
 // StorageBindingConfig selects one compiled storage provider and its typed,
 // secret-free configuration; the SQLite provider accepts `path` (default
-// `.gc/store`), while every other provider accepts an opaque `config_ref` that
+// `.pc/store`), while every other provider accepts an opaque `config_ref` that
 // provider resolves. Both are relative to the city that declares the binding.
 type StorageBindingConfig struct {
-	// Provider is the exact ID of a provider compiled into this gc binary.
+	// Provider is the exact ID of a provider compiled into this pc binary.
 	Provider string `toml:"provider" jsonschema:"required"`
 	// Path is the SQLite binding root, relative to the city unless absolute.
-	// Empty defaults to ".gc/store".
-	Path string `toml:"path,omitempty" jsonschema:"default=.gc/store"`
+	// Empty defaults to ".pc/store".
+	Path string `toml:"path,omitempty" jsonschema:"default=.pc/store"`
 	// ConfigRef is an opaque, secret-free reference resolved by the provider
 	// that owns the binding, within the city that declares it.
 	ConfigRef string `toml:"config_ref,omitempty"`

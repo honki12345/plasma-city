@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 func TestProjectLifecycleNormalizesCompatibilityStates(t *testing.T) {
@@ -739,7 +739,7 @@ func TestLifecycleDisplayReasonWithLivenessSuppressesTerminalResetPending(t *tes
 // so the InfoFromPersistedBead projection the twin consumes carries the same
 // fields LifecycleDisplayReasonWithLiveness reads off the raw map.
 func livenessInfoBead(status string, meta map[string]string) beads.Bead {
-	return beads.Bead{ID: "gc-liveness", Type: "session", Status: status, Labels: []string{"gc:session"}, Metadata: meta}
+	return beads.Bead{ID: "pc-liveness", Type: "session", Status: status, Labels: []string{"pc:session"}, Metadata: meta}
 }
 
 // TestLifecycleDisplayReasonWithLivenessInfoEquivalence is the load-bearing
@@ -1003,11 +1003,11 @@ func TestLifecycleUserFacingConsumersStayOnProjectionHelpers(t *testing.T) {
 			forbidden: `strings.TrimSpace(b.Metadata["state"])`,
 		},
 		{
-			file:      "cmd/gc/cmd_session.go",
+			file:      "cmd/pc/cmd_session.go",
 			forbidden: `if sr := b.Metadata["sleep_reason"]; sr != ""`,
 		},
 		{
-			file:      "cmd/gc/doctor_session_model.go",
+			file:      "cmd/pc/doctor_session_model.go",
 			forbidden: `strings.TrimSpace(b.Metadata["state"])`,
 		},
 	}
@@ -1042,7 +1042,7 @@ func TestLifecycleHighRiskWritersStayOnPatchHelpers(t *testing.T) {
 			},
 		},
 		{
-			file: "cmd/gc/session_reconcile.go",
+			file: "cmd/pc/session_reconcile.go",
 			required: []string{
 				`sessionpkg.ClearExpiredHoldPatch(info.SleepReason)`,
 				`sessionpkg.ClearExpiredQuarantinePatch(info.SleepReason)`,
@@ -1053,7 +1053,7 @@ func TestLifecycleHighRiskWritersStayOnPatchHelpers(t *testing.T) {
 			},
 		},
 		{
-			file: "cmd/gc/session_beads.go",
+			file: "cmd/pc/session_beads.go",
 			required: []string{
 				`session.RetireNamedSessionPatch(now, "removed-configured-named-session", identity)`,
 			},

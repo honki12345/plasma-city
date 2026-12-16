@@ -4,10 +4,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runproj"
 )
 
 // lifecycleRootID is the single graph.v2 run this test drives end to end.
@@ -97,9 +97,9 @@ func TestRunViewLifecycleRoundTripFromNotifyChange(t *testing.T) {
 }
 
 // lifecycleRoot builds the graph.v2 run-root bead at a given lifecycle status — the
-// marker set that makes the run project: gc.formula_contract=graph.v2 and
-// gc.kind=run drive lane grouping and detail eligibility; gc.formula names the
-// formula; gc.root_store_ref + gc.scope_kind/gc.scope_ref supply the run
+// marker set that makes the run project: pc.formula_contract=graph.v2 and
+// pc.kind=run drive lane grouping and detail eligibility; pc.formula names the
+// formula; pc.root_store_ref + pc.scope_kind/pc.scope_ref supply the run
 // identity/scope BuildRunDetail requires.
 func lifecycleRoot(status string) beads.Bead {
 	return beads.Bead{
@@ -121,7 +121,7 @@ func lifecycleRoot(status string) beads.Bead {
 }
 
 // lifecycleStep builds a graph.v2 run step rooted at lifecycleRootID:
-// gc.root_bead_id groups it under the root and gc.step_id is its semantic node id
+// pc.root_bead_id groups it under the root and pc.step_id is its semantic node id
 // in the detail DAG. id is the bead id, stepID the semantic step id.
 func lifecycleStep(id, stepID, status string) beads.Bead {
 	return beads.Bead{

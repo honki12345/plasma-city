@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-TARGET="${GC_CITY_PATH}/ralph-demo.txt"
+TARGET="${PC_CITY_PATH}/ralph-demo.txt"
 
 [ -f "$TARGET" ]
 grep -q "hello from ralph" "$TARGET"

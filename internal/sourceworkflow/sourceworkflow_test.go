@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 func TestWithLockHonorsContextWhileWaitingForLocalLock(t *testing.T) {
@@ -138,7 +138,7 @@ func TestWorkflowMatchesSourceUsesSourceStoreRefWhenPresent(t *testing.T) {
 	root := beads.Bead{
 		ID: "wf-1",
 		Metadata: map[string]string{
-			"gc.source_bead_id":       "BL-42",
+			"pc.source_bead_id":       "BL-42",
 			SourceStoreRefMetadataKey: "rig:alpha",
 		},
 	}
@@ -154,7 +154,7 @@ func TestWorkflowMatchesSourceTreatsMissingSourceStoreRefAsLegacyMatchInOwningSt
 	root := beads.Bead{
 		ID: "wf-legacy",
 		Metadata: map[string]string{
-			"gc.source_bead_id": "BL-42",
+			"pc.source_bead_id": "BL-42",
 		},
 	}
 	if !WorkflowMatchesSource(root, "BL-42", "rig:alpha", "rig:alpha") {
@@ -173,8 +173,8 @@ func TestListLiveRootsFiltersBySourceStoreRef(t *testing.T) {
 		Type:   "task",
 		Status: "in_progress",
 		Metadata: map[string]string{
-			"gc.kind":                 "workflow",
-			"gc.source_bead_id":       "BL-42",
+			"pc.kind":                 "workflow",
+			"pc.source_bead_id":       "BL-42",
 			SourceStoreRefMetadataKey: "rig:alpha",
 		},
 	}); err != nil {
@@ -186,8 +186,8 @@ func TestListLiveRootsFiltersBySourceStoreRef(t *testing.T) {
 		Type:   "task",
 		Status: "in_progress",
 		Metadata: map[string]string{
-			"gc.kind":                 "workflow",
-			"gc.source_bead_id":       "BL-42",
+			"pc.kind":                 "workflow",
+			"pc.source_bead_id":       "BL-42",
 			SourceStoreRefMetadataKey: "rig:beta",
 		},
 	}); err != nil {
@@ -208,18 +208,18 @@ func TestListLiveRootsFiltersBySourceStoreRef(t *testing.T) {
 
 func TestListLiveRootsIncludesGraphV2OnlyRoots(t *testing.T) {
 	// Regression: sling.IsWorkflowAttachment treats a bead as a workflow
-	// root if it carries gc.formula_contract=graph.v2 even without
-	// gc.kind=workflow. If ListLiveRoots queries only on gc.kind=workflow,
+	// root if it carries pc.formula_contract=graph.v2 even without
+	// pc.kind=workflow. If ListLiveRoots queries only on pc.kind=workflow,
 	// such roots are invisible to the singleton scanner and --force can
 	// launch a duplicate root alongside the live one.
 	store := beads.NewMemStore()
 	graphRoot, err := store.Create(beads.Bead{
-		Title:  "graph.v2 root without gc.kind",
+		Title:  "graph.v2 root without pc.kind",
 		Type:   "task",
 		Status: "in_progress",
 		Metadata: map[string]string{
-			"gc.formula_contract":     "graph.v2",
-			"gc.source_bead_id":       "BL-42",
+			"pc.formula_contract":     "graph.v2",
+			"pc.source_bead_id":       "BL-42",
 			SourceStoreRefMetadataKey: "rig:alpha",
 		},
 	})
@@ -237,14 +237,14 @@ func TestListLiveRootsIncludesGraphV2OnlyRoots(t *testing.T) {
 	if roots[0].ID != graphRoot.ID {
 		t.Fatalf("root ID = %q, want %q", roots[0].ID, graphRoot.ID)
 	}
-	if roots[0].Metadata["gc.formula_contract"] != "graph.v2" {
-		t.Fatalf("root gc.formula_contract = %q, want graph.v2", roots[0].Metadata["gc.formula_contract"])
+	if roots[0].Metadata["pc.formula_contract"] != "graph.v2" {
+		t.Fatalf("root pc.formula_contract = %q, want graph.v2", roots[0].Metadata["pc.formula_contract"])
 	}
 }
 
 func TestListLiveRootsExcludesNonWorkflowBeadsUnderSameSource(t *testing.T) {
-	// Beads tagged with gc.source_bead_id but not marked as workflow roots
-	// (neither gc.kind=workflow nor gc.formula_contract=graph.v2) must be
+	// Beads tagged with pc.source_bead_id but not marked as workflow roots
+	// (neither pc.kind=workflow nor pc.formula_contract=graph.v2) must be
 	// filtered out — the source_bead_id label alone is not enough to promote
 	// a bead to a live root.
 	store := beads.NewMemStore()
@@ -253,8 +253,8 @@ func TestListLiveRootsExcludesNonWorkflowBeadsUnderSameSource(t *testing.T) {
 		Type:   "task",
 		Status: "in_progress",
 		Metadata: map[string]string{
-			"gc.kind":                 "workflow",
-			"gc.source_bead_id":       "BL-42",
+			"pc.kind":                 "workflow",
+			"pc.source_bead_id":       "BL-42",
 			SourceStoreRefMetadataKey: "rig:alpha",
 		},
 	})
@@ -266,7 +266,7 @@ func TestListLiveRootsExcludesNonWorkflowBeadsUnderSameSource(t *testing.T) {
 		Type:   "task",
 		Status: "open",
 		Metadata: map[string]string{
-			"gc.source_bead_id":       "BL-42",
+			"pc.source_bead_id":       "BL-42",
 			SourceStoreRefMetadataKey: "rig:alpha",
 		},
 	}); err != nil {
@@ -290,8 +290,8 @@ func TestListLiveRootsTreatsLegacyRootAsStoreScoped(t *testing.T) {
 		Type:   "task",
 		Status: "in_progress",
 		Metadata: map[string]string{
-			"gc.kind":           "workflow",
-			"gc.source_bead_id": "BL-42",
+			"pc.kind":           "workflow",
+			"pc.source_bead_id": "BL-42",
 		},
 	}); err != nil {
 		t.Fatalf("Create(legacy): %v", err)
@@ -409,7 +409,7 @@ func TestCloseWorkflowSubtreeClosesDeepestChildrenFirst(t *testing.T) {
 		Title:    "child",
 		Type:     "task",
 		ParentID: root.ID,
-		Metadata: map[string]string{"gc.root_bead_id": root.ID},
+		Metadata: map[string]string{"pc.root_bead_id": root.ID},
 	})
 	if err != nil {
 		t.Fatalf("Create(child): %v", err)
@@ -421,7 +421,7 @@ func TestCloseWorkflowSubtreeClosesDeepestChildrenFirst(t *testing.T) {
 		Title:    "grandchild",
 		Type:     "task",
 		ParentID: child.ID,
-		Metadata: map[string]string{"gc.root_bead_id": root.ID},
+		Metadata: map[string]string{"pc.root_bead_id": root.ID},
 	})
 	if err != nil {
 		t.Fatalf("Create(grandchild): %v", err)
@@ -464,7 +464,7 @@ func (s *rootLastStrictStore) CloseAll(ids []string, metadata map[string]string)
 		}
 		members, err := s.List(beads.ListQuery{
 			IncludeClosed: true,
-			Metadata:      map[string]string{"gc.root_bead_id": s.rootID},
+			Metadata:      map[string]string{"pc.root_bead_id": s.rootID},
 		})
 		if err != nil {
 			return 0, err
@@ -493,7 +493,7 @@ func TestCloseWorkflowSubtreeAsClosesDescendantsBeforeRootWithRootOnlyMetadata(t
 		Title:    "child",
 		Type:     "task",
 		ParentID: root.ID,
-		Metadata: map[string]string{"gc.root_bead_id": root.ID},
+		Metadata: map[string]string{"pc.root_bead_id": root.ID},
 	})
 	if err != nil {
 		t.Fatalf("Create(child): %v", err)
@@ -502,7 +502,7 @@ func TestCloseWorkflowSubtreeAsClosesDescendantsBeforeRootWithRootOnlyMetadata(t
 
 	closed, err := CloseWorkflowSubtreeAs(store, root.ID, "canceled",
 		"run canceled via POST /runs/{id}/cancel",
-		map[string]string{"gc.cancel_requested": "true"})
+		map[string]string{"pc.cancel_requested": "true"})
 	if err != nil {
 		t.Fatalf("CloseWorkflowSubtreeAs: %v", err)
 	}
@@ -514,21 +514,21 @@ func TestCloseWorkflowSubtreeAsClosesDescendantsBeforeRootWithRootOnlyMetadata(t
 	if err != nil {
 		t.Fatalf("Get(root): %v", err)
 	}
-	if rootAfter.Metadata["gc.outcome"] != "canceled" {
-		t.Fatalf("root outcome = %q, want canceled", rootAfter.Metadata["gc.outcome"])
+	if rootAfter.Metadata["pc.outcome"] != "canceled" {
+		t.Fatalf("root outcome = %q, want canceled", rootAfter.Metadata["pc.outcome"])
 	}
-	if rootAfter.Metadata["gc.cancel_requested"] != "true" {
-		t.Fatalf("root cancel_requested = %q, want true", rootAfter.Metadata["gc.cancel_requested"])
+	if rootAfter.Metadata["pc.cancel_requested"] != "true" {
+		t.Fatalf("root cancel_requested = %q, want true", rootAfter.Metadata["pc.cancel_requested"])
 	}
 
 	childAfter, err := store.Get(child.ID)
 	if err != nil {
 		t.Fatalf("Get(child): %v", err)
 	}
-	if childAfter.Metadata["gc.outcome"] != "canceled" {
-		t.Fatalf("child outcome = %q, want canceled", childAfter.Metadata["gc.outcome"])
+	if childAfter.Metadata["pc.outcome"] != "canceled" {
+		t.Fatalf("child outcome = %q, want canceled", childAfter.Metadata["pc.outcome"])
 	}
-	if got := childAfter.Metadata["gc.cancel_requested"]; got != "" {
+	if got := childAfter.Metadata["pc.cancel_requested"]; got != "" {
 		t.Fatalf("child cancel_requested = %q, want empty (root-only marker)", got)
 	}
 }
@@ -540,7 +540,7 @@ func TestCloseWorkflowSubtreeOrdersBlockersBeforeBlocked(t *testing.T) {
 		Title: "root",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind": "workflow",
+			"pc.kind": "workflow",
 		},
 	})
 	if err != nil {
@@ -561,7 +561,7 @@ func TestCloseWorkflowSubtreeOrdersBlockersBeforeBlocked(t *testing.T) {
 			Type:     "task",
 			ParentID: root.ID,
 			Metadata: map[string]string{
-				"gc.root_bead_id": root.ID,
+				"pc.root_bead_id": root.ID,
 			},
 		})
 		if err != nil {
@@ -593,8 +593,8 @@ func TestCloseWorkflowSubtreeOrdersBlockersBeforeBlocked(t *testing.T) {
 		if bead.Status != "closed" {
 			t.Fatalf("bead %s status = %q, want closed", id, bead.Status)
 		}
-		if got := bead.Metadata["gc.outcome"]; got != "skipped" {
-			t.Fatalf("bead %s gc.outcome = %q, want skipped", id, got)
+		if got := bead.Metadata["pc.outcome"]; got != "skipped" {
+			t.Fatalf("bead %s pc.outcome = %q, want skipped", id, got)
 		}
 	}
 }
@@ -605,7 +605,7 @@ func TestCloseWorkflowSubtreeStampsCloseReason(t *testing.T) {
 		Title: "root",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind": "workflow",
+			"pc.kind": "workflow",
 		},
 	})
 	if err != nil {
@@ -616,7 +616,7 @@ func TestCloseWorkflowSubtreeStampsCloseReason(t *testing.T) {
 		Type:     "task",
 		ParentID: root.ID,
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
+			"pc.root_bead_id": root.ID,
 		},
 	})
 	if err != nil {
@@ -635,8 +635,8 @@ func TestCloseWorkflowSubtreeStampsCloseReason(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Get(%s): %v", id, err)
 		}
-		if got := bead.Metadata["gc.outcome"]; got != "skipped" {
-			t.Fatalf("%s gc.outcome = %q, want skipped", id, got)
+		if got := bead.Metadata["pc.outcome"]; got != "skipped" {
+			t.Fatalf("%s pc.outcome = %q, want skipped", id, got)
 		}
 		if got := bead.Metadata["close_reason"]; got != WorkflowSubtreeClosedReason {
 			t.Fatalf("%s close_reason = %q, want %q", id, got, WorkflowSubtreeClosedReason)
@@ -651,8 +651,8 @@ func TestCloseSpecSidecarsForRootClosesOnlyOpenSpecs(t *testing.T) {
 		Type:   "task",
 		Status: "open",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	if err != nil {
@@ -662,9 +662,9 @@ func TestCloseSpecSidecarsForRootClosesOnlyOpenSpecs(t *testing.T) {
 		Title: "Step spec for review",
 		Type:  "spec",
 		Metadata: map[string]string{
-			"gc.kind":         "spec",
-			"gc.root_bead_id": root.ID,
-			"gc.spec_for":     "review",
+			"pc.kind":         "spec",
+			"pc.root_bead_id": root.ID,
+			"pc.spec_for":     "review",
 		},
 	})
 	if err != nil {
@@ -674,7 +674,7 @@ func TestCloseSpecSidecarsForRootClosesOnlyOpenSpecs(t *testing.T) {
 		Title: "real workflow work",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
+			"pc.root_bead_id": root.ID,
 		},
 	})
 	if err != nil {
@@ -695,8 +695,8 @@ func TestCloseSpecSidecarsForRootClosesOnlyOpenSpecs(t *testing.T) {
 	if specAfter.Status != "closed" {
 		t.Fatalf("spec status = %q, want closed", specAfter.Status)
 	}
-	if got := specAfter.Metadata["gc.outcome"]; got != "pass" {
-		t.Fatalf("spec gc.outcome = %q, want pass", got)
+	if got := specAfter.Metadata["pc.outcome"]; got != "pass" {
+		t.Fatalf("spec pc.outcome = %q, want pass", got)
 	}
 	if got := specAfter.Metadata["close_reason"]; got != WorkflowSpecSidecarClosedReason {
 		t.Fatalf("spec close_reason = %q, want %q", got, WorkflowSpecSidecarClosedReason)
@@ -716,8 +716,8 @@ func TestListWorkflowBeadsQueriesBothTiersForRootOwnedDescendants(t *testing.T) 
 		Title: "root",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	if err != nil {
@@ -728,9 +728,9 @@ func TestListWorkflowBeadsQueriesBothTiersForRootOwnedDescendants(t *testing.T) 
 		Type:      "spec",
 		NoHistory: true,
 		Metadata: map[string]string{
-			"gc.kind":         "spec",
-			"gc.root_bead_id": root.ID,
-			"gc.spec_for":     "review",
+			"pc.kind":         "spec",
+			"pc.root_bead_id": root.ID,
+			"pc.spec_for":     "review",
 		},
 	}); err != nil {
 		t.Fatalf("Create(spec): %v", err)
@@ -741,7 +741,7 @@ func TestListWorkflowBeadsQueriesBothTiersForRootOwnedDescendants(t *testing.T) 
 		t.Fatalf("ListWorkflowBeads: %v", err)
 	}
 	if !store.sawRootMetadataQuery {
-		t.Fatal("ListWorkflowBeads did not query gc.root_bead_id descendants")
+		t.Fatal("ListWorkflowBeads did not query pc.root_bead_id descendants")
 	}
 	if len(matched) != 2 {
 		t.Fatalf("ListWorkflowBeads returned %d beads, want root plus spec", len(matched))
@@ -754,10 +754,10 @@ type workflowTierAssertingStore struct {
 }
 
 func (s *workflowTierAssertingStore) List(query beads.ListQuery) ([]beads.Bead, error) {
-	if _, ok := query.Metadata["gc.root_bead_id"]; ok {
+	if _, ok := query.Metadata["pc.root_bead_id"]; ok {
 		s.sawRootMetadataQuery = true
 		if query.TierMode != beads.TierBoth {
-			return nil, fmt.Errorf("gc.root_bead_id query tier = %v, want TierBoth", query.TierMode)
+			return nil, fmt.Errorf("pc.root_bead_id query tier = %v, want TierBoth", query.TierMode)
 		}
 	}
 	return s.MemStore.List(query)
@@ -779,7 +779,7 @@ func TestCloseWorkflowSubtreeHandlesParentCycles(t *testing.T) {
 		Type:   "task",
 		Status: "open",
 		Metadata: map[string]string{
-			"gc.kind": "workflow",
+			"pc.kind": "workflow",
 		},
 	})
 	if err != nil {
@@ -790,7 +790,7 @@ func TestCloseWorkflowSubtreeHandlesParentCycles(t *testing.T) {
 		Type:     "task",
 		ParentID: root.ID,
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
+			"pc.root_bead_id": root.ID,
 		},
 	})
 	if err != nil {
@@ -822,7 +822,7 @@ func TestCloseWorkflowSubtreeHandlesParentCycles(t *testing.T) {
 }
 
 // TestCloseWorkflowSubtree_StampsCloseReason verifies that the cleanup
-// path stamps both gc.outcome=skipped (the workflow-level outcome) and
+// path stamps both pc.outcome=skipped (the workflow-level outcome) and
 // close_reason=WorkflowSubtreeClosedReason (the validator-satisfying
 // audit string). Under bd's validation.on-close=error, omitting the
 // close_reason silently leaves cleanup beads open.
@@ -835,7 +835,7 @@ func TestCloseWorkflowSubtree_StampsCloseReason(t *testing.T) {
 	root, err := store.Create(beads.Bead{
 		Title:    "root",
 		Type:     "task",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	if err != nil {
 		t.Fatalf("Create(root): %v", err)
@@ -844,7 +844,7 @@ func TestCloseWorkflowSubtree_StampsCloseReason(t *testing.T) {
 		Title:    "child",
 		Type:     "task",
 		ParentID: root.ID,
-		Metadata: map[string]string{"gc.root_bead_id": root.ID},
+		Metadata: map[string]string{"pc.root_bead_id": root.ID},
 	})
 	if err != nil {
 		t.Fatalf("Create(child): %v", err)
@@ -872,8 +872,8 @@ func TestCloseWorkflowSubtree_StampsCloseReason(t *testing.T) {
 		if got := bead.Metadata["close_reason"]; got != WorkflowSubtreeClosedReason {
 			t.Errorf("bead %s close_reason = %q, want %q", id, got, WorkflowSubtreeClosedReason)
 		}
-		if got := bead.Metadata["gc.outcome"]; got != "skipped" {
-			t.Errorf("bead %s gc.outcome = %q, want skipped", id, got)
+		if got := bead.Metadata["pc.outcome"]; got != "skipped" {
+			t.Errorf("bead %s pc.outcome = %q, want skipped", id, got)
 		}
 	}
 }
@@ -886,8 +886,8 @@ func TestSnapshotRestoreWorkflowBeadsRestoresMutableState(t *testing.T) {
 		Status:   "in_progress",
 		Assignee: "worker-1",
 		Metadata: map[string]string{
-			"gc.kind":           "workflow",
-			"gc.source_bead_id": "source-1",
+			"pc.kind":           "workflow",
+			"pc.source_bead_id": "source-1",
 		},
 	})
 	if err != nil {
@@ -900,9 +900,9 @@ func TestSnapshotRestoreWorkflowBeadsRestoresMutableState(t *testing.T) {
 		ParentID: root.ID,
 		Assignee: "worker-2",
 		Metadata: map[string]string{
-			"gc.root_bead_id":    root.ID,
-			"gc.outcome":         "pass",
-			"gc.failure_reason":  "old-reason",
+			"pc.root_bead_id":    root.ID,
+			"pc.outcome":         "pass",
+			"pc.failure_reason":  "old-reason",
 			"close_reason":       "old close reason long enough",
 			"unrelated_metadata": "keep",
 		},
@@ -921,7 +921,7 @@ func TestSnapshotRestoreWorkflowBeadsRestoresMutableState(t *testing.T) {
 	if _, err := CloseWorkflowSubtree(store, root.ID); err != nil {
 		t.Fatalf("CloseWorkflowSubtree: %v", err)
 	}
-	if err := store.SetMetadata(child.ID, "gc.outcome", "fail"); err != nil {
+	if err := store.SetMetadata(child.ID, "pc.outcome", "fail"); err != nil {
 		t.Fatalf("SetMetadata(outcome): %v", err)
 	}
 
@@ -942,11 +942,11 @@ func TestSnapshotRestoreWorkflowBeadsRestoresMutableState(t *testing.T) {
 	if childAfter.Status != "open" || childAfter.Assignee != "worker-2" {
 		t.Fatalf("child after restore = %+v, want original status/assignee", childAfter)
 	}
-	if got := childAfter.Metadata["gc.outcome"]; got != "pass" {
-		t.Fatalf("child gc.outcome = %q, want pass", got)
+	if got := childAfter.Metadata["pc.outcome"]; got != "pass" {
+		t.Fatalf("child pc.outcome = %q, want pass", got)
 	}
-	if got := childAfter.Metadata["gc.failure_reason"]; got != "old-reason" {
-		t.Fatalf("child gc.failure_reason = %q, want old-reason", got)
+	if got := childAfter.Metadata["pc.failure_reason"]; got != "old-reason" {
+		t.Fatalf("child pc.failure_reason = %q, want old-reason", got)
 	}
 	if got := childAfter.Metadata["close_reason"]; got != "old close reason long enough" {
 		t.Fatalf("child close_reason = %q, want original close reason", got)
@@ -1032,7 +1032,7 @@ func TestCanonicalCityPathResolvesSymlinkedParentWithMissingLeaf(t *testing.T) {
 // TestCanonicalScopeRefKeepsStoreSentinelStableAcrossWorkingDirs pins that a
 // logical store sentinel is not absolutized. LockScopeForStoreRef returns the
 // literal "rig:<name>" when the rig cannot be resolved to a path; if that were
-// made cwd-relative, two gc processes started from different directories would
+// made cwd-relative, two pc processes started from different directories would
 // derive different lock keys and lock files for the same logical scope.
 func TestCanonicalScopeRefKeepsStoreSentinelStableAcrossWorkingDirs(t *testing.T) {
 	for _, ref := range []string{"rig:alpha", "city:main"} {

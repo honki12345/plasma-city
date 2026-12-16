@@ -44,7 +44,7 @@ make test-local-full-parallel
 | FAIL: `TestCatalogMatchesProductionWiringAndDocumentation` twice | `ga-1s16pf` | Clause 3(a): expired provider-ledger waivers in this reviewed checkout. The current base contains the independent expiry correction at `bd84f0172a5bc91097b262d8ba102f48ec01d96f`. Provider-ledger validation cannot import or execute eventstest, and paths do not overlap. |
 | FAIL: `TestBdFlagManifestCurrent` | `ga-f0uceo` | Clause 3(a): installed-`bd` flag-manifest drift. The candidate changes neither `internal/bdflags` nor the installed tool, eventstest is unreachable from this test, and paths do not overlap. |
 | FAIL: both `TestGetKeyBinding_CapturesDefaultBinding` variants | `ga-afqddr` | Clause 3(a): host tmux 3.7b returns an empty filtered default keytable. Runtime/tmux cannot import eventstest, and paths do not overlap. |
-| FAIL: `TestControllerDiscoversAddedCronOrderWithoutRestart` — initial reconcile timeout | `ga-64pxsy` | Clause 3(a): exact predated tracker for this full-suite load timeout. `cmd/gc` imports no eventstest helper, so the changed waits are unreachable; `cmd/gc/` and `internal/events/eventstest/` are disjoint paths. |
+| FAIL: `TestControllerDiscoversAddedCronOrderWithoutRestart` — initial reconcile timeout | `ga-64pxsy` | Clause 3(a): exact predated tracker for this full-suite load timeout. `cmd/pc` imports no eventstest helper, so the changed waits are unreachable; `cmd/pc/` and `internal/events/eventstest/` are disjoint paths. |
 
 `failure_attribution: TestCatalogMatchesProductionWiringAndDocumentation -> ga-1s16pf | clause 3(a) mechanism — expired provider-ledger waiver rows; candidate unreachable`
 

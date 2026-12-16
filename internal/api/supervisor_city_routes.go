@@ -5,8 +5,8 @@ import (
 	"reflect"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // sessionStreamEventMap is the event map for the session SSE stream.
@@ -342,7 +342,7 @@ func (sm *SupervisorMux) registerCityRoutes() {
 	// so it also declares 403 for the CSRF/read-only middleware.
 	cityPost(sm, "/sling", (*Server).humaHandleSling, errorStatuses(http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict))
 
-	// Maintenance (Dolt store gc + snapshot).
+	// Maintenance (Dolt store pc + snapshot).
 	cityGet(sm, "/maintenance/status", (*Server).humaHandleMaintenanceStatus, errorStatuses(http.StatusNotFound, http.StatusServiceUnavailable))
 	cityRegister(sm, huma.Operation{
 		OperationID:   "trigger-maintenance-dolt-gc",

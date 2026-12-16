@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	gcruntime "github.com/gastownhall/gascity/internal/runtime"
+	gcruntime "github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // The ga-jnavd production shape, against a real tmux server: a city server
@@ -24,7 +24,7 @@ func TestStateCache_RealEmptyServerObservesEmptyFleet(t *testing.T) {
 	tm := NewTmuxWithConfig(cfg)
 	t.Cleanup(func() { _ = tm.TeardownServer() })
 
-	const session = "gc-test-empty-server"
+	const session = "pc-test-empty-server"
 	if err := tm.NewSessionWithCommand(session, t.TempDir(), "sleep 300"); err != nil {
 		t.Fatalf("NewSessionWithCommand: %v", err)
 	}

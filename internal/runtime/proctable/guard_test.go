@@ -5,12 +5,12 @@ package proctable
 import "testing"
 
 // TestScanBySessionID_RefusesLiveProcUnderTest is the regression guard for
-// gastownhall/gascity#2839. Under `go test` the scanner must NOT enumerate the
+// honki12345/plasma-city#2839. Under `go test` the scanner must NOT enumerate the
 // live /proc: the orphan sweep SIGTERMs any runtime missing from its (empty,
 // under-test) bead store, so on a host running a live fleet every real agent —
 // the mayor and every rig worker — would be reaped. Dev laptops and CI runners
 // have no live agents, so the orphan-cleanup tests pass there and the footgun
-// only ever fired on a machine actually running gascity. This test fails if the
+// only ever fired on a machine actually running plasmacity. This test fails if the
 // guard regresses.
 func TestScanBySessionID_RefusesLiveProcUnderTest(t *testing.T) {
 	if _, err := ScanBySessionID(""); err == nil {

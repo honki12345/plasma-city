@@ -31,7 +31,7 @@ trap 'rm -f "$current" "$base_current"; [ -z "$base_dir" ] || rm -rf "$base_dir"
 # are not shipped library/runtime code and would distort the signal.
 scan() {
     local root="$1" output="$2"
-    (cd "$root" && COMPLEXITY_SCAN_KIND="${COMPLEXITY_SCAN_KIND:-head}" "$TOOL" -ignore '(_test\.go$|_testhook\.go$|_gen\.go$|(^|/)(genclient|dashboardspa|conformance|testdata|fixtures|generated|testutil|testpolicy|[[:alnum:]_-]*test)(/|$)|(^|/)[^/]*conformance[^/]*\.go$)' ./cmd/gc ./internal ./pkg) >"$output"
+    (cd "$root" && COMPLEXITY_SCAN_KIND="${COMPLEXITY_SCAN_KIND:-head}" "$TOOL" -ignore '(_test\.go$|_testhook\.go$|_gen\.go$|(^|/)(genclient|dashboardspa|conformance|testdata|fixtures|generated|testutil|testpolicy|[[:alnum:]_-]*test)(/|$)|(^|/)[^/]*conformance[^/]*\.go$)' ./cmd/pc ./internal ./pkg) >"$output"
 }
 export COMPLEXITY_SCAN_KIND=head
 export COMPLEXITY_MODE="$MODE"
@@ -74,7 +74,7 @@ items.sort(key=lambda x: (-x["ccn"], x["package"], x["function"], x["file"]))
 report_items = [item for item in items if item["ccn"] >= threshold]
 
 if mode == "update":
-    payload = {"schema": "gascity.complexity/v1", "tool": "gocyclo@v0.6.0", "threshold": threshold, "items": report_items}
+    payload = {"schema": "plasmacity.complexity/v1", "tool": "gocyclo@v0.6.0", "threshold": threshold, "items": report_items}
     pathlib.Path(baseline_path).parent.mkdir(parents=True, exist_ok=True)
     pathlib.Path(baseline_path).write_text(json.dumps(payload, indent=2) + "\n")
     print(f"complexity: wrote {baseline_path} ({len(report_items)} functions)")
@@ -98,7 +98,7 @@ if mode != "diff":
     except (OSError, json.JSONDecodeError) as exc:
         print(f"complexity: invalid baseline {baseline_path}: {exc}", file=sys.stderr)
         raise SystemExit(2)
-    if baseline.get("schema") != "gascity.complexity/v1" or baseline.get("tool") != "gocyclo@v0.6.0":
+    if baseline.get("schema") != "plasmacity.complexity/v1" or baseline.get("tool") != "gocyclo@v0.6.0":
         print(f"complexity: invalid baseline schema/tool in {baseline_path}", file=sys.stderr)
         raise SystemExit(2)
     for x in baseline.get("items", []):

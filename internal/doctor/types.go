@@ -1,4 +1,4 @@
-// Package doctor provides system health diagnostics for a Gas City workspace.
+// Package doctor provides system health diagnostics for a Plasma City workspace.
 // It defines a Check interface and runner that executes checks with streaming
 // output, optional --fix support, and a summary report.
 package doctor
@@ -44,8 +44,8 @@ type Check interface {
 	// Only called when CanFix returns true and Run returned a non-OK status.
 	Fix(ctx *CheckContext) error
 	// WarmupEligible reports whether this check should be included in
-	// `gc start`'s warm-up scan (in addition to running on demand via
-	// `gc doctor`). Default for all in-tree checks is false; opt in by
+	// `pc start`'s warm-up scan (in addition to running on demand via
+	// `pc doctor`). Default for all in-tree checks is false; opt in by
 	// returning true. Pack-declared checks opt in via `warmup = true`
 	// on the pack.toml [[doctor]] entry or doctor.toml manifest.
 	WarmupEligible() bool
@@ -88,7 +88,7 @@ type CheckResult struct {
 	Details []string
 	// FixHint is a suggestion shown when the check fails and cannot auto-fix.
 	FixHint string
-	// Payload is optional structured evidence, projected into `gc doctor
+	// Payload is optional structured evidence, projected into `pc doctor
 	// --json` as the result's `payload` object and never rendered to a
 	// terminal.
 	//

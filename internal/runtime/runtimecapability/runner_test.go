@@ -52,40 +52,40 @@ func writeRef(t *testing.T, cfg refConfig) string {
 		materialize = `mkdir -p "$D/workdir"` // create the dir but DON'T copy the work_dir
 	}
 	// gc/git are version printers; bd is a smart shim: `bd version` prints, and
-	// `bd ready` proves ledger reachability by hitting $GC_BEADS_API over HTTP
+	// `bd ready` proves ledger reachability by hitting $PC_BEADS_API over HTTP
 	// (curl, wget fallback) — so the ledger probe tests real reachability.
 	install := `mkdir -p "$D/bin"
-for tprog in gc git; do printf '#!/bin/sh\necho "%s version (ref)\n"' "$tprog" > "$D/bin/$tprog"; chmod +x "$D/bin/$tprog"; done
-printf '#!/bin/sh\nif [ "$1" = ready ]; then [ -n "$GC_BEADS_API" ] || exit 1; command -v curl >/dev/null 2>&1 && exec curl -fsS -o /dev/null "$GC_BEADS_API/v0/beads/ready"; exec wget -q -O /dev/null "$GC_BEADS_API/v0/beads/ready"; fi\necho "bd version (ref)"\n' > "$D/bin/bd"; chmod +x "$D/bin/bd"`
+for tprog in pc git; do printf '#!/bin/sh\necho "%s version (ref)\n"' "$tprog" > "$D/bin/$tprog"; chmod +x "$D/bin/$tprog"; done
+printf '#!/bin/sh\nif [ "$1" = ready ]; then [ -n "$PC_BEADS_API" ] || exit 1; command -v curl >/dev/null 2>&1 && exec curl -fsS -o /dev/null "$PC_BEADS_API/v0/beads/ready"; exec wget -q -O /dev/null "$PC_BEADS_API/v0/beads/ready"; fi\necho "bd version (ref)"\n' > "$D/bin/bd"; chmod +x "$D/bin/bd"`
 	if !cfg.installTooling {
 		// "Not provided" must stay false even when the host has the tools
-		// system-wide (a real /usr/bin/bd install, or graphviz's /usr/bin/gc,
-		// whose `gc version` exits 0): shadow the probe's tools with failing
+		// system-wide (a real /usr/bin/bd install, or graphviz's /usr/bin/pc,
+		// whose `pc version` exits 0): shadow the probe's tools with failing
 		// stubs so the sandbox PATH's base-util dirs cannot leak them in.
 		install = `mkdir -p "$D/bin"
-for tprog in gc bd git; do printf '#!/bin/sh\nexit 127\n' > "$D/bin/$tprog"; chmod +x "$D/bin/$tprog"; done`
+for tprog in pc bd git; do printf '#!/bin/sh\nexit 127\n' > "$D/bin/$tprog"; chmod +x "$D/bin/$tprog"; done`
 	}
-	inject := `printf 'export GC_SESSION=%s\n' "$sess" > "$D/env"`
+	inject := `printf 'export PC_SESSION=%s\n' "$sess" > "$D/env"`
 	if !cfg.injectIdentity {
 		inject = `: > "$D/env"` // empty env (kept so ledger wiring can append)
 	}
-	// wire the work ledger: export GC_BEADS_API into the session env so the
+	// wire the work ledger: export PC_BEADS_API into the session env so the
 	// session's bd can reach it. Gated so a mutant can break exactly ledger.
-	wire := `printf 'export GC_BEADS_API=%s\n' "$led" >> "$D/env"`
+	wire := `printf 'export PC_BEADS_API=%s\n' "$led" >> "$D/env"`
 	if !cfg.wireLedger {
 		wire = `:` // ledger endpoint not wired into the session
 	}
 	// transcript copy-back at stop: deliver the in-session transcript source
-	// (GC_TRANSCRIPTS_SRC) to the controller-local destination (GC_TRANSCRIPTS_DEST),
+	// (PC_TRANSCRIPTS_SRC) to the controller-local destination (PC_TRANSCRIPTS_DEST),
 	// both from the PROCESS env (available at every op). Gated so a mutant can
 	// break exactly transcripts.
-	copyBack := `[ -n "$GC_TRANSCRIPTS_DEST" ] && [ -d "$GC_TRANSCRIPTS_SRC" ] && { mkdir -p "$GC_TRANSCRIPTS_DEST"; cp -a "$GC_TRANSCRIPTS_SRC/." "$GC_TRANSCRIPTS_DEST/" 2>/dev/null || true; }`
+	copyBack := `[ -n "$PC_TRANSCRIPTS_DEST" ] && [ -d "$PC_TRANSCRIPTS_SRC" ] && { mkdir -p "$PC_TRANSCRIPTS_DEST"; cp -a "$PC_TRANSCRIPTS_SRC/." "$PC_TRANSCRIPTS_DEST/" 2>/dev/null || true; }`
 	if !cfg.copyBackTranscripts {
 		copyBack = `:` // transcript egress not wired (mutant)
 	}
 
 	failbin := `mkdir -p "$S/failbin"
-for tprog in gc bd git; do printf '#!/bin/sh\nexit 1\n' > "$S/failbin/$tprog"; chmod +x "$S/failbin/$tprog"; done`
+for tprog in pc bd git; do printf '#!/bin/sh\nexit 1\n' > "$S/failbin/$tprog"; chmod +x "$S/failbin/$tprog"; done`
 
 	body := fmt.Sprintf(`#!/bin/sh
 S=%q
@@ -96,8 +96,8 @@ case "$op" in
   start)
     cfg=$(cat)
     wd=$(printf '%%s' "$cfg" | sed -n 's/.*"work_dir":"\([^"]*\)".*/\1/p')
-    sess=$(printf '%%s' "$cfg" | sed -n 's/.*"GC_SESSION":"\([^"]*\)".*/\1/p')
-    led=$(printf '%%s' "$cfg" | sed -n 's/.*"GC_BEADS_API":"\([^"]*\)".*/\1/p')
+    sess=$(printf '%%s' "$cfg" | sed -n 's/.*"PC_SESSION":"\([^"]*\)".*/\1/p')
+    led=$(printf '%%s' "$cfg" | sed -n 's/.*"PC_BEADS_API":"\([^"]*\)".*/\1/p')
     mkdir -p "$D"
     %s
     %s
@@ -129,7 +129,7 @@ case "$op" in
 esac
 `, state, capsJSON, failbin, materialize, install, inject, wire, copyBack)
 
-	path := filepath.Join(t.TempDir(), "gc-runtime-ref")
+	path := filepath.Join(t.TempDir(), "pc-runtime-ref")
 	if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
 		t.Fatal(err)
 	}

@@ -7,12 +7,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // interruptedRenameFS is a durable write that never lands: the data reaches a
 // temp file and the rename that would publish it fails. It stands in for the
-// SIGKILL/OOM/power loss `gc beads city migrate-proxied` has to survive, and it
+// SIGKILL/OOM/power loss `pc beads city migrate-proxied` has to survive, and it
 // is only observable at all because the writer uses tmp+rename. A writer that
 // opens the real path with O_TRUNC has already destroyed the original by the
 // time anything can fail, which is the point of this test.
@@ -24,13 +24,13 @@ func (interruptedRenameFS) Rename(_, _ string) error {
 	return errors.New("simulated interruption before the rename")
 }
 
-// gc rewrites three of bd's own files on the migrate path — metadata.json
+// pc rewrites three of bd's own files on the migrate path — metadata.json
 // twice and config.yaml once — and an interrupted truncate-in-place leaves an
-// empty one behind. Every later gc command then refuses the scope
+// empty one behind. Every later pc command then refuses the scope
 // (`invalid metadata.json: unexpected end of JSON input` through
-// LoadMetadataState, and scopeBindingIsProviderOwnedProxied on `gc start`), and
-// no gc verb regenerates it: the dolt_database, project_id and dolt_mode are
-// gone and the operator hand-writes the file. bd's own sidecar writer and gc's
+// LoadMetadataState, and scopeBindingIsProviderOwnedProxied on `pc start`), and
+// no pc verb regenerates it: the dolt_database, project_id and dolt_mode are
+// gone and the operator hand-writes the file. bd's own sidecar writer and pc's
 // ownership journal both use tmp+rename for exactly this reason.
 func TestCanonicalWritersLeaveTheOriginalIntactWhenAWriteIsInterrupted(t *testing.T) {
 	const metadataSeed = `{"database":"dolt","backend":"dolt","dolt_mode":"server","dolt_database":"hq","project_id":"pid-1"}` + "\n"
@@ -114,8 +114,8 @@ func TestCanonicalWritersLeaveTheOriginalIntactWhenAWriteIsInterrupted(t *testin
 // only applies on create, so an existing 0600 file kept its mode — with
 // tmp+rename, which publishes a brand-new inode carrying whatever mode it was
 // handed. Without preservation every boot-door canonicalisation, every
-// `gc rig set-endpoint`, and every migrate-proxied turn would widen bd's files
-// to 0644. Neither file holds a secret today, but gc must not silently relax a
+// `pc rig set-endpoint`, and every migrate-proxied turn would widen bd's files
+// to 0644. Neither file holds a secret today, but pc must not silently relax a
 // mode another owner chose.
 func TestCanonicalWritersPreserveAnExistingRestrictiveMode(t *testing.T) {
 	const metadataSeed = `{"database":"dolt","backend":"dolt","dolt_mode":"server","dolt_database":"hq","project_id":"pid-1"}` + "\n"
@@ -208,7 +208,7 @@ func TestCanonicalWritersPreserveAnExistingRestrictiveMode(t *testing.T) {
 	}
 }
 
-// A canonical file gc itself creates has no prior mode to preserve, so the
+// A canonical file pc itself creates has no prior mode to preserve, so the
 // writers must still stamp their own 0644 default rather than inheriting
 // anything from the directory or leaving the file unreadable to peers.
 func TestCanonicalMetadataWriterUsesTheDefaultModeForANewFile(t *testing.T) {

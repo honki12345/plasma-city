@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Bead } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { Bead } from 'gas-city-dashboard-shared/pc-supervisor';
 import {
   inProgressCardNote,
   selectBeadsNeedingAttention,
@@ -47,7 +47,7 @@ function select(
   );
 }
 
-describe('selectBeadsNeedingAttention (gascity-dashboard-2j8e.3)', () => {
+describe('selectBeadsNeedingAttention (plasmacity-dashboard-2j8e.3)', () => {
   it('includes a ready-unclaimed bead once it has aged past the watch window', () => {
     const rows = select({
       beads: [bead({ id: 'B-ready', status: 'open', created_at: '2026-06-05T11:00:00.000Z' })],
@@ -93,7 +93,7 @@ describe('selectBeadsNeedingAttention (gascity-dashboard-2j8e.3)', () => {
         bead({
           id: 'B-esc',
           status: 'blocked',
-          labels: ['gc:escalation'],
+          labels: ['pc:escalation'],
           created_at: '2026-06-07T11:55:00.000Z',
         }),
       ],
@@ -112,7 +112,7 @@ describe('selectBeadsNeedingAttention (gascity-dashboard-2j8e.3)', () => {
 
   it('excludes a closed (resolved) escalation', () => {
     const rows = select({
-      escalations: [bead({ id: 'B-done', status: 'closed', labels: ['gc:escalation'] })],
+      escalations: [bead({ id: 'B-done', status: 'closed', labels: ['pc:escalation'] })],
     });
     expect(rows).toEqual([]);
   });
@@ -135,7 +135,7 @@ describe('selectBeadsNeedingAttention (gascity-dashboard-2j8e.3)', () => {
   it('combines ready-unclaimed and escalated across both inputs', () => {
     const rows = select({
       beads: [bead({ id: 'B-ready', status: 'open', created_at: '2026-06-05T11:00:00.000Z' })],
-      escalations: [bead({ id: 'B-esc', status: 'blocked', labels: ['gc:escalation'] })],
+      escalations: [bead({ id: 'B-esc', status: 'blocked', labels: ['pc:escalation'] })],
     });
     expect(rows.map((row) => `${row.beadId}:${row.reason}`)).toEqual([
       'B-esc:escalated',
@@ -241,15 +241,15 @@ describe('stalled in-progress detection (gp-6xd)', () => {
 
   it('a fresh bead heartbeat keeps a quiet session from reading as stalled', () => {
     const rows = select({
-      beads: [inProgress({ metadata: { 'gc.last_heartbeat_at': '2026-06-07T11:59:00.000Z' } })],
+      beads: [inProgress({ metadata: { 'pc.last_heartbeat_at': '2026-06-07T11:59:00.000Z' } })],
       sessions: [session({ last_active: '2026-06-07T09:00:00.000Z' })],
     });
     expect(rows).toEqual([]);
   });
 
-  it('resolves the session by gc.session_id when the assignee name does not match', () => {
+  it('resolves the session by pc.session_id when the assignee name does not match', () => {
     const rows = select({
-      beads: [inProgress({ metadata: { 'gc.session_id': 'ci-9' } })],
+      beads: [inProgress({ metadata: { 'pc.session_id': 'ci-9' } })],
       sessions: [session({ id: 'ci-9', session_name: 'renamed' })],
     });
     expect(rows).toEqual([]);
@@ -264,7 +264,7 @@ describe('stalled in-progress detection (gp-6xd)', () => {
     // The worker may be alive but not heartbeating (the common pre-fix state);
     // only session data can distinguish that from a dead worker — do not guess.
     const rows = select({
-      beads: [inProgress({ metadata: { 'gc.last_heartbeat_at': '2026-06-07T09:00:00.000Z' } })],
+      beads: [inProgress({ metadata: { 'pc.last_heartbeat_at': '2026-06-07T09:00:00.000Z' } })],
     });
     expect(rows).toEqual([]);
   });
@@ -293,7 +293,7 @@ describe('waiting-on-human detection (gp-6xd)', () => {
       status: 'in_progress',
       assignee: 'worker-ci-1',
       updated_at: '2026-06-07T11:30:00.000Z',
-      metadata: { 'gc.checkpoint_hold': 'founder design review (Taylor+Afik)' },
+      metadata: { 'pc.checkpoint_hold': 'founder design review (Taylor+Afik)' },
       ...overrides,
     });
 
@@ -314,13 +314,13 @@ describe('waiting-on-human detection (gp-6xd)', () => {
     expect(rows[0]).toEqual(expect.objectContaining({ severity: 'attention' }));
   });
 
-  it('prefers the stamped gc.waiting_on name over the hold-text parenthetical', () => {
+  it('prefers the stamped pc.waiting_on name over the hold-text parenthetical', () => {
     const rows = select({
       beads: [
         held({
           metadata: {
-            'gc.checkpoint_hold': 'review (Taylor+Afik)',
-            'gc.waiting_on': 'Afik',
+            'pc.checkpoint_hold': 'review (Taylor+Afik)',
+            'pc.waiting_on': 'Afik',
           },
         }),
       ],
@@ -330,7 +330,7 @@ describe('waiting-on-human detection (gp-6xd)', () => {
 
   it('falls back to "human" when the hold names nobody', () => {
     const rows = select({
-      beads: [held({ metadata: { 'gc.founder_gate': 'design signoff' } })],
+      beads: [held({ metadata: { 'pc.founder_gate': 'design signoff' } })],
     });
     expect(rows[0]?.summary).toContain('waiting on human');
   });
@@ -414,7 +414,7 @@ describe('waiting-on-human detection (gp-6xd)', () => {
           status: 'open',
           created_at: '2026-06-01T11:00:00.000Z',
           updated_at: '2026-06-07T11:30:00.000Z',
-          metadata: { 'gc.founder_gate': 'design signoff (Taylor)' },
+          metadata: { 'pc.founder_gate': 'design signoff (Taylor)' },
         }),
       ],
     });
@@ -458,7 +458,7 @@ describe('inProgressCardNote (gp-6xd)', () => {
         status: 'in_progress',
         assignee: 'worker-ci-1',
         updated_at: '2026-06-07T11:30:00.000Z',
-        metadata: { 'gc.checkpoint_hold': 'gate (Afik)' },
+        metadata: { 'pc.checkpoint_hold': 'gate (Afik)' },
       }),
       [session({})],
       NOW,

@@ -37,7 +37,7 @@ func TestDialSocketBoundsTheConnect(t *testing.T) {
 	dialedUnder := func(t *testing.T, ctx context.Context, dial func(context.Context) error) error {
 		t.Helper()
 		c := &client{
-			session:  "gc-test",
+			session:  "pc-test",
 			sockPath: filepath.Join(t.TempDir(), "herdr.sock"),
 			dialUnix: func(dctx context.Context, _ string) (net.Conn, error) {
 				return nil, dial(dctx)
@@ -119,7 +119,7 @@ func TestDialSocketBoundsTheConnect(t *testing.T) {
 		// the shape of what comes back: a substitute dial can imitate any error
 		// the kernel returns for a path with no socket on it, so asserting on
 		// one would pin nothing about which function ran.
-		c := newClient("gc-test", t.TempDir())
+		c := newClient("pc-test", t.TempDir())
 		if c.dialUnix == nil {
 			t.Fatal("newClient left the connect nil; dialSocket would panic on it")
 		}

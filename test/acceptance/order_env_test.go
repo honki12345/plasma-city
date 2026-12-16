@@ -4,7 +4,7 @@
 //
 // These verify that the citylayout env construction functions always
 // produce complete env maps. The actual mergeRuntimeEnv double-call
-// bug (Bug 1, 2026-03-18) was in cityRuntimeProcessEnv in cmd/gc,
+// bug (Bug 1, 2026-03-18) was in cityRuntimeProcessEnv in cmd/pc,
 // which cannot be tested from outside package main. These tests guard
 // the foundation layer; the composition layer is covered by the
 // env_invariant_test.go property tests and will be extended in Tier B.
@@ -14,13 +14,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/citylayout"
 	"pgregory.net/rapid"
 )
 
 // TestOrderEnvInvariant_CityVarsAlwaysPresent verifies that the city
 // runtime env vars (as produced by CityRuntimeEnv) always include
-// GC_CITY, GC_CITY_PATH, and GC_CITY_RUNTIME_DIR regardless of
+// PC_CITY, PC_CITY_PATH, and PC_CITY_RUNTIME_DIR regardless of
 // what additional vars are merged.
 //
 // This is the invariant that broke when cityRuntimeProcessEnv called
@@ -40,20 +40,20 @@ func TestOrderEnvInvariant_CityVarsAlwaysPresent(t *testing.T) {
 			}
 		}
 
-		// INVARIANT: GC_CITY_PATH always present and equals cityPath.
-		if v := env["GC_CITY_PATH"]; v != cityPath {
-			rt.Fatalf("GC_CITY_PATH = %q, want %q", v, cityPath)
+		// INVARIANT: PC_CITY_PATH always present and equals cityPath.
+		if v := env["PC_CITY_PATH"]; v != cityPath {
+			rt.Fatalf("PC_CITY_PATH = %q, want %q", v, cityPath)
 		}
 
-		// INVARIANT: GC_CITY always present and equals cityPath.
-		if v := env["GC_CITY"]; v != cityPath {
-			rt.Fatalf("GC_CITY = %q, want %q", v, cityPath)
+		// INVARIANT: PC_CITY always present and equals cityPath.
+		if v := env["PC_CITY"]; v != cityPath {
+			rt.Fatalf("PC_CITY = %q, want %q", v, cityPath)
 		}
 
-		// INVARIANT: GC_CITY_RUNTIME_DIR always present.
-		wantRuntime := filepath.Join(cityPath, ".gc", "runtime")
-		if v := env["GC_CITY_RUNTIME_DIR"]; v != wantRuntime {
-			rt.Fatalf("GC_CITY_RUNTIME_DIR = %q, want %q", v, wantRuntime)
+		// INVARIANT: PC_CITY_RUNTIME_DIR always present.
+		wantRuntime := filepath.Join(cityPath, ".pc", "runtime")
+		if v := env["PC_CITY_RUNTIME_DIR"]; v != wantRuntime {
+			rt.Fatalf("PC_CITY_RUNTIME_DIR = %q, want %q", v, wantRuntime)
 		}
 	})
 }
@@ -76,14 +76,14 @@ func TestOrderEnvInvariant_PackEnvIncludesCity(t *testing.T) {
 		}
 
 		// INVARIANT: City vars still present in pack env.
-		if v := env["GC_CITY_PATH"]; v != cityPath {
-			rt.Fatalf("GC_CITY_PATH = %q, want %q", v, cityPath)
+		if v := env["PC_CITY_PATH"]; v != cityPath {
+			rt.Fatalf("PC_CITY_PATH = %q, want %q", v, cityPath)
 		}
 
 		// INVARIANT: Pack state dir is set.
 		wantPack := citylayout.PackStateDir(cityPath, packName)
-		if v := env["GC_PACK_STATE_DIR"]; v != wantPack {
-			rt.Fatalf("GC_PACK_STATE_DIR = %q, want %q", v, wantPack)
+		if v := env["PC_PACK_STATE_DIR"]; v != wantPack {
+			rt.Fatalf("PC_PACK_STATE_DIR = %q, want %q", v, wantPack)
 		}
 	})
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Sync gc's gastown release pins to the latest gascity-packs registry release.
+"""Sync pc's gastown release pins to the latest gascity-packs registry release.
 
-The gastown pack content reaches the gc binary through the
+The gastown pack content reaches the pc binary through the
 github.com/gastownhall/gascity-packs Go module; nothing is vendored in this
 repository. For the latest non-withdrawn gastown release in the registry,
 this tool:
@@ -75,10 +75,10 @@ def main() -> int:
         if actual_hash != release["hash"]:
             raise SystemExit(f"{PACK_NAME}: registry hash mismatch: got {actual_hash}, want {release['hash']}")
 
-        # The gascity pack is embedded from the SAME module pin, so its
+        # The plasmacity pack is embedded from the SAME module pin, so its
         # canonical pin must stay in lockstep: the module tree at the
-        # gastown pin must match the latest gascity registry release.
-        gascity_release = latest_registry_release(registry_path, "gascity")
+        # gastown pin must match the latest plasmacity registry release.
+        gascity_release = latest_registry_release(registry_path, "plasmacity")
 
     if args.check:
         errors = check_local_state(repo_root, public_packs, release)
@@ -99,13 +99,13 @@ def main() -> int:
         raise SystemExit(
             f"{PACK_NAME}: pinned module content hash = {module_hash}, want registry {release['hash']}"
         )
-    gascity_module_hash = module_pack_hash(repo_root, "gascity")
+    gascity_module_hash = module_pack_hash(repo_root, "plasmacity")
     if gascity_module_hash != gascity_release["hash"]:
         raise SystemExit(
-            "gascity: pinned module content hash = "
+            "plasmacity: pinned module content hash = "
             f"{gascity_module_hash}, want registry {gascity_release['hash']} "
-            f"(release {gascity_release['version']}); the gascity pack changed "
-            "since its last registry release — cut a gascity release in "
+            f"(release {gascity_release['version']}); the plasmacity pack changed "
+            "since its last registry release — cut a plasmacity release in "
             "gascity-packs first so its canonical pin stays honest"
         )
     write_public_pack_constants(public_packs, release)
@@ -113,7 +113,7 @@ def main() -> int:
     update_example_pins(repo_root, release)
     update_doc_pins(repo_root, release)
     print(f"pinned gastown to registry release {release['version']} ({release['commit'][:12]})")
-    print(f"gascity pin verified against registry release {gascity_release['version']} ({gascity_release['commit'][:12]})")
+    print(f"plasmacity pin verified against registry release {gascity_release['version']} ({gascity_release['commit'][:12]})")
     return 0
 
 
@@ -128,7 +128,7 @@ def write_gascity_pin(path: Path, release: dict[str, str]) -> None:
         list_pattern = re.compile(
             r"(var SupersededPublicGascityPackVersions \[\]string)\b"
         )
-        # The gascity superseded list starts as a nil-slice declaration;
+        # The plasmacity superseded list starts as a nil-slice declaration;
         # convert it to a literal carrying the old pin.
         text, count = list_pattern.subn(
             rf'\g<1> = []string{{\n\t"{old_pin}",\n}}', text, count=1
@@ -157,13 +157,13 @@ def check_gascity_lockstep(repo_root: Path, public_packs: Path, release: dict[st
             f"PublicGascityPackVersion = {match.group(1) if match else None!r}, want {want!r}"
         )
     try:
-        module_hash = module_pack_hash(repo_root, "gascity")
+        module_hash = module_pack_hash(repo_root, "plasmacity")
     except (OSError, SystemExit) as exc:
-        errors.append(f"hashing pinned module gascity content: {exc}")
+        errors.append(f"hashing pinned module plasmacity content: {exc}")
     else:
         if module_hash != release["hash"]:
             errors.append(
-                f"pinned module gascity hash = {module_hash}, want registry {release['hash']}"
+                f"pinned module plasmacity hash = {module_hash}, want registry {release['hash']}"
             )
     return errors
 

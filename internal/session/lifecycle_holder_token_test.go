@@ -4,7 +4,7 @@ import "testing"
 
 // TestRuntimeEnvSetsHolderTokenFromInstanceToken pins the single authoritative
 // wiring point: RuntimeEnv derives BEADS_HOLDER_TOKEN from the same
-// instanceToken it stamps into GC_INSTANCE_TOKEN, so a claim made by the session
+// instanceToken it stamps into PC_INSTANCE_TOKEN, so a claim made by the session
 // records an incarnation-unique holder token that matches its instance token.
 func TestRuntimeEnvSetsHolderTokenFromInstanceToken(t *testing.T) {
 	env := RuntimeEnv("sid", "sname", DefaultGeneration, DefaultContinuationEpoch, "tok-123")
@@ -12,8 +12,8 @@ func TestRuntimeEnvSetsHolderTokenFromInstanceToken(t *testing.T) {
 		t.Errorf("BEADS_HOLDER_TOKEN = %q, want tok-123", got)
 	}
 	// The holder token IS the instance token — they must never diverge.
-	if env["BEADS_HOLDER_TOKEN"] != env["GC_INSTANCE_TOKEN"] {
-		t.Errorf("BEADS_HOLDER_TOKEN %q != GC_INSTANCE_TOKEN %q", env["BEADS_HOLDER_TOKEN"], env["GC_INSTANCE_TOKEN"])
+	if env["BEADS_HOLDER_TOKEN"] != env["PC_INSTANCE_TOKEN"] {
+		t.Errorf("BEADS_HOLDER_TOKEN %q != PC_INSTANCE_TOKEN %q", env["BEADS_HOLDER_TOKEN"], env["PC_INSTANCE_TOKEN"])
 	}
 }
 

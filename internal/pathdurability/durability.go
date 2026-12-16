@@ -126,7 +126,7 @@ func Classify(cityRoot, path string) Result {
 }
 
 // probeDevice returns the device ID of path, walking up to the nearest existing
-// ancestor when path itself does not exist yet. `gc rig add` accepts a rig
+// ancestor when path itself does not exist yet. `pc rig add` accepts a rig
 // directory that has not been created, and the device it would be created on is
 // the device of its parent.
 func probeDevice(path string) (dev uint64, probed string, err error) {

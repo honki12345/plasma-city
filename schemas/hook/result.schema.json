@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "gc hook --claim --json result",
+  "title": "pc hook --claim --json result",
   "description": "One JSON record describing the routed-work claim result for a session startup hook.",
   "type": "object",
   "additionalProperties": false,

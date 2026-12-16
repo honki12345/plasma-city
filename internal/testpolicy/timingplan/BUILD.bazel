@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "timingplan",
     srcs = ["plan.go"],
-    importpath = "github.com/gastownhall/gascity/internal/testpolicy/timingplan",
+    importpath = "github.com/honki12345/plasma-city/internal/testpolicy/timingplan",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/testpolicy/timingsummary"],
 )

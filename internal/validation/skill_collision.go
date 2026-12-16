@@ -1,5 +1,5 @@
 // Package validation hosts startup-time validators that guard against
-// configurations the Gas City runtime cannot safely materialize. The
+// configurations the Plasma City runtime cannot safely materialize. The
 // validators are pure: they take a parsed *config.City and return
 // diagnostic structs, never touching I/O.
 package validation
@@ -10,8 +10,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/materialize"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/materialize"
 )
 
 // citySentinel is the ScopeRoot marker used for city-scoped groupings.
@@ -87,7 +87,7 @@ func ValidateSkillCollisions(cfg *config.City) []SkillCollision {
 		// used throughout the binary. Without this fallback,
 		// workspace-level "provider = claude" configs with
 		// non-overriding agents would bypass collision detection.
-		// TrimSpace mirrors cmd/gc/skill_integration.go's
+		// TrimSpace mirrors cmd/pc/skill_integration.go's
 		// effectiveAgentProvider so whitespace-only overrides don't
 		// bypass either the materializer or this gate.
 		vendor := strings.TrimSpace(a.Provider)

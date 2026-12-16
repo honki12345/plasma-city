@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/doctor"
-	"github.com/gastownhall/gascity/internal/mail"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/doctor"
+	"github.com/honki12345/plasma-city/internal/mail"
 )
 
 type stubWarmupCheck struct {
@@ -371,7 +371,7 @@ func TestRunWarmupChecks_MailBody_BoundedTo4KB(t *testing.T) {
 	if len(body) > 4096 {
 		t.Fatalf("body length = %d, want <=4096", len(body))
 	}
-	if !strings.HasSuffix(body, "(truncated, see gc doctor for full output)\n") {
+	if !strings.HasSuffix(body, "(truncated, see pc doctor for full output)\n") {
 		t.Fatalf("body suffix = %q, want truncation marker", body[len(body)-80:])
 	}
 }
@@ -433,7 +433,7 @@ func TestRunWarmupChecks_StderrSummaryLineFormat(t *testing.T) {
 
 	_, _, stderr := runWarmupTest(t, checks, WarmupOpts{})
 
-	want := "gc start: warmup: 2 check(s) failed (Error); see mail to mayor and `gc doctor` for details\n"
+	want := "pc start: warmup: 2 check(s) failed (Error); see mail to mayor and `pc doctor` for details\n"
 	if stderr != want {
 		t.Fatalf("stderr = %q, want %q", stderr, want)
 	}
@@ -627,7 +627,7 @@ func TestRunWarmupChecks_CustomSoleFailureMail_BodyTruncated(t *testing.T) {
 	if len(body) > 4096 {
 		t.Fatalf("body length = %d, want <=4096", len(body))
 	}
-	if !strings.HasSuffix(body, "(truncated, see gc doctor for full output)\n") {
+	if !strings.HasSuffix(body, "(truncated, see pc doctor for full output)\n") {
 		t.Fatalf("body suffix = %q, want truncation marker", body[len(body)-80:])
 	}
 }

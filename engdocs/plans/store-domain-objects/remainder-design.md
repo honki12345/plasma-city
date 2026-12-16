@@ -88,11 +88,11 @@ Each holds a raw bead / raw list and is the *entry point* into the classifier tr
 
 | Root | Site | Reads raw | Calls classifiers (raw) |
 |---|---|---|---|
-| **A. `evaluateWakeReasons` / `wakeReasons`** | `session_reconcile.go:76`; only caller `wakeReasons:73` ← **`cmd_session.go:1337`** (gc session REASON column) | held_until, quarantined_until, wait_hold, session_name | `resolveSessionSleepPolicy`, `sessionStartRequested`, `sessionWithinDesiredConfig`, `sessionMetadataState`, `configWakeSuppressed`, `namedSessionMode`, `sessionKeepWarmEligible` |
+| **A. `evaluateWakeReasons` / `wakeReasons`** | `session_reconcile.go:76`; only caller `wakeReasons:73` ← **`cmd_session.go:1337`** (pc session REASON column) | held_until, quarantined_until, wait_hold, session_name | `resolveSessionSleepPolicy`, `sessionStartRequested`, `sessionWithinDesiredConfig`, `sessionMetadataState`, `configWakeSuppressed`, `namedSessionMode`, `sessionKeepWarmEligible` |
 | **B. `healStatePatchWithRollback`** | `session_reconcile.go:915` ← `healState`/`healStateWithRollback` ← reconciler forward pass `session_reconciler.go:1746`, `:2462` | whole `Metadata`, `Status`, `CreatedAt` | `sessionStartRequested`, `pendingCreateLeaseActive`, `pendingCreateLeaseExpiredForRollback`, `isNamedSessionBead` |
 | **C. `dependencySessionStartInFlight`** | `session_lifecycle_parallel.go:666` ← `dependencyTemplateAlive` ← `:737`, `session_reconciler.go:687` | iterates `store.ListByMetadata({session_name})` raw beads; `Status`, `isSessionBead` | `pendingCreateStartInFlight` |
 | **D. `reapStaleSessionBeads`** | `session_beads.go:2004` (feeds off `loadSessionBeads` raw) | `state`, `session_name`, `pending_create_claim`, `last_woke_at`, `staleReapStartBoundary(b)` | `pendingCreateNeverStartedLeaseExpired` (`:2070`) |
-| **E. `markCityStopSessionSleepReason`** | `cmd_stop.go:362` (iterates `sessFront.Store().ListByLabel("gc:session")`) | `sleep_reason` | `sessionMetadataState` |
+| **E. `markCityStopSessionSleepReason`** | `cmd_stop.go:362` (iterates `sessFront.Store().ListByLabel("pc:session")`) | `sleep_reason` | `sessionMetadataState` |
 | **F. GCSweep pool-slot** | `city_runtime.go:2837` `pendingCreateLeaseActive(bead,…)` (Info twin `:2843` already exists + used `:2729`) | pending-create lease keys | `pendingCreateLeaseActive` |
 | **G. start-execution cluster** | `session_lifecycle_parallel.go` async commit path | see 1d | `shouldRollbackPendingCreate`, `runningSessionMatchesPendingCreate`, `asyncStart*` |
 | **H. sleep-cluster READ side** | `session_sleep.go` `resolveSessionSleepPolicy:32`, `configWakeSuppressed:218`, `sessionIdleReference:195`, `sessionKeepWarmEligible:245`, `pendingInteractionKeepsAwake:119` | whole-bead sleep/idle/detach metadata + **runtime probes (STAY RAW, §7)** | (leaf; no classifier deps except each other) |
@@ -168,7 +168,7 @@ only), `city_runtime.go`, `session_reconciler.go` (dead-form deletes only).
   (`:1008`) and their oracle siblings (six-way grep first). Census: no `InfoFromPersistedBead`
   movement yet (these roots read via `ListAll`/`loadOpenSessionInfos`, edge-package, unscanned);
   `ListAllSessionBeads` unchanged.
-- **Front-door-Get flags:** `cmd_stop.go:362` moves from `ListByLabel("gc:session")`
+- **Front-door-Get flags:** `cmd_stop.go:362` moves from `ListByLabel("pc:session")`
   (label-only) to `ListAll({})` (type+label union) — **behavior delta**: the sweep
   now also sees label-lost type-only beads. Original W6 doc flagged this (risk 2).
   DECISION: keep byte-identity via `sessFront.Store().ListByLabel` unless the widen is
@@ -473,7 +473,7 @@ the `!= "codex"` guard still behave for a damaged/foreign bead.
   deleted. UNEXPORT after R5.
 - `PollerKeyFromBead` — `cmd_wait.go:1`. Reducible in R5 (WaitInfo/Info poller key).
 - `GetWithPersistedResponse` — `internal/worker/catalog.go:1`. This is the worker
-  catalog boundary (cmd/gc routes through it per the worker-boundary migration).
+  catalog boundary (cmd/pc routes through it per the worker-boundary migration).
   Reimplement `catalog.GetWithPersistedResponse` over `Store.GetPersistedResponse` +
   `EnrichInfo` and rename/inline so the needle zeroes — WI-7 cleanup.
 
@@ -493,11 +493,11 @@ the `!= "codex"` guard still behave for a damaged/foreign bead.
   raw beads; `build_desired_state.go:2380/:2631` sweep projections;
   `internal/api/session_resolution.go` retire lane). See §5c for the concrete plan.
 
-### 5b. The front-door flip (`cmd/gc/class_store.go` + `internal/api` State)
+### 5b. The front-door flip (`cmd/pc/class_store.go` + `internal/api` State)
 `sessionFrontDoor(store)` (`session_beads.go:1940`) already constructs a fresh
 `*session.Store` per call from `session.NewStore(beads.SessionStore{Store: store})` —
 a stateless one-field wrapper (verified). The flip:
-- `cmd/gc/class_store.go`: the `sessionsBeadStore()`/`ordersBeadStore()`/
+- `cmd/pc/class_store.go`: the `sessionsBeadStore()`/`ordersBeadStore()`/
   `nudgesBeadStore()`/`mailBeadStore()` accessors (on both `controllerState` and
   `CityRuntime`) return `beads.XStore` wrappers today. Flip them to domain-store
   front doors (`sessionsFrontDoor() *session.Store`, `ordersFrontDoor() *orders.Store`

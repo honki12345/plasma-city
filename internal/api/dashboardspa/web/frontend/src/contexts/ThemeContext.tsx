@@ -36,7 +36,7 @@ interface ThemeContextValue {
   toggle: () => void;
 }
 
-const STORAGE_KEY = 'gascity:theme';
+const STORAGE_KEY = 'plasmacity:theme';
 const COMPONENT = 'ThemeContext';
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);

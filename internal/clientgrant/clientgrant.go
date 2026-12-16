@@ -7,9 +7,9 @@
 // Unlike a transport bearer (see internal/clientauth), a grant is NOT cached: it
 // is single-use and request-bound, so every mutation — including a retry of an
 // identical one — mints a fresh grant. The request binding is handed to the
-// command as JSON in the GC_GRANT_INFO environment variable — never on argv, so
-// it is not visible in `ps` — and any inherited GC_*_INFO is stripped so a
-// nested exec cannot see a stale request. The key never enters gc; the command
+// command as JSON in the PC_GRANT_INFO environment variable — never on argv, so
+// it is not visible in `ps` — and any inherited PC_*_INFO is stripped so a
+// nested exec cannot see a stale request. The key never enters pc; the command
 // re-validates the audience/city, recomputes the request digest, stamps the
 // remaining claims, and ed25519-signs out of tree. The contract is versioned so
 // a helper can evolve.
@@ -29,12 +29,12 @@ import (
 )
 
 // Version identifies the grant exec contract. It is echoed to the grant command
-// in the GC_GRANT_INFO payload so a helper can branch on the schema it expects.
-const Version = "gascity.dev/city-write-grant/v1"
+// in the PC_GRANT_INFO payload so a helper can branch on the schema it expects.
+const Version = "plasmacity.dev/city-write-grant/v1"
 
 // GrantInfoEnv is the environment variable carrying the JSON request binding to
 // the grant command.
-const GrantInfoEnv = "GC_GRANT_INFO"
+const GrantInfoEnv = "PC_GRANT_INFO"
 
 // grantHelperTimeout bounds one grant-command exec. A grant is minted BEFORE the
 // mutating HTTP request is created, so without a bound a hung signer blocks that
@@ -43,7 +43,7 @@ const GrantInfoEnv = "GC_GRANT_INFO"
 // re-validate + ed25519 sign, no human in the loop), so the bound is tight.
 const grantHelperTimeout = 30 * time.Second
 
-// GrantInfo is the JSON handed to the grant command via GC_GRANT_INFO. It
+// GrantInfo is the JSON handed to the grant command via PC_GRANT_INFO. It
 // carries the request binding as separate fields so the command can re-validate
 // the audience and city and independently recompute the request digest rather
 // than blindly signing whatever it is handed. BodySHA256 is the lowercase hex
@@ -83,8 +83,8 @@ type GrantSource struct {
 }
 
 // NewGrantSource builds a source for command. The command is a per-request
-// signer (e.g. the reference gc-write-mint) that receives the request binding
-// via GC_GRANT_INFO and prints a token to stdout.
+// signer (e.g. the reference pc-write-mint) that receives the request binding
+// via PC_GRANT_INFO and prints a token to stdout.
 func NewGrantSource(command string) (*GrantSource, error) {
 	command = strings.TrimSpace(command)
 	if command == "" {
@@ -117,7 +117,7 @@ func (s *GrantSource) Mint(info GrantInfo) (string, error) {
 
 // validateTokenShape rejects a token that is not a well-formed
 // base64url(payload) "." base64url(signature) pair with an ed25519-sized
-// signature. gc holds no verifying key, so this cannot authenticate the grant —
+// signature. pc holds no verifying key, so this cannot authenticate the grant —
 // it only catches a helper that printed an error, a truncated token, or a
 // wrong-algorithm signature, failing loudly at mint time rather than letting the
 // server reject a garbage header with an opaque 401.
@@ -140,8 +140,8 @@ func validateTokenShape(token string) error {
 }
 
 // runGrantCommand runs command via "sh -c" with the request binding JSON in
-// GC_GRANT_INFO (env only — never argv, so the request is not visible in `ps`).
-// Inherited GC_*_INFO variables are stripped so a nested exec cannot read a
+// PC_GRANT_INFO (env only — never argv, so the request is not visible in `ps`).
+// Inherited PC_*_INFO variables are stripped so a nested exec cannot read a
 // stale request. cmd.Output captures stderr into the returned error on failure.
 func runGrantCommand(ctx context.Context, command string, info GrantInfo) (string, error) {
 	payload, err := json.Marshal(info)
@@ -157,7 +157,7 @@ func runGrantCommand(ctx context.Context, command string, info GrantInfo) (strin
 	return string(out), nil
 }
 
-// strippedEnv returns the current environment minus any GC_*_INFO variable, so a
+// strippedEnv returns the current environment minus any PC_*_INFO variable, so a
 // grant command (and anything it spawns) never inherits a stale exec/grant
 // request that would let it mint against a different call.
 func strippedEnv() []string {
@@ -165,7 +165,7 @@ func strippedEnv() []string {
 	out := make([]string, 0, len(src))
 	for _, kv := range src {
 		key, _, _ := strings.Cut(kv, "=")
-		if strings.HasPrefix(key, "GC_") && strings.HasSuffix(key, "_INFO") {
+		if strings.HasPrefix(key, "PC_") && strings.HasSuffix(key, "_INFO") {
 			continue
 		}
 		out = append(out, kv)

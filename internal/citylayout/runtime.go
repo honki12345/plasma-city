@@ -5,18 +5,18 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 const (
 	// RuntimeDataRoot is the canonical hidden runtime root for mutable city state.
-	RuntimeDataRoot = ".gc/runtime"
+	RuntimeDataRoot = ".pc/runtime"
 	// RuntimePacksRoot is the canonical runtime root for pack-owned state.
-	RuntimePacksRoot = ".gc/runtime/packs"
+	RuntimePacksRoot = ".pc/runtime/packs"
 	// RuntimeServicesRoot is the canonical root for workspace-owned services.
-	RuntimeServicesRoot = ".gc/services"
+	RuntimeServicesRoot = ".pc/services"
 	// RuntimePublishedServicesRoot is the canonical root for published-service metadata.
-	RuntimePublishedServicesRoot = ".gc/services/.published"
+	RuntimePublishedServicesRoot = ".pc/services/.published"
 )
 
 // RuntimeDataDir returns the canonical hidden runtime directory for a city.
@@ -32,7 +32,7 @@ func ControlDispatcherTraceDefaultPath(cityRoot string) string {
 
 // ControlDispatcherTraceDefaultPathForRuntimeDir returns the default
 // control-dispatcher workflow trace file for the provided runtime root. Runtime
-// dirs inside the city but outside .gc/runtime are coerced back to the
+// dirs inside the city but outside .pc/runtime are coerced back to the
 // canonical hidden runtime root to avoid watcher-visible trace writes. Runtime
 // dirs outside the city are preserved as explicit operator overrides.
 func ControlDispatcherTraceDefaultPathForRuntimeDir(cityRoot, runtimeDir string) string {
@@ -89,16 +89,16 @@ const SessionDiagnosticsRoot = "sessions"
 // SessionDiagnosticsDir returns the directory holding per-session diagnostic
 // artifacts for a city, given the city root.
 //
-// Both the writers (internal/runtime/tmux) and the readers (gc doctor's
+// Both the writers (internal/runtime/tmux) and the readers (pc doctor's
 // nudge-unconfirmed check) MUST resolve this directory through this function
 // or through SessionDiagnosticsDirForRuntimeDir. They previously each joined
 // their own literal onto a different helper -- the writers onto
-// RuntimePath(city) (.gc), the doctor onto RuntimeDataDir(city) (.gc/runtime)
+// RuntimePath(city) (.pc), the doctor onto RuntimeDataDir(city) (.pc/runtime)
 // -- so every successfully written diagnostic was invisible to the check that
 // exists to surface it, and the check reported a clean city. The live
-// ds-research city had 6,959 session directories under .gc/sessions and no
-// .gc/runtime/sessions at all. TestSessionDiagnosticsDirMatchesRuntimeDirForm
-// and cmd/gc's TestTmuxConfigRuntimeDirReachesDoctorSessionDiagnostics bind
+// ds-research city had 6,959 session directories under .pc/sessions and no
+// .pc/runtime/sessions at all. TestSessionDiagnosticsDirMatchesRuntimeDirForm
+// and cmd/pc's TestTmuxConfigRuntimeDirReachesDoctorSessionDiagnostics bind
 // the two forms together so they cannot drift apart again.
 func SessionDiagnosticsDir(cityRoot string) string {
 	return RuntimePath(cityRoot, SessionDiagnosticsRoot)
@@ -125,7 +125,7 @@ func SessionNameLocksDir(cityRoot string) string {
 // cross-invocation concurrency slots (ga-owh20p). The bash mechanism in
 // scripts/push-gate-lock-lib.sh owns the actual flock(1) semaphore; this
 // constant exists so Go tooling can locate the same directory without
-// duplicating the ".gc/gate-slots" literal.
+// duplicating the ".pc/gate-slots" literal.
 func GateSlotsDir(cityRoot string) string {
 	return RuntimePath(cityRoot, "gate-slots")
 }
@@ -168,10 +168,10 @@ func CityRuntimeEnvForRuntimeDir(cityRoot, runtimeDir string) []string {
 		runtimeDir = RuntimeDataDir(cityRoot)
 	}
 	return []string{
-		"GC_CITY=" + cityRoot,
-		"GC_CITY_PATH=" + cityRoot,
-		"GC_CITY_RUNTIME_DIR=" + runtimeDir,
-		"GC_CONTROL_DISPATCHER_TRACE_DEFAULT=" + ControlDispatcherTraceDefaultPathForRuntimeDir(cityRoot, runtimeDir),
+		"PC_CITY=" + cityRoot,
+		"PC_CITY_PATH=" + cityRoot,
+		"PC_CITY_RUNTIME_DIR=" + runtimeDir,
+		"PC_CONTROL_DISPATCHER_TRACE_DEFAULT=" + ControlDispatcherTraceDefaultPathForRuntimeDir(cityRoot, runtimeDir),
 	}
 }
 
@@ -189,16 +189,16 @@ func CityRuntimeEnvMapForRuntimeDir(cityRoot, runtimeDir string) map[string]stri
 		runtimeDir = RuntimeDataDir(cityRoot)
 	}
 	return map[string]string{
-		"GC_CITY":                             cityRoot,
-		"GC_CITY_PATH":                        cityRoot,
-		"GC_CITY_RUNTIME_DIR":                 runtimeDir,
-		"GC_CONTROL_DISPATCHER_TRACE_DEFAULT": ControlDispatcherTraceDefaultPathForRuntimeDir(cityRoot, runtimeDir),
+		"PC_CITY":                             cityRoot,
+		"PC_CITY_PATH":                        cityRoot,
+		"PC_CITY_RUNTIME_DIR":                 runtimeDir,
+		"PC_CONTROL_DISPATCHER_TRACE_DEFAULT": ControlDispatcherTraceDefaultPathForRuntimeDir(cityRoot, runtimeDir),
 	}
 }
 
 // CityIdentityEnvMap returns the city identity anchors without dispatcher
 // trace defaults. Empty city roots return nil so callers do not inject empty
-// GC_CITY values or relative runtime paths on unanchored code paths.
+// PC_CITY values or relative runtime paths on unanchored code paths.
 func CityIdentityEnvMap(cityRoot string) map[string]string {
 	cityRoot = strings.TrimSpace(cityRoot)
 	if cityRoot == "" {
@@ -206,9 +206,9 @@ func CityIdentityEnvMap(cityRoot string) map[string]string {
 	}
 	full := CityRuntimeEnvMapForRuntimeDir(cityRoot, TrustedAmbientCityRuntimeDir(cityRoot))
 	return map[string]string{
-		"GC_CITY":             full["GC_CITY"],
-		"GC_CITY_PATH":        full["GC_CITY_PATH"],
-		"GC_CITY_RUNTIME_DIR": full["GC_CITY_RUNTIME_DIR"],
+		"PC_CITY":             full["PC_CITY"],
+		"PC_CITY_PATH":        full["PC_CITY_PATH"],
+		"PC_CITY_RUNTIME_DIR": full["PC_CITY_RUNTIME_DIR"],
 	}
 }
 
@@ -216,7 +216,7 @@ func CityIdentityEnvMap(cityRoot string) map[string]string {
 func PackRuntimeEnv(cityRoot, packName string) []string {
 	env := CityRuntimeEnv(cityRoot)
 	if packName != "" {
-		env = append(env, "GC_PACK_STATE_DIR="+PackStateDir(cityRoot, packName))
+		env = append(env, "PC_PACK_STATE_DIR="+PackStateDir(cityRoot, packName))
 	}
 	return env
 }
@@ -225,22 +225,22 @@ func PackRuntimeEnv(cityRoot, packName string) []string {
 func PackRuntimeEnvMap(cityRoot, packName string) map[string]string {
 	env := CityRuntimeEnvMap(cityRoot)
 	if packName != "" {
-		env["GC_PACK_STATE_DIR"] = PackStateDir(cityRoot, packName)
+		env["PC_PACK_STATE_DIR"] = PackStateDir(cityRoot, packName)
 	}
 	return env
 }
 
-// TrustedAmbientCityRuntimeDir returns GC_CITY_RUNTIME_DIR only when the
-// ambient process env is already anchored to cityRoot via GC_CITY,
-// GC_CITY_PATH, or GC_CITY_ROOT. Paths outside the city tree are preserved
+// TrustedAmbientCityRuntimeDir returns PC_CITY_RUNTIME_DIR only when the
+// ambient process env is already anchored to cityRoot via PC_CITY,
+// PC_CITY_PATH, or PC_CITY_ROOT. Paths outside the city tree are preserved
 // intentionally: they cannot wake the city watcher and let operators relocate
 // runtime artifacts explicitly.
 func TrustedAmbientCityRuntimeDir(cityRoot string) string {
-	runtimeDir := strings.TrimSpace(os.Getenv("GC_CITY_RUNTIME_DIR"))
+	runtimeDir := strings.TrimSpace(os.Getenv("PC_CITY_RUNTIME_DIR"))
 	if runtimeDir == "" {
 		return ""
 	}
-	for _, key := range []string{"GC_CITY_PATH", "GC_CITY", "GC_CITY_ROOT"} {
+	for _, key := range []string{"PC_CITY_PATH", "PC_CITY", "PC_CITY_ROOT"} {
 		if pathutil.SamePath(strings.TrimSpace(os.Getenv(key)), cityRoot) {
 			return pathutil.NormalizePathForCompare(runtimeDir)
 		}
@@ -250,7 +250,7 @@ func TrustedAmbientCityRuntimeDir(cityRoot string) string {
 
 func normalizeRuntimeDir(cityRoot, runtimeDir string) string {
 	canonicalRuntimeDir := RuntimeDataDir(cityRoot)
-	hiddenRoot := filepath.Join(cityRoot, ".gc")
+	hiddenRoot := filepath.Join(cityRoot, ".pc")
 	if pathutil.PathWithin(cityRoot, runtimeDir) && !pathutil.PathWithin(hiddenRoot, runtimeDir) {
 		runtimeDir = canonicalRuntimeDir
 	}

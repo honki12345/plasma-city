@@ -3,7 +3,7 @@
 Date: 2026-06-01
 Deploy bead: ga-b61zh6
 Source review bead: ga-as3tjd
-PR: https://github.com/gastownhall/gascity/pull/2869
+PR: https://github.com/honki12345/plasma-city/pull/2869
 Branch: builder/ga-a5muun-1-mail-retention-v2
 Reviewed PR head before this gate: 1843e79ffa7170a54f83a048d257020a5d0cc63c
 Base checked: origin/main b2b659d421ace115fcc47575b202c0a4541ad75a
@@ -26,8 +26,8 @@ The release diff from current `origin/main` contains one mail retention configur
 | `internal/config/validate_durations_test.go` | M | Covers invalid mail retention duration validation. |
 | `internal/beads/hqstore.go` | M | Threads parsed retention TTL into HQStore options and accessor. |
 | `internal/beads/hqstore_production_test.go` | M | Covers the HQStore option/accessor path. |
-| `cmd/gc/cmd_init.go` | M | Adds the scaffolded retention TTL comment to generated city config. |
-| `cmd/gc/main_test.go` | M | Updates init output expectations. |
+| `cmd/pc/cmd_init.go` | M | Adds the scaffolded retention TTL comment to generated city config. |
+| `cmd/pc/main_test.go` | M | Updates init output expectations. |
 | `docs/reference/config.md` | M | Documents the new mail config field. |
 | `docs/schema/city-schema.json` | M | Updates generated config schema. |
 | `docs/schema/city-schema.txt` | M | Updates generated schema reference text. |
@@ -52,14 +52,14 @@ The release diff from current `origin/main` contains one mail retention configur
 | Add `[mail].retention_ttl` config parsing. | PASS | `internal/config/config.go` stores the field and parses it via `time.ParseDuration`. |
 | Reject invalid duration values. | PASS | `ValidateDurations` checks non-empty mail retention TTL values; tests cover invalid `7d` and valid empty, `0`, and `168h` values. |
 | Thread the duration into HQStore without adding purge behavior. | PASS | `WithHQStoreMailRetentionTTL` and `MailRetentionTTL()` expose the parsed value; review confirms the purge loop is intentionally out of scope. |
-| Update generated config scaffold and expectations. | PASS | `cmd/gc/cmd_init.go` adds an idempotent scaffold comment and `cmd/gc/main_test.go` matches the generated TOML. |
+| Update generated config scaffold and expectations. | PASS | `cmd/pc/cmd_init.go` adds an idempotent scaffold comment and `cmd/pc/main_test.go` matches the generated TOML. |
 | Update docs and schema. | PASS | `docs/reference/config.md`, `docs/schema/city-schema.json`, and `docs/schema/city-schema.txt` include the new field. |
 
 ## Test Evidence
 
 - PASS: `go test ./internal/config -run 'TestMailConfigRetentionTTLDuration|TestValidateDurationsBadMailRetentionTTL' -count=1`
 - PASS: `go test ./internal/beads -run 'TestHQStoreOptionAndBranchCoverage' -count=1`
-- PASS: `go test ./cmd/gc -run 'TestCityInitExactOutput_DefaultScaffold|TestDoInit' -count=1`
+- PASS: `go test ./cmd/pc -run 'TestCityInitExactOutput_DefaultScaffold|TestDoInit' -count=1`
 - PASS: `go vet ./...`
 - PASS: `make test-fast-parallel`
 - PASS: `.githooks/pre-commit` is active via `core.hooksPath=.githooks`; commit hook runs `go test ./test/docsync`.

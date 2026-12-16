@@ -9,7 +9,7 @@ afterEach(() => cleanup());
 describe('LaneCard navigation', () => {
   it('links run rows to the run detail route with scope query params', () => {
     const lane: RunLane = {
-      id: 'gc-root',
+      id: 'pc-root',
       title: 'Adopt PR #42',
       formula: { status: 'known', name: 'mol-adopt-pr-v2' },
       scope: {
@@ -22,7 +22,7 @@ describe('LaneCard navigation', () => {
       phase: 'review',
       phaseLabel: 'review',
       statusCounts: { in_progress: 1 },
-      activeAssignees: ['gc-session-b'],
+      activeAssignees: ['pc-session-b'],
       updatedAt: {
         status: 'available',
         at: '2026-05-24T12:00:00Z',
@@ -43,12 +43,12 @@ describe('LaneCard navigation', () => {
     );
 
     const link = screen.getByRole('link', { name: /adopt pr #42/i });
-    expect(link.getAttribute('href')).toBe('/runs/gc-root?scope_kind=city&scope_ref=racoon-city');
+    expect(link.getAttribute('href')).toBe('/runs/pc-root?scope_kind=city&scope_ref=racoon-city');
   });
 
   it('omits scope query params when the lane has unavailable scope', () => {
     const lane: RunLane = {
-      id: 'gc-root',
+      id: 'pc-root',
       title: 'Adopt PR #42',
       formula: { status: 'known', name: 'mol-adopt-pr-v2' },
       scope: { status: 'unavailable', error: 'scope unavailable in test' },
@@ -56,7 +56,7 @@ describe('LaneCard navigation', () => {
       phase: 'review',
       phaseLabel: 'review',
       statusCounts: { in_progress: 1 },
-      activeAssignees: ['gc-session-b'],
+      activeAssignees: ['pc-session-b'],
       updatedAt: {
         status: 'available',
         at: '2026-05-24T12:00:00Z',
@@ -77,11 +77,11 @@ describe('LaneCard navigation', () => {
     );
 
     const link = screen.getByRole('link', { name: /adopt pr #42/i });
-    expect(link.getAttribute('href')).toBe('/runs/gc-root');
+    expect(link.getAttribute('href')).toBe('/runs/pc-root');
   });
 });
 
-// gascity-dashboard-f4ps: historical lanes ship from the backend with
+// plasmacity-dashboard-f4ps: historical lanes ship from the backend with
 // `health: { status: 'unavailable' }` because run health is derived only over
 // the active subset. The health concepts (thrashing, stalled-session) are
 // meaningless for completed runs, so the lane render must not surface the
@@ -89,7 +89,7 @@ describe('LaneCard navigation', () => {
 describe('LaneCard historical-lane render', () => {
   function makeHistoricalLane(overrides: Partial<RunLane> = {}): RunLane {
     return {
-      id: 'gc-historical',
+      id: 'pc-historical',
       title: 'Adopt PR #41 (merged)',
       formula: { status: 'known', name: 'mol-adopt-pr-v2' },
       scope: {
@@ -131,17 +131,17 @@ describe('LaneCard historical-lane render', () => {
     );
   });
 
-  it('renders the run root bead id so look-alike runs are distinguishable (gascity-dashboard-7hek)', () => {
+  it('renders the run root bead id so look-alike runs are distinguishable (plasmacity-dashboard-7hek)', () => {
     render(
       <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <LaneCard
-          lane={makeHistoricalLane({ id: 'gc-zz9q1', title: 'mol-focus-review' })}
+          lane={makeHistoricalLane({ id: 'pc-zz9q1', title: 'mol-focus-review' })}
           now={Date.parse('2026-05-29T12:00:00Z')}
         />
       </MemoryRouter>,
     );
     // The root bead id is the only thing distinguishing same-formula runs.
-    expect(screen.getByText('gc-zz9q1')).toBeTruthy();
+    expect(screen.getByText('pc-zz9q1')).toBeTruthy();
   });
 
   it('does not render the health "unavailable" string for a historical lane', () => {

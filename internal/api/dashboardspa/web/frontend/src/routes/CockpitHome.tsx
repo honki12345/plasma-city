@@ -6,7 +6,7 @@ import type {
   StatusBody,
   UsageBody,
   UsageTotals,
-} from 'gas-city-dashboard-shared/gc-supervisor';
+} from 'gas-city-dashboard-shared/pc-supervisor';
 import { activeCityOrThrow, getActiveCity } from '../api/cityBase';
 import { useAttentionModel } from '../attention/context';
 import {

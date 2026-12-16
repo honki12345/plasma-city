@@ -1,12 +1,12 @@
 package api
 
 import (
-	"github.com/gastownhall/gascity/internal/api/genclient"
-	"github.com/gastownhall/gascity/internal/mail"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/mail"
 )
 
-// MailCountView is the CLI-facing shape for `gc mail count`. It mirrors the
-// partial/total/unread surface of MailCountOutputBody so cmd/gc/ never imports
+// MailCountView is the CLI-facing shape for `pc mail count`. It mirrors the
+// partial/total/unread surface of MailCountOutputBody so cmd/pc/ never imports
 // genclient directly.
 type MailCountView struct {
 	Total         int
@@ -15,7 +15,7 @@ type MailCountView struct {
 	PartialErrors []string
 }
 
-// MailListView is the CLI-facing shape for `gc mail check`. It mirrors the
+// MailListView is the CLI-facing shape for `pc mail check`. It mirrors the
 // mail-list response body so callers can distinguish authoritative empty
 // mailboxes from partial aggregate reads.
 type MailListView struct {

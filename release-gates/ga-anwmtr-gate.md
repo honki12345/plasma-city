@@ -28,7 +28,7 @@ criterion 3 on `make test-fast-parallel`'s `unit-core` shard
 That failure is retained here per TESTING.md rather than silently discarded:
 first-attempt gate record committed locally as `d70126efb` on a since-
 discarded `deploy/ga-anwmtr-gate` (never pushed); full first-run log at
-`/var/tmp/gc-local-tests.ZefBTS/unit-core.log` (that attempt's worktree, not
+`/var/tmp/pc-local-tests.ZefBTS/unit-core.log` (that attempt's worktree, not
 this one). This retry cuts a fresh isolated worktree/branch off the same
 pinned reviewed commit and reruns the full gate from scratch, including a
 full (not just focused) `make test-fast-parallel` -- all 9 shards, including
@@ -49,7 +49,7 @@ visibility, not treated as fully closed.
 |---|-----------|---------|----------|
 | 6 | Branch diverges cleanly from main | PASS | `git fetch origin main`; main had drifted 5 commits past this branch's merge-base (`af42a9424`) since cut, current tip `431711fe0`. `git merge-tree --write-tree origin/main b7e762eaf1eeaaca876d1c14dd63c45777d442ec` returned tree `fd7b636bbc4a88173ef0adf70992fb57aa7d75d0` (clean, no conflict markers); `git diff --check origin/main...b7e762eaf1eeaaca876d1c14dd63c45777d442ec` produced no output. |
 | 1 | Review PASS present | PASS | Review bead `ga-uq9095`, close reason `pass`. Notes contain `REVIEW VERDICT: PASS` and `tdd_green: b7e762eaf... — 28/28 tests pass (27 pre-existing + new deploy-gate regression test); go build/vet/gofmt/shellcheck all clean`, matching this gate's own independent rerun. |
-| 2 | Acceptance criteria met | PASS | Commit set is the expected red/green pair: `acd2e16b3` (test: red -- adds the failing deploy-gate-branch regression test) and `b7e762eaf1` (fix: green). Diff is limited to `scripts/push-ownership-guard.sh` (17 lines); no `cmd/gc` files touched. Guard suite includes the new regression `resolve/deploy-gate-branch-prefers-live-assignee` (live assignee `ga-mit0gh` used instead of closed gated bead `ga-g5ihlp`). |
+| 2 | Acceptance criteria met | PASS | Commit set is the expected red/green pair: `acd2e16b3` (test: red -- adds the failing deploy-gate-branch regression test) and `b7e762eaf1` (fix: green). Diff is limited to `scripts/push-ownership-guard.sh` (17 lines); no `cmd/pc` files touched. Guard suite includes the new regression `resolve/deploy-gate-branch-prefers-live-assignee` (live assignee `ga-mit0gh` used instead of closed gated bead `ga-g5ihlp`). |
 | 3 | Tests pass | PASS | `shellcheck scripts/push-ownership-guard.sh` clean. `go build ./...` clean. `go vet ./...` clean. `bash scripts/test-push-ownership-guard.sh` passed `28/28`, matching the reviewer's own evidence exactly. `make test-fast-parallel` passed all 9 fast jobs (fresh full run, not a focused single-test rerun -- see Summary for why a full rerun mattered here). |
 | 4 | No high-severity review findings open | PASS | `bd list --status open --limit 0 \| grep -iE 'ga-anwmtr\|ga-uq9095\|ga-wwswme'` returned only routine sling-tracking beads (`ga-2igi0a`, `ga-4td6gw`, `ga-lbnewn`, `ga-sc25lw`, all P2); no open HIGH/request-changes finding. |
 | 5 | Final branch is clean | PASS | Before adding this gate file, `git status --short --branch` on `deploy/ga-anwmtr-gate` returned only the branch header (worktree cut directly from the pinned reviewed commit, nothing else applied). This gate file is committed as the final branch tip before push. |

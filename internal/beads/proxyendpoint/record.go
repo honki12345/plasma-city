@@ -2,10 +2,10 @@
 // for a proxied-server workspace: `<root>/proxy.pid`, written by bd's db-proxy
 // once its Dolt child is ready and removed when the proxy exits.
 //
-// It is a READ contract. gc never writes, rotates or removes any file under a
+// It is a READ contract. pc never writes, rotates or removes any file under a
 // bd proxy root, never reads `proxy.secret` and never speaks bd's IDENT control
 // protocol: those are bd-internal, and the epic's hard constraint is that bd
-// owns the proxy topology and lifecycle outright. What gc needs from the record
+// owns the proxy topology and lifecycle outright. What pc needs from the record
 // is narrower — which loopback port a bd-supervised Dolt is reachable on, which
 // process generation published it, and whether that generation is still the one
 // running — and every one of those answers is derivable from files bd documents
@@ -13,8 +13,8 @@
 //
 // The schema mirrors beads v1.3.0 internal/storage/dbproxy/pidfile/pidfile.go
 // (schema 2), plus the control_proto marker beads v1.4.0 added to it (see
-// Record.RequiresDataAuth). Nothing in gc writes these files, so the risk this
-// package carries is misreading one: a field read wrongly is a field gc would
+// Record.RequiresDataAuth). Nothing in pc writes these files, so the risk this
+// package carries is misreading one: a field read wrongly is a field pc would
 // use to dial the wrong process.
 package proxyendpoint
 
@@ -31,14 +31,14 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // File and field constants of bd's proxied-server layout. They are named here
 // once so a spelling change in bd is one edit against one failing test, rather
-// than a literal repeated across gc.
+// than a literal repeated across pc.
 const (
 	// PIDFileName is the proxy's own liveness record inside the proxy root.
 	PIDFileName = "proxy.pid"
@@ -77,7 +77,7 @@ const (
 	// scope's Dolt data directory with dolt_data_dir.
 	MetadataFileName = "metadata.json"
 	// RootPathEnv is bd's own override for the proxy root, read ahead of the
-	// sidecar so gc resolves the root the way bd does.
+	// sidecar so pc resolves the root the way bd does.
 	RootPathEnv = "BEADS_PROXIED_SERVER_ROOT_PATH"
 	// DoltDataDirEnv is bd's override for a scope's Dolt data directory, read
 	// ahead of metadata.json's dolt_data_dir.
@@ -95,8 +95,8 @@ const (
 )
 
 // Record is bd's proxy.pid document. Every field bd writes is decoded, even the
-// ones gc does not act on: `upstream_id` and `control_port` are what a future
-// cross-check would need, and a record gc can round-trip is a record gc can
+// ones pc does not act on: `upstream_id` and `control_port` are what a future
+// cross-check would need, and a record pc can round-trip is a record pc can
 // show it understood.
 type Record struct {
 	PID         int    `json:"pid"`
@@ -109,12 +109,12 @@ type Record struct {
 	ControlPort int    `json:"control_port,omitempty"`
 	// ControlProto is the control-listener protocol marker beads v1.4.0
 	// writes (pidfile.ControlProtoIdentMAC, 1); a record an older bd wrote
-	// carries none. See RequiresDataAuth for what gc reads from it.
+	// carries none. See RequiresDataAuth for what pc reads from it.
 	ControlProto int `json:"control_proto,omitempty"`
 }
 
 // RequiresDataAuth reports whether the proxy this record names authenticates
-// every data-port connection with bd's BDPROXY1 handshake, which gc cannot
+// every data-port connection with bd's BDPROXY1 handshake, which pc cannot
 // perform.
 //
 // beads v1.4.0 (beads#7885, for #7884) made the proxy read a client-first
@@ -128,7 +128,7 @@ type Record struct {
 // and a record with any marker, including a value this package has not seen,
 // names one that serves only bd.
 //
-// gc has no way across that handshake. This package never reads proxy.secret,
+// pc has no way across that handshake. This package never reads proxy.secret,
 // and beads exports no BDPROXY1 dialer and no library open that uses one
 // (beads#8412 is unmerged; beads#8323 and the 1.4.0 Known issues), so a plain
 // session against such a port waits for a greeting that never comes.
@@ -199,9 +199,9 @@ func PIDPath(root string) string { return filepath.Join(root, PIDFileName) }
 // working directory, which bd never consults.
 //
 // The last arm is not a fallback for exotic layouts; it is the NORMAL path for
-// every scope gc creates. gc's provider script runs `bd init --proxied-server
+// every scope pc creates. pc's provider script runs `bd init --proxied-server
 // --proxied-server-idle-timeout 0` with no --proxied-server-root-path, bd
-// persists only the flag value as root_path, and so a gc-owned scope's sidecar
+// persists only the flag value as root_path, and so a pc-owned scope's sidecar
 // carries none and bd roots the proxy wherever DoltDataDir says.
 func ProviderRoot(scopeRoot string) (string, error) {
 	beadsDir := filepath.Join(pathutil.NormalizePathForCompare(scopeRoot), ".beads")
@@ -229,16 +229,16 @@ func ProviderRoot(scopeRoot string) (string, error) {
 // then metadata.json's dolt_data_dir, then <scope>/.beads/dolt. Absolute values
 // stand as written and relative ones join the scope's .beads directory.
 //
-// The metadata arm is the one gc's own migration depends on. `gc beads city
+// The metadata arm is the one pc's own migration depends on. `pc beads city
 // migrate proxied` writes dolt_data_dir on every rig precisely so bd roots the
 // rig's proxy at the CITY's data dir — a rig that shares its city's proxy root
 // is the shape the pool key is built to express — and a reader that answered
 // <rig>/.beads/dolt for such a rig would look for proxy.pid in a directory bd
-// never publishes into, and report no_record for every shared-root rig gc
+// never publishes into, and report no_record for every shared-root rig pc
 // created.
 //
 // Two arms of bd's resolution are deliberately not mirrored, and both fail
-// closed (gc resolves a root bd does not serve, finds no record, and refuses
+// closed (pc resolves a root bd does not serve, finds no record, and refuses
 // rather than dialing something else): shared-server mode declared in
 // config.yaml as dolt.shared-server rather than in the environment, and the
 // legacy absolute `database` key, which is the removed SQLite backend's file
@@ -253,14 +253,14 @@ func DoltDataDir(beadsDir string) (string, error) {
 	}
 	// Raw again, and for the same reason: bd's projectDoltDirPath takes
 	// os.Getenv("BEADS_DOLT_DATA_DIR") as written, so BEADS_DOLT_DATA_DIR=" data"
-	// roots bd at "<.beads>/ data". Trimming it here would have gc resolve
+	// roots bd at "<.beads>/ data". Trimming it here would have pc resolve
 	// "<.beads>/data" and report no_record for a proxy that is serving fine.
 	if env := os.Getenv(DoltDataDirEnv); env != "" {
 		return resolveUnderBeadsDir(beadsDir, env), nil
 	}
 	// Raw here too, and this is the arm where "raw" needed a second reader:
 	// contract.ReadMetadataDoltDataDir trims (trimmedString), which is right for
-	// gc's own writers but not for resolving the directory bd resolves. bd's
+	// pc's own writers but not for resolving the directory bd resolves. bd's
 	// Config.GetDoltDataDir returns dolt_data_dir as JSON decoded it and
 	// DatabasePath joins it, so {"dolt_data_dir":" elsewhere/dolt"} roots bd at
 	// "<.beads>/ elsewhere/dolt" and a trimming reader looks in
@@ -281,7 +281,7 @@ func DoltDataDir(beadsDir string) (string, error) {
 // bd resolves every one of them this way (envOrAbsJoin in
 // internal/storage/domain/fs/context.go, and Config.DatabasePath), and the
 // difference is not cosmetic: a reader that joined a relative value to its own
-// working directory would name a path that depends on where gc was invoked from.
+// working directory would name a path that depends on where pc was invoked from.
 func resolveUnderBeadsDir(beadsDir, path string) string {
 	if filepath.IsAbs(path) {
 		return filepath.Clean(path)
@@ -298,7 +298,7 @@ func resolveUnderBeadsDir(beadsDir, path string) string {
 func sharedServerMode() bool {
 	// bd's IsSharedServerMode compares the raw value, so
 	// BEADS_DOLT_SHARED_SERVER=" 1" leaves shared-server mode OFF for bd; a trim
-	// here would turn it on for gc alone and resolve a root bd does not serve.
+	// here would turn it on for pc alone and resolve a root bd does not serve.
 	value := os.Getenv(SharedServerModeEnv)
 	return value == "1" || strings.EqualFold(value, "true")
 }
@@ -337,7 +337,7 @@ func Read(root string) (Record, error) {
 }
 
 // Ownership is the narrow subset of a record that answers a different question
-// from Read's: not "may gc dial this endpoint" but "is this process bd's, so
+// from Read's: not "may pc dial this endpoint" but "is this process bd's, so
 // that killing it would kill bd's proxy".
 //
 // It carries two fields because two fields are all that question needs. The
@@ -365,7 +365,7 @@ type Ownership struct {
 // Validate stay strict), and protection protects whatever it cannot rule out.
 //
 // What it will NOT do is invent a pid or a kind. Without a pid there is no
-// process to check an argv against, and without a readable kind gc cannot tell
+// process to check an argv against, and without a readable kind pc cannot tell
 // the proxy's record from its Dolt child's, so both must be present and
 // readable; a numeric pid written as a string is read, because a process that is
 // bd's proxy does not stop being it when its record changes spelling.
@@ -439,10 +439,10 @@ func RootID(root string) (string, error) {
 
 // Validate checks every field bd's own ValidateV2 checks, plus the root
 // identity bd checks separately when it adopts a proxy: the record's root_id
-// must equal the id gc computes for the root it read the record from.
+// must equal the id pc computes for the root it read the record from.
 //
 // The root_id arm is what makes a copied record harmless. bd refuses a foreign
-// record because its IDENT reply disagrees; gc has no IDENT, so the recomputed
+// record because its IDENT reply disagrees; pc has no IDENT, so the recomputed
 // id is the whole proof — and a record carrying no root_id at all is refused
 // rather than trusted, because "absent" and "mine" are not the same claim.
 func Validate(rec Record, root string) error {

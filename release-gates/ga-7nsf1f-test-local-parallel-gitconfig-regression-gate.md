@@ -20,10 +20,10 @@ were evaluated.
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
 | 1 | Review PASS present | **PASS** | Closed review bead `ga-mx6fsa` records `verdict: pass` in round 2 for the exact reviewed source. The reviewer independently verified that the production export predates this change, the net diff is test-only, and the regression test passes on the reviewed SHA. |
-| 2 | Acceptance criteria met | **PASS** | The added `TestFanOutWorkerReceivesExportedGitConfigGlobal` executes the real `run_fan_out` body with a one-job synthetic harness and proves the child `bash -c` process receives a usable `GIT_CONFIG_GLOBAL`. The 40-job full runner dispatched every job without the target `gc_test_gitconfig: unbound variable` failure. The former real-push and `--no-verify` criteria were explicitly withdrawn by mayor after confirming the production fix had already shipped as `ga-cesmzs` / PR #6116. |
+| 2 | Acceptance criteria met | **PASS** | The added `TestFanOutWorkerReceivesExportedGitConfigGlobal` executes the real `run_fan_out` body with a one-job synthetic harness and proves the child `bash -c` process receives a usable `GIT_CONFIG_GLOBAL`. The 40-job full runner dispatched every job without the target `pc_test_gitconfig: unbound variable` failure. The former real-push and `--no-verify` criteria were explicitly withdrawn by mayor after confirming the production fix had already shipped as `ga-cesmzs` / PR #6116. |
 | 3 | Tests pass | **PASS with attributed raw failures** | `make test-local-full-parallel`, the documented full local runner, completed all 40 scheduled jobs: **38 PASS / 2 attributed raw FAIL / 0 job-level SKIP**. The diff-owned regression test passed in the unfiltered `unit-core` job and again in a direct named verification. Both raw failures are non-diff-owned and satisfy criterion 3a. `test_cmd_scope: full-suite`; `waiver_ref: none`. |
 | 3a | Pre-existing failures attributed | **PASS** | `TestBdFlagManifestCurrent` is the installed-CLI manifest drift tracked by open bead `ga-f0uceo`. `TestProviderLiveClaudeKindPath` is live herdr pane contention tracked by open bead `ga-iepsvr`. Both trackers predate this run; current sightings were appended and read back. The candidate changes only `scripts/git_test_env_test.go`, so neither failing package can import or execute it, and neither failing path overlaps the diff. |
-| 3b | Policy and static lanes | **PASS with attributed raw lint failure** | `make test-ci-policy`, module/native/event-export/open-core guards, native DoltLite tests, full formatting, `go vet`, and docs checks all passed. `make lint` failed only by replaying cached diagnostics from the already-deleted `/var/tmp/gc-maintainer-fix.4547.S6Jy0t` worktree; open tracker `ga-039od0` predates this run and records the same cross-worktree cache condition. No diagnostic path overlaps this diff. `policy_lane: 9 PASS / 1 attributed raw FAIL`. |
+| 3b | Policy and static lanes | **PASS with attributed raw lint failure** | `make test-ci-policy`, module/native/event-export/open-core guards, native DoltLite tests, full formatting, `go vet`, and docs checks all passed. `make lint` failed only by replaying cached diagnostics from the already-deleted `/var/tmp/pc-maintainer-fix.4547.S6Jy0t` worktree; open tracker `ga-039od0` predates this run and records the same cross-worktree cache condition. No diagnostic path overlaps this diff. `policy_lane: 9 PASS / 1 attributed raw FAIL`. |
 | 3c | CI-config lane | **PASS — n/a** | `ci_lane_run: n/a (no CI job, workflow, matrix, timeout, or required-check change)`. |
 | 4 | No unresolved HIGH review findings | **PASS** | Unresolved HIGH findings: 0. The review-of-record reports no style, security, specification, or coverage blockers after the mayor corrected the original incident scope. |
 | 5 | Final branch clean | **PASS** | Before this checklist was added, `git status --porcelain` produced no output, `git diff --check origin/main...8f0df9f3504b94142bd721c82898464047fb56fa` passed, and `core.hooksPath` was `.githooks`. The checklist is the only deployer-authored file and will be committed separately on the isolated deploy branch. |
@@ -34,7 +34,7 @@ were evaluated.
 
 The rootless Podman socket was live before the run, and the cached Dolt tag
 matched `deps.env` (`2.1.7`). The documented full local runner then exercised
-the fast unit tree, non-short `cmd/gc` process shards, product-metrics profile,
+the fast unit tree, non-short `cmd/pc` process shards, product-metrics profile,
 and integration buckets:
 
 ```text
@@ -69,7 +69,7 @@ PASS
 |---|---|---|
 | **FAIL — ATTRIBUTED** | `TestBdFlagManifestCurrent` | Open tracker `ga-f0uceo`, created 2026-08-15. The failure is determined by the host-installed `bd` help surface and `internal/bdflags/bdflags.go`; this test-only `scripts` diff can alter neither. No path overlap. Current log: `/var/tmp/ga-7nsf1f-full.ntHzMy/integration-packages-core-1-of-4.log`. |
 | **FAIL — ATTRIBUTED** | `TestProviderLiveClaudeKindPath` | Open tracker `ga-iepsvr`, created 2026-09-02, names the same live herdr pane-busy condition. The failing package cannot import package-local tests under `scripts`, and the error is the external pane state `w1:p1 is not an available shell`. No path overlap. Current log: `/var/tmp/ga-7nsf1f-full.ntHzMy/integration-packages-core-3-of-4.log`. |
-| **FAIL — ATTRIBUTED** | Full-repository lint | Open tracker `ga-039od0`, created 2026-08-31, covers golangci-lint replaying diagnostics from deleted sibling worktrees. Every reported path was under deleted `/var/tmp/gc-maintainer-fix.4547.S6Jy0t`; none exists in or overlaps this candidate. Current log: `/var/tmp/ga-7nsf1f-policy.KGc0Ug/lint.log`. |
+| **FAIL — ATTRIBUTED** | Full-repository lint | Open tracker `ga-039od0`, created 2026-08-31, covers golangci-lint replaying diagnostics from deleted sibling worktrees. Every reported path was under deleted `/var/tmp/pc-maintainer-fix.4547.S6Jy0t`; none exists in or overlaps this candidate. Current log: `/var/tmp/ga-7nsf1f-policy.KGc0Ug/lint.log`. |
 
 `inconclusive-guard: n/a — each attribution has a direct mechanism proof; no
 failure is diff-owned, no failure path overlaps the candidate, and the diff
@@ -101,7 +101,7 @@ before this record was written.
 
 - The recorded source passed the hex-only guard and resolved exactly with
   `git rev-parse --verify --quiet`.
-- `gh api repos/gastownhall/gascity/commits/8f0df9f3504b94142bd721c82898464047fb56fa/pulls`
+- `gh api repos/honki12345/plasma-city/commits/8f0df9f3504b94142bd721c82898464047fb56fa/pulls`
   returned no pull request, so no merged or closed-PR reconciliation applies.
 - The source range from merge base
   `042e965f0be01710bb6d45393052df80196c6dca` is the TDD pair

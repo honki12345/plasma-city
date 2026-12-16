@@ -7,11 +7,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/packregistry"
-	"github.com/gastownhall/gascity/internal/remotesource"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/packregistry"
+	"github.com/honki12345/plasma-city/internal/remotesource"
 )
 
 func formatBoundImports(imports []config.BoundImport) string {
@@ -32,7 +32,7 @@ func formatBoundImports(imports []config.BoundImport) string {
 // neither is registered in [packs], so a bare "<name>", "packs/<name>", or
 // scoped "<owner>/<name>" token would otherwise be persisted as the
 // non-resolvable literal "./<token>", breaking pack expansion citywide
-// (gascity#3137 for builtins, registry-sfn for registry packs).
+// (plasmacity#3137 for builtins, registry-sfn for registry packs).
 //
 // A token is a pack-NAME candidate only when it matches the registry
 // pack-name grammar (packregistry.ValidatePackName). "Contains a slash" is
@@ -131,7 +131,7 @@ func registryPackIncludeSource(fs fsys.FS, cityPath, tok string, pathDeclared bo
 }
 
 // resolveIncludeSources canonicalizes the --include tokens for a rig add and
-// fails when any token names something gc cannot resolve to a pack.
+// fails when any token names something pc cannot resolve to a pack.
 //
 // It is the single entry point for Step 4 of Provision: canonicalization and
 // validation must run as a pair, because canonicalization is what turns a
@@ -153,14 +153,14 @@ func resolveIncludeSources(fs fsys.FS, cityPath string, includes []string, packs
 }
 
 // validateIncludeSources rejects canonicalized --include tokens that do not
-// resolve to a pack, so `gc rig add` fails at add time instead of writing an
-// unresolvable rig import (gascity#4620).
+// resolve to a pack, so `pc rig add` fails at add time instead of writing an
+// unresolvable rig import (plasmacity#4620).
 //
 // An unrecognized token degrades to the literal local source "./<token>"
 // (config.legacyImportSourceFor), which the pack loader resolves against the
 // CITY ROOT. When no such directory exists, pack expansion fails for every
 // rig in the city rather than only the rig being added, and the failure
-// surfaces far from the command that caused it — `gc rig add` has already
+// surfaces far from the command that caused it — `pc rig add` has already
 // reported success by then. Every token is checked through one classifier so
 // resolution is consistent across names: the pre-fix behavior rewrote a
 // bundled name like "gastown" to a canonical URL while a sibling name
@@ -191,7 +191,7 @@ func validateIncludeSources(fs fsys.FS, cityPath string, includes []string, pack
 }
 
 // includeSourceResolves reports whether a canonicalized --include token names
-// a pack gc can resolve. The checks mirror how the pack loader resolves a rig
+// a pack pc can resolve. The checks mirror how the pack loader resolves a rig
 // import source: registered [packs] keys win, remote sources (including
 // sources produced by builtin/registry canonicalization) are resolved later
 // by the pack installer, and everything else must be a local directory
@@ -217,7 +217,7 @@ func includeSourceResolves(fs fsys.FS, cityPath, token string, packs map[string]
 // loader would read it from. Rig imports are declared in city.toml, so
 // relative sources resolve against the city root (config.resolveConfigPath
 // with declDir == cityRoot) — not against the working directory the operator
-// happened to run `gc rig add` from.
+// happened to run `pc rig add` from.
 func localIncludeDir(cityPath, token string) string {
 	slash := filepath.ToSlash(token)
 	if rest, ok := strings.CutPrefix(slash, "//"); ok {
@@ -240,7 +240,7 @@ func includeBindingHint(token string) string {
 	return name
 }
 
-// bundledPackNames lists the packs gc can resolve from a bare name, for the
+// bundledPackNames lists the packs pc can resolve from a bare name, for the
 // unresolvable-include error. Reading the registry keeps the message correct
 // as packs are added rather than restating a list that drifts.
 func bundledPackNames() []string {

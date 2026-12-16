@@ -14,14 +14,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // ErrAmbiguousPiSessionFile reports multiple Pi transcripts for one workdir.
 var ErrAmbiguousPiSessionFile = errors.New("ambiguous pi session file")
 
 // ReadPiFile reads a Pi Coding Agent native JSONL session file and converts it
-// to the standard Session format used by gc session logs.
+// to the standard Session format used by pc session logs.
 func ReadPiFile(path string, tailCompactions int) (*Session, error) {
 	entries, sessionID, diagnostics, err := parsePiFileDetailed(path)
 	if err != nil {

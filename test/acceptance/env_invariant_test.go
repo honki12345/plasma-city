@@ -5,7 +5,7 @@
 // These use property-based testing (rapid) to verify that for ANY valid
 // agent configuration, the resolved environment satisfies a set of rules.
 // This is the test that would have caught Bugs 1-3 from 2026-03-18:
-//   - GC_CITY_PATH must always equal the city root (never the rig root)
+//   - PC_CITY_PATH must always equal the city root (never the rig root)
 //   - GT_ROOT must always equal the city root (never overridden to rig root)
 //   - BEADS_DIR must be set to rigRoot/.beads for rig-scoped agents
 //   - No SDK env var may be empty when it should be set
@@ -17,8 +17,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
 	"pgregory.net/rapid"
 )
 
@@ -26,7 +26,7 @@ import (
 // rapid iteration completes. rapid.T doesn't have TempDir, so we
 // use os.MkdirTemp and register cleanup manually.
 func tempDir(t *rapid.T) string {
-	dir, err := os.MkdirTemp("", "gc-rapid-*")
+	dir, err := os.MkdirTemp("", "pc-rapid-*")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func tempDir(t *rapid.T) string {
 	return dir
 }
 
-// TestEnvInvariant_CityPathAlwaysCityRoot verifies that GC_CITY_PATH
+// TestEnvInvariant_CityPathAlwaysCityRoot verifies that PC_CITY_PATH
 // always equals the city root, regardless of agent scope (city or rig),
 // pool configuration, or work directory. This catches the
 // mergeRuntimeEnv double-call bug.
@@ -61,14 +61,14 @@ func TestEnvInvariant_CityPathAlwaysCityRoot(t *testing.T) {
 		for _, agent := range cfg.Agents {
 			env := resolveAgentEnvFromConfig(cityPath, rigName, rigRoot, &agent)
 
-			// INVARIANT: GC_CITY_PATH == cityPath (never rig root)
-			if v := env["GC_CITY_PATH"]; v != cityPath {
-				rt.Fatalf("GC_CITY_PATH = %q, want %q (agent %s)", v, cityPath, agent.Name)
+			// INVARIANT: PC_CITY_PATH == cityPath (never rig root)
+			if v := env["PC_CITY_PATH"]; v != cityPath {
+				rt.Fatalf("PC_CITY_PATH = %q, want %q (agent %s)", v, cityPath, agent.Name)
 			}
 
-			// INVARIANT: GC_CITY == cityPath
-			if v := env["GC_CITY"]; v != cityPath {
-				rt.Fatalf("GC_CITY = %q, want %q (agent %s)", v, cityPath, agent.Name)
+			// INVARIANT: PC_CITY == cityPath
+			if v := env["PC_CITY"]; v != cityPath {
+				rt.Fatalf("PC_CITY = %q, want %q (agent %s)", v, cityPath, agent.Name)
 			}
 
 			// INVARIANT: GT_ROOT == cityPath (never rig root)
@@ -76,14 +76,14 @@ func TestEnvInvariant_CityPathAlwaysCityRoot(t *testing.T) {
 				rt.Fatalf("GT_ROOT = %q, want %q (agent %s, isRig=%v)", v, cityPath, agent.Name, isRigScoped)
 			}
 
-			// INVARIANT: GC_CITY never empty
-			if v := env["GC_CITY"]; v == "" {
-				rt.Fatalf("GC_CITY is empty for agent %s", agent.Name)
+			// INVARIANT: PC_CITY never empty
+			if v := env["PC_CITY"]; v == "" {
+				rt.Fatalf("PC_CITY is empty for agent %s", agent.Name)
 			}
 
-			// INVARIANT: GC_AGENT never empty
-			if v := env["GC_AGENT"]; v == "" {
-				rt.Fatalf("GC_AGENT is empty for agent %s", agent.Name)
+			// INVARIANT: PC_AGENT never empty
+			if v := env["PC_AGENT"]; v == "" {
+				rt.Fatalf("PC_AGENT is empty for agent %s", agent.Name)
 			}
 		}
 	})
@@ -124,14 +124,14 @@ func TestEnvInvariant_BeadsDirForRigAgents(t *testing.T) {
 				rt.Fatalf("BEADS_DIR = %q, want %q (agent %s)", v, want, agent.Name)
 			}
 
-			// INVARIANT: GC_RIG is set for rig-scoped agents
-			if v := env["GC_RIG"]; v == "" {
-				rt.Fatalf("GC_RIG is empty for rig-scoped agent %s", agent.Name)
+			// INVARIANT: PC_RIG is set for rig-scoped agents
+			if v := env["PC_RIG"]; v == "" {
+				rt.Fatalf("PC_RIG is empty for rig-scoped agent %s", agent.Name)
 			}
 
-			// INVARIANT: GC_RIG_ROOT == rigRoot
-			if v := env["GC_RIG_ROOT"]; v != rigRoot {
-				rt.Fatalf("GC_RIG_ROOT = %q, want %q (agent %s)", v, rigRoot, agent.Name)
+			// INVARIANT: PC_RIG_ROOT == rigRoot
+			if v := env["PC_RIG_ROOT"]; v != rigRoot {
+				rt.Fatalf("PC_RIG_ROOT = %q, want %q (agent %s)", v, rigRoot, agent.Name)
 			}
 		}
 	})
@@ -160,9 +160,9 @@ func TestEnvInvariant_CityScopedNoBeadsDir(t *testing.T) {
 				rt.Fatalf("BEADS_DIR = %q, want empty for city-scoped agent %s", v, agent.Name)
 			}
 
-			// INVARIANT: GC_RIG is NOT set for city-scoped agents
-			if v := env["GC_RIG"]; v != "" {
-				rt.Fatalf("GC_RIG = %q, want empty for city-scoped agent %s", v, agent.Name)
+			// INVARIANT: PC_RIG is NOT set for city-scoped agents
+			if v := env["PC_RIG"]; v != "" {
+				rt.Fatalf("PC_RIG = %q, want empty for city-scoped agent %s", v, agent.Name)
 			}
 		}
 	})
@@ -190,7 +190,7 @@ func buildTestToml(cityPath, rigName, rigRoot, agentName string, isRig bool) str
 }
 
 func writeCityFiles(t rapid.TB, cityPath, toml string) {
-	if err := os.MkdirAll(filepath.Join(cityPath, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityPath, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(cityPath, "city.toml"), []byte(toml), 0o644); err != nil {
@@ -213,21 +213,21 @@ func writeCityFiles(t rapid.TB, cityPath, toml string) {
 // invariants, the test won't catch it. The lifecycle tests in
 // init_lifecycle_test.go complement this by exercising the real binary.
 //
-// TODO: Extract env resolution rules from cmd/gc into an internal package
+// TODO: Extract env resolution rules from cmd/pc into an internal package
 // so invariant tests can call the production code directly.
 func resolveAgentEnvFromConfig(cityPath, rigName, rigRoot string, agent *config.Agent) map[string]string {
 	env := map[string]string{
-		"GC_AGENT":            agent.QualifiedName(),
-		"GC_CITY":             cityPath,
-		"GC_CITY_PATH":        cityPath,
-		"GC_CITY_RUNTIME_DIR": filepath.Join(cityPath, ".gc", "runtime"),
+		"PC_AGENT":            agent.QualifiedName(),
+		"PC_CITY":             cityPath,
+		"PC_CITY_PATH":        cityPath,
+		"PC_CITY_RUNTIME_DIR": filepath.Join(cityPath, ".pc", "runtime"),
 		"GT_ROOT":             cityPath,
 	}
 
 	// Rig-scoped agents get additional vars.
 	if rigName != "" && rigRoot != "" && agent.Dir == rigName {
-		env["GC_RIG"] = rigName
-		env["GC_RIG_ROOT"] = rigRoot
+		env["PC_RIG"] = rigName
+		env["PC_RIG_ROOT"] = rigRoot
 		env["BEADS_DIR"] = filepath.Join(rigRoot, ".beads")
 	}
 

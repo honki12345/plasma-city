@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # cascade-nudge-on-blocker-close — notify dependents when a blocker closes.
 #
-# When a blocker bead closes (linked via `gc bd dep <dependent> --blocks
+# When a blocker bead closes (linked via `pc bd dep <dependent> --blocks
 # <blocker>`), the owner of each dependent has no event-driven signal that
 # work can resume: they poll, get nudged by hand, or miss the unblock.
 #
@@ -9,7 +9,7 @@
 # resolves the dependents linked by a `blocks` dependency and nudges the
 # assignee of every open or deferred dependent. Idempotent: a given
 # (blocker, dependent) pair is nudged at most once. Dedup state lives in
-# $GC_PACK_STATE_DIR/cascade-nudge-on-blocker-close-state.json, so it is
+# $PC_PACK_STATE_DIR/cascade-nudge-on-blocker-close-state.json, so it is
 # both city- and pack-scoped — multi-city installs never cross-pollinate.
 #
 # Event contract note: the close transition emits `bead.closed`, not
@@ -18,9 +18,9 @@
 # transition this order cares about.
 #
 # Cross-rig blocker chains within a city are supported via a prefix->rig
-# lookup so `gc bd dep list` and `gc session nudge` are scoped to the rig that
-# owns each bead. The dep lookup routes through `gc bd` (not bare `bd`) so the
-# wrapper runs bd in the owning rig's directory; `--rig` is a gc flag, not a
+# lookup so `pc bd dep list` and `pc session nudge` are scoped to the rig that
+# owns each bead. The dep lookup routes through `pc bd` (not bare `bd`) so the
+# wrapper runs bd in the owning rig's directory; `--rig` is a pc flag, not a
 # bd flag. Cross-city cascade is out of scope.
 #
 # Runs as an exec order (no LLM, no agent, no wisp).
@@ -37,15 +37,15 @@ if ! command -v jq >/dev/null 2>&1; then
     exit 1
 fi
 
-CITY="${GC_CITY:-.}"
+CITY="${PC_CITY:-.}"
 # Event lookback window. Must exceed the controller's event-trigger eval
 # cadence so no close event is missed between runs.
-LOOKBACK="${GC_CASCADE_NUDGE_LOOKBACK:-5m}"
+LOOKBACK="${PC_CASCADE_NUDGE_LOOKBACK:-5m}"
 # Dedup entries older than this are pruned so the state file stays bounded.
 # Must exceed LOOKBACK. Accepts a simple Ns / Nm / Nh duration.
-RETENTION="${GC_CASCADE_NUDGE_RETENTION:-1h}"
+RETENTION="${PC_CASCADE_NUDGE_RETENTION:-1h}"
 
-PACK_STATE_DIR="${GC_PACK_STATE_DIR:-${GC_CITY_RUNTIME_DIR:-$CITY/.gc/runtime}/packs/core}"
+PACK_STATE_DIR="${PC_PACK_STATE_DIR:-${PC_CITY_RUNTIME_DIR:-$CITY/.pc/runtime}/packs/core}"
 STATE_FILE="$PACK_STATE_DIR/cascade-nudge-on-blocker-close-state.json"
 mkdir -p "$PACK_STATE_DIR"
 
@@ -59,11 +59,11 @@ duration_to_seconds() {
     esac
 }
 
-# Build a prefix->rig lookup once. `gc rig list` is queried per bead via
+# Build a prefix->rig lookup once. `pc rig list` is queried per bead via
 # prefix_rig below (no associative arrays, for bash 3.2 portability).
 # Best-effort: a single-rig city resolves nothing here and simply runs the
-# bd/gc calls in their default scope.
-RIGS_JSON="$(gc rig list --json 2>/dev/null || true)"
+# bd/pc calls in their default scope.
+RIGS_JSON="$(pc rig list --json 2>/dev/null || true)"
 
 # Resolve a bead id's rig into RIG_ARG1/RIG_ARG2 ("--rig" "<name>"), or
 # leave them empty when the prefix is unknown. Callers expand them with
@@ -74,9 +74,9 @@ set_rig_args() {
     [ -n "$RIGS_JSON" ] || return 0
     _prefix="${1%%-*}"
     [ -n "$_prefix" ] && [ "$_prefix" != "$1" ] || return 0
-    # Exclude the HQ entry: `gc rig list` reports the city root as a rig with
+    # Exclude the HQ entry: `pc rig list` reports the city root as a rig with
     # an hq=true flag and its own prefix, but it is not a declared rig binding,
-    # so `gc --rig <cityName>` cannot resolve it. Leaving RIG_ARG empty for HQ
+    # so `pc --rig <cityName>` cannot resolve it. Leaving RIG_ARG empty for HQ
     # beads falls back to default scope, which is where they live.
     _rig="$(printf '%s' "$RIGS_JSON" \
         | jq -r --arg p "$_prefix" '(.rigs // [])[] | select(.prefix == $p and (.hq != true)) | .name' 2>/dev/null \
@@ -89,7 +89,7 @@ set_rig_args() {
 
 # Pull recent bead.closed events. Best-effort: a read failure must not
 # crash the controller's order loop.
-EVENTS="$(gc events --type bead.closed --since "$LOOKBACK" 2>/dev/null)" || exit 0
+EVENTS="$(pc events --type bead.closed --since "$LOOKBACK" 2>/dev/null)" || exit 0
 [ -n "$EVENTS" ] || exit 0
 
 BLOCKERS="$(printf '%s\n' "$EVENTS" \
@@ -106,7 +106,7 @@ while IFS= read -r blocker; do
     [ -n "$blocker" ] || continue
 
     set_rig_args "$blocker"
-    DEPS="$(gc bd dep list "$blocker" ${RIG_ARG1:+"$RIG_ARG1" "$RIG_ARG2"} \
+    DEPS="$(pc bd dep list "$blocker" ${RIG_ARG1:+"$RIG_ARG1" "$RIG_ARG2"} \
             --direction=up --type=blocks --json 2>/dev/null)" || continue
     if [ -z "$DEPS" ] || [ "$DEPS" = "[]" ]; then continue; fi
 
@@ -127,7 +127,7 @@ while IFS= read -r blocker; do
         fi
         set_rig_args "$dep_id"
         msg="blocker $blocker closed — your dependent $dep_id may be unblocked"
-        if gc session nudge ${RIG_ARG1:+"$RIG_ARG1" "$RIG_ARG2"} "$assignee" "$msg" >/dev/null 2>&1; then
+        if pc session nudge ${RIG_ARG1:+"$RIG_ARG1" "$RIG_ARG2"} "$assignee" "$msg" >/dev/null 2>&1; then
             STATE="$(echo "$STATE" | jq --arg k "$key" --arg now "$NOW" '.[$k] = $now')"
             NUDGED=$((NUDGED + 1))
         fi

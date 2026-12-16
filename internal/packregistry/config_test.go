@@ -104,7 +104,10 @@ func TestAddRegistryWithCacheDoesNotConfigureWhenCacheWriteFails(t *testing.T) {
 	}
 }
 
-func TestLoadConfigAbsentReturnsDefaultRegistry(t *testing.T) {
+// TestLoadConfigAbsentHasNoRegistries pins that a fresh home has no pack
+// registry: Plasma City ships no built-in catalog, so nothing is fetched until
+// the user adds one (upstream pre-configured its own company's catalog).
+func TestLoadConfigAbsentHasNoRegistries(t *testing.T) {
 	home := t.TempDir()
 	cfg, err := LoadConfig(home)
 	if err != nil {
@@ -113,8 +116,8 @@ func TestLoadConfigAbsentReturnsDefaultRegistry(t *testing.T) {
 	if cfg.Schema != ConfigSchema {
 		t.Fatalf("schema = %d, want %d", cfg.Schema, ConfigSchema)
 	}
-	if len(cfg.Registries) != 1 || cfg.Registries[0].Name != DefaultRegistryName || cfg.Registries[0].Source != DefaultRegistrySource {
-		t.Fatalf("registries = %+v, want default main registry", cfg.Registries)
+	if len(cfg.Registries) != 0 {
+		t.Fatalf("registries = %+v, want none on a fresh home", cfg.Registries)
 	}
 }
 
@@ -133,17 +136,20 @@ func TestLoadConfigExplicitEmptyFileReturnsEmptyConfig(t *testing.T) {
 	}
 }
 
-func TestEnsureDefaultRegistryConfigCreatesFreshConfig(t *testing.T) {
+func TestEnsureDefaultRegistryConfigConfiguresNothing(t *testing.T) {
 	home := t.TempDir()
 	if err := EnsureDefaultRegistryConfig(home); err != nil {
 		t.Fatalf("EnsureDefaultRegistryConfig: %v", err)
+	}
+	if _, err := os.Stat(ConfigPath(home)); !os.IsNotExist(err) {
+		t.Fatalf("EnsureDefaultRegistryConfig wrote %s (err=%v); a fresh home must stay without registries", ConfigPath(home), err)
 	}
 	cfg, err := LoadConfig(home)
 	if err != nil {
 		t.Fatalf("LoadConfig: %v", err)
 	}
-	if len(cfg.Registries) != 1 || cfg.Registries[0] != DefaultRegistry() {
-		t.Fatalf("registries = %+v, want default registry", cfg.Registries)
+	if len(cfg.Registries) != 0 {
+		t.Fatalf("registries = %+v, want none", cfg.Registries)
 	}
 }
 

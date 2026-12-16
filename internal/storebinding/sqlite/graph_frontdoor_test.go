@@ -15,8 +15,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 func graphSpec(t *testing.T, root string) storebinding.BindingSpec {
@@ -497,7 +497,7 @@ func TestGraphFrontDoorTxCommitsOrRollsBackAtomically(t *testing.T) {
 			return err
 		}
 		committed = created.ID
-		return tx.SetMetadataBatch(existing.ID, map[string]string{"gc.phase": "done"})
+		return tx.SetMetadataBatch(existing.ID, map[string]string{"pc.phase": "done"})
 	}); err != nil {
 		t.Fatalf("Tx(commit): %v", err)
 	}
@@ -508,7 +508,7 @@ func TestGraphFrontDoorTxCommitsOrRollsBackAtomically(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get after commit: %v", err)
 	}
-	if stamped.Metadata["gc.phase"] != "done" {
+	if stamped.Metadata["pc.phase"] != "done" {
 		t.Fatalf("committed metadata missing: %+v", stamped.Metadata)
 	}
 }
@@ -668,14 +668,14 @@ func TestGraphFrontDoorConditionalWritesGateOnRevision(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
-	if err := front.SetMetadata(current.ID, "gc.phase", "start"); err != nil {
+	if err := front.SetMetadata(current.ID, "pc.phase", "start"); err != nil {
 		t.Fatalf("SetMetadata: %v", err)
 	}
-	swapped, err := front.CompareAndSetMetadataKey(current.ID, "gc.phase", "start", "done")
+	swapped, err := front.CompareAndSetMetadataKey(current.ID, "pc.phase", "start", "done")
 	if err != nil || !swapped {
 		t.Fatalf("CompareAndSetMetadataKey(matching) = (%v, %v), want a swap", swapped, err)
 	}
-	swapped, err = front.CompareAndSetMetadataKey(current.ID, "gc.phase", "start", "again")
+	swapped, err = front.CompareAndSetMetadataKey(current.ID, "pc.phase", "start", "again")
 	if err != nil {
 		t.Fatalf("CompareAndSetMetadataKey(stale) error = %v, want a refused swap", err)
 	}
@@ -700,7 +700,7 @@ func TestGraphFrontDoorReopenAndCloseAllRoundTrip(t *testing.T) {
 	first := mustCreateGraphBead(t, front, beads.Bead{Title: "one", Type: "task"})
 	second := mustCreateGraphBead(t, front, beads.Bead{Title: "two", Type: "task"})
 
-	closed, err := front.CloseAll([]string{first.ID, second.ID}, map[string]string{"gc.reason": "swept"})
+	closed, err := front.CloseAll([]string{first.ID, second.ID}, map[string]string{"pc.reason": "swept"})
 	if err != nil {
 		t.Fatalf("CloseAll: %v", err)
 	}
@@ -711,7 +711,7 @@ func TestGraphFrontDoorReopenAndCloseAllRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get after CloseAll: %v", err)
 	}
-	if stamped.Status != "closed" || stamped.Metadata["gc.reason"] != "swept" {
+	if stamped.Status != "closed" || stamped.Metadata["pc.reason"] != "swept" {
 		t.Fatalf("CloseAll left %+v, want closed and stamped", stamped)
 	}
 	if err := front.Reopen(first.ID); err != nil {

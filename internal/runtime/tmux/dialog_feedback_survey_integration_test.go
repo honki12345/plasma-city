@@ -108,7 +108,7 @@ func startFeedbackSurveyAgent(t *testing.T, tm *Tmux, mode string) (session, key
 	session = fmt.Sprintf("gt-test-feedback-survey-%d", time.Now().UnixNano()%100000)
 	_ = tm.KillSession(session)
 	if err := tm.NewSessionWithCommandAndEnv(session, dir, fake+" "+mode+" "+keyLog, map[string]string{
-		"GC_PROVIDER": "claude",
+		"PC_PROVIDER": "claude",
 	}); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}

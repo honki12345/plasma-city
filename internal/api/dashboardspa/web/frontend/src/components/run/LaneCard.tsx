@@ -18,7 +18,7 @@ interface LaneCardProps {
   now: number;
   attentionSeverity?: BadgeSeverity | null;
   /**
-   * gascity-dashboard-2j8e.2: why-blocked + how-to-unblock, shown only in the
+   * plasmacity-dashboard-2j8e.2: why-blocked + how-to-unblock, shown only in the
    * Blocked section so a blocked run reads as actionable (which step, what to
    * do) rather than just "blocked". Derived by selectBlockedRuns.
    */
@@ -26,7 +26,7 @@ interface LaneCardProps {
 }
 
 /**
- * gascity-dashboard-f4ps: historical (closed) lanes carry
+ * plasmacity-dashboard-f4ps: historical (closed) lanes carry
  * `health: { status: 'unavailable' }` because run health is derived only for
  * the active subset. The health concepts (thrashing, stalled-session) are
  * meaningless for completed runs.

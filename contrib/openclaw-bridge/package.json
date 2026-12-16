@@ -1,8 +1,8 @@
 {
-  "name": "gc-openclaw-bridge",
+  "name": "pc-openclaw-bridge",
   "version": "0.1.0",
   "private": true,
-  "description": "Gas City extmsg adapter that hosts openclaw channel connectors (PoC: iMessage + Telegram)",
+  "description": "Plasma City extmsg adapter that hosts openclaw channel connectors (PoC: iMessage + Telegram)",
   "type": "module",
   "scripts": {
     "test": "node --test"

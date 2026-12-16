@@ -5,7 +5,7 @@
 // pipes, performs the ACP handshake, then sends prompts and captures output
 // via structured JSON-RPC messages.
 //
-// Process tracking reuses the subprocess pattern: in-memory for the same gc
+// Process tracking reuses the subprocess pattern: in-memory for the same pc
 // process, unix sockets for cross-process persistence. The ACP layer adds
 // JSON-RPC framing and busy-state tracking on top.
 package acp
@@ -19,7 +19,7 @@ import (
 	"sort"
 	"sync/atomic"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // nextID is a package-level counter for JSON-RPC request IDs.
@@ -156,7 +156,7 @@ type SessionUpdateParams struct {
 
 // SessionUpdateContent is the ACP discriminated union for session updates.
 // The Type field ("sessionUpdate") determines which other fields are populated.
-// Content is RawMessage because gc handles chunk and tool-call variants, whose
+// Content is RawMessage because pc handles chunk and tool-call variants, whose
 // schemas differ.
 type SessionUpdateContent struct {
 	Type    string          `json:"sessionUpdate"`
@@ -196,7 +196,7 @@ func newNotification(method string) JSONRPCMessage {
 func newInitializeRequest() (JSONRPCMessage, int64) {
 	return newRequest("initialize", InitializeParams{
 		ProtocolVersion: 1,
-		ClientInfo:      ClientInfo{Name: "gc", Version: "1.0"},
+		ClientInfo:      ClientInfo{Name: "pc", Version: "1.0"},
 	})
 }
 

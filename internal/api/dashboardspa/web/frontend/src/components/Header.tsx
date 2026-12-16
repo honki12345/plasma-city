@@ -28,7 +28,7 @@ interface NavRoute {
 // here without a separate "where does Health go" decision. PR-B+ will
 // move entries out of this list as they land in ALL_VIEWS.
 const EXPLICIT_ROUTES: ReadonlyArray<NavRoute> = [
-  // gascity-dashboard-kb3: Home is the L0 ambient page at `/`.
+  // plasmacity-dashboard-kb3: Home is the L0 ambient page at `/`.
   // `end: true` so the NavLink active-state matches `/` exactly
   // (otherwise every nested route would also be 'active').
   { to: '/', label: 'Home', end: true, order: 10 },
@@ -58,7 +58,7 @@ export function Header() {
   const readOnly = useReadOnly();
   const attention = useAttentionModel();
   const { data: config } = useCachedData('config', () => api.config());
-  // City switcher source (gascity-dashboard-ucc). Lists every managed city;
+  // City switcher source (plasmacity-dashboard-ucc). Lists every managed city;
   // selecting one navigates (full reload) to that city's `/city/:name/`
   // basename so the app remounts with the new active city. A bare full
   // navigation — not client-side — keeps the active-city base, router
@@ -129,7 +129,7 @@ export function Header() {
                   a list member; without this the select would render blank and
                   the operator couldn't tell which (stale) city they're on. The
                   disabled option keeps it visible without making it selectable
-                  (gascity-dashboard-ux-stale-city-url-no-recovery). */}
+                  (plasmacity-dashboard-ux-stale-city-url-no-recovery). */}
               {!activeCityKnown && selectedCity !== '' ? (
                 <option value={selectedCity} disabled>
                   {selectedCity} (unknown)

@@ -39,7 +39,7 @@ func (r *stubRunner) run(_ context.Context, _ string, info GrantInfo) (string, e
 
 func newTestSource(t *testing.T, r *stubRunner) *GrantSource {
 	t.Helper()
-	s, err := NewGrantSource("gc-write-mint --key k.ed25519")
+	s, err := NewGrantSource("pc-write-mint --key k.ed25519")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func newTestSource(t *testing.T, r *stubRunner) *GrantSource {
 
 func sampleInfo() GrantInfo {
 	return GrantInfo{
-		Aud:        "gc-city-write",
+		Aud:        "pc-city-write",
 		City:       "mc",
 		Method:     "POST",
 		Path:       "/v0/city/mc/sling",
@@ -74,7 +74,7 @@ func TestGrantSource_MintReturnsToken(t *testing.T) {
 	if r.lastInfo.Version != Version {
 		t.Errorf("Mint must stamp Version, got %q", r.lastInfo.Version)
 	}
-	if r.lastInfo.Aud != "gc-city-write" || r.lastInfo.City != "mc" || r.lastInfo.ReqDigest != "deadbeef" {
+	if r.lastInfo.Aud != "pc-city-write" || r.lastInfo.City != "mc" || r.lastInfo.ReqDigest != "deadbeef" {
 		t.Errorf("exec info lost fields: %+v", r.lastInfo)
 	}
 }
@@ -144,21 +144,21 @@ func TestNewGrantSource_Validation(t *testing.T) {
 	}
 }
 
-// Real exec path: the helper receives GrantInfo via GC_GRANT_INFO (env only,
-// never argv) and its stdout is the bare token. Inherited GC_*_INFO is stripped.
+// Real exec path: the helper receives GrantInfo via PC_GRANT_INFO (env only,
+// never argv) and its stdout is the bare token. Inherited PC_*_INFO is stripped.
 func TestRunGrantCommand_RealExec(t *testing.T) {
-	t.Setenv("GC_EXEC_INFO", "stale-should-be-stripped")
+	t.Setenv("PC_EXEC_INFO", "stale-should-be-stripped")
 	valid := fakeToken(`{"city":"mc"}`)
-	// The command proves env delivery (echoes the token only when GC_GRANT_INFO
-	// carries the city) and asserts the sibling GC_EXEC_INFO was stripped.
-	script := `test -z "$GC_EXEC_INFO" && echo "$GC_GRANT_INFO" | grep -q '"city":"mc"' && printf '%s\n' '` + valid + `'`
+	// The command proves env delivery (echoes the token only when PC_GRANT_INFO
+	// carries the city) and asserts the sibling PC_EXEC_INFO was stripped.
+	script := `test -z "$PC_EXEC_INFO" && echo "$PC_GRANT_INFO" | grep -q '"city":"mc"' && printf '%s\n' '` + valid + `'`
 	// runGrantCommand returns raw stdout (Mint owns the trim), so compare trimmed.
 	tok, err := runGrantCommand(context.Background(), script, GrantInfo{Version: Version, City: "mc"})
 	if err != nil {
 		t.Fatalf("exec: %v", err)
 	}
 	if strings.TrimSpace(tok) != valid {
-		t.Errorf("token = %q, want %q (GC_GRANT_INFO not delivered or GC_EXEC_INFO not stripped)", tok, valid)
+		t.Errorf("token = %q, want %q (PC_GRANT_INFO not delivered or PC_EXEC_INFO not stripped)", tok, valid)
 	}
 }
 
@@ -179,7 +179,7 @@ func TestRunGrantCommand_NonZeroExit(t *testing.T) {
 // canceled-helper error promptly rather than hang. Regression for the
 // context.Background() unbounded-exec finding.
 func TestGrantSource_BoundsHelperContext(t *testing.T) {
-	s, err := NewGrantSource("gc-write-mint --key k.ed25519")
+	s, err := NewGrantSource("pc-write-mint --key k.ed25519")
 	if err != nil {
 		t.Fatal(err)
 	}

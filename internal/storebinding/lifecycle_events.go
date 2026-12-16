@@ -28,9 +28,9 @@ import (
 	"reflect"
 	"sort"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/extmsg"
-	"github.com/gastownhall/gascity/internal/mail"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/mail"
 )
 
 // ErrInvalidClassEvent reports an event that does not name a real class

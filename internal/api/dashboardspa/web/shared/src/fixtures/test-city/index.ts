@@ -1,7 +1,7 @@
 // Public surface of the static "test-city" supervisor fixture. Consumed by the
 // Playwright route installer (scripts/fixtures/install-supervisor-fixtures.mjs)
 // and by any test that needs a deterministic, seeded supervisor snapshot for
-// the dashboard's `/gc-supervisor/*`-backed tabs.
+// the dashboard's `/pc-supervisor/*`-backed tabs.
 
 export {
   buildTestCitySupervisorData,

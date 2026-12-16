@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	worker "github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	worker "github.com/honki12345/plasma-city/internal/worker"
 )
 
 func startupOutcomeResult(profile ProfileID, outcome string, delay time.Duration, run fakeStartupRun) Result {

@@ -8,22 +8,22 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/execenv"
+	"github.com/honki12345/plasma-city/internal/execenv"
 )
 
 func TestProductMetricsDirectChildEnvSessionSubmitPoller(t *testing.T) {
 	dir := t.TempDir()
 	snapshot := filepath.Join(dir, "child.env")
-	spy := filepath.Join(dir, "gc-child-spy")
+	spy := filepath.Join(dir, "pc-child-spy")
 	script := "#!/bin/sh\n" +
-		"snapshot=\"$GC_TEST_PRODUCT_METRICS_CHILD_ENV_SPY\"\n" +
+		"snapshot=\"$PC_TEST_PRODUCT_METRICS_CHILD_ENV_SPY\"\n" +
 		"tmp=\"${snapshot}.tmp.$$\"\n" +
-		"printf '%s\\n' \"$GC_DISABLE_USAGE_METRICS\" \"$BD_DISABLE_METRICS\" \"$OTEL_SERVICE_NAME\" > \"$tmp\"\n" +
+		"printf '%s\\n' \"$PC_DISABLE_USAGE_METRICS\" \"$BD_DISABLE_METRICS\" \"$OTEL_SERVICE_NAME\" > \"$tmp\"\n" +
 		"mv -f \"$tmp\" \"$snapshot\"\n"
 	if err := os.WriteFile(spy, []byte(script), 0o700); err != nil {
 		t.Fatalf("write child spy: %v", err)
 	}
-	t.Setenv("GC_TEST_PRODUCT_METRICS_CHILD_ENV_SPY", snapshot)
+	t.Setenv("PC_TEST_PRODUCT_METRICS_CHILD_ENV_SPY", snapshot)
 	t.Setenv(execenv.UsageMetricsDisableEnv, "0")
 	t.Setenv("BD_DISABLE_METRICS", "keep-beads-setting")
 	t.Setenv("OTEL_SERVICE_NAME", "keep-otel-setting")

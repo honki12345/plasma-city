@@ -1,11 +1,16 @@
 ---
 title: Configure the Gastown Pack
-description: Task-oriented config overrides for running the Gastown pack on Gas City — register rigs, scale pools, swap providers, patch agents, and tweak prompts.
+description: Task-oriented config overrides for running the Gastown pack on Plasma City — register rigs, scale pools, swap providers, patch agents, and tweak prompts.
 ---
+
+> **Plasma City note:** the `gastown` pack lives in the upstream
+> `gastownhall/gascity-packs` repository. Plasma City does not bundle it and
+> `pc init` no longer offers a gastown template. The recipes below apply if
+> you choose to import that pack yourself.
 
 This page collects the common config edits for the Gastown pack — the changes
 you reach for *while editing files*. The conceptual migration story, including
-how Gas Town roles and mechanisms map onto Gas City primitives, lives in
+how Gas Town roles and mechanisms map onto Plasma City primitives, lives in
 [Coming from Gas Town](/getting-started/coming-from-gastown); for the primitives
 themselves, see [The six primitives](/getting-started/how-gas-city-works).
 
@@ -17,7 +22,7 @@ If you are using the Gastown pack, these are the most common local changes.
 
 ### Register a rig
 
-Import the Gastown pack in the root pack, then bind rigs in `city.toml` and with `gc rig add`:
+Import the Gastown pack in the root pack, then bind rigs in `city.toml` and with `pc rig add`:
 
 ```toml
 # pack.toml
@@ -41,7 +46,7 @@ version = "sha:33d3a430a67d1782ad364556cb566bdb01d0afe3"
 ```
 
 ```bash
-gc rig add /path/to/myproject --name myproject
+pc rig add /path/to/myproject --name myproject
 ```
 
 ### Increase or shrink scalable polecat sessions
@@ -114,7 +119,7 @@ suspended = true
 
 Add the patch to `city.toml` yourself. `boot` is defined by the Gastown pack,
 so on a city the supervisor runs (no `[api]` port in `city.toml`),
-`gc agent suspend gastown.boot` does not write the patch: it exits with
+`pc agent suspend gastown.boot` does not write the patch: it exits with
 `agent "gastown.boot" is defined by a pack — use [[patches]] to override`.
 Suspending `boot` turns off its deacon check. To turn it back on, delete the
 patch.
@@ -134,7 +139,7 @@ agents/wolf/
 scope = "rig"
 dir = "myproject"
 nudge = "Check your hook and mail, then act accordingly."
-work_dir = ".gc/worktrees/myproject/crew/wolf"
+work_dir = ".pc/worktrees/myproject/crew/wolf"
 idle_timeout = "4h"
 ```
 
@@ -166,7 +171,7 @@ If that change turns out to be broadly useful across cities, that is when it sho
 
 Rig-scoped `formula_vars` fill formula `[vars]` values when a formula runs in
 that rig and the caller passed no explicit `--var`. They beat formula-level
-defaults and lose to `--var` flags; `gc formula show` renders them as
+defaults and lose to `--var` flags; `pc formula show` renders them as
 `(rig default="...")`.
 
 ```toml
@@ -234,12 +239,12 @@ and fails.
 
 The overrides above are fragments — single edits you splice into an existing
 config. This section assembles them into a full, runnable topology: the three
-files that express the whole Gastown pack on Gas City.
+files that express the whole Gastown pack on Plasma City.
 
 Read them in order. The **city file** is the normal starting point — the
 deployment you boot. The **root pack** wires the Gastown import and the default
-rig binding behind it, plus the builtin `core` and `bd` imports `gc init` pins
-(`gc doctor --fix` repairs them). The **nested pack** holds the reusable
+rig binding behind it, plus the builtin `core` and `bd` imports `pc init` pins
+(`pc doctor --fix` repairs them). The **nested pack** holds the reusable
 defaults — the roles, named sessions, and dog pool every Gastown city inherits.
 
 All three use the current pack layout (`schema = 2`, `agents/<name>/`).
@@ -247,11 +252,11 @@ All three use the current pack layout (`schema = 2`, `agents/<name>/`).
 ### `city.toml` — the deployment
 
 ```toml
-# Gas Town — expressed as a Gas City configuration.
+# Gas Town — expressed as a Plasma City configuration.
 #
-# This proves the Gas City thesis: any orchestration pack is pure config.
+# This proves the Plasma City thesis: any orchestration pack is pure config.
 # Composable packs:
-#   core (builtin) — gc skills, default prompts, core formulas, mechanical
+#   core (builtin) — pc skills, default prompts, core formulas, mechanical
 #                    housekeeping orders (gate/orphan/wisp sweeps, branch
 #                    pruning, nudge relays); included explicitly below
 #   bd (builtin)   — Dolt-backed beads provider; pulls in the dolt pack
@@ -265,18 +270,18 @@ All three use the current pack layout (`schema = 2`, `agents/<name>/`).
 # Rig-scoped agents (witness, refinery, polecat) are stamped per-rig.
 #
 # The sibling pack.toml owns the Gastown import. This city owns the default
-# rig binding used by `gc rig add`.
+# rig binding used by `pc rig add`.
 #
 # To use: save these three files into a city directory, then run
-#   gc start <city-dir>
-# Requires rigs to be registered: gc rig add <path>
+#   pc start <city-dir>
+# Requires rigs to be registered: pc rig add <path>
 
 [workspace]
 name = "gastown"
 provider = "claude"
 global_fragments = ["command-glossary", "operational-awareness"]
 # Builtin packs (core, bd) compose through explicit pinned imports in
-# pack.toml (gc init writes these; gc doctor --fix repairs them).
+# pack.toml (pc init writes these; pc doctor --fix repairs them).
 
 [providers.claude]
 base = "builtin:claude"
@@ -322,7 +327,7 @@ formula_v2 = true
 name = "gastown"
 schema = 2
 
-# Pinned public registry import; resolved offline from the gc binary's
+# Pinned public registry import; resolved offline from the pc binary's
 # bundled copy. The gastown pack is no longer a local directory.
 [imports.gastown]
 source = "https://github.com/gastownhall/gascity-packs/tree/main/gastown"

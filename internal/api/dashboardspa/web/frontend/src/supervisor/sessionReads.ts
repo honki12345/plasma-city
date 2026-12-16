@@ -4,7 +4,7 @@ import type {
   SessionResponse,
   SessionTranscriptConversationResponse,
   SessionTranscriptGetResponse,
-} from 'gas-city-dashboard-shared/gc-supervisor';
+} from 'gas-city-dashboard-shared/pc-supervisor';
 import { isSessionStructuredEvent } from 'gas-city-dashboard-shared';
 import type {
   DashboardSession,

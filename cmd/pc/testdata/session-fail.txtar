@@ -1,0 +1,22 @@
+# Session failure tests — PC_SESSION=fail makes all session ops return errors.
+
+env PC_SESSION=fail
+env PC_BEADS=file
+env PC_DOLT=skip
+
+# pc start with broken sessions — non-fatal, still prints "City started."
+# Agent start failure goes to stderr but exit code is still 0.
+cd $WORK/fail-city
+exec pc start
+stderr 'session unavailable'
+stdout 'City started.'
+
+-- fail-city/.pc/.keep --
+-- fail-city/rigs/.keep --
+-- fail-city/city.toml --
+[workspace]
+name = "fail-city"
+
+[[agent]]
+name = "mayor"
+start_command = "echo hello"

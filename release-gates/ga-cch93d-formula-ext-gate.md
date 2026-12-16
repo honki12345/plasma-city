@@ -22,8 +22,8 @@ callers no longer end up probing doubled names like `loop-flow.toml.toml`.
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | Source review bead ga-negyxm is closed with `REVIEW VERDICT: PASS` for commit 4417eb5edc68066d79f173cd79044ed5ec81e2ec. |
-| 2 | Acceptance criteria met | PASS | Diff is limited to `internal/formula/resolve.go` and `internal/formula/resolve_test.go`. `ResolveWithSource` now strips known caller-supplied formula extensions before probing. `TestResolve_ExtensionPassThrough` covers `.toml`, `.formula.toml`, and `.formula.json`. CLI smoke verified `gc formula show loop-flow` and `gc formula show loop-flow.toml` render identical output in a scratch city. |
-| 3 | Tests pass | PASS | `go test ./internal/formula` passed. `make test-fast-parallel` passed all fast shards. `go vet ./...` passed. `go build -o /tmp/gc-ga-cch93d ./cmd/gc` passed. |
+| 2 | Acceptance criteria met | PASS | Diff is limited to `internal/formula/resolve.go` and `internal/formula/resolve_test.go`. `ResolveWithSource` now strips known caller-supplied formula extensions before probing. `TestResolve_ExtensionPassThrough` covers `.toml`, `.formula.toml`, and `.formula.json`. CLI smoke verified `pc formula show loop-flow` and `pc formula show loop-flow.toml` render identical output in a scratch city. |
+| 3 | Tests pass | PASS | `go test ./internal/formula` passed. `make test-fast-parallel` passed all fast shards. `go vet ./...` passed. `go build -o /tmp/pc-ga-cch93d ./cmd/pc` passed. |
 | 4 | No high-severity review findings open | PASS | Review bead findings are all `[PASS]`; no unresolved HIGH or CRITICAL findings appear in the deploy or review bead notes. |
 | 5 | Final branch is clean | PASS | `git status --short --branch` was clean before adding this gate file. The only deployer-authored change is this release gate checklist. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-base --is-ancestor origin/main HEAD` passed on the candidate branch; the feature commit is directly on current `origin/main`. |
@@ -35,9 +35,9 @@ callers no longer end up probing doubled names like `loop-flow.toml.toml`.
 go test ./internal/formula
 make test-fast-parallel
 go vet ./...
-go build -o /tmp/gc-ga-cch93d ./cmd/gc
-timeout 20 /tmp/gc-ga-cch93d --city <scratch-city> formula show loop-flow
-timeout 20 /tmp/gc-ga-cch93d --city <scratch-city> formula show loop-flow.toml
+go build -o /tmp/pc-ga-cch93d ./cmd/pc
+timeout 20 /tmp/pc-ga-cch93d --city <scratch-city> formula show loop-flow
+timeout 20 /tmp/pc-ga-cch93d --city <scratch-city> formula show loop-flow.toml
 ```
 
 The scratch `formula cook loop-flow.toml` runtime smoke was attempted but not

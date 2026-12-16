@@ -6,11 +6,11 @@ import (
 	"log"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	convoycore "github.com/gastownhall/gascity/internal/convoy"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	convoycore "github.com/honki12345/plasma-city/internal/convoy"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
 )
 
 // convoyProgress is the shared {total, closed} progress shape used by
@@ -237,7 +237,7 @@ func (s *Server) humaHandleConvoyCreate(_ context.Context, input *ConvoyCreateIn
 				if err := convoycore.TrackItem(store, created.ID, itemID); err != nil {
 					rollbackConvoyTracks(store, created.ID, applied, "convoy.create")
 					if delErr := store.Delete(created.ID); delErr != nil {
-						log.Printf("gc api: convoy create rollback: delete %s after link failure: %v", created.ID, delErr)
+						log.Printf("pc api: convoy create rollback: delete %s after link failure: %v", created.ID, delErr)
 					}
 					return beads.Bead{}, apierr.Internal.Msg("failed to link item " + itemID + ": " + err.Error())
 				}
@@ -348,7 +348,7 @@ func (s *Server) humaHandleConvoyRemove(_ context.Context, input *ConvoyRemoveIn
 				if err := store.Update(itemID, beads.UpdateOpts{ParentID: &empty}); err != nil {
 					if snapshot.HadTrack {
 						if trackErr := convoycore.TrackItem(store, id, itemID); trackErr != nil {
-							log.Printf("gc api: convoy.remove rollback failed for current item %s tracks dep: %v", itemID, trackErr)
+							log.Printf("pc api: convoy.remove rollback failed for current item %s tracks dep: %v", itemID, trackErr)
 						}
 					}
 					rollbackConvoyMembershipRemoval(store, id, applied, snapshots, "convoy.remove")
@@ -368,7 +368,7 @@ func rollbackConvoyTracks(store beads.Store, convoyID string, applied []string, 
 	for i := len(applied) - 1; i >= 0; i-- {
 		itemID := applied[i]
 		if err := convoycore.UntrackItem(store, convoyID, itemID); err != nil {
-			log.Printf("gc api: %s rollback failed for item %s tracks dep: %v", op, itemID, err)
+			log.Printf("pc api: %s rollback failed for item %s tracks dep: %v", op, itemID, err)
 		}
 	}
 }
@@ -385,12 +385,12 @@ func rollbackConvoyMembershipRemoval(store beads.Store, convoyID string, applied
 		if snapshot.ParentID == convoyID {
 			prev := snapshot.ParentID
 			if err := store.Update(itemID, beads.UpdateOpts{ParentID: &prev}); err != nil {
-				log.Printf("gc api: %s rollback failed for item %s parent (→ %q): %v", op, itemID, prev, err)
+				log.Printf("pc api: %s rollback failed for item %s parent (→ %q): %v", op, itemID, prev, err)
 			}
 		}
 		if snapshot.HadTrack {
 			if err := convoycore.TrackItem(store, convoyID, itemID); err != nil {
-				log.Printf("gc api: %s rollback failed for item %s tracks dep: %v", op, itemID, err)
+				log.Printf("pc api: %s rollback failed for item %s tracks dep: %v", op, itemID, err)
 			}
 		}
 	}

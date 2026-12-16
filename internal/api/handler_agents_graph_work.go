@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // graphSessionAssigneeInfix is the literal separating an agent's session name

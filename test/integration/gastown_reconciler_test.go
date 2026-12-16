@@ -93,7 +93,7 @@ func writeReconcilerToml(t *testing.T, cityDir, cityName string, agentBlocks str
 // it, and registers cleanup. Returns the city directory path.
 //
 // Uses the init -> overwrite -> start pattern (no intermediate stop) to
-// avoid a race where gc stop is not fully synchronous and gc start can
+// avoid a race where pc stop is not fully synchronous and pc start can
 // fail with "standalone controller already running".
 func setupReconcilerCity(t *testing.T, agentBlocks string) string {
 	t.Helper()
@@ -112,19 +112,19 @@ func setupReconcilerCity(t *testing.T, agentBlocks string) string {
 
 	out, err := runGCWithEnv(env, "", "init", "--skip-provider-readiness", "--file", configPath, cityDir)
 	if err != nil {
-		t.Fatalf("gc init --file failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc init --file failed: %v\noutput: %s", err, out)
 	}
 	registerCityCommandEnv(cityDir, env)
 
 	t.Cleanup(func() {
 		unregisterCityCommandEnv(cityDir)
 		if out, err := runGCWithEnv(env, "", "stop", cityDir); err != nil {
-			t.Logf("cleanup: gc stop %s: %v\n%s", cityDir, err, out)
+			t.Logf("cleanup: pc stop %s: %v\n%s", cityDir, err, out)
 		}
 		// --wait so the supervisor and its controller subprocesses are
 		// confirmed exited before t.TempDir() / fixRootOwnedFiles run.
 		if out, err := runGCWithEnv(env, "", "supervisor", "stop", "--wait"); err != nil {
-			t.Logf("cleanup: gc supervisor stop --wait: %v\n%s", err, out)
+			t.Logf("cleanup: pc supervisor stop --wait: %v\n%s", err, out)
 		}
 		fixRootOwnedFiles(cityDir)
 	})
@@ -132,7 +132,7 @@ func setupReconcilerCity(t *testing.T, agentBlocks string) string {
 	return cityDir
 }
 
-// waitForSession polls gc session list until the given agent name appears
+// waitForSession polls pc session list until the given agent name appears
 // or the timeout expires.
 func waitForSession(t *testing.T, cityDir, agentName string, timeout time.Duration) {
 	t.Helper()
@@ -148,7 +148,7 @@ func waitForSession(t *testing.T, cityDir, agentName string, timeout time.Durati
 	t.Fatalf("session %q not found within %s\nsession list:\n%s", agentName, timeout, out)
 }
 
-// waitForSessionCount polls gc session list until at least count sessions
+// waitForSessionCount polls pc session list until at least count sessions
 // matching the given prefix appear or the timeout expires.
 func waitForSessionCount(t *testing.T, cityDir, prefix string, count int, timeout time.Duration) {
 	t.Helper()
@@ -199,7 +199,7 @@ func TestGastown_Reconciler_AlwaysSessionStarts(t *testing.T) {
 	agentBlocks := fmt.Sprintf(`[[agent]]
 name = "worker"
 start_command = %s
-`, quote("bash $GC_CITY/.gc/scripts/stuck-agent.sh"))
+`, quote("bash $PC_CITY/.pc/scripts/stuck-agent.sh"))
 
 	cityDir := setupReconcilerCity(t, agentBlocks)
 
@@ -257,7 +257,7 @@ func TestGastown_Reconciler_SuspendedAgentSkipped(t *testing.T) {
 name = "sleeper"
 start_command = %s
 suspended = true
-`, quote("bash $GC_CITY/.gc/scripts/stuck-agent.sh"))
+`, quote("bash $PC_CITY/.pc/scripts/stuck-agent.sh"))
 
 	cityDir := setupReconcilerCity(t, agentBlocks)
 
@@ -277,7 +277,7 @@ start_command = %s
 min_active_sessions = 1
 max_active_sessions = 3
 scale_check = "echo 2"
-`, quote("bash $GC_CITY/.gc/scripts/stuck-agent.sh"))
+`, quote("bash $PC_CITY/.pc/scripts/stuck-agent.sh"))
 
 	cityDir := setupReconcilerCity(t, agentBlocks)
 
@@ -287,7 +287,7 @@ scale_check = "echo 2"
 	// Verify exactly 2, not 3 (check returns 2, max is 3).
 	out, err := gc(cityDir, "session", "list")
 	if err != nil {
-		t.Fatalf("gc session list failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc session list failed: %v\noutput: %s", err, out)
 	}
 	count := countSessionsByPrefix(out, "scaler")
 	if count != 2 {
@@ -299,7 +299,7 @@ scale_check = "echo 2"
 // reconciler converges multiple independent agents to the running state.
 // All agents should be present in the session list after convergence.
 func TestGastown_Reconciler_MultipleAgentsConverge(t *testing.T) {
-	sleepCmd := quote("bash $GC_CITY/.gc/scripts/stuck-agent.sh")
+	sleepCmd := quote("bash $PC_CITY/.pc/scripts/stuck-agent.sh")
 	agentBlocks := fmt.Sprintf(`[[agent]]
 name = "alpha"
 start_command = %s
@@ -323,7 +323,7 @@ start_command = %s
 	// Verify all three are present simultaneously.
 	out, err := gc(cityDir, "session", "list")
 	if err != nil {
-		t.Fatalf("gc session list failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc session list failed: %v\noutput: %s", err, out)
 	}
 	for _, name := range []string{"alpha", "beta", "gamma"} {
 		if !strings.Contains(out, name) {
@@ -331,9 +331,9 @@ start_command = %s
 		}
 	}
 
-	// Verify gc stop succeeds cleanly.
+	// Verify pc stop succeeds cleanly.
 	out, err = gc("", "stop", cityDir)
 	if err != nil {
-		t.Fatalf("gc stop failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc stop failed: %v\noutput: %s", err, out)
 	}
 }

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/storehealth"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/storehealth"
 )
 
 // storeHealthCacheTTL is the refresh interval for the /v0/status
@@ -71,7 +71,7 @@ func (s *Server) cachedStoreHealthEntry(now time.Time) *StatusStoreHealth {
 }
 
 // computeStoreHealth measures the Dolt store on disk and the latest
-// gc.store.maintenance event via the server's State. Returns nil when
+// pc.store.maintenance event via the server's State. Returns nil when
 // the city path is empty (no state to measure against).
 func (s *Server) computeStoreHealth(ctx context.Context) (*StatusStoreHealth, error) {
 	cityPath := s.state.CityPath()

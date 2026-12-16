@@ -20,11 +20,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gastownhall/gascity/internal/processenv"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/runtime/proctable"
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/processenv"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime/proctable"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 // Provenance: This file was copied from github.com/steveyegge/gastown
@@ -46,7 +46,7 @@ const pollInterval = 100 * time.Millisecond
 // idles at grok's welcome screen forever. Skip the pre-Enter Escape for grok
 // (like the other send-keys-driven TUIs). See ga-3xu / grok-engagement follow-up.
 // The list doubles as a process-name fallback when the pane lacks a
-// GC_PROVIDER env var; mimocode's binary names differ from its provider
+// PC_PROVIDER env var; mimocode's binary names differ from its provider
 // name ("mimo" wrapper, ".mimocode" compiled child), so both are listed
 // alongside the family name.
 var providersSkippingEscapeBeforeEnter = []string{"claude", "codex", "copilot", "cursor", "gemini", "grok", "kimi", "mimocode", "mimo", ".mimocode", "opencode", "pi", "antigravity"}
@@ -60,7 +60,7 @@ var defaultNudgeSubmitKeySequence = []string{"Enter"}
 // nudgeSubmitKeySequences declares, per provider family, the ordered tmux
 // key names sent (via sendNudgeSubmitSequence) to submit a pasted nudge —
 // the "declarative per-provider nudge submit-key sequence" design from
-// upstream gastownhall/gascity#4706. A family with no entry here gets
+// upstream honki12345/plasma-city#4706. A family with no entry here gets
 // defaultNudgeSubmitKeySequence.
 //
 // #4706 was filed against a k8s codex agent whose first turn never started:
@@ -79,7 +79,7 @@ var defaultNudgeSubmitKeySequence = []string{"Enter"}
 // bare Enter would be swallowed exactly like the first one.
 //
 // This table does NOT yet contain an entry for the claude-specific stall
-// this patch was scoped to fix (ra-oudpha finding-3 / gascity#5012, #5013's
+// this patch was scoped to fix (ra-oudpha finding-3 / plasmacity#5012, #5013's
 // "LIVE RESIDUAL": a claude TUI composer left with pasted-but-unsubmitted
 // text even after the unconfirmed-submit and clear-before-paste fixes
 // landed). Investigation (see ra-oudpha comments) could not identify a wrong
@@ -133,10 +133,10 @@ type Config struct {
 	SocketName string
 	// RuntimeDir is the city runtime root under which per-session
 	// diagnostics are persisted. Production sets it to
-	// citylayout.RuntimePath(cityPath), which is "<city>/.gc" -- this doc
-	// said ".gc/runtime" and it was wrong, which is the same mistake gc
+	// citylayout.RuntimePath(cityPath), which is "<city>/.pc" -- this doc
+	// said ".pc/runtime" and it was wrong, which is the same mistake pc
 	// doctor made when it went looking for these artifacts under
-	// .gc/runtime/sessions and found a permanently empty directory
+	// .pc/runtime/sessions and found a permanently empty directory
 	// (dr-6siig HIGH 1). Resolve the subdirectory through
 	// citylayout.SessionDiagnosticsDirForRuntimeDir, never by joining a
 	// literal. Empty disables the durable capture, so ad-hoc invocations
@@ -249,7 +249,7 @@ var (
 )
 
 // ErrNoCurrentTarget is tmux's reply when the server IS alive but holds no
-// sessions (exit-empty off — gc's configured default). It wraps ErrNoServer so
+// sessions (exit-empty off — pc's configured default). It wraps ErrNoServer so
 // existing idempotent-teardown callers are unchanged; only the new-session
 // preflight distinguishes it.
 var ErrNoCurrentTarget = fmt.Errorf("%w: no current target", ErrNoServer)
@@ -360,14 +360,14 @@ type Tmux struct {
 	hiddenAttachClients  map[string]*hiddenAttachClient
 	hiddenAttachSeq      atomic.Uint64
 
-	// pokeMu guards pokes, which tracks gc's own send-keys per session so
+	// pokeMu guards pokes, which tracks pc's own send-keys per session so
 	// GetSessionActivity can discount activity that is only our poke's echo
 	// (see discountPokeActivity).
 	pokeMu sync.Mutex
 	pokes  map[string]pokeInfo
 
 	// agentSlice wraps pane commands in a transient systemd user scope when
-	// GC_AGENT_SLICE is set (see AgentSliceEnv in agent_slice.go).
+	// PC_AGENT_SLICE is set (see AgentSliceEnv in agent_slice.go).
 	agentSlice agentSliceWrapper
 
 	// serverSocketObserver observes a named socket only after tmux reports
@@ -377,11 +377,11 @@ type Tmux struct {
 	serverSocketObserver func(context.Context, string) error
 }
 
-// pokeInfo records a gc-initiated send-keys ("poke", e.g. a wake or nudge) to a
+// pokeInfo records a pc-initiated send-keys ("poke", e.g. a wake or nudge) to a
 // session: when it happened, and the genuine session activity observed just
 // before it.
 type pokeInfo struct {
-	at    time.Time // when gc sent the keystrokes
+	at    time.Time // when pc sent the keystrokes
 	prior time.Time // genuine GetSessionActivity immediately before the poke
 }
 
@@ -1301,7 +1301,7 @@ func (t *Tmux) KillServer() error {
 	return err
 }
 
-// ConfigureServer sets tmux server options required for Gas City lifecycle
+// ConfigureServer sets tmux server options required for Plasma City lifecycle
 // ownership. It is safe to call repeatedly because the wrapper may outlive the
 // server bound to its socket.
 func (t *Tmux) ConfigureServer() error {
@@ -1741,7 +1741,7 @@ func (t *Tmux) WakePaneIfDetached(target string) {
 }
 
 func (t *Tmux) providerEnv(target string) string {
-	provider, err := t.GetEnvironment(target, "GC_PROVIDER")
+	provider, err := t.GetEnvironment(target, "PC_PROVIDER")
 	if err != nil {
 		return ""
 	}
@@ -1800,7 +1800,7 @@ func (t *Tmux) ensureHiddenAttachedClient(target string) error {
 	// fast-path IsSessionAttached check, so an attach that races ahead of the
 	// hook is still caught; an empty channel (set-hook failed) falls back to the
 	// legacy poll.
-	channel := fmt.Sprintf("gc-hidden-attach-%d", t.hiddenAttachSeq.Add(1))
+	channel := fmt.Sprintf("pc-hidden-attach-%d", t.hiddenAttachSeq.Add(1))
 	if _, err := t.run("set-hook", "-t", target, "client-attached", "wait-for -S "+channel); err != nil {
 		channel = ""
 	}
@@ -1989,14 +1989,14 @@ func (t *Tmux) sendHiddenAttachedKeys(target string, keys ...string) (bool, erro
 		}
 		seqs[i] = seq
 	}
-	// A hidden attach client injects gc's own keystrokes just like NudgeSession,
+	// A hidden attach client injects pc's own keystrokes just like NudgeSession,
 	// so record a poke here too — mirroring sendHiddenAttachedText. Without it, the
 	// detached-Gemini rewind picker keys ResetInterruptedTurn drives through
-	// SendKeys (and the detached Interrupt's Ctrl-C) would let gc's own final
+	// SendKeys (and the detached Interrupt's Ctrl-C) would let pc's own final
 	// keystroke echo count as the agent responding once the sequence outlasts
 	// pokeEcho (see discountPokeActivity). beginPoke captures the genuine prior
 	// before the first write — carrying a still-unanswered earlier poke's baseline
-	// forward so chained gc echoes don't become the new prior — and stamps it only
+	// forward so chained pc echoes don't become the new prior — and stamps it only
 	// after the last key lands. A failed write records nothing.
 	commitPoke := t.beginPoke(target)
 	for _, seq := range seqs {
@@ -2021,10 +2021,10 @@ func (t *Tmux) sendHiddenAttachedText(target, text string) (bool, error) {
 	if text == "" {
 		return true, nil
 	}
-	// A hidden attach client injects gc's own keystrokes just like NudgeSession,
+	// A hidden attach client injects pc's own keystrokes just like NudgeSession,
 	// so record a poke here too (the residual NudgeNow gap): capture the
 	// pre-nudge activity before the first write and stamp it only after the
-	// trailing Enter is delivered, so a later GetSessionActivity discounts gc's
+	// trailing Enter is delivered, so a later GetSessionActivity discounts pc's
 	// echo instead of counting this nudge as the agent responding (see
 	// discountPokeActivity). A failed write records nothing.
 	commitPoke := t.beginPoke(target)
@@ -2061,7 +2061,7 @@ func isCommandTooLongError(err error) bool {
 
 func nextPasteBufferName() string {
 	seq := atomic.AddUint64(&pasteBufferSeq, 1)
-	return fmt.Sprintf("gc-nudge-%d-%d", os.Getpid(), seq)
+	return fmt.Sprintf("pc-nudge-%d-%d", os.Getpid(), seq)
 }
 
 func (t *Tmux) sendLiteralText(target, text string) error {
@@ -2076,7 +2076,7 @@ func (t *Tmux) sendLiteralText(target, text string) error {
 }
 
 func (t *Tmux) pasteLiteralText(target, text string) error {
-	tmp, err := os.CreateTemp("", "gc-tmux-paste-*")
+	tmp, err := os.CreateTemp("", "pc-tmux-paste-*")
 	if err != nil {
 		return fmt.Errorf("creating tmux paste buffer file: %w", err)
 	}
@@ -2510,7 +2510,7 @@ func submitVerifyEligibleFamily(family string) bool {
 // nudgeSubmitKeySequence resolves target's declared submit key sequence (see
 // nudgeSubmitKeySequences), identifying the provider family the same way
 // submitVerifyEligible and shouldSendEscapeBeforeEnter do: prefer the
-// GC_PROVIDER pane environment variable, falling back to a process-name
+// PC_PROVIDER pane environment variable, falling back to a process-name
 // sniff for panes without it (ad hoc sessions, some test harnesses).
 func (t *Tmux) nudgeSubmitKeySequence(target string) []string {
 	if provider := t.providerEnv(target); provider != "" {
@@ -2689,13 +2689,13 @@ func (t *Tmux) nudgeSession(
 
 	// Snapshot genuine activity BEFORE the first keystroke, and stamp the poke
 	// only once delivery is actually confirmed (see delivered below). This
-	// mirrors recordPoke/GetSessionActivity (see discountPokeActivity) so gc's
+	// mirrors recordPoke/GetSessionActivity (see discountPokeActivity) so pc's
 	// own nudge keystrokes don't inflate last_active, but captures prior up
 	// front and stamps `at` after the LAST keystroke: submitEnterAndConfirm's
 	// polling can burn several seconds — longer than pokeEcho — so stamping at
 	// entry would let the final Enter's echo land outside the discount window.
 	// pokePrior also carries a still-unanswered earlier poke's baseline forward
-	// so chained nudges inside pokeGrace don't record gc's own echo as prior.
+	// so chained nudges inside pokeGrace don't record pc's own echo as prior.
 	commitPoke := t.beginPoke(session)
 	delivered := false
 	defer func() {
@@ -2862,7 +2862,7 @@ func (t *Tmux) nudgeSession(
 	// successful send as ErrNudgeSubmitUnconfirmed (the verified path's
 	// signal for "the submit MAY have failed, please retry") was tried and
 	// reverted here: this branch's callers (the queue drain in
-	// cmd/gc/cmd_nudge.go, mail-notify dedup) treat that error as a genuine
+	// cmd/pc/cmd_nudge.go, mail-notify dedup) treat that error as a genuine
 	// delivery failure and re-enqueue/resend, so a family that can never
 	// confirm would have every successful nudge duplicated and eventually
 	// dead-lettered. Instead, keep reporting success on send and record a
@@ -2973,7 +2973,7 @@ func (t *Tmux) NudgePane(pane, message string) error {
 }
 
 func (t *Tmux) shouldSendEscapeBeforeEnter(target string) bool {
-	provider, err := t.GetEnvironment(target, "GC_PROVIDER")
+	provider, err := t.GetEnvironment(target, "PC_PROVIDER")
 	if err == nil && providerEnvSkipsEscape(provider) {
 		return false
 	}
@@ -3311,7 +3311,7 @@ func (t *Tmux) FindAgentPane(session string) (string, error) {
 		}
 
 		// Descendant walk: agents under shells ("bash -c 'exec claude'")
-		// or wrapper roots (systemd-run when GC_AGENT_SLICE is set) keep
+		// or wrapper roots (systemd-run when PC_AGENT_SLICE is set) keep
 		// the shell/wrapper as pane_current_command — same unconditional
 		// descendant fallback as IsRuntimeRunning.
 		if hasDescendantWithNames(panePID, processNames, 0) {
@@ -3502,12 +3502,12 @@ func (t *Tmux) IsSessionRunning(session string) bool {
 // GetSessionActivity returns the last genuine agent activity time for a session.
 //
 // It is built on tmux per-window activity (rawSessionActivity) but discounts
-// activity that is only gc's own send-keys echo. gc wakes/nudges agents by
+// activity that is only pc's own send-keys echo. pc wakes/nudges agents by
 // sending keystrokes into the pane, which advances #{window_activity} even when
 // the agent never runs a turn (the park-on-wake loop). Without discounting, a
 // woken-but-unresponsive agent looks perpetually active, misleading last_active
 // and the idle / auto-suspend / reconciler logic keyed off it. See
-// discountPokeActivity. This is LLM-agnostic: purely gc input vs pane output, so
+// discountPokeActivity. This is LLM-agnostic: purely pc input vs pane output, so
 // it holds for Claude Code, Codex, or any agent CLI running in the pane.
 func (t *Tmux) GetSessionActivity(session string) (time.Time, error) {
 	wa, err := t.rawSessionActivity(session)
@@ -3543,7 +3543,7 @@ func (t *Tmux) rawSessionActivity(session string) (time.Time, error) {
 }
 
 // recordPoke snapshots the genuine session activity and timestamps a
-// gc-initiated send-keys ("poke", e.g. a wake/nudge), so a later
+// pc-initiated send-keys ("poke", e.g. a wake/nudge), so a later
 // GetSessionActivity can discount the poke's own keystroke echo.
 func (t *Tmux) recordPoke(session string) {
 	prior, err := t.GetSessionActivity(session)
@@ -3570,7 +3570,7 @@ func (t *Tmux) recordPokeAt(session string, prior, at time.Time) {
 // which also carries a still-unanswered earlier poke's baseline forward) and
 // returns a commit closure. Callers invoke commit only after the nudge's final
 // keystroke is confirmed delivered; it stamps the poke so a later
-// GetSessionActivity discounts gc's own keystroke echo (see discountPokeActivity)
+// GetSessionActivity discounts pc's own keystroke echo (see discountPokeActivity)
 // instead of counting the nudge as the agent responding. A nudge that never
 // confirms delivery must not call commit, leaving last_active untouched. This is
 // the shared prior-before-write / stamp-after-delivery contract used by
@@ -3583,7 +3583,7 @@ func (t *Tmux) beginPoke(session string) (commit func()) {
 // pokePrior snapshots the genuine session activity to record as a new poke's
 // prior. It reads raw window activity but, when an earlier unanswered poke is
 // still on record, carries that poke's prior forward (see pokePriorBaseline) so
-// chained gc nudges inside pokeGrace don't ratchet last_active up to gc's own
+// chained pc nudges inside pokeGrace don't ratchet last_active up to pc's own
 // earlier keystroke echo. Returns the zero time when raw activity cannot be
 // read, matching GetSessionActivity's degradation (discountPokeActivity then
 // declines to discount a zero prior).
@@ -3599,7 +3599,7 @@ func (t *Tmux) pokePrior(session string) time.Time {
 }
 
 // discountPokeActivity resolves the genuine activity time from the raw tmux
-// window activity (wa), the last recorded gc poke (pk) and the current time.
+// window activity (wa), the last recorded pc poke (pk) and the current time.
 //
 // If wa is only the poke's own keystroke echo (within pokeEcho of the poke) AND
 // the grace window has elapsed with no later agent output, it returns the
@@ -3623,7 +3623,7 @@ func discountPokeActivity(wa time.Time, pk pokeInfo, now time.Time) time.Time {
 // activity is only that poke's own echo (raw within pokeEcho of the earlier
 // poke, i.e. no genuine agent output since), the last genuine activity is the
 // earlier poke's prior, so it is carried forward. This stops chained unanswered
-// nudges inside pokeGrace from recording gc's own earlier nudge echo as the new
+// nudges inside pokeGrace from recording pc's own earlier nudge echo as the new
 // baseline — which discountPokeActivity would otherwise later surface as
 // last_active, masking a stalled agent. Otherwise the freshly observed raw
 // activity is genuine and becomes the new prior. Pure function for testability.
@@ -3997,7 +3997,7 @@ func (t *Tmux) SendNotificationBanner(session, from, subject string) error {
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 📬 NEW MAIL from %s
 Subject: %s
-Run: gc mail inbox
+Run: pc mail inbox
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 '`, from, subject)
 
@@ -4100,7 +4100,7 @@ func (t *Tmux) resolveSessionProcessNames(session string) []string {
 // Returns nil when a non-excluded command is detected, or error on timeout.
 //
 // Known pane-root wrappers (see wrapperCommands, e.g. systemd-run under
-// GC_AGENT_SLICE) are treated as excluded regardless of excludeCommands: a
+// PC_AGENT_SLICE) are treated as excluded regardless of excludeCommands: a
 // wrapped pane reports the wrapper as pane_current_command for the pane's
 // whole lifetime, so first sight of the wrapper does not mean the agent
 // command has appeared.
@@ -4297,7 +4297,7 @@ func (t *Tmux) WaitForRuntimeReady(ctx context.Context, session string, rc *Runt
 // Claude Code uses ❯ (U+276F) as the prompt character.
 const (
 	DefaultReadyPromptPrefix = "❯ "
-	sessionReadyPromptEnvKey = "GC_READY_PROMPT_PREFIX"
+	sessionReadyPromptEnvKey = "PC_READY_PROMPT_PREFIX"
 	// promptObservationLines widens prompt detection beyond the pane footer.
 	// Claude's welcome/idle UI can leave several blank rows below the prompt,
 	// so capturing only the last handful of lines misses the ready indicator.
@@ -4455,7 +4455,7 @@ func waitForIdlePoll(ctx context.Context) error {
 // WaitForInterruptBoundary waits for a provider-native interrupt
 // acknowledgement before the next user turn is injected.
 func (t *Tmux) WaitForInterruptBoundary(ctx context.Context, session string, since time.Time, timeout time.Duration) error {
-	provider, _ := t.GetEnvironment(session, "GC_PROVIDER")
+	provider, _ := t.GetEnvironment(session, "PC_PROVIDER")
 	switch strings.TrimSpace(provider) {
 	case "", "codex":
 		// Continue below. Empty provider env can happen in tests or with

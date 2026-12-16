@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // ReadKiroFile reads a Kiro ACP session JSONL file and converts it to the
-// standard Session format used by GC session logs.
+// standard Session format used by PC session logs.
 func ReadKiroFile(path string, _ int) (*Session, error) {
 	return readKiroFile(path, "kiro")
 }

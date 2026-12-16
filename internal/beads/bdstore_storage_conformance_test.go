@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 func TestBdStoreCreateStorageFlagConformance(t *testing.T) {
@@ -126,7 +126,7 @@ func TestBdStoreCreateFullFlagConformance(t *testing.T) {
 			"description":"body",
 			"labels":["alpha","beta"],
 			"needs":["bd-dep","validates:bd-check"],
-			"metadata":{"from":"sender","gc.kind":"session","route":"a/b"},
+			"metadata":{"from":"sender","pc.kind":"session","route":"a/b"},
 			"defer_until":"2026-06-01T12:30:00Z",
 			"no_history":true
 		}`), nil
@@ -144,7 +144,7 @@ func TestBdStoreCreateFullFlagConformance(t *testing.T) {
 		Labels:      []string{"alpha", "beta"},
 		ParentID:    "bd-parent",
 		From:        "sender",
-		Metadata:    map[string]string{"gc.kind": "session", "route": "a/b"},
+		Metadata:    map[string]string{"pc.kind": "session", "route": "a/b"},
 		DeferUntil:  &deferUntil,
 	}, beads.StorageNoHistory)
 	if err != nil {
@@ -169,8 +169,8 @@ func TestBdStoreCreateFullFlagConformance(t *testing.T) {
 	assertArgPresence(t, gotArgs, "--ephemeral", false)
 
 	metadata := metadataArg(t, gotArgs)
-	if metadata["from"] != "sender" || metadata["gc.kind"] != "session" || metadata["route"] != "a/b" {
-		t.Fatalf("metadata arg = %#v, want from/gc.kind/route preserved", metadata)
+	if metadata["from"] != "sender" || metadata["pc.kind"] != "session" || metadata["route"] != "a/b" {
+		t.Fatalf("metadata arg = %#v, want from/pc.kind/route preserved", metadata)
 	}
 	if !created.NoHistory || created.Ephemeral {
 		t.Fatalf("created storage = ephemeral:%v no_history:%v, want no-history", created.Ephemeral, created.NoHistory)
@@ -256,7 +256,7 @@ func TestBdStoreApplyGraphPlanStorageFlagConformance(t *testing.T) {
 
 			result, err := store.ApplyGraphPlanWithStorage(t.Context(), &beads.GraphApplyPlan{
 				Nodes: []beads.GraphApplyNode{
-					{Key: "root", Title: "Root", Metadata: map[string]string{"gc.kind": "wisp"}},
+					{Key: "root", Title: "Root", Metadata: map[string]string{"pc.kind": "wisp"}},
 					{Key: "child", Title: "Child", ParentKey: "root"},
 				},
 			}, tc.storage)

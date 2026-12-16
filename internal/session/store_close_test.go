@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // closeInterferenceStore wraps a store and runs interfere immediately before
@@ -78,7 +78,7 @@ var closeTestNow = time.Date(2026, 9, 28, 1, 2, 3, 0, time.UTC)
 // the closed-but-awake strand. A wake stamps state=awake after Close has read
 // the row. Before the fix, Close wrote ClosePatch and then closed the row as
 // two writes, so the awake stamp landed between them and the row came to rest
-// status=closed state=awake. The reconciler and `gc session list` read that as
+// status=closed state=awake. The reconciler and `pc session list` read that as
 // a live session. With a store that provides the atomic close, the stale write
 // loses nothing it should keep: the fence refuses the first attempt, Close
 // re-reads, and the retry publishes closed and drained in one write.

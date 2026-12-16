@@ -100,7 +100,7 @@ export interface CityContext<TGc = unknown, TConfig = unknown> {
    *  cities/ root via path.join's `..` normalization. */
   cityDataDir: string;
   /** Host-owned supervisor handle. Module contracts must not assume GC-owned methods. */
-  gc: TGc;
+  pc: TGc;
   /** Read-only runtime config exposed to modules. Backend re-types this
    *  as `DashboardRuntimeConfig` via the local wrapper. */
   config: TConfig;

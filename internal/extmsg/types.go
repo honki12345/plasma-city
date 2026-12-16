@@ -161,17 +161,17 @@ type AdapterCapabilities struct {
 // PublishRequest is a request to publish a message to an external conversation.
 //
 // JSON tags are required: this struct is serialized over the HTTP wire to
-// out-of-process adapters (gc → adapter `/publish`), and the adapter side
+// out-of-process adapters (pc → adapter `/publish`), and the adapter side
 // parses snake_case keys. Without tags, Go marshals fields as PascalCase,
 // and case-insensitive matching on the receiver does not bridge the
 // underscore difference (so `ReplyToMessageID` would not match the
 // adapter's `reply_to_message_id` tag and the field would silently zero).
 //
-// SessionID is the originating gc session id. Adapters that need it for
+// SessionID is the originating pc session id. Adapters that need it for
 // per-session behavior (e.g. Slack `chat:write.customize` identity
-// overrides) read this field directly. Until gc-kvt landed, gc forwarded
+// overrides) read this field directly. Until pc-kvt landed, pc forwarded
 // the session id under `Metadata["source_session_id"]` instead;
-// adapters may still honor that key as a legacy fallback for old gc
+// adapters may still honor that key as a legacy fallback for old pc
 // binaries, but new code should rely on SessionID.
 type PublishRequest struct {
 	SessionID        string            `json:"session_id,omitempty"`

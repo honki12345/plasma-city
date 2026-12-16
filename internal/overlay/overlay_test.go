@@ -191,13 +191,13 @@ func TestCopyDirWithSkip_SkipDirExcludesSubtree(t *testing.T) {
 	dst := t.TempDir()
 
 	writeFile(t, filepath.Join(src, "top.txt"), "top")
-	mkdirAll(t, filepath.Join(src, ".gc"))
-	writeFile(t, filepath.Join(src, ".gc", "state.json"), "state")
+	mkdirAll(t, filepath.Join(src, ".pc"))
+	writeFile(t, filepath.Join(src, ".pc", "state.json"), "state")
 	mkdirAll(t, filepath.Join(src, "keep"))
 	writeFile(t, filepath.Join(src, "keep", "data.txt"), "data")
 
 	skip := func(relPath string, isDir bool) bool {
-		return isDir && relPath == ".gc"
+		return isDir && relPath == ".pc"
 	}
 
 	var stderr bytes.Buffer
@@ -207,8 +207,8 @@ func TestCopyDirWithSkip_SkipDirExcludesSubtree(t *testing.T) {
 
 	assertFileContent(t, filepath.Join(dst, "top.txt"), "top")
 	assertFileContent(t, filepath.Join(dst, "keep", "data.txt"), "data")
-	if _, err := os.Stat(filepath.Join(dst, ".gc")); !os.IsNotExist(err) {
-		t.Error(".gc directory should not have been copied")
+	if _, err := os.Stat(filepath.Join(dst, ".pc")); !os.IsNotExist(err) {
+		t.Error(".pc directory should not have been copied")
 	}
 }
 
@@ -245,8 +245,8 @@ func TestCopyDir_MergesSettingsJSON(t *testing.T) {
 	// Pre-populate dst with base hooks.
 	baseJSON := `{
   "hooks": {
-    "SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "gc prime"}]}],
-    "Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "gc hook --inject"}]}]
+    "SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "pc prime"}]}],
+    "Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "pc hook --inject"}]}]
   }
 }`
 	writeFile(t, filepath.Join(dst, ".claude", "settings.json"), baseJSON)
@@ -330,7 +330,7 @@ func TestCopyDir_MergeableNewFileCanonicalizesJSON(t *testing.T) {
 	src := t.TempDir()
 	dst := t.TempDir()
 
-	writeFile(t, filepath.Join(src, ".codex", "hooks.json"), `{"hooks":{"SessionStart":[{"matcher":"","hooks":[{"type":"command","command":"gc prime && gc hook"}]}]}}`)
+	writeFile(t, filepath.Join(src, ".codex", "hooks.json"), `{"hooks":{"SessionStart":[{"matcher":"","hooks":[{"type":"command","command":"pc prime && pc hook"}]}]}}`)
 
 	var stderr bytes.Buffer
 	if err := CopyDir(src, dst, &stderr); err != nil {

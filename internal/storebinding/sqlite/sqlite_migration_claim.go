@@ -3,7 +3,7 @@ package sqlite
 import (
 	"fmt"
 
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // validateSQLiteMigrationGuardClaim confirms that the generic coordinator's

@@ -12,11 +12,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // ScanBySessionID returns live agent root processes whose environment carries
-// GC_SESSION_ID equal to id. Empty id returns all roots with any GC_SESSION_ID.
+// PC_SESSION_ID equal to id. Empty id returns all roots with any PC_SESSION_ID.
 func ScanBySessionID(id string) ([]runtime.LiveRuntime, error) {
 	if err := liveScanGuard(); err != nil {
 		return []runtime.LiveRuntime{}, err
@@ -25,9 +25,9 @@ func ScanBySessionID(id string) ([]runtime.LiveRuntime, error) {
 }
 
 // IsScanRoot reports whether pid should be treated as an agent root. A root
-// carries a GC_SESSION_ID, is not itself infrastructure — a tmux server or
+// carries a PC_SESSION_ID, is not itself infrastructure — a tmux server or
 // client is never a root, whoever its parent is — and sits outside its
-// parent's envelope: the parent is gone, carries a different GC_SESSION_ID,
+// parent's envelope: the parent is gone, carries a different PC_SESSION_ID,
 // or is infrastructure.
 func IsScanRoot(pid int) bool {
 	if err := liveScanGuard(); err != nil {
@@ -46,7 +46,7 @@ func IsScanRoot(pid int) bool {
 	if err != nil || len(env) == 0 {
 		return false
 	}
-	sessionID := env["GC_SESSION_ID"]
+	sessionID := env["PC_SESSION_ID"]
 	if sessionID == "" {
 		return false
 	}
@@ -114,7 +114,7 @@ func scanProcEntry(root, entryName, id string) (runtime.LiveRuntime, bool, error
 	if len(env) == 0 {
 		return runtime.LiveRuntime{}, false, nil
 	}
-	sessionID := env["GC_SESSION_ID"]
+	sessionID := env["PC_SESSION_ID"]
 	if sessionID == "" {
 		return runtime.LiveRuntime{}, false, nil
 	}
@@ -122,10 +122,10 @@ func scanProcEntry(root, entryName, id string) (runtime.LiveRuntime, bool, error
 		return runtime.LiveRuntime{}, false, nil
 	}
 	// Infrastructure is never an agent root, whoever its parent is: the
-	// tmux server a session founded inherits its GC_SESSION_ID and
+	// tmux server a session founded inherits its PC_SESSION_ID and
 	// reparents to init, and the parent test below would report it — and
 	// the orphan sweep would kill the server every agent in the city
-	// shares (gastownhall/gascity#5392).
+	// shares (honki12345/plasma-city#5392).
 	if isInfrastructureProcess(root, pid) {
 		return runtime.LiveRuntime{}, false, nil
 	}
@@ -136,10 +136,10 @@ func scanProcEntry(root, entryName, id string) (runtime.LiveRuntime, bool, error
 	if !rootProcess {
 		return runtime.LiveRuntime{}, false, nil
 	}
-	epoch, _ := strconv.Atoi(env["GC_RUNTIME_EPOCH"])
-	city := env["GC_CITY_PATH"]
+	epoch, _ := strconv.Atoi(env["PC_RUNTIME_EPOCH"])
+	city := env["PC_CITY_PATH"]
 	if city == "" {
-		city = env["GC_CITY"]
+		city = env["PC_CITY"]
 	}
 	ppid, _, _ := readParentPID(filepath.Join(root, entryName, "stat"))
 	comm, _ := os.ReadFile(filepath.Join(root, entryName, "comm"))
@@ -211,10 +211,10 @@ func isRootWithSessionID(root string, pid int, sessionID string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if parentEnv["GC_SESSION_ID"] == sessionID && isInfrastructureProcess(root, ppid) {
+	if parentEnv["PC_SESSION_ID"] == sessionID && isInfrastructureProcess(root, ppid) {
 		return true, nil
 	}
-	return parentEnv["GC_SESSION_ID"] != sessionID, nil
+	return parentEnv["PC_SESSION_ID"] != sessionID, nil
 }
 
 // isInfrastructureProcess reports whether pid's comm names infrastructure (a

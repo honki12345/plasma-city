@@ -26,7 +26,7 @@ func TestCompactScriptSkipsRemotePhaseForNoSyncDatabase(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	writeNoSyncMarker(t, fixture.dataDir)
 
-	out, err := fixture.run(t, "remote_fetch_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "remote_fetch_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact should succeed locally for a .no-sync database: %v\n%s", err, out)
 	}
@@ -49,7 +49,7 @@ func TestCompactScriptSkipsRemotePhaseForNoSyncDatabase(t *testing.T) {
 		t.Fatalf(".no-sync database must not be pushed:\n%s", log)
 	}
 
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	if _, err := os.Stat(marker); !os.IsNotExist(err) {
 		markerData, _ := os.ReadFile(marker)
 		t.Fatalf(".no-sync database must not get a pending-push marker (stat err=%v):\n%s", err, markerData)
@@ -64,11 +64,11 @@ func TestCompactScriptSkipsRemotePhaseForNoSyncDatabase(t *testing.T) {
 func TestCompactScriptClearsPendingPushMarkerWhenDatabaseBecomesNoSync(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 
-	firstOut, err := fixture.run(t, "remote_fetch_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_fetch_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("initial compact should defer the push: %v\n%s", err, firstOut)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatalf("fetch failure should write pending-push marker: %v", err)
 	}
@@ -79,7 +79,7 @@ func TestCompactScriptClearsPendingPushMarkerWhenDatabaseBecomesNoSync(t *testin
 	// have been blocking compaction for weeks.
 	replaceCompactMarkerCreatedAt(t, marker, "2026-01-01T00:00:00Z")
 
-	secondOut, err := fixture.run(t, "remote_fetch_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_fetch_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact must not stay blocked on a stale push marker for a .no-sync database: %v\n%s", err, secondOut)
 	}
@@ -97,17 +97,17 @@ func TestCompactScriptClearsPendingPushMarkerWhenDatabaseBecomesNoSync(t *testin
 func TestCompactScriptDryRunPreservesPendingPushMarkerForNoSyncDatabase(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 
-	firstOut, err := fixture.run(t, "remote_fetch_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_fetch_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("initial compact should defer the push: %v\n%s", err, firstOut)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatalf("fetch failure should write pending-push marker: %v", err)
 	}
 	writeNoSyncMarker(t, fixture.dataDir)
 
-	out, err := fixture.run(t, "remote_fetch_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "GC_DOLT_COMPACT_DRY_RUN=1")
+	out, err := fixture.run(t, "remote_fetch_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "PC_DOLT_COMPACT_DRY_RUN=1")
 	if err != nil {
 		t.Fatalf("dry run should succeed: %v\n%s", err, out)
 	}
@@ -127,11 +127,11 @@ func TestCompactScriptDryRunPreservesPendingPushMarkerForNoSyncDatabase(t *testi
 func TestCompactScriptPendingPushMarkerBlocksFlattenEvenWhenFresh(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 
-	firstOut, err := fixture.run(t, "remote_fetch_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	firstOut, err := fixture.run(t, "remote_fetch_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("initial compact should defer the push: %v\n%s", err, firstOut)
 	}
-	marker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatalf("fetch failure should write pending-push marker: %v", err)
 	}
@@ -142,7 +142,7 @@ func TestCompactScriptPendingPushMarkerBlocksFlattenEvenWhenFresh(t *testing.T) 
 	// Marker is well inside the retry window — staleness cannot be the blocker.
 	replaceCompactMarkerCreatedAt(t, marker, nowStampForCompactMarker(t))
 
-	secondOut, err := fixture.run(t, "remote_fetch_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	secondOut, err := fixture.run(t, "remote_fetch_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("fresh-marker retry should not hard-fail: %v\n%s", err, secondOut)
 	}

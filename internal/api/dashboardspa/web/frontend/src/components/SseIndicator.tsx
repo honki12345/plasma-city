@@ -7,8 +7,8 @@ import { StatusBadge, type StatusTone } from './StatusBadge';
 // (live / connecting / offline); the raw machine state goes in the
 // hover title for parity with the rest of the StatusBadge usage.
 //
-// Originally inlined in /agents (gascity-dashboard-iew); extracted as
-// /runs became the second SSE consumer (gascity-dashboard-bqn).
+// Originally inlined in /agents (plasmacity-dashboard-iew); extracted as
+// /runs became the second SSE consumer (plasmacity-dashboard-bqn).
 // State is sourced directly from useGcEventRefresh — keep them linked so
 // a new connection state added to the hook produces a compile error here.
 

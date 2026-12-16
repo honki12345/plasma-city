@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // These tests pin the canonical `types.custom` contract that EnsureCanonicalConfig
-// now owns, moved out of gc-beads-bd.sh's former ensure_types_custom_in_yaml
-// shell function (gascity #2154 / PR #2315 review followup). The shell function
+// now owns, moved out of pc-beads-bd.sh's former ensure_types_custom_in_yaml
+// shell function (plasmacity #2154 / PR #2315 review followup). The shell function
 // and its four op_init call sites were deleted; these Go tests carry its
 // never-narrow merge + idempotency guarantees forward.
 

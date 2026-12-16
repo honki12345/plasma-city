@@ -6,7 +6,7 @@ import { listSupervisorMail } from '../supervisor/mailReads';
 import { OperatorConfigProvider, type OperatorConfig } from './OperatorConfigContext';
 import { ViewingAsProvider, useViewingAs, getSessionsRetryDelay } from './ViewingAsContext';
 
-// gascity-dashboard-5gg: bounded retry for supervisor sessions in the alias
+// plasmacity-dashboard-5gg: bounded retry for supervisor sessions in the alias
 // prefetch. Tests cover:
 //
 //   1. Initial fetch failure flips sessionsUnavailable=true.
@@ -222,7 +222,7 @@ describe('ViewingAsProvider — bounded sessions retry', () => {
   });
 });
 
-// gascity-dashboard-7s7: explicit coverage of the two acceptance criteria
+// plasmacity-dashboard-7s7: explicit coverage of the two acceptance criteria
 // the bead enumerates but the retry-focused suite above does not test
 // directly — first-shot sessions success leaves the flag false, and mail
 // failure is independent of the sessions-side flag.
@@ -278,7 +278,7 @@ describe('ViewingAsProvider — loadAliases initial flag transitions', () => {
   });
 });
 
-// gascity-dashboard-7ky: the sessions retry table is read by index, and
+// plasmacity-dashboard-7ky: the sessions retry table is read by index, and
 // under `noUncheckedIndexedAccess` the read is typed `number | undefined`.
 // If the caller's bounds check ever weakens, `setTimeout(fn, undefined)`
 // would fire at 0 ms — a busy-loop retry storm. `getSessionsRetryDelay`
@@ -324,7 +324,7 @@ describe('getSessionsRetryDelay — out-of-bounds guard', () => {
   });
 });
 
-describe('ViewingAsProvider — operator identity from runtime config (gascity-dashboard-bhvn)', () => {
+describe('ViewingAsProvider — operator identity from runtime config (plasmacity-dashboard-bhvn)', () => {
   const FALLBACK: OperatorConfig = {
     operatorAlias: 'operator',
     operatorWireAlias: 'human',
@@ -373,7 +373,7 @@ describe('ViewingAsProvider — operator identity from runtime config (gascity-d
 
   it('does not yank back an explicit impersonation chosen before /config resolves', async () => {
     sessionStorage.clear();
-    sessionStorage.setItem('gascity.dashboard.viewingAs', 'mechanic');
+    sessionStorage.setItem('plasmacity.dashboard.viewingAs', 'mechanic');
     const states: Array<{ alias: string; isOperator: boolean }> = [];
     const tree = (operator: OperatorConfig) => (
       <OperatorConfigProvider operator={operator}>

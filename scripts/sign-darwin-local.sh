@@ -8,7 +8,7 @@ fi
 
 binary=$1
 binary_name=$(basename "$binary")
-identifier=${GC_SIGN_IDENTIFIER:-com.gascity.gc}
+identifier=${PC_SIGN_IDENTIFIER:-com.plasmacity.gc}
 
 if [ "$(uname -s)" != "Darwin" ]; then
 	exit 0
@@ -41,7 +41,7 @@ sign_with_stable_identity() {
 	fi
 
 	if [ "$source" = "explicit" ]; then
-		echo "failed to sign $binary_name with GC_SIGN_IDENTITY=$identity" >&2
+		echo "failed to sign $binary_name with PC_SIGN_IDENTITY=$identity" >&2
 		return 1
 	fi
 
@@ -54,7 +54,7 @@ find_stable_identity() {
 	local pattern
 	local candidate
 
-	for pattern in 'Apple Development:' 'Developer ID Application:' 'GasCity Dev'; do
+	for pattern in 'Apple Development:' 'Developer ID Application:' 'PlasmaCity Dev'; do
 		candidate=$(printf '%s\n' "$candidates" | awk -F '"' -v pattern="$pattern" 'index($0, pattern) {print $2; exit}')
 		if [ -n "$candidate" ]; then
 			printf '%s\n' "$candidate"
@@ -64,8 +64,8 @@ find_stable_identity() {
 	return 0
 }
 
-if [ -n "${GC_SIGN_IDENTITY:-}" ]; then
-	sign_with_stable_identity "$GC_SIGN_IDENTITY" "explicit"
+if [ -n "${PC_SIGN_IDENTITY:-}" ]; then
+	sign_with_stable_identity "$PC_SIGN_IDENTITY" "explicit"
 	exit $?
 fi
 
@@ -80,7 +80,7 @@ if [ -n "$identity" ]; then
 	exit $?
 fi
 
-if [ "${GC_ADHOC_SIGN:-0}" = "1" ]; then
+if [ "${PC_ADHOC_SIGN:-0}" = "1" ]; then
 	if codesign --force --sign - "$binary" 2>/dev/null; then
 		strip_provenance
 		echo "Ad-hoc signed $binary_name by explicit opt-in"
@@ -91,4 +91,4 @@ if [ "${GC_ADHOC_SIGN:-0}" = "1" ]; then
 fi
 
 echo "No stable macOS signing identity found; leaving Go linker signature unchanged for $binary_name."
-echo "Set GC_SIGN_IDENTITY='<certificate name>' for persistent local TCC grants."
+echo "Set PC_SIGN_IDENTITY='<certificate name>' for persistent local TCC grants."

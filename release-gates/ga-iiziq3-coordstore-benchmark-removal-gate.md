@@ -18,11 +18,11 @@ Date: 2026-06-06
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | `gc mail read gm-wisp-vefwol` reports "Review PASS: coordstore benchmark removal (ga-7ai5f5)" and routes deploy bead `ga-iiziq3`; `bd show ga-iiziq3` records reviewed + PASSED status from `gascity/reviewer`. |
+| 1 | Review PASS present | PASS | `pc mail read gm-wisp-vefwol` reports "Review PASS: coordstore benchmark removal (ga-7ai5f5)" and routes deploy bead `ga-iiziq3`; `bd show ga-iiziq3` records reviewed + PASSED status from `plasmacity/reviewer`. |
 | 2 | Acceptance criteria met | PASS | `internal/benchmarks/coordstore/` is deleted. `go mod tidy` made no changes. `go.etcd.io/bbolt` is absent from `go.mod` and `go.sum`. `go list -m modernc.org/sqlite` resolves `modernc.org/sqlite v1.50.1`. `github.com/lib/pq` remains indirect in `go.mod`, matching the reviewer-accepted tidy result from the deploy bead evidence. |
 | 3 | Tests pass | PASS | `go build ./...` passed. `go vet ./...` passed. `make test-fast-parallel` passed with all fast jobs green. |
 | 4 | No high-severity review findings open | PASS | Reviewer handoff and deploy bead evidence report PASS and no unresolved HIGH findings; the change is deletion-only plus module tidy. |
-| 5 | Final branch is clean | PASS | Clean worktree `/tmp/gascity-deploy-ga-iiziq3.qbKC2w` had no uncommitted changes before adding this gate file; final clean status is verified after committing the gate. |
+| 5 | Final branch is clean | PASS | Clean worktree `/tmp/plasmacity-deploy-ga-iiziq3.qbKC2w` had no uncommitted changes before adding this gate file; final clean status is verified after committing the gate. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree --write-tree origin/main HEAD` exited 0 and produced tree `f3f3ba809fff43f3c5e3f91721714bd58d2e1244`; `git diff --check origin/main...HEAD` passed. The branch is one commit ahead and three commits behind current `origin/main`, with no merge conflicts. |
 | 7 | Single feature theme | PASS | The commit set has one theme: remove the retired internal coordstore benchmark harness and tidy obsolete module dependencies. Diff scope is limited to `internal/benchmarks/coordstore/`, `go.mod`, and `go.sum`. |
 

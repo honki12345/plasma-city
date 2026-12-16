@@ -24,7 +24,7 @@ Steps run in independent shell contexts, so each step that needs the work
 bead re-derives it from the input convoy:
 
 ```bash
-CONVOY_STATUS=$(gc convoy status {{convoy_id}} --json)
+CONVOY_STATUS=$(pc convoy status {{convoy_id}} --json)
 WORK_BEAD_ID=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
 ```"""
 formula = "mol-polecat-base"
@@ -74,25 +74,25 @@ Initialize your session and understand your assignment.
 
 **1. Prime your environment:**
 ```bash
-gc prime                    # Load role context
-gc bd prime                    # Load beads context
+pc prime                    # Load role context
+pc bd prime                    # Load beads context
 ```
 
 **2. Derive your work bead and check your hook:**
 ```bash
-CONVOY_STATUS=$(gc convoy status {{convoy_id}} --json)
+CONVOY_STATUS=$(pc convoy status {{convoy_id}} --json)
 WORK_BEAD_ID=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
 if [ -z "$WORK_BEAD_ID" ]; then
   echo "mol-polecat-base requires an input convoy with exactly one tracked member" >&2
   exit 1
 fi
-gc bd list --assignee=$GC_AGENT --status=in_progress
+pc bd list --assignee=$PC_AGENT --status=in_progress
 ```
 
 The work bead is your assigned issue. Read it carefully:
 ```bash
-gc bd show "$WORK_BEAD_ID"           # Full issue details
-gc bd show "$WORK_BEAD_ID" --json | jq '.[0].metadata'  # Check for existing metadata
+pc bd show "$WORK_BEAD_ID"           # Full issue details
+pc bd show "$WORK_BEAD_ID" --json | jq '.[0].metadata'  # Check for existing metadata
 ```
 
 **3. Check for rejection (IMPORTANT):**
@@ -107,9 +107,9 @@ You will use it in workspace-setup instead of creating a new one.
 
 **4. Check inbox for additional context:**
 ```bash
-gc mail inbox
+pc mail inbox
 # Read any HANDOFF or assignment messages, then archive after absorbing context
-# gc mail read <id> → process → gc mail archive <id>
+# pc mail read <id> → process → pc mail archive <id>
 ```
 
 **5. Understand the requirements:**
@@ -121,7 +121,7 @@ gc mail inbox
 
 If blocked or unclear, mail `{{escalation_target}}`:
 ```bash
-gc mail send {{escalation_target}} -s "HELP: Unclear requirements" -m "Issue: $WORK_BEAD_ID
+pc mail send {{escalation_target}} -s "HELP: Unclear requirements" -m "Issue: $WORK_BEAD_ID
 Question: <what you need clarified>"
 ```
 
@@ -204,14 +204,14 @@ that errors is not an all-clear. Include claimed beads: the existing report
 is usually already `in_progress` with someone fixing it.
 
 ```bash
-CONVOY_STATUS=$(gc convoy status {{convoy_id}} --json)
+CONVOY_STATUS=$(pc convoy status {{convoy_id}} --json)
 WORK_BEAD_ID=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
 EXISTING=""
-MATCHES=$(gc bd list --title-contains "$SYMPTOM_KEY" --status open,in_progress,blocked --json)
+MATCHES=$(pc bd list --title-contains "$SYMPTOM_KEY" --status open,in_progress,blocked --json)
 LOOKUP_RC=$?
 if [ "$LOOKUP_RC" -ne 0 ]; then
     echo "Ledger lookup failed (rc=$LOOKUP_RC). NOT filing — a failed lookup is not proof the bead is missing."
-    gc mail send {{escalation_target}} -s "NOTICE: {{base_branch}} pre-flight failed, dedupe lookup broken" \
+    pc mail send {{escalation_target}} -s "NOTICE: {{base_branch}} pre-flight failed, dedupe lookup broken" \
       -m "Symptom: $SYMPTOM_KEY. Lookup exited $LOOKUP_RC so nothing was filed. Proceeding with $WORK_BEAD_ID."
 else
     EXISTING=$(printf '%s' "$MATCHES" | jq -r '.[0].id // empty')
@@ -227,7 +227,7 @@ in under two days. Search the shared prefix, or the package name:
 ```bash
 if [ "$LOOKUP_RC" -eq 0 ] && [ -z "$EXISTING" ]; then
     SYMPTOM_FAMILY="<shared test prefix or failing package, e.g. TestDisableAndPurge>"
-    FAMILY_MATCHES=$(gc bd list --title-contains "$SYMPTOM_FAMILY" --status open,in_progress,blocked --json)
+    FAMILY_MATCHES=$(pc bd list --title-contains "$SYMPTOM_FAMILY" --status open,in_progress,blocked --json)
     FAMILY_RC=$?
     if [ "$FAMILY_RC" -ne 0 ]; then
         echo "Family lookup failed (rc=$FAMILY_RC). NOT filing — a failed lookup is not proof the bead is missing."
@@ -252,7 +252,7 @@ your bead; keep going to 3d.
 **3c. If `$EXISTING` is set — comment, do not file:**
 
 ```bash
-gc bd comment "$EXISTING" "Also observed on {{base_branch}} while starting $WORK_BEAD_ID."
+pc bd comment "$EXISTING" "Also observed on {{base_branch}} while starting $WORK_BEAD_ID."
 ```
 
 One bead, N confirmations. Then get on with your own work.
@@ -264,7 +264,7 @@ polecat to redo merged work:
 
 ```bash
 CUTOFF=$(date -u -d '7 days ago' +%Y-%m-%d 2>/dev/null || date -u -v-7d +%Y-%m-%d)
-CLOSED_MATCHES=$(gc bd list --title-contains "$SYMPTOM_KEY" --status closed --closed-after "$CUTOFF" --json)
+CLOSED_MATCHES=$(pc bd list --title-contains "$SYMPTOM_KEY" --status closed --closed-after "$CUTOFF" --json)
 CLOSED_RC=$?
 ```
 
@@ -278,10 +278,10 @@ the next polecat's 3b lookup finds your bead. Put the full failure,
 including the subtest you stripped in 3a and the package, in the body:
 
 ```bash
-gc bd create --title "Pre-existing failure: $SYMPTOM_KEY — <short description>" \
+pc bd create --title "Pre-existing failure: $SYMPTOM_KEY — <short description>" \
   --type bug --priority 1 \
   --design "Observed on {{base_branch}}. Full failure: $RAW_FAILURE"
-gc mail send {{escalation_target}} -s "NOTICE: {{base_branch}} has failing pre-flights" \
+pc mail send {{escalation_target}} -s "NOTICE: {{base_branch}} has failing pre-flights" \
   -m "Filed: <bead-id> for $SYMPTOM_KEY. Proceeding with $WORK_BEAD_ID."
 ```
 
@@ -309,7 +309,7 @@ rejection — don't redo everything.
 
 Derive your work bead in this shell context:
 ```bash
-CONVOY_STATUS=$(gc convoy status {{convoy_id}} --json)
+CONVOY_STATUS=$(pc convoy status {{convoy_id}} --json)
 WORK_BEAD_ID=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
 ```
 
@@ -352,20 +352,20 @@ Commit types: feat, fix, refactor, perf, test, docs, chore
 
 **Discovered work (outside scope):**
 ```bash
-gc bd create --title "Found: <description>" --type bug --priority 2
+pc bd create --title "Found: <description>" --type bug --priority 2
 ```
 Do NOT fix unrelated issues in this branch.
 
 **If stuck (>15 minutes):**
 ```bash
-gc mail send {{escalation_target}} -s "HELP: Stuck on implementation" -m "Issue: $WORK_BEAD_ID
+pc mail send {{escalation_target}} -s "HELP: Stuck on implementation" -m "Issue: $WORK_BEAD_ID
 Problem: <what's blocking you>
 Tried: <what you've attempted>"
 ```
 
 **If context filling up:**
 ```bash
-gc runtime request-restart
+pc runtime request-restart
 ```
 This blocks until the controller kills your session. The next session
 resumes from context (re-reads formula steps, checks git/bead state).
@@ -431,7 +431,7 @@ If uncommitted changes exist, commit them with a body explaining what
 slipped through the `implement` step (typically a self-review touch-up,
 test addition, or formatter run):
 ```bash
-CONVOY_STATUS=$(gc convoy status {{convoy_id}} --json)
+CONVOY_STATUS=$(pc convoy status {{convoy_id}} --json)
 WORK_BEAD_ID=$(printf '%s' "$CONVOY_STATUS" | jq -r 'if (.children | length) == 1 then .children[0].id else empty end')
 git add -A
 git commit -m "<type>: <imperative subject> ($WORK_BEAD_ID)" -m "$(cat <<'BODY'

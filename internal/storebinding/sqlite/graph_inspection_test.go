@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 func TestInspectGraphEscapesURIAndDoesNotMutateStaticSource(t *testing.T) {
@@ -441,7 +441,7 @@ func TestGraphInspectorRetainsResolvedBindingPathAcrossFencedInspection(t *testi
 	if err != nil {
 		t.Fatalf("InspectFenced: %v", err)
 	}
-	sum := sha256.Sum256([]byte("gascity.sqlite.binding-config.v2\x00" + root + "\x00"))
+	sum := sha256.Sum256([]byte("plasmacity.sqlite.binding-config.v2\x00" + root + "\x00"))
 	want := storebinding.ConfigRefDigest("sha256:" + hex.EncodeToString(sum[:]))
 	if descriptor.ConfigRefDigest != want {
 		t.Fatalf("fenced descriptor config digest = %q, want %q", descriptor.ConfigRefDigest, want)
@@ -927,7 +927,7 @@ func acquireTestGraphFence(t *testing.T, inspector *GraphInspector, request stor
 	if err != nil {
 		return nil, err
 	}
-	cityGCDir := filepath.Join(filepath.Dir(filepath.Dir(path)), ".gc")
+	cityGCDir := filepath.Join(filepath.Dir(filepath.Dir(path)), ".pc")
 	if err := os.MkdirAll(cityGCDir, 0o700); err != nil {
 		return nil, err
 	}

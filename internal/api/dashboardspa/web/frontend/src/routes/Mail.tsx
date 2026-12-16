@@ -50,7 +50,7 @@ const MAIL_CHIPS: ReadonlyArray<FilterChip<SupervisorMailItem>> = [
   { id: 'read', label: 'read', match: (m) => m.read },
 ];
 
-// gascity-dashboard-2j8e.5: the operator's "needs you" filter — unread mail
+// plasmacity-dashboard-2j8e.5: the operator's "needs you" filter — unread mail
 // minus the pool-worker firehose, the same predicate selectOperatorActionableUnread
 // applies, so the chip surfaces exactly the set the nav badge counts. Operator-only
 // (it is the operator's signal); composed ahead of the read-state chips.
@@ -132,7 +132,7 @@ export function MailPage() {
 
   const [composing, setComposing] = useState(false);
 
-  // Bulk read-state selection (gascity-dashboard-mp3g). Lives in component
+  // Bulk read-state selection (plasmacity-dashboard-mp3g). Lives in component
   // state only; switching mailbox or reading-as identity clears it (different
   // working set). Bulk marks reuse the same per-item supervisor writes the
   // thread modal uses, then refresh() so the needs-you count — and the nav
@@ -268,7 +268,7 @@ export function MailPage() {
     [viewingAs.alias, operator.operatorAlias],
   );
 
-  // gascity-dashboard-2j8e.5: the operator inbox's needs-you count — the same
+  // plasmacity-dashboard-2j8e.5: the operator inbox's needs-you count — the same
   // selectOperatorActionableUnread the Mail nav badge reads, so the count and
   // the badge agree on the default operator inbox (the badge's canonical
   // source). Only meaningful on the operator's own inbox — it is their signal.
@@ -383,7 +383,7 @@ export function MailPage() {
     [selectedIds, toggleSelect],
   );
   const tableColumns = selectable ? [selectColumn, ...columns] : columns;
-  // gascity-dashboard-s464: mail is not an alert by default. We keep the
+  // plasmacity-dashboard-s464: mail is not an alert by default. We keep the
   // data-attention-severity attribute (so the home-alerts panel and
   // keyboard nav still see flagged rows), but DO NOT paint the warn/accent
   // background tint that made unread mail read as "slightly red". Mail rows
@@ -629,7 +629,7 @@ function BoxTabs({ box, onChange }: { box: MailBox; onChange: (b: MailBox) => vo
   );
 }
 
-// Editorial bulk-action line (gascity-dashboard-mp3g): a select-all affordance
+// Editorial bulk-action line (plasmacity-dashboard-mp3g): a select-all affordance
 // and the read-state writes for the selected set, on one hairline-ruled row.
 // Flat page register — no card, no sticky toolbar; words on every action so the
 // row reads in greyscale (DESIGN.md §States).

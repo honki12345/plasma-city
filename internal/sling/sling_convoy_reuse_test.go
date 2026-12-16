@@ -3,10 +3,10 @@ package sling
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	convoycore "github.com/gastownhall/gascity/internal/convoy"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	convoycore "github.com/honki12345/plasma-city/internal/convoy"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // liveTrackingRoots returns the non-terminal convoys tracking itemID. Test
@@ -42,7 +42,7 @@ func trackNewConvoyRoot(t *testing.T, store beads.Store, itemID string, labels .
 
 // trackNewConvoyTitled mints a convoy under an arbitrary title tracking itemID.
 // It reproduces the convoys OTHER producers hang off the same bead — a user's
-// `gc convoy create` sprint, a drain unit convoy, a graph.v2 input convoy — all
+// `pc convoy create` sprint, a drain unit convoy, a graph.v2 input convoy — all
 // of which share the auto-convoy root's unowned, unlabeled shape and differ
 // only in title.
 func trackNewConvoyTitled(t *testing.T, store beads.Store, itemID, title string, labels ...string) beads.Bead {
@@ -81,8 +81,8 @@ func clearRoutingState(t *testing.T, store beads.Store, beadID string) {
 	if err := store.Update(beadID, beads.UpdateOpts{Assignee: &empty}); err != nil {
 		t.Fatalf("clearing assignee on %s: %v", beadID, err)
 	}
-	if err := store.SetMetadata(beadID, "gc.routed_to", ""); err != nil {
-		t.Fatalf("clearing gc.routed_to on %s: %v", beadID, err)
+	if err := store.SetMetadata(beadID, "pc.routed_to", ""); err != nil {
+		t.Fatalf("clearing pc.routed_to on %s: %v", beadID, err)
 	}
 }
 
@@ -92,8 +92,8 @@ func clearRoutingState(t *testing.T, store beads.Store, beadID string) {
 // double-counts one piece of in-flight work on the ready board (ga-qar0).
 //
 // The existing duplicate-convoy guard (needsConvoyRecovery, gastownhall/
-// gascity#2987) is keyed on routing state, so it is skipped entirely once
-// submit-and-exit has cleared gc.routed_to and the assignee. The reuse must
+// plasmacity#2987) is keyed on routing state, so it is skipped entirely once
+// submit-and-exit has cleared pc.routed_to and the assignee. The reuse must
 // therefore live at the mint site, which every dispatch path goes through.
 func TestReSlingReusesLiveConvoyRootInsteadOfMintingDuplicate(t *testing.T) {
 	runner := newFakeRunner()
@@ -328,7 +328,7 @@ func TestReSlingIgnoresInfrastructureTrackingConvoys(t *testing.T) {
 		t.Fatalf("create bead: %v", err)
 	}
 
-	for _, label := range []string{"gc:session", "gc:order-tracking", "order-tracking"} {
+	for _, label := range []string{"pc:session", "pc:order-tracking", "order-tracking"} {
 		infra := trackNewConvoyRoot(t, deps.Store, b.ID, label)
 
 		res, err := DoSling(SlingOpts{Target: a, BeadOrFormula: b.ID}, deps, deps.Store)
@@ -345,7 +345,7 @@ func TestReSlingIgnoresInfrastructureTrackingConvoys(t *testing.T) {
 	}
 }
 
-// A convoy that merely TRACKS the bead is not a dispatch root. `gc convoy
+// A convoy that merely TRACKS the bead is not a dispatch root. `pc convoy
 // create` (without --owned), drain unit convoys and graph.v2 input convoys all
 // produce live, unowned, unlabeled convoys tracking a work bead — the same
 // shape as an auto-convoy root, differing only in title. Slinging a bead that

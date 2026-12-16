@@ -9,7 +9,7 @@
 // Usage: go run scripts/add-testenv-import.go
 //
 // See PR #746 for context — this script wires every test binary into the
-// GC_* env scrub via a dedicated file that is always present in the default
+// PC_* env scrub via a dedicated file that is always present in the default
 // test build for that directory.
 package main
 
@@ -28,7 +28,7 @@ import (
 )
 
 const (
-	importPath = "github.com/gastownhall/gascity/internal/testenv"
+	importPath = "github.com/honki12345/plasma-city/internal/testenv"
 	importFile = "testenv_import_test.go"
 )
 

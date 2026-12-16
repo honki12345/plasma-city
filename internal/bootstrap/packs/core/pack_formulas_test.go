@@ -60,16 +60,16 @@ func formulaStep(t *testing.T, f formulaFile, id string) string {
 func TestMolDoWorkDrainClaimsCurrentContinuation(t *testing.T) {
 	step := formulaStep(t, readFormula(t, "mol-do-work.toml"), "drain")
 
-	if !strings.Contains(step, "gc ready --json --limit=2") {
+	if !strings.Contains(step, "pc ready --json --limit=2") {
 		t.Fatal("drain must resolve the current continuation from ready work")
 	}
 	if !strings.Contains(step, "--include-ephemeral") {
 		t.Fatal("drain must include ephemeral rows; a wisp-tier continuation is invisible to bd ready without it")
 	}
-	if !strings.Contains(step, `--metadata-field "gc.root_bead_id=$ROOT_BEAD_ID"`) || !strings.Contains(step, `--metadata-field "gc.step_ref=mol-do-work.drain"`) {
+	if !strings.Contains(step, `--metadata-field "pc.root_bead_id=$ROOT_BEAD_ID"`) || !strings.Contains(step, `--metadata-field "pc.step_ref=mol-do-work.drain"`) {
 		t.Fatal("drain must select the ready drain step from the current workflow root")
 	}
-	if strings.Contains(step, `DRAIN_BEAD_ID="${GC_BEAD_ID`) {
+	if strings.Contains(step, `DRAIN_BEAD_ID="${PC_BEAD_ID`) {
 		t.Fatal("drain must not treat the immutable startup bead as the continuation bead")
 	}
 	if !strings.Contains(step, "if [ -z \"$ROOT_BEAD_ID\" ]") {
@@ -78,32 +78,32 @@ func TestMolDoWorkDrainClaimsCurrentContinuation(t *testing.T) {
 	if !strings.Contains(step, "if length == 1") || !strings.Contains(step, "could not resolve one ready continuation bead") {
 		t.Fatal("drain must fail closed unless exactly one matching continuation is ready")
 	}
-	// The current-claim branch must stay gated on gc.step_ref. An unguarded
-	// `gc hook current` re-introduces gh-5141 on the deferred path, where the
+	// The current-claim branch must stay gated on pc.step_ref. An unguarded
+	// `pc hook current` re-introduces gh-5141 on the deferred path, where the
 	// claim stamp still names the do-work step rather than the drain step.
-	currentAt := strings.Index(step, "gc hook current --id-only")
+	currentAt := strings.Index(step, "pc hook current --id-only")
 	if currentAt < 0 {
 		t.Fatal("drain must consult the current claim before falling back to a ready query")
 	}
-	readyAt := strings.Index(step, "gc ready --json --limit=2")
+	readyAt := strings.Index(step, "pc ready --json --limit=2")
 	if readyAt < currentAt {
 		t.Fatal("drain must consult the current claim before the ready query, not after it")
 	}
-	if !strings.Contains(step[currentAt:readyAt], `.metadata["gc.step_ref"] == "mol-do-work.drain"`) {
-		t.Fatal("drain must gate the current-claim branch on gc.step_ref; an unguarded claim restores the stale-identity bug")
+	if !strings.Contains(step[currentAt:readyAt], `.metadata["pc.step_ref"] == "mol-do-work.drain"`) {
+		t.Fatal("drain must gate the current-claim branch on pc.step_ref; an unguarded claim restores the stale-identity bug")
 	}
 	// The startup-bead id is only needed by the ready-query fallback. Requiring
 	// it up front aborts drain on any seat that is not demand-spawned:
-	// GC_BEAD_ID exists only in the dispatch condition environment, never in a
-	// session shell, and GC_TRIGGER_BEAD_ID is pool-seat-only (see
-	// cmd/gc/cmd_hook_current.go). Same shape as ga-2q2r0.
-	startupAt := strings.Index(step, `STARTUP_BEAD_ID="${GC_BEAD_ID`)
+	// PC_BEAD_ID exists only in the dispatch condition environment, never in a
+	// session shell, and PC_TRIGGER_BEAD_ID is pool-seat-only (see
+	// cmd/pc/cmd_hook_current.go). Same shape as ga-2q2r0.
+	startupAt := strings.Index(step, `STARTUP_BEAD_ID="${PC_BEAD_ID`)
 	if startupAt < 0 || startupAt < currentAt {
 		t.Fatal("drain must not require a startup bead id before consulting the current claim")
 	}
-	// The current claim carries gc.root_bead_id, and on a warm seat it is the
-	// ONLY source of it: GC_BEAD_ID never reaches a session shell and
-	// GC_TRIGGER_BEAD_ID is demand-spawn-only (cmd/gc/cmd_hook_current.go).
+	// The current claim carries pc.root_bead_id, and on a warm seat it is the
+	// ONLY source of it: PC_BEAD_ID never reaches a session shell and
+	// PC_TRIGGER_BEAD_ID is demand-spawn-only (cmd/pc/cmd_hook_current.go).
 	// Reading the root off the startup bead first strands every warm seat on
 	// the deferred path — the ga-2q2r0 failure, one layer in.
 	rootFromCurrent := strings.Index(step, `ROOT_BEAD_ID=$(printf '%s' "$CURRENT"`)
@@ -114,8 +114,8 @@ func TestMolDoWorkDrainClaimsCurrentContinuation(t *testing.T) {
 		t.Fatal("drain must try the current claim's root before falling back to startup env vars")
 	}
 
-	updateAt := strings.Index(step, "gc bd update")
-	drainAckAt := strings.Index(step, "gc runtime drain-ack")
+	updateAt := strings.Index(step, "pc bd update")
+	drainAckAt := strings.Index(step, "pc runtime drain-ack")
 	if drainAckAt < 0 {
 		t.Fatal("drain must still acknowledge runtime drain after closing its continuation bead")
 	}
@@ -136,16 +136,16 @@ func TestMolDoWorkDrainClaimsCurrentContinuation(t *testing.T) {
 func TestPolecatPreflightSearchesLedgerBeforeFiling(t *testing.T) {
 	step := formulaStep(t, readFormula(t, "mol-polecat-base.toml"), "preflight-tests")
 
-	searchAt := strings.Index(step, "gc bd list --title-contains")
+	searchAt := strings.Index(step, "pc bd list --title-contains")
 	if searchAt < 0 {
-		t.Fatal("preflight-tests must search the ledger with `gc bd list --title-contains` before filing a pre-existing-failure bead")
+		t.Fatal("preflight-tests must search the ledger with `pc bd list --title-contains` before filing a pre-existing-failure bead")
 	}
-	createAt := strings.Index(step, "gc bd create")
+	createAt := strings.Index(step, "pc bd create")
 	if createAt < 0 {
 		t.Fatal("preflight-tests must still describe how to file a pre-existing-failure bead")
 	}
 	if searchAt > createAt {
-		t.Error("preflight-tests searches the ledger after `gc bd create`; the search must gate the create, not follow it")
+		t.Error("preflight-tests searches the ledger after `pc bd create`; the search must gate the create, not follow it")
 	}
 
 	// The original report is usually already claimed by the polecat or refinery
@@ -156,7 +156,7 @@ func TestPolecatPreflightSearchesLedgerBeforeFiling(t *testing.T) {
 	}
 
 	// A lookup that errors is not an all-clear. The refinery's earlier attempt at
-	// this check invoked a flag that does not exist (`gc bd list --search`), so it
+	// this check invoked a flag that does not exist (`pc bd list --search`), so it
 	// errored every run and the "no duplicate found" branch filed anyway.
 	if !strings.Contains(step, "LOOKUP_RC") || !strings.Contains(step, `"$LOOKUP_RC" -ne 0`) {
 		t.Error("the dedupe lookup must capture its exit status in LOOKUP_RC and fail closed on a non-zero result")
@@ -196,14 +196,14 @@ func TestPolecatPreflightKeysOnTestFunctionNotSubtest(t *testing.T) {
 	if familyAt < 0 {
 		t.Error("preflight-tests must widen to a $SYMPTOM_FAMILY lookup; sibling tests in one package usually share one root cause")
 	}
-	createAt := strings.Index(step, "gc bd create")
+	createAt := strings.Index(step, "pc bd create")
 	if createAt >= 0 && familyAt > createAt {
-		t.Error("the family lookup must run before `gc bd create`, not after it")
+		t.Error("the family lookup must run before `pc bd create`, not after it")
 	}
 
 	// The family branch is a judgement call, so nothing auto-assigns the match —
 	// but the step must still tell the agent how to hand a family hit to 3c, or
-	// 3c's `gc bd comment "$EXISTING"` runs with an empty id.
+	// 3c's `pc bd comment "$EXISTING"` runs with an empty id.
 	if !strings.Contains(step, `EXISTING="<the bead id you judged to be the same defect>"`) {
 		t.Error("3b2 must show how to set $EXISTING for a family match; 3c cannot comment without it")
 	}
@@ -223,9 +223,9 @@ func TestPolecatPreflightChecksRecentlyClosedBeforeFiling(t *testing.T) {
 	if closedAt < 0 {
 		t.Fatal("preflight-tests must check recently-closed beads before filing; a stale baseline otherwise re-files merged work")
 	}
-	createAt := strings.Index(step, "gc bd create")
+	createAt := strings.Index(step, "pc bd create")
 	if createAt >= 0 && closedAt > createAt {
-		t.Error("the recently-closed check must run before `gc bd create`, not after it")
+		t.Error("the recently-closed check must run before `pc bd create`, not after it")
 	}
 	if !strings.Contains(step, "CLOSED_RC") {
 		t.Error("the recently-closed lookup must capture its exit status; a failed lookup is not proof the fix has not landed")
@@ -244,13 +244,13 @@ func TestPolecatSelfReviewDefersToPreflightDedupeProtocol(t *testing.T) {
 	if !strings.Contains(step, "preflight-tests") {
 		t.Error("self-review's pre-existing-failure path must point at the preflight-tests search-first protocol instead of filing directly")
 	}
-	if strings.Contains(step, "gc bd create") {
-		t.Error("self-review must not carry its own `gc bd create` for pre-existing failures; that bypasses the dedupe protocol")
+	if strings.Contains(step, "pc bd create") {
+		t.Error("self-review must not carry its own `pc bd create` for pre-existing failures; that bypasses the dedupe protocol")
 	}
 }
 
 // TestCoreShippedAssetsAvoidNonexistentBDListSearchFlag guards the failure mode
-// that made the sibling fix a no-op: `gc bd list` has no `--search` flag, so a
+// that made the sibling fix a no-op: `pc bd list` has no `--search` flag, so a
 // dedupe lookup written against it exits 1 and returns nothing, which reads as
 // "no duplicate exists" to the branch that follows. Search by --title-contains.
 func TestCoreShippedAssetsAvoidNonexistentBDListSearchFlag(t *testing.T) {
@@ -283,7 +283,7 @@ func TestCoreShippedAssetsAvoidNonexistentBDListSearchFlag(t *testing.T) {
 // and this step `cd`s away from the worktree before removing it, so the bare
 // form exits 128 having unregistered nothing while `rm -rf` deletes the
 // directory anyway, leaving the registration behind forever. These are
-// bootstrap templates, so every city seeded by `gc city init` inherited the
+// bootstrap templates, so every city seeded by `pc city init` inherited the
 // defect (ga-x1u5cr; contributing cause of ga-lc9yx's 396 dead worktrees).
 func TestMolPolecatCommitResolvesRepoBeforeRemovingWorktree(t *testing.T) {
 	step := formulaStep(t, readFormula(t, "mol-polecat-commit.toml"), "commit-and-push")

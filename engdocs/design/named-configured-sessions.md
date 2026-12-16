@@ -20,7 +20,7 @@ title: "Named Configured Sessions"
 
 ## Summary
 
-Gas City now treats `[[agent]]` primarily as a template catalog. That is
+Plasma City now treats `[[agent]]` primarily as a template catalog. That is
 the right direction, but some cities still need one canonical persistent
 session for a template identity such as `mayor`, `deacon`, or
 `repo/refinery`. The missing feature is not "managed singleton agents"
@@ -40,7 +40,7 @@ The resulting model is:
 - `[[named_session]]` declares canonical persistent sessions built from
   those templates
 - pool agents remain elastic workers
-- ad-hoc `gc session new` chats remain ordinary sessions, not
+- ad-hoc `pc session new` chats remain ordinary sessions, not
   config-managed singletons
 
 ## Problem
@@ -70,7 +70,7 @@ canonical sessions where they make sense.
 - Keep `[[agent]]` as a reusable template definition, not an implicit
   runtime singleton.
 - Add an explicit config object for canonical persistent sessions.
-- Give named sessions a stable alias so `gc sling`, `gc mail`, `gc
+- Give named sessions a stable alias so `pc sling`, `pc mail`, `pc
 nudge`, attach, and workflow routing can target the same identity.
 - Support both:
   - `always`: controller-kept sessions like `deacon`
@@ -95,7 +95,7 @@ nudge`, attach, and workflow routing can target the same identity.
 
 Current `origin/main` behavior has three important properties:
 
-1. non-pool configured agents are templates only; `gc start` does not
+1. non-pool configured agents are templates only; `pc start` does not
    auto-create their canonical sessions
 2. several ingress paths still carry configured-singleton fallbacks
    based on the template name rather than a real canonical session bead
@@ -149,7 +149,7 @@ identity after pack expansion.
 
 In v1, the alias is intentionally fixed to the qualified identity. This
 keeps the public target aligned with the template's default mail/work
-identity and avoids splitting alias routing from `GC_AGENT`,
+identity and avoids splitting alias routing from `PC_AGENT`,
 `work_query`, and `sling_query`.
 
 The stored canonical alias never includes a trailing slash. Commands
@@ -188,7 +188,7 @@ The referenced `[[agent]]` remains the source of:
 
 This keeps templates reusable:
 
-- `gc session new mayor` still creates an ordinary ad-hoc session from
+- `pc session new mayor` still creates an ordinary ad-hoc session from
   the `mayor` template
 - `mayor/` as a target refers to the canonical configured named session
   if one exists
@@ -197,7 +197,7 @@ This keeps templates reusable:
   exists
 
 In v1, fresh-template targeting is available through both
-`gc session new <template>` and `template:<template>` on
+`pc session new <template>` and `template:<template>` on
 session-targeting command surfaces. Bare configured names resolve in
 priority order: existing session/session_name first, then existing live
 alias, then template fallback.
@@ -219,7 +219,7 @@ v1 that means:
 
 When a canonical named session is materialized, the opposite is true:
 its runtime and template-scoped routing context stays bound to the
-configured qualified identity. `GC_AGENT`, the template's `work_query`,
+configured qualified identity. `PC_AGENT`, the template's `work_query`,
 and the template's `sling_query` all execute in that configured
 qualified-identity context. Ordinary sessions never consume
 configured-target queue items even if they later own the same
@@ -236,7 +236,7 @@ created only when needed.
 
 Creation triggers are:
 
-- explicit reference from `gc sling`, `gc mail`, `gc nudge`, attach, or
+- explicit reference from `pc sling`, `pc mail`, `pc nudge`, attach, or
   similar command paths
 - controller work detection for the qualified named-session identity
   (`work_query` is evaluated in that identity's stamped runtime context
@@ -258,7 +258,7 @@ canonical record, but it does not treat "bead exists" as a wake reason.
 This is the key distinction between "desired record exists" and "process
 must be running."
 
-`gc session close` on a canonical `on_demand` session is the operator's
+`pc session close` on a canonical `on_demand` session is the operator's
 explicit path back to `reserved`. The closed bead remains normal history
 and may retain the configured-session discriminator metadata for audit,
 but closed beads never satisfy live configured-name resolution.
@@ -531,7 +531,7 @@ tick.
 If a configured named session with `mode = "always"` is in `conflict`,
 GC treats the city as degraded:
 
-- `gc start` reports the conflict loudly in startup diagnostics
+- `pc start` reports the conflict loudly in startup diagnostics
 - every patrol tick logs a warning until the conflict is resolved
 - dependent wakes remain blocked rather than silently targeting an
   ordinary session
@@ -539,11 +539,11 @@ GC treats the city as degraded:
 Operator lifecycle semantics for canonical `mode = "always"` sessions
 are explicit:
 
-- `gc session kill` is a transient process action only; the controller
+- `pc session kill` is a transient process action only; the controller
   may restart the same canonical bead on the next tick
-- `gc session suspend` is allowed and acts as an explicit user hold that
+- `pc session suspend` is allowed and acts as an explicit user hold that
   suppresses all automated wake roots until the operator wakes it again
-- `gc session close` against the canonical bead is rejected while the
+- `pc session close` against the canonical bead is rejected while the
   `[[named_session]]` entry still exists, because permanent destruction
   conflicts with controller ownership
 
@@ -578,17 +578,17 @@ before template fallback runs.
 
 This helper replaces scattered configured-singleton fallbacks in:
 
-- `gc mail`
-- `gc nudge`
-- `gc sling`
+- `pc mail`
+- `pc nudge`
+- `pc sling`
 - workflow fixed-target routing
-- `gc session attach`
-- `gc session wake`
-- `gc session peek`
-- `gc session kill`
-- `gc session close`
-- `gc session suspend`
-- `gc session logs`
+- `pc session attach`
+- `pc session wake`
+- `pc session peek`
+- `pc session kill`
+- `pc session close`
+- `pc session suspend`
+- `pc session logs`
 - equivalent API session-targeting paths
 
 Explicit session IDs still bypass template fallback entirely.
@@ -609,18 +609,18 @@ Centralized resolution does not mean every command materializes a
 reserved `on_demand` named session. First-reference behavior is
 command-class specific:
 
-- `gc mail`, sling/workflow routing with a configured-session identity,
-  `gc nudge`, `gc session attach`, and `gc session wake` may materialize
+- `pc mail`, sling/workflow routing with a configured-session identity,
+  `pc nudge`, `pc session attach`, and `pc session wake` may materialize
   the canonical session on first reference
-- `gc session wait` does not materialize; it only targets an already
+- `pc session wait` does not materialize; it only targets an already
   existing session bead
-- `gc session logs` does not materialize; if no canonical bead exists it
+- `pc session logs` does not materialize; if no canonical bead exists it
   may fall back to the configured template/workdir context for read-only
   log discovery
-- `gc session peek`, `gc session kill`, `gc session close`, and
-  `gc session suspend` do not materialize a merely reserved identity; if
+- `pc session peek`, `pc session kill`, `pc session close`, and
+  `pc session suspend` do not materialize a merely reserved identity; if
   no canonical bead exists they return not-found or conflict
-- `gc session new <template>` remains its own explicit template-creation
+- `pc session new <template>` remains its own explicit template-creation
   command and bypasses configured-session resolution entirely
 - explicit session IDs always target the existing bead only; they never
   create a new canonical session
@@ -671,10 +671,10 @@ do not.
 
 Failure semantics are ingress-specific:
 
-- `gc mail send` and sling/workflow routing persist the message or work
+- `pc mail send` and sling/workflow routing persist the message or work
   assignment first, then best-effort materialize or poke the canonical
   session. If wake fails, the queued work/message remains authoritative.
-- `gc nudge` and attach-like flows require a concrete session target. If
+- `pc nudge` and attach-like flows require a concrete session target. If
   canonical materialization or wake fails, the command returns an error.
 - Failed runtime start never creates a second competing bead. At most
   one canonical bead exists for the named session identity.
@@ -812,7 +812,7 @@ Rejected. Pool semantics are label-based and worker-oriented:
 ### Support custom aliases in v1
 
 Rejected for the first implementation. Alias divergence from template
-identity introduces work-query, mail, and `GC_AGENT` questions that are
+identity introduces work-query, mail, and `PC_AGENT` questions that are
 better handled deliberately in a follow-up.
 
 ## Lifecycle Semantics
@@ -838,14 +838,14 @@ The canonical lifecycle for a named session is:
 
 GC stop/start semantics:
 
-- `gc stop` stops the patrol loop/controller first, then stops or drains
+- `pc stop` stops the patrol loop/controller first, then stops or drains
   processes using the normal stop lifecycle; because the patrol is no
   longer running, `mode = "always"` does not immediately reassert on the
   next tick
-- `gc stop` leaves canonical beads and reservations intact
-- after a later `gc start`, `always` sessions are re-materialized and
+- `pc stop` leaves canonical beads and reservations intact
+- after a later `pc start`, `always` sessions are re-materialized and
   re-woken by config
-- after a later `gc start`, `on_demand` sessions remain reserved or
+- after a later `pc start`, `on_demand` sessions remain reserved or
   materialized-asleep until a wake root appears
 
 Cold start uses the same downgrade and recovery rules as hot reload.
@@ -947,7 +947,7 @@ identity.
   depending on implicit non-pool template behavior.
 - Ad-hoc sessions created from the same template are never mistaken for
   the canonical configured named session.
-- `gc session new <template>` continues to create fresh ordinary
+- `pc session new <template>` continues to create fresh ordinary
   sessions even when a configured named session reserves the same
   qualified identity.
 - Gastown and lifecycle/minimal configs work through explicit named

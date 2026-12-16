@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# demo-01.sh — Gas City onboarding demo: zero to orchestration in 3 minutes.
+# demo-01.sh — Plasma City onboarding demo: zero to orchestration in 3 minutes.
 #
-# Three progressive demos showing Gas City's core dispatch workflow:
+# Three progressive demos showing Plasma City's core dispatch workflow:
 #
 #   Part 1: Init city, add rig, sling inline text → pool agent writes README
 #   Part 2: Create explicit bead, sling it → agent writes hello-world
 #   Part 3: Create convoy with 3 variants, sling convoy → 3 parallel pool agents
 #
 # Prerequisites:
-#   - gc, bd, jq, tmux in PATH
+#   - pc, bd, jq, tmux in PATH
 #   - Claude Code installed (provider: claude)
 #
 # Usage:
@@ -31,15 +31,15 @@ RIG_NAME="my-project"
 RIG_DIR="$DEMO_CITY/$RIG_NAME"
 POOL="$RIG_NAME/claude"
 
-# Isolate from other gc processes (tests, other cities) that pollute
-# the shared ~/.gc registry. All demo state lives under GC_HOME.
-export GC_HOME="${GC_HOME:-$HOME/.gc-demo}"
+# Isolate from other pc processes (tests, other cities) that pollute
+# the shared ~/.pc registry. All demo state lives under PC_HOME.
+export PC_HOME="${PC_HOME:-$HOME/.gc-demo}"
 
 # ── Preflight checks ─────────────────────────────────────────────────────
 
 preflight() {
     local missing=()
-    for cmd in gc bd jq tmux; do
+    for cmd in pc bd jq tmux; do
         command -v "$cmd" &>/dev/null || missing+=("$cmd")
     done
     if [ ${#missing[@]} -gt 0 ]; then
@@ -52,22 +52,22 @@ preflight() {
 
 cleanup() {
     if [ -d "$DEMO_CITY" ]; then
-        (cd "$DEMO_CITY" && gc stop 2>/dev/null) || true
+        (cd "$DEMO_CITY" && pc stop 2>/dev/null) || true
     fi
     # Kill all non-system dolt servers (system dolt runs on port 3307).
     ps aux | grep "dolt sql-server" | grep -v grep | grep -v "port=3307" \
         | awk '{print $2}' | xargs -r kill -9 2>/dev/null || true
     rm -rf "$DEMO_CITY"
-    # Restart supervisor under isolated GC_HOME with current binary.
+    # Restart supervisor under isolated PC_HOME with current binary.
     local pid
-    pid=$(gc supervisor status 2>&1 | grep -oP 'PID \K\d+' || true)
+    pid=$(pc supervisor status 2>&1 | grep -oP 'PID \K\d+' || true)
     if [ -n "$pid" ]; then
         kill -9 "$pid" 2>/dev/null || true
     fi
-    rm -rf "$GC_HOME"
-    mkdir -p "$GC_HOME"
+    rm -rf "$PC_HOME"
+    mkdir -p "$PC_HOME"
     sleep 1
-    gc supervisor start 2>/dev/null || true
+    pc supervisor start 2>/dev/null || true
 }
 
 # ── Helpers ──────────────────────────────────────────────────────────────
@@ -112,13 +112,13 @@ wait_for_bead_closed() {
     return 1
 }
 
-# wait_for_pool_agent — Poll gc rig status until a pool agent appears running.
+# wait_for_pool_agent — Poll pc rig status until a pool agent appears running.
 wait_for_pool_agent() {
     local timeout="${1:-60}"
     local elapsed=0
     while [ "$elapsed" -lt "$timeout" ]; do
         local status_output
-        status_output=$(cd "$DEMO_CITY" && gc rig status "$RIG_NAME" 2>/dev/null || true)
+        status_output=$(cd "$DEMO_CITY" && pc rig status "$RIG_NAME" 2>/dev/null || true)
         if echo "$status_output" | grep -q "running"; then
             echo ""
             echo "$status_output"
@@ -147,7 +147,7 @@ part1() {
     narrate "Part 1: Zero to Working" --sub "Init city, add rig, sling inline text"
 
     step "Initialize a new city"
-    run_show gc init "$DEMO_CITY"
+    run_show pc init "$DEMO_CITY"
 
     step "Default city.toml"
     echo -e "  ${NARR_DIM}\$ cat $DEMO_CITY/city.toml${NARR_NC}"
@@ -156,8 +156,8 @@ part1() {
 
     step "Add a rig (project directory)"
     mkdir -p "$RIG_DIR"
-    echo -e "  ${NARR_DIM}\$ gc rig add $RIG_NAME${NARR_NC}"
-    (cd "$DEMO_CITY" && gc rig add "$RIG_NAME")
+    echo -e "  ${NARR_DIM}\$ pc rig add $RIG_NAME${NARR_NC}"
+    (cd "$DEMO_CITY" && pc rig add "$RIG_NAME")
     echo ""
 
     step "Rig directory is empty — no code yet"
@@ -166,12 +166,12 @@ part1() {
     echo ""
 
     # Ensure reconciler picks up the new rig's implicit pool agents.
-    gc supervisor reload 2>/dev/null || true
+    pc supervisor reload 2>/dev/null || true
 
     step "Sling inline text — creates a bead and routes it to the pool"
-    echo -e "  ${NARR_DIM}\$ gc sling $POOL \"Write a README.md for this project\" ${NARR_NC}"
+    echo -e "  ${NARR_DIM}\$ pc sling $POOL \"Write a README.md for this project\" ${NARR_NC}"
     local sling_output
-    sling_output=$(cd "$DEMO_CITY" && gc sling "$POOL" "Write a README.md for this project" 2>&1) || true
+    sling_output=$(cd "$DEMO_CITY" && pc sling "$POOL" "Write a README.md for this project" 2>&1) || true
     echo "$sling_output"
     echo ""
 
@@ -222,8 +222,8 @@ part2() {
     echo ""
 
     step "Sling the bead to the pool"
-    echo -e "  ${NARR_DIM}\$ gc sling $POOL $bead_id${NARR_NC}"
-    (cd "$DEMO_CITY" && gc sling "$POOL" "$bead_id")
+    echo -e "  ${NARR_DIM}\$ pc sling $POOL $bead_id${NARR_NC}"
+    (cd "$DEMO_CITY" && pc sling "$POOL" "$bead_id")
     echo ""
 
     step "Watch the bead get picked up (Ctrl+C to stop)"
@@ -270,16 +270,16 @@ part3() {
     echo ""
 
     step "Group them in a convoy"
-    echo -e "  ${NARR_DIM}\$ gc convoy create \"Hello World Variants\" $id1 $id2 $id3${NARR_NC}"
+    echo -e "  ${NARR_DIM}\$ pc convoy create \"Hello World Variants\" $id1 $id2 $id3${NARR_NC}"
     local convoy_output convoy_id
-    convoy_output=$(cd "$DEMO_CITY" && gc convoy create "Hello World Variants" "$id1" "$id2" "$id3" 2>&1) || true
+    convoy_output=$(cd "$DEMO_CITY" && pc convoy create "Hello World Variants" "$id1" "$id2" "$id3" 2>&1) || true
     echo "$convoy_output"
     convoy_id=$(echo "$convoy_output" | grep -oP 'convoy \K\S+')
     echo ""
 
     step "Sling the convoy — expands to 3 parallel pool agents"
-    echo -e "  ${NARR_DIM}\$ gc sling $POOL $convoy_id${NARR_NC}"
-    (cd "$DEMO_CITY" && gc sling "$POOL" "$convoy_id")
+    echo -e "  ${NARR_DIM}\$ pc sling $POOL $convoy_id${NARR_NC}"
+    (cd "$DEMO_CITY" && pc sling "$POOL" "$convoy_id")
     echo ""
 
     step "Watch 3 pool agents spin up"
@@ -321,7 +321,7 @@ part3() {
 # ── Finale ───────────────────────────────────────────────────────────────
 
 finale() {
-    narrate "Demo Complete" --sub "Gas City: orchestration as configuration"
+    narrate "Demo Complete" --sub "Plasma City: orchestration as configuration"
 
     echo "  Three capabilities demonstrated:"
     echo ""
@@ -334,8 +334,8 @@ finale() {
 
     step "Final state"
     show_rig_files
-    echo -e "  ${NARR_DIM}\$ gc rig status $RIG_NAME${NARR_NC}"
-    (cd "$DEMO_CITY" && gc rig status "$RIG_NAME" 2>/dev/null) || true
+    echo -e "  ${NARR_DIM}\$ pc rig status $RIG_NAME${NARR_NC}"
+    (cd "$DEMO_CITY" && pc rig status "$RIG_NAME" 2>/dev/null) || true
     echo ""
 }
 
@@ -362,7 +362,7 @@ main() {
         all)
             cleanup
 
-            narrate "Gas City Onboarding Demo" --sub "Zero to orchestration in 3 minutes"
+            narrate "Plasma City Onboarding Demo" --sub "Zero to orchestration in 3 minutes"
             echo "  Part 1: Inline sling    — init city, sling text, watch agent work"
             echo "  Part 2: Explicit bead   — create bead, sling it"
             echo "  Part 3: Convoy fan-out    — 3 beads → 3 parallel agents"

@@ -44,7 +44,7 @@ Deploy mode: `remote` (push remote: `fork`)
   - `TestWorkspaceTrustConfirmKeysUpwardMovement`: PASS in `go test ./internal/runtime/ -run Trust -count=1`
 - `waiver_ref: none`
 - `ci_lane_run: n/a (no CI configuration change in this diff)`
-- Raw logs: `/var/tmp/gascity-gate-ga-g3ynzz.Kqwxsj`
+- Raw logs: `/var/tmp/plasmacity-gate-ga-g3ynzz.Kqwxsj`
 
 ### Failure attribution
 

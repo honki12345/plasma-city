@@ -10,10 +10,10 @@ import (
 	"time"
 )
 
-const reportDirEnv = "GC_WORKER_REPORT_DIR"
+const reportDirEnv = "PC_WORKER_REPORT_DIR"
 
 // SuiteReporter collects conformance results for one suite and flushes a JSON
-// report artifact at test cleanup when GC_WORKER_REPORT_DIR is configured.
+// report artifact at test cleanup when PC_WORKER_REPORT_DIR is configured.
 type SuiteReporter struct {
 	suite     string
 	startedAt time.Time

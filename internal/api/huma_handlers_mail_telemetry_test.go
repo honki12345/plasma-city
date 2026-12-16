@@ -14,8 +14,8 @@ import (
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/telemetry"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/telemetry"
 )
 
 // installManualMeterReader swaps the global MeterProvider for one backed by a
@@ -38,8 +38,8 @@ func installManualMeterReader(t *testing.T) *sdkmetric.ManualReader {
 }
 
 // collectMailOpCounts collects from the manual reader and returns the
-// gc.mail.operations.total datapoints keyed by (operation, status). Other
-// metrics (e.g. middleware's gc.http.*) are ignored.
+// pc.mail.operations.total datapoints keyed by (operation, status). Other
+// metrics (e.g. middleware's pc.http.*) are ignored.
 func collectMailOpCounts(t *testing.T, reader *sdkmetric.ManualReader) map[[2]string]int64 {
 	t.Helper()
 	var out metricdata.ResourceMetrics
@@ -49,12 +49,12 @@ func collectMailOpCounts(t *testing.T, reader *sdkmetric.ManualReader) map[[2]st
 	counts := make(map[[2]string]int64)
 	for _, sm := range out.ScopeMetrics {
 		for _, m := range sm.Metrics {
-			if m.Name != "gc.mail.operations.total" {
+			if m.Name != "pc.mail.operations.total" {
 				continue
 			}
 			sum, ok := m.Data.(metricdata.Sum[int64])
 			if !ok {
-				t.Fatalf("gc.mail.operations.total data = %T, want Sum[int64]", m.Data)
+				t.Fatalf("pc.mail.operations.total data = %T, want Sum[int64]", m.Data)
 			}
 			for _, dp := range sum.DataPoints {
 				var op, status string
@@ -119,7 +119,7 @@ func (p *failingMutationMailProvider) Delete(string) error { return p.failErr }
 
 // TestMailMutationHandlersRecordMailOpOnSuccess verifies that each of the six
 // supervisor API mail mutation handlers records exactly one
-// gc.mail.operations.total datapoint with status "ok" and the same operation
+// pc.mail.operations.total datapoint with status "ok" and the same operation
 // labels the CLI uses, so CLI and API traffic aggregate under one series.
 func TestMailMutationHandlersRecordMailOpOnSuccess(t *testing.T) {
 	reader := installManualMeterReader(t)
@@ -164,7 +164,7 @@ func TestMailMutationHandlersRecordMailOpOnSuccess(t *testing.T) {
 
 // TestMailMutationHandlersRecordMailOpOnError verifies that provider failures
 // in each of the six mail mutation handlers record exactly one
-// gc.mail.operations.total datapoint with status "error".
+// pc.mail.operations.total datapoint with status "error".
 func TestMailMutationHandlersRecordMailOpOnError(t *testing.T) {
 	reader := installManualMeterReader(t)
 	state := newFakeState(t)
@@ -208,7 +208,7 @@ func TestMailMutationHandlersRecordMailOpOnError(t *testing.T) {
 
 // TestMailSendIdempotentReplayRecordsNoMailOp pins that an Idempotency-Key
 // replay of POST /mail serves the cached response without calling the
-// provider and records no additional gc.mail.operations.total datapoint, so
+// provider and records no additional pc.mail.operations.total datapoint, so
 // client retries cannot double-count sends.
 func TestMailSendIdempotentReplayRecordsNoMailOp(t *testing.T) {
 	reader := installManualMeterReader(t)

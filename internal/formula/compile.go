@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // Compile loads a formula by name and runs the full compilation pipeline.
@@ -183,7 +183,7 @@ func compileFormula(name string, searchPaths []string, vars map[string]string, v
 
 	// Resolve "../assets/..." check paths whose {target}/{{var}} placeholders
 	// expansion has now substituted, before ApplyRalph freezes them into
-	// gc.check_path. Parse time defers templated asset paths; this is where the
+	// pc.check_path. Parse time defers templated asset paths; this is where the
 	// now-concrete path becomes the absolute layer asset.
 	if err := parser.resolveExpandedCheckPaths(resolved); err != nil {
 		return nil, fmt.Errorf("resolving expanded check paths in %q: %w", name, err)
@@ -356,8 +356,8 @@ func toRecipeWithGraph(f *Formula, graphWorkflow bool) (*Recipe, error) {
 	}
 	// Stamp the canonical run-recipe identity on the run-root so it rides the
 	// root bead.created payload (city_events.formula -> Forge "Run of <formula>").
-	// This is workflowFormulaName's gc.formula_name source, made exact and
-	// run-rooted instead of derived heuristically from a step's gc.step_ref
+	// This is workflowFormulaName's pc.formula_name source, made exact and
+	// run-rooted instead of derived heuristically from a step's pc.step_ref
 	// "mol-<formula>.<step>" prefix downstream.
 	if f.Formula != "" {
 		if rootStep.Metadata == nil {
@@ -578,7 +578,7 @@ func metadataForDrainStep(step *Step) map[string]string {
 }
 
 // ApplyDrainControlMetadata writes the drain-owned control metadata for spec
-// into metadata: gc.kind=drain plus the gc.drain_* execution contract, with
+// into metadata: pc.kind=drain plus the pc.drain_* execution contract, with
 // the compiler's defaulting (member_access "read"; on_item_failure
 // "skip_remaining" for shared context, "continue" otherwise). It is the
 // single shape owner for drain control metadata so compile-time flattening

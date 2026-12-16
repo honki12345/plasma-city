@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // The reader-agreement property.
@@ -111,7 +111,7 @@ func seedAgreementFixture(t *testing.T, f topoFixture) (seeded []string, coResid
 		f.bindings[first.Leg.Ref].seed(t, coResident)
 		seeded = append(seeded, coResident)
 
-		// Relic: `gc storage migrate` preserves ids, so a relocated bead keeps
+		// Relic: `pc storage migrate` preserves ids, so a relocated bead keeps
 		// its work-era prefix and is invisible to a namespace-gated resolver.
 		// A binding that has RETIRED its residence probe is asserting it holds
 		// none, so seeding one there would contradict the topology bit.

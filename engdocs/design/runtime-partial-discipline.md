@@ -7,7 +7,7 @@ The bead-store side already distinguishes a partial/failed read from a real
 "no rows" answer: `storeQueryPartial` threads through the session reconciler and
 gates every destructive arm (close-as-orphaned, drain-ack stop, pending-create
 rollback) so a degraded store never causes a healthy session to be torn down
-(`cmd/gc/session_reconciler.go`, search `storeQueryPartial`).
+(`cmd/pc/session_reconciler.go`, search `storeQueryPartial`).
 
 The runtime side had no equivalent. A tmux-liveness observation that FAILED
 (server briefly unreachable) was indistinguishable from the fact "no sessions
@@ -39,25 +39,25 @@ reconciler-facing site, with no new plumbing:
 
 Two sites had a genuine destructive-behavior change:
 
-- `cmd/gc/city_runtime.go:960` — pool `on_death` hooks. Previously a full tmux
+- `cmd/pc/city_runtime.go:960` — pool `on_death` hooks. Previously a full tmux
   outage made every pool slot vanish from the empty listing at once, firing the
   user's `on_death` command for EVERY slot (a false death storm). The guard now
   skips the whole death check on a partial listing.
-- `cmd/gc/city_runtime.go:1899` — provider swap on config reload. Previously the
+- `cmd/pc/city_runtime.go:1899` — provider swap on config reload. Previously the
   absorbed `(nil, nil)` let the swap proceed with zero visible sessions, silently
   orphaning any still-alive session from tracking; the guard now keeps the old
   config instead.
 
 The remaining site is diagnostics-only, not a safety change:
 
-- `cmd/gc/city_runtime.go:3466` / `:3478` — shutdown (and the force-shutdown
+- `cmd/pc/city_runtime.go:3466` / `:3478` — shutdown (and the force-shutdown
   late-async-start re-list). Its stop set was already empty under the old
   absorbed-error path, so its stop behavior is unchanged; only the stderr
   message changes (from silent to an explicit "partial listing" diagnostic).
-- Plus the pre-existing guards at `cmd/gc/adoption_barrier.go`,
-  `cmd/gc/cmd_stop.go` (stopOrphans / doStop), `cmd/gc/controller.go`
+- Plus the pre-existing guards at `cmd/pc/adoption_barrier.go`,
+  `cmd/pc/cmd_stop.go` (stopOrphans / doStop), `cmd/pc/controller.go`
   (runningSessionSet falls back to per-session last-known-good),
-  `cmd/gc/session_beads.go` (dead-cleanup / closed-bead reap), and
+  `cmd/pc/session_beads.go` (dead-cleanup / closed-bead reap), and
   `internal/doctor/checks.go` (orphan check + `--fix`).
 
 Implemented at the narrowest reconciler-facing layer: `Tmux.ListSessions` still
@@ -92,7 +92,7 @@ partial runtime observation:
    empty snapshot (`state_cache.go` ~line 148). Expose a `Degraded()`/partial
    status so consumers can distinguish "empty because unreachable" from "empty
    because idle", instead of silently reporting all-not-running.
-2. **heal-to-asleep slot-free** — `cmd/gc/session_reconciler.go` heal path
+2. **heal-to-asleep slot-free** — `cmd/pc/session_reconciler.go` heal path
    (`healStateWithRollback`, ~line 1692): a `!providerAlive` observation drives a
    running session toward asleep/closed. Gate with `!runtimeQueryPartial`.
 3. **orphan close / drain-advance false-complete** — the `!desired` orphan branch
@@ -101,7 +101,7 @@ partial runtime observation:
    orphaned when the runtime query was partial.
 4. **on_death storm** — the death handler that fires when a session is observed
    gone: suppress the death cascade when the observation was runtime-partial.
-5. **pre-start orphan fail-open** — `cmd/gc/session_wake.go` (~line 552,
+5. **pre-start orphan fail-open** — `cmd/pc/session_wake.go` (~line 552,
    `if err != nil { running = false }`): a failed reachability probe currently
    falls open to "not running"; it should treat `ErrRuntimeUnavailable` as
    partial and defer.

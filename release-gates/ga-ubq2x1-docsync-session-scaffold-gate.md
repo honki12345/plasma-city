@@ -9,7 +9,7 @@
 
 ## Summary
 
-PASS. This is a single-file test/docsync coverage fix that excludes Gas City session scaffold directories from the documentation tree coverage census.
+PASS. This is a single-file test/docsync coverage fix that excludes Plasma City session scaffold directories from the documentation tree coverage census.
 
 ## Criteria
 
@@ -31,11 +31,11 @@ git merge-tree --write-tree origin/main 7ae5019665b0308efc094d0075bd761899ed69bf
 git diff --check origin/main...7ae5019665b0308efc094d0075bd761899ed69bf
 git log --oneline --reverse bac288647e0bbbbe2e68bdbe588709eb2827f5ee..7ae5019665b0308efc094d0075bd761899ed69bf
 git diff --stat bac288647e0bbbbe2e68bdbe588709eb2827f5ee..7ae5019665b0308efc094d0075bd761899ed69bf
-TMPDIR=/var/tmp env -u GC_AGENT -u GC_ALIAS -u GC_TEMPLATE go test ./test/docsync/... -run TestDocDirCoverage -count=1 -v
-TMPDIR=/var/tmp env -u GC_AGENT -u GC_ALIAS -u GC_TEMPLATE go test ./test/docsync/... -count=1
-TMPDIR=/var/tmp env -u GC_AGENT -u GC_ALIAS -u GC_TEMPLATE go vet ./test/docsync/...
-TMPDIR=/var/tmp env -u GC_AGENT -u GC_ALIAS -u GC_TEMPLATE go build ./...
-TMPDIR=/var/tmp env -u GC_AGENT -u GC_ALIAS -u GC_TEMPLATE go vet ./...
-TMPDIR=/var/tmp env -u GC_AGENT -u GC_ALIAS -u GC_TEMPLATE make test-fast-parallel
+TMPDIR=/var/tmp env -u PC_AGENT -u PC_ALIAS -u PC_TEMPLATE go test ./test/docsync/... -run TestDocDirCoverage -count=1 -v
+TMPDIR=/var/tmp env -u PC_AGENT -u PC_ALIAS -u PC_TEMPLATE go test ./test/docsync/... -count=1
+TMPDIR=/var/tmp env -u PC_AGENT -u PC_ALIAS -u PC_TEMPLATE go vet ./test/docsync/...
+TMPDIR=/var/tmp env -u PC_AGENT -u PC_ALIAS -u PC_TEMPLATE go build ./...
+TMPDIR=/var/tmp env -u PC_AGENT -u PC_ALIAS -u PC_TEMPLATE go vet ./...
+TMPDIR=/var/tmp env -u PC_AGENT -u PC_ALIAS -u PC_TEMPLATE make test-fast-parallel
 bd list --status open --limit 0 | rg -i -- 'ga-ubq2x1|ga-z7evh4\.2|HIGH|request-changes|security'
 ```

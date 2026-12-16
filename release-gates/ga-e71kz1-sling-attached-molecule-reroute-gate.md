@@ -70,7 +70,7 @@ Direct inspection confirms:
 - Only the implicit `default_sling_formula` caller enables fallback; explicit
   formula attachment passes `false` and retains fail-closed behavior.
 - Legacy and graph-v2 paths both warn and call the ordinary `finalize` route,
-  ensuring `gc.routed_to` is still set.
+  ensuring `pc.routed_to` is still set.
 - Graph-v2 fallback closes the synthetic input convoy created before the
   attachment check instead of leaking open, claim-attracting work.
 - Batch fan-out behavior is intentionally unchanged and tracked separately by
@@ -82,7 +82,7 @@ Focused commands and results:
 go test ./internal/sling -run '^(TestDoSlingDefaultFormulaFallsBackToPlainRouteWhenMoleculeAttached|TestDoSlingDefaultFormulaFallsBackToPlainRouteWhenMoleculeAttachedGraphV2Formula)$' -count=1 -v
 test_counts: 2 PASS, 0 FAIL, 0 SKIP
 
-go test ./cmd/gc -run '^TestOnFormulaExistingMoleculeErrors$' -count=1 -v
+go test ./cmd/pc -run '^TestOnFormulaExistingMoleculeErrors$' -count=1 -v
 test_counts: 1 PASS, 0 FAIL, 0 SKIP
 
 go test ./internal/testenv -run '^TestLegacyFormulaV2MechanismFrozen$' -count=1 -v
@@ -111,11 +111,11 @@ relocated.
 ```text
 test_cmd: LOCAL_TEST_JOBS=4 make test-local-full-parallel
 test_counts: 36 PASS jobs, 4 FAIL jobs, 0 SKIP jobs (40 total)
-full_logs: /var/tmp/gc-local-tests.Ek5Nbq
+full_logs: /var/tmp/pc-local-tests.Ek5Nbq
 ```
 
-All unit-core coverage, five of six `cmd/gc` process shards, all six
-integration `cmd/gc` package shards, all review-formula shards, bdstore, both
+All unit-core coverage, five of six `cmd/pc` process shards, all six
+integration `cmd/pc` package shards, all review-formula shards, bdstore, both
 REST-smoke shards, and all eight REST-full shards passed. The sole process
 failure was the waived dirty-schema signature described below.
 
@@ -145,7 +145,7 @@ result: FAIL, same installed-bd flag-manifest skew
 go test -tags integration ./internal/runtime/tmux -run '^(TestGetKeyBinding_CapturesDefaultBinding|TestGetKeyBinding_CapturesDefaultBindingWithArgs)$' -count=1 -v
 result: 0 PASS, 2 FAIL, same empty default bindings
 
-GC_FAST_UNIT=0 go test ./cmd/gc -run '^TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix$' -count=1 -v -timeout 5m
+PC_FAST_UNIT=0 go test ./cmd/pc -run '^TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix$' -count=1 -v -timeout 5m
 result: PASS in 8.85s; standing waiver applies because this failure class is nondeterministic and the candidate matched its exact signature and scope conditions
 ```
 

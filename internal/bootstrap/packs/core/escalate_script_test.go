@@ -13,15 +13,15 @@ import (
 // these run the script, so they need a real path.
 const escalateScriptPath = "assets/scripts/escalate.sh"
 
-// fakeGCBin writes a `gc` shim that appends its argv to a log and then behaves
+// fakeGCBin writes a `pc` shim that appends its argv to a log and then behaves
 // as body says. Returns the bin dir and the log path.
 func fakeGCBin(t *testing.T, body string) (binDir, logPath string) {
 	t.Helper()
 	binDir = t.TempDir()
-	logPath = filepath.Join(binDir, "gc.log")
-	script := "#!/bin/sh\nprintf 'gc %s\\n' \"$*\" >> " + logPath + "\n" + body
-	if err := os.WriteFile(filepath.Join(binDir, "gc"), []byte(script), 0o755); err != nil {
-		t.Fatalf("write fake gc: %v", err)
+	logPath = filepath.Join(binDir, "pc.log")
+	script := "#!/bin/sh\nprintf 'pc %s\\n' \"$*\" >> " + logPath + "\n" + body
+	if err := os.WriteFile(filepath.Join(binDir, "pc"), []byte(script), 0o755); err != nil {
+		t.Fatalf("write fake pc: %v", err)
 	}
 	return binDir, logPath
 }
@@ -29,7 +29,7 @@ func fakeGCBin(t *testing.T, body string) (binDir, logPath string) {
 // runPackScript runs one of this package's scripts under bash and returns its
 // combined output. It drops the inherited settings named in skipEnv, which
 // each test supplies itself, puts binDir first on PATH so the script reaches
-// the fake gc, and then appends extraEnv.
+// the fake pc, and then appends extraEnv.
 //
 //nolint:unparam // on main other pack-script tests run through this helper too (#7264); on hotfix/1.5.1 only escalate.sh does
 func runPackScript(t *testing.T, script, binDir string, skipEnv map[string]struct{}, extraEnv []string, args ...string) (string, error) {
@@ -53,15 +53,15 @@ func runPackScript(t *testing.T, script, binDir string, skipEnv map[string]struc
 }
 
 // escalationEnvKeys are the escalate.sh settings each test supplies itself. A
-// live Gas City session exports GC_ESCALATION_RECIPIENT, so an inherited copy
+// live Plasma City session exports PC_ESCALATION_RECIPIENT, so an inherited copy
 // makes the default-recipient assertion read the host's routing rather than
 // the script's own default.
 var escalationEnvKeys = map[string]struct{}{
-	"GC_ESCALATION_RECIPIENT":       {},
-	"GC_ESCALATE_SEND_TIMEOUT_SECS": {},
-	"GC_ESCALATE_INCIDENT_DIR":      {},
-	"GC_ESCALATE_NOW_EPOCH":         {},
-	"GC_ESCALATE_REMINDER_SECONDS":  {},
+	"PC_ESCALATION_RECIPIENT":       {},
+	"PC_ESCALATE_SEND_TIMEOUT_SECS": {},
+	"PC_ESCALATE_INCIDENT_DIR":      {},
+	"PC_ESCALATE_NOW_EPOCH":         {},
+	"PC_ESCALATE_REMINDER_SECONDS":  {},
 }
 
 func runEscalate(t *testing.T, binDir string, extraEnv ...string) (string, error) {
@@ -74,9 +74,9 @@ func runEscalate(t *testing.T, binDir string, extraEnv ...string) (string, error
 func runIncidentEscalate(t *testing.T, binDir, incidentDir, now, fingerprint, message string, extraEnv ...string) (string, error) {
 	t.Helper()
 	env := append([]string{
-		"GC_ESCALATE_INCIDENT_DIR=" + incidentDir,
-		"GC_ESCALATE_NOW_EPOCH=" + now,
-		"GC_ESCALATE_REMINDER_SECONDS=86400",
+		"PC_ESCALATE_INCIDENT_DIR=" + incidentDir,
+		"PC_ESCALATE_NOW_EPOCH=" + now,
+		"PC_ESCALATE_REMINDER_SECONDS=86400",
 	}, extraEnv...)
 	return runPackScript(t, escalateScriptPath, binDir, escalationEnvKeys, env,
 		"--subject", "Dolt backup failed [MEDIUM]",
@@ -96,14 +96,14 @@ func runIncidentEscalate(t *testing.T, binDir, incidentDir, now, fingerprint, me
 func TestEscalateWakesAnAgentRecipient(t *testing.T) {
 	binDir, logPath := fakeGCBin(t, "exit 0\n")
 
-	out, err := runEscalate(t, binDir, "GC_ESCALATION_RECIPIENT=local-core.manager")
+	out, err := runEscalate(t, binDir, "PC_ESCALATION_RECIPIENT=local-core.manager")
 	if err != nil {
 		t.Fatalf("escalate.sh failed: %v\n%s", err, out)
 	}
 
 	logged, readErr := os.ReadFile(logPath)
 	if readErr != nil {
-		t.Fatalf("read gc log: %v", readErr)
+		t.Fatalf("read pc log: %v", readErr)
 	}
 	if !strings.Contains(string(logged), "mail send local-core.manager --notify") {
 		t.Fatalf("escalation to an agent must pass --notify, got:\n%s", logged)
@@ -124,7 +124,7 @@ func TestEscalateDoesNotNotifyTheOperatorInbox(t *testing.T) {
 
 	logged, readErr := os.ReadFile(logPath)
 	if readErr != nil {
-		t.Fatalf("read gc log: %v", readErr)
+		t.Fatalf("read pc log: %v", readErr)
 	}
 	if !strings.Contains(string(logged), "mail send human ") {
 		t.Fatalf("default recipient changed, got:\n%s", logged)
@@ -139,7 +139,7 @@ func TestEscalateDoesNotNotifyTheOperatorInbox(t *testing.T) {
 //
 // The wake can block well past the send it follows, and escalate.sh runs
 // inline in deterministic maintenance orders. An unbounded hang there would
-// stall the very run that raised the alarm. gc reports the mail sent before
+// stall the very run that raised the alarm. pc reports the mail sent before
 // it wakes the recipient, so a bound that trips after that report costs the
 // wake and not the message, and reporting failure would make a caller retry a
 // message that landed.
@@ -153,18 +153,18 @@ exit 0
 `)
 
 	out, err := runEscalate(t, binDir,
-		"GC_ESCALATION_RECIPIENT=local-core.manager",
-		"GC_ESCALATE_SEND_TIMEOUT_SECS=1")
+		"PC_ESCALATION_RECIPIENT=local-core.manager",
+		"PC_ESCALATE_SEND_TIMEOUT_SECS=1")
 	if err != nil {
 		t.Fatalf("a hung wake must not fail the escalation: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "sent; gc exceeded 1s after sending it") {
+	if !strings.Contains(out, "sent; pc exceeded 1s after sending it") {
 		t.Errorf("an abandoned wake must say so rather than pass silently:\n%s", out)
 	}
 
 	logged, readErr := os.ReadFile(logPath)
 	if readErr != nil {
-		t.Fatalf("read gc log: %v", readErr)
+		t.Fatalf("read pc log: %v", readErr)
 	}
 	if !strings.Contains(string(logged), "mail send local-core.manager --notify") {
 		t.Fatalf("the send must still have been attempted:\n%s", logged)
@@ -197,9 +197,9 @@ func TestEscalateDeduplicatesStableIncidents(t *testing.T) {
 
 	logged, err := os.ReadFile(logPath)
 	if err != nil {
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
-	if got := strings.Count(string(logged), "gc mail send"); got != 3 {
+	if got := strings.Count(string(logged), "pc mail send"); got != 3 {
 		t.Fatalf("mail sends = %d, want 3 (initial, material change, daily reminder):\n%s", got, logged)
 	}
 	entries, err := os.ReadDir(incidentDir)
@@ -234,9 +234,9 @@ func TestEscalateDefaultsTheFingerprintToSubjectAndMessage(t *testing.T) {
 	for _, run := range runs {
 		out, err := runPackScript(t, escalateScriptPath, binDir, escalationEnvKeys,
 			[]string{
-				"GC_ESCALATE_INCIDENT_DIR=" + incidentDir,
-				"GC_ESCALATE_NOW_EPOCH=" + run.now,
-				"GC_ESCALATE_REMINDER_SECONDS=86400",
+				"PC_ESCALATE_INCIDENT_DIR=" + incidentDir,
+				"PC_ESCALATE_NOW_EPOCH=" + run.now,
+				"PC_ESCALATE_REMINDER_SECONDS=86400",
 			},
 			"--subject", "Dolt backup failed [MEDIUM]",
 			"--message", run.message,
@@ -258,8 +258,8 @@ func TestEscalateRetriesChangedIncidentAfterSendFailure(t *testing.T) {
 	binDir, logPath := fakeGCBin(t, `
 case "$*" in
 *"material state changed"*)
-    if [ ! -f "$GC_FAIL_MARK" ]; then
-        : >"$GC_FAIL_MARK"
+    if [ ! -f "$PC_FAIL_MARK" ]; then
+        : >"$PC_FAIL_MARK"
         exit 1
     fi
     ;;
@@ -268,7 +268,7 @@ exit 0
 `)
 	incidentDir := t.TempDir()
 	failMark := filepath.Join(t.TempDir(), "failed-once")
-	env := "GC_FAIL_MARK=" + failMark
+	env := "PC_FAIL_MARK=" + failMark
 
 	if out, err := runIncidentEscalate(t, binDir, incidentDir, "1000", "hq:timeout", "initial failure", env); err != nil {
 		t.Fatalf("initial send failed: %v\n%s", err, out)
@@ -282,15 +282,15 @@ exit 0
 
 	logged, err := os.ReadFile(logPath)
 	if err != nil {
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
-	if got := strings.Count(string(logged), "gc mail send"); got != 3 {
+	if got := strings.Count(string(logged), "pc mail send"); got != 3 {
 		t.Fatalf("mail sends = %d, want initial send plus two changed-incident attempts:\n%s", got, logged)
 	}
 }
 
-// mailSends counts the sends the fake gc logged. A log that was never written
-// means gc was never called.
+// mailSends counts the sends the fake pc logged. A log that was never written
+// means pc was never called.
 func mailSends(t *testing.T, logPath string) int {
 	t.Helper()
 	logged, err := os.ReadFile(logPath)
@@ -298,15 +298,15 @@ func mailSends(t *testing.T, logPath string) int {
 		return 0
 	}
 	if err != nil {
-		t.Fatalf("read gc log: %v", err)
+		t.Fatalf("read pc log: %v", err)
 	}
-	return strings.Count(string(logged), "gc mail send")
+	return strings.Count(string(logged), "pc mail send")
 }
 
 func runResolveIncident(t *testing.T, binDir, incidentDir, key string) (string, error) {
 	t.Helper()
 	return runPackScript(t, escalateScriptPath, binDir, escalationEnvKeys,
-		[]string{"GC_ESCALATE_INCIDENT_DIR=" + incidentDir}, "--resolve-incident", key)
+		[]string{"PC_ESCALATE_INCIDENT_DIR=" + incidentDir}, "--resolve-incident", key)
 }
 
 // TestEscalateSendsWhenIncidentStateIsUnusable pins that incident state is
@@ -334,10 +334,10 @@ func TestEscalateSendsWhenIncidentStateIsUnusable(t *testing.T) {
 }
 
 // TestEscalateJudgesAnOverrunSendByGCsReport pins the timeout rule for every
-// recipient. gc prints "Sent message" once the mail is written, so that report
+// recipient. pc prints "Sent message" once the mail is written, so that report
 // decides what a tripped bound cost. After it, only the tail of the send
-// overran (the wake, or gc's exit), so the escalation landed and is recorded,
-// and the next run stays quiet. Before it, gc can still be opening the store
+// overran (the wake, or pc's exit), so the escalation landed and is recorded,
+// and the next run stays quiet. Before it, pc can still be opening the store
 // or resolving the recipient, so the mail may never have been written; that
 // stays a failure and records nothing, so the next run sends again instead of
 // suppressing the incident for a whole reminder interval. Whether a wake was
@@ -347,11 +347,11 @@ func TestEscalateJudgesAnOverrunSendByGCsReport(t *testing.T) {
 		t.Skipf("timeout(1) not available: %v", err)
 	}
 	// The first send hangs past the bound, after the report when
-	// GC_REPORT_FIRST is set; every later send reports and exits at once.
+	// PC_REPORT_FIRST is set; every later send reports and exits at once.
 	const hangOnce = `
-if [ ! -f "$GC_HANG_MARK" ]; then
-    : >"$GC_HANG_MARK"
-    if [ -n "$GC_REPORT_FIRST" ]; then
+if [ ! -f "$PC_HANG_MARK" ]; then
+    : >"$PC_HANG_MARK"
+    if [ -n "$PC_REPORT_FIRST" ]; then
         printf 'Sent message gc-1 to %s\n' "$3"
     fi
     sleep 30
@@ -374,30 +374,30 @@ exit 0
 			binDir, logPath := fakeGCBin(t, hangOnce)
 			incidentDir := t.TempDir()
 			env := []string{
-				"GC_HANG_MARK=" + filepath.Join(t.TempDir(), "hung-once"),
-				"GC_ESCALATE_SEND_TIMEOUT_SECS=1",
-				"GC_ESCALATION_RECIPIENT=" + tc.recipient,
+				"PC_HANG_MARK=" + filepath.Join(t.TempDir(), "hung-once"),
+				"PC_ESCALATE_SEND_TIMEOUT_SECS=1",
+				"PC_ESCALATION_RECIPIENT=" + tc.recipient,
 			}
 			if tc.reportFirst {
-				env = append(env, "GC_REPORT_FIRST=1")
+				env = append(env, "PC_REPORT_FIRST=1")
 			}
 
 			out, err := runIncidentEscalate(t, binDir, incidentDir, "1000", "hq:timeout", "first observation", env...)
 			if tc.reportFirst {
 				if err != nil {
-					t.Fatalf("a send gc reported before it overran must succeed: %v\n%s", err, out)
+					t.Fatalf("a send pc reported before it overran must succeed: %v\n%s", err, out)
 				}
-				if !strings.Contains(out, "sent; gc exceeded 1s after sending it") {
+				if !strings.Contains(out, "sent; pc exceeded 1s after sending it") {
 					t.Errorf("an overrun after the report must say the mail was sent:\n%s", out)
 				}
 				if !strings.Contains(out, "Sent message gc-1 to "+tc.recipient) {
-					t.Errorf("gc's own report must still reach the caller's log:\n%s", out)
+					t.Errorf("pc's own report must still reach the caller's log:\n%s", out)
 				}
 			} else {
 				if err == nil {
-					t.Fatalf("a send that overran before gc reported it must fail:\n%s", out)
+					t.Fatalf("a send that overran before pc reported it must fail:\n%s", out)
 				}
-				if !strings.Contains(out, "exceeded 1s before gc reported it sent") || strings.Contains(out, "sent; gc exceeded") {
+				if !strings.Contains(out, "exceeded 1s before pc reported it sent") || strings.Contains(out, "sent; pc exceeded") {
 					t.Errorf("an overrun before the report must be reported as abandoned, not as sent:\n%s", out)
 				}
 			}
@@ -488,7 +488,7 @@ func TestEscalateResolveWithoutStateSendsNothing(t *testing.T) {
 		t.Fatalf("resolving an unknown incident must succeed: %v\n%s", err, out)
 	}
 	if logged, err := os.ReadFile(logPath); !os.IsNotExist(err) {
-		t.Fatalf("resolving must not call gc (read err %v):\n%s", err, logged)
+		t.Fatalf("resolving must not call pc (read err %v):\n%s", err, logged)
 	}
 	if _, err := os.Stat(missing); !os.IsNotExist(err) {
 		t.Errorf("resolving must not create the incident directory (stat err %v)", err)

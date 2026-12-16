@@ -11,13 +11,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/agent"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/suspensionstate"
-	workdirutil "github.com/gastownhall/gascity/internal/workdir"
+	"github.com/honki12345/plasma-city/internal/agent"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/suspensionstate"
+	workdirutil "github.com/honki12345/plasma-city/internal/workdir"
 )
 
 // statusResponse is the JSON body for GET /v0/status.
@@ -64,7 +64,7 @@ type StatusInput struct {
 	// high-frequency dashboard polls, omitting the expensive per-request
 	// blocks: StoreHealth (full closed-history Dolt scan), the
 	// session-count detail, and the per-rig work-count fan-out. The
-	// default/full body that `gc status` renders is unchanged (gascity#3186).
+	// default/full body that `pc status` renders is unchanged (plasmacity#3186).
 	Lite bool `query:"lite" required:"false" doc:"When true, omit the expensive store-health, session-count, and work-count blocks for low-cost dashboard polls."`
 }
 
@@ -73,7 +73,7 @@ type StatusInput struct {
 // Read-path gate: refuses to serve while the city-scope CachingStore is
 // priming (cacheLiveOr503 → typed 503) so the CLI falls back to its local
 // snapshot instead of rendering partial/empty data. CacheAgeS surfaces the
-// age of the latest fresh observation so `gc status` can append a staleness
+// age of the latest fresh observation so `pc status` can append a staleness
 // banner when the supervisor is lagging.
 //
 // The gate and the age both read the WORK store, which is the class the body's
@@ -97,7 +97,7 @@ func (s *Server) humaHandleStatus(ctx context.Context, input *StatusInput) (*Ind
 	// /status keys its response cache on a TIME bucket, not the event index:
 	// on a busy city the sequence advances every poll, so an index-keyed
 	// entry would miss on nearly every request and force a full O(store-size)
-	// rebuild (gascity#3186). The bucket changes only once per
+	// rebuild (plasmacity#3186). The bucket changes only once per
 	// timeBucketResponseCacheTTL, so high-frequency dashboard polls reuse the
 	// built body. The ?lite variant caches under its own key (the shared
 	// cache map keys on the string key, so the suffix is enough).
@@ -134,7 +134,7 @@ func (s *Server) humaHandleStatus(ctx context.Context, input *StatusInput) (*Ind
 		// — the age of the CachingStore snapshot the body was built from.
 		// Reporting only the response-entry age would let a recently built
 		// entry sitting on top of a lagging reconciler under-report true
-		// staleness and suppress the banner `gc status` renders above
+		// staleness and suppress the banner `pc status` renders above
 		// cacheAgeBannerThresholdSeconds; reporting only the store age would
 		// hide the SWR delay. The max preserves both.
 		if body, age, ok := staleResponseAs[StatusBody](s, cacheKey); ok {
@@ -189,11 +189,11 @@ func (s *Server) refreshStatusResponseInBackground(cacheKey string, lite bool) {
 // counts.
 //
 // When lite is true the expensive per-request blocks are omitted for
-// high-frequency dashboard polls (gascity#3186): the work-count fan-out
+// high-frequency dashboard polls (plasmacity#3186): the work-count fan-out
 // (a query per rig store), the StoreHealth block (a full closed-history
 // Dolt row scan), and the session-count detail. The session snapshot itself
 // is still read because agent running/suspended state depends on it. The full
-// (non-lite) body that `gc status` renders is unchanged.
+// (non-lite) body that `pc status` renders is unchanged.
 func (s *Server) buildStatusBody(ctx context.Context, lite bool) StatusBody {
 	cfg := s.state.Config()
 	sp := s.state.SessionProvider()
@@ -589,7 +589,7 @@ func (s *Server) statusSessionSnapshot(ctx context.Context) statusSessionSnapsho
 	// reqCtx bounds the scoped-store read below; defer cancel() fires on
 	// every return path (including the time.After timeout), killing an
 	// in-flight bd child instead of leaking it past this function's budget
-	// (gascity ga-cdmx6x).
+	// (plasmacity ga-cdmx6x).
 	reqCtx, cancel := context.WithTimeout(ctx, statusStoreReadTimeout)
 	defer cancel()
 
@@ -607,7 +607,7 @@ func (s *Server) statusSessionSnapshot(ctx context.Context) statusSessionSnapsho
 		// connection state) is synchronous and can block on a mutex the
 		// reconcile loop holds without honoring reqCtx; kept before the select
 		// it hung the whole handler past its read budget, dragging the
-		// supervisor loop (gc-08qgn). Under the goroutine the same time.After
+		// supervisor loop (pc-08qgn). Under the goroutine the same time.After
 		// as the read bounds it.
 		readSessions := sessions
 		if scoped, err := s.state.ScopedStoreLike(reqCtx, store); err != nil {
@@ -910,7 +910,7 @@ func statusCountWork(ctx context.Context, counter beads.Counter) (workCounts, er
 // (it keeps its connection until the scan returns) — unless state offers a
 // ctx-bound scoped clone of store (bd-CLI-backed stores do; native/file/mem
 // stores don't and are read unchanged), in which case cancellation kills
-// the in-flight backend command instead of abandoning it (gascity
+// the in-flight backend command instead of abandoning it (plasmacity
 // ga-cdmx6x). Counter-capable stores avoid this path entirely.
 func statusListStoreWithTimeout(ctx context.Context, state State, store beads.Store, query beads.ListQuery) ([]beads.Bead, error) {
 	if store == nil {
@@ -930,7 +930,7 @@ func statusListStoreWithTimeout(ctx context.Context, state State, store beads.St
 		// Resolve the ctx-bound scoped store INSIDE the timed goroutine so a
 		// slow, ctx-blind resolution (a store mutex held by the reconcile
 		// loop) is bounded by the same request deadline as the list instead of
-		// hanging the handler synchronously (gc-08qgn).
+		// hanging the handler synchronously (pc-08qgn).
 		readStore := store
 		if scoped, err := state.ScopedStoreLike(reqCtx, store); err != nil {
 			done <- listResult{err: fmt.Errorf("resolving scoped store: %w", err)}
@@ -1094,7 +1094,7 @@ func statusSessionStateInfo(info session.Info) session.State {
 // session may legitimately hold. An unaliased pool instance runs under a
 // bead-scoped name (<template>-<beadID>, PoolSessionName), and rows minted by
 // pre-release builds may carry a "-pool" step-aside name (poolRuntimeSessionName
-// in cmd/gc/session_name_lookup.go). Both are recorded on the session bead and
+// in cmd/pc/session_name_lookup.go). Both are recorded on the session bead and
 // cannot be re-derived from the agent identity, so a status path that only
 // derives the canonical name reports a live seat as not running.
 //

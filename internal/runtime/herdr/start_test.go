@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // The tests below drive Provider.start against a fake `herdr` CLI (a shell
@@ -241,19 +241,19 @@ func TestStartFailsOnAbsentWorkDir(t *testing.T) {
 
 // TestStartRunsSessionSetupAfterLaunch pins the session_setup wiring: commands
 // and the script run host-side AFTER the agent launches (and after the
-// readiness wait, mirroring tmux's Step 5.5), receive GC_SESSION, and their
+// readiness wait, mirroring tmux's Step 5.5), receive PC_SESSION, and their
 // failures are non-fatal.
 func TestStartRunsSessionSetupAfterLaunch(t *testing.T) {
 	work := t.TempDir()
 	f := newFakeHerdr(t, filepath.Join(work, "unused-probe"))
 	p := newFakeStartProvider(t, f)
-	sessionEnvOut := filepath.Join(t.TempDir(), "gc-session-value")
+	sessionEnvOut := filepath.Join(t.TempDir(), "pc-session-value")
 
 	cfg := runtime.Config{
 		WorkDir: work,
 		Command: "claude", // kind launch (herdr >=0.7.5) so agent start fires
 		SessionSetup: []string{
-			`printf 'session_setup-ran\n' >> ` + sq(f.log) + `; printf '%s' "$GC_SESSION" > ` + sq(sessionEnvOut),
+			`printf 'session_setup-ran\n' >> ` + sq(f.log) + `; printf '%s' "$PC_SESSION" > ` + sq(sessionEnvOut),
 			"exit 1", // non-fatal: Start must still succeed
 		},
 		SessionSetupScript: `printf 'session_setup_script-ran\n' >> ` + sq(f.log),
@@ -263,7 +263,7 @@ func TestStartRunsSessionSetupAfterLaunch(t *testing.T) {
 	}
 
 	if b, err := os.ReadFile(sessionEnvOut); err != nil || string(b) != "gastown__worker" {
-		t.Errorf("GC_SESSION seen by session_setup = %q, %v; want gastown__worker", b, err)
+		t.Errorf("PC_SESSION seen by session_setup = %q, %v; want gastown__worker", b, err)
 	}
 	lines := f.logLines(t)
 	startIdx := logIndex(lines, "agent start")

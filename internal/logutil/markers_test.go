@@ -7,7 +7,7 @@ import (
 
 func TestFatalFormattingUsesMarkerAndCauseURL(t *testing.T) {
 	line := FormatFatalLine(`agent "worker": pack v1/v2 layout collision`)
-	want := `gc-fatal: agent "worker": pack v1/v2 layout collision see: ` + WalkthroughURL["duplicate_name_v1v2"]
+	want := `pc-fatal: agent "worker": pack v1/v2 layout collision see: ` + WalkthroughURL["duplicate_name_v1v2"]
 	if got := line; got != want {
 		t.Fatalf("FormatFatalLine() = %q, want %q", got, want)
 	}
@@ -23,15 +23,15 @@ func TestFatalFormattingUsesMarkerAndCauseURL(t *testing.T) {
 
 func TestFatalFormattingRoutesV1V2DuplicateNamesToMigration(t *testing.T) {
 	line := FormatFatalLine(`pack v1/v2 duplicate name "worker"`)
-	want := `gc-fatal: pack v1/v2 duplicate name "worker" see: ` + WalkthroughURL["duplicate_name_v1v2"]
+	want := `pc-fatal: pack v1/v2 duplicate name "worker" see: ` + WalkthroughURL["duplicate_name_v1v2"]
 	if got := line; got != want {
 		t.Fatalf("FormatFatalLine() = %q, want %q", got, want)
 	}
 }
 
 func TestFatalFormattingReplacesMigrationGuideRepoPath(t *testing.T) {
-	line := FormatFatalLine(`agent "worker": pack v1/v2 layout collision Run gc doctor, then see: docs/guides/shareable-packs.md`)
-	want := `gc-fatal: agent "worker": pack v1/v2 layout collision Run gc doctor, then see: ` + WalkthroughURL["duplicate_name_v1v2"]
+	line := FormatFatalLine(`agent "worker": pack v1/v2 layout collision Run pc doctor, then see: docs/guides/shareable-packs.md`)
+	want := `pc-fatal: agent "worker": pack v1/v2 layout collision Run pc doctor, then see: ` + WalkthroughURL["duplicate_name_v1v2"]
 	if got := line; got != want {
 		t.Fatalf("FormatFatalLine() = %q, want %q", got, want)
 	}
@@ -58,7 +58,7 @@ func TestFatalCauseRoutesBeadsInitKilledToOpInitTimeout(t *testing.T) {
 		t.Fatalf("FatalCause() = %q, want %q", got, "op-init-timeout")
 	}
 	line := FormatFatalLine("exec beads init: signal: killed")
-	want := "gc-fatal: exec beads init: signal: killed see: " + WalkthroughURL["bd_op_init_timeout"]
+	want := "pc-fatal: exec beads init: signal: killed see: " + WalkthroughURL["bd_op_init_timeout"]
 	if line != want {
 		t.Fatalf("FormatFatalLine() = %q, want %q", line, want)
 	}

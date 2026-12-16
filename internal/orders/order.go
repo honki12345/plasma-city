@@ -1,4 +1,4 @@
-// Package orders provides parsing, scanning, and trigger evaluation for Gas City
+// Package orders provides parsing, scanning, and trigger evaluation for Plasma City
 // orders. Orders are discovered from flat top-level orders/<name>.toml files,
 // with optional legacy-infix orders/<name>.order.toml support. Older PackV1
 // subdirectory layouts are rejected with migration guidance.
@@ -61,7 +61,7 @@ type Order struct {
 	// duration string. Defaults to 10s when unset. Raise it for checks that
 	// must query a slow backing store (e.g. a managed-Dolt work store at
 	// 1-2s per read): a check killed before it can prove its condition holds
-	// makes the order silently never fire (gastownhall/gascity ga-ocypq2).
+	// makes the order silently never fire (honki12345/plasma-city ga-ocypq2).
 	CheckTimeout string `toml:"check_timeout,omitempty"`
 	// Enabled controls whether the order is active. Defaults to true.
 	Enabled *bool `toml:"enabled,omitempty"`
@@ -70,7 +70,7 @@ type Order struct {
 	// nudges an idle pool). Such orders fail OPEN when the single-flight /
 	// open-work gate times out under store contention: they dispatch anyway
 	// rather than be starved, since a duplicate run causes no harm
-	// (gastownhall/gascity#2893). Non-idempotent orders (the
+	// (honki12345/plasma-city#2893). Non-idempotent orders (the
 	// default, false) keep failing CLOSED on gate timeout.
 	Idempotent bool `toml:"idempotent,omitempty"`
 	// NoWorkGate opts an order out of the dispatcher's open-work gates
@@ -78,7 +78,7 @@ type Order struct {
 	// e.g. provider-health-probe, a cooldown probe that only refreshes a
 	// cache. The open-work gates issue bd list/query reads against the
 	// store, bounded by orderGateTimeout; on store slowness they time out
-	// and the order is skipped every cycle (gastownhall/gascity#2893
+	// and the order is skipped every cycle (honki12345/plasma-city#2893
 	// dispatch starvation), so the probe never runs and its cache goes
 	// stale. Setting NoWorkGate skips both gates so the order dispatches
 	// on its trigger schedule regardless of store health. Single-flight
@@ -97,18 +97,18 @@ type Order struct {
 	// redefines an order by name replaces it wholesale (see scanner.go),
 	// so reserved eligibility is inherited only by explicit redeclaration,
 	// never implicitly by name. The actual capped-budget dispatch behavior
-	// is implemented separately (gastownhall/gascity ga-1ocm3f); this field
+	// is implemented separately (honki12345/plasma-city ga-1ocm3f); this field
 	// only declares eligibility.
 	ReservedDispatch bool `toml:"reserved_dispatch,omitempty"`
 	// Env is a map of environment variables exported into an exec
 	// order's child process. Use the `[order.env]` TOML table to
-	// override thresholds (e.g. GC_DOCTOR_LATENCY_WARN_S) without
+	// override thresholds (e.g. PC_DOCTOR_LATENCY_WARN_S) without
 	// editing the order's shell scripts or the controller's parent
 	// environment. Env is supported only for exec orders; controller-
 	// owned routing and identity keys are rejected before dispatch.
 	Env map[string]string `toml:"env,omitempty"`
 	// Params declares the named arguments this order accepts through the
-	// dispatch args channel (webhook rules and `gc order run --var`). A param
+	// dispatch args channel (webhook rules and `pc order run --var`). A param
 	// marked required must be present in the dispatch vars or the order refuses
 	// to fire. Use the `[order.params]` TOML table, e.g. `repo = { required = true }`.
 	Params map[string]OrderParam `toml:"params,omitempty"`
@@ -374,7 +374,7 @@ func Validate(a Order) error {
 // to the empty string and still inserts the key, so a presence-only check would
 // fire an order with an empty required value. Treating empty-as-absent makes
 // `required = true` mean required-and-non-empty for both webhook dispatch and
-// `gc order run --var key=` (an explicitly-empty value is not a supplied value).
+// `pc order run --var key=` (an explicitly-empty value is not a supplied value).
 func (a *Order) MissingRequiredParams(vars map[string]string) []string {
 	var missing []string
 	for name, p := range a.Params {

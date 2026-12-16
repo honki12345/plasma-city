@@ -1,6 +1,6 @@
 ---
 title: "CLI Reference"
-description: "Every gc command, flag, and example, generated from the CLI definitions."
+description: "Every pc command, flag, and example, generated from the CLI definitions."
 ---
 
 > **Auto-generated** — do not edit. Run `go run ./cmd/genschema` to regenerate.
@@ -12,104 +12,104 @@ description: "Every gc command, flag, and example, generated from the CLI defini
 | `--city` | string |  | path to the city directory (default: walk up from cwd) |
 | `--city-name` | string |  | remote city name for --city-url (does not overload --city) |
 | `--city-url` | string |  | operate a REMOTE city at this base URL (https; requires --city-name) |
-| `--context` | string |  | operate the REMOTE city named by this context (~/.gc/contexts.toml) |
+| `--context` | string |  | operate the REMOTE city named by this context (~/.pc/contexts.toml) |
 | `--json-schema` | string |  | emit JSON Schema for this command; optional value: result or failure |
 | `--rig` | string |  | rig name or path (default: discover from cwd) |
 
-## gc
+## pc
 
-Gas City CLI — orchestration-builder for multi-agent workflows
+Plasma City CLI — orchestration-builder for multi-agent workflows
 
 ```
-gc [flags]
+pc [flags]
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc agent](#gc-agent) | Manage agent configuration |
-| [gc agent-script](#gc-agent-script) | Run a deterministic YAML agent script |
-| [gc analyze](#gc-analyze) | Read-only analysis over events and beads |
-| [gc bd](#gc-bd) | Run bd in the correct rig directory |
-| [gc beads](#gc-beads) | Manage the beads provider |
-| [gc build-image](#gc-build-image) | Build a prebaked agent container image |
-| [gc cities](#gc-cities) | List registered cities |
-| [gc completion](#gc-completion) | Generate the autocompletion script for the specified shell |
-| [gc config](#gc-config) | Inspect and validate city configuration |
-| [gc context](#gc-context) | Manage named remote cities (~/.gc/contexts.toml) |
-| [gc converge](#gc-converge) | Manage convergence loops (bounded iterative refinement) |
-| [gc convoy](#gc-convoy) | Manage convoys — graphs of related work |
-| [gc costs](#gc-costs) | Show per-run usage and estimated cost for this city |
-| [gc dashboard](#gc-dashboard) | Open the web dashboard in your browser |
-| [gc doctor](#gc-doctor) | Check workspace health |
-| [gc dolt-cleanup](#gc-dolt-cleanup) | Find and remove orphaned Dolt databases (Go-side core) |
-| [gc event](#gc-event) | Event operations |
-| [gc events](#gc-events) | Show events from the GC API |
-| [gc extmsg](#gc-extmsg) | Manage external-conversation bindings |
-| [gc formula](#gc-formula) | Manage and inspect formulas |
-| [gc github](#gc-github) | GitHub integration commands |
-| [gc graph](#gc-graph) | Show dependency graph for beads |
-| [gc handoff](#gc-handoff) | Send handoff mail and restart controller-managed sessions |
-| [gc help](#gc-help) | Help about any command |
-| [gc hook](#gc-hook) | Find routed work for an agent |
-| [gc import](#gc-import) | Manage pack imports |
-| [gc init](#gc-init) | Initialize a new city |
-| [gc lint](#gc-lint) | Validate a pack before merge |
-| [gc login](#gc-login) | Log in to a hosted Gas City service |
-| [gc logout](#gc-logout) | Log out of a hosted Gas City service (revoke the session and forget the token) |
-| [gc mail](#gc-mail) | Send and receive messages between agents and humans |
-| [gc maintenance](#gc-maintenance) | Dolt store maintenance (gc + snapshot) |
-| [gc mcp](#gc-mcp) | Inspect projected MCP config |
-| [gc metrics](#gc-metrics) | Inspect or control Gas City command usage metrics |
-| [gc nudge](#gc-nudge) | Inspect and deliver deferred nudges |
-| [gc order](#gc-order) | Manage orders (scheduled and event-driven dispatch) |
-| [gc pack](#gc-pack) | Manage remote pack sources |
-| [gc prime](#gc-prime) | Output the behavioral prompt for an agent |
-| [gc prompt](#gc-prompt) | Author and inspect agent prompt templates |
-| [gc ready](#gc-ready) | List ready (claimable) work across every store in the city |
-| [gc register](#gc-register) | Register a city with the machine-wide supervisor |
-| [gc reload](#gc-reload) | Reload the current city's config without restarting the city/controller |
-| [gc restart](#gc-restart) | Restart all agent sessions in the city |
-| [gc resume](#gc-resume) | Resume a suspended city |
-| [gc rig](#gc-rig) | Manage rigs (projects) |
-| [gc runtime](#gc-runtime) | Process-intrinsic runtime operations |
-| [gc service](#gc-service) | Inspect workspace services |
-| [gc session](#gc-session) | Manage interactive chat sessions |
-| [gc shell](#gc-shell) | Manage the Gas City shell integration hook |
-| [gc skill](#gc-skill) | List visible skills |
-| [gc sling](#gc-sling) | Route work to a session config or agent |
-| [gc start](#gc-start) | Start the city under the machine-wide supervisor |
-| [gc status](#gc-status) | Show city-wide status overview |
-| [gc stop](#gc-stop) | Stop all agent sessions in the city |
-| [gc storage](#gc-storage) | Inspect and migrate this city's storage-class layout |
-| [gc supervisor](#gc-supervisor) | Manage the machine-wide supervisor |
-| [gc suspend](#gc-suspend) | Suspend the city (all agents effectively suspended) |
-| [gc trace](#gc-trace) | Inspect and control session reconciler tracing |
-| [gc unregister](#gc-unregister) | Remove a city from the machine-wide supervisor |
-| [gc version](#gc-version) | Print gc version |
-| [gc wait](#gc-wait) | Inspect and manage durable session waits |
-| [gc whoami](#gc-whoami) | Show the authenticated hosted Gas City account |
-| [gc worktree](#gc-worktree) | Ensure or verify agent workspace worktrees |
+| [pc agent](#pc-agent) | Manage agent configuration |
+| [pc agent-script](#pc-agent-script) | Run a deterministic YAML agent script |
+| [pc analyze](#pc-analyze) | Read-only analysis over events and beads |
+| [pc bd](#pc-bd) | Run bd in the correct rig directory |
+| [pc beads](#pc-beads) | Manage the beads provider |
+| [pc build-image](#pc-build-image) | Build a prebaked agent container image |
+| [pc cities](#pc-cities) | List registered cities |
+| [pc completion](#pc-completion) | Generate the autocompletion script for the specified shell |
+| [pc config](#pc-config) | Inspect and validate city configuration |
+| [pc context](#pc-context) | Manage named remote cities (~/.pc/contexts.toml) |
+| [pc converge](#pc-converge) | Manage convergence loops (bounded iterative refinement) |
+| [pc convoy](#pc-convoy) | Manage convoys — graphs of related work |
+| [pc costs](#pc-costs) | Show per-run usage and estimated cost for this city |
+| [pc dashboard](#pc-dashboard) | Open the web dashboard in your browser |
+| [pc doctor](#pc-doctor) | Check workspace health |
+| [pc dolt-cleanup](#pc-dolt-cleanup) | Find and remove orphaned Dolt databases (Go-side core) |
+| [pc event](#pc-event) | Event operations |
+| [pc events](#pc-events) | Show events from the PC API |
+| [pc extmsg](#pc-extmsg) | Manage external-conversation bindings |
+| [pc formula](#pc-formula) | Manage and inspect formulas |
+| [pc github](#pc-github) | GitHub integration commands |
+| [pc graph](#pc-graph) | Show dependency graph for beads |
+| [pc handoff](#pc-handoff) | Send handoff mail and restart controller-managed sessions |
+| [pc help](#pc-help) | Help about any command |
+| [pc hook](#pc-hook) | Find routed work for an agent |
+| [pc import](#pc-import) | Manage pack imports |
+| [pc init](#pc-init) | Initialize a new city |
+| [pc lint](#pc-lint) | Validate a pack before merge |
+| [pc login](#pc-login) | Log in to a hosted Plasma City service |
+| [pc logout](#pc-logout) | Log out of a hosted Plasma City service (revoke the session and forget the token) |
+| [pc mail](#pc-mail) | Send and receive messages between agents and humans |
+| [pc maintenance](#pc-maintenance) | Dolt store maintenance (pc + snapshot) |
+| [pc mcp](#pc-mcp) | Inspect projected MCP config |
+| [pc metrics](#pc-metrics) | Inspect or control Plasma City command usage metrics |
+| [pc nudge](#pc-nudge) | Inspect and deliver deferred nudges |
+| [pc order](#pc-order) | Manage orders (scheduled and event-driven dispatch) |
+| [pc pack](#pc-pack) | Manage remote pack sources |
+| [pc prime](#pc-prime) | Output the behavioral prompt for an agent |
+| [pc prompt](#pc-prompt) | Author and inspect agent prompt templates |
+| [pc ready](#pc-ready) | List ready (claimable) work across every store in the city |
+| [pc register](#pc-register) | Register a city with the machine-wide supervisor |
+| [pc reload](#pc-reload) | Reload the current city's config without restarting the city/controller |
+| [pc restart](#pc-restart) | Restart all agent sessions in the city |
+| [pc resume](#pc-resume) | Resume a suspended city |
+| [pc rig](#pc-rig) | Manage rigs (projects) |
+| [pc runtime](#pc-runtime) | Process-intrinsic runtime operations |
+| [pc service](#pc-service) | Inspect workspace services |
+| [pc session](#pc-session) | Manage interactive chat sessions |
+| [pc shell](#pc-shell) | Manage the Plasma City shell integration hook |
+| [pc skill](#pc-skill) | List visible skills |
+| [pc sling](#pc-sling) | Route work to a session config or agent |
+| [pc start](#pc-start) | Start the city under the machine-wide supervisor |
+| [pc status](#pc-status) | Show city-wide status overview |
+| [pc stop](#pc-stop) | Stop all agent sessions in the city |
+| [pc storage](#pc-storage) | Inspect and migrate this city's storage-class layout |
+| [pc supervisor](#pc-supervisor) | Manage the machine-wide supervisor |
+| [pc suspend](#pc-suspend) | Suspend the city (all agents effectively suspended) |
+| [pc trace](#pc-trace) | Inspect and control session reconciler tracing |
+| [pc unregister](#pc-unregister) | Remove a city from the machine-wide supervisor |
+| [pc version](#pc-version) | Print pc version |
+| [pc wait](#pc-wait) | Inspect and manage durable session waits |
+| [pc whoami](#pc-whoami) | Show the authenticated hosted Plasma City account |
+| [pc worktree](#pc-worktree) | Ensure or verify agent workspace worktrees |
 
-## gc agent
+## pc agent
 
 Manage agent configuration in city.toml.
 
 Runtime operations (attach, list, peek, nudge, kill, start, stop, destroy)
-have moved to "gc session" and "gc runtime".
+have moved to "pc session" and "pc runtime".
 
 ```
-gc agent
+pc agent
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc agent add](#gc-agent-add) | Add an agent scaffold |
-| [gc agent is-foreign](#gc-agent-is-foreign) | Report whether this city can vouch for a claim's assignee |
-| [gc agent list](#gc-agent-list) | List configured agents |
-| [gc agent resume](#gc-agent-resume) | Resume a suspended agent |
-| [gc agent suspend](#gc-agent-suspend) | Suspend an agent (reconciler will skip it) |
+| [pc agent add](#pc-agent-add) | Add an agent scaffold |
+| [pc agent is-foreign](#pc-agent-is-foreign) | Report whether this city can vouch for a claim's assignee |
+| [pc agent list](#pc-agent-list) | List configured agents |
+| [pc agent resume](#pc-agent-resume) | Resume a suspended agent |
+| [pc agent suspend](#pc-agent-suspend) | Suspend an agent (reconciler will skip it) |
 
-## gc agent add
+## pc agent add
 
 Add a new agent scaffold under agents/&lt;name&gt;/.
 
@@ -123,15 +123,15 @@ city-scoped; define rig-scoped agents in pack config or [[patches.agent]].
 Use --suspended to scaffold the agent in a suspended state.
 
 ```
-gc agent add --name <name> [flags]
+pc agent add --name <name> [flags]
 ```
 
 **Example:**
 
 ```
-gc agent add --name mayor
-gc agent add --name polecat
-gc agent add --name worker --prompt-template ./worker.md --suspended
+pc agent add --name mayor
+pc agent add --name polecat
+pc agent add --name worker --prompt-template ./worker.md --suspended
 ```
 
 | Flag | Type | Default | Description |
@@ -142,7 +142,7 @@ gc agent add --name worker --prompt-template ./worker.md --suspended
 | `--prompt-template` | string |  | Path to prompt template file (relative to city root) |
 | `--suspended` | bool |  | Register the agent in suspended state |
 
-## gc agent is-foreign
+## pc agent is-foreign
 
 Report whether this city can vouch for a claim's assignee identity.
 
@@ -167,21 +167,21 @@ verb, exit 2, or unparseable output as "protect", never as "local". Pass the
 identity after "--" when it is untrusted text.
 
 ```
-gc agent is-foreign <identity> [flags]
+pc agent is-foreign <identity> [flags]
 ```
 
 **Example:**
 
 ```
-gc agent is-foreign repo/worker-3
-gc agent is-foreign --json -- "$assignee"
+pc agent is-foreign repo/worker-3
+pc agent is-foreign --json -- "$assignee"
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output in JSON format |
 
-## gc agent list
+## pc agent list
 
 List configured agents from the resolved city configuration.
 
@@ -189,14 +189,14 @@ Use --json to inspect agent routing fields, including effective work_query
 and sling_query values.
 
 ```
-gc agent list [flags]
+pc agent list [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output in JSON format |
 
-## gc agent resume
+## pc agent resume
 
 Resume a suspended agent by clearing suspended in its durable config.
 
@@ -204,38 +204,38 @@ The reconciler will start the agent on its next tick. Supports bare
 names (resolved via rig context) and qualified names (e.g. "myrig/worker").
 
 ```
-gc agent resume <name> [flags]
+pc agent resume <name> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output in JSONL format |
 
-## gc agent suspend
+## pc agent suspend
 
 Suspend an agent by setting suspended=true in its durable config.
 
 Suspended agents are skipped by the reconciler — their sessions are not
 started or restarted. Existing sessions continue running but won't be
-replaced if they exit. Use "gc agent resume" to restore.
+replaced if they exit. Use "pc agent resume" to restore.
 
 ```
-gc agent suspend <name> [flags]
+pc agent suspend <name> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output in JSONL format |
 
-## gc agent-script
+## pc agent-script
 
 Run a deterministic YAML agent script for examples and demos.
 
-The runner probes gc hook once, selects the matching turn, and executes the
+The runner probes pc hook once, selects the matching turn, and executes the
 configured actions. It is intentionally small and generic: role behavior stays
 in the YAML script.
 
-Status: experimental. Gas City owns this runner so repository examples can be
+Status: experimental. Plasma City owns this runner so repository examples can be
 tested without external helper binaries; the YAML action surface may change
 until a stable SDK boundary exists.
 
@@ -244,28 +244,28 @@ config so the runtime treats a clean script exit as expected work completion
 instead of startup death.
 
 ```
-gc agent-script --script <path> [flags]
+pc agent-script --script <path> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--script` | string |  | agent script YAML file |
 
-## gc analyze
+## pc analyze
 
 Analyze produces correlated reports over the events log and
 bead state. All subcommands are read-only and safe to run alongside a
 live controller.
 
 ```
-gc analyze
+pc analyze
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc analyze reliability](#gc-analyze-reliability) | Correlate session-lifecycle events with model/version/rig |
+| [pc analyze reliability](#pc-analyze-reliability) | Correlate session-lifecycle events with model/version/rig |
 
-## gc analyze reliability
+## pc analyze reliability
 
 Reliability reports per-(model, prompt_version, rig) counts of
 the tracked session-lifecycle events:
@@ -286,7 +286,7 @@ report warns when the source event stream is missing them.
 Read-only: this command never writes events or beads.
 
 ```
-gc analyze reliability [flags]
+pc analyze reliability [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -299,7 +299,7 @@ gc analyze reliability [flags]
 | `--since` | string | `7d` | start of the analysis window — duration (1h, 7d) or RFC3339 timestamp |
 | `--until` | string |  | end of the analysis window — duration (0s = now, 30m = 30 minutes ago) or RFC3339 timestamp |
 
-## gc bd
+## pc bd
 
 Run a bd command routed to the correct rig directory.
 
@@ -310,7 +310,7 @@ in the arguments.
 
 Use --rig &lt;name&gt; to pin a specific rig store, or --city &lt;path&gt; to pin the
 city (HQ) store. An explicit --city is a true scope override: it forces the
-city store and disables rig auto-detection (GC_RIG, cwd, bead prefix), so a
+city store and disables rig auto-detection (PC_RIG, cwd, bead prefix), so a
 deliberate city-scoped query is never silently downgraded to a rig store.
 
 On a city that serves a coordination class from its own [storage] binding,
@@ -319,20 +319,20 @@ from the binding, not by bd against a work store that does not hold it.
 --rig is refused for those beads rather than ignored or honored: it names a
 work scope, and a relocated class is not partitioned by rig, so there is
 nothing to narrow within. Drop --rig for a class-owned id. Auto-detected
-scope (GC_RIG, -C, cwd) is unaffected, and --city still selects which city's
+scope (PC_RIG, -C, cwd) is unaffected, and --city still selects which city's
 binding answers.
 
-"gc bd ready" is refused outright on such a city, whatever arguments it is
-given, and so is "gc bd list --ready", which bd documents as the same
+"pc bd ready" is refused outright on such a city, whatever arguments it is
+given, and so is "pc bd list --ready", which bd documents as the same
 semantics: both compute a frontier over one ledger and take no selector that
 could reach another, so the answer is the work-class subset of the city's
-ready set with no way to tell. Use "gc ready", which federates every store
+ready set with no way to tell. Use "pc ready", which federates every store
 the city spreads work across. It is flag-compatible with the "bd ready"
 invocation the generated work query builds, not with all of "bd ready" —
-"gc ready --help" lists what it takes. A city that relocates no class is
+"pc ready --help" lists what it takes. A city that relocates no class is
 unaffected.
 
-All arguments after "gc bd" are forwarded to bd unchanged, with one
+All arguments after "pc bd" are forwarded to bd unchanged, with one
 exception: a "list" that filters on the wisps (ephemeral) tier —
 "--type=molecule", "--type=wisp", "--mol-type", "--wisp-type" — also gets
 "--include-infra". bd skips that tier on any list without the flag, so those
@@ -342,35 +342,35 @@ molecules. Every other list is forwarded as written. "heartbeat
 lease and fails loudly when the caller no longer owns it. "show &lt;id&gt;
 --watch" (or "show --current --watch", or the "view" alias) on a scope that
 uses bd's proxied-server transport (the default for a new city), where bd
-refuses watch mode, is served by gc instead: it re-runs "bd show" every 2
+refuses watch mode, is served by pc instead: it re-runs "bd show" every 2
 seconds and redraws when the bead's status or update time changes, until
 Ctrl+C. Like bd's own watch, it renders the plain form and ignores show's
-display flags (--json, --short, --long, --refs, --children). gc adds one
+display flags (--json, --short, --long, --refs, --children). pc adds one
 subcommand of its own: "release-if-current &lt;issue-id&gt; &lt;assignee&gt;", which
 conditionally resets an in-progress assignment only when the bead still has
 that assignee.
 
-gc bd forces BD_EXPORT_AUTO=false to prevent bd's git auto-export hook
+pc bd forces BD_EXPORT_AUTO=false to prevent bd's git auto-export hook
 from wedging the wrapper after printing command output. If you need
 auto-export behavior, invoke bd directly.
 
 ```
-gc bd [bd-args...]
+pc bd [bd-args...]
 ```
 
 **Example:**
 
 ```
-gc bd --rig my-project list
-gc bd --rig my-project create "New task"
-gc bd show my-project-abc          # auto-detects rig from bead prefix
-gc bd list --rig my-project -s open
-gc bd --city /path/to/city list    # pins the city (HQ) store, no rig auto-detect
-gc bd heartbeat my-project-abc     # refresh the claim lease you hold
-gc bd release-if-current my-project-abc worker-1
+pc bd --rig my-project list
+pc bd --rig my-project create "New task"
+pc bd show my-project-abc          # auto-detects rig from bead prefix
+pc bd list --rig my-project -s open
+pc bd --city /path/to/city list    # pins the city (HQ) store, no rig auto-detect
+pc bd heartbeat my-project-abc     # refresh the claim lease you hold
+pc bd release-if-current my-project-abc worker-1
 ```
 
-## gc beads
+## pc beads
 
 Manage the beads provider (backing store for issue tracking).
 
@@ -379,18 +379,18 @@ metadata compare-and-set, and read-only list/show routed through the supervisor
 API with transparent fallback to direct bd reads.
 
 ```
-gc beads
+pc beads
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc beads city](#gc-beads-city) | Manage canonical city endpoint topology |
-| [gc beads health](#gc-beads-health) | Check beads provider health |
-| [gc beads list](#gc-beads-list) | List beads (API-routed with bd fallback) |
-| [gc beads metadata-cas](#gc-beads-metadata-cas) | Atomically compare and set one metadata key in an exact local store |
-| [gc beads show](#gc-beads-show) | Show a single bead (API-routed with bd fallback) |
+| [pc beads city](#pc-beads-city) | Manage canonical city endpoint topology |
+| [pc beads health](#pc-beads-health) | Check beads provider health |
+| [pc beads list](#pc-beads-list) | List beads (API-routed with bd fallback) |
+| [pc beads metadata-cas](#pc-beads-metadata-cas) | Atomically compare and set one metadata key in an exact local store |
+| [pc beads show](#pc-beads-show) | Show a single bead (API-routed with bd fallback) |
 
-## gc beads city
+## pc beads city
 
 Manage the canonical city endpoint topology for bd-backed beads stores.
 
@@ -399,42 +399,42 @@ city to an external Dolt endpoint and rewrite inherited rig mirrors. Use
 migrate-proxied to move a legacy GC-managed city onto bd's proxied-server
 topology.
 
-use-managed and use-external manage gc-owned endpoint topology only. They refuse
+use-managed and use-external manage pc-owned endpoint topology only. They refuse
 a city whose store the beads provider owns — one journaled in
-.gc/scope-ownership.json, one transferred by the ownership handoff, or one bd's
+.pc/scope-ownership.json, one transferred by the ownership handoff, or one bd's
 metadata binds to the proxied-server path — because that endpoint lives in bd's
 own files and is bd's to change.
 
 ```
-gc beads city
+pc beads city
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc beads city migrate-proxied](#gc-beads-city-migrate-proxied) | Migrate a legacy GC-managed city to bd's proxied-server topology |
-| [gc beads city use-external](#gc-beads-city-use-external) | Set the city endpoint to an external Dolt server |
-| [gc beads city use-managed](#gc-beads-city-use-managed) | Set the city endpoint to GC-managed |
+| [pc beads city migrate-proxied](#pc-beads-city-migrate-proxied) | Migrate a legacy GC-managed city to bd's proxied-server topology |
+| [pc beads city use-external](#pc-beads-city-use-external) | Set the city endpoint to an external Dolt server |
+| [pc beads city use-managed](#pc-beads-city-use-managed) | Set the city endpoint to GC-managed |
 
-## gc beads city migrate-proxied
+## pc beads city migrate-proxied
 
 Migrate a legacy GC-managed city, and the rigs that share its Dolt data
 directory, onto bd's proxied-server topology.
 
-The city's gc-managed `dolt sql-server` must already be stopped: run gc stop
-first. bd cannot see a server gc started (it looks only for its own pid file),
+The city's pc-managed `dolt sql-server` must already be stopped: run pc stop
+first. bd cannot see a server pc started (it looks only for its own pid file),
 so migrating against a live one commits the mode flip and leaves the scope
 unusable until the server dies.
 
 Each scope is migrated with bd's own `bd migrate from-server-to-proxied-server`,
 city first. The command is idempotent — an already-proxied scope reports
 "already migrated" — so a partially failed run can simply be rerun. It also
-retires gc's own runtime publication for the city it just handed over.
+retires pc's own runtime publication for the city it just handed over.
 
 On bd v1.3.0 this is the only supported migration for a legacy GC-managed city.
 Procedure, refusals and recovery: engdocs/runbooks/beads-migrate-proxied.md.
 
 ```
-gc beads city migrate-proxied [flags]
+pc beads city migrate-proxied [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -443,12 +443,12 @@ gc beads city migrate-proxied [flags]
 | `--json` | bool |  | emit the per-scope report as JSON |
 | `--rig` | stringArray |  | migrate only this rig (repeatable; default is every rig in city.toml) |
 
-## gc beads city use-external
+## pc beads city use-external
 
 Set the city endpoint to an external Dolt server
 
 ```
-gc beads city use-external [flags]
+pc beads city use-external [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -459,19 +459,19 @@ gc beads city use-external [flags]
 | `--port` | string |  | external Dolt port |
 | `--user` | string |  | external Dolt user |
 
-## gc beads city use-managed
+## pc beads city use-managed
 
 Set the city endpoint to GC-managed
 
 ```
-gc beads city use-managed [flags]
+pc beads city use-managed [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--dry-run` | bool |  | show the canonical changes without writing files |
 
-## gc beads health
+## pc beads health
 
 Check beads provider health and attempt recovery on failure.
 
@@ -482,15 +482,15 @@ and recovery internally. For the file provider, always succeeds (no-op).
 Also used by the beads-health system order for periodic monitoring.
 
 ```
-gc beads health [flags]
+pc beads health [flags]
 ```
 
 **Example:**
 
 ```
-gc beads health
-gc beads health --quiet
-gc beads health --json
+pc beads health
+pc beads health --quiet
+pc beads health --json
 ```
 
 | Flag | Type | Default | Description |
@@ -498,7 +498,7 @@ gc beads health --json
 | `--json` | bool |  | emit JSON result |
 | `--quiet` | bool |  | silent on success, stderr on failure |
 
-## gc beads list
+## pc beads list
 
 List beads across all rigs, routed through the supervisor API when
 the controller is alive and falling back to a direct multi-store read
@@ -510,15 +510,15 @@ it). The bare --json flag is reserved by the CLI's JSON-contract layer
 and is not wired for this command; use --format=json.
 
 ```
-gc beads list [flags]
+pc beads list [flags]
 ```
 
 **Example:**
 
 ```
-gc beads list
-gc beads list --label ready-to-build
-gc beads list --status open --format=json
+pc beads list
+pc beads list --label ready-to-build
+pc beads list --status open --format=json
 ```
 
 | Flag | Type | Default | Description |
@@ -528,7 +528,7 @@ gc beads list --status open --format=json
 | `--label` | string |  | filter to beads carrying this label |
 | `--status` | string |  | filter to beads in this status |
 
-## gc beads metadata-cas
+## pc beads metadata-cas
 
 Atomically compare and set one metadata key in one exact local bead store.
 
@@ -547,13 +547,13 @@ accepted for compatibility. Combining --json with an explicit --format=text is
 a usage error.
 
 ```
-gc beads metadata-cas <bead-id> [flags]
+pc beads metadata-cas <bead-id> [flags]
 ```
 
 **Example:**
 
 ```
-gc beads metadata-cas tr-123 \
+pc beads metadata-cas tr-123 \
   --store-ref=rig:tributary \
   --key=semantic_review_sha \
   --expected=old-sha \
@@ -570,7 +570,7 @@ gc beads metadata-cas tr-123 \
 | `--next` | string |  | replacement value (explicit empty is allowed) |
 | `--store-ref` | string |  | exact local store: city:&lt;name&gt; or rig:&lt;name&gt; |
 
-## gc beads show
+## pc beads show
 
 Show one bead by ID, routed through the supervisor API when the
 controller is alive and falling back to a direct multi-store lookup
@@ -582,21 +582,21 @@ reserved by the CLI's JSON-contract layer and is not wired for this
 command; use --format=json.
 
 ```
-gc beads show <bead-id> [flags]
+pc beads show <bead-id> [flags]
 ```
 
 **Example:**
 
 ```
-gc beads show ga-abc
-gc beads show ga-abc --format=json
+pc beads show ga-abc
+pc beads show ga-abc --format=json
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--format` | string | `text` | output format: text or json |
 
-## gc build-image
+## pc build-image
 
 Assemble a Docker build context from city config, prompts, formulas,
 and rig content, then build a container image with everything pre-staged.
@@ -609,40 +609,40 @@ Secrets (Claude credentials) are never baked — they stay as K8s Secret
 volume mounts at runtime.
 
 ```
-gc build-image [city-path] [flags]
+pc build-image [city-path] [flags]
 ```
 
 **Example:**
 
 ```
 # Build context only (no docker build)
-gc build-image ~/bright-lights --context-only
+pc build-image ~/bright-lights --context-only
 
 # Build and tag image
-gc build-image ~/bright-lights --tag my-city:latest
+pc build-image ~/bright-lights --tag my-city:latest
 
 # Build with rig content baked in
-gc build-image ~/bright-lights --tag my-city:latest --rig-path demo:/path/to/demo
+pc build-image ~/bright-lights --tag my-city:latest --rig-path demo:/path/to/demo
 
 # Build and push to registry
-gc build-image ~/bright-lights --tag registry.io/my-city:latest --push
+pc build-image ~/bright-lights --tag registry.io/my-city:latest --push
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--base-image` | string | `gc-agent:latest` | base Docker image |
+| `--base-image` | string | `pc-agent:latest` | base Docker image |
 | `--context-only` | bool |  | write build context without running docker build |
 | `--json` | bool |  | emit JSON summary |
 | `--push` | bool |  | push image after building |
 | `--rig-path` | stringSlice |  | rig name:path pairs (repeatable) |
 | `--tag` | string |  | image tag (required unless --context-only) |
 
-## gc cities
+## pc cities
 
 List all cities registered with the machine-wide supervisor.
 
 ```
-gc cities [flags]
+pc cities [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -651,37 +651,37 @@ gc cities [flags]
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc cities list](#gc-cities-list) | List registered cities |
+| [pc cities list](#pc-cities-list) | List registered cities |
 
-## gc cities list
+## pc cities list
 
 List registered cities
 
 ```
-gc cities list [flags]
+pc cities list [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output one JSONL result record |
 
-## gc completion
+## pc completion
 
-Generate the autocompletion script for gc for the specified shell.
+Generate the autocompletion script for pc for the specified shell.
 See each sub-command's help for details on how to use the generated script.
 
 ```
-gc completion
+pc completion
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc completion bash](#gc-completion-bash) | Generate the autocompletion script for bash |
-| [gc completion fish](#gc-completion-fish) | Generate the autocompletion script for fish |
-| [gc completion powershell](#gc-completion-powershell) | Generate the autocompletion script for powershell |
-| [gc completion zsh](#gc-completion-zsh) | Generate the autocompletion script for zsh |
+| [pc completion bash](#pc-completion-bash) | Generate the autocompletion script for bash |
+| [pc completion fish](#pc-completion-fish) | Generate the autocompletion script for fish |
+| [pc completion powershell](#pc-completion-powershell) | Generate the autocompletion script for powershell |
+| [pc completion zsh](#pc-completion-zsh) | Generate the autocompletion script for zsh |
 
-## gc completion bash
+## pc completion bash
 
 Generate the autocompletion script for the bash shell.
 
@@ -690,70 +690,70 @@ If it is not installed already, you can install it via your OS's package manager
 
 To load completions in your current shell session:
 
-	source &lt;(gc completion bash)
+	source &lt;(pc completion bash)
 
 To load completions for every new session, execute once:
 
 #### Linux:
 
-	gc completion bash &gt; /etc/bash_completion.d/gc
+	pc completion bash &gt; /etc/bash_completion.d/pc
 
 #### macOS:
 
-	gc completion bash &gt; $(brew --prefix)/etc/bash_completion.d/gc
+	pc completion bash &gt; $(brew --prefix)/etc/bash_completion.d/pc
 
 You will need to start a new shell for this setup to take effect.
 
 ```
-gc completion bash
+pc completion bash
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--no-descriptions` | bool |  | disable completion descriptions |
 
-## gc completion fish
+## pc completion fish
 
 Generate the autocompletion script for the fish shell.
 
 To load completions in your current shell session:
 
-	gc completion fish | source
+	pc completion fish | source
 
 To load completions for every new session, execute once:
 
-	gc completion fish &gt; ~/.config/fish/completions/gc.fish
+	pc completion fish &gt; ~/.config/fish/completions/pc.fish
 
 You will need to start a new shell for this setup to take effect.
 
 ```
-gc completion fish [flags]
+pc completion fish [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--no-descriptions` | bool |  | disable completion descriptions |
 
-## gc completion powershell
+## pc completion powershell
 
 Generate the autocompletion script for powershell.
 
 To load completions in your current shell session:
 
-	gc completion powershell | Out-String | Invoke-Expression
+	pc completion powershell | Out-String | Invoke-Expression
 
 To load completions for every new session, add the output of the above command
 to your powershell profile.
 
 ```
-gc completion powershell [flags]
+pc completion powershell [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--no-descriptions` | bool |  | disable completion descriptions |
 
-## gc completion zsh
+## pc completion zsh
 
 Generate the autocompletion script for the zsh shell.
 
@@ -764,29 +764,29 @@ to enable it.  You can execute the following once:
 
 To load completions in your current shell session:
 
-	source &lt;(gc completion zsh)
+	source &lt;(pc completion zsh)
 
 To load completions for every new session, execute once:
 
 #### Linux:
 
-	gc completion zsh &gt; "$&#123;fpath[1]&#125;/_gc"
+	pc completion zsh &gt; "$&#123;fpath[1]&#125;/_pc"
 
 #### macOS:
 
-	gc completion zsh &gt; $(brew --prefix)/share/zsh/site-functions/_gc
+	pc completion zsh &gt; $(brew --prefix)/share/zsh/site-functions/_pc
 
 You will need to start a new shell for this setup to take effect.
 
 ```
-gc completion zsh [flags]
+pc completion zsh [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--no-descriptions` | bool |  | disable completion descriptions |
 
-## gc config
+## pc config
 
 Inspect, validate, and debug the resolved city configuration.
 
@@ -795,15 +795,15 @@ packs, patches, and overrides. Use "show" to dump the resolved
 config and "explain" to see where each value originated.
 
 ```
-gc config
+pc config
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc config explain](#gc-config-explain) | Show resolved config with provenance annotations |
-| [gc config show](#gc-config-show) | Dump the resolved city configuration as TOML |
+| [pc config explain](#pc-config-explain) | Show resolved config with provenance annotations |
+| [pc config show](#pc-config-show) | Dump the resolved city configuration as TOML |
 
-## gc config explain
+## pc config explain
 
 Show the resolved configuration with provenance.
 
@@ -819,18 +819,18 @@ debugging base-chain inheritance.
 Use --json to emit machine-readable output (providers only).
 
 ```
-gc config explain [flags]
+pc config explain [flags]
 ```
 
 **Example:**
 
 ```
-gc config explain
-gc config explain --agent mayor
-gc config explain --rig my-project
-gc config explain --provider codex-max
-gc config explain --provider codex-max --json
-gc config explain -f overlay.toml --agent polecat
+pc config explain
+pc config explain --agent mayor
+pc config explain --rig my-project
+pc config explain --provider codex-max
+pc config explain --provider codex-max --json
+pc config explain -f overlay.toml --agent polecat
 ```
 
 | Flag | Type | Default | Description |
@@ -841,7 +841,7 @@ gc config explain -f overlay.toml --agent polecat
 | `--provider` | string |  | explain a provider's resolved chain instead of agents |
 | `--rig` | string |  | filter to agents in this rig |
 
-## gc config show
+## pc config show
 
 Dump the fully resolved city configuration as TOML.
 
@@ -851,17 +851,17 @@ without printing. Use --provenance to see which file contributed each
 config element. Use -f to layer additional config files.
 
 ```
-gc config show [flags]
+pc config show [flags]
 ```
 
 **Example:**
 
 ```
-gc config show
-gc config show --validate
-gc config show --provenance
-gc config show --json
-gc config show -f overlay.toml
+pc config show
+pc config show --validate
+pc config show --provenance
+pc config show --json
+pc config show -f overlay.toml
 ```
 
 | Flag | Type | Default | Description |
@@ -871,31 +871,31 @@ gc config show -f overlay.toml
 | `--provenance` | bool |  | show where each config element originated |
 | `--validate` | bool |  | validate config and exit (0 = valid, 1 = errors) |
 
-## gc context
+## pc context
 
 Manage the client-side registry of named remote cities.
 
-A context names a remote city the gc CLI can operate over the HTTP+SSE control
+A context names a remote city the pc CLI can operate over the HTTP+SSE control
 plane: its URL, the remote city name, and an optional credential command. Select
 a context per-invocation with --context &lt;name&gt;, or set a sticky default with
-'gc context use &lt;name&gt;' (a discoverable local city always wins over the default).
+'pc context use &lt;name&gt;' (a discoverable local city always wins over the default).
 
 ```
-gc context
+pc context
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc context add](#gc-context-add) | Add a named remote city |
-| [gc context current](#gc-context-current) | Show which city the current flags/env/cwd would target |
-| [gc context list](#gc-context-list) | List named remote cities |
-| [gc context remove](#gc-context-remove) | Remove a named remote city |
-| [gc context show](#gc-context-show) | Show a named remote city |
-| [gc context use](#gc-context-use) | Set the sticky default context |
+| [pc context add](#pc-context-add) | Add a named remote city |
+| [pc context current](#pc-context-current) | Show which city the current flags/env/cwd would target |
+| [pc context list](#pc-context-list) | List named remote cities |
+| [pc context remove](#pc-context-remove) | Remove a named remote city |
+| [pc context show](#pc-context-show) | Show a named remote city |
+| [pc context use](#pc-context-use) | Set the sticky default context |
 
-## gc context add
+## pc context add
 
-Add a named remote city to ~/.gc/contexts.toml.
+Add a named remote city to ~/.pc/contexts.toml.
 
 --url is required and must be https for a non-loopback host. --city sets the
 remote city name (defaults to &lt;name&gt;). At most one credential technique applies:
@@ -903,7 +903,7 @@ remote city name (defaults to &lt;name&gt;). At most one credential technique ap
 --credential-command mints a transport bearer consumed by an edge/proxy.
 
 ```
-gc context add <name> [flags]
+pc context add <name> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -920,7 +920,7 @@ gc context add <name> [flags]
 | `--tls-server-name` | string |  | override the TLS SNI / certificate name |
 | `--url` | string |  | remote city base URL (https required for non-loopback) |
 
-## gc context current
+## pc context current
 
 Dry-run the target resolver and report the winning tier.
 
@@ -929,54 +929,54 @@ local city discovery &gt; sticky default — and prints the target it would use,
 noting what was shadowed. Makes no network call.
 
 ```
-gc context current
+pc context current
 ```
 
-## gc context list
+## pc context list
 
 List named remote cities
 
 ```
-gc context list [flags]
+pc context list [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit one JSONL record per context |
 
-## gc context remove
+## pc context remove
 
 Remove a named remote city
 
 ```
-gc context remove <name>
+pc context remove <name>
 ```
 
-## gc context show
+## pc context show
 
 Show a named remote city
 
 ```
-gc context show <name> [flags]
+pc context show <name> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit a JSONL record |
 
-## gc context use
+## pc context use
 
 Set the sticky default remote city.
 
 The default is used only when no local city is discoverable from the current
-directory — a local city always wins (git-like). Clear it with 'gc context use'
+directory — a local city always wins (git-like). Clear it with 'pc context use'
 with no arguments is not supported; remove the default by removing the context.
 
 ```
-gc context use <name>
+pc context use <name>
 ```
 
-## gc converge
+## pc converge
 
 Convergence loops are bounded multi-step refinement cycles.
 
@@ -985,39 +985,39 @@ iterations are reached. The controller processes wisp_closed events
 and drives the loop automatically.
 
 ```
-gc converge
+pc converge
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc converge approve](#gc-converge-approve) | Approve and close a convergence loop (manual gate) |
-| [gc converge create](#gc-converge-create) | Create a convergence loop |
-| [gc converge iterate](#gc-converge-iterate) | Force next iteration (manual gate) |
-| [gc converge list](#gc-converge-list) | List convergence loops |
-| [gc converge retry](#gc-converge-retry) | Retry a terminated convergence loop |
-| [gc converge status](#gc-converge-status) | Show convergence loop status |
-| [gc converge stop](#gc-converge-stop) | Stop a convergence loop |
-| [gc converge test-gate](#gc-converge-test-gate) | Dry-run the gate condition (no state changes) |
-| [gc converge test-trigger](#gc-converge-test-trigger) | Dry-run the trigger condition (no state changes) |
+| [pc converge approve](#pc-converge-approve) | Approve and close a convergence loop (manual gate) |
+| [pc converge create](#pc-converge-create) | Create a convergence loop |
+| [pc converge iterate](#pc-converge-iterate) | Force next iteration (manual gate) |
+| [pc converge list](#pc-converge-list) | List convergence loops |
+| [pc converge retry](#pc-converge-retry) | Retry a terminated convergence loop |
+| [pc converge status](#pc-converge-status) | Show convergence loop status |
+| [pc converge stop](#pc-converge-stop) | Stop a convergence loop |
+| [pc converge test-gate](#pc-converge-test-gate) | Dry-run the gate condition (no state changes) |
+| [pc converge test-trigger](#pc-converge-test-trigger) | Dry-run the trigger condition (no state changes) |
 
-## gc converge approve
+## pc converge approve
 
 Approve and close a convergence loop (manual gate)
 
 ```
-gc converge approve <bead-id> [flags]
+pc converge approve <bead-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output JSONL summary |
 
-## gc converge create
+## pc converge create
 
 Create a convergence loop
 
 ```
-gc converge create [flags]
+pc converge create [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1036,24 +1036,24 @@ gc converge create [flags]
 | `--trigger-condition` | string |  | Path to trigger condition script (required when --trigger=event) |
 | `--var` | stringArray |  | Template variable (key=value, repeatable) |
 
-## gc converge iterate
+## pc converge iterate
 
 Force next iteration (manual gate)
 
 ```
-gc converge iterate <bead-id> [flags]
+pc converge iterate <bead-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output JSONL summary |
 
-## gc converge list
+## pc converge list
 
 List convergence loops
 
 ```
-gc converge list [flags]
+pc converge list [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1063,12 +1063,12 @@ gc converge list [flags]
 | `--json` | bool |  | Output as JSON |
 | `--state` | string |  | Filter by state (active, waiting_manual, terminated) |
 
-## gc converge retry
+## pc converge retry
 
 Retry a terminated convergence loop
 
 ```
-gc converge retry <bead-id> [flags]
+pc converge retry <bead-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1076,55 +1076,55 @@ gc converge retry <bead-id> [flags]
 | `--json` | bool |  | Output JSONL summary |
 | `--max-iterations` | int |  | Override max iterations (default: inherit from source) |
 
-## gc converge status
+## pc converge status
 
 Show convergence loop status
 
 ```
-gc converge status <bead-id> [flags]
+pc converge status <bead-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output as JSON |
 
-## gc converge stop
+## pc converge stop
 
 Stop a convergence loop
 
 ```
-gc converge stop <bead-id> [flags]
+pc converge stop <bead-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output JSONL summary |
 
-## gc converge test-gate
+## pc converge test-gate
 
 Dry-run the gate condition (no state changes)
 
 ```
-gc converge test-gate <bead-id> [flags]
+pc converge test-gate <bead-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output JSONL summary |
 
-## gc converge test-trigger
+## pc converge test-trigger
 
 Dry-run the trigger condition (no state changes)
 
 ```
-gc converge test-trigger <bead-id> [flags]
+pc converge test-trigger <bead-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output JSONL summary |
 
-## gc convoy
+## pc convoy
 
 Manage convoys — graphs of related work beads.
 
@@ -1140,26 +1140,26 @@ delete-source, reopen-source) manage workflow trees and their
 control beads.
 
 ```
-gc convoy
+pc convoy
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc convoy add](#gc-convoy-add) | Add an issue to a convoy |
-| [gc convoy check](#gc-convoy-check) | Auto-close convoys where all issues are closed |
-| [gc convoy close](#gc-convoy-close) | Close a convoy |
-| [gc convoy control](#gc-convoy-control) | Execute control beads or run the control-dispatcher loop |
-| [gc convoy create](#gc-convoy-create) | Create a convoy and optionally track issues |
-| [gc convoy delete](#gc-convoy-delete) | Close or delete a convoy and all its beads |
-| [gc convoy delete-source](#gc-convoy-delete-source) | Close workflows sourced from a bead |
-| [gc convoy land](#gc-convoy-land) | Land an owned convoy (terminate + cleanup) |
-| [gc convoy list](#gc-convoy-list) | List open convoys with progress |
-| [gc convoy reopen-source](#gc-convoy-reopen-source) | Reopen a source bead after workflow cleanup |
-| [gc convoy status](#gc-convoy-status) | Show detailed convoy status |
-| [gc convoy stranded](#gc-convoy-stranded) | Find convoys with ready work but no workers |
-| [gc convoy target](#gc-convoy-target) | Set the target branch on a convoy |
+| [pc convoy add](#pc-convoy-add) | Add an issue to a convoy |
+| [pc convoy check](#pc-convoy-check) | Auto-close convoys where all issues are closed |
+| [pc convoy close](#pc-convoy-close) | Close a convoy |
+| [pc convoy control](#pc-convoy-control) | Execute control beads or run the control-dispatcher loop |
+| [pc convoy create](#pc-convoy-create) | Create a convoy and optionally track issues |
+| [pc convoy delete](#pc-convoy-delete) | Close or delete a convoy and all its beads |
+| [pc convoy delete-source](#pc-convoy-delete-source) | Close workflows sourced from a bead |
+| [pc convoy land](#pc-convoy-land) | Land an owned convoy (terminate + cleanup) |
+| [pc convoy list](#pc-convoy-list) | List open convoys with progress |
+| [pc convoy reopen-source](#pc-convoy-reopen-source) | Reopen a source bead after workflow cleanup |
+| [pc convoy status](#pc-convoy-status) | Show detailed convoy status |
+| [pc convoy stranded](#pc-convoy-stranded) | Find convoys with ready work but no workers |
+| [pc convoy target](#pc-convoy-target) | Set the target branch on a convoy |
 
-## gc convoy add
+## pc convoy add
 
 Link an existing issue bead to a convoy.
 
@@ -1167,14 +1167,14 @@ Adds a tracks dependency from the convoy to the issue, making it appear
 in the convoy's progress tracking without changing the issue parent.
 
 ```
-gc convoy add <convoy-id> <issue-id> [flags]
+pc convoy add <convoy-id> <issue-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL result |
 
-## gc convoy check
+## pc convoy check
 
 Scan open convoys and auto-close any where all child issues are resolved.
 
@@ -1182,36 +1182,36 @@ Evaluates each open convoy's children. If all children have status
 "closed", the convoy is automatically closed and an event is recorded.
 
 ```
-gc convoy check [flags]
+pc convoy check [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL result |
 
-## gc convoy close
+## pc convoy close
 
 Close a convoy bead manually.
 
 Marks the convoy as closed regardless of child issue status. Use
-"gc convoy check" to auto-close convoys where all issues are resolved.
+"pc convoy check" to auto-close convoys where all issues are resolved.
 
 ```
-gc convoy close <id> [flags]
+pc convoy close <id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL result |
 
-## gc convoy control
+## pc convoy control
 
 Process a single control bead, or run the control-dispatcher loop
 with --serve to continuously process ready control beads.
 Use --follow &lt;agent&gt; to filter the serve loop to a specific agent template.
 
 ```
-gc convoy control [bead-id] [flags]
+pc convoy control [bead-id] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1219,24 +1219,24 @@ gc convoy control [bead-id] [flags]
 | `--follow` | string |  | Run serve loop filtered to a specific agent template |
 | `--serve` | bool |  | Run the control-dispatcher loop (continuous) |
 
-## gc convoy create
+## pc convoy create
 
 Create a convoy and optionally link existing issues to it.
 
 Creates a convoy bead and tracks any provided issue IDs. Issues can
-also be added later with "gc convoy add".
+also be added later with "pc convoy add".
 
 ```
-gc convoy create <name> [issue-ids...] [flags]
+pc convoy create <name> [issue-ids...] [flags]
 ```
 
 **Example:**
 
 ```
-gc convoy create sprint-42
-gc convoy create sprint-42 issue-1 issue-2 issue-3
-gc convoy create deploy --owner mayor --notify mayor --merge mr
-gc convoy create auth-rewrite --owned --target integration/auth-rewrite
+pc convoy create sprint-42
+pc convoy create sprint-42 issue-1 issue-2 issue-3
+pc convoy create deploy --owner mayor --notify mayor --merge mr
+pc convoy create auth-rewrite --owned --target integration/auth-rewrite
 ```
 
 | Flag | Type | Default | Description |
@@ -1248,18 +1248,18 @@ gc convoy create auth-rewrite --owned --target integration/auth-rewrite
 | `--owner` | string |  | convoy owner (who manages it) |
 | `--target` | string |  | target branch inherited by child work beads |
 
-## gc convoy delete
+## pc convoy delete
 
 Close all open beads in a convoy, or delete them.
 
 Searches all stores (city + rigs) for the convoy root and all beads
-with matching gc.root_bead_id. Without --force, shows a preview.
+with matching pc.root_bead_id. Without --force, shows a preview.
 
-By default, beads are closed with gc.outcome=skipped. Use --delete to
+By default, beads are closed with pc.outcome=skipped. Use --delete to
 remove them from the store via bd delete --cascade --force.
 
 ```
-gc convoy delete <convoy-id> [flags]
+pc convoy delete <convoy-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1267,14 +1267,14 @@ gc convoy delete <convoy-id> [flags]
 | `--delete` | bool |  | Delete beads from the store instead of closing |
 | `-f`, `--force` | bool |  | Actually close/delete (without this, shows preview) |
 
-## gc convoy delete-source
+## pc convoy delete-source
 
 Find every live workflow root sourced from the given bead and close
 its subtree. By default this is a preview. Use --apply to mutate.
 Use --delete with --apply to also delete closed beads.
 
 ```
-gc convoy delete-source <source-bead-id> [flags]
+pc convoy delete-source <source-bead-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1284,24 +1284,24 @@ gc convoy delete-source <source-bead-id> [flags]
 | `--rig` | string |  | Select the rig store for the source bead |
 | `--store-ref` | string |  | Select the source bead store (city:&lt;name&gt; or rig:&lt;name&gt;) |
 
-## gc convoy land
+## pc convoy land
 
 Land an owned convoy, verifying all children are closed.
 
 Landing is the natural lifecycle termination for owned convoys created
-via "gc sling --owned". It verifies all children are closed (or uses
+via "pc sling --owned". It verifies all children are closed (or uses
 --force), closes the convoy bead, and records a ConvoyClosed event.
 
 ```
-gc convoy land <convoy-id> [flags]
+pc convoy land <convoy-id> [flags]
 ```
 
 **Example:**
 
 ```
-gc convoy land gc-42
-gc convoy land gc-42 --force
-gc convoy land gc-42 --dry-run
+pc convoy land gc-42
+pc convoy land gc-42 --force
+pc convoy land gc-42 --dry-run
 ```
 
 | Flag | Type | Default | Description |
@@ -1310,7 +1310,7 @@ gc convoy land gc-42 --dry-run
 | `--force` | bool |  | land even with open children |
 | `--json` | bool |  | emit JSONL result |
 
-## gc convoy list
+## pc convoy list
 
 List all open convoys with completion progress.
 
@@ -1318,19 +1318,19 @@ Shows each convoy's ID, title, and the number of closed vs total
 child issues.
 
 ```
-gc convoy list [flags]
+pc convoy list [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL result |
 
-## gc convoy reopen-source
+## pc convoy reopen-source
 
 Reopen a source bead after workflow cleanup
 
 ```
-gc convoy reopen-source <source-bead-id> [flags]
+pc convoy reopen-source <source-bead-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1338,7 +1338,7 @@ gc convoy reopen-source <source-bead-id> [flags]
 | `--rig` | string |  | Select the rig store for the source bead |
 | `--store-ref` | string |  | Select the source bead store (city:&lt;name&gt; or rig:&lt;name&gt;) |
 
-## gc convoy status
+## pc convoy status
 
 Show detailed status of a convoy and all its child issues.
 
@@ -1346,14 +1346,14 @@ Displays the convoy's ID, title, status, completion progress, and a
 table of all child issues with their status and assignee.
 
 ```
-gc convoy status <id> [flags]
+pc convoy status <id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL result |
 
-## gc convoy stranded
+## pc convoy stranded
 
 Find open issues in convoys that have no assignee.
 
@@ -1361,14 +1361,14 @@ Lists issues that are ready for work but not claimed by any agent.
 Useful for identifying bottlenecks in convoy processing.
 
 ```
-gc convoy stranded [flags]
+pc convoy stranded [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL result |
 
-## gc convoy target
+## pc convoy target
 
 Set the target branch metadata on a convoy.
 
@@ -1376,78 +1376,78 @@ Child work beads can inherit this target branch when slung with
 feature-branch formulas such as mol-polecat-work.
 
 ```
-gc convoy target <convoy-id> <branch> [flags]
+pc convoy target <convoy-id> <branch> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL result |
 
-## gc costs
+## pc costs
 
 Aggregate recorded usage facts (model tokens and compute wall-seconds)
 by run for local cost insight.
 
-Reads .gc/usage.jsonl (the local usage sink) and groups facts by run id. This
+Reads .pc/usage.jsonl (the local usage sink) and groups facts by run id. This
 reflects facts only under the default "local" usage provider; with an "exec:"
 or "discard" provider the facts are forwarded out of process or dropped, so
-gc costs shows nothing local.
+pc costs shows nothing local.
 
 Cost is a list-price estimate for decision support, not an authoritative
 charge; invocations with no pricing are flagged "unpriced" and excluded from
 the cost total.
 
 ```
-gc costs
+pc costs
 ```
 
 **Example:**
 
 ```
-gc costs
+pc costs
 ```
 
-## gc dashboard
+## pc dashboard
 
-Open the GC dashboard in your browser.
+Open the PC dashboard in your browser.
 
-The dashboard SPA is embedded in the gc binary and served same-origin by the
+The dashboard SPA is embedded in the pc binary and served same-origin by the
 supervisor; it is no longer a separate static server. This command resolves the
 supervisor URL, opens it in your default browser, and prints it too (or tells
 you how to start the supervisor). Use --no-open to print the URL without
 launching a browser.
 
 ```
-gc dashboard [flags]
+pc dashboard [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--api` | string |  | GC API server URL override (auto-discovered by default) |
+| `--api` | string |  | PC API server URL override (auto-discovered by default) |
 | `--no-open` | bool |  | print the dashboard URL instead of opening a browser |
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc dashboard serve](#gc-dashboard-serve) | Print where the web dashboard is served |
+| [pc dashboard serve](#pc-dashboard-serve) | Print where the web dashboard is served |
 
-## gc dashboard serve
+## pc dashboard serve
 
-Report the URL where the GC dashboard is served.
+Report the URL where the PC dashboard is served.
 
-The dashboard SPA is embedded in the gc binary and served same-origin by the
-supervisor; "gc dashboard serve" no longer starts a static server. It resolves
+The dashboard SPA is embedded in the pc binary and served same-origin by the
+supervisor; "pc dashboard serve" no longer starts a static server. It resolves
 and prints the supervisor URL (or tells you how to start the supervisor).
 
 ```
-gc dashboard serve [flags]
+pc dashboard serve [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--api` | string |  | GC API server URL override (auto-discovered by default) |
+| `--api` | string |  | PC API server URL override (auto-discovered by default) |
 | `--no-open` | bool |  | print the dashboard URL instead of opening a browser |
 
-## gc doctor
+## pc doctor
 
 Run diagnostic health checks on the city workspace.
 
@@ -1472,19 +1472,19 @@ run without --check to see them, or name a nonexistent check to have them
 listed.
 
 ```
-gc doctor [flags]
+pc doctor [flags]
 ```
 
 **Example:**
 
 ```
-gc doctor
-gc doctor --fix
-gc doctor --verbose
-gc doctor --json
-gc doctor --check controller
-gc doctor --check controller --check events-log
-gc doctor --check controller,events-log --json
+pc doctor
+pc doctor --fix
+pc doctor --verbose
+pc doctor --json
+pc doctor --check controller
+pc doctor --check controller --check events-log
+pc doctor --check controller,events-log --json
 ```
 
 | Flag | Type | Default | Description |
@@ -1495,9 +1495,9 @@ gc doctor --check controller,events-log --json
 | `--json` | bool |  | emit structured JSON instead of human-readable output |
 | `-v`, `--verbose` | bool |  | show extra diagnostic details |
 
-## gc dolt-cleanup
+## pc dolt-cleanup
 
-gc dolt-cleanup is the Go-side implementation of the operational Dolt
+pc dolt-cleanup is the Go-side implementation of the operational Dolt
 cleanup tool. It resolves the Dolt server port via the AD-04 chain
 (--port &gt; city dolt.port &gt; live managed dolt [runtime handle, then
 process table] &gt; 3307); .beads/dolt-server.port is a bd compatibility
@@ -1523,7 +1523,7 @@ always protected, and any process whose state cannot be determined degrades to
 protected. A dolt sql-server is reaped only when its scope is provably gone —
 its working directory is an unlinked inode (the kernel "(deleted)" cwd marker),
 or its --config path is on the test-config-path allowlist (/tmp/Test*,
-os.TempDir()/Test*, known Gas City test prefixes, ~/.gotmp/Test*,
+os.TempDir()/Test*, known Plasma City test prefixes, ~/.gotmp/Test*,
 /var/tmp/gotmp/Test*, $GOTMPDIR/Test*). A server
 whose --config has merely vanished while its working directory is still live is
 protected, not reaped, until an operator confirms; a lone missing-config
@@ -1535,7 +1535,7 @@ must use the same identifier shape: ASCII letters, digits, underscores,
 and non-leading hyphens. Missing or silent rig metadata disables forced
 drop/purge because the live database name cannot be proven safe.
 
-JSON envelope schema is stable: gc.dolt.cleanup.v1. Automation that
+JSON envelope schema is stable: pc.dolt.cleanup.v1. Automation that
 uses --json must inspect summary.errors_total and errors, and must also
 refuse to invoke --force when dry-run force_blockers is non-empty.
 force_blockers reports conditions that would block forced cleanup without
@@ -1546,30 +1546,30 @@ Cleanup stage errors are reported in the envelope even when the command
 can still return successfully after emitting the report.
 
 ```
-gc dolt-cleanup [flags]
+pc dolt-cleanup [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--force` | bool |  | actually drop, purge, and kill orphaned resources (default: dry-run) |
-| `--json` | bool |  | emit JSON envelope (gc.dolt.cleanup.v1) |
+| `--json` | bool |  | emit JSON envelope (pc.dolt.cleanup.v1) |
 | `--max-orphan-dbs` | int |  | with --force, refuse cleanup when live stale database count exceeds this limit |
 | `--port` | string |  | override the resolved Dolt port |
 | `--probe` | bool |  | TCP-probe the resolved port; fail if unreachable |
 
-## gc event
+## pc event
 
 Event operations
 
 ```
-gc event
+pc event
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc event emit](#gc-event-emit) | Emit an event to the city event log |
+| [pc event emit](#pc-event-emit) | Emit an event to the city event log |
 
-## gc event emit
+## pc event emit
 
 Record a custom event to the city event log.
 
@@ -1579,21 +1579,21 @@ the configured provider was attempted; the event bus does not acknowledge
 durable persistence.
 
 ```
-gc event emit <type> [flags]
+pc event emit <type> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--actor` | string |  | Actor name (default: $GC_ALIAS, else $GC_AGENT, else $GC_SESSION_ID, else "human") |
+| `--actor` | string |  | Actor name (default: $PC_ALIAS, else $PC_AGENT, else $PC_SESSION_ID, else "human") |
 | `--bead-payload` | string |  | Best-effort bead ID fallback for hook payloads |
 | `--json` | bool |  | emit JSON summary |
 | `--message` | string |  | Event message |
 | `--payload` | string |  | JSON payload to attach to the event |
 | `--subject` | string |  | Event subject (e.g. bead ID) |
 
-## gc events
+## pc events
 
-Show events from the GC API with optional filtering.
+Show events from the PC API with optional filtering.
 
 The API is the source of truth for both city-scoped and supervisor-scoped
 events. In a city directory (or with --city), this command reflects the
@@ -1604,25 +1604,25 @@ List, watch, and follow output are always JSON Lines. Each line is one API
 DTO or SSE envelope.
 
 ```
-gc events [flags]
+pc events [flags]
 ```
 
 **Example:**
 
 ```
-gc events
-gc events --type bead.created --since 1h
-gc events --watch --type convoy.closed --timeout 5m
-gc events --follow
-gc events --seq
-gc events --follow --after-cursor city-a:12,city-b:9
+pc events
+pc events --type bead.created --since 1h
+pc events --watch --type convoy.closed --timeout 5m
+pc events --follow
+pc events --seq
+pc events --follow --after-cursor city-a:12,city-b:9
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--after` | uint64 |  | Resume from this city event sequence number (city scope only) |
 | `--after-cursor` | string |  | Resume from this supervisor event cursor (supervisor scope only) |
-| `--api` | string |  | GC API server URL override (auto-discovered by default) |
+| `--api` | string |  | PC API server URL override (auto-discovered by default) |
 | `--follow` | bool |  | Continuously stream events as they arrive |
 | `--payload-match` | stringArray |  | Filter by payload field (key=value or key.subkey=value, repeatable) |
 | `--seq` | bool |  | Print the current head cursor and exit |
@@ -1633,10 +1633,10 @@ gc events --follow --after-cursor city-a:12,city-b:9
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc events reemit-execution](#gc-events-reemit-execution) | Project one graph execution run into event facts |
-| [gc events rotate](#gc-events-rotate) | Force rotate the city event log |
+| [pc events reemit-execution](#pc-events-reemit-execution) | Project one graph execution run into event facts |
+| [pc events rotate](#pc-events-rotate) | Force rotate the city event log |
 
-## gc events reemit-execution
+## pc events reemit-execution
 
 Project exactly one stopped local graph.v2 execution run into execution facts.
 
@@ -1644,7 +1644,7 @@ The default is a dry run. Pass --apply to append the projected snapshot to the
 default city event log.
 
 ```
-gc events reemit-execution --city <city> --run <run> [--apply] [flags]
+pc events reemit-execution --city <city> --run <run> [--apply] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1652,33 +1652,33 @@ gc events reemit-execution --city <city> --run <run> [--apply] [flags]
 | `--apply` | bool |  | append projected facts to the default file event log |
 | `--run` | string |  | graph.v2 workflow root ID to project |
 
-## gc events rotate
+## pc events rotate
 
 Force rotate the city event log through the running supervisor.
 
 Output is one JSON line. Empty active logs are successful no-ops.
 
 ```
-gc events rotate [flags]
+pc events rotate [flags]
 ```
 
 **Example:**
 
 ```
-gc events rotate
-gc events rotate --wait
-gc --city /path/to/city events rotate --api http://127.0.0.1:8080
+pc events rotate
+pc events rotate --wait
+pc --city /path/to/city events rotate --api http://127.0.0.1:8080
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--api` | string |  | GC API server URL override (auto-discovered by default) |
+| `--api` | string |  | PC API server URL override (auto-discovered by default) |
 | `--wait` | bool |  | Wait for archive compression to complete before returning |
 
-## gc extmsg
+## pc extmsg
 
 Manage bindings between external conversations (telegram, discord, ...)
-and gc sessions or configured agents.
+and pc sessions or configured agents.
 
 A conversation bound to an agent name survives session restarts: inbound
 messages resolve a live session for the agent at delivery time, cold-waking
@@ -1689,25 +1689,25 @@ and hands it to the right specialist.
 These commands require the city API server; they have no local fallback.
 
 ```
-gc extmsg
+pc extmsg
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc extmsg bind](#gc-extmsg-bind) | Bind a conversation to a session or configured agent |
-| [gc extmsg handoff](#gc-extmsg-handoff) | Rebind a conversation to another configured agent |
-| [gc extmsg unbind](#gc-extmsg-unbind) | Remove active conversation bindings |
+| [pc extmsg bind](#pc-extmsg-bind) | Bind a conversation to a session or configured agent |
+| [pc extmsg handoff](#pc-extmsg-handoff) | Rebind a conversation to another configured agent |
+| [pc extmsg unbind](#pc-extmsg-unbind) | Remove active conversation bindings |
 
-## gc extmsg bind
+## pc extmsg bind
 
 Bind an external conversation to a concrete session (--session) or to a
 configured agent (--agent). Agent bindings survive session restarts:
 delivery resolves a live session for the agent each time, cold-waking one
 when none is live. Binding an actively-bound conversation conflicts; use
-"gc extmsg handoff" to rebind.
+"pc extmsg handoff" to rebind.
 
 ```
-gc extmsg bind [flags]
+pc extmsg bind [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1722,7 +1722,7 @@ gc extmsg bind [flags]
 | `--scope-id` | string |  | Conversation scope (default: the city name) |
 | `--session` | string |  | Session ID to bind (mutually exclusive with --agent) |
 
-## gc extmsg handoff
+## pc extmsg handoff
 
 Rebind an external conversation to another configured agent, replacing
 the active binding. Run from inside an agent session to hand a
@@ -1730,7 +1730,7 @@ conversation to the right specialist — the routing judgment lives in the
 agent's prompt, this verb is pure transport.
 
 ```
-gc extmsg handoff [flags]
+pc extmsg handoff [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1744,14 +1744,14 @@ gc extmsg handoff [flags]
 | `--scope-id` | string |  | Conversation scope (default: the city name) |
 | `--to` | string |  | Configured agent identity to hand the conversation to (required) |
 
-## gc extmsg unbind
+## pc extmsg unbind
 
 Remove active external-conversation bindings. Filter by conversation
 (--provider/--conversation-id), by --agent, by --session, or a
 combination. At least one filter is required.
 
 ```
-gc extmsg unbind [flags]
+pc extmsg unbind [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1766,7 +1766,7 @@ gc extmsg unbind [flags]
 | `--scope-id` | string |  | Conversation scope (default: the city name) |
 | `--session` | string |  | Unbind conversations bound to this session ID |
 
-## gc formula
+## pc formula
 
 Manage and inspect formulas.
 
@@ -1776,17 +1776,17 @@ the file format, the formulas v2 contract, and the [requires]
 formula_compiler opt-in.
 
 ```
-gc formula
+pc formula
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc formula cook](#gc-formula-cook) | Instantiate a formula into the current bead store |
-| [gc formula list](#gc-formula-list) | List available formulas |
-| [gc formula show](#gc-formula-show) | Show a compiled formula recipe |
-| [gc formula version-check](#gc-formula-version-check) | Check if a bead's formula matches the current on-disk version |
+| [pc formula cook](#pc-formula-cook) | Instantiate a formula into the current bead store |
+| [pc formula list](#pc-formula-list) | List available formulas |
+| [pc formula show](#pc-formula-show) | Show a compiled formula recipe |
+| [pc formula version-check](#pc-formula-version-check) | Check if a bead's formula matches the current on-disk version |
 
-## gc formula cook
+## pc formula cook
 
 Compile and instantiate a formula as real beads in the current store.
 
@@ -1796,7 +1796,7 @@ and all compiled step beads without routing any work.
 With --attach=&lt;bead-id&gt;, the given bead gains a blocking dependency on the
 sub-DAG root, so it won't close until the sub-DAG completes. This is a
 "blocks" dependency only, not a parent-child relationship — the sub-DAG
-root does not become a child of the attached bead (gc bd list --parent
+root does not become a child of the attached bead (pc bd list --parent
 will not find it), and convoy auto-close, which watches parent-child
 children and "tracks" members rather than blocks dependents, is not
 triggered by the sub-DAG completing. This is the core primitive for
@@ -1812,12 +1812,12 @@ conflicting live workflow from the same source is an error.
 On a city that serves the graph class from its own [storage] binding, most
 of --attach in CITY scope is NOT SUPPORTED YET and refuses rather than
 serving. A graft is graph class whatever the formula's version — every bead
-it creates carries gc.root_bead_id — so the sub-DAG belongs in the binding
+it creates carries pc.root_bead_id — so the sub-DAG belongs in the binding
 while the blocking dependency belongs beside the attach bead, and a split
 city cannot have both:
 
   * attach bead in the city's WORK ledger — refused. Writing the sub-DAG
-    beside it strands graph-class beads in the work store, which gc storage
+    beside it strands graph-class beads in the work store, which pc storage
     status reports and exits non-zero on; writing it into the binding leaves
     the work store holding a blocks row naming an id it cannot resolve,
     which never clears. Representing that block across the store boundary
@@ -1828,17 +1828,17 @@ city cannot have both:
     would be cross-class. Same remedy: ga-2orlf.
   * attach bead in the BINDING, v1 formula — served. The sub-DAG and its
     blocking dependency are both written to the binding.
-  * RIG scope (--rig, GC_RIG, or a cwd inside a rig) — served, unchanged.
+  * RIG scope (--rig, PC_RIG, or a cwd inside a rig) — served, unchanged.
     A relocation moves city-level stores only, so a rig's ledger holds both
     ends of the graft and nothing it writes can be stranded.
 
 Single-store cities are unaffected: --attach behaves exactly as it always
 has. If an earlier cook already stranded beads in a split city's work
 store, copy them into the binding with
-gc storage recover-stranded --from-work --fleet-stopped.
+pc storage recover-stranded --from-work --fleet-stopped.
 
 ```
-gc formula cook <formula-name> [flags]
+pc formula cook <formula-name> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1849,7 +1849,7 @@ gc formula cook <formula-name> [flags]
 | `-t`, `--title` | string |  | override root bead title |
 | `--var` | stringArray |  | variable substitution for formula (key=value, repeatable) |
 
-## gc formula list
+## pc formula list
 
 List all formulas available in the city's formula search paths.
 
@@ -1859,14 +1859,14 @@ rig-local formulas_dir directory. Later layers win for same-named
 formulas.
 
 ```
-gc formula list [flags]
+pc formula list [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSON |
 
-## gc formula show
+## pc formula show
 
 Compile and display a formula recipe.
 
@@ -1878,12 +1878,12 @@ city.toml are shown as "(rig default=...)" alongside each applicable var.
 An explicit --city pins city scope, which has no rig-scoped formula_vars.
 
 Examples:
-  gc formula show mol-feature
-  gc formula show mol-feature --var title="Auth system" --var branch=main
-  gc formula show mol-polecat-work --rig mo
+  pc formula show mol-feature
+  pc formula show mol-feature --var title="Auth system" --var branch=main
+  pc formula show mol-polecat-work --rig mo
 
 ```
-gc formula show <formula-name> [flags]
+pc formula show <formula-name> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1891,13 +1891,13 @@ gc formula show <formula-name> [flags]
 | `--json` | bool |  | emit JSON |
 | `--var` | stringArray |  | variable substitution for preview (key=value) |
 
-## gc formula version-check
+## pc formula version-check
 
 Compare the formula content hash stored on a molecule/workflow bead
 against the current on-disk formula file. Exits 0 if they match, 1 if
 they diverge.
 
-The bead must have gc.formula_hash metadata (set during instantiation).
+The bead must have pc.formula_hash metadata (set during instantiation).
 The formula is located via the bead's Ref field and the current formula
 search paths.
 
@@ -1905,38 +1905,38 @@ Use this to detect whether a running session's formula has been updated
 since it was spawned.
 
 ```
-gc formula version-check <bead-id> [flags]
+pc formula version-check <bead-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | output result as JSON |
 
-## gc github
+## pc github
 
 GitHub integration commands
 
 ```
-gc github
+pc github
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc github pr](#gc-github-pr) | GitHub pull-request monitor commands |
+| [pc github pr](#pc-github-pr) | GitHub pull-request monitor commands |
 
-## gc github pr
+## pc github pr
 
 GitHub pull-request monitor commands
 
 ```
-gc github pr
+pc github pr
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc github pr backfill](#gc-github-pr-backfill) | Query configured GitHub PR readiness monitors |
+| [pc github pr backfill](#pc-github-pr-backfill) | Query configured GitHub PR readiness monitors |
 
-## gc github pr backfill
+## pc github pr backfill
 
 Query configured GitHub PR readiness monitors.
 
@@ -1947,7 +1947,7 @@ behind their base. By default clean and pending-only PRs are omitted; pass
 --all to include every observed PR.
 
 ```
-gc github pr backfill [monitor-name] [flags]
+pc github pr backfill [monitor-name] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -1957,7 +1957,7 @@ gc github pr backfill [monitor-name] [flags]
 | `--json` | bool |  | emit JSON |
 | `--timeout` | duration | `45s` | GitHub query timeout |
 
-## gc graph
+## pc graph
 
 Show the dependency graph for a set of beads or a convoy.
 
@@ -1969,16 +1969,16 @@ By default prints a table. Use --tree for a Unicode tree view or
 --mermaid for a Mermaid.js flowchart you can paste into Markdown.
 
 ```
-gc graph <bead-ids|convoy-id...> [flags]
+pc graph <bead-ids|convoy-id...> [flags]
 ```
 
 **Example:**
 
 ```
-gc graph gc-42               # expand convoy children
-gc graph gc-1 gc-2 gc-3     # arbitrary beads
-gc graph gc-42 --tree        # dependency tree
-gc graph gc-42 --mermaid     # Mermaid.js diagram
+pc graph gc-42               # expand convoy children
+pc graph gc-1 gc-2 gc-3     # arbitrary beads
+pc graph gc-42 --tree        # dependency tree
+pc graph gc-42 --mermaid     # Mermaid.js diagram
 ```
 
 | Flag | Type | Default | Description |
@@ -1987,7 +1987,7 @@ gc graph gc-42 --mermaid     # Mermaid.js diagram
 | `--mermaid` | bool |  | output Mermaid.js flowchart |
 | `--tree` | bool |  | output Unicode dependency tree |
 
-## gc handoff
+## pc handoff
 
 Convenience command for context handoff.
 
@@ -1997,17 +1997,17 @@ immediate reconcile tick, and returns without waiting for the controller to
 act. For on-demand configured named sessions, sends mail and returns without
 requesting restart: handoff intentionally leaves the user-attended session
 running instead of restarting it out from under the user. The controller can
-restart such a session via gc runtime request-restart; handoff deliberately
+restart such a session via pc runtime request-restart; handoff deliberately
 does not.
 
 For controller-restartable sessions, equivalent to:
 
-  gc mail send $GC_ALIAS &lt;subject&gt; [message]
-  gc runtime request-restart
+  pc mail send $PC_ALIAS &lt;subject&gt; [message]
+  pc runtime request-restart
 
 The command exits 0 once the restart request is durably persisted and the
 controller has been signaled, even if the controller has not yet acted. If
-the controller cannot be signaled, gc handoff exits 1 with a diagnostic — the
+the controller cannot be signaled, pc handoff exits 1 with a diagnostic — the
 restart request itself remains durably set, so the controller still picks it
 up on its next periodic reconcile tick regardless.
 
@@ -2022,15 +2022,15 @@ without killing the session.
 
 For controller-restartable targets, equivalent to:
 
-  gc mail send &lt;target&gt; &lt;subject&gt; [message]
-  gc session kill &lt;target&gt;
+  pc mail send &lt;target&gt; &lt;subject&gt; [message]
+  pc session kill &lt;target&gt;
 
-Self-handoff requires session context (GC_ALIAS or GC_SESSION_ID, plus
-GC_SESSION_NAME and city context env). Remote handoff accepts a session alias
+Self-handoff requires session context (PC_ALIAS or PC_SESSION_ID, plus
+PC_SESSION_NAME and city context env). Remote handoff accepts a session alias
 or ID. Subject is required unless --auto is set.
 
 ```
-gc handoff [subject] [message] [flags]
+pc handoff [subject] [message] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -2041,16 +2041,16 @@ gc handoff [subject] [message] [flags]
 | `--json` | bool |  | emit JSON summary |
 | `--target` | string |  | Remote session alias or ID to handoff (kills only controller-restartable sessions) |
 
-## gc help
+## pc help
 
 Help provides help for any command in the application.
-Simply type gc help [path to command] for full details.
+Simply type pc help [path to command] for full details.
 
 ```
-gc help [command]
+pc help [command]
 ```
 
-## gc hook
+## pc hook
 
 Finds routed work using the agent's work_query config.
 
@@ -2058,10 +2058,10 @@ Without --inject: prints normalized ready-only output, exits 0 if work exists, 1
 With --inject: silent legacy Stop-hook compatibility; skips the work query and always exits 0.
 With --claim: runs the standard startup claim protocol for one work item.
 
-		The agent is determined from $GC_AGENT or a positional argument.
+		The agent is determined from $PC_AGENT or a positional argument.
 
 ```
-gc hook [agent] [flags]
+pc hook [agent] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -2073,48 +2073,48 @@ gc hook [agent] [flags]
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc hook current](#gc-hook-current) | Print the work bead this session most recently claimed |
-| [gc hook run](#gc-hook-run) | Run a managed hook command with a hard timeout |
+| [pc hook current](#pc-hook-current) | Print the work bead this session most recently claimed |
+| [pc hook run](#pc-hook-run) | Run a managed hook command with a hard timeout |
 
-## gc hook current
+## pc hook current
 
-Prints the work bead this session most recently claimed with gc hook --claim.
+Prints the work bead this session most recently claimed with pc hook --claim.
 
 The claim protocol stamps the claimed bead id onto the calling session's own
-bead, because the environment alone cannot reliably name it: $GC_BEAD_ID exists
+bead, because the environment alone cannot reliably name it: $PC_BEAD_ID exists
 only in the controller's dispatch condition environment, never in a session
-shell, and $GC_TRIGGER_BEAD_ID — exported to demand-spawned pool seats as a
+shell, and $PC_TRIGGER_BEAD_ID — exported to demand-spawned pool seats as a
 pool-level spawn marker — is absent on other seats (e.g. a warm seat bound
 after start) and never decides what a session claims; the pool is pull. Named
-singleton sessions can carry a stale $GC_TRIGGER_BEAD_ID for their entire
+singleton sessions can carry a stale $PC_TRIGGER_BEAD_ID for their entire
 lifetime, pointing at a different bead than the one currently claimed, so it
 must never be consulted ahead of the claim. A formula step that must close
 the bead it is running reads the stamp back here:
 
-    BEAD_ID="$&#123;GC_BEAD_ID:-$(gc hook current --id-only)&#125;"
+    BEAD_ID="$&#123;PC_BEAD_ID:-$(pc hook current --id-only)&#125;"
 
-The calling session is taken from $GC_SESSION_ID. Exits 1 when there is no
+The calling session is taken from $PC_SESSION_ID. Exits 1 when there is no
 session identity and when the session has claimed nothing, so a caller that
 cannot name its bead fails loudly instead of skipping its own work.
 
 ```
-gc hook current [flags]
+pc hook current [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--id-only` | bool |  | print only the bead id, with no surrounding context |
 
-## gc hook run
+## pc hook run
 
-Runs a managed gc hook command in a child process with a hard timeout.
+Runs a managed pc hook command in a child process with a hard timeout.
 
 This protects provider hook callbacks from wedged data-plane commands. The
-child process is the current gc executable, and &lt;gc args...&gt; are passed to it
+child process is the current pc executable, and &lt;pc args...&gt; are passed to it
 verbatim.
 
 ```
-gc hook run -- <gc args...> [flags]
+pc hook run -- <pc args...> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -2122,28 +2122,28 @@ gc hook run -- <gc args...> [flags]
 | `--timeout` | duration | `15s` | hard timeout for the managed hook command |
 | `--timeout-exit-code` | int | `124` | exit code to return when the managed hook command times out |
 
-## gc import
+## pc import
 
 Manage pack imports
 
 ```
-gc import
+pc import
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc import add](#gc-import-add) | Add a pack import |
-| [gc import check](#gc-import-check) | Validate installed pack import state |
-| [gc import credential](#gc-import-credential) | Manage pack-source git credentials |
-| [gc import install](#gc-import-install) | Install imports from pack.toml and packs.lock |
-| [gc import list](#gc-import-list) | List imported packs |
-| [gc import prune](#gc-import-prune) | Remove unreferenced clones from the global pack cache |
-| [gc import remove](#gc-import-remove) | Remove a pack import |
-| [gc import status](#gc-import-status) | Report declared imports and packs.lock pins |
-| [gc import upgrade](#gc-import-upgrade) | Upgrade imported packs within their constraints |
-| [gc import why](#gc-import-why) | Explain why an import is present |
+| [pc import add](#pc-import-add) | Add a pack import |
+| [pc import check](#pc-import-check) | Validate installed pack import state |
+| [pc import credential](#pc-import-credential) | Manage pack-source git credentials |
+| [pc import install](#pc-import-install) | Install imports from pack.toml and packs.lock |
+| [pc import list](#pc-import-list) | List imported packs |
+| [pc import prune](#pc-import-prune) | Remove unreferenced clones from the global pack cache |
+| [pc import remove](#pc-import-remove) | Remove a pack import |
+| [pc import status](#pc-import-status) | Report declared imports and packs.lock pins |
+| [pc import upgrade](#pc-import-upgrade) | Upgrade imported packs within their constraints |
+| [pc import why](#pc-import-why) | Explain why an import is present |
 
-## gc import add
+## pc import add
 
 Add a pack import.
 
@@ -2170,14 +2170,14 @@ The [imports.&lt;name&gt;] table key is the local binding name. Imported package
 names are display/advisory metadata and never become registry identity.
 
 ```
-gc import add <source> [flags]
+pc import add <source> [flags]
 ```
 
 **Example:**
 
 ```
-gc import add ./packs/review
-gc import add https://github.com/org/repo/tree/main/packs/review --version '^1.2.0'
+pc import add ./packs/review
+pc import add https://github.com/org/repo/tree/main/packs/review --version '^1.2.0'
 
 # For uncommitted packs inside a git worktree, edit TOML directly:
 # [imports.review]
@@ -2189,90 +2189,90 @@ gc import add https://github.com/org/repo/tree/main/packs/review --version '^1.2
 | `--name` | string |  | Local binding name override |
 | `--version` | string |  | Version constraint for git-backed imports |
 
-## gc import check
+## pc import check
 
 Validate installed pack import state
 
 ```
-gc import check
+pc import check
 ```
 
-## gc import credential
+## pc import credential
 
 Manage pack-source git credentials
 
 ```
-gc import credential
+pc import credential
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc import credential add](#gc-import-credential-add) | Register a pack-source credential |
-| [gc import credential list](#gc-import-credential-list) | List registered pack-source credentials |
-| [gc import credential remove](#gc-import-credential-remove) | Remove a registered pack-source credential |
+| [pc import credential add](#pc-import-credential-add) | Register a pack-source credential |
+| [pc import credential list](#pc-import-credential-list) | List registered pack-source credentials |
+| [pc import credential remove](#pc-import-credential-remove) | Remove a registered pack-source credential |
 
-## gc import credential add
+## pc import credential add
 
 Register a pack-source credential
 
 ```
-gc import credential add <match> (--helper CMD | --token-file PATH | --token-env NAME | --ssh-key-file PATH) [--username NAME] [--global] [flags]
+pc import credential add <match> (--helper CMD | --token-file PATH | --token-env NAME | --ssh-key-file PATH) [--username NAME] [--global] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--global` | bool |  | Write $GC_HOME/credentials.toml instead of the city file |
+| `--global` | bool |  | Write $PC_HOME/credentials.toml instead of the city file |
 | `--helper` | string |  | Command whose stdout is the token (executed per fetch) |
 | `--ssh-key-file` | string |  | Path to an SSH private key for git@/ssh:// sources |
 | `--token-env` | string |  | Name of an environment variable holding the token |
 | `--token-file` | string |  | Path to a file containing the token |
 | `--username` | string |  | Username sent to the remote (default x-access-token) |
 
-## gc import credential list
+## pc import credential list
 
 List registered pack-source credentials
 
 ```
-gc import credential list
+pc import credential list
 ```
 
-## gc import credential remove
+## pc import credential remove
 
 Remove a registered pack-source credential
 
 ```
-gc import credential remove <match> [flags]
+pc import credential remove <match> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--global` | bool |  | Remove from $GC_HOME/credentials.toml instead of the city file |
+| `--global` | bool |  | Remove from $PC_HOME/credentials.toml instead of the city file |
 
-## gc import install
+## pc import install
 
 Install imports from pack.toml and packs.lock
 
 ```
-gc import install
+pc import install
 ```
 
-## gc import list
+## pc import list
 
 List imported packs
 
 ```
-gc import list [flags]
+pc import list [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--tree` | bool |  | Show the import dependency tree |
 
-## gc import prune
+## pc import prune
 
 Remove unreferenced clones from the machine-wide pack cache.
 
-The pack cache (~/.gc/cache/repos) is shared by every city on the machine and
+The pack cache (~/.pc/cache/repos) is shared by every city on the machine and
 is keyed by (source, commit), so commit churn accumulates stale clones over
 time. A clone is "referenced" when some city's packs.lock still pins it; prune
 keeps every referenced clone and removes only the rest.
@@ -2285,7 +2285,7 @@ whose directory was modified more recently than N days ago, protecting
 in-flight installs from a race.
 
 ```
-gc import prune [flags]
+pc import prune [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -2294,15 +2294,15 @@ gc import prune [flags]
 | `--apply` | bool |  | Delete unreferenced clones (default: dry run) |
 | `--keep-days` | int | `7` | Never prune unreferenced clones modified within this many days |
 
-## gc import remove
+## pc import remove
 
 Remove a pack import
 
 ```
-gc import remove <name>
+pc import remove <name>
 ```
 
-## gc import status
+## pc import status
 
 Report declared imports and packs.lock pins.
 
@@ -2312,37 +2312,37 @@ lockfile content hash. With --json the output is a stable machine-readable
 document for drift checkers.
 
 ```
-gc import status [flags]
+pc import status [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSON result |
 
-## gc import upgrade
+## pc import upgrade
 
 Upgrade imported packs within their constraints
 
 ```
-gc import upgrade [name]
+pc import upgrade [name]
 ```
 
-## gc import why
+## pc import why
 
 Explain why an import is present
 
 ```
-gc import why <name-or-source>
+pc import why <name-or-source>
 ```
 
-## gc init
+## pc init
 
-Create a new Gas City workspace in the given directory. With no path, the
+Create a new Plasma City workspace in the given directory. With no path, the
 current directory is used only when stdin is an interactive terminal;
 otherwise pass an explicit path ("." for the current directory).
 
 Runs an interactive wizard to choose a config template and coding agent
-provider. Creates the .gc/ runtime directory plus pack.toml, city.toml,
+provider. Creates the .pc/ runtime directory plus pack.toml, city.toml,
 the standard top-level directories, and .template.md prompt templates, and
 pins the builtin pack imports (resolved from the user-global pack cache).
 Use --template with --default-provider and an explicit path to create a city
@@ -2353,39 +2353,39 @@ agent prompt files in the target directory (useful when bootstrapping a
 committed workspace — e.g. from a bootstrap.sh shipped in the repo).
 
 ```
-gc init [path] [flags]
+pc init [path] [flags]
 ```
 
 **Example:**
 
 ```
-gc init
-gc init ~/my-city
-gc init --default-provider codex ~/my-city
-gc init --template gastown --default-provider codex ~/my-city
-gc init --providers claude,codex --default-provider codex ~/my-city
-gc init --default-provider codex --bootstrap-profile k8s-cell /city
-gc init --name my-city
-gc init --from ~/elan --name elan /city
-gc init --file ./my-city.toml ~/bright-lights
-gc init --file city.toml --preserve-existing .
-gc init --template gascity --default-provider claude \
+pc init
+pc init ~/my-city
+pc init --default-provider codex ~/my-city
+pc init --template minimal --default-provider codex ~/my-city
+pc init --providers claude,codex --default-provider codex ~/my-city
+pc init --default-provider codex --bootstrap-profile k8s-cell /city
+pc init --name my-city
+pc init --from ~/elan --name elan /city
+pc init --file ./my-city.toml ~/bright-lights
+pc init --file city.toml --preserve-existing .
+pc init --template minimal --default-provider claude \
   --dolt-host db.example.com --dolt-port 4406 \
   --dolt-database bd_prj_x --dolt-project-id prj_x --no-start /city
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--allow-supervisor-mismatch` | bool |  | register the city even when the running supervisor is a different gc installation than this binary |
-| `--beads-target` | string |  | beads target selector: local or external (or GC_BEADS_TARGET); give with --beads-transport. Default local. external requires --dolt-host, --dolt-port and --dolt-database (or GC_DOLT_HOST/GC_DOLT_PORT/GC_DOLT_DATABASE); bd resolves the project_id itself, so --dolt-project-id is not needed with a selector |
-| `--beads-transport` | string |  | beads transport selector: direct or proxied (or GC_BEADS_TRANSPORT); give with --beads-target. Default proxied: bd owns the Dolt process, any bd read restarts it, and gc stop stops it. direct is the escape hatch and is also bd-owned (bd init --server), not the legacy gc-managed server. Every init that uses bd requires bd &gt;= 1.3.0 and &lt; 1.5.0, selector or not |
+| `--allow-supervisor-mismatch` | bool |  | register the city even when the running supervisor is a different pc installation than this binary |
+| `--beads-target` | string |  | beads target selector: local or external (or PC_BEADS_TARGET); give with --beads-transport. Default local. external requires --dolt-host, --dolt-port and --dolt-database (or PC_DOLT_HOST/PC_DOLT_PORT/PC_DOLT_DATABASE); bd resolves the project_id itself, so --dolt-project-id is not needed with a selector |
+| `--beads-transport` | string |  | beads transport selector: direct or proxied (or PC_BEADS_TRANSPORT); give with --beads-target. Default proxied: bd owns the Dolt process, any bd read restarts it, and pc stop stops it. direct is the escape hatch and is also bd-owned (bd init --server), not the legacy pc-managed server. Every init that uses bd requires bd &gt;= 1.3.0 and &lt; 1.5.0, selector or not |
 | `--bootstrap-profile` | string |  | bootstrap profile to apply for hosted/container defaults |
 | `--default-provider` | string |  | default readiness-aware provider to select from --providers |
-| `--dolt-database` | string |  | hosted beads project database, e.g. bd_prj_… (or GC_DOLT_DATABASE); required with --dolt-host |
-| `--dolt-host` | string |  | external/hosted Dolt host for the city beads ledger (or GC_DOLT_HOST); pins the city to an external endpoint instead of bootstrapping a managed-local Dolt |
-| `--dolt-port` | string |  | external/hosted Dolt port (or GC_DOLT_PORT); required with --dolt-host |
-| `--dolt-project-id` | string |  | authoritative beads project_id for the identity handshake (or GC_BEADS_PROJECT_ID); derived from a bd_&lt;id&gt; --dolt-database when omitted |
-| `--dolt-user` | string |  | external/hosted Dolt user (or GC_DOLT_USER); optional |
+| `--dolt-database` | string |  | hosted beads project database, e.g. bd_prj_… (or PC_DOLT_DATABASE); required with --dolt-host |
+| `--dolt-host` | string |  | external/hosted Dolt host for the city beads ledger (or PC_DOLT_HOST); pins the city to an external endpoint instead of bootstrapping a managed-local Dolt |
+| `--dolt-port` | string |  | external/hosted Dolt port (or PC_DOLT_PORT); required with --dolt-host |
+| `--dolt-project-id` | string |  | authoritative beads project_id for the identity handshake (or PC_BEADS_PROJECT_ID); derived from a bd_&lt;id&gt; --dolt-database when omitted |
+| `--dolt-user` | string |  | external/hosted Dolt user (or PC_DOLT_USER); optional |
 | `--file` | string |  | path to a TOML file to use as city.toml |
 | `--from` | string |  | path to an example city directory to copy |
 | `--json` | bool |  | emit JSON summary |
@@ -2394,92 +2394,92 @@ gc init --template gascity --default-provider claude \
 | `--preserve-existing` | bool |  | keep any pre-authored pack.toml, city.toml, or agent prompt files instead of overwriting them |
 | `--providers` | stringArray |  | readiness-aware providers to write to city.toml (repeatable or comma-separated) |
 | `--skip-provider-readiness` | bool |  | skip provider login/readiness checks during init and continue startup |
-| `--template` | string |  | non-interactive template to write: minimal, gastown, gascity, custom, or empty |
+| `--template` | string |  | non-interactive template to write: minimal, custom, or empty |
 | `--yes` | bool |  | bypass the cross-city supervisor cycle confirmation prompt (warning is still printed for the audit trail) |
 
-## gc lint
+## pc lint
 
 Validate a pack before merge.
 
-gc lint &lt;pack&gt; validates the pack.toml file, reports non-fatal loader
+pc lint &lt;pack&gt; validates the pack.toml file, reports non-fatal loader
 warnings, and parses prompt templates with the same missing-key behavior used
-by runtime prompt rendering. Use gc lint . to recursively find every pack.toml
+by runtime prompt rendering. Use pc lint . to recursively find every pack.toml
 below the current directory.
 
 ```
-gc lint <pack> [flags]
+pc lint <pack> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit structured JSON report |
 
-## gc login
+## pc login
 
-Log in to a hosted Gas City service and store a local API token.
+Log in to a hosted Plasma City service and store a local API token.
 
-By default this targets https://gascity.com; pass --at &lt;url&gt; to log in to
-any server that implements the Gas City Service Protocol v0. It opens a browser
+There is no default service: pass --at &lt;url&gt; (or set PC_SERVICE_URL) to log in
+to a server that implements the Plasma City Service Protocol v0. It opens a browser
 to sign in; use --device for headless shells, or --token to store an existing
-token. The token is stored per service under ~/.gc/credentials.json.
+token. The token is stored per service under ~/.pc/credentials.json.
 
 ```
-gc login [flags]
+pc login [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--at` | string |  | service base URL; defaults to GC_SERVICE_URL, the stored default, then https://gascity.com |
+| `--at` | string |  | service base URL; defaults to PC_SERVICE_URL, then the stored default (no built-in default) |
 | `--device` | bool |  | use device-code login instead of browser callback login |
 | `--label` | string |  | label for the minted token; defaults to &lt;user&gt;@&lt;host&gt; |
 | `--no-browser` | bool |  | print the browser login URL instead of opening it |
 | `--timeout` | duration | `15m0s` | maximum time to wait for interactive login |
-| `--token` | string |  | existing API token to store; defaults to GC_SERVICE_TOKEN |
+| `--token` | string |  | existing API token to store; defaults to PC_SERVICE_TOKEN |
 
-## gc logout
+## pc logout
 
-Log out of a hosted Gas City service: revoke the session server-side, then
+Log out of a hosted Plasma City service: revoke the session server-side, then
 remove the stored token. Because the session is the only long-lived credential,
-this is the kill switch for a leaked ~/.gc/credentials.json — the local token is
+this is the kill switch for a leaked ~/.pc/credentials.json — the local token is
 always removed even if the server-side revoke fails or is not yet supported.
 
 ```
-gc logout [flags]
+pc logout [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--all` | bool |  | log out of every stored service |
-| `--at` | string |  | service base URL; defaults to GC_SERVICE_URL, the stored default, then https://gascity.com |
+| `--at` | string |  | service base URL; defaults to PC_SERVICE_URL, then the stored default (no built-in default) |
 
-## gc mail
+## pc mail
 
 Send and receive messages between agents and humans.
 
 Mail is implemented as beads with type="message". Messages have a
-sender, recipient, subject, and body. Use "gc mail check --inject" in agent
+sender, recipient, subject, and body. Use "pc mail check --inject" in agent
 hooks to deliver mail notifications into agent prompts.
 
 ```
-gc mail
+pc mail
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc mail archive](#gc-mail-archive) | Archive one or more messages without reading them |
-| [gc mail check](#gc-mail-check) | Check for unread mail (use --inject for hook output) |
-| [gc mail count](#gc-mail-count) | Show total/unread message count |
-| [gc mail delete](#gc-mail-delete) | Delete one or more messages (closes the beads) |
-| [gc mail inbox](#gc-mail-inbox) | List unread messages (defaults to your inbox) |
-| [gc mail mark-read](#gc-mail-mark-read) | Mark a message as read |
-| [gc mail mark-unread](#gc-mail-mark-unread) | Mark a message as unread |
-| [gc mail peek](#gc-mail-peek) | Show a message without marking it as read |
-| [gc mail read](#gc-mail-read) | Read a message and mark it as read |
-| [gc mail reply](#gc-mail-reply) | Reply to a message |
-| [gc mail send](#gc-mail-send) | Send a message to a session alias or human |
-| [gc mail thread](#gc-mail-thread) | List all messages in a thread |
+| [pc mail archive](#pc-mail-archive) | Archive one or more messages without reading them |
+| [pc mail check](#pc-mail-check) | Check for unread mail (use --inject for hook output) |
+| [pc mail count](#pc-mail-count) | Show total/unread message count |
+| [pc mail delete](#pc-mail-delete) | Delete one or more messages (closes the beads) |
+| [pc mail inbox](#pc-mail-inbox) | List unread messages (defaults to your inbox) |
+| [pc mail mark-read](#pc-mail-mark-read) | Mark a message as read |
+| [pc mail mark-unread](#pc-mail-mark-unread) | Mark a message as unread |
+| [pc mail peek](#pc-mail-peek) | Show a message without marking it as read |
+| [pc mail read](#pc-mail-read) | Read a message and mark it as read |
+| [pc mail reply](#pc-mail-reply) | Reply to a message |
+| [pc mail send](#pc-mail-send) | Send a message to a session alias or human |
+| [pc mail thread](#pc-mail-thread) | List all messages in a thread |
 
-## gc mail archive
+## pc mail archive
 
 Remove one or more message beads without displaying their contents.
 
@@ -2492,7 +2492,7 @@ For large advisory backlogs, use --to or --all-recipients with
 slice without enumerating IDs by hand.
 
 ```
-gc mail archive <id>... [flags]
+pc mail archive <id>... [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -2508,25 +2508,25 @@ gc mail archive <id>... [flags]
 | `--subject-prefix` | string |  | archive matching unread messages whose subject starts with this text |
 | `--to` | string |  | archive matching unread messages addressed to this recipient |
 
-## gc mail check
+## pc mail check
 
 Check for unread mail addressed to a session alias or mailbox.
 
 Without --inject: prints the count and exits 0 if mail exists, 1 if
 empty. With --inject: outputs a &lt;system-reminder&gt; block suitable for
-hook injection (always exits 0). The recipient defaults to $GC_SESSION_ID,
-$GC_ALIAS, $GC_AGENT, or "human".
+hook injection (always exits 0). The recipient defaults to $PC_SESSION_ID,
+$PC_ALIAS, $PC_AGENT, or "human".
 
 ```
-gc mail check [session] [flags]
+pc mail check [session] [flags]
 ```
 
 **Example:**
 
 ```
-gc mail check
-gc mail check --inject
-gc mail check mayor
+pc mail check
+pc mail check --inject
+pc mail check mayor
 ```
 
 | Flag | Type | Default | Description |
@@ -2534,103 +2534,103 @@ gc mail check mayor
 | `--hook-format` | string |  | format hook output for a provider |
 | `--inject` | bool |  | output &lt;system-reminder&gt; block for hook injection |
 
-## gc mail count
+## pc mail count
 
 Show total and unread message counts for a session alias or human.
-The recipient defaults to $GC_SESSION_ID, $GC_ALIAS, $GC_AGENT, or "human".
+The recipient defaults to $PC_SESSION_ID, $PC_ALIAS, $PC_AGENT, or "human".
 
 ```
-gc mail count [session] [flags]
+pc mail count [session] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSON result |
 
-## gc mail delete
+## pc mail delete
 
 Delete one or more messages by closing the beads. Same effect as archive
 but with different user intent. When multiple IDs are passed, they are
 deleted in a single batch round-trip.
 
 ```
-gc mail delete <id>... [flags]
+pc mail delete <id>... [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL result |
 
-## gc mail inbox
+## pc mail inbox
 
 List all unread messages for a session alias or human.
 
 Shows message ID, sender, subject, and body in a table. The recipient defaults
-to $GC_SESSION_ID, $GC_ALIAS, $GC_AGENT, or "human". Pass a session alias to view another inbox.
+to $PC_SESSION_ID, $PC_ALIAS, $PC_AGENT, or "human". Pass a session alias to view another inbox.
 
 ```
-gc mail inbox [session] [flags]
+pc mail inbox [session] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSON result |
 
-## gc mail mark-read
+## pc mail mark-read
 
 Mark a message as read without displaying it. The message will no longer appear in inbox results.
 
 ```
-gc mail mark-read <id> [flags]
+pc mail mark-read <id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL result |
 
-## gc mail mark-unread
+## pc mail mark-unread
 
 Mark a message as unread. The message will appear again in inbox results.
 
 ```
-gc mail mark-unread <id> [flags]
+pc mail mark-unread <id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL result |
 
-## gc mail peek
+## pc mail peek
 
 Display a message without marking it as read.
 
-Same output as "gc mail read" but does not change the message's read status.
+Same output as "pc mail read" but does not change the message's read status.
 The message will continue to appear in inbox results.
 
 ```
-gc mail peek <id> [flags]
+pc mail peek <id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSON result |
 
-## gc mail read
+## pc mail read
 
 Display a message and mark it as read.
 
 Shows the full message details (ID, sender, recipient, subject, date, body).
-The message stays in the store — use "gc mail archive" to remove it.
+The message stays in the store — use "pc mail archive" to remove it.
 
 ```
-gc mail read <id> [flags]
+pc mail read <id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSON result |
 
-## gc mail reply
+## pc mail reply
 
 Reply to a message. The reply is addressed to the original sender.
 
@@ -2641,7 +2641,7 @@ Unread mail alone does not request a wake.
 Use -s/--subject for the reply subject and -m/--message for the reply body.
 
 ```
-gc mail reply <id> [-s subject] [-m body] [flags]
+pc mail reply <id> [-s subject] [-m body] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -2651,12 +2651,12 @@ gc mail reply <id> [-s subject] [-m body] [flags]
 | `--notify` | bool |  | request a recipient turn (including a managed wake if not running), even with earlier unread mail |
 | `-s`, `--subject` | string |  | reply subject line |
 
-## gc mail send
+## pc mail send
 
 Send a message to a session alias or human.
 
 Creates a message bead addressed to the recipient. The sender defaults
-to $GC_SESSION_ID, $GC_ALIAS, $GC_AGENT, or "human". Use --notify to request
+to $PC_SESSION_ID, $PC_ALIAS, $PC_AGENT, or "human". Use --notify to request
 a recipient turn after sending. In a managed city, it can request a wake for
 a non-running recipient. Unread mail alone does not request a wake.
 Use --from to override the sender identity.
@@ -2675,46 +2675,46 @@ history. The built-in provider can; one that cannot sends normally and says
 so on stderr, because a duplicate notification beats a dropped one.
 
 ```
-gc mail send [<to>] [<body>] [flags]
+pc mail send [<to>] [<body>] [flags]
 ```
 
 **Example:**
 
 ```
-gc mail send mayor "Build is green"
-gc mail send mayor -s "Build is green"
-gc mail send myrig/reviewer -s "Need investigation" -m "Attach logs from the last failed run"
-gc mail send --to mayor "Build is green"
-gc mail send human "Review needed for PR #42"
-gc mail send worker "Priority task" --notify
-gc mail send --all "Status update: tests passing"
-gc mail send worker -s "disk warning" --dedup "disk-warn:hq"
+pc mail send mayor "Build is green"
+pc mail send mayor -s "Build is green"
+pc mail send myrig/reviewer -s "Need investigation" -m "Attach logs from the last failed run"
+pc mail send --to mayor "Build is green"
+pc mail send human "Review needed for PR #42"
+pc mail send worker "Priority task" --notify
+pc mail send --all "Status update: tests passing"
+pc mail send worker -s "disk warning" --dedup "disk-warn:hq"
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--all` | bool |  | broadcast to all live sessions (excludes sender and human) |
 | `--dedup` | string |  | suppress the send while a live message with this dedup key is in the same mailbox (provider permitting) |
-| `--from` | string |  | sender identity (default: $GC_SESSION_ID, $GC_ALIAS, $GC_AGENT, or "human") |
+| `--from` | string |  | sender identity (default: $PC_SESSION_ID, $PC_ALIAS, $PC_AGENT, or "human") |
 | `--json` | bool |  | emit JSONL result |
 | `-m`, `--message` | string |  | message body text |
 | `--notify` | bool |  | request a recipient turn (including a managed wake if not running), even with earlier unread mail |
 | `-s`, `--subject` | string |  | message subject line |
 | `--to` | string |  | recipient address (alternative to positional argument) |
 
-## gc mail thread
+## pc mail thread
 
 Show all messages sharing a thread ID or message ID, ordered by time.
 
 ```
-gc mail thread <id> [flags]
+pc mail thread <id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSON result |
 
-## gc maintenance
+## pc maintenance
 
 Manage periodic Dolt store maintenance (see docs/adr/0002-dolt-store-maintenance-runbook.md).
 
@@ -2722,20 +2722,20 @@ The weekly loop runs inside the supervisor process when [maintenance.dolt] enabl
 in city.toml. 'status' shows loop state and recent runs; 'dolt-gc' triggers a manual run.
 
 ```
-gc maintenance
+pc maintenance
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc maintenance dolt-gc](#gc-maintenance-dolt-gc) | Trigger a Dolt store maintenance run |
-| [gc maintenance status](#gc-maintenance-status) | Show Dolt store maintenance status |
+| [pc maintenance dolt-gc](#pc-maintenance-dolt-gc) | Trigger a Dolt store maintenance run |
+| [pc maintenance status](#pc-maintenance-status) | Show Dolt store maintenance status |
 
-## gc maintenance dolt-gc
+## pc maintenance dolt-gc
 
 Trigger a Dolt store maintenance run
 
 ```
-gc maintenance dolt-gc [flags]
+pc maintenance dolt-gc [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -2743,40 +2743,40 @@ gc maintenance dolt-gc [flags]
 | `--json` | bool |  | emit machine-readable JSON |
 | `--wait` | bool |  | block until the run completes (exit 1 on failure) |
 
-## gc maintenance status
+## pc maintenance status
 
 Show Dolt store maintenance status
 
 ```
-gc maintenance status [flags]
+pc maintenance status [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit machine-readable JSON |
 
-## gc mcp
+## pc mcp
 
 Inspect the projected MCP catalog for a concrete target.
 
-Projected MCP is target-specific. Use "gc mcp list --agent &lt;name&gt;" when
+Projected MCP is target-specific. Use "pc mcp list --agent &lt;name&gt;" when
 the agent has a single deterministic projection target from config, or
-"gc mcp list --session &lt;id&gt;" for a live session target.
+"pc mcp list --session &lt;id&gt;" for a live session target.
 
 ```
-gc mcp
+pc mcp
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc mcp list](#gc-mcp-list) | Show projected MCP servers |
+| [pc mcp list](#pc-mcp-list) | Show projected MCP servers |
 
-## gc mcp list
+## pc mcp list
 
-Show the precedence-resolved MCP servers that Gas City would project into the provider-native config for one agent or session target.
+Show the precedence-resolved MCP servers that Plasma City would project into the provider-native config for one agent or session target.
 
 ```
-gc mcp list [flags]
+pc mcp list [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -2785,55 +2785,55 @@ gc mcp list [flags]
 | `--json` | bool |  | Output one JSONL result record |
 | `--session` | string |  | show the projected MCP config for this session |
 
-## gc metrics
+## pc metrics
 
-Inspect or control Gas City command usage metrics
+Inspect or control Plasma City command usage metrics
 
 ```
-gc metrics
+pc metrics
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc metrics example](#gc-metrics-example) | Print the fixed state-independent command-usage request example |
-| [gc metrics off](#gc-metrics-off) | Disable command usage metrics and delete local queued data |
-| [gc metrics on](#gc-metrics-on) | Read and accept the command-usage disclosure on a verified TTY |
-| [gc metrics status](#gc-metrics-status) | Show redacted local command-usage metrics status |
+| [pc metrics example](#pc-metrics-example) | Print the fixed state-independent command-usage request example |
+| [pc metrics off](#pc-metrics-off) | Disable command usage metrics and delete local queued data |
+| [pc metrics on](#pc-metrics-on) | Read and accept the command-usage disclosure on a verified TTY |
+| [pc metrics status](#pc-metrics-status) | Show redacted local command-usage metrics status |
 
-## gc metrics example
+## pc metrics example
 
 Print the fixed state-independent command-usage request example
 
 ```
-gc metrics example [flags]
+pc metrics example [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | write only the exact example JSON |
 
-## gc metrics off
+## pc metrics off
 
 Disable command usage metrics and delete local queued data
 
 ```
-gc metrics off
+pc metrics off
 ```
 
-## gc metrics on
+## pc metrics on
 
 Read and accept the command-usage disclosure on a verified TTY
 
 ```
-gc metrics on
+pc metrics on
 ```
 
-## gc metrics status
+## pc metrics status
 
 Show redacted local command-usage metrics status
 
 ```
-gc metrics status [flags]
+pc metrics status [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -2841,7 +2841,7 @@ gc metrics status [flags]
 | `--json` | bool |  | write the redacted status as JSON |
 | `--show-installation-id` | bool |  | print the stable linkable installation pseudonym with a warning |
 
-## gc nudge
+## pc nudge
 
 Inspect and deliver deferred nudges.
 
@@ -2849,21 +2849,21 @@ Deferred nudges are reminders that were queued because the target agent
 was asleep or was not at a safe interactive boundary yet.
 
 ```
-gc nudge
+pc nudge
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc nudge drop](#gc-nudge-drop) | Dead-letter one or more pending or in-flight nudges |
-| [gc nudge status](#gc-nudge-status) | Show queued and dead-letter nudges for a session |
+| [pc nudge drop](#pc-nudge-drop) | Dead-letter one or more pending or in-flight nudges |
+| [pc nudge status](#pc-nudge-status) | Show queued and dead-letter nudges for a session |
 
-## gc nudge drop
+## pc nudge drop
 
 Dead-letter one or more pending or in-flight nudges by ID.
 
 Each dropped nudge is terminalized through the same dead-letter path a
-failed delivery attempt uses, so it lands in "gc nudge status" as dead
-rather than disappearing silently. Find IDs with "gc nudge status".
+failed delivery attempt uses, so it lands in "pc nudge status" as dead
+rather than disappearing silently. Find IDs with "pc nudge status".
 
 Dropping an in-flight nudge dead-letters it even if it was already
 injected into the session but not yet acked.
@@ -2872,28 +2872,28 @@ This only accepts explicit nudge IDs; it does not do bulk or age-based
 selection.
 
 ```
-gc nudge drop <id>... [flags]
+pc nudge drop <id>... [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output as JSON |
 
-## gc nudge status
+## pc nudge status
 
 Show queued and dead-letter nudges for a session.
 
-Defaults to $GC_ALIAS or $GC_SESSION_ID when run inside a session.
+Defaults to $PC_ALIAS or $PC_SESSION_ID when run inside a session.
 
 ```
-gc nudge status [session] [flags]
+pc nudge status [session] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output as JSON |
 
-## gc order
+## pc order
 
 Manage orders — scheduled or event-driven dispatch of formulas and scripts.
 
@@ -2903,20 +2903,20 @@ condition (cooldown, cron, condition, event, or manual) with an action
 tick and dispatches work when a trigger opens.
 
 ```
-gc order
+pc order
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc order check](#gc-order-check) | Check which orders are due to run |
-| [gc order history](#gc-order-history) | Show order execution history |
-| [gc order list](#gc-order-list) | List available orders |
-| [gc order run](#gc-order-run) | Execute an order manually |
-| [gc order show](#gc-order-show) | Show details of an order |
-| [gc order sweep-nudge-mail](#gc-order-sweep-nudge-mail) | Close stale delivered nudge beads and read mail beads |
-| [gc order sweep-tracking](#gc-order-sweep-tracking) | Close stale and prune closed order-tracking beads |
+| [pc order check](#pc-order-check) | Check which orders are due to run |
+| [pc order history](#pc-order-history) | Show order execution history |
+| [pc order list](#pc-order-list) | List available orders |
+| [pc order run](#pc-order-run) | Execute an order manually |
+| [pc order show](#pc-order-show) | Show details of an order |
+| [pc order sweep-nudge-mail](#pc-order-sweep-nudge-mail) | Close stale delivered nudge beads and read mail beads |
+| [pc order sweep-tracking](#pc-order-sweep-tracking) | Close stale and prune closed order-tracking beads |
 
-## gc order check
+## pc order check
 
 Evaluate trigger conditions for all orders and show which are due.
 
@@ -2924,14 +2924,14 @@ Prints a table with each order's trigger, due status, and reason. Returns
 exit code 0 if any order is due, 1 if none are due.
 
 ```
-gc order check [flags]
+pc order check [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | JSON output |
 
-## gc order history
+## pc order history
 
 Show execution history for orders.
 
@@ -2944,7 +2944,7 @@ with --since. On a city with a long order-run history an unbounded read
 costs tens of seconds, so prefer keeping a bound when triaging.
 
 ```
-gc order history [name] [flags]
+pc order history [name] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -2954,7 +2954,7 @@ gc order history [name] [flags]
 | `--rig` | string |  | rig name to filter order history |
 | `--since` | string |  | only show runs from within this duration ago (e.g. 1h, 24h) |
 
-## gc order list
+## pc order list
 
 List all available orders with their trigger type, schedule, and target.
 
@@ -2962,14 +2962,14 @@ Scans orders/ directories for flat .toml files defining trigger conditions,
 scheduling parameters, and target pools.
 
 ```
-gc order list [flags]
+pc order list [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSON |
 
-## gc order run
+## pc order run
 
 Execute an order manually, bypassing its trigger conditions.
 
@@ -2984,7 +2984,7 @@ receive them as formula vars, exec orders as environment variables. A param
 declared required in [order.params] must be supplied or the run fails.
 
 ```
-gc order run <name> [flags]
+pc order run <name> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -2993,7 +2993,7 @@ gc order run <name> [flags]
 | `--rig` | string |  | rig name to disambiguate same-name orders |
 | `--var` | stringArray |  | order arg as key=value (repeatable): formula var / exec env |
 
-## gc order show
+## pc order show
 
 Display detailed information about a named order.
 
@@ -3002,7 +3002,7 @@ scheduling parameters, check command, target, and source file.
 Use --rig to disambiguate same-name orders in different rigs.
 
 ```
-gc order show <name> [flags]
+pc order show <name> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3010,7 +3010,7 @@ gc order show <name> [flags]
 | `--json` | bool |  | emit JSON |
 | `--rig` | string |  | rig name to disambiguate same-name orders |
 
-## gc order sweep-nudge-mail
+## pc order sweep-nudge-mail
 
 Close stale delivered nudge beads and read mail beads.
 
@@ -3022,7 +3022,7 @@ Use --dry-run to log what would be closed without making any changes.
 The controller watchdog also runs this sweep automatically every 5 minutes.
 
 ```
-gc order sweep-nudge-mail [flags]
+pc order sweep-nudge-mail [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3032,7 +3032,7 @@ gc order sweep-nudge-mail [flags]
 | `--nudge-ttl` | duration | `10m0s` | min age before a delivered nudge bead is GC'd |
 | `--quiet` | bool |  | suppress success output |
 
-## gc order sweep-tracking
+## pc order sweep-tracking
 
 Close stale open order-tracking beads and prune expired closed history.
 
@@ -3050,23 +3050,23 @@ or more scoped order names when --include-wisps is set; wisp recovery is
 order-scoped to avoid scanning unrelated beads.
 
 When the number of eligible closed-bead deletions exceeds
-GC_BULK_DELETE_CONFIRM_THRESHOLD (default 20), --confirm is required to
+PC_BULK_DELETE_CONFIRM_THRESHOLD (default 20), --confirm is required to
 proceed. This guard prevents accidental mass-deletes without an explicit
 operator acknowledgement.
 
 ```
-gc order sweep-tracking [order ...] [flags]
+pc order sweep-tracking [order ...] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--confirm` | bool |  | confirm bulk deletion when eligible count &gt; GC_BULK_DELETE_CONFIRM_THRESHOLD (default 20) |
+| `--confirm` | bool |  | confirm bulk deletion when eligible count &gt; PC_BULK_DELETE_CONFIRM_THRESHOLD (default 20) |
 | `--dry-run` | bool |  | report stale order-tracking and order wisp beads without closing them |
 | `--include-wisps` | bool |  | also close stale order-run wisp subtrees with open descendants |
 | `--quiet` | bool |  | suppress success output |
 | `--stale-after` | duration | `10m0s` | minimum age for an open tracking bead to be closed |
 
-## gc pack
+## pc pack
 
 Manage remote pack sources that provide agent configurations.
 
@@ -3075,29 +3075,29 @@ define agent configurations for rigs. They are cached locally and
 can be pinned to specific git refs.
 
 ```
-gc pack
+pc pack
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc pack fetch](#gc-pack-fetch) | Clone missing and update existing remote packs |
-| [gc pack list](#gc-pack-list) | Show remote pack sources and cache status |
-| [gc pack registry](#gc-pack-registry) | Manage pack registries |
-| [gc pack release](#gc-pack-release) | Author pack registry release metadata |
+| [pc pack fetch](#pc-pack-fetch) | Clone missing and update existing remote packs |
+| [pc pack list](#pc-pack-list) | Show remote pack sources and cache status |
+| [pc pack registry](#pc-pack-registry) | Manage pack registries |
+| [pc pack release](#pc-pack-release) | Author pack registry release metadata |
 
-## gc pack fetch
+## pc pack fetch
 
 Clone missing and update existing remote pack caches.
 
 Fetches all configured pack sources from their git repositories,
 updates the local cache, and writes a lockfile with commit hashes
-for reproducibility. Automatically called during "gc start".
+for reproducibility. Automatically called during "pc start".
 
 ```
-gc pack fetch
+pc pack fetch
 ```
 
-## gc pack list
+## pc pack list
 
 Show configured pack sources with their cache status.
 
@@ -3105,44 +3105,44 @@ Displays each pack's name, source URL, git ref, cache status,
 and locked commit hash (if available).
 
 ```
-gc pack list
+pc pack list
 ```
 
-## gc pack registry
+## pc pack registry
 
-Manage configured Gas City pack registries, inspect cached catalog entries,
+Manage configured Plasma City pack registries, inspect cached catalog entries,
 authenticate to the hosted Registry, and publish packs.
 
 Native Registry login stores a per-registry API token. When no explicit,
 environment, stored native, development, or GitHub Actions credential applies,
 the canonical hosted Registry uses the existing Gasworks login through
-"gasworks credential-provider". Set GC_CREDENTIAL_PROVIDER to a JSON argv array
+"gasworks credential-provider". Set PC_CREDENTIAL_PROVIDER to a JSON argv array
 to configure that command without invoking a shell. Gasworks credentials are
-never persisted by gc and are never sent to custom Registry origins.
+never persisted by pc and are never sent to custom Registry origins.
 
 ```
-gc pack registry
+pc pack registry
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc pack registry add](#gc-pack-registry-add) | Add a pack registry |
-| [gc pack registry list](#gc-pack-registry-list) | List configured pack registries |
-| [gc pack registry login](#gc-pack-registry-login) | Log in to Gas City Registry |
-| [gc pack registry publish](#gc-pack-registry-publish) | Submit a pack publish request |
-| [gc pack registry refresh](#gc-pack-registry-refresh) | Refresh cached pack registry catalogs |
-| [gc pack registry remove](#gc-pack-registry-remove) | Remove a pack registry |
-| [gc pack registry requests](#gc-pack-registry-requests) | Show your Registry publish request status |
-| [gc pack registry search](#gc-pack-registry-search) | Search cached pack registry catalogs |
-| [gc pack registry show](#gc-pack-registry-show) | Show one pack registry entry |
-| [gc pack registry whoami](#gc-pack-registry-whoami) | Show the authenticated registry account |
+| [pc pack registry add](#pc-pack-registry-add) | Add a pack registry |
+| [pc pack registry list](#pc-pack-registry-list) | List configured pack registries |
+| [pc pack registry login](#pc-pack-registry-login) | Log in to Plasma City Registry |
+| [pc pack registry publish](#pc-pack-registry-publish) | Submit a pack publish request |
+| [pc pack registry refresh](#pc-pack-registry-refresh) | Refresh cached pack registry catalogs |
+| [pc pack registry remove](#pc-pack-registry-remove) | Remove a pack registry |
+| [pc pack registry requests](#pc-pack-registry-requests) | Show your Registry publish request status |
+| [pc pack registry search](#pc-pack-registry-search) | Search cached pack registry catalogs |
+| [pc pack registry show](#pc-pack-registry-show) | Show one pack registry entry |
+| [pc pack registry whoami](#pc-pack-registry-whoami) | Show the authenticated registry account |
 
-## gc pack registry add
+## pc pack registry add
 
 Add a pack registry
 
 ```
-gc pack registry add <registry-name> <source> [flags]
+pc pack registry add <registry-name> <source> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3150,41 +3150,41 @@ gc pack registry add <registry-name> <source> [flags]
 | `--json` | bool |  | emit JSONL result |
 | `--no-validate` | bool |  | record the registry without fetching its catalog now |
 
-## gc pack registry list
+## pc pack registry list
 
 List configured pack registries
 
 ```
-gc pack registry list [flags]
+pc pack registry list [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL result |
 
-## gc pack registry login
+## pc pack registry login
 
-Log in to Gas City Registry and store a local API token.
+Log in to Plasma City Registry and store a local API token.
 
 By default this opens a browser for GitHub or Google Workspace sign-in. Use
 --device for headless shells, or --token to store an existing registry token.
 
 ```
-gc pack registry login [flags]
+pc pack registry login [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--device` | bool |  | use device-code login instead of browser callback login |
-| `--label` | string | `GC CLI login` | label for the registry API token |
+| `--label` | string | `PC CLI login` | label for the registry API token |
 | `--no-browser` | bool |  | print the browser login URL instead of opening it |
-| `--registry-url` | string |  | registry app base URL; defaults to GC_REGISTRY_URL, the stored login default, then https://registry.gascity.com |
+| `--registry-url` | string |  | registry app base URL; defaults to PC_REGISTRY_URL, then the stored login default (no built-in default) |
 | `--timeout` | duration | `15m0s` | maximum time to wait for interactive login |
-| `--token` | string |  | registry API token; defaults to GC_REGISTRY_TOKEN |
+| `--token` | string |  | registry API token; defaults to PC_REGISTRY_TOKEN |
 
-## gc pack registry publish
+## pc pack registry publish
 
-Submit a pack publish request to Gas City Registry.
+Submit a pack publish request to Plasma City Registry.
 
 The command requires a clean Git checkout whose current HEAD matches its
 configured upstream branch, then submits the GitHub repository, commit, pack
@@ -3197,78 +3197,78 @@ requested name, and reserves unscoped names for packs it already holds a claim
 for. --allow-unscoped-name submits such a legacy unscoped name anyway.
 
 --dev-auth (localhost only) replaces all other credentials. Otherwise,
-authentication precedence is --token, GC_REGISTRY_TOKEN, a complete session
+authentication precedence is --token, PC_REGISTRY_TOKEN, a complete session
 cookie and CSRF-token pair from flags or the environment, a stored native
-Registry token, GitHub Actions OIDC, then the existing Gasworks login for the
-canonical hosted Registry. Run "gasworks login" once before using the provider,
-or use "gc pack registry login" to create a separate native Registry token.
+Registry token, GitHub Actions OIDC, then an external credential provider named
+by PC_CREDENTIAL_PROVIDER. Use "pc pack registry login" to create a native
+Registry token.
 
 ```
-gc pack registry publish <path-to-pack-root> [flags]
+pc pack registry publish <path-to-pack-root> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--allow-unscoped-name` | bool |  | submit an unscoped (bare) pack name; the registry accepts these only for names it already holds a claim for |
-| `--csrf-token` | string |  | registry CSRF token; defaults to GC_REGISTRY_CSRF_TOKEN |
+| `--csrf-token` | string |  | registry CSRF token; defaults to PC_REGISTRY_CSRF_TOKEN |
 | `--description` | string |  | release description; defaults to [pack].description |
 | `--dev-auth` | bool |  | create a local dev-auth session before submitting; localhost only |
 | `--dev-auth-handle` | string | `local-cli` | dev-auth handle when --dev-auth is used |
 | `--dry-run` | bool |  | print the publish request without submitting |
 | `--name` | string |  | registry pack name; must equal [pack].name (the registry rejects a mismatch) |
 | `--ref` | string |  | release ref label; defaults to the upstream branch name |
-| `--registry-url` | string |  | registry app base URL; defaults to GC_REGISTRY_URL, the stored login default, then https://registry.gascity.com |
-| `--session-cookie` | string |  | registry_session cookie value or Cookie header; defaults to GC_REGISTRY_SESSION |
-| `--token` | string |  | registry API token; defaults to GC_REGISTRY_TOKEN |
+| `--registry-url` | string |  | registry app base URL; defaults to PC_REGISTRY_URL, then the stored login default (no built-in default) |
+| `--session-cookie` | string |  | registry_session cookie value or Cookie header; defaults to PC_REGISTRY_SESSION |
+| `--token` | string |  | registry API token; defaults to PC_REGISTRY_TOKEN |
 | `--validate` | bool | `true` | ask the registry to validate the request immediately; a rejected validation exits non-zero |
 | `--version` | string |  | release version; defaults to [pack].version |
 
-## gc pack registry refresh
+## pc pack registry refresh
 
 Refresh cached pack registry catalogs
 
 ```
-gc pack registry refresh [registry-name] [flags]
+pc pack registry refresh [registry-name] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL result |
 
-## gc pack registry remove
+## pc pack registry remove
 
 Remove a pack registry
 
 ```
-gc pack registry remove <registry-name> [flags]
+pc pack registry remove <registry-name> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL result |
 
-## gc pack registry requests
+## pc pack registry requests
 
 Show recent publish requests you submitted to Registry, or one request with its feedback comments.
 
-This command is read-only. Use a personal Registry token; run "gc pack registry login" if you have not logged in yet.
+This command is read-only. Use a personal Registry token; run "pc pack registry login" if you have not logged in yet.
 
 ```
-gc pack registry requests [request-id] [flags]
+pc pack registry requests [request-id] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit one JSON response object |
-| `--registry-url` | string |  | registry app base URL; defaults to GC_REGISTRY_URL, the stored login default, then https://registry.gascity.com |
-| `--token` | string |  | personal registry API token; defaults to GC_REGISTRY_TOKEN or stored login |
+| `--registry-url` | string |  | registry app base URL; defaults to PC_REGISTRY_URL, then the stored login default (no built-in default) |
+| `--token` | string |  | personal registry API token; defaults to PC_REGISTRY_TOKEN or stored login |
 
-## gc pack registry search
+## pc pack registry search
 
 Search cached pack registry catalogs
 
 ```
-gc pack registry search [query] [flags]
+pc pack registry search [query] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3279,12 +3279,12 @@ gc pack registry search [query] [flags]
 | `--refresh` | bool |  | refresh catalogs before searching |
 | `--registry` | string |  | search only one registry |
 
-## gc pack registry show
+## pc pack registry show
 
 Show one pack registry entry
 
 ```
-gc pack registry show <pack-name> [flags]
+pc pack registry show <pack-name> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3292,44 +3292,44 @@ gc pack registry show <pack-name> [flags]
 | `--json` | bool |  | emit JSONL result |
 | `--refresh` | bool |  | refresh catalogs before showing |
 
-## gc pack registry whoami
+## pc pack registry whoami
 
 Show the Registry account for the active credential.
 
-Explicit, environment, and stored native Registry tokens take precedence. For
-the canonical hosted Registry, gc otherwise uses the existing Gasworks login
-through the configured credential provider without storing its credential.
+Explicit, environment, and stored native Registry tokens take precedence.
+Otherwise pc asks the external credential provider named by
+PC_CREDENTIAL_PROVIDER, without storing its credential.
 
 ```
-gc pack registry whoami [flags]
+pc pack registry whoami [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--registry-url` | string |  | registry app base URL; defaults to GC_REGISTRY_URL, the stored login default, then https://registry.gascity.com |
-| `--token` | string |  | registry API token; defaults to GC_REGISTRY_TOKEN or stored login |
+| `--registry-url` | string |  | registry app base URL; defaults to PC_REGISTRY_URL, then the stored login default (no built-in default) |
+| `--token` | string |  | registry API token; defaults to PC_REGISTRY_TOKEN or stored login |
 
-## gc pack release
+## pc pack release
 
 Author pack registry release metadata, including canonical pack content hashes.
 
 ```
-gc pack release
+pc pack release
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc pack release hash](#gc-pack-release-hash) | Compute a pack release content hash |
-| [gc pack release stamp](#gc-pack-release-stamp) | Stamp a registry release entry with a computed content hash |
-| [gc pack release validate](#gc-pack-release-validate) | Validate registry release content hashes |
-| [gc pack release verify](#gc-pack-release-verify) | Verify a pack release content hash |
+| [pc pack release hash](#pc-pack-release-hash) | Compute a pack release content hash |
+| [pc pack release stamp](#pc-pack-release-stamp) | Stamp a registry release entry with a computed content hash |
+| [pc pack release validate](#pc-pack-release-validate) | Validate registry release content hashes |
+| [pc pack release verify](#pc-pack-release-verify) | Verify a pack release content hash |
 
-## gc pack release hash
+## pc pack release hash
 
 Compute a pack release content hash
 
 ```
-gc pack release hash <source> [flags]
+pc pack release hash <source> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3337,12 +3337,12 @@ gc pack release hash <source> [flags]
 | `--commit` | string |  | git commit or ref to hash |
 | `--path` | string |  | pack path inside the source repository |
 
-## gc pack release stamp
+## pc pack release stamp
 
 Stamp a registry release entry with a computed content hash
 
 ```
-gc pack release stamp <registry.toml> <pack-name> [flags]
+pc pack release stamp <registry.toml> <pack-name> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3356,12 +3356,12 @@ gc pack release stamp <registry.toml> <pack-name> [flags]
 | `--source` | string |  | pack source; required when creating a new [[pack]] |
 | `--version` | string |  | release version to stamp |
 
-## gc pack release validate
+## pc pack release validate
 
 Validate registry release content hashes
 
 ```
-gc pack release validate <registry.toml> [flags]
+pc pack release validate <registry.toml> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3369,12 +3369,12 @@ gc pack release validate <registry.toml> [flags]
 | `--include-withdrawn` | bool |  | also validate withdrawn releases |
 | `--pack` | string |  | validate only one registry pack |
 
-## gc pack release verify
+## pc pack release verify
 
 Verify a pack release content hash
 
 ```
-gc pack release verify <source> [flags]
+pc pack release verify <source> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3383,16 +3383,16 @@ gc pack release verify <source> [flags]
 | `--hash` | string |  | expected sha256:&lt;64hex&gt; content hash |
 | `--path` | string |  | pack path inside the source repository |
 
-## gc prime
+## pc prime
 
 Outputs the behavioral prompt for an agent.
 
 Use it to prime any CLI coding agent with city-aware instructions:
-  claude "$(gc prime mayor)"
-  codex --prompt "$(gc prime worker)"
+  claude "$(pc prime mayor)"
+  codex --prompt "$(pc prime worker)"
 
-Runtime hook profiles may call `gc prime --hook`.
-When agent-name is omitted, `GC_ALIAS` is used (falling back to `GC_AGENT`).
+Runtime hook profiles may call `pc prime --hook`.
+When agent-name is omitted, `PC_ALIAS` is used (falling back to `PC_AGENT`).
 
 If agent-name matches a configured agent with a prompt_template,
 that template is output. Otherwise outputs a default worker prompt.
@@ -3402,7 +3402,7 @@ back to the default prompt. Strict errors on:
 
   - no city config found
   - city config fails to load
-  - no agent name given (from args, GC_ALIAS, or GC_AGENT)
+  - no agent name given (from args, PC_ALIAS, or PC_AGENT)
   - agent name not in city config (typo detection — the main use case)
   - agent's prompt_template points at a file that cannot be read
 
@@ -3412,7 +3412,7 @@ to empty output from valid conditional logic, or on suspended states
 (city or agent) — those are legitimate quiet states, not mistakes.
 
 ```
-gc prime [agent-name] [flags]
+pc prime [agent-name] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3422,7 +3422,7 @@ gc prime [agent-name] [flags]
 | `--json` | bool |  | emit JSON summary |
 | `--strict` | bool |  | fail on missing city, missing or unknown agent, or unreadable prompt_template instead of falling back to the default prompt |
 
-## gc prompt
+## pc prompt
 
 Subcommands for authoring agent prompt templates.
 
@@ -3430,14 +3430,14 @@ Currently the only subcommand is 'synth', which invokes the configured
 provider in one-shot mode to generate a prompt template for a given role.
 
 ```
-gc prompt
+pc prompt
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc prompt synth](#gc-prompt-synth) | Generate an agent prompt template by invoking the LLM |
+| [pc prompt synth](#pc-prompt-synth) | Generate an agent prompt template by invoking the LLM |
 
-## gc prompt synth
+## pc prompt synth
 
 Renders a meta-prompt with the given parameters, invokes the configured
 provider in one-shot mode, and emits the generated prompt template.
@@ -3475,7 +3475,7 @@ Two execution modes:
 
   --writer-agent ""        Direct mode (default). Spawns a one-shot
                            subprocess of the configured provider; no
-                           Gas City agent is involved. Useful for
+                           Plasma City agent is involved. Useful for
                            bootstrap and offline-friendly invocations.
 
   --writer-agent &lt;name&gt;    Slingued mode. Creates a bead and slings the
@@ -3486,7 +3486,7 @@ Two execution modes:
 
                            Async by default — the CLI prints the bead
                            ID + destination and returns immediately;
-                           use 'gc bd show &lt;id&gt;' to track progress.
+                           use 'pc bd show &lt;id&gt;' to track progress.
                            Pass --wait to block until the agent closes
                            the bead (or --wait-timeout fires).
 
@@ -3495,7 +3495,7 @@ When --write is used, a comment header records the inputs and generation
 date for traceability.
 
 ```
-gc prompt synth [flags]
+pc prompt synth [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3509,9 +3509,9 @@ gc prompt synth [flags]
 | `--wait` | bool |  | in slingued mode, block until the agent closes the bead |
 | `--wait-timeout` | duration | `10m0s` | in slingued mode with --wait, abort after this duration |
 | `--write` | bool |  | write to &lt;city&gt;/agents/&lt;role&gt;/prompt.template.md instead of stdout (direct mode only; slingued mode always writes) |
-| `--writer-agent` | string |  | Gas City agent to delegate the synth to via mol-prompt-synth (default: empty = direct mode, no agent) |
+| `--writer-agent` | string |  | Plasma City agent to delegate the synth to via mol-prompt-synth (default: empty = direct mode, no agent) |
 
-## gc ready
+## pc ready
 
 List ready, claimable work as a JSON array, federating the city store, the
 rig stores, and — on a split city — the relocated graph store where molecule
@@ -3523,7 +3523,7 @@ authoritative-looking short answer. On a city that relocates no coordination
 class it reads the one store, unchanged.
 
 The flags mirror the "bd ready" contract the default work_query builds:
-  gc ready --metadata-field "gc.routed_to=$target" --unassigned \
+  pc ready --metadata-field "pc.routed_to=$target" --unassigned \
            --exclude-type=epic --exclude-label "hold:mayor" \
            --sort oldest --limit 20 --json
 
@@ -3537,7 +3537,7 @@ orchestration step runs as are claimable work here whether or not
 --include-ephemeral is passed.
 
 ```
-gc ready [flags]
+pc ready [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3553,7 +3553,7 @@ gc ready [flags]
 | `--status` | string |  | list beads in this status instead of ready work: open\|in_progress\|blocked\|closed |
 | `--unassigned` | bool |  | only unassigned work |
 
-## gc register
+## pc register
 
 Register a city directory with the machine-wide supervisor.
 
@@ -3567,7 +3567,7 @@ Registration is idempotent — registering the same city twice is a no-op.
 The supervisor is started if needed and immediately reconciles the city.
 
 ```
-gc register [path] [flags]
+pc register [path] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3576,7 +3576,7 @@ gc register [path] [flags]
 | `--name` | string |  | machine-local alias for this city registration |
 | `--yes` | bool |  | bypass the cross-city supervisor cycle confirmation prompt (warning is still printed for the audit trail) |
 
-## gc reload
+## pc reload
 
 Force the current city controller to re-read effective config and
 process one reload tick without restarting the city/controller.
@@ -3591,13 +3591,13 @@ recorded config hash is updated to the hash the freshly reloaded
 config produces for it, the matching hash breakdown is refreshed, and
 any already queued config-drift drain for that session is canceled. The
 immediately-following reconcile tick sees no drift and no config-drift
-drains fire. Useful when editing a running city's .gc/settings.json
+drains fire. Useful when editing a running city's .pc/settings.json
 without disrupting in-flight work. Sessions whose template no longer
 maps to a configured agent are NOT updated; normal orphan/suspended
 drain handles them on the next tick.
 
 ```
-gc reload [path|name] [flags]
+pc reload [path|name] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3607,41 +3607,41 @@ gc reload [path|name] [flags]
 | `--soft` | bool |  | Accept config drift on open sessions instead of draining them |
 | `--timeout` | string | `5m` | How long to wait for reload completion |
 
-## gc restart
+## pc restart
 
 Restart the city by stopping it then starting it again.
 
-Equivalent to running "gc stop" followed by "gc start". Under supervisor
+Equivalent to running "pc stop" followed by "pc start". Under supervisor
 mode this unregisters the city, then re-registers it and triggers an
 immediate reconcile.
 
 ```
-gc restart [path|name] [flags]
+pc restart [path|name] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL summary |
 
-## gc resume
+## pc resume
 
 Resume a suspended city by recording an explicit "resumed" preference
-in .gc/runtime/suspension-state.json. The override sticks across city
+in .pc/runtime/suspension-state.json. The override sticks across city
 restarts even when [workspace] declares suspended_on_start = true.
 
 Restores normal operation: the reconciler will spawn agents again and
-gc hook/prime will return work. Use "gc agent resume" to resume
-individual agents, or "gc rig resume" for rigs.
+pc hook/prime will return work. Use "pc agent resume" to resume
+individual agents, or "pc rig resume" for rigs.
 
 ```
-gc resume [path|name] [flags]
+pc resume [path|name] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL summary |
 
-## gc rig
+## pc rig
 
 Manage rigs (external project directories) registered with the city.
 
@@ -3650,21 +3650,21 @@ its own beads database, agent hooks, and cross-rig routing. Agents
 are scoped to rigs via their "dir" field.
 
 ```
-gc rig
+pc rig
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc rig add](#gc-rig-add) | Register a project as a rig |
-| [gc rig list](#gc-rig-list) | List registered rigs |
-| [gc rig remove](#gc-rig-remove) | Remove a rig from the city |
-| [gc rig restart](#gc-rig-restart) | Restart all agents in a rig |
-| [gc rig resume](#gc-rig-resume) | Resume a suspended rig |
-| [gc rig set-endpoint](#gc-rig-set-endpoint) | Set the canonical endpoint ownership for a rig |
-| [gc rig status](#gc-rig-status) | Show rig status and agent running state |
-| [gc rig suspend](#gc-rig-suspend) | Suspend a rig (reconciler will skip its agents) |
+| [pc rig add](#pc-rig-add) | Register a project as a rig |
+| [pc rig list](#pc-rig-list) | List registered rigs |
+| [pc rig remove](#pc-rig-remove) | Remove a rig from the city |
+| [pc rig restart](#pc-rig-restart) | Restart all agents in a rig |
+| [pc rig resume](#pc-rig-resume) | Resume a suspended rig |
+| [pc rig set-endpoint](#pc-rig-set-endpoint) | Set the canonical endpoint ownership for a rig |
+| [pc rig status](#pc-rig-status) | Show rig status and agent running state |
+| [pc rig suspend](#pc-rig-suspend) | Suspend a rig (reconciler will skip its agents) |
 
-## gc rig add
+## pc rig add
 
 Register an external project directory as a rig.
 
@@ -3673,7 +3673,7 @@ generates cross-rig routes, and appends the rig to city.toml.
 If the target directory doesn't exist, it is created. Use --include
 to apply a pack source that defines the rig's agent configuration;
 repeat the flag to compose multiple packs for one rig. The flag is
-compatibility sugar: gc rig add writes canonical rig imports.
+compatibility sugar: pc rig add writes canonical rig imports.
 
 --include takes a pack source (local path or remote URL) or a pack name: a
 bundled pack ("gastown"), or a registry pack resolved from the cached
@@ -3686,13 +3686,13 @@ same name.
 Use --name to set the rig name explicitly (default: directory basename).
 Use --prefix to set the bead ID prefix explicitly (default: derived from name).
 Use --default-branch to set the rig's mainline branch explicitly. By default,
-gc rig add probes the repo's remote HEADs — origin first, then any other
+pc rig add probes the repo's remote HEADs — origin first, then any other
 configured remote — and falls back to the currently checked-out branch, then
 stores the result in city.toml so polecats and the refinery target the right
 branch without manual metadata patching. The banner reports which remote
 answered, or says the branch was inferred when no remote HEAD is set.
 Use --start-suspended to add the rig in a suspended state (dormant-by-default).
-The rig's agents won't spawn until explicitly resumed with "gc rig resume".
+The rig's agents won't spawn until explicitly resumed with "pc rig resume".
 
 Use --adopt to register a directory that already has a fully initialized
 .beads/ directory (must include both metadata.json and config.yaml).
@@ -3701,21 +3701,21 @@ and other config into the DB, never destructively reinitializes). The git repo
 check remains informational.
 
 ```
-gc rig add <path> [flags]
+pc rig add <path> [flags]
 ```
 
 **Example:**
 
 ```
-gc rig add /path/to/project
-gc rig add /path/to/project --name myrig
-gc rig add /path/to/project --prefix r1
-gc rig add /path/to/master-repo --default-branch master
-gc rig add ./my-project --include gastown
-gc rig add ./my-project --include packs/planner --include packs/architect
-gc rig add ./my-project --include acme/planner
-gc rig add ./my-project --include gastown --start-suspended
-gc rig add /path/to/existing --adopt
+pc rig add /path/to/project
+pc rig add /path/to/project --name myrig
+pc rig add /path/to/project --prefix r1
+pc rig add /path/to/master-repo --default-branch master
+pc rig add ./my-project --include gastown
+pc rig add ./my-project --include packs/planner --include packs/architect
+pc rig add ./my-project --include acme/planner
+pc rig add ./my-project --include gastown --start-suspended
+pc rig add /path/to/existing --adopt
 ```
 
 | Flag | Type | Default | Description |
@@ -3731,7 +3731,7 @@ gc rig add /path/to/existing --adopt
 | `--request-id` | string |  | idempotency key for a remote --git-url add; reuse it to resume/retry a provision |
 | `--start-suspended` | bool |  | add rig in suspended state (dormant-by-default) |
 
-## gc rig list
+## pc rig list
 
 List all registered rigs with their paths, prefixes, default branches, and beads status.
 
@@ -3740,35 +3740,35 @@ displays its bead ID prefix, recorded default branch when set, and whether
 its beads database is initialized.
 
 ```
-gc rig list [flags]
+pc rig list [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output in JSON format |
 
-## gc rig remove
+## pc rig remove
 
 Remove a rig from the current city's configuration.
 
 Removes the rig entry from city.toml and removes its machine-local path
-binding from .gc/site.toml.
+binding from .pc/site.toml.
 
 ```
-gc rig remove <name> [flags]
+pc rig remove <name> [flags]
 ```
 
 **Example:**
 
 ```
-gc rig remove myrig
+pc rig remove myrig
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output in JSONL format |
 
-## gc rig restart
+## pc rig restart
 
 Kill all agent sessions belonging to a rig.
 
@@ -3776,26 +3776,26 @@ The reconciler will restart the agents on its next tick. This is a
 quick way to force-refresh all agents working on a particular project.
 
 ```
-gc rig restart [name]
+pc rig restart [name]
 ```
 
-## gc rig resume
+## pc rig resume
 
 Resume a suspended rig by recording an explicit "resumed" preference
-in .gc/runtime/suspension-state.json. The override sticks across city restarts
+in .pc/runtime/suspension-state.json. The override sticks across city restarts
 even when the rig declares suspended_on_start = true.
 
 The reconciler will start the rig's agents on its next tick.
 
 ```
-gc rig resume [name] [flags]
+pc rig resume [name] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output in JSONL format |
 
-## gc rig set-endpoint
+## pc rig set-endpoint
 
 Set the canonical endpoint ownership for a rig.
 
@@ -3811,17 +3811,17 @@ refuses a rig whose store the beads provider owns: that rig's endpoint lives in
 bd's own files and is bd's to change.
 
 ```
-gc rig set-endpoint <rig> [flags]
+pc rig set-endpoint <rig> [flags]
 ```
 
 **Example:**
 
 ```
-gc rig set-endpoint frontend --inherit
-gc rig set-endpoint frontend --external --host db.example.com --port 3307
-gc rig set-endpoint frontend --external --host db.example.com --port 3307 --user agent --adopt-unverified
-gc rig set-endpoint frontend --self --port 28232 --force
-gc rig set-endpoint frontend --inherit --dry-run
+pc rig set-endpoint frontend --inherit
+pc rig set-endpoint frontend --external --host db.example.com --port 3307
+pc rig set-endpoint frontend --external --host db.example.com --port 3307 --user agent --adopt-unverified
+pc rig set-endpoint frontend --self --port 28232 --force
+pc rig set-endpoint frontend --inherit --dry-run
 ```
 
 | Flag | Type | Default | Description |
@@ -3837,39 +3837,39 @@ gc rig set-endpoint frontend --inherit --dry-run
 | `--self` | bool |  | mark the rig as running its own local Dolt on 127.0.0.1 |
 | `--user` | string |  | external Dolt user |
 
-## gc rig status
+## pc rig status
 
 Show rig status and agent running state
 
 ```
-gc rig status [name] [flags]
+pc rig status [name] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output in JSON format |
 
-## gc rig suspend
+## pc rig suspend
 
 Suspend a rig by recording the suspension in the runtime state file
-(.gc/runtime/suspension-state.json).
+(.pc/runtime/suspension-state.json).
 
 All agents scoped to the suspended rig are effectively suspended —
-the reconciler skips them and gc hook returns empty. The rig's beads
-database remains accessible. Use "gc rig resume" to restore.
+the reconciler skips them and pc hook returns empty. The rig's beads
+database remains accessible. Use "pc rig resume" to restore.
 
 Suspension state is stored in the runtime directory, not city.toml,
 so it is local to this machine and does not need to be committed.
 
 ```
-gc rig suspend [name] [flags]
+pc rig suspend [name] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output in JSONL format |
 
-## gc runtime
+## pc runtime
 
 Process-intrinsic runtime operations called by agent code from within sessions.
 
@@ -3877,25 +3877,25 @@ These commands read and write session metadata to coordinate lifecycle
 events (drain, restart) between agents and the controller. They are
 designed to be called from within running agent sessions, not by humans.
 
-The exception is "gc runtime check", which validates a Runtime Provider
+The exception is "pc runtime check", which validates a Runtime Provider
 Protocol executable — run by humans and runtime-pack CIs.
 
 ```
-gc runtime
+pc runtime
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc runtime check](#gc-runtime-check) | Validate a runtime executable against the Runtime Provider Protocol |
-| [gc runtime conformance](#gc-runtime-conformance) | Run the golden RPP conformance suite against a runtime executable |
-| [gc runtime drain](#gc-runtime-drain) | Signal a session to drain (wind down gracefully) |
-| [gc runtime drain-ack](#gc-runtime-drain-ack) | Acknowledge drain — signal the controller to stop this session |
-| [gc runtime drain-check](#gc-runtime-drain-check) | Check if a session is draining (exit 0 = draining) |
-| [gc runtime heartbeat](#gc-runtime-heartbeat) | Extend idle-timeout window during a long operation |
-| [gc runtime request-restart](#gc-runtime-request-restart) | Request controller restart this session (returns immediately) |
-| [gc runtime undrain](#gc-runtime-undrain) | Cancel drain on a session |
+| [pc runtime check](#pc-runtime-check) | Validate a runtime executable against the Runtime Provider Protocol |
+| [pc runtime conformance](#pc-runtime-conformance) | Run the golden RPP conformance suite against a runtime executable |
+| [pc runtime drain](#pc-runtime-drain) | Signal a session to drain (wind down gracefully) |
+| [pc runtime drain-ack](#pc-runtime-drain-ack) | Acknowledge drain — signal the controller to stop this session |
+| [pc runtime drain-check](#pc-runtime-drain-check) | Check if a session is draining (exit 0 = draining) |
+| [pc runtime heartbeat](#pc-runtime-heartbeat) | Extend idle-timeout window during a long operation |
+| [pc runtime request-restart](#pc-runtime-request-restart) | Request controller restart this session (returns immediately) |
+| [pc runtime undrain](#pc-runtime-undrain) | Cancel drain on a session |
 
-## gc runtime check
+## pc runtime check
 
 Validate a runtime executable against the Runtime Provider Protocol (RPP v0).
 
@@ -3920,7 +3920,7 @@ are always treated as the executable itself.
 The protocol contract is docs/reference/exec-session-provider.md.
 
 ```
-gc runtime check <name|executable> [flags]
+pc runtime check <name|executable> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3928,14 +3928,14 @@ gc runtime check <name|executable> [flags]
 | `--command` | string |  | session command sent in the start config (default "sleep 300") |
 | `--session-name` | string |  | session name for the conformance round-trip (default: generated unique name) |
 
-## gc runtime conformance
+## pc runtime conformance
 
 Run the golden Runtime Provider Protocol conformance suite against an
 executable. Every requirement is requirement-coded (RPP-&lt;GROUP&gt;-NNN) and
 mirrors the in-tree provider contract (RunProviderTests); a run that passes
-every required requirement is guaranteed to behave like a gascity runtime.
+every required requirement is guaranteed to behave like a plasmacity runtime.
 
-Unlike "gc runtime check" (a lighter smoke test), each requirement is
+Unlike "pc runtime check" (a lighter smoke test), each requirement is
 proven to gate: the suite is kept honest by negative tests in which a
 broken reference fails exactly its requirement's check.
 
@@ -3947,7 +3947,7 @@ Use --json for a machine-readable report (CI artifacts). Exits non-zero if
 any required requirement fails.
 
 ```
-gc runtime conformance <name|executable> [flags]
+pc runtime conformance <name|executable> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -3955,57 +3955,57 @@ gc runtime conformance <name|executable> [flags]
 | `--env` | bool |  | also run the environment-plane capability suite (env.* guarantees) |
 | `--json` | bool |  | emit a machine-readable JSON report |
 
-## gc runtime drain
+## pc runtime drain
 
 Signal a session to drain — wind down its current work gracefully.
 
-Sets a GC_DRAIN metadata flag on the session. The agent should check
-for drain status periodically (via "gc runtime drain-check") and finish
+Sets a PC_DRAIN metadata flag on the session. The agent should check
+for drain status periodically (via "pc runtime drain-check") and finish
 its current task before exiting. Pass a session alias or ID. Use
-"gc runtime undrain" to cancel.
+"pc runtime undrain" to cancel.
 
 ```
-gc runtime drain <name> [flags]
+pc runtime drain <name> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output as JSON |
 
-## gc runtime drain-ack
+## pc runtime drain-ack
 
 Acknowledge a drain signal — tell the controller to stop this session.
 
-Sets GC_DRAIN_ACK metadata on the session, then pokes the controller
+Sets PC_DRAIN_ACK metadata on the session, then pokes the controller
 socket so the reconciler stops the session immediately rather than on
 its next patrol tick. Call this after the session has finished its
 current work in response to a drain signal.
 
 ```
-gc runtime drain-ack [name] [flags]
+pc runtime drain-ack [name] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output as JSON |
 
-## gc runtime drain-check
+## pc runtime drain-check
 
 Check if a session is currently draining.
 
 Returns exit code 0 if draining, 1 if not. Designed for use in
-conditionals: "if gc runtime drain-check; then finish-up; fi". Without
+conditionals: "if pc runtime drain-check; then finish-up; fi". Without
 arguments, uses the current session context.
 
 ```
-gc runtime drain-check [name] [flags]
+pc runtime drain-check [name] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output as JSON |
 
-## gc runtime heartbeat
+## pc runtime heartbeat
 
 Extend the idle-timeout and max-session-age windows during a long operation.
 
@@ -4022,7 +4022,7 @@ The default duration (45m0s) covers long-running operations.
 Pass --duration to override.
 
 ```
-gc runtime heartbeat [flags]
+pc runtime heartbeat [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4030,11 +4030,11 @@ gc runtime heartbeat [flags]
 | `--duration` | string |  | hold duration (e.g. 30m, 1h); default 45m0s |
 | `--json` | bool |  | Output as JSON |
 
-## gc runtime request-restart
+## pc runtime request-restart
 
 Signal the controller to stop and restart this session.
 
-Sets GC_RESTART_REQUESTED metadata on the session, pokes the controller for
+Sets PC_RESTART_REQUESTED metadata on the session, pokes the controller for
 an immediate reconcile tick, and returns without waiting. Control-plane
 authority over the actual stop/start stays with the controller's reconcile
 loop; this command only signals it so the request need not wait for the next
@@ -4050,63 +4050,63 @@ This command is designed to be called from within a session context.
 It emits a session.draining event before signaling the controller.
 
 ```
-gc runtime request-restart
+pc runtime request-restart
 ```
 
-## gc runtime undrain
+## pc runtime undrain
 
 Cancel a pending drain signal on a session.
 
-Clears the GC_DRAIN and GC_DRAIN_ACK metadata flags, allowing the
+Clears the PC_DRAIN and PC_DRAIN_ACK metadata flags, allowing the
 session to continue normal operation. Pass a session alias or ID.
 
 ```
-gc runtime undrain <name> [flags]
+pc runtime undrain <name> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output as JSON |
 
-## gc service
+## pc service
 
 Inspect workspace services
 
 ```
-gc service
+pc service
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc service doctor](#gc-service-doctor) | Show detailed workspace service status |
-| [gc service list](#gc-service-list) | List workspace services |
-| [gc service restart](#gc-service-restart) | Restart a workspace service |
+| [pc service doctor](#pc-service-doctor) | Show detailed workspace service status |
+| [pc service list](#pc-service-list) | List workspace services |
+| [pc service restart](#pc-service-restart) | Restart a workspace service |
 
-## gc service doctor
+## pc service doctor
 
 Show detailed workspace service status
 
 ```
-gc service doctor <name> [flags]
+pc service doctor <name> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSON |
 
-## gc service list
+## pc service list
 
 List workspace services
 
 ```
-gc service list [flags]
+pc service list [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSON |
 
-## gc service restart
+## pc service restart
 
 Stop and restart a workspace service by name.
 
@@ -4114,14 +4114,14 @@ The controller closes the current service process and starts a fresh one.
 Useful after updating pack scripts without a full city restart.
 
 ```
-gc service restart <name> [flags]
+pc service restart <name> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output in JSONL format |
 
-## gc session
+## pc session
 
 Create, resume, suspend, and close persistent conversations with agents.
 
@@ -4130,30 +4130,30 @@ suspended to free resources and resumed later with full conversation
 continuity.
 
 ```
-gc session
+pc session
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc session attach](#gc-session-attach) | Attach to (or resume) a chat session |
-| [gc session close](#gc-session-close) | Close a session permanently |
-| [gc session kill](#gc-session-kill) | Force-kill session runtime (reconciler restarts) |
-| [gc session list](#gc-session-list) | List chat sessions |
-| [gc session logs](#gc-session-logs) | Show session logs for a session |
-| [gc session new](#gc-session-new) | Create a new chat session from an agent template |
-| [gc session nudge](#gc-session-nudge) | Send a text message to a running session |
-| [gc session peek](#gc-session-peek) | View session output without attaching |
-| [gc session pin](#gc-session-pin) | Keep a session awake |
-| [gc session prune](#gc-session-prune) | Close old dormant sessions |
-| [gc session rename](#gc-session-rename) | Rename a session |
-| [gc session reset](#gc-session-reset) | Restart a session fresh while preserving the bead |
-| [gc session submit](#gc-session-submit) | Submit a message with semantic delivery intent |
-| [gc session suspend](#gc-session-suspend) | Suspend a session (save state, free resources) |
-| [gc session unpin](#gc-session-unpin) | Remove a session awake pin |
-| [gc session wait](#gc-session-wait) | Register a dependency wait for a session |
-| [gc session wake](#gc-session-wake) | Wake a session (request start and clear holds) |
+| [pc session attach](#pc-session-attach) | Attach to (or resume) a chat session |
+| [pc session close](#pc-session-close) | Close a session permanently |
+| [pc session kill](#pc-session-kill) | Force-kill session runtime (reconciler restarts) |
+| [pc session list](#pc-session-list) | List chat sessions |
+| [pc session logs](#pc-session-logs) | Show session logs for a session |
+| [pc session new](#pc-session-new) | Create a new chat session from an agent template |
+| [pc session nudge](#pc-session-nudge) | Send a text message to a running session |
+| [pc session peek](#pc-session-peek) | View session output without attaching |
+| [pc session pin](#pc-session-pin) | Keep a session awake |
+| [pc session prune](#pc-session-prune) | Close old dormant sessions |
+| [pc session rename](#pc-session-rename) | Rename a session |
+| [pc session reset](#pc-session-reset) | Restart a session fresh while preserving the bead |
+| [pc session submit](#pc-session-submit) | Submit a message with semantic delivery intent |
+| [pc session suspend](#pc-session-suspend) | Suspend a session (save state, free resources) |
+| [pc session unpin](#pc-session-unpin) | Remove a session awake pin |
+| [pc session wait](#pc-session-wait) | Register a dependency wait for a session |
+| [pc session wake](#pc-session-wake) | Wake a session (request start and clear holds) |
 
-## gc session attach
+## pc session attach
 
 Attach to a running session or resume a suspended one.
 
@@ -4164,39 +4164,39 @@ using the provider's resume mechanism (if supported) or restarts.
 Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).
 
 ```
-gc session attach <session-id-or-alias>
+pc session attach <session-id-or-alias>
 ```
 
-## gc session close
+## pc session close
 
 End a conversation. Stops the runtime if active and closes the bead.
 
 Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).
 
 ```
-gc session close <session-id-or-alias> [flags]
+pc session close <session-id-or-alias> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL |
 
-## gc session kill
+## pc session kill
 
 Force-kill the runtime process for a session without discarding its work.
 
 The kill syncs the session's lifecycle state to asleep and pokes the controller,
 so the reconciler observes the dead process promptly and restarts the session
-according to its lifecycle rules. This keeps Gas City bead continuity: hooks,
+according to its lifecycle rules. This keeps Plasma City bead continuity: hooks,
 assignments, and work still point at the same session bead. If the provider has
-resume metadata, Gas City may attempt provider resume, but
+resume metadata, Plasma City may attempt provider resume, but
 provider conversation continuity is not guaranteed; confirm it with the agent or
 provider after restart.
 
 Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).
 
 ```
-gc session kill <session-id-or-alias> [flags]
+pc session kill <session-id-or-alias> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4204,12 +4204,12 @@ gc session kill <session-id-or-alias> [flags]
 | `--force` | bool |  | destroy a session even when it has live background subagents |
 | `--json` | bool |  | emit JSONL |
 
-## gc session list
+## pc session list
 
 List all chat sessions. By default shows active and suspended sessions.
 
 ```
-gc session list [flags]
+pc session list [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4218,7 +4218,7 @@ gc session list [flags]
 | `--state` | string |  | filter by state: "active", "suspended", "closed", "all" |
 | `--template` | string |  | filter by template name |
 
-## gc session logs
+## pc session logs
 
 Show structured session log messages from a session's JSONL file.
 
@@ -4239,17 +4239,17 @@ semantics.
 Use -f to follow new messages as they arrive.
 
 ```
-gc session logs <session> [flags]
+pc session logs <session> [flags]
 ```
 
 **Example:**
 
 ```
-gc session logs mayor
-gc session logs mayor --tail 2
-gc session logs gc-123 --tail 20
-gc session logs gc-123 --tail 0
-gc session logs s-gc-123 -f
+pc session logs mayor
+pc session logs mayor --tail 2
+pc session logs gc-123 --tail 20
+pc session logs gc-123 --tail 0
+pc session logs s-gc-123 -f
 ```
 
 | Flag | Type | Default | Description |
@@ -4258,7 +4258,7 @@ gc session logs s-gc-123 -f
 | `--json` | bool |  | emit JSONL result for the bounded snapshot |
 | `--tail` | int | `10` | Number of most recent transcript entries to show (0 = all; compact dividers count as entries) |
 
-## gc session new
+## pc session new
 
 Create a new persistent conversation from an agent template defined
 in the loaded city configuration. By default, attaches the terminal
@@ -4272,17 +4272,17 @@ If the template config sets tmux_alias, it controls the runtime tmux
 session_name. --alias still sets the public command and mail alias.
 
 ```
-gc session new <template> [flags]
+pc session new <template> [flags]
 ```
 
 **Example:**
 
 ```
-gc session new helper
-gc session new helper --alias sky
-gc session new helper --title "debugging auth"
-gc session new helper --title-hint "fix the login redirect loop"
-gc session new helper --no-attach
+pc session new helper
+pc session new helper --alias sky
+pc session new helper --title "debugging auth"
+pc session new helper --title-hint "fix the login redirect loop"
+pc session new helper --no-attach
 ```
 
 | Flag | Type | Default | Description |
@@ -4294,7 +4294,7 @@ gc session new helper --no-attach
 | `--title-hint` | string |  | text to auto-generate a session title from |
 | `--wait-timeout` | duration | `2m0s` | max time to wait for the reconciler to start the session before attaching |
 
-## gc session nudge
+## pc session nudge
 
 Send text input to a running session via the runtime provider.
 
@@ -4305,7 +4305,7 @@ Accepts a session ID or session alias. Multi-word messages are
 joined automatically.
 
 ```
-gc session nudge <id-or-alias> <message...> [flags]
+pc session nudge <id-or-alias> <message...> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4313,12 +4313,12 @@ gc session nudge <id-or-alias> <message...> [flags]
 | `--delivery` | string | `wait-idle` | delivery mode: immediate, wait-idle, or queue |
 | `--json` | bool |  | JSON output |
 
-## gc session peek
+## pc session peek
 
 View session output without attaching
 
 ```
-gc session peek <session-id-or-alias> [flags]
+pc session peek <session-id-or-alias> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4326,7 +4326,7 @@ gc session peek <session-id-or-alias> [flags]
 | `--json` | bool |  | emit JSONL result |
 | `--lines` | int | `50` | number of lines to capture |
 
-## gc session pin
+## pc session pin
 
 Keep a session awake by setting its durable pin override.
 
@@ -4335,14 +4335,14 @@ a configured named session that has not been materialized yet, pin creates its
 canonical bead so the reconciler can start it when unblocked.
 
 ```
-gc session pin <session-id-or-alias> [flags]
+pc session pin <session-id-or-alias> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL |
 
-## gc session prune
+## pc session prune
 
 Close dormant sessions older than a given age. By default only
 suspended sessions are affected — active sessions are never pruned. Pass
@@ -4350,15 +4350,15 @@ suspended sessions are affected — active sessions are never pruned. Pass
 states may be comma-separated.
 
 ```
-gc session prune [flags]
+pc session prune [flags]
 ```
 
 **Example:**
 
 ```
-gc session prune --before 7d
-gc session prune --before 24h
-gc session prune --state asleep,suspended,drained --before 1h
+pc session prune --before 7d
+pc session prune --before 24h
+pc session prune --state asleep,suspended,drained --before 1h
 ```
 
 | Flag | Type | Default | Description |
@@ -4367,19 +4367,19 @@ gc session prune --state asleep,suspended,drained --before 1h
 | `--json` | bool |  | emit JSONL |
 | `--state` | string | `suspended` | comma-separated states to prune (suspended, asleep, drained) |
 
-## gc session rename
+## pc session rename
 
 Rename a session
 
 ```
-gc session rename <session-id-or-alias> <title> [flags]
+pc session rename <session-id-or-alias> <title> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL |
 
-## gc session reset
+## pc session reset
 
 Request a fresh restart for an existing session without closing its bead.
 
@@ -4399,14 +4399,14 @@ starting, or whose runtime is running, is never rolled back.
 Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).
 
 ```
-gc session reset <session-id-or-alias> [flags]
+pc session reset <session-id-or-alias> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL |
 
-## gc session submit
+## pc session submit
 
 Submit a user message to a session without choosing provider transport details.
 
@@ -4414,15 +4414,15 @@ The runtime decides whether to wake, inject immediately, or queue the message
 according to the selected semantic intent.
 
 ```
-gc session submit <id-or-alias> <message...> [flags]
+pc session submit <id-or-alias> <message...> [flags]
 ```
 
 **Example:**
 
 ```
-gc session submit mayor "status update"
-gc session submit mayor "after this run, handle docs" --intent follow_up
-gc session submit mayor "stop and do this instead" --intent interrupt_now
+pc session submit mayor "status update"
+pc session submit mayor "after this run, handle docs" --intent follow_up
+pc session submit mayor "stop and do this instead" --intent interrupt_now
 ```
 
 | Flag | Type | Default | Description |
@@ -4430,7 +4430,7 @@ gc session submit mayor "stop and do this instead" --intent interrupt_now
 | `--intent` | string | `default` | submit intent: default, follow_up, or interrupt_now |
 | `--json` | bool |  | JSON output |
 
-## gc session suspend
+## pc session suspend
 
 Suspend an active session by stopping its runtime process.
 The session bead persists and can be resumed later.
@@ -4438,14 +4438,14 @@ The session bead persists and can be resumed later.
 Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).
 
 ```
-gc session suspend <session-id-or-alias> [flags]
+pc session suspend <session-id-or-alias> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL |
 
-## gc session unpin
+## pc session unpin
 
 Remove only the durable pin override from a session.
 
@@ -4453,19 +4453,19 @@ Unpinning does not force an immediate stop. The reconciler will apply the
 normal wake/sleep rules on its next pass.
 
 ```
-gc session unpin <session-id-or-alias> [flags]
+pc session unpin <session-id-or-alias> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL |
 
-## gc session wait
+## pc session wait
 
 Register a dependency wait for a session
 
 ```
-gc session wait [session-id-or-alias] [flags]
+pc session wait [session-id-or-alias] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4475,7 +4475,7 @@ gc session wait [session-id-or-alias] [flags]
 | `--on-beads` | stringSlice |  | bead IDs to watch |
 | `--sleep` | bool |  | set wait hold so the session can drain to sleep |
 
-## gc session wake
+## pc session wake
 
 Request wake for a session and release user hold or crash-loop quarantine metadata.
 
@@ -4486,70 +4486,70 @@ has no wake reasons, it remains asleep.
 Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).
 
 ```
-gc session wake <session-id-or-alias> [flags]
+pc session wake <session-id-or-alias> [flags]
 ```
 
 **Example:**
 
 ```
-gc session wake gc-42
-gc session wake mayor
+pc session wake gc-42
+pc session wake mayor
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL |
 
-## gc shell
+## pc shell
 
 The shell integration adds a completion hook to your shell RC file that
-provides tab-completion for gc commands and flags.
+provides tab-completion for pc commands and flags.
 
 Subcommands: install, remove, status.
 
 ```
-gc shell
+pc shell
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc shell install](#gc-shell-install) | Install or update shell integration |
-| [gc shell remove](#gc-shell-remove) | Remove shell integration |
-| [gc shell status](#gc-shell-status) | Show shell integration status |
+| [pc shell install](#pc-shell-install) | Install or update shell integration |
+| [pc shell remove](#pc-shell-remove) | Remove shell integration |
+| [pc shell status](#pc-shell-status) | Show shell integration status |
 
-## gc shell install
+## pc shell install
 
-Install or update the gc shell completion hook.
+Install or update the pc shell completion hook.
 
 If no shell is specified, the shell is detected from $SHELL.
-The completion script is written to ~/.gc/completions/ and a source line
+The completion script is written to ~/.pc/completions/ and a source line
 is added to your shell RC file.
 
 ```
-gc shell install [bash|zsh|fish]
+pc shell install [bash|zsh|fish]
 ```
 
-## gc shell remove
+## pc shell remove
 
-Remove the gc shell completion hook from your shell RC file and delete the completion script.
+Remove the pc shell completion hook from your shell RC file and delete the completion script.
 
 ```
-gc shell remove
+pc shell remove
 ```
 
-## gc shell status
+## pc shell status
 
 Show shell integration status
 
 ```
-gc shell status [flags]
+pc shell status [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output one JSONL result record |
 
-## gc skill
+## pc skill
 
 List skills visible to the current city.
 
@@ -4563,23 +4563,23 @@ The listing is a diagnostic view of what's *available*. It does not
 collapse precedence, filter to agents whose provider has a vendor
 sink, or predict exactly which entries the materializer will pick on
 name collision. For the materialized set, inspect the
-&lt;scope-root&gt;/.&lt;vendor&gt;/skills/ sink after "gc start" or run
-"gc doctor" to surface collisions.
+&lt;scope-root&gt;/.&lt;vendor&gt;/skills/ sink after "pc start" or run
+"pc doctor" to surface collisions.
 
 ```
-gc skill
+pc skill
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc skill list](#gc-skill-list) | List visible skills |
+| [pc skill list](#pc-skill-list) | List visible skills |
 
-## gc skill list
+## pc skill list
 
 List the current shared and agent-local visible skills, optionally scoped to an agent or session.
 
 ```
-gc skill list [flags]
+pc skill list [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4588,7 +4588,7 @@ gc skill list [flags]
 | `--json` | bool |  | emit JSON summary |
 | `--session` | string |  | show the effective skill view for this session |
 
-## gc sling
+## pc sling
 
 Route a bead to a session config or agent using the target's sling_query.
 
@@ -4606,20 +4606,20 @@ the target. v2 formulas — those declaring [requires]
 formula_compiler = "&gt;=2.0.0" — start a workflow; v1 formulas
 instantiate a wisp (ephemeral molecule). A v2 formula that references
 &#123;&#123;convoy_id&#125;&#125; or contains a drain step requires a target convoy: route it
-with gc sling &lt;target&gt; &lt;bead&gt; --on &lt;formula&gt;, or attach it with gc formula
+with pc sling &lt;target&gt; &lt;bead&gt; --on &lt;formula&gt;, or attach it with pc formula
 cook --attach. Formula slings to a pool (multi-session) target are rejected
 unless the compiled root is Ready-visible — a v2 workflow root or a
 root-only wisp. See docs/reference/specs/formula-spec-v2.md for the formula
 format and contract details.
 
 Examples:
-  gc sling my-rig/claude BL-42              # route existing bead
-  gc sling my-rig/claude "write a README"   # create bead from text, then route
-  gc sling mayor code-review --formula      # instantiate formula, route its root
-  echo "fix login" | gc sling mayor --stdin # read bead text from stdin
+  pc sling my-rig/claude BL-42              # route existing bead
+  pc sling my-rig/claude "write a README"   # create bead from text, then route
+  pc sling mayor code-review --formula      # instantiate formula, route its root
+  echo "fix login" | pc sling mayor --stdin # read bead text from stdin
 
 ```
-gc sling [target] <bead-or-formula-or-text> [flags]
+pc sling [target] <bead-or-formula-or-text> [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4641,43 +4641,43 @@ gc sling [target] <bead-or-formula-or-text> [flags]
 | `-t`, `--title` | string |  | wisp root bead title (with --formula or --on) |
 | `--var` | stringArray |  | variable substitution for formula (key=value, repeatable) |
 
-## gc start
+## pc start
 
 Start the city under the machine-wide supervisor.
 
-Requires an existing city bootstrapped by "gc init". Fetches remote
+Requires an existing city bootstrapped by "pc init". Fetches remote
 packs as needed, registers the city with the machine-wide supervisor,
 ensures the supervisor is running, and triggers immediate reconciliation.
-Use "gc supervisor run" for foreground operation.
+Use "pc supervisor run" for foreground operation.
 
 ```
-gc start [path|name] [flags]
+pc start [path|name] [flags]
 ```
 
 **Example:**
 
 ```
-gc start
-gc start ~/my-city
-gc start --dry-run
-gc supervisor run
+pc start
+pc start ~/my-city
+pc start --dry-run
+pc supervisor run
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--allow-supervisor-mismatch` | bool |  | start even when the running supervisor is a different gc installation than this binary |
+| `--allow-supervisor-mismatch` | bool |  | start even when the running supervisor is a different pc installation than this binary |
 | `-n`, `--dry-run` | bool |  | preview what agents would start without starting them |
 | `--json` | bool |  | emit JSONL summary |
 | `--no-auto-restart` | bool |  | detect supervisor binary drift but do not auto-restart; exits non-zero on drift |
 | `--verbose` | bool |  | disable warning deduplication and print every supervisor warning |
 
-## gc status
+## pc status
 
 Shows a city-wide overview: controller state, suspension,
 all agents with running status, rigs, and a summary count.
 
 ```
-gc status [path|name] [flags]
+pc status [path|name] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4685,7 +4685,7 @@ gc status [path|name] [flags]
 | `--format` | string |  | Output format: text or json |
 | `--json` | bool |  | Output in JSON format |
 
-## gc stop
+## pc stop
 
 Stop all agent sessions in the city with graceful shutdown.
 
@@ -4695,26 +4695,26 @@ the Dolt server and cleans up orphan sessions. If a controller is
 running, delegates shutdown to it.
 
 If the city is registered with the machine-wide supervisor, stop also
-unregisters it (equivalent to a following "gc unregister") — the city
+unregisters it (equivalent to a following "pc unregister") — the city
 will not be found by name or auto-started again until it is re-registered
-with "gc register". Use "gc unregister" directly to remove a registration
+with "pc register". Use "pc unregister" directly to remove a registration
 without stopping sessions.
 
-gc stop reports "City stopped." only when it could confirm that every
+pc stop reports "City stopped." only when it could confirm that every
 session stopped. If it could not list the runtime's sessions completely,
 or could not check whether a session is still running, it names what it
 could not verify, still stops every session it did see, and exits
 non-zero; a supervisor registration is restored. Resolve the reported
-error and run gc stop again.
+error and run pc stop again.
 
-Use --timeout=DURATION to cap the wall-clock time gc stop will spend
+Use --timeout=DURATION to cap the wall-clock time pc stop will spend
 before giving up; the default budgets configured session interrupt and
 stop waves, the configured shutdown grace wait, and a second orphan
 cleanup pass. Use --force to skip the interrupt grace period and go
 straight to kill.
 
 ```
-gc stop [path|name] [flags]
+pc stop [path|name] [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4723,7 +4723,7 @@ gc stop [path|name] [flags]
 | `--json` | bool |  | emit JSONL summary |
 | `--timeout` | duration | `0s` | wall-clock cap for the stop sequence (0 = derive from city config) |
 
-## gc storage
+## pc storage
 
 Move this city's storage-class layout, and report on it.
 
@@ -4733,18 +4733,18 @@ names the migrate command, because the source's writer set is something an
 operator arranges rather than something a program can observe.
 
 ```
-gc storage
+pc storage
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc storage migrate](#gc-storage-migrate) | Migrate this city's infrastructure classes onto their configured binding |
-| [gc storage preflight](#gc-storage-preflight) | Report what the migration would refuse, without migrating (read-only) |
-| [gc storage recover-stranded](#gc-storage-recover-stranded) | Copy stranded infrastructure beads from the work store into the converged binding |
-| [gc storage repair-sequence](#gc-storage-repair-sequence) | Inspect or raise a SQLite bead store's id-sequence floor |
-| [gc storage status](#gc-storage-status) | Report this city's storage-class layout (read-only) |
+| [pc storage migrate](#pc-storage-migrate) | Migrate this city's infrastructure classes onto their configured binding |
+| [pc storage preflight](#pc-storage-preflight) | Report what the migration would refuse, without migrating (read-only) |
+| [pc storage recover-stranded](#pc-storage-recover-stranded) | Copy stranded infrastructure beads from the work store into the converged binding |
+| [pc storage repair-sequence](#pc-storage-repair-sequence) | Inspect or raise a SQLite bead store's id-sequence floor |
+| [pc storage status](#pc-storage-status) | Report this city's storage-class layout (read-only) |
 
-## gc storage migrate
+## pc storage migrate
 
 Copy this city's infrastructure-class beads out of the work store and into
 the binding [storage.classes] assigns them to, then clear the work store's
@@ -4775,7 +4775,7 @@ absence of a controller and cannot prove the absence of anything else, so that
 half is an explicit operator attestation.
 
 ```
-gc storage migrate [flags]
+pc storage migrate [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4784,9 +4784,9 @@ gc storage migrate [flags]
 | `--from-backup` | bool |  | re-copy a binding whose database is gone from the retained-source backup |
 | `--from-work` | bool |  | migrate the infrastructure classes out of this city's work store |
 
-## gc storage preflight
+## pc storage preflight
 
-Run every check gc storage migrate --from-work runs and report what it
+Run every check pc storage migrate --from-work runs and report what it
 finds — without copying anything, creating anything, taking the migration guard,
 or publishing any event.
 
@@ -4800,7 +4800,7 @@ until that section names a binding. On a city with no infrastructure split it
 reports exactly that and exits non-zero — author the split first.
 
 It exits non-zero when the migration would refuse for a reason you have to go
-and fix first. That is a different question from gc storage status,
+and fix first. That is a different question from pc storage status,
 which exits non-zero whenever the city is not yet serving from its binding — the
 ordinary state of every city with a cutover still ahead of it.
 
@@ -4808,10 +4808,10 @@ One condition is never checked here, because no process can check it:
 --fleet-stopped attests that every writer that can reach this city's work store is stopped — not just its controller, which this command proves on its own.
 
 ```
-gc storage preflight
+pc storage preflight
 ```
 
-## gc storage recover-stranded
+## pc storage recover-stranded
 
 Copy the infrastructure beads a converged city's proven copy never carried
 out of the retained work store and into the binding that is already serving.
@@ -4823,7 +4823,7 @@ every moved bead has been proven equal against a closed and reopened
 destination. A bead whose class it cannot state is named and left where it is.
 
 It refuses on a city that has NOT converged — the whole copy is still owed
-there, and `gc storage migrate --from-work` is what owes it. It is not that
+there, and `pc storage migrate --from-work` is what owes it. It is not that
 command run twice: the migration is one-shot on purpose, and forcing it to
 re-copy would re-import a serving binding from a source that no longer holds
 what the binding does.
@@ -4832,7 +4832,7 @@ The recovered beads stay in the work store until the migration is run again,
 which clears them exactly as it clears the cutover's own copies.
 
 ```
-gc storage recover-stranded [flags]
+pc storage recover-stranded [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4842,7 +4842,7 @@ gc storage recover-stranded [flags]
 | `--fleet-stopped` | bool |  | attest that every writer that can reach this city's work store is stopped — not just its controller, which this command proves on its own |
 | `--from-work` | bool |  | recover the stranded infrastructure beads out of this city's work store |
 
-## gc storage repair-sequence
+## pc storage repair-sequence
 
 Inspect or raise the persisted id-sequence floor of a SQLite bead store.
 
@@ -4880,7 +4880,7 @@ The store defaults to this city's SQLite infrastructure binding; --dir names
 any other store directory (the directory holding beads.sqlite).
 
 ```
-gc storage repair-sequence [flags]
+pc storage repair-sequence [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4889,7 +4889,7 @@ gc storage repair-sequence [flags]
 | `--floor` | string |  | new floor (int64, may be negative); omit to only report |
 | `--prefix` | string | `gcg` | auto-id prefix whose sequence to inspect or repair |
 
-## gc storage status
+## pc storage status
 
 Report which binding serves each storage class, whether this city has
 converged onto it, and what the retained source and the binding each hold.
@@ -4903,62 +4903,62 @@ It exits non-zero when the city is configured for a binding it has not
 converged on, so a deployment script can gate on it. That is the ordinary state
 of every city with a cutover still ahead of it, and it is NOT a fault report: a
 non-zero status here says the migration has not run, not that it would fail. To
-find out whether it would fail, run `gc storage preflight`, which rehearses
+find out whether it would fail, run `pc storage preflight`, which rehearses
 every check the migration makes without migrating.
 
 ```
-gc storage status
+pc storage status
 ```
 
-## gc supervisor
+## pc supervisor
 
 Manage the machine-wide supervisor.
 
 The supervisor manages all registered cities from a single process,
-hosting a unified API server. Use "gc init", "gc start", or "gc register"
+hosting a unified API server. Use "pc init", "pc start", or "pc register"
 to add cities.
 
 ```
-gc supervisor
+pc supervisor
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc supervisor install](#gc-supervisor-install) | Install the supervisor as a platform service |
-| [gc supervisor logs](#gc-supervisor-logs) | Tail the supervisor log file |
-| [gc supervisor reload](#gc-supervisor-reload) | Trigger immediate reconciliation of all cities |
-| [gc supervisor run](#gc-supervisor-run) | Run the machine-wide supervisor in the foreground |
-| [gc supervisor start](#gc-supervisor-start) | Start the machine-wide supervisor in the background |
-| [gc supervisor status](#gc-supervisor-status) | Check if the supervisor is running |
-| [gc supervisor stop](#gc-supervisor-stop) | Stop the machine-wide supervisor |
-| [gc supervisor uninstall](#gc-supervisor-uninstall) | Remove the platform service |
+| [pc supervisor install](#pc-supervisor-install) | Install the supervisor as a platform service |
+| [pc supervisor logs](#pc-supervisor-logs) | Tail the supervisor log file |
+| [pc supervisor reload](#pc-supervisor-reload) | Trigger immediate reconciliation of all cities |
+| [pc supervisor run](#pc-supervisor-run) | Run the machine-wide supervisor in the foreground |
+| [pc supervisor start](#pc-supervisor-start) | Start the machine-wide supervisor in the background |
+| [pc supervisor status](#pc-supervisor-status) | Check if the supervisor is running |
+| [pc supervisor stop](#pc-supervisor-stop) | Stop the machine-wide supervisor |
+| [pc supervisor uninstall](#pc-supervisor-uninstall) | Remove the platform service |
 
-## gc supervisor install
+## pc supervisor install
 
 Install the machine-wide supervisor as a platform service that
 starts on login.
 
 ```
-gc supervisor install [flags]
+pc supervisor install [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--force` | bool |  | overwrite an existing service unit even if it references a different gc binary |
+| `--force` | bool |  | overwrite an existing service unit even if it references a different pc binary |
 
-## gc supervisor logs
+## pc supervisor logs
 
 Tail the machine-wide supervisor log file.
 
 Shows recent log output from background and service-managed supervisor runs.
 
-When GC_SUPERVISOR_LOG_TEE=0 is set in this shell, the supervisor may be
+When PC_SUPERVISOR_LOG_TEE=0 is set in this shell, the supervisor may be
 writing only to the service manager's log: an existing log file is still
 tailed (with a staleness warning), and when the file is absent the command
 points at the service manager's log instead.
 
 ```
-gc supervisor logs [flags]
+pc supervisor logs [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4966,7 +4966,7 @@ gc supervisor logs [flags]
 | `-f`, `--follow` | bool |  | follow log output |
 | `-n`, `--lines` | int | `50` | number of lines to show |
 
-## gc supervisor reload
+## pc supervisor reload
 
 Send a reload signal to the running supervisor, causing it to
 immediately re-read the registry and reconcile all cities. Use this
@@ -4974,58 +4974,58 @@ after killing a child process to force the supervisor to detect the
 change and restart it without waiting for the next patrol tick.
 
 ```
-gc supervisor reload [flags]
+pc supervisor reload [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL summary |
 
-## gc supervisor run
+## pc supervisor run
 
 Run the machine-wide supervisor in the foreground.
 
-This is the canonical long-running control loop. It reads ~/.gc/cities.toml
+This is the canonical long-running control loop. It reads ~/.pc/cities.toml
 for registered cities, manages them from one process, and hosts the shared
 API server.
 
-Output is teed into ~/.gc/supervisor.log so 'gc supervisor logs' works
-regardless of how the supervisor was invoked. Set GC_SUPERVISOR_LOG_TEE=0
+Output is teed into ~/.pc/supervisor.log so 'pc supervisor logs' works
+regardless of how the supervisor was invoked. Set PC_SUPERVISOR_LOG_TEE=0
 in the supervisor's environment to disable the tee when the service manager
 already captures output (e.g. a hand-managed systemd unit with
 StandardOutput=journal).
 
 ```
-gc supervisor run
+pc supervisor run
 ```
 
-## gc supervisor start
+## pc supervisor start
 
 Start the machine-wide supervisor in the background.
 
-This forks "gc supervisor run", verifies it became ready, and returns.
+This forks "pc supervisor run", verifies it became ready, and returns.
 
 ```
-gc supervisor start [flags]
+pc supervisor start [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL summary |
 
-## gc supervisor status
+## pc supervisor status
 
 Check if the supervisor is running
 
 ```
-gc supervisor status [flags]
+pc supervisor status [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSON |
 
-## gc supervisor stop
+## pc supervisor stop
 
 Stop the running machine-wide supervisor and all its cities.
 
@@ -5037,23 +5037,23 @@ tests that then expect to remove temp directories without racing
 against lingering supervisor / controller subprocesses).
 
 Stopping the supervisor also stops the platform service that manages
-it, and stop exits non-zero when that fails; with --wait, gc further
+it, and stop exits non-zero when that fails; with --wait, pc further
 verifies on macOS that the launchd job is really gone before
 returning, sharing the same --wait-timeout deadline as the socket
 wait, and fails when it cannot confirm that. An operator stop also
 disables the launchd job, so it will not come back at the next login
-until 'gc supervisor install' — or 'gc start', which routes through
+until 'pc supervisor install' — or 'pc start', which routes through
 install — re-enables it.
 
-When GC_SUPERVISOR_SYSTEMD_UNIT is set, stop is delegated to
+When PC_SUPERVISOR_SYSTEMD_UNIT is set, stop is delegated to
 'systemctl [--user] stop &lt;unit&gt;' instead of the control-socket stop.
 The systemctl invocation is synchronous and bounded by --wait-timeout
-whether or not --wait is set, gc then verifies a previously-running
+whether or not --wait is set, pc then verifies a previously-running
 supervisor actually exited (failing with its PID when the unit does
 not manage it), and stop with nothing running still exits 1.
 
 ```
-gc supervisor stop [flags]
+pc supervisor stop [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -5062,7 +5062,7 @@ gc supervisor stop [flags]
 | `--wait` | bool |  | Wait for the supervisor to finish stopping all managed cities and release its socket before returning |
 | `--wait-timeout` | duration | `30s` | Maximum time to wait when --wait is set (in delegated mode, bounds the synchronous systemctl stop regardless of --wait) |
 
-## gc supervisor uninstall
+## pc supervisor uninstall
 
 Remove the platform service and stop the machine-wide supervisor.
 
@@ -5071,68 +5071,68 @@ control socket is unavailable. Start the supervisor first so it can re-adopt
 preserved sessions, then retry uninstall.
 
 ```
-gc supervisor uninstall
+pc supervisor uninstall
 ```
 
-## gc suspend
+## pc suspend
 
 Suspends the city by recording an explicit "suspended" preference
-in .gc/runtime/suspension-state.json (per-clone runtime state, not
+in .pc/runtime/suspension-state.json (per-clone runtime state, not
 committed).
 
 This inherits downward — when the city is suspended, all agents are
 effectively suspended regardless of their individual suspended fields.
-The reconciler won't spawn agents, gc hook/prime return empty.
+The reconciler won't spawn agents, pc hook/prime return empty.
 
-Use "gc resume" to restore.
+Use "pc resume" to restore.
 
 ```
-gc suspend [path|name] [flags]
+pc suspend [path|name] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL summary |
 
-## gc trace
+## pc trace
 
 Inspect and control the session reconciler trace stream.
 
-Trace state is persisted locally under .gc/runtime/session-reconciler-trace
+Trace state is persisted locally under .pc/runtime/session-reconciler-trace
 and can be managed even when the controller is offline.
 
 ```
-gc trace
+pc trace
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc trace cycle](#gc-trace-cycle) | Show a cycle by tick id |
-| [gc trace reasons](#gc-trace-reasons) | Show reason codes observed in trace records |
-| [gc trace show](#gc-trace-show) | Show trace records |
-| [gc trace start](#gc-trace-start) | Start or extend tracing for a template |
-| [gc trace status](#gc-trace-status) | Show trace arms and stream state |
-| [gc trace stop](#gc-trace-stop) | Stop tracing for a template |
-| [gc trace tail](#gc-trace-tail) | Follow trace records |
+| [pc trace cycle](#pc-trace-cycle) | Show a cycle by tick id |
+| [pc trace reasons](#pc-trace-reasons) | Show reason codes observed in trace records |
+| [pc trace show](#pc-trace-show) | Show trace records |
+| [pc trace start](#pc-trace-start) | Start or extend tracing for a template |
+| [pc trace status](#pc-trace-status) | Show trace arms and stream state |
+| [pc trace stop](#pc-trace-stop) | Stop tracing for a template |
+| [pc trace tail](#pc-trace-tail) | Follow trace records |
 
-## gc trace cycle
+## pc trace cycle
 
 Show a cycle by tick id
 
 ```
-gc trace cycle [flags]
+pc trace cycle [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--tick` | string |  | tick id to display |
 
-## gc trace reasons
+## pc trace reasons
 
 Show reason codes observed in trace records
 
 ```
-gc trace reasons [flags]
+pc trace reasons [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -5140,12 +5140,12 @@ gc trace reasons [flags]
 | `--since` | string |  | show reasons since duration ago |
 | `--template` | string |  | exact normalized template selector |
 
-## gc trace show
+## pc trace show
 
 Show trace records
 
 ```
-gc trace show [flags]
+pc trace show [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -5158,12 +5158,12 @@ gc trace show [flags]
 | `--trace-id` | string |  | filter by trace id |
 | `--type` | string |  | filter by record type |
 
-## gc trace start
+## pc trace start
 
 Start or extend tracing for a template
 
 ```
-gc trace start [flags]
+pc trace start [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -5173,24 +5173,24 @@ gc trace start [flags]
 | `--level` | string | `detail` | trace level: baseline or detail |
 | `--template` | string |  | exact normalized template selector |
 
-## gc trace status
+## pc trace status
 
 Show trace arms and stream state
 
 ```
-gc trace status [flags]
+pc trace status [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSON result |
 
-## gc trace stop
+## pc trace stop
 
 Stop tracing for a template
 
 ```
-gc trace stop [flags]
+pc trace stop [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -5198,12 +5198,12 @@ gc trace stop [flags]
 | `--all` | bool |  | remove both manual and auto arms |
 | `--template` | string |  | exact normalized template selector |
 
-## gc trace tail
+## pc trace tail
 
 Follow trace records
 
 ```
-gc trace tail [flags]
+pc trace tail [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -5211,36 +5211,36 @@ gc trace tail [flags]
 | `--since` | string |  | follow from duration ago |
 | `--template` | string |  | exact normalized template selector |
 
-## gc unregister
+## pc unregister
 
 Remove a city from the machine-wide supervisor registry.
 
 The argument may be a path to a city directory or a registered city name (as
-shown by 'gc cities'); a name is resolved against the supervisor registry. An
+shown by 'pc cities'); a name is resolved against the supervisor registry. An
 existing local city directory of the same name takes precedence over a
 registration; if a local city directory and a different registration both
 exist, the name is reported as ambiguous.
 If no argument is given, unregisters the current city (discovered from cwd).
 If the supervisor is running, it immediately stops managing the city. Unlike
-'gc register' (which is idempotent), this errors when the resolved path is not
+'pc register' (which is idempotent), this errors when the resolved path is not
 a registered city, so it is not a silent no-op on an unknown target.
 
 ```
-gc unregister [path|name] [flags]
+pc unregister [path|name] [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSONL summary |
 
-## gc version
+## pc version
 
-Print the gc version string.
+Print the pc version string.
 
 Use --long to include git commit and build date metadata.
 
 ```
-gc version [flags]
+pc version [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -5248,51 +5248,51 @@ gc version [flags]
 | `--json` | bool |  | emit JSON summary |
 | `-l`, `--long` | bool |  | Include git commit and build date metadata |
 
-## gc wait
+## pc wait
 
 Inspect and manage durable session waits
 
 ```
-gc wait
+pc wait
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc wait cancel](#gc-wait-cancel) | Cancel a wait |
-| [gc wait inspect](#gc-wait-inspect) | Show details for a wait |
-| [gc wait list](#gc-wait-list) | List durable waits |
-| [gc wait ready](#gc-wait-ready) | Manually mark a wait ready |
+| [pc wait cancel](#pc-wait-cancel) | Cancel a wait |
+| [pc wait inspect](#pc-wait-inspect) | Show details for a wait |
+| [pc wait list](#pc-wait-list) | List durable waits |
+| [pc wait ready](#pc-wait-ready) | Manually mark a wait ready |
 
-## gc wait cancel
+## pc wait cancel
 
 Cancel a wait
 
 ```
-gc wait cancel <wait-id> [flags]
+pc wait cancel <wait-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output in JSONL format |
 
-## gc wait inspect
+## pc wait inspect
 
 Show details for a wait
 
 ```
-gc wait inspect <wait-id> [flags]
+pc wait inspect <wait-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit JSON |
 
-## gc wait list
+## pc wait list
 
 List durable waits
 
 ```
-gc wait list [flags]
+pc wait list [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -5301,36 +5301,36 @@ gc wait list [flags]
 | `--session` | string |  | filter by session ID |
 | `--state` | string |  | filter by wait state |
 
-## gc wait ready
+## pc wait ready
 
 Manually mark a wait ready
 
 ```
-gc wait ready <wait-id> [flags]
+pc wait ready <wait-id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | Output in JSONL format |
 
-## gc whoami
+## pc whoami
 
-Show the authenticated hosted Gas City account
+Show the authenticated hosted Plasma City account
 
 ```
-gc whoami [flags]
+pc whoami [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--at` | string |  | service base URL; defaults to GC_SERVICE_URL, the stored default, then https://gascity.com |
-| `--token` | string |  | API token to check; defaults to GC_SERVICE_TOKEN or the stored login |
+| `--at` | string |  | service base URL; defaults to PC_SERVICE_URL, then the stored default (no built-in default) |
+| `--token` | string |  | API token to check; defaults to PC_SERVICE_TOKEN or the stored login |
 
-## gc worktree
+## pc worktree
 
 Ensure or verify agent workspace worktrees.
 
-gc worktree is the single transactional owner for workspace provisioning.
+pc worktree is the single transactional owner for workspace provisioning.
 Postconditions: the path is a direct child of the configured per-rig root and
 the root of a worktree of the given repository, with the bead's uniquely named
 branch checked out on an attached HEAD (never detached). Durable provenance is
@@ -5340,16 +5340,16 @@ from --base, resolved verbatim against the local repository. Failed creation
 rolls back everything it created; --dry-run plans without mutating anything.
 
 ```
-gc worktree
+pc worktree
 ```
 
 | Subcommand | Description |
 |------------|-------------|
-| [gc worktree cleanup](#gc-worktree-cleanup) | Remove an owned worktree after all safety gates pass |
-| [gc worktree ensure](#gc-worktree-ensure) | Ensure the worktree exists and satisfies all postconditions |
-| [gc worktree verify](#gc-worktree-verify) | Verify the worktree satisfies all postconditions without mutating |
+| [pc worktree cleanup](#pc-worktree-cleanup) | Remove an owned worktree after all safety gates pass |
+| [pc worktree ensure](#pc-worktree-ensure) | Ensure the worktree exists and satisfies all postconditions |
+| [pc worktree verify](#pc-worktree-verify) | Verify the worktree satisfies all postconditions without mutating |
 
-## gc worktree cleanup
+## pc worktree cleanup
 
 Remove an owned worktree after all safety gates pass.
 
@@ -5363,7 +5363,7 @@ unregistered path is an idempotent success. With --json, safety refusals return
 a structured cleanup_pending result for formula automation.
 
 ```
-gc worktree cleanup [flags]
+pc worktree cleanup [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -5383,12 +5383,12 @@ gc worktree cleanup [flags]
 | `--root` | string |  | configured per-rig worktree root; path must be its direct child (required) |
 | `--store-ref` | string |  | work bead store reference (required) |
 
-## gc worktree ensure
+## pc worktree ensure
 
 Ensure the worktree exists and satisfies all postconditions
 
 ```
-gc worktree ensure [flags]
+pc worktree ensure [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -5408,12 +5408,12 @@ gc worktree ensure [flags]
 | `--root` | string |  | configured per-rig worktree root; path must be its direct child (required) |
 | `--store-ref` | string |  | work bead store reference (required) |
 
-## gc worktree verify
+## pc worktree verify
 
 Verify the worktree satisfies all postconditions without mutating
 
 ```
-gc worktree verify [flags]
+pc worktree verify [flags]
 ```
 
 | Flag | Type | Default | Description |

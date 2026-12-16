@@ -3,7 +3,7 @@ package rig
 import (
 	"fmt"
 
-	"github.com/gastownhall/gascity/internal/pathdurability"
+	"github.com/honki12345/plasma-city/internal/pathdurability"
 )
 
 // checkRigPathDurability decides whether a rig may be registered at rigPath.
@@ -14,7 +14,7 @@ import (
 // Refusing at registration is the only point where that is still cheap.
 //
 // It returns a warning to surface, or a fatal error whose text is exactly what
-// the CLI prints after the "gc rig add: " prefix.
+// the CLI prints after the "pc rig add: " prefix.
 func checkRigPathDurability(cityPath, rigPath string, allowEphemeral bool) (warning string, err error) {
 	return rigPathDurabilityFinding(pathdurability.Classify(cityPath, rigPath), cityPath, rigPath, allowEphemeral)
 }
@@ -38,7 +38,7 @@ func rigPathDurabilityFinding(res pathdurability.Result, cityPath, rigPath strin
 		)
 	case pathdurability.OtherDevice:
 		return fmt.Sprintf(
-			"%s is on a different filesystem from the city (%s); gc cannot verify it survives a restart of this machine or container",
+			"%s is on a different filesystem from the city (%s); pc cannot verify it survives a restart of this machine or container",
 			rigPath, cityPath,
 		), nil
 	default:

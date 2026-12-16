@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/gitcred"
-	"github.com/gastownhall/gascity/internal/importsvc"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/gitcred"
+	"github.com/honki12345/plasma-city/internal/importsvc"
 )
 
 // The pack write handlers delegate to importsvc and only map its typed errors to
@@ -81,8 +81,8 @@ func TestHandlePackAddMapsAuthErrorToCredentialRequiredConflict(t *testing.T) {
 	packAddImport = func(fsys.FS, string, string, string, string) (*importsvc.AddResult, error) {
 		return nil, fmt.Errorf("resolving pack version: %w", &gitcred.AuthError{
 			Host:      "github.com",
-			OrgPrefix: "github.com/gascity",
-			Repo:      "https://github.com/gascity/maintainer-city",
+			OrgPrefix: "github.com/plasmacity",
+			Repo:      "https://github.com/plasmacity/maintainer-city",
 			Output:    "fatal: Authentication failed for " + secret,
 			Err:       errors.New(secret),
 		})
@@ -92,7 +92,7 @@ func TestHandlePackAddMapsAuthErrorToCredentialRequiredConflict(t *testing.T) {
 	state := newFakeMutatorState(t)
 	h := newTestCityHandler(t, state)
 	req := httptest.NewRequest(http.MethodPost, cityURL(state, "/packs"),
-		strings.NewReader(`{"source":"https://github.com/gascity/maintainer-city/tree/main"}`))
+		strings.NewReader(`{"source":"https://github.com/plasmacity/maintainer-city/tree/main"}`))
 	req.Header.Set("X-GC-Request", "true")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -104,14 +104,14 @@ func TestHandlePackAddMapsAuthErrorToCredentialRequiredConflict(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &problem); err != nil {
 		t.Fatalf("decode problem response: %v; body = %s", err, rec.Body.String())
 	}
-	if problem.Type != "urn:gascity:error:pack-credential-required" ||
+	if problem.Type != "urn:plasmacity:error:pack-credential-required" ||
 		problem.Code != "pack-credential-required" {
 		t.Fatalf("type/code = %q/%q, want pack-credential-required; body = %s",
 			problem.Type, problem.Code, rec.Body.String())
 	}
 	wantDetails := map[string]string{
-		"body.host": "github.com/gascity",
-		"body.repo": "https://github.com/gascity/maintainer-city",
+		"body.host": "github.com/plasmacity",
+		"body.repo": "https://github.com/plasmacity/maintainer-city",
 		"body.hint": "register a pack credential for this host",
 	}
 	for _, detail := range problem.Errors {

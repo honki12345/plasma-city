@@ -2,7 +2,7 @@
 // Runtime Provider Protocol executables — the sibling of runtimecontract one
 // layer up. Where runtimecontract proves the session control plane (a runtime
 // can be started/stopped/observed), runtimecapability proves the session is a
-// viable home for a Gas City agent: the workspace was materialized, the
+// viable home for a Plasma City agent: the workspace was materialized, the
 // tooling is installed, the identity/env was injected.
 //
 // The model:
@@ -37,10 +37,10 @@ const (
 	CapLedger    Code = "env.ledger"
 	// CapTranscripts: the agent's session transcript is delivered off-box. The
 	// guarantee is SINK-AGNOSTIC — the DEFAULT mechanism is a copy-back to a
-	// controller-local dir (GC_TRANSCRIPTS_DEST), which an operator can override
+	// controller-local dir (PC_TRANSCRIPTS_DEST), which an operator can override
 	// with a forwarder (cass, S3, a webhook, …). Conformance verifies only the
 	// default copy-back; a specific forwarder/sink is the operator's (and that
-	// forwarder pack's) concern, not gascity's.
+	// forwarder pack's) concern, not plasmacity's.
 	CapTranscripts Code = "env.transcripts"
 )
 
@@ -56,9 +56,9 @@ type Capability struct {
 // catalog is the authoritative, ordered capability list. Append-only.
 var catalog = []Capability{
 	{CapWorkspace, "the start-config work_dir is materialized in the session (file transfer in)"},
-	{CapTooling, "the agent toolchain (gc, bd, git, …) is installed and runnable in the session"},
-	{CapIdentity, "the session identity/env (GC_* vars, run-as user) is injected"},
-	{CapLedger, "the session's bd can reach the work ledger (the gc beads API) — transport (tunnel) is the runtime's concern"},
+	{CapTooling, "the agent toolchain (pc, bd, git, …) is installed and runnable in the session"},
+	{CapIdentity, "the session identity/env (PC_* vars, run-as user) is injected"},
+	{CapLedger, "the session's bd can reach the work ledger (the pc beads API) — transport (tunnel) is the runtime's concern"},
 	{CapTranscripts, "the agent's session transcript is delivered off-box (default: copy-back to the controller; overridable with a forwarder) — sink is the operator's concern"},
 }
 

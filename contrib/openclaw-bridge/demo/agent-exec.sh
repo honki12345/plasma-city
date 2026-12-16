@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Exec runtime-provider script for the openclaw-bridge demo (GC_SESSION=exec:<this>).
+# Exec runtime-provider script for the openclaw-bridge demo (PC_SESSION=exec:<this>).
 #
-# Implements the gc exec provider contract (internal/runtime/exec/exec.go):
+# Implements the pc exec provider contract (internal/runtime/exec/exec.go):
 # first arg is the operation, second the session name; nudge content arrives
 # on stdin. Unknown operations exit 2 (treated as success). Sessions are plain
 # files under $DEMO_AGENT_STATE so the demo can show exactly what a session

@@ -9,12 +9,12 @@ import (
 
 // TestResolveLegacyGCBinarySeparatesUnsetFromMisconfigured pins the distinction
 // the M5 shape used to lose. A "" meant both "the operator did not set
-// GC_ACCEPTANCE_LEGACY_GC_BIN" and "they set it to something unusable", and
+// PC_ACCEPTANCE_LEGACY_GC_BIN" and "they set it to something unusable", and
 // StartTopology reads "" as the former, so a deleted binary or a typo skipped
 // M5 with a message telling the operator to set a variable they already set.
 func TestResolveLegacyGCBinarySeparatesUnsetFromMisconfigured(t *testing.T) {
 	dir := t.TempDir()
-	usable := filepath.Join(dir, "gc-pre-journal")
+	usable := filepath.Join(dir, "pc-pre-journal")
 	if err := os.WriteFile(usable, []byte("#!/bin/sh\n"), 0o700); err != nil {
 		t.Fatalf("write fixture binary: %v", err)
 	}

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 func TestDiscoverPathPrefersClaudeSessionID(t *testing.T) {
@@ -214,7 +214,7 @@ func TestDiscoverPathGeminiPrefersProviderSessionID(t *testing.T) {
 
 func TestDiscoverPathKimiPrefersSessionKey(t *testing.T) {
 	base := t.TempDir()
-	workDir := "/tmp/gascity/phase1/kimi"
+	workDir := "/tmp/plasmacity/phase1/kimi"
 	workHash := md5Hex(workDir)
 	keyed := filepath.Join(base, "sessions", workHash, "session-key", "context.jsonl")
 	if err := os.MkdirAll(filepath.Dir(keyed), 0o755); err != nil {
@@ -430,7 +430,7 @@ func samePath(a, b string) bool {
 
 func TestDiscoverPathKimiSessionKeyMissDoesNotUseNewestWorkdirTranscript(t *testing.T) {
 	base := t.TempDir()
-	workDir := "/tmp/gascity/phase1/kimi"
+	workDir := "/tmp/plasmacity/phase1/kimi"
 	workHash := md5Hex(workDir)
 	other := filepath.Join(base, "sessions", workHash, "newer-session", "context.jsonl")
 	if err := os.MkdirAll(filepath.Dir(other), 0o755); err != nil {
@@ -614,20 +614,20 @@ func TestHasKeyedTranscript(t *testing.T) {
 	if err := os.MkdirAll(slugDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	keyed := filepath.Join(slugDir, "gc-present.jsonl")
+	keyed := filepath.Join(slugDir, "pc-present.jsonl")
 	if err := os.WriteFile(keyed, []byte(`{}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	t.Run("claude present", func(t *testing.T) {
-		exists, probeable := HasKeyedTranscript([]string{base}, "claude/tmux-cli", workDir, "gc-present")
+		exists, probeable := HasKeyedTranscript([]string{base}, "claude/tmux-cli", workDir, "pc-present")
 		if !probeable || !exists {
 			t.Fatalf("HasKeyedTranscript() = (exists=%v, probeable=%v), want (true, true)", exists, probeable)
 		}
 	})
 
 	t.Run("claude missing", func(t *testing.T) {
-		exists, probeable := HasKeyedTranscript([]string{base}, "claude/tmux-cli", workDir, "gc-missing")
+		exists, probeable := HasKeyedTranscript([]string{base}, "claude/tmux-cli", workDir, "pc-missing")
 		if !probeable || exists {
 			t.Fatalf("HasKeyedTranscript() = (exists=%v, probeable=%v), want (false, true)", exists, probeable)
 		}
@@ -636,7 +636,7 @@ func TestHasKeyedTranscript(t *testing.T) {
 	t.Run("codex not probeable", func(t *testing.T) {
 		// codex resolves transcripts by cwd/date, not a session-id-keyed file,
 		// so it must report !probeable regardless of what is on disk.
-		_, probeable := HasKeyedTranscript([]string{base}, "codex/tmux-cli", workDir, "gc-present")
+		_, probeable := HasKeyedTranscript([]string{base}, "codex/tmux-cli", workDir, "pc-present")
 		if probeable {
 			t.Fatal("HasKeyedTranscript(codex) probeable = true, want false")
 		}
@@ -648,15 +648,15 @@ func TestHasKeyedTranscript(t *testing.T) {
 		if err := os.MkdirAll(copilotWorkDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		sessionDir := filepath.Join(copilotRoot, "gc-present")
+		sessionDir := filepath.Join(copilotRoot, "pc-present")
 		if err := os.MkdirAll(sessionDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
 		eventsPath := filepath.Join(sessionDir, "events.jsonl")
-		if err := os.WriteFile(eventsPath, []byte(`{"type":"session.start","data":{"sessionId":"gc-present","context":{"cwd":`+quoteJSONString(copilotWorkDir)+`}}}`+"\n"), 0o644); err != nil {
+		if err := os.WriteFile(eventsPath, []byte(`{"type":"session.start","data":{"sessionId":"pc-present","context":{"cwd":`+quoteJSONString(copilotWorkDir)+`}}}`+"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		exists, probeable := HasKeyedTranscript([]string{copilotRoot}, "copilot/tmux-cli", copilotWorkDir, "gc-present")
+		exists, probeable := HasKeyedTranscript([]string{copilotRoot}, "copilot/tmux-cli", copilotWorkDir, "pc-present")
 		if !probeable || !exists {
 			t.Fatalf("HasKeyedTranscript(copilot) = (exists=%v, probeable=%v), want (true, true)", exists, probeable)
 		}
@@ -668,7 +668,7 @@ func TestHasKeyedTranscript(t *testing.T) {
 		if err := os.MkdirAll(copilotWorkDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		exists, probeable := HasKeyedTranscript([]string{copilotRoot}, "copilot/tmux-cli", copilotWorkDir, "gc-missing")
+		exists, probeable := HasKeyedTranscript([]string{copilotRoot}, "copilot/tmux-cli", copilotWorkDir, "pc-missing")
 		if !probeable || exists {
 			t.Fatalf("HasKeyedTranscript(copilot missing) = (exists=%v, probeable=%v), want (false, true)", exists, probeable)
 		}
@@ -680,14 +680,14 @@ func TestHasKeyedTranscript(t *testing.T) {
 		if err := os.MkdirAll(kiroWorkDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		path := filepath.Join(kiroRoot, "gc-present.jsonl")
-		if err := os.WriteFile(strings.TrimSuffix(path, filepath.Ext(path))+".json", []byte(`{"id":"gc-present","cwd":`+quoteJSONString(kiroWorkDir)+`}`), 0o644); err != nil {
+		path := filepath.Join(kiroRoot, "pc-present.jsonl")
+		if err := os.WriteFile(strings.TrimSuffix(path, filepath.Ext(path))+".json", []byte(`{"id":"pc-present","cwd":`+quoteJSONString(kiroWorkDir)+`}`), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(`{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"gc-present","update":{"sessionUpdate":"agent_message_chunk","content":{"text":"hello"}}}}`+"\n"), 0o644); err != nil {
+		if err := os.WriteFile(path, []byte(`{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"pc-present","update":{"sessionUpdate":"agent_message_chunk","content":{"text":"hello"}}}}`+"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		exists, probeable := HasKeyedTranscript([]string{kiroRoot}, "kiro/tmux-cli", kiroWorkDir, "gc-present")
+		exists, probeable := HasKeyedTranscript([]string{kiroRoot}, "kiro/tmux-cli", kiroWorkDir, "pc-present")
 		if !probeable || !exists {
 			t.Fatalf("HasKeyedTranscript(kiro) = (exists=%v, probeable=%v), want (true, true)", exists, probeable)
 		}
@@ -699,7 +699,7 @@ func TestHasKeyedTranscript(t *testing.T) {
 		if err := os.MkdirAll(kiroWorkDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		exists, probeable := HasKeyedTranscript([]string{kiroRoot}, "kiro/tmux-cli", kiroWorkDir, "gc-missing")
+		exists, probeable := HasKeyedTranscript([]string{kiroRoot}, "kiro/tmux-cli", kiroWorkDir, "pc-missing")
 		if !probeable || exists {
 			t.Fatalf("HasKeyedTranscript(kiro missing) = (exists=%v, probeable=%v), want (false, true)", exists, probeable)
 		}
@@ -709,7 +709,7 @@ func TestHasKeyedTranscript(t *testing.T) {
 		// Unknown/custom providers must not be probed: we cannot assume their
 		// on-disk layout, so absence is not a reliable stale-resume signal.
 		for _, p := range []string{"true", "openai", ""} {
-			if _, probeable := HasKeyedTranscript([]string{base}, p, workDir, "gc-present"); probeable {
+			if _, probeable := HasKeyedTranscript([]string{base}, p, workDir, "pc-present"); probeable {
 				t.Fatalf("HasKeyedTranscript(%q) probeable = true, want false", p)
 			}
 		}
@@ -721,11 +721,11 @@ func TestHasKeyedTranscript(t *testing.T) {
 		if err := os.MkdirAll(ampWorkDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		path := filepath.Join(ampRoot, "gc-present.jsonl")
-		if err := os.WriteFile(path, []byte(`{"type":"system","subtype":"init","cwd":`+quoteJSONString(ampWorkDir)+`,"session_id":"gc-present","tools":[],"mcp_servers":[]}`+"\n"), 0o644); err != nil {
+		path := filepath.Join(ampRoot, "pc-present.jsonl")
+		if err := os.WriteFile(path, []byte(`{"type":"system","subtype":"init","cwd":`+quoteJSONString(ampWorkDir)+`,"session_id":"pc-present","tools":[],"mcp_servers":[]}`+"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		exists, probeable := HasKeyedTranscript([]string{ampRoot}, "amp/tmux-cli", ampWorkDir, "gc-present")
+		exists, probeable := HasKeyedTranscript([]string{ampRoot}, "amp/tmux-cli", ampWorkDir, "pc-present")
 		if exists || probeable {
 			t.Fatalf("HasKeyedTranscript(amp) = (exists=%v, probeable=%v), want (false, false)", exists, probeable)
 		}
@@ -737,11 +737,11 @@ func TestHasKeyedTranscript(t *testing.T) {
 		if err := os.MkdirAll(grokWorkDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		path := filepath.Join(grokRoot, "gc-present.jsonl")
-		if err := os.WriteFile(path, []byte(`{"jsonrpc":"2.0","id":1,"method":"session/new","params":{"sessionId":"gc-present","cwd":`+quoteJSONString(grokWorkDir)+`}}`+"\n"), 0o644); err != nil {
+		path := filepath.Join(grokRoot, "pc-present.jsonl")
+		if err := os.WriteFile(path, []byte(`{"jsonrpc":"2.0","id":1,"method":"session/new","params":{"sessionId":"pc-present","cwd":`+quoteJSONString(grokWorkDir)+`}}`+"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		exists, probeable := HasKeyedTranscript([]string{grokRoot}, "grok/tmux-cli", grokWorkDir, "gc-present")
+		exists, probeable := HasKeyedTranscript([]string{grokRoot}, "grok/tmux-cli", grokWorkDir, "pc-present")
 		if exists || probeable {
 			t.Fatalf("HasKeyedTranscript(grok) = (exists=%v, probeable=%v), want (false, false)", exists, probeable)
 		}
@@ -753,11 +753,11 @@ func TestHasKeyedTranscript(t *testing.T) {
 		if err := os.MkdirAll(auggieWorkDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		path := filepath.Join(auggieRoot, "gc-present.jsonl")
-		if err := os.WriteFile(path, []byte(`{"jsonrpc":"2.0","id":1,"method":"session/new","params":{"sessionId":"gc-present","cwd":`+quoteJSONString(auggieWorkDir)+`}}`+"\n"), 0o644); err != nil {
+		path := filepath.Join(auggieRoot, "pc-present.jsonl")
+		if err := os.WriteFile(path, []byte(`{"jsonrpc":"2.0","id":1,"method":"session/new","params":{"sessionId":"pc-present","cwd":`+quoteJSONString(auggieWorkDir)+`}}`+"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		exists, probeable := HasKeyedTranscript([]string{auggieRoot}, "auggie/tmux-cli", auggieWorkDir, "gc-present")
+		exists, probeable := HasKeyedTranscript([]string{auggieRoot}, "auggie/tmux-cli", auggieWorkDir, "pc-present")
 		if exists || probeable {
 			t.Fatalf("HasKeyedTranscript(auggie) = (exists=%v, probeable=%v), want (false, false)", exists, probeable)
 		}
@@ -791,7 +791,7 @@ func TestHasKeyedTranscript(t *testing.T) {
 	})
 
 	t.Run("empty inputs", func(t *testing.T) {
-		if _, probeable := HasKeyedTranscript([]string{base}, "claude/tmux-cli", "", "gc-present"); probeable {
+		if _, probeable := HasKeyedTranscript([]string{base}, "claude/tmux-cli", "", "pc-present"); probeable {
 			t.Fatal("empty workDir probeable = true, want false")
 		}
 		if _, probeable := HasKeyedTranscript([]string{base}, "claude/tmux-cli", workDir, ""); probeable {

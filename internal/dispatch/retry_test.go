@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 func TestProcessRetryEvalPassClosesLogical(t *testing.T) {
@@ -24,19 +24,19 @@ func TestProcessRetryEvalPassClosesLogical(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review",
-			"gc.max_attempts": "3",
-			"gc.on_exhausted": "hard_fail",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review",
+			"pc.max_attempts": "3",
+			"pc.on_exhausted": "hard_fail",
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -44,28 +44,28 @@ func TestProcessRetryEvalPassClosesLogical(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-run",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review.run.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
-			"gc.outcome":         "pass",
-			"gc.output_json":     `{"ok":true}`,
+			"pc.kind":            "retry-run",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review.run.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
+			"pc.outcome":         "pass",
+			"pc.output_json":     `{"ok":true}`,
 		},
 	})
 	eval1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review eval 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review.eval.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
+			"pc.kind":            "retry-eval",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review.eval.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
 		},
 	})
 	mustDepAdd(t, store, logical.ID, eval1.ID, "blocks")
@@ -80,18 +80,18 @@ func TestProcessRetryEvalPassClosesLogical(t *testing.T) {
 	}
 
 	evalAfter := mustGetBead(t, store, eval1.ID)
-	if evalAfter.Status != "closed" || evalAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("eval = status %q outcome %q, want closed/pass", evalAfter.Status, evalAfter.Metadata["gc.outcome"])
+	if evalAfter.Status != "closed" || evalAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("eval = status %q outcome %q, want closed/pass", evalAfter.Status, evalAfter.Metadata["pc.outcome"])
 	}
 	logicalAfter := mustGetBead(t, store, logical.ID)
-	if logicalAfter.Status != "closed" || logicalAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["gc.outcome"])
+	if logicalAfter.Status != "closed" || logicalAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["pc.outcome"])
 	}
-	if logicalAfter.Metadata["gc.final_disposition"] != "pass" {
-		t.Fatalf("logical gc.final_disposition = %q, want pass", logicalAfter.Metadata["gc.final_disposition"])
+	if logicalAfter.Metadata["pc.final_disposition"] != "pass" {
+		t.Fatalf("logical pc.final_disposition = %q, want pass", logicalAfter.Metadata["pc.final_disposition"])
 	}
-	if logicalAfter.Metadata["gc.output_json"] != `{"ok":true}` {
-		t.Fatalf("logical gc.output_json = %q, want propagated output", logicalAfter.Metadata["gc.output_json"])
+	if logicalAfter.Metadata["pc.output_json"] != `{"ok":true}` {
+		t.Fatalf("logical pc.output_json = %q, want propagated output", logicalAfter.Metadata["pc.output_json"])
 	}
 }
 
@@ -108,29 +108,29 @@ func newRetryEvalOrderingFixture(t *testing.T, runOutcome map[string]string) (*s
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review",
-			"gc.max_attempts": "3",
-			"gc.on_exhausted": "hard_fail",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review",
+			"pc.max_attempts": "3",
+			"pc.on_exhausted": "hard_fail",
 		},
 	})
 	runMeta := map[string]string{
-		"gc.kind":            "retry-run",
-		"gc.root_bead_id":    root.ID,
-		"gc.step_ref":        "demo.review.run.1",
-		"gc.logical_bead_id": logical.ID,
-		"gc.attempt":         "1",
-		"gc.max_attempts":    "3",
-		"gc.on_exhausted":    "hard_fail",
+		"pc.kind":            "retry-run",
+		"pc.root_bead_id":    root.ID,
+		"pc.step_ref":        "demo.review.run.1",
+		"pc.logical_bead_id": logical.ID,
+		"pc.attempt":         "1",
+		"pc.max_attempts":    "3",
+		"pc.on_exhausted":    "hard_fail",
 	}
 	for k, v := range runOutcome {
 		runMeta[k] = v
@@ -145,13 +145,13 @@ func newRetryEvalOrderingFixture(t *testing.T, runOutcome map[string]string) (*s
 		Title: "review eval 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review.eval.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
+			"pc.kind":            "retry-eval",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review.eval.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
 		},
 	})
 	mustDepAdd(t, store, logical.ID, eval1.ID, "blocks")
@@ -163,9 +163,9 @@ func TestProcessRetryEvalHardFailClosesEvalBeforeLogical(t *testing.T) {
 	t.Parallel()
 
 	store, logical, eval1 := newRetryEvalOrderingFixture(t, map[string]string{
-		"gc.outcome":        "fail",
-		"gc.failure_class":  "hard",
-		"gc.failure_reason": "boom",
+		"pc.outcome":        "fail",
+		"pc.failure_class":  "hard",
+		"pc.failure_reason": "boom",
 	})
 
 	result, err := ProcessControl(store, eval1, ProcessOptions{})
@@ -177,15 +177,15 @@ func TestProcessRetryEvalHardFailClosesEvalBeforeLogical(t *testing.T) {
 	}
 
 	evalAfter := mustGetBead(t, store, eval1.ID)
-	if evalAfter.Status != "closed" || evalAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("eval = status %q outcome %q, want closed/fail", evalAfter.Status, evalAfter.Metadata["gc.outcome"])
+	if evalAfter.Status != "closed" || evalAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("eval = status %q outcome %q, want closed/fail", evalAfter.Status, evalAfter.Metadata["pc.outcome"])
 	}
 	logicalAfter := mustGetBead(t, store, logical.ID)
-	if logicalAfter.Status != "closed" || logicalAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("logical = status %q outcome %q, want closed/fail", logicalAfter.Status, logicalAfter.Metadata["gc.outcome"])
+	if logicalAfter.Status != "closed" || logicalAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("logical = status %q outcome %q, want closed/fail", logicalAfter.Status, logicalAfter.Metadata["pc.outcome"])
 	}
-	if got := logicalAfter.Metadata["gc.final_disposition"]; got != beadmeta.DispositionHardFail {
-		t.Fatalf("logical gc.final_disposition = %q, want %q", got, beadmeta.DispositionHardFail)
+	if got := logicalAfter.Metadata["pc.final_disposition"]; got != beadmeta.DispositionHardFail {
+		t.Fatalf("logical pc.final_disposition = %q, want %q", got, beadmeta.DispositionHardFail)
 	}
 }
 
@@ -193,7 +193,7 @@ func TestProcessRetryEvalCanceledClosesEvalBeforeLogical(t *testing.T) {
 	t.Parallel()
 
 	store, logical, eval1 := newRetryEvalOrderingFixture(t, map[string]string{
-		"gc.outcome": "canceled",
+		"pc.outcome": "canceled",
 	})
 
 	result, err := ProcessControl(store, eval1, ProcessOptions{})
@@ -205,12 +205,12 @@ func TestProcessRetryEvalCanceledClosesEvalBeforeLogical(t *testing.T) {
 	}
 
 	evalAfter := mustGetBead(t, store, eval1.ID)
-	if evalAfter.Status != "closed" || evalAfter.Metadata["gc.outcome"] != "canceled" {
-		t.Fatalf("eval = status %q outcome %q, want closed/canceled", evalAfter.Status, evalAfter.Metadata["gc.outcome"])
+	if evalAfter.Status != "closed" || evalAfter.Metadata["pc.outcome"] != "canceled" {
+		t.Fatalf("eval = status %q outcome %q, want closed/canceled", evalAfter.Status, evalAfter.Metadata["pc.outcome"])
 	}
 	logicalAfter := mustGetBead(t, store, logical.ID)
-	if logicalAfter.Status != "closed" || logicalAfter.Metadata["gc.outcome"] != "canceled" {
-		t.Fatalf("logical = status %q outcome %q, want closed/canceled", logicalAfter.Status, logicalAfter.Metadata["gc.outcome"])
+	if logicalAfter.Status != "closed" || logicalAfter.Metadata["pc.outcome"] != "canceled" {
+		t.Fatalf("logical = status %q outcome %q, want closed/canceled", logicalAfter.Status, logicalAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -222,20 +222,20 @@ func TestProcessRetryEvalRetriesPassMissingRequiredOutputJSON(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "prepare review items",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":                 "retry",
-			"gc.root_bead_id":         root.ID,
-			"gc.step_ref":             "demo.prepare-review-items",
-			"gc.max_attempts":         "3",
-			"gc.on_exhausted":         "hard_fail",
-			"gc.output_json_required": "true",
+			"pc.kind":                 "retry",
+			"pc.root_bead_id":         root.ID,
+			"pc.step_ref":             "demo.prepare-review-items",
+			"pc.max_attempts":         "3",
+			"pc.on_exhausted":         "hard_fail",
+			"pc.output_json_required": "true",
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -243,29 +243,29 @@ func TestProcessRetryEvalRetriesPassMissingRequiredOutputJSON(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":                 "retry-run",
-			"gc.root_bead_id":         root.ID,
-			"gc.step_ref":             "demo.prepare-review-items.run.1",
-			"gc.logical_bead_id":      logical.ID,
-			"gc.attempt":              "1",
-			"gc.max_attempts":         "3",
-			"gc.on_exhausted":         "hard_fail",
-			"gc.outcome":              "pass",
-			"gc.output_json_schema":   "review-quorum.lane.v1",
-			"gc.output_json_required": "true",
+			"pc.kind":                 "retry-run",
+			"pc.root_bead_id":         root.ID,
+			"pc.step_ref":             "demo.prepare-review-items.run.1",
+			"pc.logical_bead_id":      logical.ID,
+			"pc.attempt":              "1",
+			"pc.max_attempts":         "3",
+			"pc.on_exhausted":         "hard_fail",
+			"pc.outcome":              "pass",
+			"pc.output_json_schema":   "review-quorum.lane.v1",
+			"pc.output_json_required": "true",
 		},
 	})
 	eval1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "prepare review items eval 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.prepare-review-items.eval.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
+			"pc.kind":            "retry-eval",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.prepare-review-items.eval.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
 		},
 	})
 	mustDepAdd(t, store, logical.ID, eval1.ID, "blocks")
@@ -280,14 +280,14 @@ func TestProcessRetryEvalRetriesPassMissingRequiredOutputJSON(t *testing.T) {
 	}
 
 	evalAfter := mustGetBead(t, store, eval1.ID)
-	if evalAfter.Status != "closed" || evalAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("eval = status %q outcome %q, want closed/fail", evalAfter.Status, evalAfter.Metadata["gc.outcome"])
+	if evalAfter.Status != "closed" || evalAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("eval = status %q outcome %q, want closed/fail", evalAfter.Status, evalAfter.Metadata["pc.outcome"])
 	}
-	if evalAfter.Metadata["gc.failure_class"] != "transient" {
-		t.Fatalf("eval gc.failure_class = %q, want transient", evalAfter.Metadata["gc.failure_class"])
+	if evalAfter.Metadata["pc.failure_class"] != "transient" {
+		t.Fatalf("eval pc.failure_class = %q, want transient", evalAfter.Metadata["pc.failure_class"])
 	}
-	if evalAfter.Metadata["gc.failure_reason"] != "missing_required_output_json" {
-		t.Fatalf("eval gc.failure_reason = %q, want missing_required_output_json", evalAfter.Metadata["gc.failure_reason"])
+	if evalAfter.Metadata["pc.failure_reason"] != "missing_required_output_json" {
+		t.Fatalf("eval pc.failure_reason = %q, want missing_required_output_json", evalAfter.Metadata["pc.failure_reason"])
 	}
 
 	logicalAfter := mustGetBead(t, store, logical.ID)
@@ -301,7 +301,7 @@ func TestProcessRetryEvalRetriesPassMissingRequiredOutputJSON(t *testing.T) {
 		t.Fatalf("ListOpen(): %v", err)
 	}
 	for _, bead := range all {
-		if bead.Metadata["gc.step_ref"] == "demo.prepare-review-items.run.2" {
+		if bead.Metadata["pc.step_ref"] == "demo.prepare-review-items.run.2" {
 			run2 = bead
 		}
 	}
@@ -315,9 +315,9 @@ func TestClassifyRetryAttemptRetriesInvalidRequiredOutputJSON(t *testing.T) {
 
 	got := classifyRetryAttempt(beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":              "pass",
-			"gc.output_json_required": "true",
-			"gc.output_json":          "/tmp/gc.output_json.pretty.json",
+			"pc.outcome":              "pass",
+			"pc.output_json_required": "true",
+			"pc.output_json":          "/tmp/pc.output_json.pretty.json",
 		},
 	})
 	want := retryEvalResult{Outcome: "transient", Reason: "invalid_required_output_json"}
@@ -334,7 +334,7 @@ func TestClassifyRetryAttemptCanceledIsTerminalNonRetry(t *testing.T) {
 	t.Parallel()
 
 	got := classifyRetryAttempt(beads.Bead{
-		Metadata: map[string]string{"gc.outcome": "canceled"},
+		Metadata: map[string]string{"pc.outcome": "canceled"},
 	})
 	want := retryEvalResult{Outcome: "canceled"}
 	if got != want {
@@ -343,12 +343,12 @@ func TestClassifyRetryAttemptCanceledIsTerminalNonRetry(t *testing.T) {
 }
 
 // TestClassifyRetryAttemptConsumesTypedCoordinatorOutcome pins strict validation
-// of the typed close that reproduces gc-e2xqk.
+// of the typed close that reproduces pc-e2xqk.
 func TestClassifyRetryAttemptConsumesTypedCoordinatorOutcome(t *testing.T) {
 	t.Parallel()
 
-	const attemptID = "gc-attempt1"
-	const validDeliverable = `{"contract_version":1,"disposition":"deliverable","work_id":"gc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step"}`
+	const attemptID = "pc-attempt1"
+	const validDeliverable = `{"contract_version":1,"disposition":"deliverable","work_id":"pc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step"}`
 
 	tests := []struct {
 		name     string
@@ -358,16 +358,16 @@ func TestClassifyRetryAttemptConsumesTypedCoordinatorOutcome(t *testing.T) {
 		{
 			name: "valid deliverable close folds as pass",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": validDeliverable,
-				"gc.outcome.producer":                         "formula-step",
+				"pc.coordinator_outcome.producer_disposition": validDeliverable,
+				"pc.outcome.producer":                         "formula-step",
 			},
 			want: retryEvalResult{Outcome: "pass"},
 		},
 		{
 			name: "valid deliverable close with passing verdict folds as pass",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"gc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step","passing_verdict":"evidence.reviewer_verdict"}`,
-				"gc.review_gate":            "consumed",
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"pc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step","passing_verdict":"evidence.reviewer_verdict"}`,
+				"pc.review_gate":            "consumed",
 				"evidence.reviewer_verdict": "pass",
 			},
 			want: retryEvalResult{Outcome: "pass"},
@@ -375,8 +375,8 @@ func TestClassifyRetryAttemptConsumesTypedCoordinatorOutcome(t *testing.T) {
 		{
 			name: "passing verdict requires consumed review gate",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"gc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step","passing_verdict":"evidence.reviewer_verdict"}`,
-				"gc.review_gate":            "pass",
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"pc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step","passing_verdict":"evidence.reviewer_verdict"}`,
+				"pc.review_gate":            "pass",
 				"evidence.reviewer_verdict": "pass",
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
@@ -384,8 +384,8 @@ func TestClassifyRetryAttemptConsumesTypedCoordinatorOutcome(t *testing.T) {
 		{
 			name: "passing verdict requires published pass",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"gc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step","passing_verdict":"review_verdict"}`,
-				"gc.review_gate": "consumed",
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"pc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step","passing_verdict":"review_verdict"}`,
+				"pc.review_gate": "consumed",
 				"review_verdict": "reject",
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
@@ -393,101 +393,101 @@ func TestClassifyRetryAttemptConsumesTypedCoordinatorOutcome(t *testing.T) {
 		{
 			name: "unsupported passing verdict stays missing_outcome",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"gc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step","passing_verdict":"surprise"}`,
-				"gc.review_gate": "consumed",
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"pc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step","passing_verdict":"surprise"}`,
+				"pc.review_gate": "consumed",
 				"surprise":       "pass",
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
 		},
 		{
-			name: "explicit gc.outcome takes precedence over typed close",
+			name: "explicit pc.outcome takes precedence over typed close",
 			metadata: map[string]string{
-				"gc.outcome": "pass",
-				"gc.coordinator_outcome.producer_disposition": validDeliverable,
+				"pc.outcome": "pass",
+				"pc.coordinator_outcome.producer_disposition": validDeliverable,
 			},
 			want: retryEvalResult{Outcome: "pass"},
 		},
 		{
 			name: "non-deliverable close stays missing_outcome",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"non-deliverable","work_id":"gc-attempt1","recorded_by":"tester","reason":"obsolete"}`,
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"non-deliverable","work_id":"pc-attempt1","recorded_by":"tester","reason":"obsolete"}`,
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
 		},
 		{
 			name: "deliverable with arbitrary producer folds as pass",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"gc-attempt1","recorded_by":"tester","reason":"shipped","producer":"novel-writer-42"}`,
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"pc-attempt1","recorded_by":"tester","reason":"shipped","producer":"novel-writer-42"}`,
 			},
 			want: retryEvalResult{Outcome: "pass"},
 		},
 		{
 			name: "deliverable absent producer stays missing_outcome",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"gc-attempt1","recorded_by":"tester","reason":"shipped"}`,
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"pc-attempt1","recorded_by":"tester","reason":"shipped"}`,
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
 		},
 		{
 			name: "deliverable empty producer stays missing_outcome",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"gc-attempt1","recorded_by":"tester","reason":"shipped","producer":""}`,
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"pc-attempt1","recorded_by":"tester","reason":"shipped","producer":""}`,
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
 		},
 		{
 			name: "deliverable empty recorded_by stays missing_outcome",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"gc-attempt1","recorded_by":"","reason":"shipped","producer":"formula-step"}`,
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"pc-attempt1","recorded_by":"","reason":"shipped","producer":"formula-step"}`,
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
 		},
 		{
 			name: "deliverable empty reason stays missing_outcome",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"gc-attempt1","recorded_by":"tester","reason":"","producer":"formula-step"}`,
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"pc-attempt1","recorded_by":"tester","reason":"","producer":"formula-step"}`,
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
 		},
 		{
 			name: "unknown envelope field stays missing_outcome",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"gc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step","surprise":"x"}`,
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"pc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step","surprise":"x"}`,
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
 		},
 		{
 			name: "deliverable with trailing data stays missing_outcome",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"gc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step"} {"junk":1}`,
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"pc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step"} {"junk":1}`,
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
 		},
 		{
 			name: "malformed json stays missing_outcome",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": "{not json",
+				"pc.coordinator_outcome.producer_disposition": "{not json",
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
 		},
 		{
 			name: "wrong contract_version stays missing_outcome",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":2,"disposition":"deliverable","work_id":"gc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step"}`,
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":2,"disposition":"deliverable","work_id":"pc-attempt1","recorded_by":"tester","reason":"shipped","producer":"formula-step"}`,
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
 		},
 		{
 			name: "foreign work_id stays missing_outcome",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"gc-someone-else","recorded_by":"tester","reason":"shipped","producer":"formula-step"}`,
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"deliverable","work_id":"pc-someone-else","recorded_by":"tester","reason":"shipped","producer":"formula-step"}`,
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
 		},
 		{
 			name: "unknown disposition stays missing_outcome",
 			metadata: map[string]string{
-				"gc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"mystery","work_id":"gc-attempt1","recorded_by":"tester","reason":"shipped"}`,
+				"pc.coordinator_outcome.producer_disposition": `{"contract_version":1,"disposition":"mystery","work_id":"pc-attempt1","recorded_by":"tester","reason":"shipped"}`,
 			},
 			want: retryEvalResult{Outcome: "transient", Reason: "missing_outcome"},
 		},
@@ -517,8 +517,8 @@ func TestClassifyRetryAttemptWithPostconditionsRequiresArtifact(t *testing.T) {
 	store := beads.NewMemStore()
 	subject := beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":           "pass",
-			"gc.required_artifact": path,
+			"pc.outcome":           "pass",
+			"pc.required_artifact": path,
 			"work_dir":             worktree,
 		},
 	}
@@ -561,8 +561,8 @@ func TestClassifyRetryAttemptWithPostconditionsRejectsRelativeArtifactSymlinkOut
 
 	got, err := classifyRetryAttemptWithPostconditions(beads.NewMemStore(), beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":           "pass",
-			"gc.required_artifact": "codex-review.md",
+			"pc.outcome":           "pass",
+			"pc.required_artifact": "codex-review.md",
 			"work_dir":             worktree,
 		},
 	}, ProcessOptions{})
@@ -591,11 +591,11 @@ func TestClassifyRetryAttemptWithPostconditionsResolvesReviewArtifactTemplate(t 
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "workflow",
-			"gc.input_convoy_id": source.ID,
+			"pc.kind":            "workflow",
+			"pc.input_convoy_id": source.ID,
 		},
 	})
-	reviewPath := filepath.Join(worktree, ".gc", "reviews", root.ID, "attempt-2", "codex-review.md")
+	reviewPath := filepath.Join(worktree, ".pc", "reviews", root.ID, "attempt-2", "codex-review.md")
 	if err := os.MkdirAll(filepath.Dir(reviewPath), 0o755); err != nil {
 		t.Fatalf("mkdir review dir: %v", err)
 	}
@@ -605,10 +605,10 @@ func TestClassifyRetryAttemptWithPostconditionsResolvesReviewArtifactTemplate(t 
 
 	got, err := classifyRetryAttemptWithPostconditions(store, beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":           "pass",
-			"gc.root_bead_id":      root.ID,
-			"gc.attempt":           "2",
-			"gc.required_artifact": "{worktree}/.gc/reviews/{root}/attempt-{attempt}/codex-review.md",
+			"pc.outcome":           "pass",
+			"pc.root_bead_id":      root.ID,
+			"pc.attempt":           "2",
+			"pc.required_artifact": "{worktree}/.pc/reviews/{root}/attempt-{attempt}/codex-review.md",
 		},
 	}, ProcessOptions{})
 	if err != nil {
@@ -628,7 +628,7 @@ func TestClassifyRetryAttemptWithPostconditionsSurfacesRequiredArtifactStoreErro
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind": "workflow",
+			"pc.kind": "workflow",
 		},
 	})
 	backendErr := errors.New("invalid connection: i/o timeout")
@@ -640,9 +640,9 @@ func TestClassifyRetryAttemptWithPostconditionsSurfacesRequiredArtifactStoreErro
 
 	_, err := classifyRetryAttemptWithPostconditions(store, beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":           "pass",
-			"gc.root_bead_id":      root.ID,
-			"gc.required_artifact": "codex-review.md",
+			"pc.outcome":           "pass",
+			"pc.root_bead_id":      root.ID,
+			"pc.required_artifact": "codex-review.md",
 		},
 	}, ProcessOptions{})
 	if !errors.Is(err, backendErr) {
@@ -658,7 +658,7 @@ func TestClassifyRetryAttemptWithPostconditionsStoreErrorIsTransientControllerEr
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind": "workflow",
+			"pc.kind": "workflow",
 		},
 	})
 	backendErr := errors.New("backend store unavailable")
@@ -670,9 +670,9 @@ func TestClassifyRetryAttemptWithPostconditionsStoreErrorIsTransientControllerEr
 
 	_, err := classifyRetryAttemptWithPostconditions(store, beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":           "pass",
-			"gc.root_bead_id":      root.ID,
-			"gc.required_artifact": "codex-review.md",
+			"pc.outcome":           "pass",
+			"pc.root_bead_id":      root.ID,
+			"pc.required_artifact": "codex-review.md",
 		},
 	}, ProcessOptions{})
 	if !errors.Is(err, backendErr) {
@@ -688,9 +688,9 @@ func TestClassifyRetryAttemptWithPostconditionsMissingRequiredArtifactContextSta
 
 	got, err := classifyRetryAttemptWithPostconditions(beads.NewMemStore(), beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":           "pass",
-			"gc.root_bead_id":      "missing-root",
-			"gc.required_artifact": "codex-review.md",
+			"pc.outcome":           "pass",
+			"pc.root_bead_id":      "missing-root",
+			"pc.required_artifact": "codex-review.md",
 		},
 	}, ProcessOptions{})
 	if err != nil {
@@ -717,7 +717,7 @@ func TestClassifyRetryAttemptWithPostconditionsResolvesWorktreeFromRootWhenSourc
 			// ErrNotFound. The rebase gate stamps work_dir on the root too;
 			// the validator must use it instead of failing the latch with
 			// missing_required_artifact_context after the attempt passed.
-			"gc.input_convoy_id": "ga-cross-store-source",
+			"pc.input_convoy_id": "ga-cross-store-source",
 			"work_dir":           worktree,
 		},
 	})
@@ -727,9 +727,9 @@ func TestClassifyRetryAttemptWithPostconditionsResolvesWorktreeFromRootWhenSourc
 
 	got, err := classifyRetryAttemptWithPostconditions(store, beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":           "pass",
-			"gc.root_bead_id":      root.ID,
-			"gc.required_artifact": "codex-review.md",
+			"pc.outcome":           "pass",
+			"pc.root_bead_id":      root.ID,
+			"pc.required_artifact": "codex-review.md",
 		},
 	}, ProcessOptions{})
 	if err != nil {
@@ -763,7 +763,7 @@ func TestClassifyRetryAttemptWithPostconditionsPrefersRootWorktreeOverResolvable
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.input_convoy_id": source.ID,
+			"pc.input_convoy_id": source.ID,
 			"work_dir":           rootWorktree,
 		},
 	})
@@ -771,9 +771,9 @@ func TestClassifyRetryAttemptWithPostconditionsPrefersRootWorktreeOverResolvable
 	var statPath string
 	got, err := classifyRetryAttemptWithPostconditions(store, beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":           "pass",
-			"gc.root_bead_id":      root.ID,
-			"gc.required_artifact": "codex-review.md",
+			"pc.outcome":           "pass",
+			"pc.root_bead_id":      root.ID,
+			"pc.required_artifact": "codex-review.md",
 		},
 	}, ProcessOptions{
 		RequiredArtifactStat: func(path string) (os.FileInfo, error) {
@@ -808,7 +808,7 @@ func TestClassifyRetryAttemptWithPostconditionsRejectsArtifactOutsideWorktreeBef
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.input_convoy_id": source.ID,
+			"pc.input_convoy_id": source.ID,
 		},
 	})
 
@@ -825,9 +825,9 @@ func TestClassifyRetryAttemptWithPostconditionsRejectsArtifactOutsideWorktreeBef
 			var statCalls int
 			got, err := classifyRetryAttemptWithPostconditions(store, beads.Bead{
 				Metadata: map[string]string{
-					"gc.outcome":           "pass",
-					"gc.root_bead_id":      root.ID,
-					"gc.required_artifact": tc.path,
+					"pc.outcome":           "pass",
+					"pc.root_bead_id":      root.ID,
+					"pc.required_artifact": tc.path,
 				},
 			}, ProcessOptions{
 				RequiredArtifactStat: func(string) (os.FileInfo, error) {
@@ -865,8 +865,8 @@ func TestClassifyRetryAttemptWithPostconditionsRejectsAbsoluteArtifactSymlinkOut
 
 	got, err := classifyRetryAttemptWithPostconditions(beads.NewMemStore(), beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":           "pass",
-			"gc.required_artifact": linkPath,
+			"pc.outcome":           "pass",
+			"pc.required_artifact": linkPath,
 			"work_dir":             worktree,
 		},
 	}, ProcessOptions{})
@@ -887,8 +887,8 @@ func TestClassifyRetryAttemptWithPostconditionsUsesRequiredArtifactStatOption(t 
 	var statPath string
 	got, err := classifyRetryAttemptWithPostconditions(beads.NewMemStore(), beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":           "pass",
-			"gc.required_artifact": path,
+			"pc.outcome":           "pass",
+			"pc.required_artifact": path,
 			"work_dir":             worktree,
 		},
 	}, ProcessOptions{
@@ -931,8 +931,8 @@ func TestClassifyRetryAttemptWithPostconditionsRequiredArtifactEdgeReasons(t *te
 
 			got, err := classifyRetryAttemptWithPostconditions(beads.NewMemStore(), beads.Bead{
 				Metadata: map[string]string{
-					"gc.outcome":           "pass",
-					"gc.required_artifact": tc.path,
+					"pc.outcome":           "pass",
+					"pc.required_artifact": tc.path,
 					"work_dir":             worktree,
 				},
 			}, ProcessOptions{})
@@ -951,8 +951,8 @@ func TestRequiredArtifactTemplatesTreatsSingularAsOnePath(t *testing.T) {
 	t.Parallel()
 
 	got := requiredArtifactTemplates(map[string]string{
-		"gc.required_artifact":  "dir/file,with-comma.md",
-		"gc.required_artifacts": "first.md, second.md\nthird.md",
+		"pc.required_artifact":  "dir/file,with-comma.md",
+		"pc.required_artifacts": "first.md, second.md\nthird.md",
 	})
 	want := []string{"dir/file,with-comma.md", "first.md", "second.md", "third.md"}
 	if len(got) != len(want) {
@@ -1075,19 +1075,19 @@ func TestProcessRetryEvalTransientAppendErrorStaysOpenForRetry(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, base, beads.Bead{
 		Title: "review",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review",
-			"gc.max_attempts": "3",
-			"gc.on_exhausted": "hard_fail",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review",
+			"pc.max_attempts": "3",
+			"pc.on_exhausted": "hard_fail",
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, base, beads.Bead{
@@ -1095,32 +1095,32 @@ func TestProcessRetryEvalTransientAppendErrorStaysOpenForRetry(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":               "retry-run",
-			"gc.root_bead_id":       root.ID,
-			"gc.step_ref":           "demo.review.run.1",
-			"gc.logical_bead_id":    logical.ID,
-			"gc.attempt":            "1",
-			"gc.max_attempts":       "3",
-			"gc.on_exhausted":       "hard_fail",
-			"gc.outcome":            "fail",
-			"gc.failure_class":      "transient",
-			"gc.failure_reason":     "rate_limited",
-			"gc.routed_to":          "polecat",
-			"gc.session_affinity":   "require",
-			"gc.continuation_group": "main",
+			"pc.kind":               "retry-run",
+			"pc.root_bead_id":       root.ID,
+			"pc.step_ref":           "demo.review.run.1",
+			"pc.logical_bead_id":    logical.ID,
+			"pc.attempt":            "1",
+			"pc.max_attempts":       "3",
+			"pc.on_exhausted":       "hard_fail",
+			"pc.outcome":            "fail",
+			"pc.failure_class":      "transient",
+			"pc.failure_reason":     "rate_limited",
+			"pc.routed_to":          "polecat",
+			"pc.session_affinity":   "require",
+			"pc.continuation_group": "main",
 		},
 	})
 	eval1 := mustCreateWorkflowBead(t, base, beads.Bead{
 		Title: "review eval 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review.eval.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
+			"pc.kind":            "retry-eval",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review.eval.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
 		},
 	})
 	mustDepAdd(t, base, logical.ID, eval1.ID, "blocks")
@@ -1139,7 +1139,7 @@ func TestProcessRetryEvalTransientAppendErrorStaysOpenForRetry(t *testing.T) {
 	if after.Status != "open" {
 		t.Fatalf("eval status = %q, want open", after.Status)
 	}
-	if after.Metadata["gc.controller_error_class"] != "transient" || after.Metadata["gc.controller_retryable"] != "true" {
+	if after.Metadata["pc.controller_error_class"] != "transient" || after.Metadata["pc.controller_retryable"] != "true" {
 		t.Fatalf("controller retry metadata = %v, want transient retryable", after.Metadata)
 	}
 }
@@ -1152,19 +1152,19 @@ func TestProcessRetryEvalPassPropagatesNonGCMetadataToLogical(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "apply fixes",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.apply-fixes",
-			"gc.max_attempts": "3",
-			"gc.on_exhausted": "hard_fail",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.apply-fixes",
+			"pc.max_attempts": "3",
+			"pc.on_exhausted": "hard_fail",
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1172,14 +1172,14 @@ func TestProcessRetryEvalPassPropagatesNonGCMetadataToLogical(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-run",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.apply-fixes.run.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
-			"gc.outcome":         "pass",
+			"pc.kind":            "retry-run",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.apply-fixes.run.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
+			"pc.outcome":         "pass",
 			"review.verdict":     "done",
 		},
 	})
@@ -1187,13 +1187,13 @@ func TestProcessRetryEvalPassPropagatesNonGCMetadataToLogical(t *testing.T) {
 		Title: "apply fixes eval 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.apply-fixes.eval.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
+			"pc.kind":            "retry-eval",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.apply-fixes.eval.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
 		},
 	})
 	mustDepAdd(t, store, logical.ID, eval1.ID, "blocks")
@@ -1221,19 +1221,19 @@ func TestProcessRetryEvalPassUsesRetryRunInsteadOfBlockingControlDeps(t *testing
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "apply fixes",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.apply-fixes",
-			"gc.max_attempts": "3",
-			"gc.on_exhausted": "hard_fail",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.apply-fixes",
+			"pc.max_attempts": "3",
+			"pc.on_exhausted": "hard_fail",
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1241,14 +1241,14 @@ func TestProcessRetryEvalPassUsesRetryRunInsteadOfBlockingControlDeps(t *testing
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-run",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.apply-fixes.run.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
-			"gc.outcome":         "pass",
+			"pc.kind":            "retry-run",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.apply-fixes.run.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
+			"pc.outcome":         "pass",
 			"review.verdict":     "done",
 		},
 	})
@@ -1257,10 +1257,10 @@ func TestProcessRetryEvalPassUsesRetryRunInsteadOfBlockingControlDeps(t *testing
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": root.ID,
-			"gc.control_for":  "apply-fixes.run.1",
-			"gc.outcome":      "pass",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": root.ID,
+			"pc.control_for":  "apply-fixes.run.1",
+			"pc.outcome":      "pass",
 		},
 	})
 	unrelatedScopeCheck := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1268,23 +1268,23 @@ func TestProcessRetryEvalPassUsesRetryRunInsteadOfBlockingControlDeps(t *testing
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": root.ID,
-			"gc.control_for":  "other-step",
-			"gc.outcome":      "pass",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": root.ID,
+			"pc.control_for":  "other-step",
+			"pc.outcome":      "pass",
 		},
 	})
 	eval1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "apply fixes eval 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.apply-fixes.eval.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
+			"pc.kind":            "retry-eval",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.apply-fixes.eval.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
 		},
 	})
 	mustDepAdd(t, store, runScopeCheck.ID, run1.ID, "blocks")
@@ -1314,19 +1314,19 @@ func TestProcessRetryEvalResolvesLogicalByStepRefFallback(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "gemini review",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review-loop.run.1.review-pipeline.review-gemini",
-			"gc.max_attempts": "3",
-			"gc.on_exhausted": "soft_fail",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review-loop.run.1.review-pipeline.review-gemini",
+			"pc.max_attempts": "3",
+			"pc.on_exhausted": "soft_fail",
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1334,25 +1334,25 @@ func TestProcessRetryEvalResolvesLogicalByStepRefFallback(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":         "retry-run",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review-loop.run.1.review-pipeline.review-gemini.run.1",
-			"gc.attempt":      "1",
-			"gc.max_attempts": "3",
-			"gc.on_exhausted": "soft_fail",
-			"gc.outcome":      "pass",
+			"pc.kind":         "retry-run",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review-loop.run.1.review-pipeline.review-gemini.run.1",
+			"pc.attempt":      "1",
+			"pc.max_attempts": "3",
+			"pc.on_exhausted": "soft_fail",
+			"pc.outcome":      "pass",
 		},
 	})
 	eval1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "gemini review eval 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry-eval",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review-loop.run.1.review-pipeline.review-gemini.eval.1",
-			"gc.attempt":      "1",
-			"gc.max_attempts": "3",
-			"gc.on_exhausted": "soft_fail",
+			"pc.kind":         "retry-eval",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review-loop.run.1.review-pipeline.review-gemini.eval.1",
+			"pc.attempt":      "1",
+			"pc.max_attempts": "3",
+			"pc.on_exhausted": "soft_fail",
 		},
 	})
 	mustDepAdd(t, store, logical.ID, eval1.ID, "blocks")
@@ -1367,8 +1367,8 @@ func TestProcessRetryEvalResolvesLogicalByStepRefFallback(t *testing.T) {
 	}
 
 	logicalAfter := mustGetBead(t, store, logical.ID)
-	if logicalAfter.Status != "closed" || logicalAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["gc.outcome"])
+	if logicalAfter.Status != "closed" || logicalAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -1380,19 +1380,19 @@ func TestProcessRetryEvalTransientRetriesAndRecyclesPoolSession(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review",
-			"gc.max_attempts": "3",
-			"gc.on_exhausted": "hard_fail",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review",
+			"pc.max_attempts": "3",
+			"pc.on_exhausted": "hard_fail",
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1402,29 +1402,29 @@ func TestProcessRetryEvalTransientRetriesAndRecyclesPoolSession(t *testing.T) {
 		Assignee: "polecat-2",
 		Labels:   []string{"pool:polecat"},
 		Metadata: map[string]string{
-			"gc.kind":            "retry-run",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review.run.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
-			"gc.outcome":         "fail",
-			"gc.failure_class":   "transient",
-			"gc.failure_reason":  "rate_limited",
+			"pc.kind":            "retry-run",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review.run.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
+			"pc.outcome":         "fail",
+			"pc.failure_class":   "transient",
+			"pc.failure_reason":  "rate_limited",
 		},
 	})
 	eval1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review eval 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review.eval.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
+			"pc.kind":            "retry-eval",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review.eval.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
 		},
 	})
 	mustDepAdd(t, store, logical.ID, eval1.ID, "blocks")
@@ -1448,11 +1448,11 @@ func TestProcessRetryEvalTransientRetriesAndRecyclesPoolSession(t *testing.T) {
 	}
 
 	evalAfter := mustGetBead(t, store, eval1.ID)
-	if evalAfter.Status != "closed" || evalAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("eval = status %q outcome %q, want closed/fail", evalAfter.Status, evalAfter.Metadata["gc.outcome"])
+	if evalAfter.Status != "closed" || evalAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("eval = status %q outcome %q, want closed/fail", evalAfter.Status, evalAfter.Metadata["pc.outcome"])
 	}
-	if evalAfter.Metadata["gc.retry_session_recycled"] != "true" {
-		t.Fatalf("eval gc.retry_session_recycled = %q, want true", evalAfter.Metadata["gc.retry_session_recycled"])
+	if evalAfter.Metadata["pc.retry_session_recycled"] != "true" {
+		t.Fatalf("eval pc.retry_session_recycled = %q, want true", evalAfter.Metadata["pc.retry_session_recycled"])
 	}
 
 	logicalAfter := mustGetBead(t, store, logical.ID)
@@ -1466,7 +1466,7 @@ func TestProcessRetryEvalTransientRetriesAndRecyclesPoolSession(t *testing.T) {
 		t.Fatalf("List(): %v", err)
 	}
 	for _, bead := range all {
-		switch bead.Metadata["gc.step_ref"] {
+		switch bead.Metadata["pc.step_ref"] {
 		case "demo.review.run.2":
 			run2 = bead
 		case "demo.review.eval.2":
@@ -1479,17 +1479,17 @@ func TestProcessRetryEvalTransientRetriesAndRecyclesPoolSession(t *testing.T) {
 	if run2.Assignee != "" {
 		t.Fatalf("run2 assignee = %q, want empty for pooled retry", run2.Assignee)
 	}
-	if run2.Metadata["gc.session_affinity"] != "" {
-		t.Fatalf("run2 gc.session_affinity = %q, want cleared with pooled retry assignee", run2.Metadata["gc.session_affinity"])
+	if run2.Metadata["pc.session_affinity"] != "" {
+		t.Fatalf("run2 pc.session_affinity = %q, want cleared with pooled retry assignee", run2.Metadata["pc.session_affinity"])
 	}
-	if run2.Metadata["gc.continuation_group"] != "" {
-		t.Fatalf("run2 gc.continuation_group = %q, want cleared with pooled retry assignee", run2.Metadata["gc.continuation_group"])
+	if run2.Metadata["pc.continuation_group"] != "" {
+		t.Fatalf("run2 pc.continuation_group = %q, want cleared with pooled retry assignee", run2.Metadata["pc.continuation_group"])
 	}
-	if got := run2.Metadata["gc.retry_from"]; got != run1.ID {
-		t.Fatalf("run2 gc.retry_from = %q, want %s", got, run1.ID)
+	if got := run2.Metadata["pc.retry_from"]; got != run1.ID {
+		t.Fatalf("run2 pc.retry_from = %q, want %s", got, run1.ID)
 	}
-	if got := eval2.Metadata["gc.retry_from"]; got != eval1.ID {
-		t.Fatalf("eval2 gc.retry_from = %q, want %s", got, eval1.ID)
+	if got := eval2.Metadata["pc.retry_from"]; got != eval1.ID {
+		t.Fatalf("eval2 pc.retry_from = %q, want %s", got, eval1.ID)
 	}
 	logicalDeps, err := store.DepList(logical.ID, "down")
 	if err != nil {
@@ -1514,19 +1514,19 @@ func TestProcessRetryEvalTransientPreservesPinnedSessionAffinity(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review",
-			"gc.max_attempts": "3",
-			"gc.on_exhausted": "hard_fail",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review",
+			"pc.max_attempts": "3",
+			"pc.on_exhausted": "hard_fail",
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1535,31 +1535,31 @@ func TestProcessRetryEvalTransientPreservesPinnedSessionAffinity(t *testing.T) {
 		Status:   "closed",
 		Assignee: "reviewer-mc-7",
 		Metadata: map[string]string{
-			"gc.kind":               "retry-run",
-			"gc.root_bead_id":       root.ID,
-			"gc.step_ref":           "demo.review.run.1",
-			"gc.logical_bead_id":    logical.ID,
-			"gc.attempt":            "1",
-			"gc.max_attempts":       "3",
-			"gc.on_exhausted":       "hard_fail",
-			"gc.outcome":            "fail",
-			"gc.failure_class":      "transient",
-			"gc.failure_reason":     "rate_limited",
-			"gc.continuation_group": "review-fixes",
-			"gc.session_affinity":   "require",
+			"pc.kind":               "retry-run",
+			"pc.root_bead_id":       root.ID,
+			"pc.step_ref":           "demo.review.run.1",
+			"pc.logical_bead_id":    logical.ID,
+			"pc.attempt":            "1",
+			"pc.max_attempts":       "3",
+			"pc.on_exhausted":       "hard_fail",
+			"pc.outcome":            "fail",
+			"pc.failure_class":      "transient",
+			"pc.failure_reason":     "rate_limited",
+			"pc.continuation_group": "review-fixes",
+			"pc.session_affinity":   "require",
 		},
 	})
 	eval1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review eval 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review.eval.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
+			"pc.kind":            "retry-eval",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review.eval.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
 		},
 	})
 	mustDepAdd(t, store, logical.ID, eval1.ID, "blocks")
@@ -1589,7 +1589,7 @@ func TestProcessRetryEvalTransientPreservesPinnedSessionAffinity(t *testing.T) {
 		t.Fatalf("ListOpen(): %v", err)
 	}
 	for _, bead := range all {
-		if bead.Metadata["gc.step_ref"] == "demo.review.run.2" {
+		if bead.Metadata["pc.step_ref"] == "demo.review.run.2" {
 			run2 = bead
 		}
 	}
@@ -1599,14 +1599,14 @@ func TestProcessRetryEvalTransientPreservesPinnedSessionAffinity(t *testing.T) {
 	if run2.Assignee != "reviewer-mc-7" {
 		t.Fatalf("run2 assignee = %q, want preserved reviewer-mc-7", run2.Assignee)
 	}
-	if run2.Metadata["gc.session_affinity"] != "require" {
-		t.Fatalf("run2 gc.session_affinity = %q, want preserved require for pinned retry", run2.Metadata["gc.session_affinity"])
+	if run2.Metadata["pc.session_affinity"] != "require" {
+		t.Fatalf("run2 pc.session_affinity = %q, want preserved require for pinned retry", run2.Metadata["pc.session_affinity"])
 	}
-	if run2.Metadata["gc.continuation_group"] != "review-fixes" {
-		t.Fatalf("run2 gc.continuation_group = %q, want preserved review-fixes for pinned retry", run2.Metadata["gc.continuation_group"])
+	if run2.Metadata["pc.continuation_group"] != "review-fixes" {
+		t.Fatalf("run2 pc.continuation_group = %q, want preserved review-fixes for pinned retry", run2.Metadata["pc.continuation_group"])
 	}
-	if got := run2.Metadata["gc.retry_from"]; got != run1.ID {
-		t.Fatalf("run2 gc.retry_from = %q, want %s", got, run1.ID)
+	if got := run2.Metadata["pc.retry_from"]; got != run1.ID {
+		t.Fatalf("run2 pc.retry_from = %q, want %s", got, run1.ID)
 	}
 }
 
@@ -1618,19 +1618,19 @@ func TestProcessRetryEvalSoftFailOnExhaustedTransient(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "gemini review",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review-gemini",
-			"gc.max_attempts": "3",
-			"gc.on_exhausted": "soft_fail",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review-gemini",
+			"pc.max_attempts": "3",
+			"pc.on_exhausted": "soft_fail",
 		},
 	})
 	run3 := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1638,29 +1638,29 @@ func TestProcessRetryEvalSoftFailOnExhaustedTransient(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-run",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review-gemini.run.3",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "3",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "soft_fail",
-			"gc.outcome":         "fail",
-			"gc.failure_class":   "transient",
-			"gc.failure_reason":  "rate_limited",
+			"pc.kind":            "retry-run",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review-gemini.run.3",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "3",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "soft_fail",
+			"pc.outcome":         "fail",
+			"pc.failure_class":   "transient",
+			"pc.failure_reason":  "rate_limited",
 		},
 	})
 	eval3 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "gemini review eval 3",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review-gemini.eval.3",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "3",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "soft_fail",
+			"pc.kind":            "retry-eval",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review-gemini.eval.3",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "3",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "soft_fail",
 		},
 	})
 	mustDepAdd(t, store, logical.ID, eval3.ID, "blocks")
@@ -1675,20 +1675,20 @@ func TestProcessRetryEvalSoftFailOnExhaustedTransient(t *testing.T) {
 	}
 
 	logicalAfter := mustGetBead(t, store, logical.ID)
-	if logicalAfter.Status != "closed" || logicalAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["gc.outcome"])
+	if logicalAfter.Status != "closed" || logicalAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["pc.outcome"])
 	}
-	if logicalAfter.Metadata["gc.final_disposition"] != "soft_fail" {
-		t.Fatalf("logical gc.final_disposition = %q, want soft_fail", logicalAfter.Metadata["gc.final_disposition"])
+	if logicalAfter.Metadata["pc.final_disposition"] != "soft_fail" {
+		t.Fatalf("logical pc.final_disposition = %q, want soft_fail", logicalAfter.Metadata["pc.final_disposition"])
 	}
-	if logicalAfter.Metadata["gc.failure_reason"] != "rate_limited" {
-		t.Fatalf("logical gc.failure_reason = %q, want rate_limited", logicalAfter.Metadata["gc.failure_reason"])
+	if logicalAfter.Metadata["pc.failure_reason"] != "rate_limited" {
+		t.Fatalf("logical pc.failure_reason = %q, want rate_limited", logicalAfter.Metadata["pc.failure_reason"])
 	}
 }
 
 // outcomeHiddenRetrySubjectStore simulates the sub-second Dolt read-after-
 // write visibility lag between a retry subject's status=closed write and its
-// gc.outcome/gc.failure_class/gc.failure_reason metadata becoming visible: it
+// pc.outcome/pc.failure_class/pc.failure_reason metadata becoming visible: it
 // strips those keys from subjectID's metadata on every List result (so the
 // initial DirectMembers-based resolution always races) and on the first
 // hideReads direct Get calls (so the bounded re-resolution retry has to run
@@ -1748,19 +1748,19 @@ func TestProcessRetryEvalSoftFailToleratesDelayedOutcomeVisibility(t *testing.T)
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, mem, beads.Bead{
 		Title: "gemini review",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review-gemini",
-			"gc.max_attempts": "3",
-			"gc.on_exhausted": "soft_fail",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review-gemini",
+			"pc.max_attempts": "3",
+			"pc.on_exhausted": "soft_fail",
 		},
 	})
 	run3 := mustCreateWorkflowBead(t, mem, beads.Bead{
@@ -1768,29 +1768,29 @@ func TestProcessRetryEvalSoftFailToleratesDelayedOutcomeVisibility(t *testing.T)
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-run",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review-gemini.run.3",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "3",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "soft_fail",
-			"gc.outcome":         "fail",
-			"gc.failure_class":   "transient",
-			"gc.failure_reason":  "rate_limited",
+			"pc.kind":            "retry-run",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review-gemini.run.3",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "3",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "soft_fail",
+			"pc.outcome":         "fail",
+			"pc.failure_class":   "transient",
+			"pc.failure_reason":  "rate_limited",
 		},
 	})
 	eval3 := mustCreateWorkflowBead(t, mem, beads.Bead{
 		Title: "gemini review eval 3",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review-gemini.eval.3",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "3",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "soft_fail",
+			"pc.kind":            "retry-eval",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review-gemini.eval.3",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "3",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "soft_fail",
 		},
 	})
 	mustDepAdd(t, mem, logical.ID, eval3.ID, "blocks")
@@ -1810,14 +1810,14 @@ func TestProcessRetryEvalSoftFailToleratesDelayedOutcomeVisibility(t *testing.T)
 	}
 
 	logicalAfter := mustGetBead(t, mem, logical.ID)
-	if logicalAfter.Status != "closed" || logicalAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["gc.outcome"])
+	if logicalAfter.Status != "closed" || logicalAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["pc.outcome"])
 	}
-	if logicalAfter.Metadata["gc.final_disposition"] != "soft_fail" {
-		t.Fatalf("logical gc.final_disposition = %q, want soft_fail", logicalAfter.Metadata["gc.final_disposition"])
+	if logicalAfter.Metadata["pc.final_disposition"] != "soft_fail" {
+		t.Fatalf("logical pc.final_disposition = %q, want soft_fail", logicalAfter.Metadata["pc.final_disposition"])
 	}
-	if logicalAfter.Metadata["gc.failure_reason"] != "rate_limited" {
-		t.Fatalf("logical gc.failure_reason = %q, want rate_limited (not missing_outcome)", logicalAfter.Metadata["gc.failure_reason"])
+	if logicalAfter.Metadata["pc.failure_reason"] != "rate_limited" {
+		t.Fatalf("logical pc.failure_reason = %q, want rate_limited (not missing_outcome)", logicalAfter.Metadata["pc.failure_reason"])
 	}
 }
 
@@ -1830,7 +1830,7 @@ func TestResolveRetrySubjectOutcomeStopsRetryWhenContextCanceled(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind": "retry-run",
+			"pc.kind": "retry-run",
 		},
 	})
 	ctx, cancel := context.WithCancel(context.Background())
@@ -1873,7 +1873,7 @@ func TestResolveRetrySubjectOutcomeDegradesOnReadError(t *testing.T) {
 		Title:    "gemini review attempt 3",
 		Type:     "task",
 		Status:   "closed",
-		Metadata: map[string]string{"gc.kind": "retry-run"},
+		Metadata: map[string]string{"pc.kind": "retry-run"},
 	})
 	store := &failingGetStore{MemStore: mem, subjectID: subject.ID}
 
@@ -1902,8 +1902,8 @@ func TestProcessRetryEvalStaleAttemptFinalizesNoop(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1911,13 +1911,13 @@ func TestProcessRetryEvalStaleAttemptFinalizesNoop(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":              "retry",
-			"gc.root_bead_id":      root.ID,
-			"gc.step_ref":          "demo.review",
-			"gc.max_attempts":      "3",
-			"gc.on_exhausted":      "hard_fail",
-			"gc.closed_by_attempt": "2",
-			"gc.outcome":           "pass",
+			"pc.kind":              "retry",
+			"pc.root_bead_id":      root.ID,
+			"pc.step_ref":          "demo.review",
+			"pc.max_attempts":      "3",
+			"pc.on_exhausted":      "hard_fail",
+			"pc.closed_by_attempt": "2",
+			"pc.outcome":           "pass",
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1925,31 +1925,31 @@ func TestProcessRetryEvalStaleAttemptFinalizesNoop(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-run",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review.run.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
-			"gc.outcome":         "fail",
-			"gc.failure_class":   "transient",
-			"gc.failure_reason":  "rate_limited",
+			"pc.kind":            "retry-run",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review.run.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
+			"pc.outcome":         "fail",
+			"pc.failure_class":   "transient",
+			"pc.failure_reason":  "rate_limited",
 		},
 	})
 	eval1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review eval 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review.eval.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "3",
-			"gc.on_exhausted":    "hard_fail",
-			"gc.retry_state":     "spawned",
-			"gc.next_attempt":    "2",
+			"pc.kind":            "retry-eval",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review.eval.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "3",
+			"pc.on_exhausted":    "hard_fail",
+			"pc.retry_state":     "spawned",
+			"pc.next_attempt":    "2",
 		},
 	})
 	mustDepAdd(t, store, logical.ID, eval1.ID, "blocks")
@@ -1964,8 +1964,8 @@ func TestProcessRetryEvalStaleAttemptFinalizesNoop(t *testing.T) {
 	}
 
 	evalAfter := mustGetBead(t, store, eval1.ID)
-	if evalAfter.Status != "closed" || evalAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("eval = status %q outcome %q, want closed/fail", evalAfter.Status, evalAfter.Metadata["gc.outcome"])
+	if evalAfter.Status != "closed" || evalAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("eval = status %q outcome %q, want closed/fail", evalAfter.Status, evalAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -1977,19 +1977,19 @@ func TestProcessRetryEvalRetriesInvalidWorkerResultContract(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review",
-			"gc.max_attempts": "2",
-			"gc.on_exhausted": "hard_fail",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review",
+			"pc.max_attempts": "2",
+			"pc.on_exhausted": "hard_fail",
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1997,26 +1997,26 @@ func TestProcessRetryEvalRetriesInvalidWorkerResultContract(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-run",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review.run.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "2",
-			"gc.on_exhausted":    "hard_fail",
+			"pc.kind":            "retry-run",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review.run.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "2",
+			"pc.on_exhausted":    "hard_fail",
 		},
 	})
 	eval1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review eval 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review.eval.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "2",
-			"gc.on_exhausted":    "hard_fail",
+			"pc.kind":            "retry-eval",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review.eval.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "2",
+			"pc.on_exhausted":    "hard_fail",
 		},
 	})
 	mustDepAdd(t, store, logical.ID, eval1.ID, "blocks")
@@ -2034,11 +2034,11 @@ func TestProcessRetryEvalRetriesInvalidWorkerResultContract(t *testing.T) {
 	if logicalAfter.Status == "closed" {
 		t.Fatalf("logical status = closed, want open for retry")
 	}
-	if logicalAfter.Metadata["gc.failure_reason"] != "missing_outcome" {
-		t.Fatalf("logical gc.failure_reason = %q, want missing_outcome", logicalAfter.Metadata["gc.failure_reason"])
+	if logicalAfter.Metadata["pc.failure_reason"] != "missing_outcome" {
+		t.Fatalf("logical pc.failure_reason = %q, want missing_outcome", logicalAfter.Metadata["pc.failure_reason"])
 	}
-	if logicalAfter.Metadata["gc.retry_count"] != "1" {
-		t.Fatalf("logical gc.retry_count = %q, want 1", logicalAfter.Metadata["gc.retry_count"])
+	if logicalAfter.Metadata["pc.retry_count"] != "1" {
+		t.Fatalf("logical pc.retry_count = %q, want 1", logicalAfter.Metadata["pc.retry_count"])
 	}
 }
 
@@ -2050,19 +2050,19 @@ func TestProcessRetryEvalExhaustsInvalidWorkerResultContract(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review",
-			"gc.max_attempts": "2",
-			"gc.on_exhausted": "hard_fail",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review",
+			"pc.max_attempts": "2",
+			"pc.on_exhausted": "hard_fail",
 		},
 	})
 	run2 := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -2070,26 +2070,26 @@ func TestProcessRetryEvalExhaustsInvalidWorkerResultContract(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-run",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review.run.2",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "2",
-			"gc.max_attempts":    "2",
-			"gc.on_exhausted":    "hard_fail",
+			"pc.kind":            "retry-run",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review.run.2",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "2",
+			"pc.max_attempts":    "2",
+			"pc.on_exhausted":    "hard_fail",
 		},
 	})
 	eval2 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review eval 2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.root_bead_id":    root.ID,
-			"gc.step_ref":        "demo.review.eval.2",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "2",
-			"gc.max_attempts":    "2",
-			"gc.on_exhausted":    "hard_fail",
+			"pc.kind":            "retry-eval",
+			"pc.root_bead_id":    root.ID,
+			"pc.step_ref":        "demo.review.eval.2",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "2",
+			"pc.max_attempts":    "2",
+			"pc.on_exhausted":    "hard_fail",
 		},
 	})
 	mustDepAdd(t, store, logical.ID, eval2.ID, "blocks")
@@ -2104,14 +2104,14 @@ func TestProcessRetryEvalExhaustsInvalidWorkerResultContract(t *testing.T) {
 	}
 
 	logicalAfter := mustGetBead(t, store, logical.ID)
-	if logicalAfter.Status != "closed" || logicalAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("logical = status %q outcome %q, want closed/fail", logicalAfter.Status, logicalAfter.Metadata["gc.outcome"])
+	if logicalAfter.Status != "closed" || logicalAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("logical = status %q outcome %q, want closed/fail", logicalAfter.Status, logicalAfter.Metadata["pc.outcome"])
 	}
-	if logicalAfter.Metadata["gc.failure_class"] != "transient" {
-		t.Fatalf("logical gc.failure_class = %q, want transient", logicalAfter.Metadata["gc.failure_class"])
+	if logicalAfter.Metadata["pc.failure_class"] != "transient" {
+		t.Fatalf("logical pc.failure_class = %q, want transient", logicalAfter.Metadata["pc.failure_class"])
 	}
-	if logicalAfter.Metadata["gc.failure_reason"] != "missing_outcome" {
-		t.Fatalf("logical gc.failure_reason = %q, want missing_outcome", logicalAfter.Metadata["gc.failure_reason"])
+	if logicalAfter.Metadata["pc.failure_reason"] != "missing_outcome" {
+		t.Fatalf("logical pc.failure_reason = %q, want missing_outcome", logicalAfter.Metadata["pc.failure_reason"])
 	}
 }
 
@@ -2126,25 +2126,25 @@ func TestProcessRetryEvalRetriesDistinctInvalidWorkerResultContracts(t *testing.
 		{
 			name: "pass with failure metadata",
 			meta: map[string]string{
-				"gc.outcome":        "pass",
-				"gc.failure_class":  "transient",
-				"gc.failure_reason": "rate_limited",
+				"pc.outcome":        "pass",
+				"pc.failure_class":  "transient",
+				"pc.failure_reason": "rate_limited",
 			},
 			reason: "pass_with_failure_metadata",
 		},
 		{
 			name: "fail with unknown failure class",
 			meta: map[string]string{
-				"gc.outcome":        "fail",
-				"gc.failure_class":  "mystery",
-				"gc.failure_reason": "weird",
+				"pc.outcome":        "fail",
+				"pc.failure_class":  "mystery",
+				"pc.failure_reason": "weird",
 			},
 			reason: "unknown_failure_class",
 		},
 		{
 			name: "unknown outcome value",
 			meta: map[string]string{
-				"gc.outcome": "maybe",
+				"pc.outcome": "maybe",
 			},
 			reason: "invalid_outcome_value",
 		},
@@ -2159,29 +2159,29 @@ func TestProcessRetryEvalRetriesDistinctInvalidWorkerResultContracts(t *testing.
 				Title: "workflow",
 				Type:  "task",
 				Metadata: map[string]string{
-					"gc.kind":             "workflow",
-					"gc.formula_contract": "graph.v2",
+					"pc.kind":             "workflow",
+					"pc.formula_contract": "graph.v2",
 				},
 			})
 			logical := mustCreateWorkflowBead(t, store, beads.Bead{
 				Title: "review",
 				Type:  "task",
 				Metadata: map[string]string{
-					"gc.kind":         "retry",
-					"gc.root_bead_id": root.ID,
-					"gc.step_ref":     "demo.review",
-					"gc.max_attempts": "3",
-					"gc.on_exhausted": "hard_fail",
+					"pc.kind":         "retry",
+					"pc.root_bead_id": root.ID,
+					"pc.step_ref":     "demo.review",
+					"pc.max_attempts": "3",
+					"pc.on_exhausted": "hard_fail",
 				},
 			})
 			run1Meta := map[string]string{
-				"gc.kind":            "retry-run",
-				"gc.root_bead_id":    root.ID,
-				"gc.step_ref":        "demo.review.run.1",
-				"gc.logical_bead_id": logical.ID,
-				"gc.attempt":         "1",
-				"gc.max_attempts":    "3",
-				"gc.on_exhausted":    "hard_fail",
+				"pc.kind":            "retry-run",
+				"pc.root_bead_id":    root.ID,
+				"pc.step_ref":        "demo.review.run.1",
+				"pc.logical_bead_id": logical.ID,
+				"pc.attempt":         "1",
+				"pc.max_attempts":    "3",
+				"pc.on_exhausted":    "hard_fail",
 			}
 			for key, value := range tc.meta {
 				run1Meta[key] = value
@@ -2196,13 +2196,13 @@ func TestProcessRetryEvalRetriesDistinctInvalidWorkerResultContracts(t *testing.
 				Title: "review eval 1",
 				Type:  "task",
 				Metadata: map[string]string{
-					"gc.kind":            "retry-eval",
-					"gc.root_bead_id":    root.ID,
-					"gc.step_ref":        "demo.review.eval.1",
-					"gc.logical_bead_id": logical.ID,
-					"gc.attempt":         "1",
-					"gc.max_attempts":    "3",
-					"gc.on_exhausted":    "hard_fail",
+					"pc.kind":            "retry-eval",
+					"pc.root_bead_id":    root.ID,
+					"pc.step_ref":        "demo.review.eval.1",
+					"pc.logical_bead_id": logical.ID,
+					"pc.attempt":         "1",
+					"pc.max_attempts":    "3",
+					"pc.on_exhausted":    "hard_fail",
 				},
 			})
 			mustDepAdd(t, store, logical.ID, eval1.ID, "blocks")
@@ -2217,8 +2217,8 @@ func TestProcessRetryEvalRetriesDistinctInvalidWorkerResultContracts(t *testing.
 			}
 
 			logicalAfter := mustGetBead(t, store, logical.ID)
-			if logicalAfter.Metadata["gc.failure_reason"] != tc.reason {
-				t.Fatalf("logical gc.failure_reason = %q, want %q", logicalAfter.Metadata["gc.failure_reason"], tc.reason)
+			if logicalAfter.Metadata["pc.failure_reason"] != tc.reason {
+				t.Fatalf("logical pc.failure_reason = %q, want %q", logicalAfter.Metadata["pc.failure_reason"], tc.reason)
 			}
 		})
 	}
@@ -2232,18 +2232,18 @@ func TestProcessScopeCheckSkipsOpenRetryDescendantsOnAbort(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.body",
-			"gc.scope_role":   "body",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.body",
+			"pc.scope_role":   "body",
 		},
 	})
 	failed := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -2251,49 +2251,49 @@ func TestProcessScopeCheckSkipsOpenRetryDescendantsOnAbort(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "fail",
+			"pc.root_bead_id": root.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "fail",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": root.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": root.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.step_ref":     "demo.review",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.step_ref":     "demo.review",
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review attempt 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry-run",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review.run.1",
+			"pc.kind":         "retry-run",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review.run.1",
 		},
 	})
 	eval1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review eval 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry-eval",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.review.eval.1",
+			"pc.kind":         "retry-eval",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.review.eval.1",
 		},
 	})
 	mustDepAdd(t, store, control.ID, failed.ID, "blocks")
@@ -2313,8 +2313,8 @@ func TestProcessScopeCheckSkipsOpenRetryDescendantsOnAbort(t *testing.T) {
 		if bead.Status != "closed" {
 			t.Fatalf("%s status = %q, want closed", beadID, bead.Status)
 		}
-		if bead.Metadata["gc.outcome"] != "skipped" {
-			t.Fatalf("%s gc.outcome = %q, want skipped", beadID, bead.Metadata["gc.outcome"])
+		if bead.Metadata["pc.outcome"] != "skipped" {
+			t.Fatalf("%s pc.outcome = %q, want skipped", beadID, bead.Metadata["pc.outcome"])
 		}
 	}
 }
@@ -2327,18 +2327,18 @@ func TestProcessScopeCheckSkipsOpenRalphIterationDescendantsOnAbort(t *testing.T
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.body",
-			"gc.scope_role":   "body",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.body",
+			"pc.scope_role":   "body",
 		},
 	})
 	failed := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -2346,58 +2346,58 @@ func TestProcessScopeCheckSkipsOpenRalphIterationDescendantsOnAbort(t *testing.T
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "fail",
+			"pc.root_bead_id": root.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "fail",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": root.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": root.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review loop",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": root.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.step_id":      "review-loop",
-			"gc.step_ref":     "demo.review-loop",
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": root.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.step_id":      "review-loop",
+			"pc.step_ref":     "demo.review-loop",
 		},
 	})
 	iterationChild := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review claude",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":          "retry",
-			"gc.root_bead_id":  root.ID,
-			"gc.scope_ref":     "review-loop.iteration.1",
-			"gc.scope_role":    "member",
-			"gc.ralph_step_id": "review-loop",
-			"gc.attempt":       "1",
-			"gc.step_ref":      "demo.review-loop.iteration.1.review-claude",
+			"pc.kind":          "retry",
+			"pc.root_bead_id":  root.ID,
+			"pc.scope_ref":     "review-loop.iteration.1",
+			"pc.scope_role":    "member",
+			"pc.ralph_step_id": "review-loop",
+			"pc.attempt":       "1",
+			"pc.step_ref":      "demo.review-loop.iteration.1.review-claude",
 		},
 	})
 	iterationControl := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for review claude",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":          "scope-check",
-			"gc.root_bead_id":  root.ID,
-			"gc.scope_ref":     "review-loop.iteration.1",
-			"gc.scope_role":    "control",
-			"gc.ralph_step_id": "review-loop",
-			"gc.attempt":       "1",
-			"gc.step_ref":      "demo.review-loop.iteration.1.review-claude-scope-check",
+			"pc.kind":          "scope-check",
+			"pc.root_bead_id":  root.ID,
+			"pc.scope_ref":     "review-loop.iteration.1",
+			"pc.scope_role":    "control",
+			"pc.ralph_step_id": "review-loop",
+			"pc.attempt":       "1",
+			"pc.step_ref":      "demo.review-loop.iteration.1.review-claude-scope-check",
 		},
 	})
 	mustDepAdd(t, store, control.ID, failed.ID, "blocks")
@@ -2417,14 +2417,14 @@ func TestProcessScopeCheckSkipsOpenRalphIterationDescendantsOnAbort(t *testing.T
 		if bead.Status != "closed" {
 			t.Fatalf("%s status = %q, want closed", beadID, bead.Status)
 		}
-		if bead.Metadata["gc.outcome"] != "skipped" {
-			t.Fatalf("%s gc.outcome = %q, want skipped", beadID, bead.Metadata["gc.outcome"])
+		if bead.Metadata["pc.outcome"] != "skipped" {
+			t.Fatalf("%s pc.outcome = %q, want skipped", beadID, bead.Metadata["pc.outcome"])
 		}
 	}
 }
 
 // writeRequiredRetryArtifact creates a non-empty artifact file inside worktree
-// and returns its basename for use as a gc.required_artifact template.
+// and returns its basename for use as a pc.required_artifact template.
 func writeRequiredRetryArtifact(t *testing.T, worktree, name string) string {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(worktree, name), []byte("artifact\n"), 0o644); err != nil {
@@ -2436,7 +2436,7 @@ func writeRequiredRetryArtifact(t *testing.T, worktree, name string) string {
 // TestClassifyRetryAttemptWithPostconditionsResolvesSourceBeadAcrossStores pins
 // the split-city required-artifact source read: the workflow root lives in the
 // graph store, but the source bead carrying work_dir lives in another scope's
-// store named by gc.source_store_ref. Reading the source through the ambient
+// store named by pc.source_store_ref. Reading the source through the ambient
 // graph store gets a clean ErrNotFound and misclassifies a genuinely-passing
 // attempt as transient missing_required_artifact_context, burning retries.
 func TestClassifyRetryAttemptWithPostconditionsResolvesSourceBeadAcrossStores(t *testing.T) {
@@ -2456,9 +2456,9 @@ func TestClassifyRetryAttemptWithPostconditionsResolvesSourceBeadAcrossStores(t 
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.source_bead_id":   source.ID,
-			"gc.source_store_ref": "city:foo",
+			"pc.kind":             "workflow",
+			"pc.source_bead_id":   source.ID,
+			"pc.source_store_ref": "city:foo",
 		},
 	})
 
@@ -2469,9 +2469,9 @@ func TestClassifyRetryAttemptWithPostconditionsResolvesSourceBeadAcrossStores(t 
 	}}
 	got, err := classifyRetryAttemptWithPostconditions(graphStore, beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":           "pass",
-			"gc.root_bead_id":      root.ID,
-			"gc.required_artifact": artifact,
+			"pc.outcome":           "pass",
+			"pc.root_bead_id":      root.ID,
+			"pc.required_artifact": artifact,
 		},
 	}, opts)
 	if err != nil {
@@ -2486,7 +2486,7 @@ func TestClassifyRetryAttemptWithPostconditionsResolvesSourceBeadAcrossStores(t 
 }
 
 // TestClassifyRetryAttemptWithPostconditionsCrossStoreSourceWithoutResolverFailsLoud:
-// a gc.source_store_ref present but no resolver wired must fail loud, not
+// a pc.source_store_ref present but no resolver wired must fail loud, not
 // silently burn a retry attempt with a fabricated
 // missing_required_artifact_context reason.
 func TestClassifyRetryAttemptWithPostconditionsCrossStoreSourceWithoutResolverFailsLoud(t *testing.T) {
@@ -2497,17 +2497,17 @@ func TestClassifyRetryAttemptWithPostconditionsCrossStoreSourceWithoutResolverFa
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.source_bead_id":   "hq-source", // deliberately absent from graphStore
-			"gc.source_store_ref": "city:foo",
+			"pc.kind":             "workflow",
+			"pc.source_bead_id":   "hq-source", // deliberately absent from graphStore
+			"pc.source_store_ref": "city:foo",
 		},
 	})
 
 	_, err := classifyRetryAttemptWithPostconditions(graphStore, beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":           "pass",
-			"gc.root_bead_id":      root.ID,
-			"gc.required_artifact": "codex-review.md",
+			"pc.outcome":           "pass",
+			"pc.root_bead_id":      root.ID,
+			"pc.required_artifact": "codex-review.md",
 		},
 	}, ProcessOptions{}) // nil ResolveStoreRef
 	if err == nil {
@@ -2519,7 +2519,7 @@ func TestClassifyRetryAttemptWithPostconditionsCrossStoreSourceWithoutResolverFa
 }
 
 // TestClassifyRetryAttemptWithPostconditionsResolvesInputConvoyViaMemberStores:
-// the gc.input_convoy_id hop carries no store ref on the root — a convoy is a
+// the pc.input_convoy_id hop carries no store ref on the root — a convoy is a
 // work bead, so on a split city it lives in the work store while the root and
 // the retry control run in the graph store. The read must federate through
 // opts.MemberStores (the work-store tail), exactly like the drain lane.
@@ -2540,16 +2540,16 @@ func TestClassifyRetryAttemptWithPostconditionsResolvesInputConvoyViaMemberStore
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "workflow",
-			"gc.input_convoy_id": convoy.ID,
+			"pc.kind":            "workflow",
+			"pc.input_convoy_id": convoy.ID,
 		},
 	})
 
 	got, err := classifyRetryAttemptWithPostconditions(graphStore, beads.Bead{
 		Metadata: map[string]string{
-			"gc.outcome":           "pass",
-			"gc.root_bead_id":      root.ID,
-			"gc.required_artifact": artifact,
+			"pc.outcome":           "pass",
+			"pc.root_bead_id":      root.ID,
+			"pc.required_artifact": artifact,
 		},
 	}, ProcessOptions{MemberStores: []beads.Store{workStore}})
 	if err != nil {

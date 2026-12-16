@@ -2,7 +2,7 @@ package events
 
 // ExecutionClaimWindowExpiredPayload is the typed payload for
 // execution.claim_window_expired events. It is the fleet's own orphan report:
-// InvocationAgeMS is how long the refusing `gc hook --claim` process had been
+// InvocationAgeMS is how long the refusing `pc hook --claim` process had been
 // running when it reached the mutation, and ParentAlive is false when that
 // process has been reparented to init — the process-table signature of a
 // provider tool call that was killed or abandoned while its claim command

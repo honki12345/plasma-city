@@ -11,7 +11,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-const skipCLIDocAnnotation = "gc.docgen.skip"
+const skipCLIDocAnnotation = "pc.docgen.skip"
 
 func escapeMDXText(s string) string {
 	s = strings.ReplaceAll(s, "<", "&lt;")
@@ -25,7 +25,7 @@ func escapeMDXText(s string) string {
 // Hidden commands are skipped. The output format matches config.md style:
 // H2 headings per command, synopsis, examples, flags table, subcommands table.
 func RenderCLIMarkdown(w io.Writer, root *cobra.Command) error {
-	if _, err := fmt.Fprintf(w, "---\ntitle: \"CLI Reference\"\ndescription: \"Every gc command, flag, and example, generated from the CLI definitions.\"\n---\n\n"); err != nil {
+	if _, err := fmt.Fprintf(w, "---\ntitle: \"CLI Reference\"\ndescription: \"Every pc command, flag, and example, generated from the CLI definitions.\"\n---\n\n"); err != nil {
 		return err
 	}
 	if _, err := fmt.Fprintf(w, "> **Auto-generated** — do not edit. Run `go run ./cmd/genschema` to regenerate.\n\n"); err != nil {

@@ -4,7 +4,7 @@ schema = 2
 
 [global]
 session_live = [
-    "printf 'gc session=%s agent=%s workdir=%s\n' '{{.Session}}' '{{.Agent}}' '{{.WorkDir}}'",
+    "printf 'pc session=%s agent=%s workdir=%s\n' '{{.Session}}' '{{.Agent}}' '{{.WorkDir}}'",
 ]
 
 [[named_session]]

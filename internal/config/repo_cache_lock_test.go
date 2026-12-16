@@ -39,12 +39,12 @@ func TestWithRepoCacheReadLockCreatesLockFileForExistingRoot(t *testing.T) {
 
 func TestRepoCacheRootForPathUsesKnownCacheRootsOnly(t *testing.T) {
 	home := t.TempDir()
-	gcHome := filepath.Join(t.TempDir(), "gc-home")
+	gcHome := filepath.Join(t.TempDir(), "pc-home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
-	t.Setenv("GC_HOME", gcHome)
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
+	t.Setenv("PC_HOME", gcHome)
 
-	homeRoot := filepath.Join(home, ".gc", "cache", "repos")
+	homeRoot := filepath.Join(home, ".pc", "cache", "repos")
 	gcHomeRoot := filepath.Join(gcHome, "cache", "repos")
 	for _, tc := range []struct {
 		name string
@@ -59,7 +59,7 @@ func TestRepoCacheRootForPathUsesKnownCacheRootsOnly(t *testing.T) {
 			ok:   true,
 		},
 		{
-			name: "gc home cache child",
+			name: "pc home cache child",
 			path: filepath.Join(gcHomeRoot, "def456", "pack.toml"),
 			root: gcHomeRoot,
 			ok:   true,

@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // stubAdapter is a TransportAdapter that records Publish calls and returns a
@@ -333,7 +333,7 @@ func TestHandleOutbound_BindingMismatchRejected(t *testing.T) {
 		t.Fatalf("adapter publishes = %d, want 0 on rejection", len(adapter.publishs))
 	}
 	// The rejection is no longer silent: a structured mismatch warning fires
-	// so the cross-wire is observable (RCA gc-5aie6). No outbound event,
+	// so the cross-wire is observable (RCA pc-5aie6). No outbound event,
 	// because nothing was published.
 	if len(*captured) != 1 {
 		t.Fatalf("captured events = %d, want 1 (mismatch warning) on rejection", len(*captured))

@@ -4,11 +4,11 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // TestStartupHintsToRuntimeConfigPropagatesEveryField is the anti-omission
-// guard for gc-0tna7 / gc-wuofg. It reflectively sets every StartupHints field
+// guard for pc-0tna7 / pc-wuofg. It reflectively sets every StartupHints field
 // to a non-zero value and asserts ToRuntimeConfig copies each one to the
 // same-named runtime.Config field. When StartupHints grows a field and the
 // projection is not updated, this fails — instead of the field silently

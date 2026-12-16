@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runproj"
 )
 
 type beadSeed struct {
@@ -27,8 +27,8 @@ type beadSeed struct {
 // comes back empty and this fails.
 func TestRunViewRoundTripFromNotifyChange(t *testing.T) {
 	created := time.Date(2026, 7, 4, 8, 0, 0, 0, time.UTC)
-	// A graph.v2 run root (gc.formula_contract=graph.v2 / gc.kind=run) plus a
-	// child step bead carrying gc.step_id — the shape the run view groups on.
+	// A graph.v2 run root (pc.formula_contract=graph.v2 / pc.kind=run) plus a
+	// child step bead carrying pc.step_id — the shape the run view groups on.
 	root := beads.Bead{
 		ID:        "gcg-run-root",
 		Title:     "adopt PR #7",
@@ -84,7 +84,7 @@ func TestRunViewRoundTripFromNotifyChange(t *testing.T) {
 
 // recordThroughNotifyChange emits each seed through the real
 // CachingStore.notifyChange producer and captures the events.Events the record
-// site (cmd/gc/api_state.go onChange closure) would build from the
+// site (cmd/pc/api_state.go onChange closure) would build from the
 // (eventType, id, runID, sessionID, stepID, payload) callback.
 func recordThroughNotifyChange(t *testing.T, seeds ...beadSeed) []events.Event {
 	t.Helper()

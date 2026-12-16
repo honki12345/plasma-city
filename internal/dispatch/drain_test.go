@@ -10,13 +10,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	convoycore "github.com/gastownhall/gascity/internal/convoy"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/formulatest"
-	"github.com/gastownhall/gascity/internal/graphv2"
-	"github.com/gastownhall/gascity/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	convoycore "github.com/honki12345/plasma-city/internal/convoy"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/formulatest"
+	"github.com/honki12345/plasma-city/internal/graphv2"
+	"github.com/honki12345/plasma-city/internal/molecule"
 )
 
 func TestProcessDrainSeparateExpandsConvoyIntoUnitRoots(t *testing.T) {
@@ -33,8 +33,8 @@ func TestProcessDrainSeparateExpandsConvoyIntoUnitRoots(t *testing.T) {
 		t.Fatalf("result = %+v, want drain-expanded with two units and two roots", result)
 	}
 	drain = mustGetBead(t, store, drain.ID)
-	if got := drain.Metadata["gc.drain_state"]; got != "expanded" {
-		t.Fatalf("gc.drain_state = %q, want expanded", got)
+	if got := drain.Metadata["pc.drain_state"]; got != "expanded" {
+		t.Fatalf("pc.drain_state = %q, want expanded", got)
 	}
 	manifest := mustDrainManifest(t, drain)
 	if len(manifest.Rows) != 2 {
@@ -45,17 +45,17 @@ func TestProcessDrainSeparateExpandsConvoyIntoUnitRoots(t *testing.T) {
 			t.Fatalf("row = %+v, want wired unit/root", row)
 		}
 		unit := mustGetBead(t, store, row.UnitConvoyID)
-		if unit.Type != "convoy" || unit.Metadata["gc.synthetic_kind"] != "drain-unit-convoy" {
+		if unit.Type != "convoy" || unit.Metadata["pc.synthetic_kind"] != "drain-unit-convoy" {
 			t.Fatalf("unit = %+v, want drain-unit convoy", unit)
 		}
 		root := mustGetBead(t, store, row.ItemRootID)
-		if root.Metadata["gc.input_convoy_id"] != row.UnitConvoyID {
-			t.Fatalf("item root input convoy = %q, want %q", root.Metadata["gc.input_convoy_id"], row.UnitConvoyID)
+		if root.Metadata["pc.input_convoy_id"] != row.UnitConvoyID {
+			t.Fatalf("item root input convoy = %q, want %q", root.Metadata["pc.input_convoy_id"], row.UnitConvoyID)
 		}
-		if root.Metadata["gc.drain_control_id"] != drain.ID {
+		if root.Metadata["pc.drain_control_id"] != drain.ID {
 			t.Fatalf("item root metadata = %#v, missing drain control", root.Metadata)
 		}
-		if root.Metadata["gc.graphv2_root_key"] == row.ItemRootKey {
+		if root.Metadata["pc.graphv2_root_key"] == row.ItemRootKey {
 			t.Fatalf("item root graphv2 key = item root key %q, want formula-level key", row.ItemRootKey)
 		}
 	}
@@ -66,8 +66,8 @@ func TestProcessDrainSeparateProjectsMemberDependenciesOntoItemWorkflows(t *test
 	dir := t.TempDir()
 	writeDrainItemFormula(t, dir)
 	store, drain := seedDrainWorkflow(t)
-	parentRoot := mustGetBead(t, store, drain.Metadata["gc.root_bead_id"])
-	members, err := convoycore.Members(store, parentRoot.Metadata["gc.input_convoy_id"], false)
+	parentRoot := mustGetBead(t, store, drain.Metadata["pc.root_bead_id"])
+	members, err := convoycore.Members(store, parentRoot.Metadata["pc.input_convoy_id"], false)
 	if err != nil {
 		t.Fatalf("Members: %v", err)
 	}
@@ -124,8 +124,8 @@ func TestProcessDrainSeparateCreatesDependentItemWorkflowsBlocked(t *testing.T) 
 	dir := t.TempDir()
 	writeDrainItemFormula(t, dir)
 	mem, drain := seedDrainWorkflow(t)
-	parentRoot := mustGetBead(t, mem, drain.Metadata["gc.root_bead_id"])
-	members, err := convoycore.Members(mem, parentRoot.Metadata["gc.input_convoy_id"], false)
+	parentRoot := mustGetBead(t, mem, drain.Metadata["pc.root_bead_id"])
+	members, err := convoycore.Members(mem, parentRoot.Metadata["pc.input_convoy_id"], false)
 	if err != nil {
 		t.Fatalf("Members: %v", err)
 	}
@@ -143,17 +143,17 @@ func TestProcessDrainSeparateCreatesDependentItemWorkflowsBlocked(t *testing.T) 
 	store := &createObservingStore{
 		Store: mem,
 		onCreate: func(created beads.Bead) {
-			if created.Metadata["gc.drain_member_id"] == firstMember.ID && created.Metadata["gc.kind"] == "workflow" {
+			if created.Metadata["pc.drain_member_id"] == firstMember.ID && created.Metadata["pc.kind"] == "workflow" {
 				firstRootID = created.ID
 			}
 			if firstRootID == "" {
 				return
 			}
-			if created.Metadata["gc.drain_member_id"] == secondMember.ID && created.Metadata["gc.kind"] == "workflow" {
+			if created.Metadata["pc.drain_member_id"] == secondMember.ID && created.Metadata["pc.kind"] == "workflow" {
 				secondRootID = created.ID
 				secondRootCreatedBlocked = beadNeedsContains(created.Needs, firstRootID)
 			}
-			if secondRootID != "" && strings.HasPrefix(created.Title, "Work ") && (created.ParentID == secondRootID || created.Metadata["gc.root_bead_id"] == secondRootID) {
+			if secondRootID != "" && strings.HasPrefix(created.Title, "Work ") && (created.ParentID == secondRootID || created.Metadata["pc.root_bead_id"] == secondRootID) {
 				secondWorkCreatedBlocked = beadNeedsContains(created.Needs, firstRootID)
 			}
 		},
@@ -192,14 +192,14 @@ func TestProcessDrainSeparateTopologicallyOrdersMembersBeforeCreation(t *testing
 	store := &createObservingStore{
 		Store: mem,
 		onCreate: func(created beads.Bead) {
-			if created.Metadata["gc.drain_member_id"] == blocker.ID && created.Metadata["gc.kind"] == "workflow" {
+			if created.Metadata["pc.drain_member_id"] == blocker.ID && created.Metadata["pc.kind"] == "workflow" {
 				blockerRootID = created.ID
 			}
-			if created.Metadata["gc.drain_member_id"] == dependent.ID && created.Metadata["gc.kind"] == "workflow" {
+			if created.Metadata["pc.drain_member_id"] == dependent.ID && created.Metadata["pc.kind"] == "workflow" {
 				dependentRootID = created.ID
 				dependentRootCreatedBlocked = blockerRootID != "" && beadNeedsContains(created.Needs, blockerRootID)
 			}
-			if dependentRootID != "" && strings.HasPrefix(created.Title, "Work ") && (created.ParentID == dependentRootID || created.Metadata["gc.root_bead_id"] == dependentRootID) {
+			if dependentRootID != "" && strings.HasPrefix(created.Title, "Work ") && (created.ParentID == dependentRootID || created.Metadata["pc.root_bead_id"] == dependentRootID) {
 				dependentWorkCreatedBlocked = blockerRootID != "" && beadNeedsContains(created.Needs, blockerRootID)
 			}
 		},
@@ -321,9 +321,9 @@ func TestProcessDrainSeparateSucceedsForEmptyInputConvoy(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.input_convoy_id":  parent.ID,
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.input_convoy_id":  parent.ID,
 		},
 	})
 	if err != nil {
@@ -333,11 +333,11 @@ func TestProcessDrainSeparateSucceedsForEmptyInputConvoy(t *testing.T) {
 		Title: "drain",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":                "drain",
-			"gc.root_bead_id":        root.ID,
-			"gc.drain_context":       "separate",
-			"gc.drain_formula":       "drain-item",
-			"gc.drain_member_access": "read",
+			"pc.kind":                "drain",
+			"pc.root_bead_id":        root.ID,
+			"pc.drain_context":       "separate",
+			"pc.drain_formula":       "drain-item",
+			"pc.drain_member_access": "read",
 		},
 	})
 	if err != nil {
@@ -352,8 +352,8 @@ func TestProcessDrainSeparateSucceedsForEmptyInputConvoy(t *testing.T) {
 		t.Fatalf("Action = %q, want drain-succeeded", result.Action)
 	}
 	drain = mustGetBead(t, store, drain.ID)
-	if drain.Status != "closed" || drain.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("drain = status %q outcome %q, want closed/pass", drain.Status, drain.Metadata["gc.outcome"])
+	if drain.Status != "closed" || drain.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("drain = status %q outcome %q, want closed/pass", drain.Status, drain.Metadata["pc.outcome"])
 	}
 	manifest := mustDrainManifest(t, drain)
 	if len(manifest.Rows) != 0 {
@@ -366,7 +366,7 @@ func TestProcessDrainSeparateFailsClosedWhenMaxUnitsExceeded(t *testing.T) {
 	dir := t.TempDir()
 	writeDrainItemFormula(t, dir)
 	store, drain := seedDrainWorkflow(t)
-	if err := store.SetMetadata(drain.ID, "gc.drain_max_units", "1"); err != nil {
+	if err := store.SetMetadata(drain.ID, "pc.drain_max_units", "1"); err != nil {
 		t.Fatalf("SetMetadata(max units): %v", err)
 	}
 
@@ -378,11 +378,11 @@ func TestProcessDrainSeparateFailsClosedWhenMaxUnitsExceeded(t *testing.T) {
 		t.Fatalf("Action = %q, want drain-limit-exceeded", result.Action)
 	}
 	drain = mustGetBead(t, store, drain.ID)
-	if drain.Status != "closed" || drain.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("drain = status %q outcome %q, want closed/fail", drain.Status, drain.Metadata["gc.outcome"])
+	if drain.Status != "closed" || drain.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("drain = status %q outcome %q, want closed/fail", drain.Status, drain.Metadata["pc.outcome"])
 	}
-	if got := drain.Metadata["gc.failure_reason"]; got != "limit_exceeded" {
-		t.Fatalf("gc.failure_reason = %q, want limit_exceeded", got)
+	if got := drain.Metadata["pc.failure_reason"]; got != "limit_exceeded" {
+		t.Fatalf("pc.failure_reason = %q, want limit_exceeded", got)
 	}
 }
 
@@ -392,11 +392,11 @@ func TestProcessDrainSharedAdvancesOneItemAtATime(t *testing.T) {
 	writeDrainItemFormula(t, dir)
 	store, drain := seedDrainWorkflow(t)
 	if err := store.SetMetadataBatch(drain.ID, map[string]string{
-		"gc.drain_context":            "shared",
-		"gc.drain_member_access":      "exclusive",
-		"gc.drain_on_item_failure":    "skip_remaining",
-		"gc.drain_item_single_lane":   "true",
-		"gc.drain_continuation_group": "impl",
+		"pc.drain_context":            "shared",
+		"pc.drain_member_access":      "exclusive",
+		"pc.drain_on_item_failure":    "skip_remaining",
+		"pc.drain_item_single_lane":   "true",
+		"pc.drain_continuation_group": "impl",
 	}); err != nil {
 		t.Fatalf("SetMetadataBatch(shared drain): %v", err)
 	}
@@ -419,14 +419,14 @@ func TestProcessDrainSharedAdvancesOneItemAtATime(t *testing.T) {
 	}
 	firstRoot := mustGetBead(t, store, manifest.Rows[0].ItemRootID)
 	group := "drain:" + drain.ID + ":impl"
-	assertFormulaStepMetadata(t, store, firstRoot.ID, "gc.continuation_group", group)
-	assertFormulaStepMetadata(t, store, firstRoot.ID, "gc.session_affinity", "require")
+	assertFormulaStepMetadata(t, store, firstRoot.ID, "pc.continuation_group", group)
+	assertFormulaStepMetadata(t, store, firstRoot.ID, "pc.session_affinity", "require")
 	firstMember := mustGetBead(t, store, manifest.Rows[0].MemberID)
-	if got := firstMember.Metadata["gc.exclusive_drain_reservation"]; got != drain.ID {
+	if got := firstMember.Metadata["pc.exclusive_drain_reservation"]; got != drain.ID {
 		t.Fatalf("first member reservation = %q, want %s", got, drain.ID)
 	}
 
-	if err := updateMetadataAndClose(store, firstRoot.ID, map[string]string{"gc.outcome": "pass"}); err != nil {
+	if err := updateMetadataAndClose(store, firstRoot.ID, map[string]string{"pc.outcome": "pass"}); err != nil {
 		t.Fatalf("close first root pass: %v", err)
 	}
 	result, err = ProcessControl(store, mustGetBead(t, store, drain.ID), ProcessOptions{FormulaSearchPaths: []string{dir}})
@@ -441,7 +441,7 @@ func TestProcessDrainSharedAdvancesOneItemAtATime(t *testing.T) {
 		t.Fatalf("second row = %+v, want materialized", manifest.Rows[1])
 	}
 	secondRootID := manifest.Rows[1].ItemRootID
-	if err := updateMetadataAndClose(store, secondRootID, map[string]string{"gc.outcome": "pass"}); err != nil {
+	if err := updateMetadataAndClose(store, secondRootID, map[string]string{"pc.outcome": "pass"}); err != nil {
 		t.Fatalf("close second root pass: %v", err)
 	}
 	result, err = ProcessControl(store, mustGetBead(t, store, drain.ID), ProcessOptions{FormulaSearchPaths: []string{dir}})
@@ -454,7 +454,7 @@ func TestProcessDrainSharedAdvancesOneItemAtATime(t *testing.T) {
 	manifest = mustDrainManifest(t, mustGetBead(t, store, drain.ID))
 	for _, row := range manifest.Rows {
 		member := mustGetBead(t, store, row.MemberID)
-		if got := strings.TrimSpace(member.Metadata["gc.exclusive_drain_reservation"]); got != "" {
+		if got := strings.TrimSpace(member.Metadata["pc.exclusive_drain_reservation"]); got != "" {
 			t.Fatalf("member %s reservation = %q, want released", row.MemberID, got)
 		}
 	}
@@ -466,9 +466,9 @@ func TestProcessDrainSharedSkipsRemainingAfterFailure(t *testing.T) {
 	writeDrainItemFormula(t, dir)
 	store, drain := seedDrainWorkflow(t)
 	if err := store.SetMetadataBatch(drain.ID, map[string]string{
-		"gc.drain_context":          "shared",
-		"gc.drain_on_item_failure":  "skip_remaining",
-		"gc.drain_item_single_lane": "true",
+		"pc.drain_context":          "shared",
+		"pc.drain_on_item_failure":  "skip_remaining",
+		"pc.drain_item_single_lane": "true",
 	}); err != nil {
 		t.Fatalf("SetMetadataBatch(shared drain): %v", err)
 	}
@@ -479,8 +479,8 @@ func TestProcessDrainSharedSkipsRemainingAfterFailure(t *testing.T) {
 	drain = mustGetBead(t, store, drain.ID)
 	manifest := mustDrainManifest(t, drain)
 	if err := updateMetadataAndClose(store, manifest.Rows[0].ItemRootID, map[string]string{
-		"gc.outcome":        "fail",
-		"gc.failure_reason": "unit_failed",
+		"pc.outcome":        "fail",
+		"pc.failure_reason": "unit_failed",
 	}); err != nil {
 		t.Fatalf("close first root fail: %v", err)
 	}
@@ -493,7 +493,7 @@ func TestProcessDrainSharedSkipsRemainingAfterFailure(t *testing.T) {
 		t.Fatalf("Action = %q, want drain-failed", result.Action)
 	}
 	drain = mustGetBead(t, store, drain.ID)
-	if drain.Status != "closed" || drain.Metadata["gc.outcome"] != "fail" {
+	if drain.Status != "closed" || drain.Metadata["pc.outcome"] != "fail" {
 		t.Fatalf("drain = %+v, want closed fail", drain)
 	}
 	manifest = mustDrainManifest(t, drain)
@@ -511,9 +511,9 @@ func TestProcessDrainSharedContinuesAfterFailure(t *testing.T) {
 	writeDrainItemFormula(t, dir)
 	store, drain := seedDrainWorkflow(t)
 	if err := store.SetMetadataBatch(drain.ID, map[string]string{
-		"gc.drain_context":          "shared",
-		"gc.drain_on_item_failure":  "continue",
-		"gc.drain_item_single_lane": "true",
+		"pc.drain_context":          "shared",
+		"pc.drain_on_item_failure":  "continue",
+		"pc.drain_item_single_lane": "true",
 	}); err != nil {
 		t.Fatalf("SetMetadataBatch(shared drain): %v", err)
 	}
@@ -523,8 +523,8 @@ func TestProcessDrainSharedContinuesAfterFailure(t *testing.T) {
 	}
 	manifest := mustDrainManifest(t, mustGetBead(t, store, drain.ID))
 	if err := updateMetadataAndClose(store, manifest.Rows[0].ItemRootID, map[string]string{
-		"gc.outcome":        "fail",
-		"gc.failure_reason": "unit_failed",
+		"pc.outcome":        "fail",
+		"pc.failure_reason": "unit_failed",
 	}); err != nil {
 		t.Fatalf("close first root fail: %v", err)
 	}
@@ -547,7 +547,7 @@ func TestProcessDrainSharedContinuesAfterFailure(t *testing.T) {
 	if manifest.Rows[1].ItemRootID == "" || manifest.Rows[1].Status != "wired" {
 		t.Fatalf("second row = %+v, want materialized after first failure", manifest.Rows[1])
 	}
-	if err := updateMetadataAndClose(store, manifest.Rows[1].ItemRootID, map[string]string{"gc.outcome": "pass"}); err != nil {
+	if err := updateMetadataAndClose(store, manifest.Rows[1].ItemRootID, map[string]string{"pc.outcome": "pass"}); err != nil {
 		t.Fatalf("close second root pass: %v", err)
 	}
 	result, err = ProcessControl(store, mustGetBead(t, store, drain.ID), ProcessOptions{FormulaSearchPaths: []string{dir}})
@@ -558,7 +558,7 @@ func TestProcessDrainSharedContinuesAfterFailure(t *testing.T) {
 		t.Fatalf("Action = %q, want drain-failed", result.Action)
 	}
 	drain = mustGetBead(t, store, drain.ID)
-	if drain.Status != "closed" || drain.Metadata["gc.outcome"] != "fail" {
+	if drain.Status != "closed" || drain.Metadata["pc.outcome"] != "fail" {
 		t.Fatalf("drain = %+v, want closed fail", drain)
 	}
 }
@@ -569,7 +569,7 @@ func TestCloseOpenDrainItemRootsPreservesSucceededRows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := updateMetadataAndClose(store, passedRoot.ID, map[string]string{"gc.outcome": "pass"}); err != nil {
+	if err := updateMetadataAndClose(store, passedRoot.ID, map[string]string{"pc.outcome": "pass"}); err != nil {
 		t.Fatalf("close passed root: %v", err)
 	}
 	openRoot, err := store.Create(beads.Bead{Title: "open root", Type: "task"})
@@ -581,7 +581,7 @@ func TestCloseOpenDrainItemRootsPreservesSucceededRows(t *testing.T) {
 		Type:     "task",
 		ParentID: openRoot.ID,
 		Metadata: map[string]string{
-			"gc.root_bead_id": openRoot.ID,
+			"pc.root_bead_id": openRoot.ID,
 		},
 	})
 	if err != nil {
@@ -608,11 +608,11 @@ func TestCloseOpenDrainItemRootsPreservesSucceededRows(t *testing.T) {
 		t.Fatalf("second row status = %q, want failed", got)
 	}
 	openRoot = mustGetBead(t, store, openRoot.ID)
-	if openRoot.Status != "closed" || openRoot.Metadata["gc.outcome"] != "fail" {
+	if openRoot.Status != "closed" || openRoot.Metadata["pc.outcome"] != "fail" {
 		t.Fatalf("open root = %+v, want closed fail", openRoot)
 	}
 	openChild = mustGetBead(t, store, openChild.ID)
-	if openChild.Status != "closed" || openChild.Metadata["gc.outcome"] != "skipped" {
+	if openChild.Status != "closed" || openChild.Metadata["pc.outcome"] != "skipped" {
 		t.Fatalf("open child = %+v, want closed skipped with workflow subtree", openChild)
 	}
 }
@@ -622,15 +622,15 @@ func TestProcessDrainExclusiveReservationConflictFailsClosed(t *testing.T) {
 	dir := t.TempDir()
 	writeDrainItemFormula(t, dir)
 	store, drain := seedDrainWorkflow(t)
-	if err := store.SetMetadata(drain.ID, "gc.drain_member_access", "exclusive"); err != nil {
+	if err := store.SetMetadata(drain.ID, "pc.drain_member_access", "exclusive"); err != nil {
 		t.Fatalf("SetMetadata(exclusive): %v", err)
 	}
-	root := mustGetBead(t, store, drain.Metadata["gc.root_bead_id"])
-	members, err := convoycore.Members(store, root.Metadata["gc.input_convoy_id"], false)
+	root := mustGetBead(t, store, drain.Metadata["pc.root_bead_id"])
+	members, err := convoycore.Members(store, root.Metadata["pc.input_convoy_id"], false)
 	if err != nil {
 		t.Fatalf("Members: %v", err)
 	}
-	if err := store.SetMetadata(members[1].ID, "gc.exclusive_drain_reservation", "other-drain"); err != nil {
+	if err := store.SetMetadata(members[1].ID, "pc.exclusive_drain_reservation", "other-drain"); err != nil {
 		t.Fatalf("SetMetadata(reservation): %v", err)
 	}
 
@@ -642,11 +642,11 @@ func TestProcessDrainExclusiveReservationConflictFailsClosed(t *testing.T) {
 		t.Fatalf("Action = %q, want drain-reservation-failed", result.Action)
 	}
 	drain = mustGetBead(t, store, drain.ID)
-	if drain.Status != "closed" || drain.Metadata["gc.failure_reason"] != "exclusive_reservation_conflict" {
+	if drain.Status != "closed" || drain.Metadata["pc.failure_reason"] != "exclusive_reservation_conflict" {
 		t.Fatalf("drain = %+v, want closed reservation conflict", drain)
 	}
 	firstMember := mustGetBead(t, store, members[0].ID)
-	if got := strings.TrimSpace(firstMember.Metadata["gc.exclusive_drain_reservation"]); got != "" {
+	if got := strings.TrimSpace(firstMember.Metadata["pc.exclusive_drain_reservation"]); got != "" {
 		t.Fatalf("first member reservation = %q, want released after partial conflict", got)
 	}
 	manifest := mustDrainManifest(t, drain)
@@ -660,7 +660,7 @@ func TestProcessDrainExclusiveReservationConflictFailsClosed(t *testing.T) {
 		}
 	}
 	secondMember := mustGetBead(t, store, members[1].ID)
-	if got := secondMember.Metadata["gc.exclusive_drain_reservation"]; got != "other-drain" {
+	if got := secondMember.Metadata["pc.exclusive_drain_reservation"]; got != "other-drain" {
 		t.Fatalf("second member reservation = %q, want other-drain", got)
 	}
 }
@@ -680,7 +680,7 @@ func TestProcessDrainSeparateCompletesAfterItemRootsClose(t *testing.T) {
 		t.Fatalf("ProcessControl(drain before item close) error = %v, want pending", err)
 	}
 	for _, row := range manifest.Rows {
-		if err := updateMetadataAndClose(store, row.ItemRootID, map[string]string{"gc.outcome": "pass"}); err != nil {
+		if err := updateMetadataAndClose(store, row.ItemRootID, map[string]string{"pc.outcome": "pass"}); err != nil {
 			t.Fatalf("close item root %s: %v", row.ItemRootID, err)
 		}
 	}
@@ -693,7 +693,7 @@ func TestProcessDrainSeparateCompletesAfterItemRootsClose(t *testing.T) {
 		t.Fatalf("Action = %q, want drain-succeeded", result.Action)
 	}
 	drain = mustGetBead(t, store, drain.ID)
-	if drain.Status != "closed" || drain.Metadata["gc.outcome"] != "pass" {
+	if drain.Status != "closed" || drain.Metadata["pc.outcome"] != "pass" {
 		t.Fatalf("drain = %+v, want closed pass", drain)
 	}
 }
@@ -703,7 +703,7 @@ func TestProcessDrainSeparateReleasesExclusiveReservationsOnCompletion(t *testin
 	dir := t.TempDir()
 	writeDrainItemFormula(t, dir)
 	store, drain := seedDrainWorkflow(t)
-	if err := store.SetMetadata(drain.ID, "gc.drain_member_access", "exclusive"); err != nil {
+	if err := store.SetMetadata(drain.ID, "pc.drain_member_access", "exclusive"); err != nil {
 		t.Fatalf("SetMetadata(exclusive): %v", err)
 	}
 
@@ -714,10 +714,10 @@ func TestProcessDrainSeparateReleasesExclusiveReservationsOnCompletion(t *testin
 	manifest := mustDrainManifest(t, drain)
 	for _, row := range manifest.Rows {
 		member := mustGetBead(t, store, row.MemberID)
-		if got := member.Metadata["gc.exclusive_drain_reservation"]; got != drain.ID {
+		if got := member.Metadata["pc.exclusive_drain_reservation"]; got != drain.ID {
 			t.Fatalf("member %s reservation = %q, want %s", row.MemberID, got, drain.ID)
 		}
-		if err := updateMetadataAndClose(store, row.ItemRootID, map[string]string{"gc.outcome": "pass"}); err != nil {
+		if err := updateMetadataAndClose(store, row.ItemRootID, map[string]string{"pc.outcome": "pass"}); err != nil {
 			t.Fatalf("close item root %s: %v", row.ItemRootID, err)
 		}
 	}
@@ -731,7 +731,7 @@ func TestProcessDrainSeparateReleasesExclusiveReservationsOnCompletion(t *testin
 	manifest = mustDrainManifest(t, mustGetBead(t, store, drain.ID))
 	for _, row := range manifest.Rows {
 		member := mustGetBead(t, store, row.MemberID)
-		if got := strings.TrimSpace(member.Metadata["gc.exclusive_drain_reservation"]); got != "" {
+		if got := strings.TrimSpace(member.Metadata["pc.exclusive_drain_reservation"]); got != "" {
 			t.Fatalf("member %s reservation = %q, want released", row.MemberID, got)
 		}
 	}
@@ -748,10 +748,10 @@ func TestProcessDrainSeparateFailsOnNonPassItemOutcome(t *testing.T) {
 	}
 	drain = mustGetBead(t, store, drain.ID)
 	manifest := mustDrainManifest(t, drain)
-	if err := updateMetadataAndClose(store, manifest.Rows[0].ItemRootID, map[string]string{"gc.outcome": "pass"}); err != nil {
+	if err := updateMetadataAndClose(store, manifest.Rows[0].ItemRootID, map[string]string{"pc.outcome": "pass"}); err != nil {
 		t.Fatalf("close item root pass: %v", err)
 	}
-	if err := updateMetadataAndClose(store, manifest.Rows[1].ItemRootID, map[string]string{"gc.outcome": "skipped"}); err != nil {
+	if err := updateMetadataAndClose(store, manifest.Rows[1].ItemRootID, map[string]string{"pc.outcome": "skipped"}); err != nil {
 		t.Fatalf("close item root skipped: %v", err)
 	}
 
@@ -763,8 +763,8 @@ func TestProcessDrainSeparateFailsOnNonPassItemOutcome(t *testing.T) {
 		t.Fatalf("Action = %q, want drain-failed", result.Action)
 	}
 	drain = mustGetBead(t, store, drain.ID)
-	if drain.Status != "closed" || drain.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("drain = status %q outcome %q, want closed/fail", drain.Status, drain.Metadata["gc.outcome"])
+	if drain.Status != "closed" || drain.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("drain = status %q outcome %q, want closed/fail", drain.Status, drain.Metadata["pc.outcome"])
 	}
 	manifest = mustDrainManifest(t, drain)
 	if got := manifest.Rows[1].Status; got != "failed" {
@@ -783,15 +783,15 @@ func TestProcessDrainExpandingReusesPersistedManifest(t *testing.T) {
 	}
 	drain = mustGetBead(t, store, drain.ID)
 	manifest := mustDrainManifest(t, drain)
-	if err := store.SetMetadata(drain.ID, "gc.drain_state", "expanding"); err != nil {
+	if err := store.SetMetadata(drain.ID, "pc.drain_state", "expanding"); err != nil {
 		t.Fatalf("rewind drain state: %v", err)
 	}
 	extra, err := store.Create(beads.Bead{Title: "late member", Type: "task"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	root := mustGetBead(t, store, drain.Metadata["gc.root_bead_id"])
-	if err := convoycore.TrackItem(store, root.Metadata["gc.input_convoy_id"], extra.ID); err != nil {
+	root := mustGetBead(t, store, drain.Metadata["pc.root_bead_id"])
+	if err := convoycore.TrackItem(store, root.Metadata["pc.input_convoy_id"], extra.ID); err != nil {
 		t.Fatalf("track late member: %v", err)
 	}
 
@@ -814,12 +814,12 @@ func TestProcessDrainReplayUsesManifestWhenMemberWasDeletedBeforeUnitCreation(t 
 	dir := t.TempDir()
 	writeDrainItemFormula(t, dir)
 	store, drain := seedDrainWorkflow(t)
-	if err := store.SetMetadata(drain.ID, "gc.drain_member_access", "exclusive"); err != nil {
+	if err := store.SetMetadata(drain.ID, "pc.drain_member_access", "exclusive"); err != nil {
 		t.Fatalf("SetMetadata(exclusive): %v", err)
 	}
 	drain = mustGetBead(t, store, drain.ID)
-	root := mustGetBead(t, store, drain.Metadata["gc.root_bead_id"])
-	parentConvoyID := root.Metadata["gc.input_convoy_id"]
+	root := mustGetBead(t, store, drain.Metadata["pc.root_bead_id"])
+	parentConvoyID := root.Metadata["pc.input_convoy_id"]
 	members, err := convoycore.Members(store, parentConvoyID, false)
 	if err != nil {
 		t.Fatalf("Members: %v", err)
@@ -832,7 +832,7 @@ func TestProcessDrainReplayUsesManifestWhenMemberWasDeletedBeforeUnitCreation(t 
 	if err := store.Delete(missingID); err != nil {
 		t.Fatalf("Delete(%s): %v", missingID, err)
 	}
-	if err := persistDrainManifest(store, drain.ID, manifest, map[string]string{"gc.drain_state": "expanding"}); err != nil {
+	if err := persistDrainManifest(store, drain.ID, manifest, map[string]string{"pc.drain_state": "expanding"}); err != nil {
 		t.Fatalf("persist manifest: %v", err)
 	}
 
@@ -844,7 +844,7 @@ func TestProcessDrainReplayUsesManifestWhenMemberWasDeletedBeforeUnitCreation(t 
 		t.Fatalf("row = %+v, want unit/root despite missing member", replayed.Rows[0])
 	}
 	unit := mustGetBead(t, store, replayed.Rows[0].UnitConvoyID)
-	if got := unit.Metadata["gc.drain_member_unresolved"]; got != "true" {
+	if got := unit.Metadata["pc.drain_member_unresolved"]; got != "true" {
 		t.Fatalf("unit metadata = %#v, want unresolved marker", unit.Metadata)
 	}
 	unitMembers, err := convoycore.Members(store, replayed.Rows[0].UnitConvoyID, true)
@@ -870,8 +870,8 @@ func TestProcessDrainFailsClosedWhenInitialMembershipHasUnresolvedMember(t *test
 	dir := t.TempDir()
 	writeDrainItemFormula(t, dir)
 	store, drain := seedDrainWorkflow(t)
-	root := mustGetBead(t, store, drain.Metadata["gc.root_bead_id"])
-	parentConvoyID := root.Metadata["gc.input_convoy_id"]
+	root := mustGetBead(t, store, drain.Metadata["pc.root_bead_id"])
+	parentConvoyID := root.Metadata["pc.input_convoy_id"]
 	members, err := convoycore.Members(store, parentConvoyID, false)
 	if err != nil {
 		t.Fatalf("Members: %v", err)
@@ -892,17 +892,17 @@ func TestProcessDrainFailsClosedWhenInitialMembershipHasUnresolvedMember(t *test
 		t.Fatalf("Action = %q, want drain-unresolved-member", result.Action)
 	}
 	drain = mustGetBead(t, store, drain.ID)
-	if drain.Status != "closed" || drain.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("drain = status %q outcome %q, want closed/fail", drain.Status, drain.Metadata["gc.outcome"])
+	if drain.Status != "closed" || drain.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("drain = status %q outcome %q, want closed/fail", drain.Status, drain.Metadata["pc.outcome"])
 	}
-	if got := drain.Metadata["gc.drain_state"]; got != "failed" {
-		t.Fatalf("gc.drain_state = %q, want failed", got)
+	if got := drain.Metadata["pc.drain_state"]; got != "failed" {
+		t.Fatalf("pc.drain_state = %q, want failed", got)
 	}
-	if got := drain.Metadata["gc.failure_reason"]; got != "unresolved_member" {
-		t.Fatalf("gc.failure_reason = %q, want unresolved_member", got)
+	if got := drain.Metadata["pc.failure_reason"]; got != "unresolved_member" {
+		t.Fatalf("pc.failure_reason = %q, want unresolved_member", got)
 	}
-	if got := drain.Metadata["gc.failure_subject"]; got != missingID {
-		t.Fatalf("gc.failure_subject = %q, want %s", got, missingID)
+	if got := drain.Metadata["pc.failure_subject"]; got != missingID {
+		t.Fatalf("pc.failure_subject = %q, want %s", got, missingID)
 	}
 }
 
@@ -918,12 +918,12 @@ func TestProcessDrainReplayReusesClosedItemRootByKey(t *testing.T) {
 	drain = mustGetBead(t, store, drain.ID)
 	manifest := mustDrainManifest(t, drain)
 	closedRootID := manifest.Rows[0].ItemRootID
-	if err := updateMetadataAndClose(store, closedRootID, map[string]string{"gc.outcome": "pass"}); err != nil {
+	if err := updateMetadataAndClose(store, closedRootID, map[string]string{"pc.outcome": "pass"}); err != nil {
 		t.Fatalf("close item root: %v", err)
 	}
 	manifest.Rows[0].ItemRootID = ""
 	manifest.Rows[0].Status = "unit-created"
-	if err := persistDrainManifest(store, drain.ID, manifest, map[string]string{"gc.drain_state": "expanding"}); err != nil {
+	if err := persistDrainManifest(store, drain.ID, manifest, map[string]string{"pc.drain_state": "expanding"}); err != nil {
 		t.Fatalf("persist rewound manifest: %v", err)
 	}
 
@@ -934,7 +934,7 @@ func TestProcessDrainReplayReusesClosedItemRootByKey(t *testing.T) {
 	if got := replayed.Rows[0].ItemRootID; got != closedRootID {
 		t.Fatalf("replayed item root = %q, want closed root %q", got, closedRootID)
 	}
-	roots, err := store.ListByMetadata(map[string]string{"gc.item_root_key": replayed.Rows[0].ItemRootKey}, 0, beads.IncludeClosed)
+	roots, err := store.ListByMetadata(map[string]string{"pc.item_root_key": replayed.Rows[0].ItemRootKey}, 0, beads.IncludeClosed)
 	if err != nil {
 		t.Fatalf("ListByMetadata(item root key): %v", err)
 	}
@@ -960,7 +960,7 @@ func TestProcessDrainReplayClosesFailedItemRootBeforeRecreate(t *testing.T) {
 	}
 	manifest.Rows[0].ItemRootID = ""
 	manifest.Rows[0].Status = "unit-created"
-	if err := persistDrainManifest(store, drain.ID, manifest, map[string]string{"gc.drain_state": "expanding"}); err != nil {
+	if err := persistDrainManifest(store, drain.ID, manifest, map[string]string{"pc.drain_state": "expanding"}); err != nil {
 		t.Fatalf("persist rewound manifest: %v", err)
 	}
 
@@ -983,8 +983,8 @@ func TestProcessDrainReplayConvoyOrderedManifestBlocksOnItemRootNotSourceMember(
 	writeDrainItemFormula(t, dir)
 	store, drain, blocker, dependent := seedReverseOrderedDrainWorkflow(t)
 	mustDepAdd(t, store, dependent.ID, blocker.ID, "blocks")
-	root := mustGetBead(t, store, drain.Metadata["gc.root_bead_id"])
-	parentConvoyID := root.Metadata["gc.input_convoy_id"]
+	root := mustGetBead(t, store, drain.Metadata["pc.root_bead_id"])
+	parentConvoyID := root.Metadata["pc.input_convoy_id"]
 	// Simulate a manifest persisted by a pre-ordering build: rows in convoy
 	// order, with the dependent member materializing before its blocker.
 	manifest := buildDrainManifest(drain, parentConvoyID, "drain-item",
@@ -992,7 +992,7 @@ func TestProcessDrainReplayConvoyOrderedManifestBlocksOnItemRootNotSourceMember(
 	if len(manifest.Rows) != 2 || manifest.Rows[0].MemberID != dependent.ID || manifest.Rows[1].MemberID != blocker.ID {
 		t.Fatalf("manifest rows = %+v, want convoy order [dependent %s, blocker %s]", manifest.Rows, dependent.ID, blocker.ID)
 	}
-	if err := persistDrainManifest(store, drain.ID, manifest, map[string]string{"gc.drain_state": "expanding"}); err != nil {
+	if err := persistDrainManifest(store, drain.ID, manifest, map[string]string{"pc.drain_state": "expanding"}); err != nil {
 		t.Fatalf("persist manifest: %v", err)
 	}
 
@@ -1035,8 +1035,8 @@ func TestProcessDrainCompleteRepairsEmbeddedSourceMemberDeps(t *testing.T) {
 	dir := t.TempDir()
 	writeDrainItemFormula(t, dir)
 	store, drain := seedDrainWorkflow(t)
-	parentRoot := mustGetBead(t, store, drain.Metadata["gc.root_bead_id"])
-	members, err := convoycore.Members(store, parentRoot.Metadata["gc.input_convoy_id"], false)
+	parentRoot := mustGetBead(t, store, drain.Metadata["pc.root_bead_id"])
+	members, err := convoycore.Members(store, parentRoot.Metadata["pc.input_convoy_id"], false)
 	if err != nil {
 		t.Fatalf("Members: %v", err)
 	}
@@ -1078,12 +1078,12 @@ func TestProcessDrainSharedRepairsEmbeddedSourceMemberDeps(t *testing.T) {
 	dir := t.TempDir()
 	writeDrainItemFormula(t, dir)
 	store, drain, blocker, dependent := seedReverseOrderedDrainWorkflow(t)
-	if err := store.SetMetadata(drain.ID, "gc.drain_context", "shared"); err != nil {
+	if err := store.SetMetadata(drain.ID, "pc.drain_context", "shared"); err != nil {
 		t.Fatalf("SetMetadata(shared): %v", err)
 	}
 	mustDepAdd(t, store, dependent.ID, blocker.ID, "blocks")
-	root := mustGetBead(t, store, drain.Metadata["gc.root_bead_id"])
-	parentConvoyID := root.Metadata["gc.input_convoy_id"]
+	root := mustGetBead(t, store, drain.Metadata["pc.root_bead_id"])
+	parentConvoyID := root.Metadata["pc.input_convoy_id"]
 	// Simulate a manifest persisted by a pre-ordering build: rows in convoy
 	// order, with the dependent member materializing before its blocker.
 	manifest := buildDrainManifest(mustGetBead(t, store, drain.ID), parentConvoyID, "drain-item",
@@ -1094,7 +1094,7 @@ func TestProcessDrainSharedRepairsEmbeddedSourceMemberDeps(t *testing.T) {
 	if len(manifest.Rows) != 2 || manifest.Rows[0].MemberID != dependent.ID || manifest.Rows[1].MemberID != blocker.ID {
 		t.Fatalf("manifest rows = %+v, want convoy order [dependent %s, blocker %s]", manifest.Rows, dependent.ID, blocker.ID)
 	}
-	if err := persistDrainManifest(store, drain.ID, manifest, map[string]string{"gc.drain_state": "expanding"}); err != nil {
+	if err := persistDrainManifest(store, drain.ID, manifest, map[string]string{"pc.drain_state": "expanding"}); err != nil {
 		t.Fatalf("persist manifest: %v", err)
 	}
 
@@ -1131,7 +1131,7 @@ func TestProcessDrainSharedMaterializesInDependencyOrderAndBlocksOnItemRoot(t *t
 	dir := t.TempDir()
 	writeDrainItemFormula(t, dir)
 	store, drain, blocker, dependent := seedReverseOrderedDrainWorkflow(t)
-	if err := store.SetMetadata(drain.ID, "gc.drain_context", "shared"); err != nil {
+	if err := store.SetMetadata(drain.ID, "pc.drain_context", "shared"); err != nil {
 		t.Fatalf("SetMetadata(shared): %v", err)
 	}
 	mustDepAdd(t, store, dependent.ID, blocker.ID, "blocks")
@@ -1152,7 +1152,7 @@ func TestProcessDrainSharedMaterializesInDependencyOrderAndBlocksOnItemRoot(t *t
 		t.Fatalf("rows = %+v, want only blocker item root materialized", manifest.Rows)
 	}
 
-	if err := updateMetadataAndClose(store, blockerRow.ItemRootID, map[string]string{"gc.outcome": "pass"}); err != nil {
+	if err := updateMetadataAndClose(store, blockerRow.ItemRootID, map[string]string{"pc.outcome": "pass"}); err != nil {
 		t.Fatalf("close blocker root pass: %v", err)
 	}
 	if _, err := ProcessControl(store, mustGetBead(t, store, drain.ID), ProcessOptions{FormulaSearchPaths: []string{dir}}); err != nil && !errors.Is(err, ErrControlPending) {
@@ -1179,7 +1179,7 @@ func TestProcessDrainPassesParentRuntimeVarsToItemFormula(t *testing.T) {
 	dir := t.TempDir()
 	writeDrainItemFormulaWithExtra(t, dir)
 	store, drain := seedDrainWorkflow(t)
-	root := mustGetBead(t, store, drain.Metadata["gc.root_bead_id"])
+	root := mustGetBead(t, store, drain.Metadata["pc.root_bead_id"])
 	if err := store.SetMetadata(root.ID, graphv2.RuntimeVarsMetadataKey, graphv2.RuntimeVarsMetadata(map[string]string{"extra": "provided"})); err != nil {
 		t.Fatalf("SetMetadata(runtime vars): %v", err)
 	}
@@ -1214,8 +1214,8 @@ func TestProcessDrainPropagatesSourceMemberWorkDirToItemWorkflow(t *testing.T) {
 	dir := t.TempDir()
 	writeDrainItemFormula(t, dir)
 	store, drain := seedDrainWorkflow(t)
-	root := mustGetBead(t, store, drain.Metadata["gc.root_bead_id"])
-	members, err := convoycore.Members(store, root.Metadata["gc.input_convoy_id"], false)
+	root := mustGetBead(t, store, drain.Metadata["pc.root_bead_id"])
+	members, err := convoycore.Members(store, root.Metadata["pc.input_convoy_id"], false)
 	if err != nil {
 		t.Fatalf("convoycore.Members: %v", err)
 	}
@@ -1280,8 +1280,8 @@ func TestProcessDrainAppliesItemFormulaDefaultsToRootMetadata(t *testing.T) {
 		graphv2.ConvoyIDVar: unit.ID,
 		"mode":              "defaulted",
 	}, "drain", drain.ID+":"+row.MemberID)
-	if got := itemRoot.Metadata["gc.graphv2_root_key"]; got != wantKey {
-		t.Fatalf("gc.graphv2_root_key = %q, want %q", got, wantKey)
+	if got := itemRoot.Metadata["pc.graphv2_root_key"]; got != wantKey {
+		t.Fatalf("pc.graphv2_root_key = %q, want %q", got, wantKey)
 	}
 	all, err := store.List(beads.ListQuery{AllowScan: true, IncludeClosed: true})
 	if err != nil {
@@ -1322,7 +1322,7 @@ func TestEnsureDrainUnitConvoyRepairsExistingTrack(t *testing.T) {
 		Title: "existing unit",
 		Type:  "convoy",
 		Metadata: map[string]string{
-			"gc.drain_unit_key": row.UnitKey,
+			"pc.drain_unit_key": row.UnitKey,
 		},
 	})
 	if err != nil {
@@ -1413,11 +1413,11 @@ func TestProcessDrainExclusiveFailsClosedForInvalidItemFormula(t *testing.T) {
 	dir := t.TempDir()
 	writeLegacyDrainItemFormula(t, dir)
 	store, drain := seedDrainWorkflow(t)
-	if err := store.SetMetadata(drain.ID, "gc.drain_member_access", "exclusive"); err != nil {
+	if err := store.SetMetadata(drain.ID, "pc.drain_member_access", "exclusive"); err != nil {
 		t.Fatalf("SetMetadata(exclusive): %v", err)
 	}
-	root := mustGetBead(t, store, drain.Metadata["gc.root_bead_id"])
-	members, err := convoycore.Members(store, root.Metadata["gc.input_convoy_id"], false)
+	root := mustGetBead(t, store, drain.Metadata["pc.root_bead_id"])
+	members, err := convoycore.Members(store, root.Metadata["pc.input_convoy_id"], false)
 	if err != nil {
 		t.Fatalf("Members: %v", err)
 	}
@@ -1430,11 +1430,11 @@ func TestProcessDrainExclusiveFailsClosedForInvalidItemFormula(t *testing.T) {
 		t.Fatalf("Action = %q, want drain-failed", result.Action)
 	}
 	drain = mustGetBead(t, store, drain.ID)
-	if drain.Status != "closed" || drain.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("drain = status %q outcome %q, want closed/fail", drain.Status, drain.Metadata["gc.outcome"])
+	if drain.Status != "closed" || drain.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("drain = status %q outcome %q, want closed/fail", drain.Status, drain.Metadata["pc.outcome"])
 	}
-	if got := drain.Metadata["gc.failure_reason"]; got != "invalid_drain_item_formula" {
-		t.Fatalf("gc.failure_reason = %q, want invalid_drain_item_formula", got)
+	if got := drain.Metadata["pc.failure_reason"]; got != "invalid_drain_item_formula" {
+		t.Fatalf("pc.failure_reason = %q, want invalid_drain_item_formula", got)
 	}
 	manifest := mustDrainManifest(t, drain)
 	for _, row := range manifest.Rows {
@@ -1444,7 +1444,7 @@ func TestProcessDrainExclusiveFailsClosedForInvalidItemFormula(t *testing.T) {
 	}
 	for _, member := range members {
 		after := mustGetBead(t, store, member.ID)
-		if got := strings.TrimSpace(after.Metadata["gc.exclusive_drain_reservation"]); got != "" {
+		if got := strings.TrimSpace(after.Metadata["pc.exclusive_drain_reservation"]); got != "" {
 			t.Fatalf("member %s reservation = %q, want released", member.ID, got)
 		}
 	}
@@ -1527,20 +1527,20 @@ bond = "mol-voter"
 			t.Fatalf("compiled recipe has no %s step; steps=%+v", kind, recipe.Steps)
 		}
 		if got := step.Metadata[beadmeta.ContinuationGroupMetadataKey]; got != "" {
-			t.Errorf("%s step gc.continuation_group = %q, want unset", kind, got)
+			t.Errorf("%s step pc.continuation_group = %q, want unset", kind, got)
 		}
 		if got := step.Metadata[beadmeta.SessionAffinityMetadataKey]; got != "" {
-			t.Errorf("%s step gc.session_affinity = %q, want unset", kind, got)
+			t.Errorf("%s step pc.session_affinity = %q, want unset", kind, got)
 		}
 	}
 	if workStep == nil {
 		t.Fatalf("compiled recipe has no work step; steps=%+v", recipe.Steps)
 	}
 	if got, want := workStep.Metadata[beadmeta.ContinuationGroupMetadataKey], "drain:drain-1"; got != want {
-		t.Errorf("work step gc.continuation_group = %q, want %q", got, want)
+		t.Errorf("work step pc.continuation_group = %q, want %q", got, want)
 	}
 	if got, want := workStep.Metadata[beadmeta.SessionAffinityMetadataKey], "require"; got != want {
-		t.Errorf("work step gc.session_affinity = %q, want %q", got, want)
+		t.Errorf("work step pc.session_affinity = %q, want %q", got, want)
 	}
 }
 
@@ -1568,9 +1568,9 @@ func seedDrainWorkflow(t *testing.T) (*beads.MemStore, beads.Bead) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.input_convoy_id":  parent.ID,
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.input_convoy_id":  parent.ID,
 		},
 	})
 	if err != nil {
@@ -1580,11 +1580,11 @@ func seedDrainWorkflow(t *testing.T) (*beads.MemStore, beads.Bead) {
 		Title: "drain",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":                "drain",
-			"gc.root_bead_id":        root.ID,
-			"gc.drain_context":       "separate",
-			"gc.drain_formula":       "drain-item",
-			"gc.drain_member_access": "read",
+			"pc.kind":                "drain",
+			"pc.root_bead_id":        root.ID,
+			"pc.drain_context":       "separate",
+			"pc.drain_formula":       "drain-item",
+			"pc.drain_member_access": "read",
 		},
 	})
 	if err != nil {
@@ -1617,9 +1617,9 @@ func seedReverseOrderedDrainWorkflow(t *testing.T) (*beads.MemStore, beads.Bead,
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.input_convoy_id":  parent.ID,
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.input_convoy_id":  parent.ID,
 		},
 	})
 	if err != nil {
@@ -1629,11 +1629,11 @@ func seedReverseOrderedDrainWorkflow(t *testing.T) (*beads.MemStore, beads.Bead,
 		Title: "drain",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":                "drain",
-			"gc.root_bead_id":        root.ID,
-			"gc.drain_context":       "separate",
-			"gc.drain_formula":       "drain-item",
-			"gc.drain_member_access": "read",
+			"pc.kind":                "drain",
+			"pc.root_bead_id":        root.ID,
+			"pc.drain_context":       "separate",
+			"pc.drain_formula":       "drain-item",
+			"pc.drain_member_access": "read",
 		},
 	})
 	if err != nil {
@@ -1733,7 +1733,7 @@ func assertFormulaStepMetadata(t *testing.T, store beads.Store, rootID, key, wan
 		t.Fatalf("List beads: %v", err)
 	}
 	for _, bead := range all {
-		if bead.ParentID != rootID && bead.Metadata["gc.root_bead_id"] != rootID {
+		if bead.ParentID != rootID && bead.Metadata["pc.root_bead_id"] != rootID {
 			continue
 		}
 		if got := bead.Metadata[key]; got == want {
@@ -1761,9 +1761,9 @@ func TestProcessDrainTerminalCloseReconcilesEnclosingScope(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.input_convoy_id":  parent.ID,
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.input_convoy_id":  parent.ID,
 		},
 	})
 	if err != nil {
@@ -1773,10 +1773,10 @@ func TestProcessDrainTerminalCloseReconcilesEnclosingScope(t *testing.T) {
 		Title: "scope body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.iter",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.iter",
 		},
 	})
 	if err != nil {
@@ -1786,13 +1786,13 @@ func TestProcessDrainTerminalCloseReconcilesEnclosingScope(t *testing.T) {
 		Title: "drain",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":                "drain",
-			"gc.root_bead_id":        root.ID,
-			"gc.scope_ref":           "demo.iter",
-			"gc.scope_role":          "control",
-			"gc.drain_context":       "separate",
-			"gc.drain_formula":       "drain-item",
-			"gc.drain_member_access": "read",
+			"pc.kind":                "drain",
+			"pc.root_bead_id":        root.ID,
+			"pc.scope_ref":           "demo.iter",
+			"pc.scope_role":          "control",
+			"pc.drain_context":       "separate",
+			"pc.drain_formula":       "drain-item",
+			"pc.drain_member_access": "read",
 		},
 	})
 	if err != nil {
@@ -1807,15 +1807,15 @@ func TestProcessDrainTerminalCloseReconcilesEnclosingScope(t *testing.T) {
 		t.Fatalf("Action = %q, want drain-succeeded", result.Action)
 	}
 	drain = mustGetBead(t, store, drain.ID)
-	if drain.Status != "closed" || drain.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("drain = status %q outcome %q, want closed/pass", drain.Status, drain.Metadata["gc.outcome"])
+	if drain.Status != "closed" || drain.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("drain = status %q outcome %q, want closed/pass", drain.Status, drain.Metadata["pc.outcome"])
 	}
 	body = mustGetBead(t, store, body.ID)
 	if body.Status != "closed" {
 		t.Fatalf("scope body status = %q, want closed (drain terminal close must reconcile the scope)", body.Status)
 	}
-	if got := body.Metadata["gc.outcome"]; got != "pass" {
-		t.Fatalf("scope body gc.outcome = %q, want pass", got)
+	if got := body.Metadata["pc.outcome"]; got != "pass" {
+		t.Fatalf("scope body pc.outcome = %q, want pass", got)
 	}
 }
 
@@ -1828,24 +1828,24 @@ func TestProcessDrainFailureCloseAbortsEnclosingScope(t *testing.T) {
 	dir := t.TempDir()
 	writeDrainItemFormula(t, dir)
 	store, drain := seedDrainWorkflow(t)
-	rootID := drain.Metadata["gc.root_bead_id"]
+	rootID := drain.Metadata["pc.root_bead_id"]
 	body, err := store.Create(beads.Bead{
 		Title: "scope body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": rootID,
-			"gc.step_ref":     "demo.iter",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": rootID,
+			"pc.step_ref":     "demo.iter",
 		},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for k, v := range map[string]string{
-		"gc.scope_ref":       "demo.iter",
-		"gc.scope_role":      "control",
-		"gc.drain_max_units": "1",
+		"pc.scope_ref":       "demo.iter",
+		"pc.scope_role":      "control",
+		"pc.drain_max_units": "1",
 	} {
 		if err := store.SetMetadata(drain.ID, k, v); err != nil {
 			t.Fatalf("SetMetadata(%s): %v", k, err)
@@ -1863,8 +1863,8 @@ func TestProcessDrainFailureCloseAbortsEnclosingScope(t *testing.T) {
 	if body.Status != "closed" {
 		t.Fatalf("scope body status = %q, want closed (failed scoped drain must abort the scope)", body.Status)
 	}
-	if got := body.Metadata["gc.outcome"]; got != "fail" {
-		t.Fatalf("scope body gc.outcome = %q, want fail", got)
+	if got := body.Metadata["pc.outcome"]; got != "fail" {
+		t.Fatalf("scope body pc.outcome = %q, want fail", got)
 	}
 }
 
@@ -1915,7 +1915,7 @@ func assertNoBlockingDep(t *testing.T, store beads.Store, issueID, dependsOnID s
 // store, the workflow root and the drain control in the graph binding.
 //
 // carryConvoyCopy models what a city migrated under the PREVIOUS classification
-// has on disk. Synthetic convoys used to be graph class, so `gc storage migrate`
+// has on disk. Synthetic convoys used to be graph class, so `pc storage migrate`
 // copied the convoy ROW into the binding — but importInfraSnapshot re-adds only
 // the dep edges whose BOTH endpoints are infra, so the copy carries none of its
 // tracks edges to the work members. Synthetic convoys are work class now, so a
@@ -1954,9 +1954,9 @@ func seedSplitClassDrainWorkflow(t *testing.T, carryConvoyCopy bool) (work *bead
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.input_convoy_id":  parent.ID,
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.input_convoy_id":  parent.ID,
 		},
 	})
 	if err != nil {
@@ -1966,11 +1966,11 @@ func seedSplitClassDrainWorkflow(t *testing.T, carryConvoyCopy bool) (work *bead
 		Title: "drain",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":                "drain",
-			"gc.root_bead_id":        root.ID,
-			"gc.drain_context":       "separate",
-			"gc.drain_formula":       "drain-item",
-			"gc.drain_member_access": "read",
+			"pc.kind":                "drain",
+			"pc.root_bead_id":        root.ID,
+			"pc.drain_context":       "separate",
+			"pc.drain_formula":       "drain-item",
+			"pc.drain_member_access": "read",
 		},
 	})
 	if err != nil {
@@ -2001,8 +2001,8 @@ func TestDrainReadsConvoyMembershipAcrossTheClassBoundary(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			work, graph, drain, memberIDs := seedSplitClassDrainWorkflow(t, tc.carryConvoyCopy)
-			root := mustGetBead(t, graph, drain.Metadata["gc.root_bead_id"])
-			convoyID := root.Metadata["gc.input_convoy_id"]
+			root := mustGetBead(t, graph, drain.Metadata["pc.root_bead_id"])
+			convoyID := root.Metadata["pc.input_convoy_id"]
 
 			members, err := drainConvoyMembers(graph, convoyID, ProcessOptions{MemberStores: []beads.Store{work}})
 			if err != nil {
@@ -2024,8 +2024,8 @@ func TestDrainReadsConvoyMembershipAcrossTheClassBoundary(t *testing.T) {
 // one convoycore.Members call it always was, against the one store.
 func TestDrainSingleStoreMembershipIsUnchanged(t *testing.T) {
 	store, drain := seedDrainWorkflow(t)
-	root := mustGetBead(t, store, drain.Metadata["gc.root_bead_id"])
-	convoyID := root.Metadata["gc.input_convoy_id"]
+	root := mustGetBead(t, store, drain.Metadata["pc.root_bead_id"])
+	convoyID := root.Metadata["pc.input_convoy_id"]
 
 	want, err := convoycore.Members(store, convoyID, false)
 	if err != nil {
@@ -2048,7 +2048,7 @@ func TestDrainSingleStoreMembershipIsUnchanged(t *testing.T) {
 // TestProcessDrainNeverPassesAConvoyItCouldNotRead is the invariant that makes
 // the failure mode unwritable rather than merely fixed.
 //
-// A drain over an EMPTY input convoy closes gc.outcome=pass with zero rows, and
+// A drain over an EMPTY input convoy closes pc.outcome=pass with zero rows, and
 // TestProcessDrainSeparateSucceedsForEmptyInputConvoy pins that as intended. That
 // is exactly what makes a lost convoy invisible: a drain that could not read its
 // membership produces byte-for-byte the same terminal state as a drain that
@@ -2079,7 +2079,7 @@ func TestProcessDrainNeverPassesAConvoyItCouldNotRead(t *testing.T) {
 			manifest := mustDrainManifest(t, got)
 
 			if got.Metadata[beadmeta.OutcomeMetadataKey] == beadmeta.OutcomePass && len(manifest.Rows) == 0 {
-				t.Fatalf("drain closed gc.outcome=pass over a convoy of %d members with an empty manifest (action=%q); every member is left open and the run reports green", len(memberIDs), result.Action)
+				t.Fatalf("drain closed pc.outcome=pass over a convoy of %d members with an empty manifest (action=%q); every member is left open and the run reports green", len(memberIDs), result.Action)
 			}
 			if len(manifest.Rows) != len(memberIDs) {
 				t.Fatalf("manifest rows = %d, want %d — one per convoy member", len(manifest.Rows), len(memberIDs))
@@ -2107,7 +2107,7 @@ func TestProcessDrainNeverPassesAConvoyItCouldNotRead(t *testing.T) {
 //
 // Both migration shapes are covered because they exercise different halves: a
 // convoy that only ever lived in the work store, and one whose edgeless copy
-// `gc storage migrate` left in the binding is the first thing a graph-store read
+// `pc storage migrate` left in the binding is the first thing a graph-store read
 // finds.
 func TestProcessDrainSplitCityExpandsAndCompletes(t *testing.T) {
 	for _, tc := range []struct {
@@ -2139,7 +2139,7 @@ func TestProcessDrainSplitCityExpandsAndCompletes(t *testing.T) {
 
 			reloaded := mustGetBead(t, graph, drain.ID)
 			if got := reloaded.Metadata[beadmeta.DrainStateMetadataKey]; got != beadmeta.DrainStateExpanded {
-				t.Fatalf("gc.drain_state = %q, want %q", got, beadmeta.DrainStateExpanded)
+				t.Fatalf("pc.drain_state = %q, want %q", got, beadmeta.DrainStateExpanded)
 			}
 			manifest := mustDrainManifest(t, reloaded)
 			if len(manifest.Rows) != len(memberIDs) {
@@ -2163,7 +2163,7 @@ func TestProcessDrainSplitCityExpandsAndCompletes(t *testing.T) {
 					t.Fatalf("unit convoy %s is not in the work store: %v; a synthetic convoy is a work bead and its tracks edge cannot reference a member the convoy's own store cannot resolve", row.UnitConvoyID, err)
 				}
 				if unit.Metadata[beadmeta.SyntheticKindMetadataKey] != "drain-unit-convoy" {
-					t.Fatalf("unit convoy %s metadata = %v, want gc.synthetic_kind=drain-unit-convoy", unit.ID, unit.Metadata)
+					t.Fatalf("unit convoy %s metadata = %v, want pc.synthetic_kind=drain-unit-convoy", unit.ID, unit.Metadata)
 				}
 				tracked, err := convoycore.HasTrack(work, row.UnitConvoyID, row.MemberID)
 				if err != nil {
@@ -2294,7 +2294,7 @@ func assertNoUnresolvableBlockingDeps(t *testing.T, store *beads.MemStore) {
 // A drain resumes from its persisted manifest, and expandDrain persists after
 // every row, so any mid-loop exit — ErrControlPending from the spawn boundary, a
 // reservation retry, a transient store error on row i>0 — leaves rows 0..i-1
-// with their unit convoy ids recorded and gc.drain_state=expanding. That is a
+// with their unit convoy ids recorded and pc.drain_state=expanding. That is a
 // designed re-entry, not a crash.
 //
 // A member hard-deleted between passes is likewise a supported state, pinned for
@@ -2320,7 +2320,7 @@ func TestProcessDrainSplitCityResumeCompletesAfterAMemberVanishes(t *testing.T) 
 
 	// The designed re-entry: rows persisted, control still expanding.
 	if err := graph.SetMetadata(drain.ID, beadmeta.DrainStateMetadataKey, beadmeta.DrainStateExpanding); err != nil {
-		t.Fatalf("rewind gc.drain_state: %v", err)
+		t.Fatalf("rewind pc.drain_state: %v", err)
 	}
 	if err := work.Delete(memberIDs[0]); err != nil {
 		t.Fatalf("Delete(%s): %v", memberIDs[0], err)
@@ -2362,9 +2362,9 @@ func TestProcessDrainSplitCityResumeCompletesAfterAMemberVanishes(t *testing.T) 
 // Neither may be answered from the ambient graph binding. A unit convoy is a
 // synthetic convoy and a synthetic convoy is a WORK bead, so a fresh mint belongs
 // in the work store — a member no store can resolve is a reason to have no tracks
-// edge (trackDrainMember stamps gc.drain_member_unresolved instead), not a reason
+// edge (trackDrainMember stamps pc.drain_member_unresolved instead), not a reason
 // to file the convoy in the infra ledger, which the migration's own equality
-// invariant says work never enters. And the gc.drain_unit_key lookup that decides
+// invariant says work never enters. And the pc.drain_unit_key lookup that decides
 // between mint and reuse has to span the same stores, or the crashed-mid-mint
 // resume silently mints a second unit convoy for a row that already has one.
 func TestProcessDrainSplitCityUnitConvoyForAVanishedMember(t *testing.T) {
@@ -2385,8 +2385,8 @@ func TestProcessDrainSplitCityUnitConvoyForAVanishedMember(t *testing.T) {
 				t.Fatalf("SetMetadata(exclusive): %v", err)
 			}
 			drain = mustGetBead(t, graph, drain.ID)
-			root := mustGetBead(t, graph, drain.Metadata["gc.root_bead_id"])
-			parentConvoyID := root.Metadata["gc.input_convoy_id"]
+			root := mustGetBead(t, graph, drain.Metadata["pc.root_bead_id"])
+			parentConvoyID := root.Metadata["pc.input_convoy_id"]
 			members, err := convoycore.Members(work, parentConvoyID, false)
 			if err != nil {
 				t.Fatalf("Members: %v", err)
@@ -2428,7 +2428,7 @@ func TestProcessDrainSplitCityUnitConvoyForAVanishedMember(t *testing.T) {
 				t.Fatalf("row = %+v, want a unit convoy and an item root despite the missing member", row)
 			}
 			if !tc.wantMint && row.UnitConvoyID != preminted {
-				t.Fatalf("row unit convoy = %s, want the already-minted %s; a gc.drain_unit_key lookup that does not span the store the mint chose mints a duplicate for a row that already has one", row.UnitConvoyID, preminted)
+				t.Fatalf("row unit convoy = %s, want the already-minted %s; a pc.drain_unit_key lookup that does not span the store the mint chose mints a duplicate for a row that already has one", row.UnitConvoyID, preminted)
 			}
 			if _, err := graph.Get(row.UnitConvoyID); err == nil {
 				t.Fatalf("unit convoy %s for the vanished member %s is in the GRAPH binding; a synthetic convoy is a work bead, and the migration's own equality invariant says work never crosses into the infra ledger", row.UnitConvoyID, missingID)
@@ -2459,12 +2459,12 @@ func TestProcessDrainSplitCityUnitConvoyForAVanishedMember(t *testing.T) {
 }
 
 // TestEnsureDrainUnitConvoyPrefersTheWorkStoreOverAnEdgelessBindingCopy pins the
-// probe ORDER of the gc.drain_unit_key idempotence lookup.
+// probe ORDER of the pc.drain_unit_key idempotence lookup.
 //
 // The lookup has to span every store the mint could have chosen, or a resume
 // mints a duplicate. Spanning them primary-first gets the wrong one on a real
 // converged city: a city migrated under the previous classification carries an
-// EDGELESS copy of every synthetic convoy in its binding — `gc storage migrate`
+// EDGELESS copy of every synthetic convoy in its binding — `pc storage migrate`
 // copied the row, and importInfraSnapshot re-added only the edges whose both
 // endpoints were infra — so the binding answers with a convoy that has no tracks
 // edge and cannot grow one, and the repair attempt fails cross-class.
@@ -2495,7 +2495,7 @@ func TestEnsureDrainUnitConvoyPrefersTheWorkStoreOverAnEdgelessBindingCopy(t *te
 		t.Fatal("first ensureDrainUnitConvoy did not create the unit convoy")
 	}
 
-	// What `gc storage migrate` left in the binding: the row, none of its edges.
+	// What `pc storage migrate` left in the binding: the row, none of its edges.
 	graph := beads.NewMemStoreFrom(1000, []beads.Bead{minted}, nil)
 
 	reused, createdAgain, err := ensureDrainUnitConvoy(graph, control, parent.ID, 1, row, member, ProcessOptions{MemberStores: []beads.Store{work}})
@@ -2654,7 +2654,7 @@ func TestDrainProjectedBlockerIDsIsProbeFreeOnASingleStoreCity(t *testing.T) {
 }
 
 // TestEnsureDrainUnitConvoyFindsAConvoyMintedBeforeItsMemberVanished pins the
-// SPAN of the gc.drain_unit_key idempotence lookup, as
+// SPAN of the pc.drain_unit_key idempotence lookup, as
 // TestEnsureDrainUnitConvoyPrefersTheWorkStoreOverAnEdgelessBindingCopy pins its
 // order.
 //
@@ -2758,8 +2758,8 @@ func seedCoResidentDrainMember(t *testing.T) (work, graph prefixDeclaringStore, 
 		Title: "drain",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":                "drain",
-			"gc.drain_member_access": beadmeta.DrainMemberAccessExclusive,
+			"pc.kind":                "drain",
+			"pc.drain_member_access": beadmeta.DrainMemberAccessExclusive,
 		},
 	})
 	if err != nil {

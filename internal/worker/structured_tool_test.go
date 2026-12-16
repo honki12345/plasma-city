@@ -121,7 +121,7 @@ func TestStructuredToolErrorClassifiesFileError(t *testing.T) {
 }
 
 func TestInferStructuredToolResultNormalizesSearchFilenames(t *testing.T) {
-	raw := mustMarshalStructuredToolTest(t, "cmd/gc/dashboard/web/src/panels/crew.ts:230:logButton\ninternal/api/session_structured_types.go:351:inferStructuredToolResult\n")
+	raw := mustMarshalStructuredToolTest(t, "cmd/pc/dashboard/web/src/panels/crew.ts:230:logButton\ninternal/api/session_structured_types.go:351:inferStructuredToolResult\n")
 	block := HistoryBlock{
 		Kind:    BlockKindToolResult,
 		Name:    "rg",
@@ -146,7 +146,7 @@ func TestInferStructuredToolResultNormalizesSearchFilenames(t *testing.T) {
 		t.Fatalf("Mode = %q, want content", got.Mode)
 	}
 	wantFiles := []string{
-		"cmd/gc/dashboard/web/src/panels/crew.ts",
+		"cmd/pc/dashboard/web/src/panels/crew.ts",
 		"internal/api/session_structured_types.go",
 	}
 	if len(got.Filenames) != len(wantFiles) {

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // TestAgentLayoutString covers the debug-only String renderer.
@@ -151,7 +151,7 @@ scope = "city"
 // declared via inline [[agent]] in city.toml carry
 // layout=layoutUnknown — they are a third category, not v1.
 func TestLoadWithIncludes_CityInlineHasUnknownLayout(t *testing.T) {
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 	cityDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(cityDir, "city.toml"), []byte(`
 [workspace]

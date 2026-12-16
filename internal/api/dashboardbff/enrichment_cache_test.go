@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/runproj"
 )
 
 // enrichmentCacheTestServer stands up a fake supervisor that counts sessions and
@@ -89,7 +89,7 @@ func TestSingleFlightCacheDiscardMatching(t *testing.T) {
 
 func TestRunTailerManagerRebindDiscardsInFlightEnrichment(t *testing.T) {
 	manager := newRunTailerManager(Deps{})
-	manager.ensure("alpha", "/city/first/.gc/events.jsonl")
+	manager.ensure("alpha", "/city/first/.pc/events.jsonl")
 
 	started := make(chan struct{})
 	release := make(chan struct{})
@@ -111,7 +111,7 @@ func TestRunTailerManagerRebindDiscardsInFlightEnrichment(t *testing.T) {
 		t.Fatal("old enrichment compute did not start")
 	}
 
-	manager.ensure("alpha", "/city/rebound/.gc/events.jsonl")
+	manager.ensure("alpha", "/city/rebound/.pc/events.jsonl")
 	unblock()
 	select {
 	case <-oldDone:

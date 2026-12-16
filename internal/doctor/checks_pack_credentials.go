@@ -5,9 +5,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/gitcred"
-	"github.com/gastownhall/gascity/internal/remotesource"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/gitcred"
+	"github.com/honki12345/plasma-city/internal/remotesource"
 )
 
 // PackCredentialsCheck validates the city's pack-source credential rules: it
@@ -38,7 +38,7 @@ func (c *PackCredentialsCheck) Run(ctx *CheckContext) *CheckResult {
 	if err != nil {
 		r.Status = StatusError
 		r.Message = fmt.Sprintf("pack credentials could not be loaded: %v", err)
-		r.FixHint = "fix the credentials.toml permissions (must be 0600/0400, or root-owned own-group 0440 for a Kubernetes Secret mount) and pointer cardinality, then re-run gc doctor"
+		r.FixHint = "fix the credentials.toml permissions (must be 0600/0400, or root-owned own-group 0440 for a Kubernetes Secret mount) and pointer cardinality, then re-run pc doctor"
 		return r
 	}
 
@@ -69,7 +69,7 @@ func (c *PackCredentialsCheck) Run(ctx *CheckContext) *CheckResult {
 		sort.Strings(unmatchedRemotes)
 		r.Status = StatusWarning
 		r.Message = fmt.Sprintf("%d remote import(s) have no matching credential rule", len(unmatchedRemotes))
-		r.FixHint = "register a credential for each host: gc import credential add <host> --helper 'gh auth token'"
+		r.FixHint = "register a credential for each host: pc import credential add <host> --helper 'gh auth token'"
 		r.Details = append(r.Details, unmatchedRemotes...)
 		return r
 	}

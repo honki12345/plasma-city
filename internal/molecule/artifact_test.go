@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestArtifactDirFor_Path(t *testing.T) {
 	got := ArtifactDirFor("/city", "root-1", "step-7")
-	want := filepath.Join("/city", ".gc", "molecules", "root-1", "artifacts", "step-7")
+	want := filepath.Join("/city", ".pc", "molecules", "root-1", "artifacts", "step-7")
 	if got != want {
 		t.Errorf("ArtifactDirFor = %q, want %q", got, want)
 	}
@@ -20,7 +20,7 @@ func TestArtifactDirFor_Path(t *testing.T) {
 
 func TestDir_Path(t *testing.T) {
 	got := Dir("/city", "root-1")
-	want := filepath.Join("/city", ".gc", "molecules", "root-1")
+	want := filepath.Join("/city", ".pc", "molecules", "root-1")
 	if got != want {
 		t.Errorf("Dir = %q, want %q", got, want)
 	}
@@ -33,7 +33,7 @@ func TestEnsureArtifactDir_Creates(t *testing.T) {
 		t.Fatalf("EnsureArtifactDir: %v", err)
 	}
 
-	want := filepath.Join("/city", ".gc", "molecules", "root-1", "artifacts", "step-7")
+	want := filepath.Join("/city", ".pc", "molecules", "root-1", "artifacts", "step-7")
 	if dir != want {
 		t.Errorf("dir = %q, want %q", dir, want)
 	}
@@ -51,7 +51,7 @@ func TestEnsureArtifactDir_Creates(t *testing.T) {
 
 func TestEnsureArtifactDir_AlreadyExists(t *testing.T) {
 	fake := fsys.NewFake()
-	dir := filepath.Join("/city", ".gc", "molecules", "root-1", "artifacts", "step-7")
+	dir := filepath.Join("/city", ".pc", "molecules", "root-1", "artifacts", "step-7")
 	fake.Dirs[dir] = true
 
 	got, err := EnsureArtifactDir(fake, "/city", "root-1", "step-7")
@@ -65,7 +65,7 @@ func TestEnsureArtifactDir_AlreadyExists(t *testing.T) {
 
 func TestEnsureArtifactDir_MkdirError(t *testing.T) {
 	fake := fsys.NewFake()
-	dir := filepath.Join("/city", ".gc", "molecules", "root-1", "artifacts", "step-7")
+	dir := filepath.Join("/city", ".pc", "molecules", "root-1", "artifacts", "step-7")
 	fake.Errors[dir] = os.ErrPermission
 
 	_, err := EnsureArtifactDir(fake, "/city", "root-1", "step-7")
@@ -121,7 +121,7 @@ func TestEnsureArtifactDir_PathTraversalBeadID(t *testing.T) {
 func TestRemoveDir_Success(t *testing.T) {
 	cityPath := t.TempDir()
 	rootID := "root-1"
-	dir := filepath.Join(cityPath, ".gc", "molecules", rootID, "artifacts", "step-7")
+	dir := filepath.Join(cityPath, ".pc", "molecules", rootID, "artifacts", "step-7")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +148,7 @@ func TestRemoveDir_NotExist(t *testing.T) {
 
 func TestRemoveDir_EmptyRootID(t *testing.T) {
 	cityPath := t.TempDir()
-	// Safety: an empty rootID could otherwise resolve to cityPath/.gc/molecules/
+	// Safety: an empty rootID could otherwise resolve to cityPath/.pc/molecules/
 	// and wipe every molecule. Must error.
 	if err := RemoveDir(cityPath, ""); err == nil {
 		t.Fatal("expected error for empty rootID")
@@ -227,7 +227,7 @@ func TestEnsureArtifactDir_LiteralDotDotRootID(t *testing.T) {
 // check is the second line of defense.
 func TestRemoveDir_DotRootIDRejectedByContainment(t *testing.T) {
 	cityPath := t.TempDir()
-	moleculesRoot := filepath.Join(cityPath, ".gc", "molecules", "real-root")
+	moleculesRoot := filepath.Join(cityPath, ".pc", "molecules", "real-root")
 	if err := os.MkdirAll(moleculesRoot, 0o755); err != nil {
 		t.Fatal(err)
 	}

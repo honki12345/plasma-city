@@ -32,7 +32,7 @@ func TestSQLiteStoreApplyGraphPlanRejectsInvalidPlanBeforeWriting(t *testing.T) 
 			plan: &GraphApplyPlan{Nodes: []GraphApplyNode{{
 				Key:          "root",
 				Title:        "root",
-				MetadataRefs: map[string]string{"gc.root_bead_id": "missing"},
+				MetadataRefs: map[string]string{"pc.root_bead_id": "missing"},
 			}}},
 		},
 		{
@@ -108,7 +108,7 @@ func TestSQLiteStoreApplyGraphPlanPreservesOpaqueEdgeMetadataAtomically(t *testi
 		t.Fatal("ApplyGraphPlan duplicate parent edge error = nil, want rollback")
 	}
 	var metadataRows int
-	if err := store.db.QueryRow(`SELECT COUNT(*) FROM kv WHERE key LIKE 'gascity.graph-edge-metadata.v1/%'`).Scan(&metadataRows); err != nil {
+	if err := store.db.QueryRow(`SELECT COUNT(*) FROM kv WHERE key LIKE 'plasmacity.graph-edge-metadata.v1/%'`).Scan(&metadataRows); err != nil {
 		t.Fatalf("count edge metadata rows: %v", err)
 	}
 	if metadataRows != 1 {
@@ -219,7 +219,7 @@ func TestSQLiteGraphEdgeMetadataDeletionMatchesEncodedIDsExactly(t *testing.T) {
 func sqliteGraphEdgeMetadataRowCount(t *testing.T, store *SQLiteStore) int {
 	t.Helper()
 	var count int
-	if err := store.db.QueryRow(`SELECT COUNT(*) FROM kv WHERE key LIKE 'gascity.graph-edge-metadata.v1/%'`).Scan(&count); err != nil {
+	if err := store.db.QueryRow(`SELECT COUNT(*) FROM kv WHERE key LIKE 'plasmacity.graph-edge-metadata.v1/%'`).Scan(&count); err != nil {
 		t.Fatalf("count Graph edge metadata rows: %v", err)
 	}
 	return count
@@ -238,7 +238,7 @@ func TestSQLiteStoreApplyGraphPlanMatchesGraphSemantics(t *testing.T) {
 				ParentKey:         "root",
 				Assignee:          "worker",
 				AssignAfterCreate: true,
-				MetadataRefs:      map[string]string{"gc.root_bead_id": "root"},
+				MetadataRefs:      map[string]string{"pc.root_bead_id": "root"},
 			},
 		},
 		Edges: []GraphApplyEdge{{FromKey: "child", ToKey: "blocker", Type: "blocks"}},
@@ -264,7 +264,7 @@ func TestSQLiteStoreApplyGraphPlanMatchesGraphSemantics(t *testing.T) {
 	if child.ParentID != root.ID {
 		t.Fatalf("child ParentID = %q, want %q", child.ParentID, root.ID)
 	}
-	if child.Metadata["gc.root_bead_id"] != root.ID {
+	if child.Metadata["pc.root_bead_id"] != root.ID {
 		t.Fatalf("child metadata refs = %#v, want root id %q", child.Metadata, root.ID)
 	}
 	deps, err := store.DepList(child.ID, "down")

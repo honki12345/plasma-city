@@ -1,7 +1,7 @@
 // Package modelwindow resolves an LLM model ID to its context-window size in
 // tokens. It is the single source of truth shared by the session-log context
 // reader (internal/sessionlog) and the CLI context-pressure injector
-// (cmd/gc/context_inject.go) so the two cannot resolve the same model ID to
+// (cmd/pc/context_inject.go) so the two cannot resolve the same model ID to
 // different windows.
 package modelwindow
 

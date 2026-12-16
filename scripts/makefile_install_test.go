@@ -33,11 +33,11 @@ func TestMakeInstallFailsClosedWhenCopyFails(t *testing.T) {
 		}
 	}
 
-	sourceBinary := filepath.Join(buildDir, "gc")
+	sourceBinary := filepath.Join(buildDir, "pc")
 	if err := os.WriteFile(sourceBinary, []byte("new binary"), 0o755); err != nil {
 		t.Fatalf("write source binary: %v", err)
 	}
-	installedBinary := filepath.Join(installDir, "gc")
+	installedBinary := filepath.Join(installDir, "pc")
 	if err := os.WriteFile(installedBinary, []byte("old binary"), 0o755); err != nil {
 		t.Fatalf("write installed binary: %v", err)
 	}
@@ -65,7 +65,7 @@ exit 1
 	cmd := exec.Command("make", "--no-print-directory", "-f", testMakefile, "install",
 		"BUILD_DIR="+buildDir,
 		"INSTALL_DIR="+installDir,
-		"BINARY=gc",
+		"BINARY=pc",
 	)
 	cmd.Dir = repoRoot
 	cmd.Env = append(os.Environ(),

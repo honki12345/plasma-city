@@ -102,7 +102,7 @@ func TestGastown_PipelineConvoyTracking(t *testing.T) {
 	// Create convoy tracking both beads.
 	out, err := gc(cityDir, "convoy", "create", "Sprint 1", bead1, bead2)
 	if err != nil {
-		t.Fatalf("gc convoy create failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc convoy create failed: %v\noutput: %s", err, out)
 	}
 
 	// Verify convoy shows progress against the two tracked issues. The worker
@@ -111,7 +111,7 @@ func TestGastown_PipelineConvoyTracking(t *testing.T) {
 	convoyID := extractBeadID(t, out)
 	out, err = gc(cityDir, "convoy", "status", convoyID)
 	if err != nil {
-		t.Fatalf("gc convoy status failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc convoy status failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "/2 closed") {
 		t.Errorf("expected convoy progress for two issues:\n%s", out)
@@ -124,7 +124,7 @@ func TestGastown_PipelineConvoyTracking(t *testing.T) {
 	// Auto-close the convoy.
 	out, err = gc(cityDir, "convoy", "check")
 	if err != nil {
-		t.Fatalf("gc convoy check failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc convoy check failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "auto-closed") {
 		// Already auto-closed or 0 auto-closed is fine.
@@ -164,7 +164,7 @@ func TestGastown_PipelineGitCommitMerge(t *testing.T) {
 		{
 			Name:         "polecat",
 			StartCommand: "bash " + agentScript("polecat-git.sh"),
-			Env:          map[string]string{"GIT_WORK_DIR": polecatRepo, "GC_HANDOFF_TO": "refinery"},
+			Env:          map[string]string{"GIT_WORK_DIR": polecatRepo, "PC_HANDOFF_TO": "refinery"},
 		},
 		{
 			Name:         "refinery",

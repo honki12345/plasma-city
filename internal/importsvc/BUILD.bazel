@@ -7,7 +7,7 @@ go_library(
         "manifest.go",
         "source.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/importsvc",
+    importpath = "github.com/honki12345/plasma-city/internal/importsvc",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/config",

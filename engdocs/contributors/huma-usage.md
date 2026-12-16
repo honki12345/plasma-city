@@ -1,9 +1,9 @@
 ---
 title: "Huma Usage Notes"
-description: "Contributor notes for Huma v2 patterns, quirks, and generated OpenAPI behavior in Gas City's HTTP and SSE API."
+description: "Contributor notes for Huma v2 patterns, quirks, and generated OpenAPI behavior in Plasma City's HTTP and SSE API."
 ---
 
-Gas City's HTTP + SSE control plane is built on Huma v2
+Plasma City's HTTP + SSE control plane is built on Huma v2
 (`github.com/danielgtaylor/huma/v2`). This document captures the
 framework-level patterns and quirks we've learned the hard way, so
 future contributors can find the answer here instead of re-deriving
@@ -22,7 +22,7 @@ registration because Huma v2 does not support pointer query
 parameters (`huma.go:189`, issue
 [#288](https://github.com/danielgtaylor/huma/issues/288)).
 
-**Solution.** Use the `OptionalParam[T]` wrapper. Gas City's copy
+**Solution.** Use the `OptionalParam[T]` wrapper. Plasma City's copy
 lives at `internal/api/huma_optional_param.go`:
 
 ```go
@@ -65,7 +65,7 @@ indistinguishable at the handler. Three-state semantics (absent /
 present-empty / present-nonempty) are not expressible under Huma;
 APIs must design around two-state (`IsSet && value != ""`).
 
-This constraint is intrinsic to the framework, not a Gas City
+This constraint is intrinsic to the framework, not a Plasma City
 choice. Do not work around it by reading raw URL values in a
 Resolver (that's an [API Control Plane](../architecture/api-control-plane.md)
 §3.5.1 violation).
@@ -100,7 +100,7 @@ auto-populated `OperationID` / `Summary` / `Method` / `Path`, so
 the handler can append to `op.Parameters` (or `op.Responses`,
 `op.Tags`, etc.) without disturbing the auto-generated identity.
 
-Gas City uses this to declare the `X-GC-Request` CSRF header
+Plasma City uses this to declare the `X-GC-Request` CSRF header
 without touching 50+ input structs. In
 `internal/api/city_scope.go`:
 
@@ -174,7 +174,7 @@ paths:
               $ref: "#/components/headers/X-Request-Id"
 ```
 
-Gas City does this in `internal/api/huma_spec_framework.go`:
+Plasma City does this in `internal/api/huma_spec_framework.go`:
 `registerFrameworkHeaders` runs once after all routes are
 registered, populates `api.OpenAPI().Components.Headers`, and
 walks every operation's responses to inject `{Ref: "#/..."}`
@@ -197,7 +197,7 @@ the operation's 200 response, not in
 registration site means 3+ copies of the same description
 string.
 
-Gas City's pattern (`internal/api/sse.go`):
+Plasma City's pattern (`internal/api/sse.go`):
 
 ```go
 var sseStatusHeaders = map[string]string{
@@ -304,7 +304,7 @@ needs to 503 before committing stream headers has to use our
 ## 10. When to reach for `CreateHooks = nil`
 
 Huma's default `Config` installs a `SchemaLinkTransformer` that
-adds `$schema` properties and `Link` response headers. Gas City
+adds `$schema` properties and `Link` response headers. Plasma City
 disables this with `cfg.CreateHooks = nil` in
 `huma_handlers_supervisor.go:newSupervisorHumaAPI`. Reason: we
 don't serve the schema at the Link target, and the extra header
@@ -340,7 +340,7 @@ doc §3.8). Two gotchas fall out of this:
   JSON is byte-identical — locked by round-trip + `TestOpenAPISpecInSync`. Mint a
   *typed* error through the `apierr` catalog constructors
   (`apierr.BeadNotFound.Msg(...)`), never a raw `&huma.ErrorModel{}` literal or a
-  bare `urn:gascity:error:` string (the `TestEveryEmittedErrorCodeIsRegistered`
+  bare `urn:plasmacity:error:` string (the `TestEveryEmittedErrorCodeIsRegistered`
   guard forbids the latter outside `apierr/`).
 
 - **`Operation.Errors` auto-appends 422 and 500.** When you declare any error

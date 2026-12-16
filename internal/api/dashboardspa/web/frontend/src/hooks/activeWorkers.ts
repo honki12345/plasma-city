@@ -19,7 +19,7 @@ import { canonicalRigLabel, cleanWorkerName, isWorkerSession, sessionProject } f
  *  captured (best effort — usually absent, since the beads churn). */
 export interface ActiveWorker {
   session: SupervisorSession;
-  /** Clean rig label (e.g. `gascity`), `-main` suffix stripped. */
+  /** Clean rig label (e.g. `plasmacity`), `-main` suffix stripped. */
   rig: string;
   /** Clean worker role (e.g. `polecat`), no path / no `-gc-XXXXX` suffix. */
   worker: string;
@@ -117,7 +117,7 @@ export function deriveActiveWorkers(
 
 /**
  * The calm one-line summary, e.g.
- *   "7 workers active across gascity (3), scix-experiments (3), gascity-packs (2)".
+ *   "7 workers active across plasmacity (3), scix-experiments (3), gascity-packs (2)".
  * Returns the empty-state sentence when no workers are active.
  */
 export function summarizeActiveWorkers(workers: ActiveWorkers): string {

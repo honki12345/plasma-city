@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	gcevents "github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/test/tmuxtest"
+	gcevents "github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 // gasTownAgent describes an agent for Gas Town integration tests.
@@ -63,7 +63,7 @@ func setupGasTownCity(t *testing.T, guard *tmuxtest.Guard, agents []gasTownAgent
 
 	out, err := runGCWithEnv(env, "", "init", "--skip-provider-readiness", "--from", sourceDir, cityDir)
 	if err != nil {
-		t.Fatalf("gc init --from failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc init --from failed: %v\noutput: %s", err, out)
 	}
 	registerCityCommandEnv(cityDir, env)
 	waitForExpectedTmuxSessions(t, cityDir, gasTownExpectedSessions(agents))
@@ -71,15 +71,15 @@ func setupGasTownCity(t *testing.T, guard *tmuxtest.Guard, agents []gasTownAgent
 	t.Cleanup(func() {
 		unregisterCityCommandEnv(cityDir)
 		if out, err := runGCWithEnv(env, "", "stop", cityDir); err != nil {
-			t.Logf("cleanup: gc stop %s: %v\n%s", cityDir, err, out)
+			t.Logf("cleanup: pc stop %s: %v\n%s", cityDir, err, out)
 		}
 		// Pass --wait so the supervisor (and its controller children)
 		// is confirmed gone before t.TempDir() tries to rmdir the city.
 		// Without this, the supervisor's async shutdown races against
 		// tempdir cleanup and produces "unlinkat: directory not empty"
-		// flakes tied to orphan gc subprocesses.
+		// flakes tied to orphan pc subprocesses.
 		if out, err := runGCWithEnv(env, "", "supervisor", "stop", "--wait"); err != nil {
-			t.Logf("cleanup: gc supervisor stop --wait: %v\n%s", err, out)
+			t.Logf("cleanup: pc supervisor stop --wait: %v\n%s", err, out)
 		}
 	})
 
@@ -227,8 +227,8 @@ func sessionAssigneeForTemplate(t *testing.T, cityDir, template string) string {
 	sessionList, _ := gc(cityDir, "session", "list", "--json", "--template", template)
 	out, _ := bd(cityDir, "list", "--all")
 	supervisorLog := ""
-	if env := parseEnvList(commandEnvForDir(cityDir, false)); env["GC_HOME"] != "" {
-		if data, err := os.ReadFile(filepath.Join(env["GC_HOME"], "supervisor.log")); err == nil {
+	if env := parseEnvList(commandEnvForDir(cityDir, false)); env["PC_HOME"] != "" {
+		if data, err := os.ReadFile(filepath.Join(env["PC_HOME"], "supervisor.log")); err == nil {
 			supervisorLog = tailText(string(data), 120)
 		}
 	}
@@ -283,19 +283,19 @@ func standaloneBdEnv(t *testing.T, dir string) []string {
 
 	env := newIsolatedToolEnv(t, false)
 	env = filterEnvMany(env,
-		"GC_CITY",
-		"GC_CITY_PATH",
-		"GC_CITY_ROOT",
-		"GC_CITY_RUNTIME_DIR",
-		"GC_RIG",
-		"GC_RIG_ROOT",
-		"GC_BEADS",
-		"GC_BEADS_SCOPE_ROOT",
-		"GC_DOLT",
-		"GC_DOLT_HOST",
-		"GC_DOLT_PORT",
-		"GC_DOLT_USER",
-		"GC_DOLT_PASSWORD",
+		"PC_CITY",
+		"PC_CITY_PATH",
+		"PC_CITY_ROOT",
+		"PC_CITY_RUNTIME_DIR",
+		"PC_RIG",
+		"PC_RIG_ROOT",
+		"PC_BEADS",
+		"PC_BEADS_SCOPE_ROOT",
+		"PC_DOLT",
+		"PC_DOLT_HOST",
+		"PC_DOLT_PORT",
+		"PC_DOLT_USER",
+		"PC_DOLT_PASSWORD",
 		"BEADS_DIR",
 		"BEADS_DOLT_AUTO_START",
 		"BEADS_DOLT_SERVER_HOST",
@@ -303,7 +303,7 @@ func standaloneBdEnv(t *testing.T, dir string) []string {
 		"BEADS_DOLT_SERVER_USER",
 		"BEADS_DOLT_PASSWORD",
 	)
-	if gcHome := parseEnvList(env)["GC_HOME"]; gcHome != "" {
+	if gcHome := parseEnvList(env)["PC_HOME"]; gcHome != "" {
 		env = replaceEnv(env, "HOME", gcHome)
 	}
 	env = replaceEnv(env, "BD_NON_INTERACTIVE", "1")
@@ -356,7 +356,7 @@ func sendMail(t *testing.T, cityDir, to, body string) {
 	t.Helper()
 	out, err := gc(cityDir, "mail", "send", to, body)
 	if err != nil {
-		t.Fatalf("gc mail send %s %q failed: %v\noutput: %s", to, body, err, out)
+		t.Fatalf("pc mail send %s %q failed: %v\noutput: %s", to, body, err, out)
 	}
 }
 
@@ -365,7 +365,7 @@ func verifyEvents(t *testing.T, cityDir, eventType string) {
 	t.Helper()
 	out, err := gc(cityDir, "events", "--type", eventType)
 	if err != nil {
-		t.Fatalf("gc events --type %s failed: %v\noutput: %s", eventType, err, out)
+		t.Fatalf("pc events --type %s failed: %v\noutput: %s", eventType, err, out)
 	}
 	if strings.TrimSpace(out) == "" {
 		t.Errorf("expected events of type %s, got empty output", eventType)
@@ -376,7 +376,7 @@ func verifyEvents(t *testing.T, cityDir, eventType string) {
 // assertions after the city controller has stopped and the live API is gone.
 func verifyEventLog(t *testing.T, cityDir, eventType string) {
 	t.Helper()
-	items, err := gcevents.ReadFiltered(filepath.Join(cityDir, ".gc", "events.jsonl"), gcevents.Filter{Type: eventType})
+	items, err := gcevents.ReadFiltered(filepath.Join(cityDir, ".pc", "events.jsonl"), gcevents.Filter{Type: eventType})
 	if err != nil {
 		t.Fatalf("read event log for %s: %v", eventType, err)
 	}

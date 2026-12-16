@@ -7,11 +7,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/pricing"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/usage"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/pricing"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/usage"
 )
 
 var (
@@ -36,8 +36,8 @@ type LifecycleHandle interface {
 	Create(context.Context, CreateMode) (sessionpkg.Info, error)
 	Reset(context.Context) error
 	Stop(context.Context) error
-	// StopForShutdown is Stop with CITY-SHUTDOWN intent, for the `gc stop` /
-	// `gc restart` sweep only. It carries latitude on lifecycle states that have
+	// StopForShutdown is Stop with CITY-SHUTDOWN intent, for the `pc stop` /
+	// `pc restart` sweep only. It carries latitude on lifecycle states that have
 	// no live turn to suspend (notably draining), which a targeted operator Stop
 	// must keep rejecting.
 	StopForShutdown(context.Context) error

@@ -1,10 +1,10 @@
-// Package convoy implements convoy (work group) operations for Gas City.
+// Package convoy implements convoy (work group) operations for Plasma City.
 // It provides convoy creation, progress tracking, item linking, and
 // lifecycle management with event emission.
 package convoy
 
 import (
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // ConvoyFields holds structured metadata for convoy beads. These map to

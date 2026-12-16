@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 type namedSessionListEntry struct {
@@ -47,10 +47,10 @@ name = "repo"
 source = "./assets/sidecar"
 `)
 	// PR #850 moved machine-local rig paths from city.toml into
-	// .gc/site.toml under strict mode. gc start --foreground is strict
+	// .pc/site.toml under strict mode. pc start --foreground is strict
 	// by default, so the rig path goes here. The TOML key is "[[rig]]"
 	// (singular — see config.SiteBinding struct tag), NOT "[[rigs]]".
-	mustWriteTestFile(t, filepath.Join(c.Dir, ".gc", "site.toml"), `
+	mustWriteTestFile(t, filepath.Join(c.Dir, ".pc", "site.toml"), `
 [[rig]]
 name = "repo"
 path = "./repo"
@@ -101,13 +101,13 @@ mode = "always"
 	// preventing imports from loading.
 	out, err := c.GC("session", "list", "--json")
 	if err != nil {
-		t.Fatalf("gc session list --json: %v\n%s", err, out)
+		t.Fatalf("pc session list --json: %v\n%s", err, out)
 	}
 	tableView, tableErr := c.GC("session", "list")
 	if tableErr != nil {
 		tableView = fmt.Sprintf("(table-view failed: %v)", tableErr)
 	}
-	logPath := filepath.Join(c.Dir, ".gc", "acceptance-controller.log")
+	logPath := filepath.Join(c.Dir, ".pc", "acceptance-controller.log")
 	controllerLog, logErr := os.ReadFile(logPath)
 	if logErr != nil {
 		controllerLog = []byte(fmt.Sprintf("(reading %s: %v)", logPath, logErr))
@@ -126,7 +126,7 @@ func hasNamedSession(sessions []namedSessionListEntry, template, sessionName str
 
 // decodeSessionListJSON parses both the fallback (bare array with PascalCase
 // fields) and the API (envelope object with snake_case fields) shapes emitted
-// by `gc session list --json`. The routed-read migration (ADR 0001) wraps
+// by `pc session list --json`. The routed-read migration (ADR 0001) wraps
 // the API path in an envelope; fallback still returns the legacy bare array.
 func decodeSessionListJSON(raw []byte) []namedSessionListEntry {
 	type envelopeShape struct {

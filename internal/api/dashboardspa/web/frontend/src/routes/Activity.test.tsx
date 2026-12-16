@@ -5,7 +5,7 @@ import { setActiveCity } from '../api/cityBase';
 import { invalidate } from '../api/cache';
 import { AttentionProvider } from '../attention/context';
 import { createAttentionContributors } from '../attention/registry';
-import type { TypedEventStreamEnvelope } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { TypedEventStreamEnvelope } from 'gas-city-dashboard-shared/pc-supervisor';
 import { ActivityPage } from './Activity';
 
 interface FetchCall {
@@ -40,7 +40,7 @@ beforeEach(() => {
         if (eventFetchMode === 'duplicate-audit') {
           // Dashboard audit records forwarded into the supervisor event log
           // carry no sequence number, so several arrive with seq 0
-          // (gascity-dashboard-q89b).
+          // (plasmacity-dashboard-q89b).
           return jsonResponse({
             items: [
               supervisorEvent({
@@ -68,7 +68,7 @@ beforeEach(() => {
               actor: 'maintainer',
               message: 'session crashed while applying patch',
               seq: 42,
-              subject: 'gc-session-1',
+              subject: 'pc-session-1',
               type: 'session.crashed',
             }),
             supervisorEvent({
@@ -82,7 +82,7 @@ beforeEach(() => {
               actor: 'rig-runner',
               message: 'session suspended for operator review',
               seq: 40,
-              subject: 'gc-session-2',
+              subject: 'pc-session-2',
               type: 'session.suspended',
             }),
           ],
@@ -146,7 +146,7 @@ describe('ActivityPage', () => {
     expect(fetchCalls.some((call) => call.path === '/api/city/test-city/events')).toBe(false);
   });
 
-  it('renders seq-less dashboard audit events without React key collisions (gascity-dashboard-q89b)', async () => {
+  it('renders seq-less dashboard audit events without React key collisions (plasmacity-dashboard-q89b)', async () => {
     eventFetchMode = 'duplicate-audit';
     const consoleError = vi.spyOn(console, 'error');
 
@@ -316,7 +316,7 @@ function supervisorEvent(overrides: {
           ? {}
           : {
               reason: 'panic',
-              session_id: 'gc-session-1',
+              session_id: 'pc-session-1',
               template: 'mayor',
             },
     seq: overrides.seq ?? 1,

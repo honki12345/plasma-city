@@ -21,8 +21,8 @@ source; this gate therefore uses the deployer release criteria together with
 |---|---|---|---|
 | 1 | Review PASS present | PASS | Review bead `ga-u65zzv` records a fresh PASS with no findings and pins the reviewed source exactly to `925939b7349490c1ff18bb1fc4a1080c31d30887`. |
 | 2 | Acceptance criteria met | PASS | Linux process discovery records Docker/Podman cgroup ownership; cleanup protects container-managed bare Dolt servers before considering host test-path ownership; `/var/tmp/gotmp/Test*` and `$GOTMPDIR/Test*` are recognized; the human and typed JSON reports explain protected PIDs while retaining `protected_pids` and schema v1; existing rig-port, active-test-root, and managed-config protections remain intact. |
-| 3 | Tests pass | PASS WITH ATTRIBUTED FAILURES | The documented `make test-local-full-parallel` union ran all 40 jobs: 36 PASS jobs, 4 raw FAIL jobs, and 0 skipped/omitted jobs. All six non-short `cmd/gc` process shards and all six `cmd/gc` integration shards passed. A supplemental exact-name run confirmed all 34 top-level tests in the modified test file PASS, 0 FAIL, 0 SKIP, with 12 PASS subtests. The raw failures are non-diff-owned and attributed below. `test_cmd_scope: full-suite`; `waiver_ref: none`. |
-| 3b | Policy/lint lane | PASS WITH ATTRIBUTED LINT DIAGNOSTICS | Build, vet, changed-file formatting, CI-policy, docs-sync, module/dependency/event-export/core-boundary, and native-DoltLite checks passed. `lint-affected` reported six pre-existing diagnostics in five unchanged `cmd/gc` files; their exact base/head blob identity and trackers are recorded below. |
+| 3 | Tests pass | PASS WITH ATTRIBUTED FAILURES | The documented `make test-local-full-parallel` union ran all 40 jobs: 36 PASS jobs, 4 raw FAIL jobs, and 0 skipped/omitted jobs. All six non-short `cmd/pc` process shards and all six `cmd/pc` integration shards passed. A supplemental exact-name run confirmed all 34 top-level tests in the modified test file PASS, 0 FAIL, 0 SKIP, with 12 PASS subtests. The raw failures are non-diff-owned and attributed below. `test_cmd_scope: full-suite`; `waiver_ref: none`. |
+| 3b | Policy/lint lane | PASS WITH ATTRIBUTED LINT DIAGNOSTICS | Build, vet, changed-file formatting, CI-policy, docs-sync, module/dependency/event-export/core-boundary, and native-DoltLite checks passed. `lint-affected` reported six pre-existing diagnostics in five unchanged `cmd/pc` files; their exact base/head blob identity and trackers are recorded below. |
 | 3c | CI-config lane | PASS | `ci_lane_run: n/a (the candidate does not change a CI job, matrix, timeout, required-check list, or test target)`. |
 | 4 | No high-severity review findings open | PASS | The reviewer found no security, correctness, architecture, or test-coverage issue. Unresolved HIGH count: 0. |
 | 5 | Final branch is clean | PASS | Before this checklist was created, `git status --short` was empty, `git diff --check` passed, and repository hooks resolved to `.githooks`. |
@@ -45,7 +45,7 @@ source; this gate therefore uses the deployer release criteria together with
 4. `CleanupReapedReport.Protected` adds typed PID, reason, and optional runtime
    detail. `ProtectedPIDs` remains present for compatibility, empty slices still
    marshal as `[]`, and `CleanupSchemaVersion` remains
-   `gc.dolt.cleanup.v1`. Human output uses the recorded specific reason.
+   `pc.dolt.cleanup.v1`. Human output uses the recorded specific reason.
 5. Revalidation carries the same structured protection when process identity
    or ownership changes before a signal. The reaper still fails closed for
    unknown processes and independently verifies a data directory before
@@ -86,8 +86,8 @@ before the run. Complete runner log:
 The required command covered the full local CI union, including these
 load-bearing process/integration jobs:
 
-- all 6 non-short `cmd/gc` process shards: PASS
-- all 6 integration `cmd/gc` shards: PASS
+- all 6 non-short `cmd/pc` process shards: PASS
+- all 6 integration `cmd/pc` shards: PASS
 - all 3 runtime/tmux shards: PASS
 - both formula-basic and both formula-retry shards: PASS
 - both REST smoke and all 8 REST full shards: PASS
@@ -113,10 +113,10 @@ candidate diff.
   flag manifest. The candidate changes neither that binary nor the manifest.
 - `TestProviderLiveClaudeKindPath` -> `ga-iepsvr` (clause 3(a), mechanism).
   The failure is the tracker's exact live herdr pane-contention condition;
-  `internal/runtime/herdr` cannot import or execute the changed `cmd/gc`
+  `internal/runtime/herdr` cannot import or execute the changed `cmd/pc`
   cleanup implementation.
 - `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash` ->
-  `ga-esyijp` (clause 3(a), mechanism). The test failed during `gc init` on
+  `ga-esyijp` (clause 3(a), mechanism). The test failed during `pc init` on
   the tracked Beads dirty-schema migration condition, before its recovery
   behavior or any cleanup command path executed.
 
@@ -141,7 +141,7 @@ ga-esyijp (all clause 3(a) mechanism proofs)`.
 - `LINT_CHANGED_REF=fc7a23a292dc50b9a2251e90b76ab4d467c799f1
   LINT_CHANGED_SCOPE=tracked make lint-affected` — RAW FAIL, attributed below.
 
-The affected-package linter correctly selected `./cmd/gc`, then reported
+The affected-package linter correctly selected `./cmd/pc`, then reported
 three `gofumpt` findings and three `SA1019` findings in files outside the
 candidate diff:
 
@@ -165,6 +165,6 @@ Complete static/policy log:
 
 **Gate PASS.** Cut the isolated `deploy/ga-hlp7ut-gate` branch from the exact
 reviewed source, commit this checklist, push it to the fork, open a pull request
-against `gastownhall/gascity:main`, publish deploy clearance on the exact gated
+against `honki12345/plasma-city:main`, publish deploy clearance on the exact gated
 PR head, and route the merge request to the merge authority. The deployer does
 not merge.

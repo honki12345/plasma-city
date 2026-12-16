@@ -45,7 +45,7 @@ go_library(
         "dist/assets/useListFilters-ZHRdluFR.js",
         "dist/assets/useVisibleRefresh-BZaHVWeo.js",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/api/dashboardspa",
+    importpath = "github.com/honki12345/plasma-city/internal/api/dashboardspa",
     visibility = ["//:__subpackages__"],
 )
 

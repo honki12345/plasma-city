@@ -1,12 +1,12 @@
 package session
 
-import "github.com/gastownhall/gascity/internal/beads"
+import "github.com/honki12345/plasma-city/internal/beads"
 
 // CreateSpec captures the typed vocabulary for creating a session bead through
 // the front door. It is the byte-identical replacement for the inline
-// beads.Bead{Type: session, Labels: [gc:session, agent:<name>], ...} literals
-// the raw create sites assemble (cmd/gc/session_beads.go and
-// cmd/gc/session_name_lookup.go).
+// beads.Bead{Type: session, Labels: [pc:session, agent:<name>], ...} literals
+// the raw create sites assemble (cmd/pc/session_beads.go and
+// cmd/pc/session_name_lookup.go).
 //
 // The front door owns the bead envelope — the session Type and the
 // [LabelSession, "agent:<AgentName>"] label pair — so no caller re-declares

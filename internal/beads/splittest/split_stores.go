@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // defaultWorkPrefix is the id-prefix segment beads.MemStore mints under by
@@ -75,7 +75,7 @@ func NewSplitStores(t *testing.T) (work, graph beads.Store) {
 //
 // The fence is config.ReservedClassPrefixesFor(class) — the namespaces of the
 // ONE class this leaf serves, which is narrower than any binding the runtime
-// will boot. The only servable split is storageSplitWhole (cmd/gc/storage_boot.go),
+// will boot. The only servable split is storageSplitWhole (cmd/pc/storage_boot.go),
 // where all five infrastructure classes share one binding fenced to the union,
 // so a real binding accepts a sibling class's pinned id and this leaf refuses
 // it. That is deliberate: the kit's leaves are per-class, and a graph leaf that
@@ -83,7 +83,7 @@ func NewSplitStores(t *testing.T) (work, graph beads.Store) {
 // it — a worse fixture than a refusal. The mint prefix is only the first of the
 // class's namespaces (nudges holds the nudge queue's prefix and never mints
 // under it), so the fence is still the whole per-class set and not the mint
-// alone; cmd/gc's split fixtures, which stand in for the real whole-split
+// alone; cmd/pc's split fixtures, which stand in for the real whole-split
 // binding, derive the union instead.
 func NewClassStore(t *testing.T, class string) beads.Store {
 	t.Helper()

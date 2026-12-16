@@ -24,18 +24,18 @@ const bdSchemaProbeTimeout = 60 * time.Second
 var bdSchemaVersionPattern = regexp.MustCompile(`\bv(\d+)\b`)
 
 // RequireBdSchemaParity fails when the bd binary the acceptance suite runs and
-// the beads library linked into gc disagree about the latest Dolt schema
+// the beads library linked into pc disagree about the latest Dolt schema
 // version.
 //
 // This guard exists because that skew does not announce itself as a version
 // problem — it announces itself as a product bug, twice over, and only on the
-// shapes where one database is shared between gc's native path and the bd CLI
+// shapes where one database is shared between pc's native path and the bd CLI
 // (the external topologies):
 //
-//   - gc refuses to migrate a shared server database it is ahead of (correct,
+//   - pc refuses to migrate a shared server database it is ahead of (correct,
 //     beads #5920), the store silently falls back to the bd CLI front door, and
-//     doctor reports a `beads-store` warning that reads like a gc defect; or
-//   - gc migrates it anyway, and the co-resident bd is locked out of its own
+//     doctor reports a `beads-store` warning that reads like a pc defect; or
+//   - pc migrates it anyway, and the co-resident bd is locked out of its own
 //     database with errors like `table "leases" does not have column
 //     "granted_node"` — which reads like a beads bug.
 //
@@ -45,7 +45,7 @@ var bdSchemaVersionPattern = regexp.MustCompile(`\bv(\d+)\b`)
 // answers the question up front, by name and by number.
 //
 // Parity is required in both directions. A bd behind the library is the case
-// above; a bd ahead of it writes a schema gc's native open cannot read. Neither
+// above; a bd ahead of it writes a schema pc's native open cannot read. Neither
 // is a topology this suite is meant to characterize.
 func RequireBdSchemaParity(bdPath string) error {
 	bdVersion, err := bdLatestSchemaVersion(bdPath)
@@ -61,12 +61,12 @@ func RequireBdSchemaParity(bdPath string) error {
 		relation = "ahead of"
 	}
 	return fmt.Errorf(
-		"bd schema skew: %s tops out at schema v%d, %d migration(s) %s the beads library linked into gc (v%d).\n"+
+		"bd schema skew: %s tops out at schema v%d, %d migration(s) %s the beads library linked into pc (v%d).\n"+
 			"The acceptance matrix cannot characterize a topology through a mismatched pair — on the external shapes it "+
-			"shows up as a gc store fallback or as bd locked out of its own database, not as a version error.\n"+
+			"shows up as a pc store fallback or as bd locked out of its own database, not as a version error.\n"+
 			"Build bd from the module this tree pins:\n"+
 			"  GOFLAGS=-mod=mod go build -o <path>/bd github.com/steveyegge/beads/cmd/bd\n"+
-			"then point GC_ACCEPTANCE_BD_BIN at it",
+			"then point PC_ACCEPTANCE_BD_BIN at it",
 		bdPath, bdVersion, abs(bdVersion-libVersion), relation, libVersion)
 }
 
@@ -82,7 +82,7 @@ func abs(n int) int {
 // and no server when handed an explicit --db, so this costs one sub-second
 // process and touches nothing the suite cares about.
 func bdLatestSchemaVersion(bdPath string) (int, error) {
-	dir, err := os.MkdirTemp("", "gc-bd-schema-probe-*")
+	dir, err := os.MkdirTemp("", "pc-bd-schema-probe-*")
 	if err != nil {
 		return 0, fmt.Errorf("bd schema probe: create temp dir: %w", err)
 	}

@@ -3,8 +3,8 @@ package config
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pricing"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pricing"
 )
 
 func TestMergePricingByKey_EmptyBase(t *testing.T) {

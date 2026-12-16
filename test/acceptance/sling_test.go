@@ -2,7 +2,7 @@
 
 // Sling command acceptance tests.
 //
-// These exercise gc sling as a black box. Sling is the core dispatch
+// These exercise pc sling as a black box. Sling is the core dispatch
 // mechanism that routes work (beads, formulas, inline text) to agents.
 // Tests focus on argument validation, flag conflicts, and dry-run
 // preview output since real dispatch requires a running city.
@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestSlingCommands(t *testing.T) {
@@ -25,7 +25,7 @@ func TestSlingCommands(t *testing.T) {
 	t.Run("NoArgs_ReturnsError", func(t *testing.T) {
 		out, err := c.GC("sling")
 		if err == nil {
-			t.Fatal("expected error for bare 'gc sling', got success")
+			t.Fatal("expected error for bare 'pc sling', got success")
 		}
 		if !strings.Contains(out, "requires 1 or 2 arguments") {
 			t.Errorf("expected argument count error, got:\n%s", out)
@@ -97,17 +97,17 @@ func TestSlingCommands(t *testing.T) {
 
 func TestSlingDryRun(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
-	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
+	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "swarm"))
 
 	agentName := findFirstAgent(t, c)
 	if agentName == "" {
-		t.Skip("no agents found in gastown city config")
+		t.Skip("no agents found in swarm city config")
 	}
 
 	t.Run("InlineText_ShowsPreview", func(t *testing.T) {
 		out, err := c.GC("sling", "--dry-run", agentName, "write unit tests")
 		if err != nil {
-			t.Fatalf("gc sling --dry-run: %v\n%s", err, out)
+			t.Fatalf("pc sling --dry-run: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "No side effects executed") {
 			t.Errorf("dry-run output should contain 'No side effects executed', got:\n%s", out)
@@ -133,7 +133,7 @@ func TestSlingDryRun(t *testing.T) {
 				t.Log("formula not found (expected in some configs)")
 				return
 			}
-			t.Fatalf("gc sling --dry-run -f: %v\n%s", err, out)
+			t.Fatalf("pc sling --dry-run -f: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "No side effects executed") {
 			t.Errorf("dry-run output should contain 'No side effects executed', got:\n%s", out)
@@ -143,12 +143,12 @@ func TestSlingDryRun(t *testing.T) {
 
 // --- helpers ---
 
-// findFirstAgent parses gc config explain to find the first agent name.
+// findFirstAgent parses pc config explain to find the first agent name.
 func findFirstAgent(t *testing.T, c *helpers.City) string {
 	t.Helper()
 	out, err := c.GC("config", "explain")
 	if err != nil {
-		t.Fatalf("gc config explain: %v\n%s", err, out)
+		t.Fatalf("pc config explain: %v\n%s", err, out)
 	}
 	// Look for agent lines in config output.
 	for _, line := range strings.Split(out, "\n") {
@@ -160,7 +160,7 @@ func findFirstAgent(t *testing.T, c *helpers.City) string {
 			}
 		}
 	}
-	// Try gc agent list if config explain didn't work.
+	// Try pc agent list if config explain didn't work.
 	listOut, err := c.GC("agent", "list")
 	if err != nil {
 		return ""

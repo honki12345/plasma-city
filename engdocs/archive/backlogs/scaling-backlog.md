@@ -2,7 +2,7 @@
 title: "Scaling Backlog"
 ---
 
-Phased improvements for running Gas City at scale. Phase 1 items are
+Phased improvements for running Plasma City at scale. Phase 1 items are
 pure algorithm changes that benefit all providers (tmux, exec, K8s).
 Later phases are K8s-specific infrastructure.
 
@@ -29,7 +29,7 @@ to O(1) batch calls + O(N) map lookups.
 
 ## Phase 2: K8s Infrastructure
 
-- [ ] **`gc-events-dolt`** — Replace ConfigMap-based events with a Dolt
+- [ ] **`pc-events-dolt`** — Replace ConfigMap-based events with a Dolt
   table. Eliminates CAS counter serialization bottleneck. ConfigMap list
   performance degrades after ~1000 events; Dolt handles millions of rows.
 
@@ -45,20 +45,20 @@ to O(1) batch calls + O(N) map lookups.
 
 - [x] **Increase `patrol_interval`** — Added scaling guidance to
   example-city.toml (30s recommended for 50+ agents).
-  Controller resource env vars added to gc-controller-k8s.
+  Controller resource env vars added to pc-controller-k8s.
 
 ## Phase 3: Native Providers
 
 - [x] **Native K8s session provider** — `internal/session/k8s/` package
   using `client-go` for direct API calls over reused HTTP/2 connections.
   Eliminates ~300 kubectl subprocesses per tick at 100 agents. Pod
-  manifests compatible with gc-session-k8s for mixed-mode migration.
-  Configured via `[session] provider = "k8s"` or `GC_SESSION=k8s`.
+  manifests compatible with pc-session-k8s for mixed-mode migration.
+  Configured via `[session] provider = "k8s"` or `PC_SESSION=k8s`.
 
 - [ ] **MCP mail PostgreSQL backend** — Replace SQLite with PostgreSQL
   for concurrent writes. SQLite serializes at ~15-20 agents under burst.
 
-- [x] **Bake city into agent image** — `gc build-image` assembles a
+- [x] **Bake city into agent image** — `pc build-image` assembles a
   Docker context and builds a prebaked image. `prebaked = true` in
   `[session.k8s]` skips init containers and staging. Pod startup
   drops from 30-60s to seconds.

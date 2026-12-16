@@ -32,7 +32,7 @@ func NewNativeDoltStoreForPinnedIDFenceConformance(mintPrefix string, namespaces
 // status. It lets cross-package guardrail tests (e.g. the run-view round-trip)
 // emit an exact run-shaped bead through the production event-marshal + run/session
 // id-resolution seam. The onChange callback receives the same 6-tuple the record
-// site (cmd/gc/api_state.go) wraps into an events.Event.
+// site (cmd/pc/api_state.go) wraps into an events.Event.
 func (c *CachingStore) NotifyChangeForTest(eventType string, b Bead) {
 	c.notifyChange(eventType, b)
 }

@@ -594,7 +594,7 @@ func TestRun_ExecutableNotFound(t *testing.T) {
 // The following RequireNudge tests express FR5 (ga-s5y62b.2): a pack can
 // declare prompt_delivery = "nudge-fallback" on a runtime, but nothing
 // verifies the claim is true. RequireNudge lets a caller that has
-// independently determined nudge support is required — e.g. cmd/gc, for a
+// independently determined nudge support is required — e.g. cmd/pc, for a
 // runtime declaring that strategy — escalate the nudge probe from an
 // optional SKIP-on-absence check to a FAIL-on-absence one.
 

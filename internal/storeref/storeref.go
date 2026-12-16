@@ -33,7 +33,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // ScopeRigContext returns the rig identity encoded by a canonical workflow
@@ -141,7 +141,7 @@ func PrefixOwner(id string, stores []beads.Store) beads.Store {
 // tree now plans ByID over a Topology and executes it with ResolveOwnerRow,
 // which is not a stylistic preference: the PrefixOwner step below routes on the
 // id's OWN prefix, ahead of whatever order the caller assembled its list in, and
-// `gc storage migrate` copies-and-retains while PRESERVING ids. So for every
+// `pc storage migrate` copies-and-retains while PRESERVING ids. So for every
 // infrastructure bead minted before a cutover — which keeps its work-era prefix
 // — this function returns the work store and the caller reads the frozen
 // pre-migration row, successfully, with status and revision as of the cutover

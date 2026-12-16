@@ -17,9 +17,9 @@ import (
 )
 
 const (
-	sqliteSequenceFloorChildDirEnv   = "GC_SQLITE_SEQUENCE_FLOOR_CHILD_DIR"
-	sqliteSequenceFloorChildValueEnv = "GC_SQLITE_SEQUENCE_FLOOR_CHILD_VALUE"
-	sqliteSequenceFloorBoundaryEnv   = "GC_SQLITE_SEQUENCE_FLOOR_BOUNDARY"
+	sqliteSequenceFloorChildDirEnv   = "PC_SQLITE_SEQUENCE_FLOOR_CHILD_DIR"
+	sqliteSequenceFloorChildValueEnv = "PC_SQLITE_SEQUENCE_FLOOR_CHILD_VALUE"
+	sqliteSequenceFloorBoundaryEnv   = "PC_SQLITE_SEQUENCE_FLOOR_BOUNDARY"
 )
 
 func TestSQLiteSequenceFloorHelperProcess(t *testing.T) {
@@ -281,8 +281,8 @@ func sqliteSequenceHelperCommand(testName string) *exec.Cmd {
 }
 
 const (
-	sqliteSequenceMintChildDirEnv   = "GC_SQLITE_SEQUENCE_MINT_CHILD_DIR"
-	sqliteSequenceMintChildCountEnv = "GC_SQLITE_SEQUENCE_MINT_CHILD_COUNT"
+	sqliteSequenceMintChildDirEnv   = "PC_SQLITE_SEQUENCE_MINT_CHILD_DIR"
+	sqliteSequenceMintChildCountEnv = "PC_SQLITE_SEQUENCE_MINT_CHILD_COUNT"
 )
 
 // TestSQLiteSequenceMintHelperProcess is the child of

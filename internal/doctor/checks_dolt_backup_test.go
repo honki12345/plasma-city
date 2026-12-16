@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // writeRigMetadata writes a minimal .beads/metadata.json for a rig with the
@@ -271,8 +271,8 @@ func TestDoltBackupCheck_ExternalEndpoint_NoWarn(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeRigMetadata(t, rigPath, "extdb")
-	writeScopeConfig(t, cityPath, "issue_prefix: gc\ngc.endpoint_origin: managed_city\ndolt.auto-start: false\n")
-	writeScopeConfig(t, rigPath, "issue_prefix: fe\ngc.endpoint_origin: explicit\ndolt.host: db.example.com\ndolt.port: \"3307\"\ndolt.auto-start: false\n")
+	writeScopeConfig(t, cityPath, "issue_prefix: gc\npc.endpoint_origin: managed_city\ndolt.auto-start: false\n")
+	writeScopeConfig(t, rigPath, "issue_prefix: fe\npc.endpoint_origin: explicit\ndolt.host: db.example.com\ndolt.port: \"3307\"\ndolt.auto-start: false\n")
 
 	rig := config.Rig{Name: "extrig", Path: rigPath}
 	c := NewDoltBackupCheck(cityPath, rig, doltDataDir)
@@ -314,7 +314,7 @@ func TestDoltBackupCheck_BdDefaultDestinationAtArtifactDir_OK(t *testing.T) {
 }
 
 // A "default" destination elsewhere is the operator's own policy and is not
-// evidence that the gc artifact dir is being populated.
+// evidence that the pc artifact dir is being populated.
 func TestDoltBackupCheck_BdDefaultDestinationElsewhere_Warns(t *testing.T) {
 	cityPath := t.TempDir()
 	doltDataDir := filepath.Join(cityPath, ".beads", "dolt")

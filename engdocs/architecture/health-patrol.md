@@ -7,7 +7,7 @@ title: "Health Patrol"
 
 ## Summary
 
-Health Patrol is Gas City's Layer 2-4 derived mechanism for agent
+Health Patrol is Plasma City's Layer 2-4 derived mechanism for agent
 supervision. It is the subsystem within the controller that monitors
 agent liveness, detects configuration drift, enforces crash loop
 quarantine, kills idle agents, and dispatches orders on a periodic
@@ -55,7 +55,7 @@ die, hooks persist, fresh sessions resume the work).
 
 The Health Patrol is not a standalone subsystem with its own package. It
 is composed from several collaborating components wired together inside
-the controller loop in `cmd/gc/controller.go`. The controller
+the controller loop in `cmd/pc/controller.go`. The controller
 instantiates and holds instances of four tracker interfaces, each
 following a nil-guard pattern (nil means disabled, callers check before
 use):
@@ -63,7 +63,7 @@ use):
 ```
                      ┌─────────────────────────────────────┐
                      │         controllerLoop()            │
-                     │   cmd/gc/controller.go:226          │
+                     │   cmd/pc/controller.go:226          │
                      │                                     │
                      │  ┌───────────┐   ┌───────────────┐  │
   fsnotify ─────────►│  │  dirty    │   │ ticker (30s)  │  │
@@ -122,7 +122,7 @@ A single controller tick proceeds as follows:
 
 ### Reconciliation State Machine
 
-`reconcileSessionBeads()` in `cmd/gc/session_reconciler.go` reconciles
+`reconcileSessionBeads()` in `cmd/pc/session_reconciler.go` reconciles
 session beads, runtime liveness, and desired config state:
 
 ```
@@ -163,7 +163,7 @@ are not in the desired set:
 
 ### Detached Work Probe Contract
 
-Work beads may carry `gc.detached` when a controller/operator path has
+Work beads may carry `pc.detached` when a controller/operator path has
 deliberately detached tmux-backed work from its owning session and still needs
 the controller to distinguish "live elsewhere" from "orphaned or stranded."
 The value is `tmux:<socket>:<session>`, where `<socket>` is the tmux socket name
@@ -172,7 +172,7 @@ passed to `tmux -L` and `<session>` is the tmux session target passed to
 
 This field is controller-owned work metadata, not user role behavior. The only
 valid producer is code that has just created or adopted detached tmux-backed
-work and can name the backing tmux socket/session. As of this PR, Gas City has
+work and can name the backing tmux socket/session. As of this PR, Plasma City has
 consumer-side protection and tests for the metadata but no in-repo producer;
 follow-up bead `ga-a3oya` tracks wiring the first producer or retiring the
 metadata if it is no longer needed.
@@ -180,13 +180,13 @@ metadata if it is no longer needed.
 Consumers treat the field conservatively:
 - Alive probe: preserve the assignment and suppress stranded diagnostics for
   that work.
-- Dead probe: clear `gc.detached` and let normal orphan/stranded handling
+- Dead probe: clear `pc.detached` and let normal orphan/stranded handling
   proceed.
 - Probe error or timeout: orphan release waits for three consecutive probe
   failures before releasing, while stranded diagnostics emit immediately and
-  preserve `gc.detached`.
+  preserve `pc.detached`.
 
-Orphan release clears `gc.detached` in the same store update that reopens the
+Orphan release clears `pc.detached` in the same store update that reopens the
 work. If the release update fails, the detached guard remains on the work bead
 for the next controller tick.
 
@@ -195,28 +195,28 @@ session reconciler plans starts serially, groups them into dependency
 waves, runs each wave with bounded parallelism, then applies
 success/failure side effects serially in stable plan order.
 
-**Dependency-aware bounded force-stops**: Bulk stop paths (`gc stop`,
-controller shutdown, provider swap, `gc rig restart`) send interrupts to
+**Dependency-aware bounded force-stops**: Bulk stop paths (`pc stop`,
+controller shutdown, provider swap, `pc rig restart`) send interrupts to
 all sessions first, then force-stop any survivors in reverse dependency
 waves with bounded parallelism.
 
 ### Key Types
 
-- **`crashTracker`** (`cmd/gc/crash_tracker.go`): Interface for crash
+- **`crashTracker`** (`cmd/pc/crash_tracker.go`): Interface for crash
   loop detection. Production impl `memoryCrashTracker` holds an in-memory
   map of session name to recent start timestamps. Prunes entries older
   than `restart_window` on every call.
 
-- **`idleTracker`** (`cmd/gc/idle_tracker.go`): Interface for agent
+- **`idleTracker`** (`cmd/pc/idle_tracker.go`): Interface for agent
   inactivity detection. Production impl `memoryIdleTracker` queries
   `runtime.Provider.GetLastActivity()` and compares against per-agent
   timeout durations.
 
-- **Session bead reconciler** (`cmd/gc/session_reconciler.go`):
+- **Session bead reconciler** (`cmd/pc/session_reconciler.go`):
   Bead-driven convergence over desired config, session bead state, runtime
   liveness, drain metadata, config hashes, and wake decisions.
 
-- **`orderDispatcher`** (`cmd/gc/order_dispatch.go`): Interface
+- **`orderDispatcher`** (`cmd/pc/order_dispatch.go`): Interface
   for order trigger evaluation and dispatch. Production impl
   `memoryOrderDispatcher` holds the scanned order list, a bead
   store for tracking, an events provider for event triggers, and an exec
@@ -232,8 +232,8 @@ These properties must hold for Health Patrol to be correct. Violations
 indicate bugs.
 
 - **Single controller**: At most one controller runs per city. Enforced
-  by `flock(LOCK_EX|LOCK_NB)` on `.gc/controller.lock`. A second
-  `gc start` fails immediately.
+  by `flock(LOCK_EX|LOCK_NB)` on `.pc/controller.lock`. A second
+  `pc start` fails immediately.
 
 - **Reconciliation is idempotent**: Running `reconcileSessionBeads()` with
   the same config and same running set produces no side effects. A
@@ -280,9 +280,9 @@ indicate bugs.
 
 ### Erlang/OTP Supervision Model
 
-Health Patrol follows Erlang/OTP patterns mapped to Gas City:
+Health Patrol follows Erlang/OTP patterns mapped to Plasma City:
 
-| Erlang/OTP concept       | Gas City equivalent                       |
+| Erlang/OTP concept       | Plasma City equivalent                       |
 |--------------------------|-------------------------------------------|
 | Supervisor               | Controller (`controllerLoop`)             |
 | Worker                   | Session running an `[[agent]]` role       |
@@ -310,21 +310,21 @@ Health Patrol follows Erlang/OTP patterns mapped to Gas City:
 
 | Depended on by | How |
 |---|---|
-| `cmd/gc/cmd_supervisor.go` | Starts and manages one `CityRuntime` per registered city under the machine-wide supervisor. |
-| `cmd/gc/cmd_start.go` | Hidden standalone compatibility path via `gc start --foreground`, which still calls `runController()` after building the initial agent list and config. |
+| `cmd/pc/cmd_supervisor.go` | Starts and manages one `CityRuntime` per registered city under the machine-wide supervisor. |
+| `cmd/pc/cmd_start.go` | Hidden standalone compatibility path via `pc start --foreground`, which still calls `runController()` after building the initial agent list and config. |
 
 ## Code Map
 
-All Health Patrol implementation lives in `cmd/gc/`:
+All Health Patrol implementation lives in `cmd/pc/`:
 
 | File | Responsibility |
 |---|---|
-| `cmd/gc/controller.go` | Controller lock, Unix socket, fsnotify config watcher, `controllerLoop()`, `tryReloadConfig()`, `runController()`, `gracefulStopAll()` |
-| `cmd/gc/session_reconciler.go` | `reconcileSessionBeads()` bead-driven state machine for desired/live convergence, orphan/suspended drains, crash handling, idle drains, config-drift repair, and pool slot cleanup |
-| `cmd/gc/session_lifecycle_parallel.go` | Dependency-aware bounded parallel session starts and force-stops |
-| `cmd/gc/crash_tracker.go` | `crashTracker` interface, `memoryCrashTracker` (in-memory restart history with sliding window pruning) |
-| `cmd/gc/idle_tracker.go` | `idleTracker` interface, `memoryIdleTracker` (per-agent timeout + GetLastActivity query) |
-| `cmd/gc/order_dispatch.go` | `orderDispatcher` interface, `memoryOrderDispatcher` (trigger evaluation, exec dispatch, wisp dispatch, tracking bead lifecycle) |
+| `cmd/pc/controller.go` | Controller lock, Unix socket, fsnotify config watcher, `controllerLoop()`, `tryReloadConfig()`, `runController()`, `gracefulStopAll()` |
+| `cmd/pc/session_reconciler.go` | `reconcileSessionBeads()` bead-driven state machine for desired/live convergence, orphan/suspended drains, crash handling, idle drains, config-drift repair, and pool slot cleanup |
+| `cmd/pc/session_lifecycle_parallel.go` | Dependency-aware bounded parallel session starts and force-stops |
+| `cmd/pc/crash_tracker.go` | `crashTracker` interface, `memoryCrashTracker` (in-memory restart history with sliding window pruning) |
+| `cmd/pc/idle_tracker.go` | `idleTracker` interface, `memoryIdleTracker` (per-agent timeout + GetLastActivity query) |
+| `cmd/pc/order_dispatch.go` | `orderDispatcher` interface, `memoryOrderDispatcher` (trigger evaluation, exec dispatch, wisp dispatch, tracking bead lifecycle) |
 | `internal/config/config.go` | `DaemonConfig` struct with `PatrolIntervalDuration()`, `MaxRestartsOrDefault()`, `RestartWindowDuration()`, `ShutdownTimeoutDuration()` |
 | `internal/config/revision.go` | `Revision()` (SHA-256 bundle hash of all config sources + pack dirs), `WatchDirs()` |
 | `internal/runtime/fingerprint.go` | `ConfigFingerprint()` (SHA-256 of command + env + extras for drift detection) |
@@ -364,12 +364,12 @@ Each Health Patrol component has dedicated unit tests:
 
 | Test file | Coverage |
 |---|---|
-| `cmd/gc/controller_test.go` | Controller loop tick behavior, config reload, dirty flag, fsnotify debounce, order dispatch integration |
-| `cmd/gc/session_reconciler_test.go` | Session reconciliation states, zombie capture, crash loop quarantine integration, idle drains, pool drain, suspended session handling |
-| `cmd/gc/session_lifecycle_parallel_test.go` | Dependency-aware bounded parallel starts and force-stops |
-| `cmd/gc/crash_tracker_test.go` | Sliding window pruning, quarantine threshold, clear history, nil-guard (disabled tracker) |
-| `cmd/gc/idle_tracker_test.go` | Timeout detection, zero time handling, per-agent timeout configuration, nil-guard |
-| `cmd/gc/order_dispatch_test.go` | Trigger evaluation (cooldown, cron, condition, event, manual), exec dispatch, wisp dispatch, tracking bead creation, timeout capping, rig-scoped orders |
+| `cmd/pc/controller_test.go` | Controller loop tick behavior, config reload, dirty flag, fsnotify debounce, order dispatch integration |
+| `cmd/pc/session_reconciler_test.go` | Session reconciliation states, zombie capture, crash loop quarantine integration, idle drains, pool drain, suspended session handling |
+| `cmd/pc/session_lifecycle_parallel_test.go` | Dependency-aware bounded parallel starts and force-stops |
+| `cmd/pc/crash_tracker_test.go` | Sliding window pruning, quarantine threshold, clear history, nil-guard (disabled tracker) |
+| `cmd/pc/idle_tracker_test.go` | Timeout detection, zero time handling, per-agent timeout configuration, nil-guard |
+| `cmd/pc/order_dispatch_test.go` | Trigger evaluation (cooldown, cron, condition, event, manual), exec dispatch, wisp dispatch, tracking bead creation, timeout capping, rig-scoped orders |
 
 All tests use in-memory fakes (`runtime.Fake`, `events.Discard`,
 stubbed `ExecRunner`) with no external infrastructure dependencies. See
@@ -378,7 +378,7 @@ stubbed `ExecRunner`) with no external infrastructure dependencies. See
 ## Known Limitations
 
 - **No cascading restarts**: Erlang/OTP supports `one_for_all` and
-  `rest_for_one` restart strategies. Gas City currently implements only
+  `rest_for_one` restart strategies. Plasma City currently implements only
   `one_for_one` (restart the dead agent, nothing else). There is no
   `depends_on` mechanism for agent dependency ordering.
 
@@ -412,18 +412,18 @@ stubbed `ExecRunner`) with no external infrastructure dependencies. See
 ## See Also
 
 - [Architecture glossary](glossary.md) -- authoritative definitions
-  of all Gas City terms used in this document
-- [Config struct definitions](https://github.com/gastownhall/gascity/blob/main/internal/config/config.go) --
+  of all Plasma City terms used in this document
+- [Config struct definitions](https://github.com/honki12345/plasma-city/blob/main/internal/config/config.go) --
   `DaemonConfig`, `Agent`, and `PoolConfig` struct fields and defaults
-- [Runtime Provider interface](https://github.com/gastownhall/gascity/blob/main/internal/runtime/runtime.go) --
+- [Runtime Provider interface](https://github.com/honki12345/plasma-city/blob/main/internal/runtime/runtime.go) --
   the provider interface that Health Patrol queries for liveness, metadata,
   and activity
-- [Order trigger evaluation](https://github.com/gastownhall/gascity/blob/main/internal/orders/triggers.go) --
+- [Order trigger evaluation](https://github.com/honki12345/plasma-city/blob/main/internal/orders/triggers.go) --
   trigger types (cooldown, cron, condition, event, manual) and their
   check logic
-- [Event type constants](https://github.com/gastownhall/gascity/blob/main/internal/events/events.go) -- all event
+- [Event type constants](https://github.com/honki12345/plasma-city/blob/main/internal/events/events.go) -- all event
   types emitted by Health Patrol
-- [Config revision hashing](https://github.com/gastownhall/gascity/blob/main/internal/config/revision.go) --
+- [Config revision hashing](https://github.com/honki12345/plasma-city/blob/main/internal/config/revision.go) --
   SHA-256 bundle hash for config reload detection
-- [Session config fingerprinting](https://github.com/gastownhall/gascity/blob/main/internal/runtime/fingerprint.go)
+- [Session config fingerprinting](https://github.com/honki12345/plasma-city/blob/main/internal/runtime/fingerprint.go)
   -- per-agent SHA-256 hash for drift detection

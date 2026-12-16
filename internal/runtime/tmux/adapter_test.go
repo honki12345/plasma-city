@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/runtime/runtimetest"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime/runtimetest"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 // Compile-time check.
@@ -40,7 +40,7 @@ func TestTmuxConformance(t *testing.T) {
 		return NewSeamBackedWithConfig(tmuxConformanceConfig()), runtime.Config{
 			Command: "sleep 300",
 			WorkDir: t.TempDir(),
-		}, fmt.Sprintf("gc-test-conform-%d", atomic.AddInt64(&counter, 1))
+		}, fmt.Sprintf("pc-test-conform-%d", atomic.AddInt64(&counter, 1))
 	})
 }
 
@@ -52,7 +52,7 @@ func TestProvider_StartStopIsRunning(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.SocketName = testSocketName
 	p := NewProviderWithConfig(cfg)
-	name := "gc-test-adapter"
+	name := "pc-test-adapter"
 
 	// Clean slate.
 	_ = p.Stop(name)
@@ -97,12 +97,12 @@ func TestProvider_StartWithEnv(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.SocketName = testSocketName
 	p := NewProviderWithConfig(cfg)
-	name := "gc-test-adapter-env"
+	name := "pc-test-adapter-env"
 	_ = p.Stop(name)
 
 	err := p.Start(context.Background(), name, runtime.Config{
 		Command: "sleep 300",
-		Env:     map[string]string{"GC_TEST": "hello"},
+		Env:     map[string]string{"PC_TEST": "hello"},
 	})
 	if err != nil {
 		t.Fatalf("Start with env: %v", err)
@@ -110,12 +110,12 @@ func TestProvider_StartWithEnv(t *testing.T) {
 	defer func() { _ = p.Stop(name) }()
 
 	// Verify the env var was set.
-	val, err := p.Tmux().GetEnvironment(name, "GC_TEST")
+	val, err := p.Tmux().GetEnvironment(name, "PC_TEST")
 	if err != nil {
 		t.Fatalf("GetEnvironment: %v", err)
 	}
 	if val != "hello" {
-		t.Fatalf("GC_TEST: got %q, want %q", val, "hello")
+		t.Fatalf("PC_TEST: got %q, want %q", val, "hello")
 	}
 }
 
@@ -124,14 +124,14 @@ func TestProvider_StartUnsetsControllerColorEnvironment(t *testing.T) {
 		t.Skip("tmux not installed")
 	}
 	cfg := DefaultConfig()
-	cfg.SocketName = fmt.Sprintf("gc-test-color-%d", time.Now().UnixNano())
+	cfg.SocketName = fmt.Sprintf("pc-test-color-%d", time.Now().UnixNano())
 	p := NewProviderWithConfig(cfg)
 	t.Cleanup(func() { _ = p.TeardownServer() })
-	name := "gc-test-adapter-color-env"
+	name := "pc-test-adapter-color-env"
 
 	outPath := filepath.Join(t.TempDir(), "env.txt")
 	tmpPath := outPath + ".tmp"
-	ready := "gc-test-color-ready"
+	ready := "pc-test-color-ready"
 	script := "env > " + shellquote.Quote(tmpPath) + "; mv " + shellquote.Quote(tmpPath) + " " + shellquote.Quote(outPath) + "; tmux -L " + shellquote.Quote(cfg.SocketName) + " wait-for -S " + shellquote.Quote(ready) + "; sleep 300"
 	commandPath := filepath.Join(t.TempDir(), "claude")
 	if err := os.WriteFile(commandPath, []byte("#!/bin/sh\n"+script+"\n"), 0o700); err != nil {
@@ -181,7 +181,7 @@ func TestProvider_RelaunchInWarmSession(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.SocketName = testSocketName
 	p := NewProviderWithConfig(cfg)
-	name := "gc-test-relaunch-warm"
+	name := "pc-test-relaunch-warm"
 	_ = p.Stop(name)
 	defer func() { _ = p.Stop(name) }()
 
@@ -197,7 +197,7 @@ func TestProvider_RelaunchInWarmSession(t *testing.T) {
 	if err := p.Start(context.Background(), name, runtime.Config{
 		Command: agentCmd("first"),
 		WorkDir: workDir,
-		Env:     map[string]string{"GC_RELAUNCH_TEST": "warm"},
+		Env:     map[string]string{"PC_RELAUNCH_TEST": "warm"},
 	}); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
@@ -219,16 +219,16 @@ func TestProvider_RelaunchInWarmSession(t *testing.T) {
 
 	// The box was reused, not recreated: the session env set at Start survives a
 	// launch-only relaunch (Relaunch never re-sets env).
-	val, err := p.Tmux().GetEnvironment(name, "GC_RELAUNCH_TEST")
+	val, err := p.Tmux().GetEnvironment(name, "PC_RELAUNCH_TEST")
 	if err != nil {
 		t.Fatalf("GetEnvironment: %v", err)
 	}
 	if val != "warm" {
-		t.Fatalf("GC_RELAUNCH_TEST after relaunch = %q, want %q (warm box should be reused, not recreated)", val, "warm")
+		t.Fatalf("PC_RELAUNCH_TEST after relaunch = %q, want %q (warm box should be reused, not recreated)", val, "warm")
 	}
 
 	// Relaunch into a non-existent box is an error, not a silent provision.
-	err = p.Relaunch(context.Background(), "gc-test-relaunch-absent", runtime.Config{Command: "sleep 300"})
+	err = p.Relaunch(context.Background(), "pc-test-relaunch-absent", runtime.Config{Command: "sleep 300"})
 	if !errors.Is(err, runtime.ErrSessionNotFound) {
 		t.Fatalf("Relaunch of absent box = %v, want ErrSessionNotFound", err)
 	}
@@ -257,7 +257,7 @@ func TestProvider_RecyclesDeadPaneWithoutProcessNames(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.SocketName = testSocketName
 	p := NewProviderWithConfig(cfg)
-	name := "gc-test-dead-pane-recycle"
+	name := "pc-test-dead-pane-recycle"
 	_ = p.Stop(name)
 	defer func() { _ = p.Stop(name) }()
 
@@ -302,7 +302,7 @@ func TestProviderObserveLivenessKeepsZombieShellVisible(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.SocketName = testSocketName
 	p := NewProviderWithConfig(cfg)
-	name := "gc-test-zombie-shell-liveness"
+	name := "pc-test-zombie-shell-liveness"
 	_ = p.Stop(name)
 	defer func() { _ = p.Stop(name) }()
 
@@ -338,7 +338,7 @@ func TestProvider_StartCanceledCleansUpSession(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.SocketName = testSocketName
 	p := NewProviderWithConfig(cfg)
-	name := "gc-test-adapter-canceled"
+	name := "pc-test-adapter-canceled"
 	_ = p.Stop(name)
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -387,7 +387,7 @@ func TestProvider_RelaunchWithholdsControllerTokenFromRespawnedPane(t *testing.T
 		t.Skip("tmux not installed")
 	}
 	const (
-		tokenVar = "GC_CONTROLLER_TOKEN"
+		tokenVar = "PC_CONTROLLER_TOKEN"
 		token    = "super-secret-controller-token"
 	)
 	t.Setenv(tokenVar, token)
@@ -398,7 +398,7 @@ func TestProvider_RelaunchWithholdsControllerTokenFromRespawnedPane(t *testing.T
 	cfg := DefaultConfig()
 	cfg.SocketName = privateSocketName("rp")
 	p := NewProviderWithConfig(cfg)
-	name := "gc-test-relaunch-token-pin"
+	name := "pc-test-relaunch-token-pin"
 	_ = p.Stop(name)
 	defer func() { _ = p.Stop(name) }()
 
@@ -434,7 +434,7 @@ func TestProvider_RelaunchWithholdsControllerTokenFromRespawnedPane(t *testing.T
 	}
 }
 
-// The warm-box upgrade path. A box provisioned by a gc whose create path built
+// The warm-box upgrade path. A box provisioned by a pc whose create path built
 // only the one-shot `env -u` prefix carries no session-env marker, and a warm
 // box is explicitly long-lived — without re-assertion at relaunch it would hand
 // the respawned agent the real token for the rest of its life. The session here
@@ -444,7 +444,7 @@ func TestProvider_RelaunchRepinsControllerTokenInPreexistingWarmBox(t *testing.T
 		t.Skip("tmux not installed")
 	}
 	const (
-		tokenVar = "GC_CONTROLLER_TOKEN"
+		tokenVar = "PC_CONTROLLER_TOKEN"
 		token    = "super-secret-controller-token"
 	)
 	t.Setenv(tokenVar, token)
@@ -452,7 +452,7 @@ func TestProvider_RelaunchRepinsControllerTokenInPreexistingWarmBox(t *testing.T
 	cfg := DefaultConfig()
 	cfg.SocketName = privateSocketName("rr")
 	p := NewProviderWithConfig(cfg)
-	name := "gc-test-relaunch-token-repin"
+	name := "pc-test-relaunch-token-repin"
 	_ = p.Stop(name)
 	defer func() { _ = p.Stop(name) }()
 

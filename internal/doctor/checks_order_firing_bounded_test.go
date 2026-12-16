@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 // eventReadCall records one event-log read issued by the check.
@@ -202,7 +202,7 @@ func TestOrderFiringCurrent_TimeoutHintNamesQueryCost(t *testing.T) {
 	if strings.Contains(strings.ToLower(result.FixHint), "connectivity") {
 		t.Fatalf("FixHint = %q, must not blame connectivity: a timeout here is a query-cost problem", result.FixHint)
 	}
-	for _, want := range []string{"gc order history", "--limit"} {
+	for _, want := range []string{"pc order history", "--limit"} {
 		if !strings.Contains(result.FixHint, want) {
 			t.Fatalf("FixHint = %q, want it to mention %q", result.FixHint, want)
 		}
@@ -359,7 +359,7 @@ func TestOrderFiringCurrent_ReadsCityEventLogPath(t *testing.T) {
 		events.Event{Type: events.OrderFired, Subject: "cleanup-cooldown", Ts: now.Add(-10 * time.Minute)},
 	)
 
-	want := filepath.Join(cityPath, ".gc", "events.jsonl")
+	want := filepath.Join(cityPath, ".pc", "events.jsonl")
 	if _, err := os.Stat(want); err != nil {
 		t.Fatalf("event log not written where the suite expects: %v", err)
 	}

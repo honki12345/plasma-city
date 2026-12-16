@@ -39,12 +39,12 @@ func TestConfigureProcessEnvIsolatesTmuxSocketRoot(t *testing.T) {
 
 func TestListTestSocketPathsSkipsLiveSiblingRoots(t *testing.T) {
 	tmp := t.TempDir()
-	currentRun := filepath.Join(tmp, "gc-integration-current")
+	currentRun := filepath.Join(tmp, "pc-integration-current")
 	t.Setenv("TMPDIR", currentRun)
 	currentRoot := filepath.Join(currentRun, "tmux")
-	staleRoot := filepath.Join(tmp, "gc-integration-stale", "tmux")
-	liveRoot := filepath.Join(tmp, "gc-integration-live", "tmux")
-	otherRoot := filepath.Join(tmp, "not-gc", "tmux")
+	staleRoot := filepath.Join(tmp, "pc-integration-stale", "tmux")
+	liveRoot := filepath.Join(tmp, "pc-integration-live", "tmux")
+	otherRoot := filepath.Join(tmp, "not-pc", "tmux")
 	t.Setenv(tmuxTmpEnv, currentRoot)
 
 	uid := strconv.Itoa(os.Getuid())
@@ -106,19 +106,19 @@ func TestTmuxSocketRootPatternsCoverKnownRuntimePrefixes(t *testing.T) {
 		},
 		{
 			name:    "acceptance B",
-			runName: "gc-acceptance-b-123",
-			want:    filepath.Join(namespace, "gc-acceptance-b-*", "runtime", "tmux"),
+			runName: "pc-acceptance-b-123",
+			want:    filepath.Join(namespace, "pc-acceptance-b-*", "runtime", "tmux"),
 		},
 		{
 			name:    "acceptance",
-			runName: "gc-acceptance-123",
-			want:    filepath.Join(namespace, "gc-acceptance-*", "runtime", "tmux"),
+			runName: "pc-acceptance-123",
+			want:    filepath.Join(namespace, "pc-acceptance-*", "runtime", "tmux"),
 		},
 		{
 			name:    "integration direct",
-			runName: "gc-integration-123",
+			runName: "pc-integration-123",
 			direct:  true,
-			want:    filepath.Join(namespace, "gc-integration-*", "tmux"),
+			want:    filepath.Join(namespace, "pc-integration-*", "tmux"),
 		},
 		{
 			// gct- is the short-path tmux socket root created by the integration

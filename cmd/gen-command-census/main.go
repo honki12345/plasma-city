@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/gastownhall/gascity/internal/commandcensus"
+	"github.com/honki12345/plasma-city/internal/commandcensus"
 )
 
 type generatorOptions struct {
@@ -45,8 +45,8 @@ func runGenerator(options generatorOptions) error {
 		catalog  string
 		schema   string
 	}{
-		manifest: filepath.Join(options.Root, "cmd/gc/productmetrics_command_census.json"),
-		runtime:  filepath.Join(options.Root, "cmd/gc/metrics_census_gen.go"),
+		manifest: filepath.Join(options.Root, "cmd/pc/productmetrics_command_census.json"),
+		runtime:  filepath.Join(options.Root, "cmd/pc/metrics_census_gen.go"),
 		catalog:  filepath.Join(options.Root, "internal/productmetrics/command_ids_gen.go"),
 		schema:   filepath.Join(options.Root, "schemas/metrics/example/result.schema.json"),
 	}

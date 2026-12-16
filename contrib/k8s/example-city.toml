@@ -5,20 +5,20 @@
 # A) Local controller (demo mode):
 #    1. Apply K8s manifests: kubectl apply -f contrib/k8s/
 #    2. Build agent image:
-#       Option 1 (prebaked): gc build-image <city> --tag gc-agent:latest
+#       Option 1 (prebaked): pc build-image <city> --tag pc-agent:latest
 #       Option 2 (base):     make docker-base docker-agent
 #    3. Set environment:
-#       export GC_K8S_IMAGE=gc-agent:latest
-#    4. gc start --foreground <city-path>
+#       export PC_K8S_IMAGE=pc-agent:latest
+#    4. pc start --foreground <city-path>
 #
 # B) In-cluster controller (production):
 #    1. Apply K8s manifests + controller RBAC:
 #       kubectl apply -f contrib/k8s/
 #       kubectl apply -f contrib/k8s/controller-rbac.yaml
 #    2. Build images:
-#       gc build-image <city> --tag registry/gc-agent:latest --push
+#       pc build-image <city> --tag registry/pc-agent:latest --push
 #       make docker-controller
-#    3. contrib/session-scripts/gc-controller-k8s deploy <city-path>
+#    3. contrib/session-scripts/pc-controller-k8s deploy <city-path>
 
 [workspace]
 name = "my-k8s-city"
@@ -28,24 +28,24 @@ session_template = "{{.City}}-{{.Agent}}"
 isolation = "none"
 
 # Native K8s session provider — uses client-go for direct API calls.
-# Eliminates subprocess overhead vs the exec-based gc-session-k8s script.
-# Pod manifests are compatible with gc-session-k8s for mixed-mode migration.
+# Eliminates subprocess overhead vs the exec-based pc-session-k8s script.
+# Pod manifests are compatible with pc-session-k8s for mixed-mode migration.
 [session]
 provider = "k8s"
 
-# K8s-specific settings. Env vars (GC_K8S_*) override TOML values.
+# K8s-specific settings. Env vars (PC_K8S_*) override TOML values.
 [session.k8s]
-namespace = "gc"
-# image = "gc-agent:latest"       # or set GC_K8S_IMAGE env var
+namespace = "pc"
+# image = "pc-agent:latest"       # or set PC_K8S_IMAGE env var
 # context = ""                     # uses current kubeconfig context
 # cpu_request = "500m"
 # mem_request = "1Gi"
 # cpu_limit = "2"
 # mem_limit = "4Gi"
-# prebaked = true                  # skip init container + staging (use with gc build-image)
+# prebaked = true                  # skip init container + staging (use with pc build-image)
 
 [mail]
-provider = "exec:gc-mail-mcp-agent-mail"
+provider = "exec:pc-mail-mcp-agent-mail"
 
 # For 50+ agents, increase patrol_interval to reduce API pressure.
 # Default is 30s. Increase further for 100+ agents.

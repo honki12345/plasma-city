@@ -8,13 +8,13 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/extmsg"
-	"github.com/gastownhall/gascity/internal/mail/beadmail"
-	"github.com/gastownhall/gascity/internal/nudgequeue"
-	"github.com/gastownhall/gascity/internal/orders"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/mail/beadmail"
+	"github.com/honki12345/plasma-city/internal/nudgequeue"
+	"github.com/honki12345/plasma-city/internal/orders"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // ErrBeadsAdapterCapability reports that a canonical store lacks a graph
@@ -285,9 +285,9 @@ func (a *beadsOrdersAdapter) graphRootHasOpenWork(root beads.Bead) (bool, error)
 
 // graphHasOpenDescendants reports whether the molecule rooted at rootID still
 // has open members. It leads with beads.MembershipDirectRootID — the same
-// gc.root_bead_id scan beads.DirectMembers performs — and only falls back to
+// pc.root_bead_id scan beads.DirectMembers performs — and only falls back to
 // the parent/dependency walk when that scan finds no open member, so a
-// dependency-isolated member (a gc.kind=spec sidecar has no edges at all) is
+// dependency-isolated member (a pc.kind=spec sidecar has no edges at all) is
 // never the reason an order is reported as finished. The fallback deliberately
 // re-checks the root id on every dependency hop, which keeps the walk from
 // escaping the molecule through an out-of-molecule blocker edge.

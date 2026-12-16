@@ -23,8 +23,8 @@ func TestE2E_WorkspaceDefaults(t *testing.T) {
 	if report.get("STATUS") != "complete" {
 		t.Error("agent did not complete — workspace start_command may not have been used")
 	}
-	if !report.has("GC_AGENT", "wsdefault") {
-		t.Errorf("GC_AGENT: got %v, want [wsdefault]", report.getAll("GC_AGENT"))
+	if !report.has("PC_AGENT", "wsdefault") {
+		t.Errorf("PC_AGENT: got %v, want [wsdefault]", report.getAll("PC_AGENT"))
 	}
 }
 

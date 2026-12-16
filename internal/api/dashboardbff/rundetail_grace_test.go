@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // graphRunRootEvent builds a graph.v2 run-root molecule for runID with the
@@ -27,13 +27,13 @@ func graphRunRootEvent(seq uint64, runID string) events.Event {
 		CreatedAt: time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC),
 		UpdatedAt: time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC),
 		Metadata: map[string]string{
-			"gc.formula_contract": "graph.v2",
-			"gc.kind":             "run",
-			"gc.formula":          formula,
-			"gc.run_target":       "rig:demo",
-			"gc.root_store_ref":   "rig:demo",
-			"gc.scope_kind":       "rig",
-			"gc.scope_ref":        "demo",
+			"pc.formula_contract": "graph.v2",
+			"pc.kind":             "run",
+			"pc.formula":          formula,
+			"pc.run_target":       "rig:demo",
+			"pc.root_store_ref":   "rig:demo",
+			"pc.scope_kind":       "rig",
+			"pc.scope_ref":        "demo",
 		},
 	})
 }
@@ -161,7 +161,7 @@ func graceTestPlane(t *testing.T) (*Plane, string, *time.Time) {
 	runTailPollInterval = 20 * time.Millisecond
 	t.Cleanup(func() { runTailPollInterval = prev })
 	dir := t.TempDir()
-	writeEventLog(t, filepath.Join(dir, ".gc", "events.jsonl"), runDetailRootEvent())
+	writeEventLog(t, filepath.Join(dir, ".pc", "events.jsonl"), runDetailRootEvent())
 
 	p := New(Deps{Resolver: fakeResolver{paths: map[string]string{"alpha": dir}}})
 	p.Start(t.Context())
@@ -248,7 +248,7 @@ func TestRunDetailWarmingDoesNotStartGraceClock(t *testing.T) {
 		runColdLoadWait = prevWait
 	})
 	dir := t.TempDir()
-	writeEventLog(t, filepath.Join(dir, ".gc", "events.jsonl"), runDetailRootEvent())
+	writeEventLog(t, filepath.Join(dir, ".pc", "events.jsonl"), runDetailRootEvent())
 
 	// Build the plane WITHOUT Start: the tailer exists but its fold loop is not
 	// running, so the projection stays in the warming (!ready) state.
@@ -315,7 +315,7 @@ func TestRunDetailEndpointKnownRunBypassesGrace(t *testing.T) {
 	// A run slung but not yet folded: tracked and graced...
 	expectRunDetailStatus(t, getRunDetailRaw(t, p, "alpha", "run2"), http.StatusServiceUnavailable)
 	// ...then its root event arrives (the cache-reconcile catches up).
-	appendEvents(t, filepath.Join(dir, ".gc", "events.jsonl"), graphRunRootEvent(2, "run2"))
+	appendEvents(t, filepath.Join(dir, ".pc", "events.jsonl"), graphRunRootEvent(2, "run2"))
 
 	deadline := time.Now().Add(2 * time.Second)
 	for {
@@ -341,14 +341,14 @@ func TestRunDetailEndpointKnownRunBypassesGrace(t *testing.T) {
 // one an unknown run would get graced on — still returns the definitive 422.
 func TestRunDetailEndpointNotRunViewUnaffectedByGrace(t *testing.T) {
 	dir := t.TempDir()
-	// A molecule run marker but NO gc.formula_contract=graph.v2 → not a run view.
-	writeEventLog(t, filepath.Join(dir, ".gc", "events.jsonl"), beadCreatedEvent(1, beads.Bead{
+	// A molecule run marker but NO pc.formula_contract=graph.v2 → not a run view.
+	writeEventLog(t, filepath.Join(dir, ".pc", "events.jsonl"), beadCreatedEvent(1, beads.Bead{
 		ID:        "v1run",
 		Title:     "legacy v1 run",
 		Status:    "open",
 		Type:      "molecule",
 		CreatedAt: time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC),
-		Metadata:  map[string]string{"gc.kind": "run"},
+		Metadata:  map[string]string{"pc.kind": "run"},
 	}))
 
 	p := New(Deps{Resolver: fakeResolver{paths: map[string]string{"alpha": dir}}})

@@ -31,7 +31,7 @@ Manifest note: `docs/PROJECT_MANIFEST.md` is not present in this worktree, so th
 - `go test ./scripts/ -v -run TestCheckGomodReplaceGuard`: PASS.
 - `make check-gomod-replace`: PASS.
 - `go vet ./...`: PASS.
-- `make test`: PASS (`observable go test: PASS`, log `/tmp/gascity-test.jsonl.wfrNtV`).
+- `make test`: PASS (`observable go test: PASS`, log `/tmp/plasmacity-test.jsonl.wfrNtV`).
 - `git diff --check origin/main...HEAD`: PASS.
 
 ## Branch Evidence

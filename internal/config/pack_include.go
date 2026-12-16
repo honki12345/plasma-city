@@ -11,15 +11,15 @@ import (
 	"sync"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	gitutil "github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/remotesource"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	gitutil "github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/remotesource"
 )
 
 var runRepoCacheGit = defaultRunRepoCacheGit
 
-// includeCacheDir is the subdirectory under .gc/cache/includes/ where
+// includeCacheDir is the subdirectory under .pc/cache/includes/ where
 // remote pack includes are cached.
 const includeCacheDir = citylayout.CacheIncludesRoot
 
@@ -104,7 +104,7 @@ func resolvePackRef(ref, declDir, cityRoot string, nonBlocking bool) (string, er
 		// so a single parse covers both remote forms.
 		source, subpath, gitRef := parseRemoteInclude(ref)
 		// packs.lock is authoritative for any remote source string it
-		// records, with or without an embedded ref: gc import install /
+		// records, with or without an embedded ref: pc import install /
 		// upgrade already resolved the authored source to a commit and
 		// populated the repo cache. Consulting the lock first keeps
 		// locked imports (including registry-recommended GitHub tree
@@ -182,28 +182,16 @@ func resolveLockedRemoteImport(source, cityRoot string, nonBlocking bool) (strin
 }
 
 // BundledSourcePinnedVersion returns the canonical pinned version for a
-// bundled builtin source: packs addressed through the public gascity-packs
-// repository keep their public registry pin; gascity.git sources use the
-// bundled gascity.git pin. A nested bundled subpack (gascity/roles) shares
-// its parent's pin. The canonical pin is the only commit the running binary
-// pre-seeds from its embedded content — any other commit on a bundled source
-// is an ordinary remote import.
-func BundledSourcePinnedVersion(source string) string {
-	name, repository, ok := builtinpacks.SourceLayout(source)
-	if ok && repository == builtinpacks.PublicRepository {
-		switch builtinpacks.PinnedWith(name) {
-		case "gastown":
-			return PublicGastownPackVersion
-		case "gascity":
-			return PublicGascityPackVersion
-		}
-	}
+// bundled builtin source: the bundled plasmacity.git pin. The canonical pin
+// is the only commit the running binary pre-seeds from its embedded content —
+// any other commit on a bundled source is an ordinary remote import.
+func BundledSourcePinnedVersion(_ string) string {
 	return BundledPackImportVersion
 }
 
 // SupersededBundledPinTarget reports the current canonical version for a
 // bundled source whose declared version is a SUPERSEDED canonical pin —
-// one an older gc release wrote as canonical. Older gc releases and docs
+// one an older pc release wrote as canonical. Older pc releases and docs
 // wrote these as the canonical pin; the packv2-import-state doctor fix
 // rewrites them to the current canonical version so a pin bump never
 // strands a city on a network-only resolution path.
@@ -215,18 +203,6 @@ func SupersededBundledPinTarget(source, version string) (string, bool) {
 	var superseded []string
 	var current string
 	switch repository {
-	case builtinpacks.PublicRepository:
-		// A nested subpack (gascity/roles) was always written at its parent's
-		// pin, so it moves with its parent: re-pinning one without the other
-		// would split one release across two commits.
-		switch builtinpacks.PinnedWith(name) {
-		case "gastown":
-			superseded, current = SupersededPublicGastownPackVersions, PublicGastownPackVersion
-		case "gascity":
-			superseded, current = SupersededPublicGascityPackVersions, PublicGascityPackVersion
-		default:
-			return "", false
-		}
 	case builtinpacks.Repository:
 		switch name {
 		case "core", "bd", "dolt":
@@ -274,10 +250,10 @@ func matchSupersededPin(version string, superseded []string) bool {
 
 // notCachedRemediation returns the remediation clause for an import whose
 // pinned content is not in the repo cache. The default is the plain install
-// command. When the pin is a superseded canonical pin — one an older gc
-// release wrote as canonical — the clause leads with "gc doctor --fix",
+// command. When the pin is a superseded canonical pin — one an older pc
+// release wrote as canonical — the clause leads with "pc doctor --fix",
 // which re-pins to the current canonical version offline and serves
-// embedded content; "gc import install" stays the fallback because it
+// embedded content; "pc import install" stays the fallback because it
 // fetches the exact superseded commit over the network. Without the doctor
 // pointer every public-pin bump would strand such cities on a network-only
 // resolution path, the outcome the superseded-pin machinery exists to
@@ -285,17 +261,17 @@ func matchSupersededPin(version string, superseded []string) bool {
 func notCachedRemediation(source, version string) string {
 	current, ok := SupersededBundledPinTarget(source, version)
 	if !ok {
-		return `run "gc import install"`
+		return `run "pc import install"`
 	}
-	return fmt.Sprintf("pinned at superseded canonical %s; run \"gc doctor --fix\" to re-pin to the current canonical %s (offline), or \"gc import install\" to fetch this exact commit", version, current)
+	return fmt.Sprintf("pinned at superseded canonical %s; run \"pc doctor --fix\" to re-pin to the current canonical %s (offline), or \"pc import install\" to fetch this exact commit", version, current)
 }
 
 // IsBundledSourceAtCanonicalPin reports whether commit is a pin the running
 // binary serves from its embedded content for a bundled source: the
-// canonical pin, or a superseded canonical pin of a gascity.git bundled pack
+// canonical pin, or a superseded canonical pin of a plasmacity.git bundled pack
 // (core, bd, dolt; see isSupersededEmbeddedOnlyPin). Pinning a bundled
 // source at any other commit makes it behave exactly like a regular remote
-// import — fetched for real by gc import install.
+// import — fetched for real by pc import install.
 //
 // The comparison is deliberately exact (full lowercase sha): this
 // predicate determines cache-key derivation, which must be stable. An
@@ -313,9 +289,9 @@ func IsBundledSourceAtCanonicalPin(source, commit string) bool {
 }
 
 // isSupersededEmbeddedOnlyPin reports whether commit is a superseded
-// canonical pin of a gascity.git bundled pack. Those pins only ever meant
-// "the pack bundled with this gc": every binary that wrote one served its
-// own embedded content under it, and the gascity.git commit it names holds
+// canonical pin of a plasmacity.git bundled pack. Those pins only ever meant
+// "the pack bundled with this pc": every binary that wrote one served its
+// own embedded content under it, and the plasmacity.git commit it names holds
 // unrelated, older pack content. Fetching it from git after a pin bump would
 // silently swap a city's builtin packs for that stale tree, so the running
 // binary keeps serving its embedded content for these pins instead (offline,
@@ -335,9 +311,9 @@ func isSupersededEmbeddedOnlyPin(source, commit string) bool {
 // cache when needed. The lock stays the source of truth when an entry
 // exists, and a declared non-canonical pin never falls back here — it must
 // be installed for real, exactly like any other remote import (a superseded
-// gascity.git canonical pin is the one exception: it is still served from
+// plasmacity.git canonical pin is the one exception: it is still served from
 // embedded content, see isSupersededEmbeddedOnlyPin). This
-// fallback keeps cities composable before the first "gc import install"
+// fallback keeps cities composable before the first "pc import install"
 // writes the lock.
 func resolveBundledSourceWithoutLock(source, declaredVersion string, nonBlocking bool) (string, bool, error) {
 	if !builtinpacks.IsSource(source) {
@@ -420,11 +396,11 @@ func resolveInstalledRemoteImport(source, declaredVersion, cityRoot string, nonB
 }
 
 // remoteCacheValidationCache memoizes successful remote-cache validations. The
-// installed remote pack cache is a commit-pinned, gc-managed checkout: validating
+// installed remote pack cache is a commit-pinned, pc-managed checkout: validating
 // it costs a repo-cache flock plus two git execs (`rev-parse HEAD` and
 // `status --porcelain`, the latter walking the whole tree), and config
 // load runs it for every remote import on every reconcile (per rig, per pool).
-// Since the cache is immutable for a given commit unless `gc import install`
+// Since the cache is immutable for a given commit unless `pc import install`
 // rewrites it, cache the success keyed by (cacheDir, commit) + a cheap stat
 // fingerprint so a warm cache is revalidated once and reused. Only successes are
 // cached; an error re-checks so a repaired cache is picked up immediately.
@@ -433,7 +409,7 @@ var remoteCacheValidationCache sync.Map // cacheDir+"\x00"+commit -> remoteCache
 type remoteCacheValidationEntry struct{ fingerprint string }
 
 // remoteCacheFingerprint is a cheap change signal for a remote cache checkout:
-// the size+mtime of the checkout root and the git index. `gc import install`
+// the size+mtime of the checkout root and the git index. `pc import install`
 // rewrites the tree (changing root mtime); git checkout/reset update the
 // index. The .git directory itself is intentionally excluded: git status
 // --porcelain creates and removes a lock file inside .git/ as a side effect,
@@ -442,7 +418,7 @@ type remoteCacheValidationEntry struct{ fingerprint string }
 // -c core.untrackedCache=false, prevent any index refresh writes).
 // A nested manual worktree edit touching neither root nor the index escapes
 // detection until the process restarts — acceptable for a pinned,
-// gc-managed cache.
+// pc-managed cache.
 func remoteCacheFingerprint(cacheDir string) string {
 	var b strings.Builder
 	for _, p := range []string{cacheDir, filepath.Join(cacheDir, ".git", "index")} {
@@ -482,7 +458,7 @@ func validateInstalledRemoteCacheLocked(source, cacheRoot, cacheDir, commit stri
 		// the running binary's embedded content. A freshly installed/upgraded
 		// binary resolves a new content-hash cache dir (RepoCacheKey folds the
 		// embedded-content hash) that does not exist yet — rebuild it OFFLINE
-		// instead of forcing "gc import install", mirroring the no-lock fallback
+		// instead of forcing "pc import install", mirroring the no-lock fallback
 		// in resolveBundledSourceWithoutLock. Strictly scoped to the ABSENT-cache
 		// case so a present-but-invalid cache (content drift, tampering, bad
 		// marker) still fails loudly per its security contract. The read lock
@@ -530,7 +506,7 @@ func rematerializeAbsentBundledCache(source, cacheRoot, cacheDir, commit string,
 }
 
 // ResetRemoteCacheValidationCache clears memoized remote-cache validations
-// (test isolation; also lets `gc import install` force revalidation in-process).
+// (test isolation; also lets `pc import install` force revalidation in-process).
 func ResetRemoteCacheValidationCache() {
 	remoteCacheValidationCache.Range(func(k, _ any) bool {
 		remoteCacheValidationCache.Delete(k)
@@ -547,7 +523,7 @@ func validateInstalledRemoteCache(source, cacheDir, commit string) error {
 			return nil
 		}
 		if gitutil.MissingCheckoutMarker(gitInfo, gitStatErr) {
-			return fmt.Errorf("remote import %s is locked but synthetic cache is invalid at %s: %w; run \"gc import install\"", source, cacheDir, err)
+			return fmt.Errorf("remote import %s is locked but synthetic cache is invalid at %s: %w; run \"pc import install\"", source, cacheDir, err)
 		}
 		if gitStatErr != nil {
 			return fmt.Errorf("checking cached import %s: %w; synthetic cache is invalid at %s: %w", source, gitStatErr, cacheDir, err)
@@ -573,19 +549,19 @@ func validateLockedRemoteCache(source, cacheDir, commit string) error {
 		return fmt.Errorf("reading cached import %s HEAD: %w", source, err)
 	}
 	if !gitutil.SameCommit(head, commit) {
-		return fmt.Errorf("cached import %s is checked out at %s, expected %s; run \"gc import install\"", source, strings.TrimSpace(head), commit)
+		return fmt.Errorf("cached import %s is checked out at %s, expected %s; run \"pc import install\"", source, strings.TrimSpace(head), commit)
 	}
 	// Intentionally NOT --ignored: gitignored build artifacts that land in the
 	// cache in place (Python __pycache__/*.pyc from a cached pack's scripts, a
 	// stray .DS_Store, etc.) are not local edits to the pack and must not trip
-	// this gate — otherwise the city wedges behind a perpetual "run gc import
+	// this gate — otherwise the city wedges behind a perpetual "run pc import
 	// install" loop (vp-gny3). Reinstall's `git clean -ffdx` still clears them.
 	status, err := runRepoCacheGit(cacheDir, "status", "--porcelain")
 	if err != nil {
 		return fmt.Errorf("checking cached import %s worktree status: %w", source, err)
 	}
 	if strings.TrimSpace(status) != "" {
-		return fmt.Errorf("cached import %s has local worktree changes; run \"gc import install\"", source)
+		return fmt.Errorf("cached import %s has local worktree changes; run \"pc import install\"", source)
 	}
 	return nil
 }
@@ -610,7 +586,7 @@ func defaultRunRepoCacheGit(dir string, args ...string) (string, error) {
 // This is the canonical implementation — packman.RepoCacheKey must produce
 // identical results. Bundled synthetic caches live in a distinct namespace so
 // current-binary content never collides with same-repo git checkouts, and they
-// additionally fold in the running binary's bundled-pack content hash so two gc
+// additionally fold in the running binary's bundled-pack content hash so two pc
 // binaries with different embedded pack content resolve to different cache
 // directories instead of fighting over one shared marker (the citywide
 // "bundled pack cache content hash does not match current binary" wedge).
@@ -638,7 +614,7 @@ func NormalizeRemoteSource(source string) string {
 
 // fetchRemoteInclude resolves a remote pack include from the local cache.
 // The loader is a pure reader: git operations must happen ahead of time.
-// Cache location: <cityRoot>/.gc/cache/includes/<cache-name>/
+// Cache location: <cityRoot>/.pc/cache/includes/<cache-name>/
 func fetchRemoteInclude(source, ref, cityRoot string) (string, error) {
 	cacheName := includeCacheName(source)
 	cacheDir := filepath.Join(cityRoot, includeCacheDir, cacheName)

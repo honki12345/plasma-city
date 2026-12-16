@@ -13,9 +13,9 @@ gates each step on its dependencies, retries transient failures, and drives the
 whole thing to completion outside any single session.
 
 Because the method is written down rather than improvised in a prompt, you get
-leverage: preview what a formula will produce before you create anything (`gc
+leverage: preview what a formula will produce before you create anything (`pc
 formula show`), apply one method across many runs with different inputs
-(`--var`), and catch when a run has drifted from the formula it came from (`gc
+(`--var`), and catch when a run has drifted from the formula it came from (`pc
 formula version-check`).
 
 A [bead](/tutorials/06-beads) is one unit of work; a
@@ -48,7 +48,7 @@ each makes a different thing the engine.
 | Engine | the agent you sling to | the orchestrator |
 | Steps | resolved at apply, then inert | independently routable units |
 | Control flow | none after apply | check/retry/drain/tally, scope checks, finalize |
-| Routing | one agent, one session | many agents and pools (`gc.run_target` per step) |
+| Routing | one agent, one session | many agents and pools (`pc.run_target` per step) |
 | Shape | parent-child molecule tree | flat graph of blocking edges + appended finalize |
 
 ![Side-by-side comparison of the two contracts. Left, v1: a molecule root
@@ -67,7 +67,7 @@ formula_compiler = ">=2.0.0"
 
 Base constructs (`steps`, `needs`, `children`, `condition`, `loop`, `vars`,
 `extends`) mean the same in both contracts. Graph-only constructs (`check`,
-`retry`, `drain`, `on_complete`, `tally`, and reserved `gc.*` step metadata)
+`retry`, `drain`, `on_complete`, `tally`, and reserved `pc.*` step metadata)
 require the v2 declaration; compiling without it fails with `requires:
 formulas that use graph-only constructs must declare [requires]
 formula_compiler = ">=2.0.0" or the deprecated contract = "graph.v2"
@@ -75,17 +75,17 @@ explicitly`.
 
 Two v1-only edges remain, neither a reason to start on v1:
 
-- **`gc converge` accepts only v1 formulas** (it rejects v2 until it has an
+- **`pc converge` accepts only v1 formulas** (it rejects v2 until it has an
   explicit input convoy target). For iterate-until-it-passes behavior, use a
   v2 [check loop](#self-checking-work-and-transient-hardening) instead.
 - **Container dependencies have a v2 gap.** Under v1 a step that `needs` a
   parent waits for all of that parent's children; the v2 compiler creates no
   parent-child edges yet, so the dependency gates only on the parent step
-  ([#3451](https://github.com/gastownhall/gascity/issues/3451)). Until that
+  ([#3451](https://github.com/honki12345/plasma-city/issues/3451)). Until that
   lands, list the children you depend on explicitly in `needs`.
 
 <Note>
-The deprecated `contract = "graph.v2"` key still parses (`gc doctor` warns),
+The deprecated `contract = "graph.v2"` key still parses (`pc doctor` warns),
 and the host-side `[daemon] formula_v2` switch defaults to on. How
 requirements compose through `extends` and what doctor reports live in the
 [v2](/reference/specs/formula-spec-v2#5-conformance-and-compatibility) and
@@ -100,14 +100,14 @@ follows from the contract).
 
 Three verbs create formula instances:
 
-- **Cook creates without routing.** `gc formula cook <name>` compiles the
+- **Cook creates without routing.** `pc formula cook <name>` compiles the
   formula, writes its beads into the current scope's store, and stops.
   Nothing wakes up. Cook to inspect the beads first, route the work
   yourself, or graft a sub-DAG onto existing work with `--attach <bead-id>`.
   `--attach` is limited on a **split city** — one that serves the graph
   class from its own `[storage]` binding. See
   [Grafting on a split city](#grafting-on-a-split-city).
-- **Sling creates and routes.** `gc sling <target> <name> --formula` cooks
+- **Sling creates and routes.** `pc sling <target> <name> --formula` cooks
   and routes in one motion: a v2 formula starts a workflow, a v1 formula
   starts a single-bead run (a *wisp*), both routed to the target. The
   one-shot dispatch verb.
@@ -152,16 +152,16 @@ eligible and may serve work in any store.
 The patterns below cover most of what formulas get used for. Each shows the
 minimal shape, what happens at runtime, and where the normative detail lives,
 and points at the formula in the
-[gascity pack](https://github.com/gastownhall/gascity-packs/tree/main/gascity/formulas)
+[plasmacity pack](https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/formulas)
 that uses the pattern in production.
 
 <Accordion title="Note: the shipped pack predates the current canon">
 Every pack formula opts into v2 with the deprecated top-level
 `contract = "graph.v2"` key (not the `[requires]` table) and is named
 `<name>.formula.toml` (not `<name>.toml`). Both spellings still parse —
-`gc doctor` warns about the contract key — and every fence below is adapted to
+`pc doctor` warns about the contract key — and every fence below is adapted to
 today's canon. Migrating the pack is tracked in
-[#3462](https://github.com/gastownhall/gascity/issues/3462).
+[#3462](https://github.com/honki12345/plasma-city/issues/3462).
 </Accordion>
 
 ### The Whole Job, End To End
@@ -243,7 +243,7 @@ a molecule instead.
 Real multi-step builds rarely live in one file. The pack's build pipeline is a
 chain of `extends` bases — a `prepare → requirements → plan → plan-review →
 decompose → implement → review → finalize → publish` flow assembled across
-[`build-base`](https://github.com/gastownhall/gascity-packs/tree/main/gascity/formulas/build-base.formula.toml)
+[`build-base`](https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/formulas/build-base.formula.toml)
 and the `build-from-*-base` family — and the entries you dispatch are thin
 wrappers over those bases.
 
@@ -255,7 +255,7 @@ inherited step id with a new `needs` list, and the inserted steps land before
 it.
 
 The cataloged entrypoint adds almost nothing. The pack's
-[`build-from-convoy`](https://github.com/gastownhall/gascity-packs/tree/main/gascity/formulas/build-from-convoy.formula.toml)
+[`build-from-convoy`](https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/formulas/build-from-convoy.formula.toml)
 is 21 lines with no `[[steps]]` — it extends the base and supplies the catalog
 name plus methodology defaults:
 
@@ -276,7 +276,7 @@ implementation_strategy = "drain"
 review_modes = ["report", "agent", "interactive"]
 ```
 
-`gc formula show build-from-convoy` resolves the `extends` chain and prints the
+`pc formula show build-from-convoy` resolves the `extends` chain and prints the
 base's full step graph under this name. Build new methodology variants the same
 way: extend the matching base and override defaults or routes, rather than
 copying the step graph.
@@ -313,14 +313,14 @@ title = "Deploy {{env}} from {{branch}}"
 `{{placeholders}}` substitute into titles, descriptions, notes, assignee, and
 metadata values. `required` and `enum` are enforced at instantiation, so a
 missing or misspelled `env` fails before any bead exists. Every interactive
-path takes repeatable `--var` — `gc formula show`, `gc sling --formula`, `gc
-formula cook`, and `gc converge create`.
+path takes repeatable `--var` — `pc formula show`, `pc sling --formula`, `pc
+formula cook`, and `pc converge create`.
 
 <Accordion title="In the wild: vars keep build bases swappable">
 Variables are how the pack's build bases stay swappable without forking the
 graph. They flow down the `extends` chain and substitute into both routing
 metadata and child-formula names. The convoy base (`build-from-convoy-base`)
-routes its drain step to `"gc.run_target" = "{{implementation_target}}"`, so
+routes its drain step to `"pc.run_target" = "{{implementation_target}}"`, so
 overriding that one var re-points every drained unit at a different worker
 role; its `{{drain_policy}}` var selects which drain step survives compilation
 (next section); and the review bases' `{{code_review_formula}}` var (default
@@ -334,8 +334,8 @@ override the defaults instead of editing steps.
 
 <Note>
 Orders are the exception: order TOML has no variable mechanism and
-`gc order run` has no `--var` flag
-([#1813](https://github.com/gastownhall/gascity/issues/1813)), so a formula
+`pc order run` has no `--var` flag
+([#1813](https://github.com/honki12345/plasma-city/issues/1813)), so a formula
 with required variables cannot be dispatched by an order. Give every
 variable a default if the formula must run on a schedule.
 </Note>
@@ -358,7 +358,7 @@ exclusive reserves the member while its item
 runs.](/diagrams/excalidraw-rendered/formula-drain-fanout.svg)
 
 The real shape, adapted from
-[`build-from-convoy-base`](https://github.com/gastownhall/gascity-packs/tree/main/gascity/formulas/build-from-convoy-base.formula.toml),
+[`build-from-convoy-base`](https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/formulas/build-from-convoy-base.formula.toml),
 declares *two* drain steps guarded by a policy variable and lets compilation
 pick one:
 
@@ -375,19 +375,19 @@ default = "separate"
 
 [vars.implementation_target]
 description = "Role target for implementation work."
-default = "gc.implementation-worker"
+default = "pc.implementation-worker"
 
 [[steps]]
 id = "prepare-convoy"
 title = "Validate the implementation convoy"
-metadata = { "gc.run_target" = "gc.run-operator" }
+metadata = { "pc.run_target" = "pc.run-operator" }
 
 [[steps]]
 id = "implement"
 title = "Drain the convoy into separate sessions"
 needs = ["prepare-convoy"]
 condition = "{{drain_policy}} == separate"
-metadata = { "gc.run_target" = "{{implementation_target}}" }
+metadata = { "pc.run_target" = "{{implementation_target}}" }
 
 [steps.drain]
 context = "separate"
@@ -399,7 +399,7 @@ id = "implement-same-session"
 title = "Drain the convoy in one shared session"
 needs = ["prepare-convoy"]
 condition = "{{drain_policy}} == same-session"
-metadata = { "gc.run_target" = "{{implementation_target}}" }
+metadata = { "pc.run_target" = "{{implementation_target}}" }
 
 [steps.drain]
 context = "shared"
@@ -414,11 +414,11 @@ single_lane = true
 id = "review"
 title = "Review the drained work"
 needs = ["implement", "implement-same-session"]
-metadata = { "gc.run_target" = "gc.implementation-reviewer" }
+metadata = { "pc.run_target" = "pc.implementation-reviewer" }
 ```
 
 A drain step forces a targeted invocation — sling a bead or convoy at it
-(`gc sling gc.run-operator <convoy-id> --on build-from-convoy`); an untargeted
+(`pc sling pc.run-operator <convoy-id> --on build-from-convoy`); an untargeted
 run fails with `requires a target convoy`. Core injects the convoy as the
 reserved `convoy_id` target, so the formula never declares it. At runtime the
 orchestrator scatters the input convoy into one-member unit convoys and runs the
@@ -428,7 +428,7 @@ reserves each member so no second drain can claim it.
 <Accordion title="In the wild: the policy fork and swappable item formula">
 Two details make this the pack's workhorse. First, the **policy fork**: both
 drain steps `needs`-feed `review`, but `condition` filters them at compile
-time, so exactly one survives. `gc formula show build-from-convoy` prints
+time, so exactly one survives. `pc formula show build-from-convoy` prints
 `implement` (the `context = "separate"` branch, where every unit gets its own
 git worktree and they all run in parallel); `--var drain_policy=same-session`
 prints `implement-same-session` instead (`context = "shared"`,
@@ -437,18 +437,18 @@ after the first failure via `on_item_failure`). The surviving step's name flows
 into `review`'s `needs` automatically.
 
 Second, the item formula is swappable — the real base points `separate` at
-[`do-work`](https://github.com/gastownhall/gascity-packs/tree/main/gascity/formulas/do-work.formula.toml)
+[`do-work`](https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/formulas/do-work.formula.toml)
 (a checked `prepare-worktree → implement → close-source-anchor` flow) and
 `shared` at `do-work-item`, both overridable by descendants.
 </Accordion>
 
 `on_complete` also fans out, but over a collection in a *step's structured
 output* rather than over convoy members, and `tally` aggregates the results
-([#2947](https://github.com/gastownhall/gascity/issues/2947)). The whole
-gascity pack is pure-drain — zero `on_complete`, zero `tally`. Prefer drain
+([#2947](https://github.com/honki12345/plasma-city/issues/2947)). The whole
+plasmacity pack is pure-drain — zero `on_complete`, zero `tally`. Prefer drain
 when the set is convoy members; reach for `on_complete` only when the set
-exists solely in a step's output. (Raw `gc.output_json_required` fan-out is
-deprecated; `gc lint` warns `gc.output_json is deprecated; use drain in v2
+exists solely in a step's output. (Raw `pc.output_json_required` fan-out is
+deprecated; `pc lint` warns `pc.output_json is deprecated; use drain in v2
 formulas (see: engdocs/drain-fanout.md)`.)
 
 See [drain](/reference/specs/formula-spec-v2#33-drain) and
@@ -464,7 +464,7 @@ a loop: review lanes fan out, a synthesizer fans them in, a fix step applies
 the findings, and the whole subtree repeats until a verdict check passes.
 
 The real example is
-[`build-basic-review`](https://github.com/gastownhall/gascity-packs/tree/main/gascity/formulas/build-basic-review.formula.toml),
+[`build-basic-review`](https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/formulas/build-basic-review.formula.toml),
 an expansion formula whose loop core is a `[[template]]` step carrying a
 `[template.check]` and a set of `[[template.children]]`:
 
@@ -478,53 +478,53 @@ formula_compiler = ">=2.0.0"
 
 [vars.implementation_target]
 description = "Role target for fix work."
-default = "gc.implementation-worker"
+default = "pc.implementation-worker"
 
 [[template]]
 id = "{target}.review-loop"
 title = "Review until approved"
 needs = ["{target}.setup-review"]
-metadata = { "gc.run_target" = "gc.run-operator" }
+metadata = { "pc.run_target" = "pc.run-operator" }
 
 [template.check]
 max_attempts = 6
 
 [template.check.check]
 mode = "exec"
-path = ".gc/scripts/checks/implementation-review-approved.sh"
+path = ".pc/scripts/checks/implementation-review-approved.sh"
 timeout = "10m"
 
 [[template.children]]
 id = "{target}.acceptance-review"
 title = "Review: acceptance criteria"
-metadata = { "gc.run_target" = "gc.implementation-reviewer" }
+metadata = { "pc.run_target" = "pc.implementation-reviewer" }
 
 [[template.children]]
 id = "{target}.test-evidence-review"
 title = "Review: test evidence"
-metadata = { "gc.run_target" = "gc.gap-analyst" }
+metadata = { "pc.run_target" = "pc.gap-analyst" }
 
 [[template.children]]
 id = "{target}.simplicity-review"
 title = "Review: simplicity"
-metadata = { "gc.run_target" = "gc.design-implementation-reviewer" }
+metadata = { "pc.run_target" = "pc.design-implementation-reviewer" }
 
 [[template.children]]
 id = "{target}.synthesize-review"
 title = "Synthesize the three reviews"
 needs = ["{target}.acceptance-review", "{target}.test-evidence-review", "{target}.simplicity-review"]
-metadata = { "gc.run_target" = "gc.review-synthesizer" }
+metadata = { "pc.run_target" = "pc.review-synthesizer" }
 
 [[template.children]]
 id = "{target}.apply-review-findings"
 title = "Apply the synthesized findings"
 needs = ["{target}.synthesize-review"]
-metadata = { "gc.run_target" = "{implementation_target}", "gc.continuation_group" = "review-fixes" }
+metadata = { "pc.run_target" = "{implementation_target}", "pc.continuation_group" = "review-fixes" }
 ```
 
 The single-brace `{target}` and `{implementation_target}` are
 expansion-template placeholders, distinct from `{{var}}` substitution; when the
-host expands the template, `{target}` is rewritten to the host step's id. `gc
+host expands the template, `{target}` is rewritten to the host step's id. `pc
 formula show code-review` compiles it into an `iteration.1` scope: the three
 review children run in parallel (no `needs` between them), each on a different
 reviewer role, fan in to `synthesize-review`, then `apply-review-findings`
@@ -543,7 +543,7 @@ template step, not on the step that expands it.
 
 For quorum *voting* — verdicts reduced by `majority`, `unanimous`, or
 `any-pass` — use `on_complete` plus `tally` (under
-[Fan-Out](#fan-out-over-a-runtime-discovered-set)); the gascity pack does not,
+[Fan-Out](#fan-out-over-a-runtime-discovered-set)); the plasmacity pack does not,
 preferring the synthesize-and-recheck loop above.
 
 See [check](/reference/specs/formula-spec-v2#31-check) and
@@ -558,7 +558,7 @@ on the same step.
 not when the agent says so.
 
 The pack's
-[`fix-loop-base`](https://github.com/gastownhall/gascity-packs/tree/main/gascity/formulas/fix-loop-base.formula.toml)
+[`fix-loop-base`](https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/formulas/fix-loop-base.formula.toml)
 is the production version — it plans fixes, applies them, re-reviews, and gates
 the re-review with a `[steps.check]` that runs an artifact validator:
 
@@ -571,7 +571,7 @@ formula_compiler = ">=2.0.0"
 
 [vars.implementation_target]
 description = "Role target for implementation work."
-default = "gc.implementation-worker"
+default = "pc.implementation-worker"
 
 [vars.max_iterations]
 description = "Maximum fix/review attempts."
@@ -580,34 +580,34 @@ default = "10"
 [[steps]]
 id = "plan-fixes"
 title = "Plan review fixes"
-metadata = { "gc.run_target" = "gc.review-synthesizer" }
+metadata = { "pc.run_target" = "pc.review-synthesizer" }
 
 [[steps]]
 id = "apply-fixes"
 title = "Apply review fixes"
 needs = ["plan-fixes"]
-metadata = { "gc.run_target" = "{{implementation_target}}" }
+metadata = { "pc.run_target" = "{{implementation_target}}" }
 
 [[steps]]
 id = "re-review"
 title = "Re-review the fixed work"
 needs = ["apply-fixes"]
-metadata = { "gc.run_target" = "gc.implementation-reviewer", "gc.build.artifact_schema" = "gc.build.review.v1", "gc.build.artifact_path_keys" = "gc.build.review_report_path" }
+metadata = { "pc.run_target" = "pc.implementation-reviewer", "pc.build.artifact_schema" = "pc.build.review.v1", "pc.build.artifact_path_keys" = "pc.build.review_report_path" }
 
 [steps.check]
 max_attempts = 3
 
 [steps.check.check]
 mode = "exec"
-path = ".gc/scripts/checks/build-artifact-valid.sh"
+path = ".pc/scripts/checks/build-artifact-valid.sh"
 timeout = "5m"
 ```
 
 After each `re-review` closes, the orchestrator runs the script: pass closes the
 step; fail with budget left spawns the next iteration; exhaustion closes the
 step failed and blocks downstream work. The validator resolves the artifact
-from the keys named in `gc.build.artifact_path_keys` and checks it against the
-`gc.build.artifact_schema`, so "done" means the schema validator agrees, not
+from the keys named in `pc.build.artifact_path_keys` and checks it against the
+`pc.build.artifact_schema`, so "done" means the schema validator agrees, not
 the reviewer. Note the layering: this `[steps.check]` is the bounded,
 orchestrator-driven inner loop (`max_attempts`); the `{{max_iterations}}` var
 bounds an *outer* loop that callers drive by re-dispatching the whole formula
@@ -634,13 +634,13 @@ on_exhausted = "soft_fail"
 The orchestrator re-runs only attempts it classifies as transient failures.
 When the budget runs out, `hard_fail` (the default) closes the step as
 failed; `soft_fail` closes it as passed with
-`gc.final_disposition=soft_fail` so downstream work continues with degraded
+`pc.final_disposition=soft_fail` so downstream work continues with degraded
 coverage — the right choice for an optional reviewer lane whose absence
 should not block the build.
 
 <Warning>
 The control plane is idempotent; the data plane is not
-([#3005](https://github.com/gastownhall/gascity/issues/3005)). A check
+([#3005](https://github.com/honki12345/plasma-city/issues/3005)). A check
 iteration or retry attempt re-runs the whole step with no record of
 irreversible side effects the failed attempt already landed — a pushed
 commit, a posted PR comment, sent mail. Keep checked and retried step
@@ -660,7 +660,7 @@ The pack models both as ordinary steps whose authority lives in the prompt
 and whose artifacts are schema-checked — not in Go.
 
 **Plan review by variable, not by code.** The pack's
-[`planning-base`](https://github.com/gastownhall/gascity-packs/tree/main/gascity/formulas/planning-base.formula.toml)
+[`planning-base`](https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/formulas/planning-base.formula.toml)
 makes the review authority a variable. A single `plan-review` step routes to
 a reviewer role, and a `review_mode` var tells the prompt how much authority
 it has:
@@ -679,13 +679,13 @@ default = "report"
 [[steps]]
 id = "plan"
 title = "Write the implementation plan"
-metadata = { "gc.run_target" = "gc.planner" }
+metadata = { "pc.run_target" = "pc.planner" }
 
 [[steps]]
 id = "plan-review"
 title = "Approve the implementation plan"
 needs = ["plan"]
-metadata = { "gc.run_target" = "gc.review-synthesizer" }
+metadata = { "pc.run_target" = "pc.review-synthesizer" }
 ```
 
 The formula only routes and orders; the description file behind `plan-review`
@@ -695,11 +695,11 @@ directly. The judgment is a sentence in the prompt, not a branch in code. For a
 heavier plan review that loops review lanes until approved, the pack reuses the
 expansion-plus-`[template.check]` machinery from
 [Multi-Lane Review Loops](#multi-lane-review-loops) — see
-[`github-issue-fix-design-review-work`](https://github.com/gastownhall/gascity-packs/tree/main/gascity/formulas/github-issue-fix-design-review-work.formula.toml).
+[`github-issue-fix-design-review-work`](https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/formulas/github-issue-fix-design-review-work.formula.toml).
 
 **Decomposition shreds a plan into a convoy** — done by an agent, not a formula
 construct. The
-[`build-from-decompose-base`](https://github.com/gastownhall/gascity-packs/tree/main/gascity/formulas/build-from-decompose-base.formula.toml)
+[`build-from-decompose-base`](https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/formulas/build-from-decompose-base.formula.toml)
 `decompose` step routes to a decomposer role whose prompt reads the approved
 plan, creates an implementation convoy, and stamps the convoy id on the
 workflow root so the downstream drain can find it. The formula contributes a
@@ -719,27 +719,27 @@ default = "decomposition-base"
 [[steps]]
 id = "prepare-decompose"
 title = "Validate decompose inputs"
-metadata = { "gc.run_target" = "gc.run-operator" }
+metadata = { "pc.run_target" = "pc.run-operator" }
 
 [[steps]]
 id = "decompose"
 title = "Create the implementation convoy"
 needs = ["prepare-decompose"]
-metadata = { "gc.run_target" = "gc.task-decomposer", "gc.build.artifact_schema" = "gc.build.decomposition.v1", "gc.build.artifact_path_keys" = "gc.build.decomposition_path" }
+metadata = { "pc.run_target" = "pc.task-decomposer", "pc.build.artifact_schema" = "pc.build.decomposition.v1", "pc.build.artifact_path_keys" = "pc.build.decomposition_path" }
 
 [steps.check]
 max_attempts = 3
 
 [steps.check.check]
 mode = "exec"
-path = ".gc/scripts/checks/build-artifact-valid.sh"
+path = ".pc/scripts/checks/build-artifact-valid.sh"
 timeout = "5m"
 ```
 
 The `[steps.check]` validates the decomposition artifact against its schema
 with bounded repair, exactly as the
 [self-checking](#self-checking-work-and-transient-hardening) pattern does. The
-smaller [`decomposition-base`](https://github.com/gastownhall/gascity-packs/tree/main/gascity/formulas/decomposition-base.formula.toml)
+smaller [`decomposition-base`](https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/formulas/decomposition-base.formula.toml)
 is the swappable methodology contract, named through the
 `decomposition_formula` var so a build can swap the shredder without touching
 the pipeline. The convoy this step produces is the runtime-discovered set the
@@ -769,7 +769,7 @@ Triggers are `cooldown`, `cron`, `condition`, `event`, or `manual`. When the
 trigger fires, the orchestrator instantiates the formula and routes it to the
 pool. As with sling, a pool wakes only for Ready-visible roots, so order
 formulas routed to pools should be v2 (the dispatcher warns otherwise). Test
-any order with `gc order run <name>`, which bypasses the trigger.
+any order with `pc order run <name>`, which bypasses the trigger.
 
 See the [orders tutorial](/tutorials/07-orders) for triggers, layering, and
 overrides.
@@ -780,14 +780,14 @@ The two frameworks above compose. Find your situation, read across:
 
 | You want | Contract | Verb | Resulting outcome |
 |---|---|---|---|
-| Ordered steps worked by one agent | v1 or v2 | `gc sling --formula` | v1 run (a *molecule*) or v2 workflow |
-| Steps spread across agents or pools | v2 | `gc sling --formula` | workflow |
-| Inspect or route the beads yourself | either | `gc formula cook` | unrouted run (v1) or workflow (v2) |
-| A sub-DAG grafted onto existing work | either | `gc formula cook --attach` | steps blocking the given bead (see [Grafting on a split city](#grafting-on-a-split-city)) |
-| One run per convoy member | v2 | `gc sling --on` (targeted) | workflow with drain units |
+| Ordered steps worked by one agent | v1 or v2 | `pc sling --formula` | v1 run (a *molecule*) or v2 workflow |
+| Steps spread across agents or pools | v2 | `pc sling --formula` | workflow |
+| Inspect or route the beads yourself | either | `pc formula cook` | unrouted run (v1) or workflow (v2) |
+| A sub-DAG grafted onto existing work | either | `pc formula cook --attach` | steps blocking the given bead (see [Grafting on a split city](#grafting-on-a-split-city)) |
+| One run per convoy member | v2 | `pc sling --on` (targeted) | workflow with drain units |
 | Verified or hardened steps | v2 | any | workflow with check or retry controls |
 | Recurring work on a trigger | either; v2 for pools | order | one instance per firing |
-| Bounded iterative refinement | v2 | `[steps.check]` loop (or v1 `gc converge create`) | orchestrator re-runs until the check passes |
+| Bounded iterative refinement | v2 | `[steps.check]` loop (or v1 `pc converge create`) | orchestrator re-runs until the check passes |
 | Reuse a base, change one detail | either | `extends` + same-id override | child graph with the overridden step spliced in |
 | Iterating multi-lane review | v2 | expansion with `[template.check]` | lanes → synthesize → fix subtree, re-run until the verdict passes |
 
@@ -796,11 +796,11 @@ The two frameworks above compose. Find your situation, read across:
 A **split city** serves the graph coordination class from its own `[storage]`
 binding: workflow roots, step beads and control beads live in a second
 database, and ordinary work stays in the work ledger. Most of
-`gc formula cook --attach` **in city scope** is **not supported yet** there
+`pc formula cook --attach` **in city scope** is **not supported yet** there
 and refuses rather than serving.
 
 The reason is that a graft is graph class whatever the formula's version.
-Every bead an attach materializes carries `gc.root_bead_id`, which is what
+Every bead an attach materializes carries `pc.root_bead_id`, which is what
 classifies a bead as graph — so the sub-DAG belongs in the binding while the
 blocking dependency belongs beside the attach bead, and a split city cannot
 have both ends in one store.
@@ -812,8 +812,8 @@ have both ends in one store.
 | city | the binding | v1 | served — the sub-DAG and its blocking dependency are both written to the binding |
 | rig | that rig's own store | v1 or v2 | served, unaffected — a rig scope is never relocated |
 
-A **rig scope** — `--rig`, the `GC_RIG` the controller sets on every rig
-agent, or a cwd inside a rig — is unaffected. `gc storage migrate` copies
+A **rig scope** — `--rig`, the `PC_RIG` the controller sets on every rig
+agent, or a cwd inside a rig — is unaffected. `pc storage migrate` copies
 only the city work store, and the class routes hold one city-level store per
 class with no per-rig binding to route to, so a rig's ledger keeps both ends
 of the graft. Nothing it writes can be stranded, and the recovery verb below
@@ -824,8 +824,8 @@ unaffected: `--attach` behaves exactly as it always has, on both contracts.
 
 Lifting the refusals needs a cross-class membership edge, tracked as
 `ga-2orlf`. If an earlier cook already stranded beads in a split city's work
-store, `gc storage status` names them and
-`gc storage recover-stranded --from-work --fleet-stopped` copies them into
+store, `pc storage status` names them and
+`pc storage recover-stranded --from-work --fleet-stopped` copies them into
 the binding.
 
 ### Convergence Loops
@@ -836,8 +836,8 @@ work until a verification script passes (see
 [Self-Checking Work](#self-checking-work-and-transient-hardening)) — which
 keeps the loop inside the formula where the orchestrator drives it.
 
-<Accordion title="If you need `gc converge` (v1 only)">
-The dedicated `gc converge` command predates the v2 runtime and accepts only v1
+<Accordion title="If you need `pc converge` (v1 only)">
+The dedicated `pc converge` command predates the v2 runtime and accepts only v1
 formulas, with no convergence-specific formula keys:
 
 ```toml
@@ -850,12 +850,12 @@ title = "Revise the draft"
 description = "Apply the feedback from the previous iteration."
 ```
 
-`gc converge create --formula refine-doc --target worker --evaluate-prompt "..."`
+`pc converge create --formula refine-doc --target worker --evaluate-prompt "..."`
 creates the loop, bounded by `--max-iterations` (default 5); each iteration
 cooks the formula as a convergence wisp with your `--var` values plus the
 evaluate prompt injected as the `evaluate_prompt` variable, and a gate —
 manual approval or a condition script — decides whether to iterate again or
-stop. `gc converge` rejects v2 formulas until it gains an explicit input
+stop. `pc converge` rejects v2 formulas until it gains an explicit input
 convoy target, so reach for it only when you specifically want its
 gate-and-evaluate machinery; otherwise prefer the v2 check loop above.
 
@@ -873,7 +873,7 @@ in the v1 spec.
   [v1](/reference/specs/formula-spec-v1) — the normative format, compilation,
   and runtime rules.
 - [Tutorial 07: Orders](/tutorials/07-orders) — scheduled dispatch in depth.
-- [The gascity pack](https://github.com/gastownhall/gascity-packs/tree/main/gascity/formulas)
+- [The plasmacity pack](https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/formulas)
   — real formulas to read: the `build-*` chain (`extends` composition),
   `do-work` (the drain item contract), `fix-loop-base` and `build-basic-review`
   (check loops), and `planning-base` / `decomposition-base` (review and

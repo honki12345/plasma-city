@@ -18,7 +18,7 @@ release criteria together with `TESTING.md`, the Makefile, and
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
 | 1 | Review PASS present | PASS | The bead records a round-5 exact-SHA reviewer PASS for `da38d7dc04363aff37c9b0f140ceee0f6f78f7cc`. The reviewer independently verified the functional diff, the additive census reconciliation, and all six exit-contract items. |
-| 2 | Acceptance criteria met | PASS | `metadata_files` consumes the same validated allowlist produced by `compute_allowlist_file` and does not issue a second registry query; failed/unparseable registry enumeration cannot fall back to a partial local scan while `gc` is present; `--force` exits before destructive work when the allowlist is unverified; dry-run marks every row `unverified`; the two new regression tests prove the dry-run and destructive cases; max safety, SQL-vs-filesystem deletion selection, identifier safety, and exit-code aggregation remain intact. |
+| 2 | Acceptance criteria met | PASS | `metadata_files` consumes the same validated allowlist produced by `compute_allowlist_file` and does not issue a second registry query; failed/unparseable registry enumeration cannot fall back to a partial local scan while `pc` is present; `--force` exits before destructive work when the allowlist is unverified; dry-run marks every row `unverified`; the two new regression tests prove the dry-run and destructive cases; max safety, SQL-vs-filesystem deletion selection, identifier safety, and exit-code aggregation remain intact. |
 | 3 | Tests pass | PASS WITH ATTRIBUTED RAW FAILURES | The documented full-scope `make test-local-full-parallel` command ran all 40 jobs through the isolation wrapper with rootless Podman: **34 PASS jobs, 6 attributed raw FAIL jobs, 0 omitted jobs**. Five managed-Dolt readiness timeouts and one provider-owned Dolt reachability failure satisfy criteria 3a's four clauses under tracker `ga-vkhfnj` and an exact cross-PR reproduction on unrelated candidate `ga-bequ8d`; details are below. The entire diff-owned `examples/bd/dolt` package and both new tests passed by name, with 0 FAIL and 0 SKIP. `test_cmd_scope: full-suite`; `waiver_ref: none`. |
 | 3b | Policy/lint lane | PASS | `make test-ci-policy`, `make lint-new`, `make vet`, `make check-docs`, `make check-hooks`, changed-file `gofmt`, and `git diff --check` all passed. |
 | 3c | CI-config lane | PASS | `ci_lane_run: n/a (no CI job, matrix, timeout, workflow, or required-check configuration changed)`. |
@@ -32,10 +32,10 @@ release criteria together with `TESTING.md`, the Makefile, and
 1. `compute_allowlist_file` runs once before metadata enumeration and writes
    one non-HQ rig path per line. `metadata_files` reads this file when the
    allowlist is valid, so both name and path protection use one registry view.
-2. If `gc` exists but `gc rig list --json` fails or is unparseable,
+2. If `pc` exists but `pc rig list --json` fails or is unparseable,
    `allowlist_ready=false`; `metadata_files` returns after the HQ metadata path
    and cannot substitute the incomplete local `find` scan. The local scan is
-   retained only for the documented no-`gc` fallback.
+   retained only for the documented no-`pc` fallback.
 3. `--force` checks `allowlist_ready` and exits before the deletion strategy or
    removal loop.
 4. Dry-run assigns `unverified: rig registry query failed; not confirmed
@@ -63,12 +63,12 @@ test_cmd_scope: full-suite
 
 The command ran through the gate's isolation wrapper after confirming the
 rootless Podman socket and cached Dolt images. Job logs are preserved at
-`/var/tmp/gc-local-tests.JAX7X5`.
+`/var/tmp/pc-local-tests.JAX7X5`.
 
 - `test_counts: 34 PASS jobs, 6 attributed raw FAIL jobs, 0 skipped/omitted jobs`
-- all six `cmd/gc` process shards: PASS
+- all six `cmd/pc` process shards: PASS
 - all four core integration shards: PASS
-- all six integration `cmd/gc` shards: PASS
+- all six integration `cmd/pc` shards: PASS
 - all three runtime/tmux shards: PASS
 - all REST shards except the one attributed tutorial-path failure: PASS
 - `diff_tests_executed: TestCleanupDryRunAnnotatesUnverifiedOnRegistryFailure PASS; TestCleanupForceRefusesOnRegistryFailure PASS; 0 FAIL; 0 SKIP`
@@ -91,8 +91,8 @@ contention. It was opened and predates this run; this run's complete sighting
 was appended and read back. Clause 3 has a landed cross-PR proof: the immediately
 preceding `ga-bequ8d` gate at unrelated candidate
 `c15cfdd19228c3ff7cc2e29857ab4d95ffeca060` reproduced all six exact tests and
-signatures in `/var/tmp/gc-local-tests.95ZqDM`. That candidate changed
-`cmd/gc/build_desired_state.go` and `internal/session`, sharing no path with
+signatures in `/var/tmp/pc-local-tests.95ZqDM`. That candidate changed
+`cmd/pc/build_desired_state.go` and `internal/session`, sharing no path with
 this candidate.
 
 - `TestAdoptPRFormulaCompileAndRun` -> `ga-vkhfnj` | clause 3: CROSS-PR — exact 20-second managed-Dolt readiness timeout on unrelated `ga-bequ8d` candidate.
@@ -120,6 +120,6 @@ by cross-PR reproduction rather than the inconclusive attribution path.`
 
 **Gate PASS.** Commit this checklist on the isolated
 `deploy/ga-yshs1v-gate` branch, push it without force, open a pull request
-against `gastownhall/gascity:main`, publish deploy clearance on the exact PR
+against `honki12345/plasma-city:main`, publish deploy clearance on the exact PR
 head, and route the merge request to the merge authority. The deployer does
 not merge.

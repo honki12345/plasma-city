@@ -30,7 +30,7 @@
 # cannot tell an alias of a guarded accessor from an unrelated local or
 # parameter that merely SHARES its name: after a:rigBeadStores was added below,
 # every read of a variable spelled `rigBeadStores` counts as a store-enumeration
-# site, whatever it holds. Two parameters in cmd/gc were renamed
+# site, whatever it holds. Two parameters in cmd/pc were renamed
 # `rigBeadStores` -> `rigStores` (agent_home_worktree_cleanup.go,
 # bead_worktree_reaper.go) for exactly this reason — those renames are
 # compliance changes, not cosmetics. Firing on a same-named local is the
@@ -86,10 +86,10 @@ a:convoyStoreCandidates	(^|[^A-Za-z0-9_])convoyStoreCandidates\(
 #     reason storeref.EachLeg is: sanctioned is not free. Each call site is a
 #     surface asserting "this city serves all five infrastructure classes from
 #     one binding, and I am about to act on that" — the condition the accessor
-#     checks and refuses a fan-out for. Three are baselined today: the `gc bd`
+#     checks and refuses a fan-out for. Three are baselined today: the `pc bd`
 #     by-id front door, the claim-time class route, and the CLI fan-out
-#     federation (convoyStoreViewsWithBinding, which is the one place `gc beads
-#     list`, `gc convoy list`, `gc convoy stranded`, `gc convoy check` and the
+#     federation (convoyStoreViewsWithBinding, which is the one place `pc beads
+#     list`, `pc convoy list`, `pc convoy stranded`, `pc convoy check` and the
 #     workflow-delete sweep all get the binding from — the reads through the
 #     tolerant wrapper, the check and the sweep through their own refusals).
 #     A fourth is a reviewed baseline change, because
@@ -113,7 +113,7 @@ b:storeref.ClassCandidates	(^|[^A-Za-z0-9_])storeref\.ClassCandidates\(
 #     order and the policy, which is what a hand-rolled list loses — but it is
 #     still a way to get the stores out of a plan and read them yourself, so it
 #     is ratcheted rather than free. Two consumers are baselined (the census
-#     arms, which fan out concurrently; the `gc ready` reader, whose three arms
+#     arms, which fan out concurrently; the `pc ready` reader, whose three arms
 #     share one leg set) and a third is a reviewed baseline change, not a
 #     silent one. Without this row a consumer could take the legs, read them in
 #     its own order with its own error handling, and pass both halves of the
@@ -139,7 +139,7 @@ c:plan-leg-store-access	\.Leg\.Store($|[^A-Za-z0-9_])
 c:storeref.EachLeg	(^|[^A-Za-z0-9_])storeref\.EachLeg\(
 c:WorkAxisRouter	(^|[^A-Za-z0-9_])WorkLegsForID\(
 # (d) bespoke residence probes. The namespace gate is the resolver's, and a site
-#     that re-derives it is one `gc storage migrate` away from ga-axin6.
+#     that re-derives it is one `pc storage migrate` away from ga-axin6.
 #
 #     The reserved-prefix table exports SIX accessors and one constant, and the
 #     family names every one. It named a single accessor once, and the gap was

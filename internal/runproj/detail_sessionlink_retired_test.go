@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // hex32SessionID is the shape this city's session bead ids take: a three-letter
@@ -15,7 +15,7 @@ const hex32SessionID = "gcg-session-0123456789abcdef0123456789abcdef"
 
 // TestRunSessionLinkForAcceptsStorePrefixedSessionIDs is the ga-3cs9p regression
 // for the NAME/assignee fallback path: a step whose only session reference is a
-// gcg-session-<32hex> assignee (no durable gc.session_id stamp) must resolve to a
+// gcg-session-<32hex> assignee (no durable pc.session_id stamp) must resolve to a
 // link carrying that id, exactly as the stamped path already did.
 func TestRunSessionLinkForAcceptsStorePrefixedSessionIDs(t *testing.T) {
 	var emptyCtx runSessionLinkContext
@@ -80,13 +80,13 @@ func TestRunSessionLinkForAcceptsStorePrefixedSessionIDs(t *testing.T) {
 // hit on a recycled slot would attribute a step to the wrong closed session.
 func TestRunSessionsRetiredIndexedByIDOnly(t *testing.T) {
 	alias := "adopt-worker"
-	retired := DashboardSession{ID: "gcg-session-retired", SessionName: "gc__worker-1", Template: "adopt", Alias: &alias}
+	retired := DashboardSession{ID: "gcg-session-retired", SessionName: "pc__worker-1", Template: "adopt", Alias: &alias}
 	idx := buildRunSessionIndex(RunSessions{Retired: []DashboardSession{retired}})
 
 	if got, ok := idx.byID["gcg-session-retired"]; !ok || got.ID != retired.ID {
 		t.Fatalf("retired session must be indexed by id; byID = %v", idx.byID)
 	}
-	for _, key := range []string{"gc__worker-1", "adopt-worker"} {
+	for _, key := range []string{"pc__worker-1", "adopt-worker"} {
 		if _, ok := idx.byName[key]; ok {
 			t.Errorf("retired session must NOT be indexed byName[%q]", key)
 		}
@@ -114,7 +114,7 @@ func TestRunSessionsLiveWinsOverRetiredOnIDCollision(t *testing.T) {
 // as a retired by-id resolution — on both the stamped and the assignee-only path.
 func TestRunSessionLinkForAdoptsRetiredDisplayFields(t *testing.T) {
 	alias := "adopt-worker"
-	retired := DashboardSession{ID: hex32SessionID, Alias: &alias, SessionName: "gc__worker-1"}
+	retired := DashboardSession{ID: hex32SessionID, Alias: &alias, SessionName: "pc__worker-1"}
 	idx := buildRunSessionIndex(RunSessions{Retired: []DashboardSession{retired}})
 	ctx := runSessionLinkContext{sessionIndex: &idx}
 
@@ -148,13 +148,13 @@ func retiredFixtureBeads() []beads.Bead {
 	root := beads.Bead{
 		ID: "run1", Title: "mol-x", Status: "closed", Type: "molecule", Ref: "mol-x",
 		Metadata: map[string]string{
-			"gc.formula_contract": "graph.v2", "gc.kind": "run", "gc.formula": "mol-x",
-			"gc.run_target": "rig:demo", "gc.root_store_ref": "rig:demo",
-			"gc.scope_kind": "rig", "gc.scope_ref": "demo",
+			"pc.formula_contract": "graph.v2", "pc.kind": "run", "pc.formula": "mol-x",
+			"pc.run_target": "rig:demo", "pc.root_store_ref": "rig:demo",
+			"pc.scope_kind": "rig", "pc.scope_ref": "demo",
 		},
 	}
 	step := func(id, stepID, status, assignee string, meta map[string]string) beads.Bead {
-		m := map[string]string{"gc.kind": "step", "gc.root_bead_id": "run1", "gc.step_id": stepID, "gc.scope_ref": "demo"}
+		m := map[string]string{"pc.kind": "step", "pc.root_bead_id": "run1", "pc.step_id": stepID, "pc.scope_ref": "demo"}
 		for k, v := range meta {
 			m[k] = v
 		}
@@ -165,7 +165,7 @@ func retiredFixtureBeads() []beads.Bead {
 		// Durable stamp (closed step).
 		step("run1.1", "a", "closed", "", map[string]string{beadmeta.SessionIDMetadataKey: "gcg-session-aaaa"}),
 		// Same stamp again on a retry: deduped.
-		step("run1.2", "a", "closed", "", map[string]string{beadmeta.SessionIDMetadataKey: "gcg-session-aaaa", "gc.attempt": "2"}),
+		step("run1.2", "a", "closed", "", map[string]string{beadmeta.SessionIDMetadataKey: "gcg-session-aaaa", "pc.attempt": "2"}),
 		// Assignee-only (this city's id shape).
 		step("run1.3", "b", "closed", hex32SessionID, nil),
 		// Pool-qualified assignee: the supervisor id suffix is what gets resolved.
@@ -175,7 +175,7 @@ func retiredFixtureBeads() []beads.Bead {
 		// Unresolvable handle: skipped.
 		step("run1.6", "e", "closed", "mystery-handle", nil),
 		// Stamp wins over a differing assignee on the same bead.
-		step("run1.7", "f", "closed", "gc-ignored", map[string]string{"session_id": "mc-s9"}),
+		step("run1.7", "f", "closed", "pc-ignored", map[string]string{"session_id": "mc-s9"}),
 	}
 }
 

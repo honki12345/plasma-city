@@ -18,7 +18,7 @@ import (
 //
 // It is deliberately the in-process tier ONLY: admission is process-local by
 // construction (the live index is process-local, single-replica accepted,
-// G13 §12). A concurrent CLI `gc rig add` in another process is out of scope
+// G13 §12). A concurrent CLI `pc rig add` in another process is out of scope
 // and is caught by CreateRig's under-lock duplicate guard.
 type keyedLock struct {
 	mu    sync.Mutex

@@ -758,7 +758,7 @@ func TestOverlayConcurrentHammer(t *testing.T) {
 // DepList, dependencySnapshotForCache, and a blocking-aware Ready serve the
 // authoritative deps. A cache that absorbs a dirty row from this backing with
 // depsFromFields would clobber the cached deps to nil, serving a blocked bead as
-// ready and making DepList return empty (gastownhall/gascity#2987 class). It is
+// ready and making DepList return empty (honki12345/plasma-city#2987 class). It is
 // the shim that reproduces the exact R1 failure the overlay rework must close.
 type depStrippingStore struct {
 	*MemStore

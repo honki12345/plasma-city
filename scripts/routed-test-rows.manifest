@@ -11,13 +11,13 @@
 #
 # When a command becomes a fully-migrated read-path matrix file (all six rows),
 # add it here; the check fails if a fully-covered cmd_*_test.go is NOT listed.
-cmd/gc/cmd_beads_test.go
-cmd/gc/cmd_citystatus_test.go
-cmd/gc/cmd_convoy_test.go
-cmd/gc/cmd_mail_test.go
-cmd/gc/cmd_maintenance_test.go
-cmd/gc/cmd_order_test.go
-cmd/gc/cmd_rig_test.go
-cmd/gc/cmd_session_test.go
-cmd/gc/cmd_status_test.go
-cmd/gc/cmd_wait_test.go
+cmd/pc/cmd_beads_test.go
+cmd/pc/cmd_citystatus_test.go
+cmd/pc/cmd_convoy_test.go
+cmd/pc/cmd_mail_test.go
+cmd/pc/cmd_maintenance_test.go
+cmd/pc/cmd_order_test.go
+cmd/pc/cmd_rig_test.go
+cmd/pc/cmd_session_test.go
+cmd/pc/cmd_status_test.go
+cmd/pc/cmd_wait_test.go

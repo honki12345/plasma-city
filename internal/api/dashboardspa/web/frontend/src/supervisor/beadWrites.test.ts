@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  GC_MUTATION_HEADERS,
+  PC_MUTATION_HEADERS,
   resetSupervisorApiForTests,
   setSupervisorApiForTests,
   type SupervisorApi,
@@ -9,13 +9,13 @@ import { setActiveCity } from '../api/cityBase';
 import { closeSupervisorBead, createAndSlingSupervisorBead } from './beadWrites';
 
 // The operator display alias is now runtime config (OperatorConfigContext),
-// no longer a shared constant (gascity-dashboard-bhvn). A bead write must still
+// no longer a shared constant (plasmacity-dashboard-bhvn). A bead write must still
 // NEVER post it as assignee; this sample stands in for whatever the configured
 // alias resolves to. Test/fixture data may carry a concrete identity.
 const SAMPLE_OPERATOR_ALIAS = 'stephanie';
 
 const baseApi: SupervisorApi = {
-  baseUrl: '/gc-supervisor',
+  baseUrl: '/pc-supervisor',
   health: vi.fn(),
   cityHealth: vi.fn(),
   cityStatus: vi.fn(),
@@ -47,7 +47,7 @@ const baseApi: SupervisorApi = {
   sessionTranscript: vi.fn(),
   workflowRun: vi.fn(),
   formulaDetail: vi.fn(),
-  mutationHeaders: () => ({ ...GC_MUTATION_HEADERS }),
+  mutationHeaders: () => ({ ...PC_MUTATION_HEADERS }),
 };
 
 describe('supervisor bead writes', () => {
@@ -133,7 +133,7 @@ describe('supervisor bead writes', () => {
     expect(sling).not.toHaveBeenCalled();
   });
 
-  // gascity-dashboard-2j8e.8 (HARD CONSTRAINT): a bead write must NEVER post a
+  // plasmacity-dashboard-2j8e.8 (HARD CONSTRAINT): a bead write must NEVER post a
   // non-session display alias (the human operator) as assignee — the supervisor
   // rejects it ('assignee must resolve to a concrete open session bead ID'), and
   // the operator is not a session. Exercise every write helper and assert none

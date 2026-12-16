@@ -15,7 +15,7 @@ import (
 
 // TestHelperHoldSentinel is not a real test: it is re-executed as a
 // subprocess by TestSweepOrphanReapsRealSIGKILLedProcess to hold a genuine
-// OS-level flock the same way a live gc test process does. Driving the
+// OS-level flock the same way a live pc test process does. Driving the
 // SIGKILL scenario in ga-ntbpyb.1 acceptance criterion 3 against a real
 // process (rather than a synthetic dead-PID fixture, as the other tests in
 // this package use) proves the kernel actually releases the flock on kill
@@ -49,7 +49,7 @@ func TestHelperHoldSentinel(t *testing.T) {
 // TestSweepOrphanReapsRealSIGKILLedProcess covers ga-ntbpyb.1 acceptance
 // criterion 3's SIGKILL/timeout scenario end to end: a real child process
 // creates a gct-<pid>-* socket parent dir, takes the alive-sentinel flock
-// exactly as cmd/gc, internal/runtime/tmux, and test/integration do via
+// exactly as cmd/pc, internal/runtime/tmux, and test/integration do via
 // NewSocketParentDir, and is then SIGKILLed out from under the lock -- the
 // uncatchable-signal case a trap/defer cannot protect against. It asserts
 // both that the specific orphaned dir is reaped and that the leak count

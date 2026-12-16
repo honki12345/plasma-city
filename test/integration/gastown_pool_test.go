@@ -38,7 +38,7 @@ func TestGastown_PoolMinGuarantee(t *testing.T) {
 
 	out, err := gc(cityDir, "session", "list")
 	if err != nil {
-		t.Fatalf("gc session list failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc session list failed: %v\noutput: %s", err, out)
 	}
 	// min=2 means at least 2 agents even when check says 0.
 	if !strings.Contains(out, "builder") {
@@ -58,7 +58,7 @@ func TestGastown_PoolMaxCap(t *testing.T) {
 	// Pool max is a config-level field; check via config show.
 	out, err := gc(cityDir, "config", "show")
 	if err != nil {
-		t.Fatalf("gc config show failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc config show failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "max_active_sessions = 3") {
 		t.Errorf("expected 'max_active_sessions = 3' in config show:\n%s", out)

@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 const writerFenceRevalidationTimeout = 10 * time.Second
@@ -587,7 +587,7 @@ func (d Descriptor) canonicalIdentityPayload() ([]byte, error) {
 	components := append([]ComponentDescriptor(nil), d.Components...)
 	sort.Slice(components, func(i, j int) bool { return components[i].ID < components[j].ID })
 	var encoded canonicalDescriptorEncoding
-	encoded.string("gascity.storage-binding-descriptor.v2")
+	encoded.string("plasmacity.storage-binding-descriptor.v2")
 	encoded.uint16(d.Version)
 	encoded.string(string(d.SemanticContractVersion))
 	encoded.string(string(d.Provider))

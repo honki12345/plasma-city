@@ -1,27 +1,27 @@
 {
-  "gascity-prime": {
+  "plasmacity-prime": {
     "PreInvocation": [
       {
         "type": "command",
-        "command": "export PATH=\"$PATH:$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin\" && GC_PROVIDER_SESSION_ID_REQUIRED=antigravity GC_PROVIDER_SESSION_ID=\"${ANTIGRAVITY_CONVERSATION_ID:-}\" GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart \"${GC_BIN:-gc}\" prime --hook --hook-format antigravity",
+        "command": "export PATH=\"$PATH:$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin\" && PC_PROVIDER_SESSION_ID_REQUIRED=antigravity PC_PROVIDER_SESSION_ID=\"${ANTIGRAVITY_CONVERSATION_ID:-}\" PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart \"${PC_BIN:-gc}\" prime --hook --hook-format antigravity",
         "timeout": 30
       }
     ]
   },
-  "gascity-nudge-drain": {
+  "plasmacity-nudge-drain": {
     "PreInvocation": [
       {
         "type": "command",
-        "command": "export PATH=\"$PATH:$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin\" && \"${GC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format antigravity",
+        "command": "export PATH=\"$PATH:$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin\" && \"${PC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format antigravity",
         "timeout": 30
       }
     ]
   },
-  "gascity-mail-check": {
+  "plasmacity-mail-check": {
     "PreInvocation": [
       {
         "type": "command",
-        "command": "export PATH=\"$PATH:$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin\" && \"${GC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format antigravity",
+        "command": "export PATH=\"$PATH:$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin\" && \"${PC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format antigravity",
         "timeout": 30
       }
     ]

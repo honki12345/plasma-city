@@ -8,7 +8,7 @@ title: "API Operations Design"
 | Date | 2026-03-06 |
 | Author(s) | Claude, Codex |
 | Issue | — |
-| Supersedes | Earlier drafts in this file and `gc-api-state-mutations-v0.md` |
+| Supersedes | Earlier drafts in this file and `pc-api-state-mutations-v0.md` |
 
 ---
 
@@ -38,7 +38,7 @@ title: "API Operations Design"
 
 ## 1. Summary
 
-Gas City needs a coherent write API that:
+Plasma City needs a coherent write API that:
 
 - Separates **desired state** (what the controller should do) from
   **runtime actions** (what to do to a live session right now)
@@ -63,20 +63,20 @@ migration is additive with explicit deprecation.
 
 ### The Two-Writer Problem
 
-Gas City currently has two write models that disagree on semantics:
+Plasma City currently has two write models that disagree on semantics:
 
 **CLI writes desired state to `city.toml`:**
-- `gc agent suspend worker` → sets `suspended=true` in city.toml
-  (`cmd/gc/cmd_agent.go:488`)
-- `gc rig add ./payments` → writes `[[rigs]]` entry + bootstraps filesystem
-- `gc suspend` → sets `workspace.suspended=true`
-  (`cmd/gc/cmd_suspend.go:104`)
+- `pc agent suspend worker` → sets `suspended=true` in city.toml
+  (`cmd/pc/cmd_agent.go:488`)
+- `pc rig add ./payments` → writes `[[rigs]]` entry + bootstraps filesystem
+- `pc suspend` → sets `workspace.suspended=true`
+  (`cmd/pc/cmd_suspend.go:104`)
 
 **API writes runtime state to session metadata:**
 - `POST /v0/agent/worker/suspend` → calls `sp.SetMeta(sessionName,
-  "suspended", "true")` (`cmd/gc/api_state.go:220`)
+  "suspended", "true")` (`cmd/pc/api_state.go:220`)
 - `POST /v0/rig/payments/suspend` → sets metadata on all rig sessions
-  (`cmd/gc/api_state.go:269`)
+  (`cmd/pc/api_state.go:269`)
 
 **This is a bug.** The CLI suspend survives controller restarts. The API
 suspend does not. A user who suspends an agent via the dashboard will find
@@ -107,7 +107,7 @@ When an agent comes from a pack, the CLI already knows you can't edit it
 directly:
 
 ```
-$ gc agent suspend pack-derived-agent
+$ pc agent suspend pack-derived-agent
 Error: agent "pack-derived-agent" is defined by pack "gastown";
        use [[patches.agent]] to override
 ```
@@ -155,7 +155,7 @@ and the API-applied state.
 ### Key Insight: Nomad Is Our Closest Analog
 
 Nomad is a single-binary orchestrator with an embedded HTTP API that manages
-desired state (jobs) separately from runtime state (allocations). Gas City's
+desired state (jobs) separately from runtime state (allocations). Plasma City's
 architecture — controller + agents, config + sessions — maps naturally to
 this model. We adopt Nomad's flat URL structure, blocking queries, and
 plan/dry-run semantics.
@@ -187,7 +187,7 @@ Seven principles govern the write API:
 6. **Idempotent creates and deletes.** Safe to retry after network failures.
 
 7. **The controller is the reconciler; API handlers never shell out.** The
-   API writes config and triggers reconciliation. It does not exec `gc`
+   API writes config and triggers reconciliation. It does not exec `pc`
    subcommands.
 
 ---
@@ -267,7 +267,7 @@ but without the full ceremony:
 | `patch` | Yes — PATCH/PUT/DELETE on the patch | Modifies `[[patches]]` entry |
 | `derived` | No — returns 409 | Create a patch resource via `POST /v0/patches/agents` |
 
-This matches the CLI's existing behavior where `gc agent suspend` on a
+This matches the CLI's existing behavior where `pc agent suspend` on a
 pack-derived agent tells you to use `[[patches]]`.
 
 ### 6.3 Resource Kinds
@@ -432,7 +432,7 @@ is present, creates a pool agent. Requires `Idempotency-Key`.
     "prompt_template": "reviewer.md",
     "pool": {"min": 1, "max": 4, "check": "echo 2"},
     "env": {"REVIEW_MODE": "strict"},
-    "work_query": "gc hook reviewer",
+    "work_query": "pc hook reviewer",
     "sling_query": "bd assign {{.BeadID}} reviewer"
   }
 }
@@ -1033,7 +1033,7 @@ type controllerState struct {
 
 ### 10.3 No Metadata Store — Derive Everything
 
-Gas City's design principle: **no status files — query live state.** State
+Plasma City's design principle: **no status files — query live state.** State
 files go stale on crash and create false positives. Every piece of metadata
 the API needs is derivable from existing sources of truth:
 
@@ -1207,11 +1207,11 @@ When implemented, tokens will have scoped capabilities:
 
 | Scope | Access |
 |---|---|
-| `gc.read` | All GET endpoints |
-| `gc.write` | Desired-state mutations |
-| `gc.runtime` | Runtime actions (kill, drain, nudge) |
-| `gc.admin` | City lifecycle, config apply |
-| `gc.operations` | Read/cancel operations |
+| `pc.read` | All GET endpoints |
+| `pc.write` | Desired-state mutations |
+| `pc.runtime` | Runtime actions (kill, drain, nudge) |
+| `pc.admin` | City lifecycle, config apply |
+| `pc.operations` | Read/cancel operations |
 
 The interface decomposition (Section 9.2) is designed to support
 per-capability authorization.
@@ -1297,7 +1297,7 @@ DELETE /v0/rig/{name}                  # remove rig
 - `internal/api/handler_rig_crud.go` — rig create/update/delete handlers
 - `internal/api/handler_city.go` — city suspend/resume handler
 - `internal/api/middleware.go` — `isMutationMethod()` for CSRF/read-only
-- `cmd/gc/api_state.go` — suspend/resume rewritten to use `configedit.Editor`
+- `cmd/pc/api_state.go` — suspend/resume rewritten to use `configedit.Editor`
 
 **Deferred from original design (moved to Phase 2+):**
 - PUT (full replace) — PATCH-only is simpler and avoids the PUT=PATCH trap
@@ -1335,7 +1335,7 @@ Patch resources (12):
   SetProviderPatch, DeleteProviderPatch
 - `api.ProviderUpdate` type with `*string`/`*int` fields
 - `api.StateMutator` extended with provider + patch CRUD
-- `cmd/gc/api_state.go` bridge to configedit
+- `cmd/pc/api_state.go` bridge to configedit
 - Handler tests for all 20 endpoints
 - ConfigEdit unit tests for all 9 new Editor methods
 
@@ -1351,7 +1351,7 @@ Patch resources (12):
 - `internal/api/fake_state_test.go` — extended fake
 - `internal/configedit/configedit.go` — 9 new Editor methods
 - `internal/configedit/configedit_test.go` — 15 new tests
-- `cmd/gc/api_state.go` — bridge methods
+- `cmd/pc/api_state.go` — bridge methods
 
 **Deferred from original design (moved to Phase 3+):**
 - Config apply (POST /v0/config) — complex diff/merge engine
@@ -1402,10 +1402,10 @@ when controller is running.
 **Implementation:**
 - `internal/api/client.go` — HTTP client wrapping mutation endpoints
   (SuspendCity, ResumeCity, SuspendAgent, ResumeAgent, SuspendRig, ResumeRig)
-- `cmd/gc/apiroute.go` — `apiClient(cityPath)` detects running controller
+- `cmd/pc/apiroute.go` — `apiClient(cityPath)` detects running controller
   with API, returns client or nil for fallback to direct mutation
-- CLI commands wired: `gc suspend`, `gc resume`, `gc agent suspend/resume`,
-  `gc rig suspend/resume`
+- CLI commands wired: `pc suspend`, `pc resume`, `pc agent suspend/resume`,
+  `pc rig suspend/resume`
 
 **Pattern:**
 ```go
@@ -1489,7 +1489,7 @@ Build-tagged `//go:build integration` tests:
 
 1. Default retention period for operations (recommend: 7 days)
 2. Whether `POST /v0/bead/{id}/update` should emit a `Deprecation` header
-3. Which phase adds `gc order run` API parity (recommend: Phase 3)
+3. Which phase adds `pc order run` API parity (recommend: Phase 3)
 
 ---
 
@@ -1506,7 +1506,7 @@ rediscovers the same rules. Pack-derived writes stay ambiguous.
 ### B. `/v0/state/*` and `/v0/runtime/*` URL Prefix Split
 
 Separate URL namespaces for desired-state and runtime operations (from
-`gc-api-state-mutations-v0.md`).
+`pc-api-state-mutations-v0.md`).
 
 **Rejected for v0:** Adds cognitive overhead (users must pick the right
 prefix). Backward-incompatible with existing endpoints. The HTTP method
@@ -1526,7 +1526,7 @@ concurrency) without K8s *structure*.
 
 ### D. Thin CLI Wrapper
 
-Shell out to `gc rig add`, `gc agent add`, etc. from API handlers.
+Shell out to `pc rig add`, `pc agent add`, etc. from API handlers.
 
 **Rejected:** Couples API to CLI output format. Prevents typed idempotency,
 concurrency control, and structured operations. Repeats the dashboard

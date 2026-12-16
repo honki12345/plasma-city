@@ -1,16 +1,16 @@
-# Migration & Implementation Plan: Fold the New React/Vite Dashboard into the `gc` Supervisor (Single Self-Contained Binary)
+# Migration & Implementation Plan: Fold the New React/Vite Dashboard into the `pc` Supervisor (Single Self-Contained Binary)
 
-> **Worktree:** `/data/projects/gascity/.claude/worktrees/new-dashboard`
-> **Source repo being absorbed:** `/data/projects/gascity-dashboard` (npm workspaces: `shared` / `backend` / `frontend`)
+> **Worktree:** `/data/projects/plasmacity/.claude/worktrees/new-dashboard`
+> **Source repo being absorbed:** `/data/projects/plasmacity-dashboard` (npm workspaces: `shared` / `backend` / `frontend`)
 > **Chosen strategy:** **Hybrid-Thin-BFF** (unanimous across all three adversarial lenses; top self-score 7.8)
 
 ---
 
 ## 1. Executive Summary
 
-The new dashboard is a React 18 + Vite 7 SPA fronted by a ~7,900-LOC Express BFF. The brief's framing ("the BFF shells `gc sling`/`gc exec`") is **wrong** per the code survey: the BFF shells only `git`, `gh`, `bd`, and `gc version`; **all rich GC work (sessions/beads/mail/formulas/agents reads+writes + SSE) is pure passthrough** to already-typed Huma `/v0/*` endpoints via a same-origin `/gc-supervisor` proxy. That is the load-bearing fact that makes this tractable.
+The new dashboard is a React 18 + Vite 7 SPA fronted by a ~7,900-LOC Express BFF. The brief's framing ("the BFF shells `pc sling`/`pc exec`") is **wrong** per the code survey: the BFF shells only `git`, `gh`, `bd`, and `pc version`; **all rich GC work (sessions/beads/mail/formulas/agents reads+writes + SSE) is pure passthrough** to already-typed Huma `/v0/*` endpoints via a same-origin `/pc-supervisor` proxy. That is the load-bearing fact that makes this tractable.
 
-**The plan:** Make the Go supervisor (`internal/api.SupervisorMux`, served by `cmd/gc/cmd_supervisor.go`) host the SPA **same-origin on its existing listener (default `127.0.0.1:8372`)**. The browser then calls `/v0/*` **directly** — deleting the entire `/gc-supervisor` transport proxy (290 LOC) and the BFF's read-only/allowlist gating, because the supervisor's typed Huma layer **already enforces** X-GC-Request CSRF, the `readOnly` auto-gate, Host-allowlist (421), and per-request audit. Only the **irreducible host-side gaps** (config projection, git log, builds/deploy log, run-diff, system/local-tool health, and 3 slow-status samplers) are ported into a small fork-owned Go `/api` plane registered as a non-Huma exception (the `serveCitySvcProxy` precedent). The **maintainer module is dropped** (its ~2,600 LOC embed hardcoded product judgment that violates AGENTS.md "keep judgment out of Go"). The entire Node BFF is deleted; **no Node at deploy time**.
+**The plan:** Make the Go supervisor (`internal/api.SupervisorMux`, served by `cmd/pc/cmd_supervisor.go`) host the SPA **same-origin on its existing listener (default `127.0.0.1:8373`)**. The browser then calls `/v0/*` **directly** — deleting the entire `/pc-supervisor` transport proxy (290 LOC) and the BFF's read-only/allowlist gating, because the supervisor's typed Huma layer **already enforces** X-GC-Request CSRF, the `readOnly` auto-gate, Host-allowlist (421), and per-request audit. Only the **irreducible host-side gaps** (config projection, git log, builds/deploy log, run-diff, system/local-tool health, and 3 slow-status samplers) are ported into a small fork-owned Go `/api` plane registered as a non-Huma exception (the `serveCitySvcProxy` precedent). The **maintainer module is dropped** (its ~2,600 LOC embed hardcoded product judgment that violates AGENTS.md "keep judgment out of Go"). The entire Node BFF is deleted; **no Node at deploy time**.
 
 **Why this strategy (critique consensus):** All three lenses — upstream-maintainer, security, it-just-works/DX — ranked Hybrid-Thin-BFF **#1**. It is the only option that reaches the literal one-binary end state while (a) confining new code to NEW fork-owned packages with only 3–4 surgical edits to upstream-owned files, (b) **shrinking** divergence by deleting the Node BFF + dropping the role-violating maintainer module + collapsing dual OpenAPI sources, and (c) preserving `TestOpenAPISpecInSync`/`TestGeneratedClientInSync` **by construction** (zero new Huma ops). The dominant traffic repoints with a single build-time flag and zero per-file edits.
 
@@ -18,8 +18,8 @@ The new dashboard is a React 18 + Vite 7 SPA fronted by a ~7,900-LOC Express BFF
 - `internal/api/supervisor.go:213-233` — `WithAllowedOrigins`/`WithAllowedHosts`/`WithAnyHostAllowed` all rebuild `sm.server = &http.Server{Handler: sm.Handler()}`. New builders must follow this discipline and be called **before** `Serve`.
 - `internal/api/supervisor.go:169,179` — `humaMux.HandleFunc("/v0/city/{cityName}/svc/", sm.serveCitySvcProxy)` is the documented non-Huma registration precedent.
 - `internal/api/supervisor.go:21-34` — `CityInfo{Name,Path,Running,Status,Error,PhasesCompleted}` + `CityResolver.ListCities()/CityState(name)` already expose the per-city host `Path` the BFF needs.
-- `cmd/gc/cmd_supervisor.go:1248` — `readOnly := nonLocal && !supCfg.Supervisor.AllowMutations`; `:1257` — `api.NewSupervisorMux(...)`; `:1277-1289` — `net.JoinHostPort(bind,port)` → `net.Listen("tcp", addr)` → `apiMux.Serve(apiLis)`. This is the wiring seam.
-- `Makefile:700-746` — `dashboard-build`/`dashboard-check`/`dashboard-smoke`/`dashboard-ci`/`spec-ci` hardcode the old `cmd/gc/dashboard/web` layout; rewritten in lockstep.
+- `cmd/pc/cmd_supervisor.go:1248` — `readOnly := nonLocal && !supCfg.Supervisor.AllowMutations`; `:1257` — `api.NewSupervisorMux(...)`; `:1277-1289` — `net.JoinHostPort(bind,port)` → `net.Listen("tcp", addr)` → `apiMux.Serve(apiLis)`. This is the wiring seam.
+- `Makefile:700-746` — `dashboard-build`/`dashboard-check`/`dashboard-smoke`/`dashboard-ci`/`spec-ci` hardcode the old `cmd/pc/dashboard/web` layout; rewritten in lockstep.
 
 ---
 
@@ -45,31 +45,31 @@ The new dashboard is a React 18 + Vite 7 SPA fronted by a ~7,900-LOC Express BFF
 ### Current state (two processes, two origins)
 
 ```
-Browser ──cross-origin──▶ gc dashboard server  (cmd/gc/dashboard, :8080)
+Browser ──cross-origin──▶ pc dashboard server  (cmd/pc/dashboard, :8080)
    │                         go:embed web/dist (thin vanilla-TS SPA)
    │                         injects <meta name="supervisor-url">
-   └──cross-origin /v0/*──▶ gc supervisor       (internal/api.SupervisorMux, :8372)
+   └──cross-origin /v0/*──▶ pc supervisor       (internal/api.SupervisorMux, :8373)
                               typed Huma OpenAPI ONLY, no static, no proxy
 ```
 
-Plus, *in the separate `gascity-dashboard` repo*, the NEW dashboard runs as a third stack: Node Express BFF (:8082 prod) serving the React SPA via `express.static`, proxying `/gc-supervisor` → supervisor, and exposing a per-city `/api/city/:cityName/*` plane.
+Plus, *in the separate `plasmacity-dashboard` repo*, the NEW dashboard runs as a third stack: Node Express BFF (:8082 prod) serving the React SPA via `express.static`, proxying `/pc-supervisor` → supervisor, and exposing a per-city `/api/city/:cityName/*` plane.
 
 ### Target state (one process, one origin)
 
 ```
-Browser ──same-origin──▶ gc supervisor  (internal/api.SupervisorMux, :8372)  ── single net.Listener ──┐
+Browser ──same-origin──▶ pc supervisor  (internal/api.SupervisorMux, :8373)  ── single net.Listener ──┐
                             ├── /v0/*, /health, /openapi.json   → Huma (typed; CSRF + readOnly enforced)
                             ├── /v0/city/{name}/svc/            → serveCitySvcProxy (existing)
                             ├── /api/*  (host-side)             → dashboardbff (non-Huma exception, self-enforces readOnly+X-GC-Request)
                             └── /  + /assets/*  (SPA fallback)  → dashboardspa (go:embed, CSP headers)
 ```
 
-- **No `/gc-supervisor` proxy.** The SPA's generated `@hey-api` client base flips from `/gc-supervisor` to same-origin `''` → it calls `/v0/city/{name}/...` directly. All 33 supervisor methods + 3 SSE streams become direct same-origin typed calls.
-- **No Node at deploy.** `go build` of `gc` yields a working dashboard (committed `dist` embedded).
+- **No `/pc-supervisor` proxy.** The SPA's generated `@hey-api` client base flips from `/pc-supervisor` to same-origin `''` → it calls `/v0/city/{name}/...` directly. All 33 supervisor methods + 3 SSE streams become direct same-origin typed calls.
+- **No Node at deploy.** `go build` of `pc` yields a working dashboard (committed `dist` embedded).
 
 ### Multi-city reconciliation
 
-The supervisor's `*cityRegistry` (`cmd/gc/city_registry.go`, implementing `api.CityResolver`) is the **single source of truth** for which cities exist (`ListCities()` → `[]CityInfo{Name,Path,...}`, exposed at `GET /v0/cities`). The BFF's parallel `backend/src/city/registry.ts` is **deleted**. The Go `/api/city/:cityName/*` handlers resolve a city's untrusted host `Path` directly from `CityResolver.ListCities()` (validating `cityName` against `CITY_NAME_RE` **before** any `path.Join`). The frontend stays single-active-city (URL segment `/city/:name` → `cityBase.ts` singleton); city discovery comes from `GET /v0/cities` (already the case in `CityBootstrap.tsx`).
+The supervisor's `*cityRegistry` (`cmd/pc/city_registry.go`, implementing `api.CityResolver`) is the **single source of truth** for which cities exist (`ListCities()` → `[]CityInfo{Name,Path,...}`, exposed at `GET /v0/cities`). The BFF's parallel `backend/src/city/registry.ts` is **deleted**. The Go `/api/city/:cityName/*` handlers resolve a city's untrusted host `Path` directly from `CityResolver.ListCities()` (validating `cityName` against `CITY_NAME_RE` **before** any `path.Join`). The frontend stays single-active-city (URL segment `/city/:name` → `cityBase.ts` singleton); city discovery comes from `GET /v0/cities` (already the case in `CityBootstrap.tsx`).
 
 ---
 
@@ -84,12 +84,12 @@ The supervisor's `*cityRegistry` (`cmd/gc/city_registry.go`, implementing `api.C
 | `internal/api/dashboardspa/dist/` | **Committed** built Vite bundle (go:embed target). |
 | `internal/api/dashboardspa/web/` | Vendored SPA source: the `shared` + `frontend` workspaces only (the `backend` workspace is discarded). |
 | `internal/api/dashboardbff/plane.go` | `New(deps)` http.Handler for `/api/*`; ONE shared middleware self-enforcing `readOnly` + `X-GC-Request` on every mutation. |
-| `internal/api/dashboardbff/config.go` | `GET /api/city/{name}/config` → synthesize `DashboardRuntimeConfig` from `CityResolver` path + gc config/env. |
+| `internal/api/dashboardbff/config.go` | `GET /api/city/{name}/config` → synthesize `DashboardRuntimeConfig` from `CityResolver` path + pc config/env. |
 | `internal/api/dashboardbff/exec.go` | Hardened exec helper (ports `exec-core.ts`+`exec.ts` guarantees: argv enum-whitelist, clean env, output caps, MAX_CONCURRENT semaphore, cwd segment-boundary allowlist, OSC/CSI/C1/bidi terminal sanitizer for CVE-2021-42574). |
 | `internal/api/dashboardbff/git.go` | `GET /api/git/commits` (enum-whitelisted `git log` views). |
 | `internal/api/dashboardbff/builds.go` | `GET /api/builds` (`~/.dev-deploy-log` + `~/.dev-deploy-FAILED` parse). |
 | `internal/api/dashboardbff/rundiff.go` | `POST /api/city/{name}/runs/{runId}/diff` (ports `runs/diff.ts` + `run-diff-policy.ts`; cwd prefix-allowlist preserved). |
-| `internal/api/dashboardbff/health.go` | `GET /api/health/system` + `/api/health/local-tools` (dolt/bd/gc version probe). |
+| `internal/api/dashboardbff/health.go` | `GET /api/health/system` + `/api/health/local-tools` (dolt/bd/pc version probe). |
 | `internal/api/dashboardbff/clientlog.go` | `POST /api/client-errors` (+ legacy `/__client-log`) → stderr/event sink. |
 | `internal/api/dashboardbff/sampler.go` | Generic goroutine sampler: interval + last-good cache + start/stop lifecycle. |
 | `internal/api/dashboardbff/supervisor_status.go` | 60s sampler caching `/status` (dodges 10-38s slow-status tail); serves `{available,sampledAt,status}`. |
@@ -97,28 +97,28 @@ The supervisor's `*cityRegistry` (`cmd/gc/city_registry.go`, implementing `api.C
 | `internal/api/dashboardbff/rig_store_health.go` | 5min sampler: per-rig `.beads` `os.Stat` + `dolt-server.port` TCP probe + `bd doctor --readonly` via exec helper. |
 | `internal/api/dashboardbff/links/` | Port of the pure, stateless `shared/src/links/*` (relation-index, build-link-view, node-ref) — **only if a route consumes it** (defer otherwise). |
 
-### 4.2 What moves from `gascity-dashboard` → here
+### 4.2 What moves from `plasmacity-dashboard` → here
 
-- `gascity-dashboard/shared/src/**` + `gascity-dashboard/frontend/**` → `internal/api/dashboardspa/web/{shared,frontend}` (SPA source). Keep `vite.config.ts`, `tailwind.config.js`, `postcss.config.js`, `index.html`, `public/`.
-- `gascity-dashboard/backend/src/**` → **NOT moved**; its host-side logic is reimplemented in Go (`dashboardbff`); its proxy + per-city registry + maintainer module are **dropped**.
-- `gascity-dashboard/backend/openapi/gc-supervisor.openapi.json` + `scripts/update-gc-supervisor-openapi.mjs` → **dropped**; the SPA generates its client from the canonical `internal/api/openapi.json`.
-- `gascity-dashboard/deploy/gas-city-dashboard.service` → **dropped** (no separate systemd unit).
-- `gascity-dashboard/frontend/src/views/modules/maintainer/**` + `backend/src/views/modules/maintainer/**` → **dropped** (see Open Decision #1).
+- `plasmacity-dashboard/shared/src/**` + `plasmacity-dashboard/frontend/**` → `internal/api/dashboardspa/web/{shared,frontend}` (SPA source). Keep `vite.config.ts`, `tailwind.config.js`, `postcss.config.js`, `index.html`, `public/`.
+- `plasmacity-dashboard/backend/src/**` → **NOT moved**; its host-side logic is reimplemented in Go (`dashboardbff`); its proxy + per-city registry + maintainer module are **dropped**.
+- `plasmacity-dashboard/backend/openapi/pc-supervisor.openapi.json` + `scripts/update-gc-supervisor-openapi.mjs` → **dropped**; the SPA generates its client from the canonical `internal/api/openapi.json`.
+- `plasmacity-dashboard/deploy/gas-city-dashboard.service` → **dropped** (no separate systemd unit).
+- `plasmacity-dashboard/frontend/src/views/modules/maintainer/**` + `backend/src/views/modules/maintainer/**` → **dropped** (see Open Decision #1).
 
-### 4.3 Deleted from `cmd/gc/dashboard` (LATE, to minimize upstream merge conflict)
+### 4.3 Deleted from `cmd/pc/dashboard` (LATE, to minimize upstream merge conflict)
 
-`cmd/gc/dashboard/handler.go`, `serve.go`, `handler_test.go`, `testenv_import_test.go`, `web/` — all retired in the final phase. `cmd/gc/cmd_dashboard.go` (`gc dashboard` / `gc dashboard serve`) is aliased to print/redirect to the supervisor-hosted URL rather than launching the old cross-origin static server (see Open Decision #5).
+`cmd/pc/dashboard/handler.go`, `serve.go`, `handler_test.go`, `testenv_import_test.go`, `web/` — all retired in the final phase. `cmd/pc/cmd_dashboard.go` (`pc dashboard` / `pc dashboard serve`) is aliased to print/redirect to the supervisor-hosted URL rather than launching the old cross-origin static server (see Open Decision #5).
 
-> **Critical (upstream lens must-fix):** `cmd/gc/dashboard` is **upstream-owned** (last touched by upstream PR 877). Do NOT big-bang delete it. Keep it deletable late / behind an alias and **do NOT reuse `cmd/gc/dashboard/web/dist` for the new committed bundle** — upstream commits its own bundle there and it WILL collide on rebase. Use the distinct fork-owned `internal/api/dashboardspa/dist`.
+> **Critical (upstream lens must-fix):** `cmd/pc/dashboard` is **upstream-owned** (last touched by upstream PR 877). Do NOT big-bang delete it. Keep it deletable late / behind an alias and **do NOT reuse `cmd/pc/dashboard/web/dist` for the new committed bundle** — upstream commits its own bundle there and it WILL collide on rebase. Use the distinct fork-owned `internal/api/dashboardspa/dist`.
 
 ### 4.4 Upstream-owned files touched — minimally and additively
 
 | File | Edit | Footprint |
 |---|---|---|
 | `internal/api/supervisor.go` | ADD `WithStaticHandler(http.Handler)` + `WithAPIPlane(http.Handler)` builders (mirror `WithAllowedOrigins`, rebuild `sm.server`) + register on `humaMux` like `serveCitySvcProxy`. **No edits to `NewSupervisorMux`/`Handler`/`ServeHTTP` bodies** → rebases as pure insertions. | ~2 methods + 1-2 HandleFunc |
-| `cmd/gc/cmd_supervisor.go` | After `:1257` `NewSupervisorMux(...)`, slot `apiMux.WithStaticHandler(...).WithAPIPlane(...)` into the existing `WithAllowedOrigins` block (the hottest file — keep to ONE line; push lifecycle into the package's `Mount`/`Start`). | ~5 lines |
+| `cmd/pc/cmd_supervisor.go` | After `:1257` `NewSupervisorMux(...)`, slot `apiMux.WithStaticHandler(...).WithAPIPlane(...)` into the existing `WithAllowedOrigins` block (the hottest file — keep to ONE line; push lifecycle into the package's `Mount`/`Start`). | ~5 lines |
 | `internal/supervisor/config.go` | Optional `[supervisor]` (or `[dashboard]`) fields: `Dashboard bool` (default true), `OperatorAlias`, `OperatorWireAlias`, `DecisionLabel`, `EnabledModules`, `DefaultView`, `MaintainerGithubRepo` (if maintainer kept), `RunCwdAllowedRoots`. | new fields only |
-| `cmd/gc/cmd_dashboard.go` | Alias `gc dashboard serve` to a redirect/hint. | thin edit |
+| `cmd/pc/cmd_dashboard.go` | Alias `pc dashboard serve` to a redirect/hint. | thin edit |
 | `Makefile`, `.github/workflows/ci.yml` | Retarget dashboard targets to the new web dir + embed path. | rewrite |
 
 ---
@@ -165,11 +165,11 @@ if supCfg.Supervisor.Dashboard {                                                
 
 ### 5.3 Runtime-config injection for the SPA
 
-The SPA reads `DashboardRuntimeConfig` via **`GET /api/city/:cityName/config`** (a fetch, not a meta tag). The Go handler in `dashboardbff/config.go` synthesizes the **exact** shape `decodeRuntimeConfig` requires (`shared/src/snapshot/types.ts`): `cityName`, `cityRoot` (from `CityResolver` path), `useFixtures`, `readOnly` (from the mux flag), `operatorAlias`, `operatorWireAlias`, `decisionLabel`, `enabledModules`, `defaultView`, optional `maintainer`. Operator-identity fields come from gc config/env with **neutral defaults** (ZERO hardcoded roles). With maintainer dropped, `enabledModules` is core-only by default.
+The SPA reads `DashboardRuntimeConfig` via **`GET /api/city/:cityName/config`** (a fetch, not a meta tag). The Go handler in `dashboardbff/config.go` synthesizes the **exact** shape `decodeRuntimeConfig` requires (`shared/src/snapshot/types.ts`): `cityName`, `cityRoot` (from `CityResolver` path), `useFixtures`, `readOnly` (from the mux flag), `operatorAlias`, `operatorWireAlias`, `decisionLabel`, `enabledModules`, `defaultView`, optional `maintainer`. Operator-identity fields come from pc config/env with **neutral defaults** (ZERO hardcoded roles). With maintainer dropped, `enabledModules` is core-only by default.
 
-### 5.4 `gc dashboard serve` reconciliation
+### 5.4 `pc dashboard serve` reconciliation
 
-Aliased to print `now served by gc supervisor at http://127.0.0.1:8372` (or remove the cobra command). The separate cross-origin static server and `dashboardServeHook = dashboard.Serve` are retired. See Open Decision #5.
+Aliased to print `now served by pc supervisor at http://127.0.0.1:8373` (or remove the cobra command). The separate cross-origin static server and `dashboardServeHook = dashboard.Serve` are retired. See Open Decision #5.
 
 ---
 
@@ -177,7 +177,7 @@ Aliased to print `now served by gc supervisor at http://127.0.0.1:8372` (or remo
 
 | BFF endpoint(s) | Class | Disposition |
 |---|---|---|
-| `/gc-supervisor/*` catch-all proxy (`supervisor-transport-proxy.ts`, 290 LOC) | pure-proxy-to-supervisor | **DELETED.** SPA calls `/v0/*` same-origin directly. |
+| `/pc-supervisor/*` catch-all proxy (`supervisor-transport-proxy.ts`, 290 LOC) | pure-proxy-to-supervisor | **DELETED.** SPA calls `/v0/*` same-origin directly. |
 | All sessions/beads/mail/formulas/agents reads+writes + `sling`/`nudge`/`prime`/`respond`/`bead-close` | direct supervisor (passthrough) | **Direct same-origin `/v0/*`** (typed Huma; CSRF+readOnly already enforced). Zero Go work. |
 | SSE `/v0/city/{name}/events/stream`, `/session/{id}/stream` | direct supervisor SSE | **Direct same-origin** EventSource. Zero Go work. |
 | `GET /api/city/:c/config` | aggregation (config projection) | **Go handler** `dashboardbff/config.go`. |
@@ -196,7 +196,7 @@ Aliased to print `now served by gc supervisor at http://127.0.0.1:8372` (or remo
 ### Frontend data-layer changes required
 
 - `internal/api/dashboardspa/web/frontend/src/supervisor/url.ts` — set `SUPERVISOR_PROXY_BASE_URL = '/'` (or build-time `VITE_GC_SUPERVISOR_URL=''`) so the generated client hits `/v0/*` on `location.origin`. **One constant; the 22 direct-plane files need zero edits.**
-- `vite.config.ts` — dev proxy: replace `/gc-supervisor` with `/v0` + `/health` → `127.0.0.1:8372` so dev stays same-origin.
+- `vite.config.ts` — dev proxy: replace `/pc-supervisor` with `/v0` + `/health` → `127.0.0.1:8373` so dev stays same-origin.
 - `src/CityBootstrap.tsx` — city discovery already uses `supervisorApi().listCities()` (`GET /v0/cities`); no change beyond the base flip.
 - `src/api/client.ts` — `/api/*` paths unchanged; now Go-served. CSRF header read from cookie standardizes to whatever the Go `/api` plane self-enforces (`X-GC-Request`).
 - `src/App.tsx` — drop the maintainer route; `enabledModules` core-only.
@@ -215,7 +215,7 @@ Aliased to print `now served by gc supervisor at http://127.0.0.1:8372` (or remo
 
 ### 7.2 OpenAPI typed-client generation
 
-- The SPA generates its `@hey-api` client from the **canonical** `internal/api/openapi.json` (the same file `cmd/genspec` writes and `TestOpenAPISpecInSync` guards). Drop `backend/openapi/gc-supervisor.openapi.json` + `update-gc-supervisor-openapi.mjs`.
+- The SPA generates its `@hey-api` client from the **canonical** `internal/api/openapi.json` (the same file `cmd/genspec` writes and `TestOpenAPISpecInSync` guards). Drop `backend/openapi/pc-supervisor.openapi.json` + `update-gc-supervisor-openapi.mjs`.
 - **No new Huma operations** — the `/api` plane is the documented non-Huma exception (like `/svc/`). Therefore `internal/api/openapi.json` stays byte-identical, and `TestOpenAPISpecInSync` + `TestGeneratedClientInSync` are **untouched by construction**.
 - Keep the `@hey-api` response validator **OFF** (incident r43k — browser must not reject evolved supervisor responses).
 
@@ -251,17 +251,17 @@ Standardize on **Node 22** (worktree `.node-version`/`.nvmrc` = `22`; new dashbo
 
 ## 9. Phased Execution (TDD-first; ≤5 files/phase where feasible; each ends green)
 
-> Green-gate after every phase: `go build ./cmd/gc/`, `go vet ./...`, `make test` (fast unit baseline), and the relevant new package tests. The dashboard build/embed gates apply from Phase 3 on.
+> Green-gate after every phase: `go build ./cmd/pc/`, `go vet ./...`, `make test` (fast unit baseline), and the relevant new package tests. The dashboard build/embed gates apply from Phase 3 on.
 
 ### Phase 0 — Reconcile OpenAPI source + scaffold the embed package (no behavior change)
 **Files:** `internal/api/dashboardspa/web/` (vendored `shared`+`frontend`), `internal/api/dashboardspa/web/openapi-ts.config.ts` (input → `internal/api/openapi.json`), `internal/api/dashboardspa/handler.go` (stub `NewStaticHandler` + `reservedNonSPAPrefixes`), `internal/api/dashboardspa/embed.go` (`//go:embed all:dist` over a placeholder).
 **Test:** `handler_test.go` — placeholder index served, reserved prefixes 404. SPA `npm run gen` succeeds against the canonical spec.
-**Acceptance:** package compiles; `go build ./cmd/gc/` works with empty placeholder dist; client generates from `internal/api/openapi.json`; dual OpenAPI snapshot deleted.
+**Acceptance:** package compiles; `go build ./cmd/pc/` works with empty placeholder dist; client generates from `internal/api/openapi.json`; dual OpenAPI snapshot deleted.
 
 ### Phase 1 — Repoint SPA to same-origin `/v0` + delete proxy dependency (frontend-only, zero Go)
-**Files:** `internal/api/dashboardspa/web/frontend/src/supervisor/url.ts` (base `'/'`), `.../vite.config.ts` (dev proxy `/v0`+`/health`→8372), `.../src/hooks/useGcEvents.ts` (verify SSE URL `/v0/.../events/stream`), `.../src/hooks/useSessionStream.ts`.
+**Files:** `internal/api/dashboardspa/web/frontend/src/supervisor/url.ts` (base `'/'`), `.../vite.config.ts` (dev proxy `/v0`+`/health`→8373), `.../src/hooks/useGcEvents.ts` (verify SSE URL `/v0/.../events/stream`), `.../src/hooks/useSessionStream.ts`.
 **Test:** Vitest — generated client base resolves to `location.origin` + `/v0`; SSE URL builders emit same-origin paths.
-**Acceptance:** all 22 direct-plane files now target `/v0/*` with zero per-file edits; `/gc-supervisor` no longer referenced.
+**Acceptance:** all 22 direct-plane files now target `/v0/*` with zero per-file edits; `/pc-supervisor` no longer referenced.
 
 ### Phase 2 — Port the per-city `/config` projection into Go (SPA bootstrap dependency)
 **Files:** `internal/api/dashboardbff/config.go`, `internal/api/dashboardbff/config_test.go`, `internal/api/dashboardbff/plane.go` (shared readOnly+X-GC-Request middleware; GET-only for config), `internal/supervisor/config.go` (operator-alias/decision-label/enabled-modules/default-view fields).
@@ -269,9 +269,9 @@ Standardize on **Node 22** (worktree `.node-version`/`.nvmrc` = `22`; new dashbo
 **Acceptance:** `GET /api/city/{name}/config` returns the exact validator-accepted shape.
 
 ### Phase 3 — Wire static SPA + `/api` plane onto the supervisor mux (single binary takes shape)
-**Files:** `internal/api/supervisor.go` (`WithStaticHandler`/`WithAPIPlane` + `humaMux` registration; rebuild `sm.server`), `cmd/gc/cmd_supervisor.go` (call builders after `:1257`; wire `bff.Start/Stop` into shutdown), `internal/api/supervisor_static_test.go`, `internal/api/dashboardspa/dist/` (first committed built bundle).
+**Files:** `internal/api/supervisor.go` (`WithStaticHandler`/`WithAPIPlane` + `humaMux` registration; rebuild `sm.server`), `cmd/pc/cmd_supervisor.go` (call builders after `:1257`; wire `bff.Start/Stop` into shutdown), `internal/api/supervisor_static_test.go`, `internal/api/dashboardspa/dist/` (first committed built bundle).
 **Test:** `supervisor_static_test.go` — `GET /` serves SPA; `GET /v0/cities` still typed; `GET /api/city/x/config` served; reserved prefixes 404; mutation through `/v0` still requires `X-GC-Request`; bad-Origin/no-CSRF `POST /api/...` rejected when readOnly.
-**Acceptance:** `gc supervisor run` serves SPA + `/v0` + `/api` on one origin; `TestOpenAPISpecInSync` still green.
+**Acceptance:** `pc supervisor run` serves SPA + `/v0` + `/api` on one origin; `TestOpenAPISpecInSync` still green.
 
 ### Phase 4 — Port host-side exec/file endpoints (git, builds, run-diff, local-tools, system-health)
 **Files:** `internal/api/dashboardbff/exec.go` (sandbox + sanitizer + cwd allowlist), `git.go`, `builds.go`, `rundiff.go`, `health.go` (+ co-located `*_test.go`, spread across two phases if the ≤5-file rule binds).
@@ -284,8 +284,8 @@ Standardize on **Node 22** (worktree `.node-version`/`.nvmrc` = `22`; new dashbo
 **Acceptance:** `/api/city/:c/{supervisor-status,dolt-noms/trend,rig-store-health}` serve cached data; goroutines drain on supervisor shutdown.
 
 ### Phase 6 — Delete the Node BFF + retire old dashboard + finalize CI
-**Files:** delete `cmd/gc/dashboard/{handler.go,serve.go,web/,...}`; `cmd/gc/cmd_dashboard.go` (alias `gc dashboard serve`); `Makefile` (retarget `dashboard-build/check/ci` to the new web dir; commit-dist gate at new path); `.github/workflows/ci.yml` (point dashboard job at new dir; drop backend workspace). Drop the maintainer route from `App.tsx` (Phase 0/1 if preferred). Delete the `gascity-dashboard` `backend/` + maintainer files from the vendored tree.
-**Test:** full `make dashboard-check` green at new path; `make spec-ci` green; `go test ./cmd/gc/...` green; fresh-checkout `go build ./cmd/gc/` works npm-free.
+**Files:** delete `cmd/pc/dashboard/{handler.go,serve.go,web/,...}`; `cmd/pc/cmd_dashboard.go` (alias `pc dashboard serve`); `Makefile` (retarget `dashboard-build/check/ci` to the new web dir; commit-dist gate at new path); `.github/workflows/ci.yml` (point dashboard job at new dir; drop backend workspace). Drop the maintainer route from `App.tsx` (Phase 0/1 if preferred). Delete the `plasmacity-dashboard` `backend/` + maintainer files from the vendored tree.
+**Test:** full `make dashboard-check` green at new path; `make spec-ci` green; `go test ./cmd/pc/...` green; fresh-checkout `go build ./cmd/pc/` works npm-free.
 **Acceptance:** no Node at deploy; one binary serves everything; all CI invariants green; old dashboard package removed.
 
 ---
@@ -302,7 +302,7 @@ Fast unit baseline + sharded process/integration targets + `go vet` clean + acti
 
 ### Rollback
 - The `[supervisor] dashboard` toggle (default true) and a `--no-dashboard` flag disable the static + `/api` surface, reverting the supervisor to typed-API-only with one config flip — no rebuild.
-- Each phase is independently revertable; the old `cmd/gc/dashboard` stays present until Phase 6, so `gc dashboard serve` remains a working escape hatch until the very end.
+- Each phase is independently revertable; the old `cmd/pc/dashboard` stays present until Phase 6, so `pc dashboard serve` remains a working escape hatch until the very end.
 - Because no Huma ops are added, the OpenAPI contract never changes — a dashboard rollback never affects the typed API.
 
 ### Risks & mitigations
@@ -310,7 +310,7 @@ Fast unit baseline + sharded process/integration targets + `go vet` clean + acti
 |---|---|
 | Non-Huma `/api` bypasses Huma CSRF/readOnly | ONE shared self-enforcing middleware (readOnly + `X-GC-Request`) wrapping the whole plane; `supervisor_static_test.go` asserts rejection. |
 | Dropping maintainer = feature regression | Explicit product decision (Open Decision #1) before Phase 0; re-home as non-SDK service if required. |
-| Committed hashed dist churns the diff / breaks npm-free build | Single committed dist at the NEW path + `dashboard-ci` staleness gate; never reuse upstream `cmd/gc/dashboard/web/dist`. |
+| Committed hashed dist churns the diff / breaks npm-free build | Single committed dist at the NEW path + `dashboard-ci` staleness gate; never reuse upstream `cmd/pc/dashboard/web/dist`. |
 | CSP `script-src` hash drift → white screen | Read sha256 from embedded `index.html` at boot (not hardcoded). |
 | Samplers move host-FS/subprocess/socket into supervisor | exec semaphore cap + cwd segment-boundary allowlist + untrusted-path validation; or defer to upstream `/status` perf fix (Open Decision #6). |
 | Traversal via untrusted city path | `CITY_NAME_RE` validate BEFORE `path.Join`; gate on cleaned/resolved path, never raw `req.URL.Path`. |
@@ -324,11 +324,11 @@ Fast unit baseline + sharded process/integration targets + `go vet` clean + acti
 All eight forks are resolved. Decisions 1, 2, 6, 8 were confirmed by the operator;
 decisions 3, 4, 5, 7 were defaulted by the architect (sensible-default, no objection raised).
 
-1. **Maintainer module → DROP.** ✅ confirmed. Remove `frontend/src/views/modules/maintainer/**` and the entire `backend/src/views/modules/maintainer/**`; `enabledModules` is core-only by default; drop the maintainer route from `App.tsx`. Accepted as a shipped-feature regression. No maintainer config fields are added to `internal/supervisor/config.go`. (This also removes the only surviving `gc sling`-shelling exec path, shrinking the host-exec surface to `git`/`gh`/`bd`/`gc version`.)
+1. **Maintainer module → DROP.** ✅ confirmed. Remove `frontend/src/views/modules/maintainer/**` and the entire `backend/src/views/modules/maintainer/**`; `enabledModules` is core-only by default; drop the maintainer route from `App.tsx`. Accepted as a shipped-feature regression. No maintainer config fields are added to `internal/supervisor/config.go`. (This also removes the only surviving `pc sling`-shelling exec path, shrinking the host-exec surface to `git`/`gh`/`bd`/`pc version`.)
 2. **Exposure posture → LOOPBACK-ONLY.** ✅ confirmed. Bind `127.0.0.1`. The existing `humaReadOnlyMiddleware` suffices; the 18-template default-deny read-allowlist + 405 method-gate are **intentionally omitted** and this omission is documented in the package doc. (If a future change fronts the binary, re-open this and add the hardening phase.)
 3. **Lifecycle-coupling → WAIVED.** Defaulted. Folding the SPA into the supervisor process couples crash domains (a supervisor crash takes the dashboard shell down). This is inherent to the explicit "supervisor hosts the website" goal and is accepted; the "dashboard outlives supervisor" design intent from the old `deploy/README.md` is waived. Document the URL move in the new package README.
-4. **Dashboard port/URL → existing `:8372`.** Defaulted. Serve the SPA + `/api` on the supervisor's existing listener. Combined with loopback-only (decision 2), the `readOnly := nonLocal && !AllowMutations` auto-gate stays in its mutations-allowed state, so the SPA can mutate.
-5. **`gc dashboard serve` → alias/redirect, delete LATE.** Defaulted. Keep `cmd/gc/dashboard` present until Phase 6; alias `gc dashboard serve` to print/redirect to `http://127.0.0.1:8372`. Do **not** big-bang delete (upstream-owned, PR 877) and do **not** reuse `cmd/gc/dashboard/web/dist` for the new bundle.
+4. **Dashboard port/URL → existing `:8373`.** Defaulted. Serve the SPA + `/api` on the supervisor's existing listener. Combined with loopback-only (decision 2), the `readOnly := nonLocal && !AllowMutations` auto-gate stays in its mutations-allowed state, so the SPA can mutate.
+5. **`pc dashboard serve` → alias/redirect, delete LATE.** Defaulted. Keep `cmd/pc/dashboard` present until Phase 6; alias `pc dashboard serve` to print/redirect to `http://127.0.0.1:8373`. Do **not** big-bang delete (upstream-owned, PR 877) and do **not** reuse `cmd/pc/dashboard/web/dist` for the new bundle.
 6. **Host-side samplers → INCLUDE.** ✅ confirmed. Port all three (`rig-store-health`, `supervisor-status` cache, dolt 24h trend) in-process, gated by the exec semaphore + cwd segment-boundary allowlist + untrusted-path validation. Preserves the slow-status workaround and the dolt trend ring buffer.
-7. **Default-city / operator identity → neutral config/env, pure multi-city.** Defaulted. Operator identity (`operatorAlias`/`operatorWireAlias`/`decisionLabel`/`enabledModules`/`defaultView`) comes from gc config/env with neutral defaults (ZERO hardcoded roles). No hardcoded default city — the UI is pure multi-city off `GET /v0/cities`; resolve the BFF's `racoon-city` vs `gas-city` disagreement by having neither (no baked default).
+7. **Default-city / operator identity → neutral config/env, pure multi-city.** Defaulted. Operator identity (`operatorAlias`/`operatorWireAlias`/`decisionLabel`/`enabledModules`/`defaultView`) comes from pc config/env with neutral defaults (ZERO hardcoded roles). No hardcoded default city — the UI is pure multi-city off `GET /v0/cities`; resolve the BFF's `racoon-city` vs `gas-city` disagreement by having neither (no baked default).
 8. **Multi-city UI → single-active-city-per-URL is sufficient.** ✅ confirmed. The existing `/city/:name` model + `GET /v0/cities` satisfies "select multiple cities" (switch which city is in view). Simultaneous multi-city aggregation is **out of scope** for this migration; file it as a separate follow-on if wanted later.

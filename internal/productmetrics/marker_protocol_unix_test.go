@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/gchome"
 	"golang.org/x/sys/unix"
 )
 
@@ -293,7 +293,7 @@ func TestRootAtomicWriterCrashHelper(t *testing.T) {
 	if !ok {
 		return
 	}
-	if err := os.Setenv("GC_HOME", homePath); err != nil {
+	if err := os.Setenv("PC_HOME", homePath); err != nil {
 		t.Fatal(err)
 	}
 	home, err := gchome.InspectProductUsageHome(gchome.ResolveReadOnly())

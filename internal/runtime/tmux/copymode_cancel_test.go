@@ -3,7 +3,7 @@ package tmux
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // callHasTokens reports whether call contains every token as an exact arg

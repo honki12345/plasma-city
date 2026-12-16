@@ -17,8 +17,8 @@ func TestNewSessionKeepsSecretEnvOutOfArgv(t *testing.T) {
 	tm := NewTmux()
 	tm.exec = fake
 
-	env := map[string]string{"ANTHROPIC_AUTH_TOKEN": secret, "GC_RIG": "rig-a", "LC_ALL": ""}
-	if err := tm.NewSessionWithCommandAndEnv("gc-test-secret-env", "/work", "claude", env); err != nil {
+	env := map[string]string{"ANTHROPIC_AUTH_TOKEN": secret, "PC_RIG": "rig-a", "LC_ALL": ""}
+	if err := tm.NewSessionWithCommandAndEnv("pc-test-secret-env", "/work", "claude", env); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
 	if len(fake.calls) == 0 {
@@ -51,12 +51,12 @@ func TestNewSessionKeepsInertEnvOnArgv(t *testing.T) {
 	tm := NewTmux()
 	tm.exec = fake
 
-	env := map[string]string{"GC_RIG": "rig-a", "LANG": "en_US.UTF-8"}
-	if err := tm.NewSessionWithCommandAndEnv("gc-test-inert-env", "/work", "claude", env); err != nil {
+	env := map[string]string{"PC_RIG": "rig-a", "LANG": "en_US.UTF-8"}
+	if err := tm.NewSessionWithCommandAndEnv("pc-test-inert-env", "/work", "claude", env); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
 	joined := strings.Join(fake.calls[0], "\x00")
-	if !strings.Contains(joined, "\x00-e\x00GC_RIG=rig-a\x00") {
+	if !strings.Contains(joined, "\x00-e\x00PC_RIG=rig-a\x00") {
 		t.Errorf("inert env did not stay on the -e path: %v", fake.calls[0])
 	}
 	if strings.Contains(joined, "source-file") {
@@ -73,7 +73,7 @@ func TestNewSessionFailsClosedWhenFileUnwritable(t *testing.T) {
 	tm.exec = fake
 
 	env := map[string]string{"OPENAI_API_KEY": "sk-test-not-a-real-credential"}
-	err := tm.NewSessionWithCommandAndEnv("gc-test-nofile", "/work", "claude", env)
+	err := tm.NewSessionWithCommandAndEnv("pc-test-nofile", "/work", "claude", env)
 	if err == nil {
 		t.Fatal("session creation must fail when the command file cannot be staged")
 	}
@@ -182,7 +182,7 @@ func TestNewSessionSweepsStaleStagedDirs(t *testing.T) {
 
 	tm := NewTmux()
 	tm.exec = &fakeExecutor{}
-	if err := tm.NewSessionWithCommandAndEnv("gc-test-sweep", "", "claude",
+	if err := tm.NewSessionWithCommandAndEnv("pc-test-sweep", "", "claude",
 		map[string]string{"ANTHROPIC_AUTH_TOKEN": "sk-test-not-a-real-credential"}); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
@@ -223,22 +223,22 @@ func TestNoSecretEnvValueReachesAnyTmuxArgv(t *testing.T) {
 	secrets := map[string]string{
 		"ANTHROPIC_AUTH_TOKEN":    "sk-ant-canary-1",
 		"OPENAI_API_KEY":          "sk-openai-canary-2",
-		"GC_INSTANCE_TOKEN":       "instance-canary-3",
+		"PC_INSTANCE_TOKEN":       "instance-canary-3",
 		"SOME_FUTURE_UNKNOWN_VAR": "future-canary-'quoted' $x #{y}\nline2",
 	}
 	fake := &fakeExecutor{}
 	tm := NewTmux()
 	tm.exec = fake
 
-	env := map[string]string{"GC_RIG": "rig-a"}
+	env := map[string]string{"PC_RIG": "rig-a"}
 	for k, v := range secrets {
 		env[k] = v
 	}
-	if err := tm.NewSessionWithCommandAndEnv("gc-test-prop", "/work", "claude", env); err != nil {
+	if err := tm.NewSessionWithCommandAndEnv("pc-test-prop", "/work", "claude", env); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
 	for k, v := range secrets {
-		if err := tm.SetEnvironment("gc-test-prop", k, v); err != nil {
+		if err := tm.SetEnvironment("pc-test-prop", k, v); err != nil {
 			t.Fatalf("SetEnvironment(%s): %v", k, err)
 		}
 	}
@@ -267,7 +267,7 @@ func TestSetEnvironmentStagesSecretValue(t *testing.T) {
 	tm := NewTmux()
 	tm.exec = fake
 
-	if err := tm.SetEnvironment("gc-test-meta", "GC_INSTANCE_TOKEN", "tok-secret"); err != nil {
+	if err := tm.SetEnvironment("pc-test-meta", "PC_INSTANCE_TOKEN", "tok-secret"); err != nil {
 		t.Fatalf("SetEnvironment: %v", err)
 	}
 	if len(fake.calls) != 1 {
@@ -286,10 +286,10 @@ func TestSetEnvironmentKeepsInertValueOnArgv(t *testing.T) {
 	tm := NewTmux()
 	tm.exec = fake
 
-	if err := tm.SetEnvironment("gc-test-meta", "GC_SESSION_ID", "gc-123"); err != nil {
+	if err := tm.SetEnvironment("pc-test-meta", "PC_SESSION_ID", "gc-123"); err != nil {
 		t.Fatalf("SetEnvironment: %v", err)
 	}
-	want := []string{"set-environment", "-t", "=gc-test-meta", "GC_SESSION_ID", "gc-123"}
+	want := []string{"set-environment", "-t", "=pc-test-meta", "PC_SESSION_ID", "gc-123"}
 	if got := fake.calls[0]; !slices.Equal(got[len(got)-len(want):], want) {
 		t.Errorf("inert SetEnvironment argv = %v, want suffix %v", got, want)
 	}
@@ -303,7 +303,7 @@ func TestSetEnvironmentFailsClosedWhenFileUnwritable(t *testing.T) {
 	tm := NewTmux()
 	tm.exec = fake
 
-	if err := tm.SetEnvironment("gc-test-meta", "OPENAI_API_KEY", "sk-test"); err == nil {
+	if err := tm.SetEnvironment("pc-test-meta", "OPENAI_API_KEY", "sk-test"); err == nil {
 		t.Fatal("SetEnvironment must fail when the command file cannot be staged")
 	}
 	if len(fake.calls) != 0 {

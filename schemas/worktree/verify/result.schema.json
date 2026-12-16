@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "gc worktree verify --json result",
+  "title": "pc worktree verify --json result",
   "type": "object",
   "required": [
     "schema_version",

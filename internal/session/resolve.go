@@ -6,7 +6,7 @@ import (
 	"log"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // Resolution errors returned by ResolveSessionID.
@@ -70,7 +70,7 @@ func ResolveSessionBeadByExactID(store beads.Store, identifier string) (beads.Be
 // error, ErrSessionNotFound for an absent or non-session id) — but projects the
 // resolved bead onto the typed session record (Info + PersistedResponse) instead
 // of returning a raw beads.Bead. It keeps the worker-boundary resolve+construct
-// path (cmd/gc/worker_handle.go) at a single store Get while removing the raw
+// path (cmd/pc/worker_handle.go) at a single store Get while removing the raw
 // bead from the interior. Pair it with worker.Factory.SessionByRecord.
 func ResolveSessionRecordByExactID(store beads.Store, identifier string) (Info, PersistedResponse, error) {
 	if store == nil {
@@ -225,7 +225,7 @@ func chooseSessionMatch(identifier string, matches []beads.Bead) (string, error)
 	}
 }
 
-// hasSessionLabel returns true if the bead carries the gc:session label.
+// hasSessionLabel returns true if the bead carries the pc:session label.
 func hasSessionLabel(b beads.Bead) bool {
 	for _, l := range b.Labels {
 		if l == LabelSession {
@@ -237,7 +237,7 @@ func hasSessionLabel(b beads.Bead) bool {
 
 // IsSessionBeadOrRepairable returns true if the bead is either a proper
 // session bead (Type == "session") or a broken session bead (empty type
-// but carries the gc:session label). The latter can occur after crashes
+// but carries the pc:session label). The latter can occur after crashes
 // or schema migrations that leave partially-written records.
 func IsSessionBeadOrRepairable(b beads.Bead) bool {
 	if b.Type == BeadType {
@@ -247,7 +247,7 @@ func IsSessionBeadOrRepairable(b beads.Bead) bool {
 }
 
 // hasSessionLabelInfo is the Info mirror of hasSessionLabel: it reports whether
-// the projected labels carry the gc:session marker.
+// the projected labels carry the pc:session marker.
 func hasSessionLabelInfo(i Info) bool {
 	for _, l := range i.Labels {
 		if l == LabelSession {
@@ -259,7 +259,7 @@ func hasSessionLabelInfo(i Info) bool {
 
 // IsSessionBeadOrRepairableInfo is the session.Info mirror of
 // IsSessionBeadOrRepairable: a proper session bead (Type == BeadType) or a
-// crash/migration-damaged bead (empty Type carrying the gc:session label).
+// crash/migration-damaged bead (empty Type carrying the pc:session label).
 // Info.Type and Info.Labels project both inputs verbatim, so the two agree.
 func IsSessionBeadOrRepairableInfo(i Info) bool {
 	if i.Type == BeadType {

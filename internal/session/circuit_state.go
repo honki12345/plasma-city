@@ -11,7 +11,7 @@ package session
 // (SessionCircuitStateMetadataKey, SessionCircuitResetGenerationMetadataKey)
 // already live in lifecycle_projection.go; the remaining seven are declared here
 // so the whole cluster's key vocabulary is confined to the session package (the
-// codec edge, per spec decision 2). The cmd/gc circuit-breaker constants alias
+// codec edge, per spec decision 2). The cmd/pc circuit-breaker constants alias
 // these, keeping one source of truth for the string values and guarding them
 // against drift.
 const (
@@ -38,7 +38,7 @@ const (
 
 // CircuitState is a typed projection of the persisted session-circuit-breaker
 // metadata cluster off a session bead. Each field carries its key's raw string
-// value verbatim; the breaker (cmd/gc) owns all parsing — restart-history JSON,
+// value verbatim; the breaker (cmd/pc) owns all parsing — restart-history JSON,
 // timestamps, restart count, state kind, reset generation. Routing a read
 // through CircuitState is therefore byte-identical to the direct meta[key] reads
 // it replaces: the codec moves serialization only, never a decision.

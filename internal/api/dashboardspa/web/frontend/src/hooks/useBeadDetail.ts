@@ -4,7 +4,7 @@ import { fetchSupervisorBead, type SupervisorBead } from '../supervisor/beadRead
 import { SupervisorApiError } from '../supervisor/client';
 
 // Shared fetch state for a single bead's detail surface
-// (gascity-dashboard-6frc). The BeadDetailModal renders this from both the
+// (plasmacity-dashboard-6frc). The BeadDetailModal renders this from both the
 // Beads board and the AgentDetail assigned-beads list, so the "fetch by id
 // when the cached row lacks a description" logic lives here once rather
 // than in each surface.
@@ -16,7 +16,7 @@ export interface BeadDetailState {
   /**
    * The bead id resolved to a 404 — it no longer exists in the supervisor.
    * Distinct from `error` so callers can render a calm "resolved or removed"
-   * state for a stale deep-link (gascity-dashboard-sg9o / -jrs0) rather than a
+   * state for a stale deep-link (plasmacity-dashboard-sg9o / -jrs0) rather than a
    * hard failure. A pruned or since-closed-and-swept bead is an expected,
    * non-alarming outcome when an attention deep-link outlives its target.
    */

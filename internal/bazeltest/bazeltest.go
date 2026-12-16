@@ -6,7 +6,7 @@
 //
 // Resolution order, per helper:
 //
-//  1. an explicit GC_TEST_REPO_ROOT environment override (debug escape hatch)
+//  1. an explicit PC_TEST_REPO_ROOT environment override (debug escape hatch)
 //  2. the bazel runfiles workspace root, whose tree is complete whenever the
 //     test declares //:repo_source_tree in its data
 //  3. the pre-bazel fallback (runtime.Caller arithmetic or a walk up to
@@ -31,12 +31,12 @@ func IsBazel() bool {
 // go.mod so a typo fails loudly instead of scanning a wrong tree.
 func envRoot(t *testing.T) string {
 	t.Helper()
-	root := os.Getenv("GC_TEST_REPO_ROOT")
+	root := os.Getenv("PC_TEST_REPO_ROOT")
 	if root == "" {
 		return ""
 	}
 	if _, err := os.Stat(filepath.Join(root, "go.mod")); err != nil {
-		t.Fatalf("GC_TEST_REPO_ROOT=%s has no go.mod: %v", root, err)
+		t.Fatalf("PC_TEST_REPO_ROOT=%s has no go.mod: %v", root, err)
 	}
 	return root
 }
@@ -96,7 +96,7 @@ func RepoRoot(t *testing.T) string {
 
 // CallerDir resolves the directory of a runtime.Caller file path inside the
 // repository — the package directory for repo-relative sources. Under bazel
-// the caller path is runfiles-relative, so repoPkg (e.g. "cmd/gc") locates
+// the caller path is runfiles-relative, so repoPkg (e.g. "cmd/pc") locates
 // the same directory in the runfiles tree.
 func CallerDir(t *testing.T, callerFile string, repoPkg string) string {
 	t.Helper()
@@ -210,7 +210,7 @@ func ChdirRepoRoot(t *testing.T) {
 }
 
 // OverrideRoot returns the repository root when either an explicit
-// GC_TEST_REPO_ROOT override or a complete bazel runfiles workspace tree is
+// PC_TEST_REPO_ROOT override or a complete bazel runfiles workspace tree is
 // available, and "" otherwise. It is the drop-in condition for call sites of
 // the shape
 //
@@ -220,7 +220,7 @@ func ChdirRepoRoot(t *testing.T) {
 // Tests using it must declare //:repo_source_tree in their data so the
 // runfiles tree is complete on local and remote execution alike.
 func OverrideRoot() string {
-	if root := os.Getenv("GC_TEST_REPO_ROOT"); root != "" {
+	if root := os.Getenv("PC_TEST_REPO_ROOT"); root != "" {
 		return root
 	}
 	return runfilesRoot()
@@ -254,7 +254,7 @@ func EnsureGitRepo(t *testing.T, root string) error {
 	if err := run("init", "-q"); err != nil {
 		return err
 	}
-	if err := run("config", "user.email", "bazel-test@gascity.invalid"); err != nil {
+	if err := run("config", "user.email", "bazel-test@plasmacity.invalid"); err != nil {
 		return err
 	}
 	if err := run("config", "user.name", "bazel test"); err != nil {
@@ -268,9 +268,9 @@ func EnsureGitRepo(t *testing.T, root string) error {
 	commit := exec.Command("git", "-C", root, "commit", "-q", "-m", "bazel test tree")
 	commit.Env = append(os.Environ(),
 		"GIT_AUTHOR_NAME=bazel test",
-		"GIT_AUTHOR_EMAIL=bazel-test@gascity.invalid",
+		"GIT_AUTHOR_EMAIL=bazel-test@plasmacity.invalid",
 		"GIT_COMMITTER_NAME=bazel test",
-		"GIT_COMMITTER_EMAIL=bazel-test@gascity.invalid",
+		"GIT_COMMITTER_EMAIL=bazel-test@plasmacity.invalid",
 	)
 	if out, err := commit.CombinedOutput(); err != nil {
 		return fmt.Errorf("git commit: %w: %s", err, out)

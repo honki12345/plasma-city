@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AttentionItem } from '../../attention/compose';
 import { composeAttention } from '../../attention/compose';
 import { createAttentionContributors } from '../../attention/registry';
-import type { Bead } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { Bead } from 'gas-city-dashboard-shared/pc-supervisor';
 import { BeadAttentionPanel, beadIdFromHref } from './BeadAttentionPanel';
 
 afterEach(() => cleanup());
@@ -40,10 +40,10 @@ describe('beadIdFromHref', () => {
   });
 });
 
-describe('BeadAttentionPanel (gascity-dashboard-2j8e.3)', () => {
+describe('BeadAttentionPanel (plasmacity-dashboard-2j8e.3)', () => {
   const noop = () => undefined;
 
-  it('opens each item and never offers an operator Claim (gascity-dashboard-2j8e.8)', () => {
+  it('opens each item and never offers an operator Claim (plasmacity-dashboard-2j8e.8)', () => {
     const onOpen = vi.fn();
     render(
       <BeadAttentionPanel
@@ -95,7 +95,7 @@ describe('BeadAttentionPanel (gascity-dashboard-2j8e.3)', () => {
             // plain dependency-blocked — excluded from both badge and page.
             bead({ id: 'B-dep', status: 'blocked' }),
           ],
-          escalations: [bead({ id: 'B-esc', status: 'blocked', labels: ['gc:escalation'] })],
+          escalations: [bead({ id: 'B-esc', status: 'blocked', labels: ['pc:escalation'] })],
           // mayor-decision items count toward the badge too — they must also
           // render in the panel, so the parity holds across every source.
           decisions: [bead({ id: 'B-dec', title: 'Decide: X', labels: ['needs/stephanie'] })],

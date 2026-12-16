@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Version bump script for Gas City.
+# Version bump script for Plasma City.
 #
-# Gas City does NOT carry a Version constant in Go source — version is injected
+# Plasma City does NOT carry a Version constant in Go source — version is injected
 # into main.version at build time via ldflags (see Makefile + .goreleaser.yml).
 # The git tag is the single source of truth.
 #
@@ -22,7 +22,7 @@ usage() {
     cat <<EOF
 Usage: $0 <version> [--commit] [--tag] [--push]
 
-Cut a Gas City release.
+Cut a Plasma City release.
 
 Arguments:
   <version>        Semantic version (e.g., 1.0.0, 1.1.0). No leading 'v', no pre-release suffix.
@@ -151,7 +151,7 @@ main() {
             git push origin "$TAG"
             printf '%b✓ Pushed commit and tag to origin%b\n' "$GREEN" "$NC"
             printf '\nRelease %s initiated. GitHub Actions will build artifacts in ~5-10 minutes.\n' "$TAG"
-            printf 'Monitor: https://github.com/gastownhall/gascity/actions\n'
+            printf 'Monitor: https://github.com/honki12345/plasma-city/actions\n'
         else
             printf '\nNext steps:\n'
             [ "$AUTO_TAG" = false ] && printf '  git tag -a %s -m "Release %s"\n' "$TAG" "$TAG"

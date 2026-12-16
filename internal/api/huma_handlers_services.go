@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/workspacesvc"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/workspacesvc"
 )
 
 // humaHandleServiceList is the Huma-typed handler for GET /v0/services.

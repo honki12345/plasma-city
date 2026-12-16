@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // newTestProvider builds a Provider suitable for pre_start tests. runPreStart
@@ -48,12 +48,12 @@ func TestRunPreStartRunsCommandsInOrder(t *testing.T) {
 	}
 }
 
-// cwd comes from GC_DIR (not cfg.WorkDir), mirroring tmux's runSetupCommand.
+// cwd comes from PC_DIR (not cfg.WorkDir), mirroring tmux's runSetupCommand.
 func TestRunPreStartUsesGCDirAsCwd(t *testing.T) {
 	dir := t.TempDir()
 	p := newTestProvider(t, 10*time.Second)
 	cfg := runtime.Config{
-		Env:      map[string]string{"GC_DIR": dir},
+		Env:      map[string]string{"PC_DIR": dir},
 		PreStart: []string{"pwd > pwd.txt"},
 	}
 	if err := p.runPreStart(context.Background(), cfg); err != nil {
@@ -61,21 +61,21 @@ func TestRunPreStartUsesGCDirAsCwd(t *testing.T) {
 	}
 	got, err := os.ReadFile(filepath.Join(dir, "pwd.txt"))
 	if err != nil {
-		t.Fatalf("pre_start did not run in GC_DIR: %v", err)
+		t.Fatalf("pre_start did not run in PC_DIR: %v", err)
 	}
 	// macOS resolves TempDir through /private; compare suffix.
 	if !strings.HasSuffix(strings.TrimSpace(string(got)), strings.TrimPrefix(dir, "/private")) {
-		t.Errorf("cwd = %q, want it to be GC_DIR %q", strings.TrimSpace(string(got)), dir)
+		t.Errorf("cwd = %q, want it to be PC_DIR %q", strings.TrimSpace(string(got)), dir)
 	}
 }
 
-// cfg.Env must reach the command (materialization commands read GC_* vars).
+// cfg.Env must reach the command (materialization commands read PC_* vars).
 func TestRunPreStartPassesEnv(t *testing.T) {
 	dir := t.TempDir()
 	p := newTestProvider(t, 10*time.Second)
 	cfg := runtime.Config{
-		Env:      map[string]string{"GC_DIR": dir, "GC_TEST_TOKEN": "sentinel"},
-		PreStart: []string{"printf %s \"$GC_TEST_TOKEN\" > token.txt"},
+		Env:      map[string]string{"PC_DIR": dir, "PC_TEST_TOKEN": "sentinel"},
+		PreStart: []string{"printf %s \"$PC_TEST_TOKEN\" > token.txt"},
 	}
 	if err := p.runPreStart(context.Background(), cfg); err != nil {
 		t.Fatalf("runPreStart: %v", err)
@@ -85,7 +85,7 @@ func TestRunPreStartPassesEnv(t *testing.T) {
 		t.Fatal(err)
 	}
 	if string(got) != "sentinel" {
-		t.Errorf("GC_TEST_TOKEN = %q, want %q", got, "sentinel")
+		t.Errorf("PC_TEST_TOKEN = %q, want %q", got, "sentinel")
 	}
 }
 
@@ -134,18 +134,18 @@ func TestNewDefaultsSetupTimeout(t *testing.T) {
 	}
 }
 
-// A pre_start whose GC_DIR doesn't exist yet must not fail on chdir — the
+// A pre_start whose PC_DIR doesn't exist yet must not fail on chdir — the
 // worktree is often created concurrently with (or by) pre_start itself. The
 // command runs with cwd falling back to the city root instead.
 func TestRunPreStartToleratesMissingGCDir(t *testing.T) {
 	cityRoot := t.TempDir()
 	p := New("gctest-prestart-missing", t.TempDir(), cityRoot, 10*time.Second, 0)
 	cfg := runtime.Config{
-		Env:      map[string]string{"GC_DIR": filepath.Join(cityRoot, "does", "not", "exist")},
+		Env:      map[string]string{"PC_DIR": filepath.Join(cityRoot, "does", "not", "exist")},
 		PreStart: []string{"pwd > cwd.txt"},
 	}
 	if err := p.runPreStart(context.Background(), cfg); err != nil {
-		t.Fatalf("runPreStart with missing GC_DIR = %v, want nil (cwd fallback)", err)
+		t.Fatalf("runPreStart with missing PC_DIR = %v, want nil (cwd fallback)", err)
 	}
 	got, err := os.ReadFile(filepath.Join(cityRoot, "cwd.txt"))
 	if err != nil {

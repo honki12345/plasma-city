@@ -111,7 +111,7 @@ func TestWriteSpoolAtomicallyCreatesPrivateRecordAndRejectsDuplicateID(t *testin
 	if err != nil {
 		t.Fatalf("WriteSpool() error = %v", err)
 	}
-	wantPath := filepath.Join(cityPath, ".gc", "emergency", rec.ID+".json")
+	wantPath := filepath.Join(cityPath, ".pc", "emergency", rec.ID+".json")
 	if path != wantPath {
 		t.Fatalf("WriteSpool() path = %q, want %q", path, wantPath)
 	}
@@ -321,7 +321,7 @@ func assertNoTempFiles(t *testing.T, dir string) {
 // rotating file.
 func TestRecordSignaledToCityLogLeavesRotationToTheOwner(t *testing.T) {
 	cityPath := t.TempDir()
-	runtimeDir := filepath.Join(cityPath, ".gc")
+	runtimeDir := filepath.Join(cityPath, ".pc")
 	if err := os.MkdirAll(runtimeDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

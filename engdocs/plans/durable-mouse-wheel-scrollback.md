@@ -1,11 +1,11 @@
-# Plan — Durable mouse-wheel scrollback in gc tmux sessions
+# Plan — Durable mouse-wheel scrollback in pc tmux sessions
 
-**Bead:** `ga-c4w` (feature, P2) · **Rig:** gascity · **Branch:** `gc/ga-c4w` (base `origin/main` @ dd3ee8524)
+**Bead:** `ga-c4w` (feature, P2) · **Rig:** plasmacity · **Branch:** `gc/ga-c4w` (base `origin/main` @ dd3ee8524)
 **Supersedes:** the po-vtg2 city-local stopgap in portharbour (HQ bead po-vtg2; prototype branch `gc/po-vtg2`).
 
 ## Problem (one paragraph)
 
-In gc tmux sessions the mouse wheel must scroll the tmux scrollback (copy-mode),
+In pc tmux sessions the mouse wheel must scroll the tmux scrollback (copy-mode),
 not browse Claude/shell history — durably and out-of-the-box for human-interactive
 sessions — while headless agent sessions stay mouse-off (controller-poll safety).
 Two facts make the wheel inert today: (1) the gastown pack `tmux-keybindings.sh`
@@ -27,7 +27,7 @@ not new plumbing.
   `if !cfg.MouseOn { disableMouseAndActivity(name) }`. `disableMouseAndActivity`
   (adapter.go:815) sets `mouse off` + `monitor-activity off`. So **`MouseOn=true`
   skips the disable and the theme's `mouse on` survives** → the wheel binding fires.
-- **Headless agent path (must stay mouse-off):** `cmd/gc/template_resolve.go:564`
+- **Headless agent path (must stay mouse-off):** `cmd/pc/template_resolve.go:564`
   sets `MouseOn: cfgAgent.MouseModeOn()`. With no `mouse_mode` in the agent config
   this is `false` → mouse off → poll-safe. Untouched by this plan.
 - **Interactive path (the gap — Part B seam):** human-interactive provider/adhoc
@@ -66,10 +66,10 @@ Two independent units, each fronted by a failing test:
 | --- | --- | --- | --- | --- |
 | T-001 | Add a failing test asserting the interactive hints builder yields mouse-on. | In `internal/api/session_resolved_config_test.go`, extend `TestSessionCreateHintsSeedsRuntimeEnv` (or add `TestSessionCreateHintsEnablesMouse`) to assert `sessionCreateHints(resolved, env, nil).MouseOn == true`. Test **fails** today (defaults false). | 3 | — |
 | T-002 | Make T-001 pass: default interactive sessions to mouse-on. | Add `MouseOn: true` to the `runtime.Config{...}` returned by `sessionCreateHints` (`internal/api/session_runtime.go:71`), with a comment referencing ga-c4w. `go test ./internal/api/ -run TestSessionCreateHints` is green. | 3 | — |
-| T-003 | Guard the headless path stays mouse-off. | In `cmd/gc/template_resolve_prompt_test.go`, add a case (sibling to the existing on-case at ~:529) building `TemplateParams` from an agent with **no** `mouse_mode` and asserting `tp.Hints.MouseOn == false` **and** `templateParamsToConfig(tp).MouseOn == false`. Passes (agent path untouched) — locks acceptance #2/#4. | 4 | — |
+| T-003 | Guard the headless path stays mouse-off. | In `cmd/pc/template_resolve_prompt_test.go`, add a case (sibling to the existing on-case at ~:529) building `TemplateParams` from an agent with **no** `mouse_mode` and asserting `tp.Hints.MouseOn == false` **and** `templateParamsToConfig(tp).MouseOn == false`. Passes (agent path untouched) — locks acceptance #2/#4. | 4 | — |
 | T-004 | Add a failing test for the pack wheel binding + stopgap-absence. | In `examples/gastown/gastown_test.go` (alongside `TestPromptFilesExist`, content-assertion style), add `TestTmuxKeybindingsScrollWheel`: read `examples/gastown/packs/gastown/assets/scripts/tmux-keybindings.sh` and assert it **contains** `WheelUpPane` and `WheelDownPane` bindings **and does not contain** `client-attached` (no set-hook stopgap, acceptance #5). Fails today (no wheel binding). | 4 | — |
 | T-005 | Make T-004 pass: add the wheel bindings to the pack. | Append the two `gcmux bind-key -T root WheelUpPane …` / `WheelDownPane …` lines (with the explanatory comment block) to the end of `tmux-keybindings.sh`, exactly as in prototype `8d2f9963c`. Do not add any `set-hook`. T-004 green. | 3 | — |
-| T-006 | Build + targeted tests + CHANGELOG. | `go build ./...` and `go test ./internal/api/... ./cmd/gc/... ./examples/gastown/...` all green; add a CHANGELOG.md entry under the current unreleased section noting the wheel-scrollback fix (Refs: ga-c4w, supersedes po-vtg2). | 5 | — |
+| T-006 | Build + targeted tests + CHANGELOG. | `go build ./...` and `go test ./internal/api/... ./cmd/pc/... ./examples/gastown/...` all green; add a CHANGELOG.md entry under the current unreleased section noting the wheel-scrollback fix (Refs: ga-c4w, supersedes po-vtg2). | 5 | — |
 
 ### Exact edits (for the executor)
 
@@ -97,17 +97,17 @@ gcmux bind-key -T root WheelDownPane send-keys -M
 
 ## Manual verification (acceptance #1, #3 — not unit-testable)
 
-After merge + pack roll, in a fresh **interactive** `gc session new <provider>`:
+After merge + pack roll, in a fresh **interactive** `pc session new <provider>`:
 1. Wheel-up in a Claude pane enters tmux copy-mode scrollback; wheel-down scrolls
    down and exits at the bottom.
 2. Mouse pane-select, drag-resize, the `MouseDown1StatusRight` mail popup, and
    Shift+wheel native terminal selection all still work.
-3. A headless agent session (peeked via `gc session attach`) shows `mouse off`
+3. A headless agent session (peeked via `pc session attach`) shows `mouse off`
    (`tmux show-options -t <sess> mouse`).
 
 ## GDPR data-flow impact
 
-None. This change governs tmux mouse-mode and key bindings for the gc developer
+None. This change governs tmux mouse-mode and key bindings for the pc developer
 tooling/runtime. No personal data, special-category data, or data-subject content
 is read, written, transmitted, or logged. No new fields, stores, exports, or
 retention surfaces are introduced. No DPIA implication.
@@ -115,7 +115,7 @@ retention surfaces are introduced. No DPIA implication.
 ## MDR Class I traceability
 
 No-op (outside the voxmemo → voxist-api clinical pipeline). This bead touches the
-gc orchestration runtime and the gastown tmux pack only; it is not part of any
+pc orchestration runtime and the gastown tmux pack only; it is not part of any
 clinical chain-of-evidence from microphone to exported note. Heading retained per
 planner discipline so the consideration is explicit for an auditor.
 
@@ -137,7 +137,7 @@ planner discipline so the consideration is explicit for an auditor.
 ## Out of scope
 
 - The portharbour city-local po-vtg2 stopgap removal is a **separate** city-store
-  follow-up (HQ bead), not part of this gc-source PR. Once this ships and the pack
+  follow-up (HQ bead), not part of this pc-source PR. Once this ships and the pack
   is rolled, file/track the stopgap teardown there.
 
 ## Execution status (executor — ga-c4w)
@@ -155,7 +155,7 @@ hermetic `env -i` test wrapper (Makefile `TEST_ENV`) + ICU CGO flags for
 - [x] T-006 — build + targeted tests + CHANGELOG                ✅ green at 0745b53d8
 
 **Build/test evidence.** `go build ./...` → Success. `go test ./internal/api/...
-./examples/gastown/...` → 1635 passed. `go test ./cmd/gc/...` → all ga-c4w tests
+./examples/gastown/...` → 1635 passed. `go test ./cmd/pc/...` → all ga-c4w tests
 pass; two failures (`TestBdRuntimeEnvManagedCityProjectsHostOverride`,
 `TestBdRuntimeEnvForRigInheritedManagedCityProjectsHostOverride`) reproduce
 **identically on base `dd3ee8524`** with none of this bead's changes present —
@@ -173,18 +173,18 @@ to reviewer / manual verification per plan.
 ## Re-review correction (executor — ga-c4w, second pass)
 
 The reviewer's **CHANGES_REQUESTED** (PR #3103) found the original fix targeted the
-wrong seam: **`gc session new` (CLI) never calls `internal/api/sessionCreateHints`** —
+wrong seam: **`pc session new` (CLI) never calls `internal/api/sessionCreateHints`** —
 that is the HTTP-API path (dashboard / real-world apps). Open-Q#2's analysis was
-mistaken: it verified the *callers of* `sessionCreateHints`, not that `gc session new`
-calls it (it does not). The CLI resolves runtime hints in **cmd/gc**: the
+mistaken: it verified the *callers of* `sessionCreateHints`, not that `pc session new`
+calls it (it does not). The CLI resolves runtime hints in **cmd/pc**: the
 managed-deferred reconciler start uses `templateParamsToConfig` (`MouseOn` was
 `cfgAgent.MouseModeOn()` = false), and the unmanaged direct start uses
-`workerSessionCreateHints` (set no `MouseOn`). So `gc session new` started mouse-off and
+`workerSessionCreateHints` (set no `MouseOn`). So `pc session new` started mouse-off and
 the Part A wheel binding never fired — bead acceptance #1 unmet for the canonical entry
 point. Fixed across the real CLI seams (TDD, failing-first):
 
-- [x] T-007 — mouse-on for unmanaged `gc session new` direct start (`workerSessionCreateHints`)   ✅ green at ffb3a40c6 (`TestWorkerSessionCreateHintsEnablesMouse`)
-- [x] T-008 — mouse-on for managed-deferred `gc session new` via `session_origin=manual`; pool + named stay off (`templateParamsToConfig`)   ✅ green at c254074fc, **scope-corrected** to manual-only (see drift note) (`TestTemplateParamsToConfigInteractiveSessionEnablesMouse`)
+- [x] T-007 — mouse-on for unmanaged `pc session new` direct start (`workerSessionCreateHints`)   ✅ green at ffb3a40c6 (`TestWorkerSessionCreateHintsEnablesMouse`)
+- [x] T-008 — mouse-on for managed-deferred `pc session new` via `session_origin=manual`; pool + named stay off (`templateParamsToConfig`)   ✅ green at c254074fc, **scope-corrected** to manual-only (see drift note) (`TestTemplateParamsToConfigInteractiveSessionEnablesMouse`)
 - [x] T-009 — keep interactive sessions mouse-on across resume (`sessionResumeHints`, reviewer finding #2)   ✅ green at 6c5e5f825 (`TestSessionResumeHintsEnablesMouse`)
 - [x] T-010 — CHANGELOG accuracy (all create + resume seams), LOW comment-rot fixes (`sessionCreateHints` comment, test `adapter.go:930`→function ref), build + targeted tests, plan status
 

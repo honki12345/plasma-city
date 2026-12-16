@@ -14,7 +14,7 @@
 
 | # | Criterion | Verdict | Evidence |
 |---|-----------|---------|----------|
-| 1 | Reviewer PASS verdict in bead notes | PASS | `ga-b7u6z3` notes contain `Review Verdict: PASS` from `gascity/reviewer` for commit `d7010e1fb` on `fork/builder/ga-ru5k3e-1`. |
+| 1 | Reviewer PASS verdict in bead notes | PASS | `ga-b7u6z3` notes contain `Review Verdict: PASS` from `plasmacity/reviewer` for commit `d7010e1fb` on `fork/builder/ga-ru5k3e-1`. |
 | 2 | Acceptance criteria met | PASS | Log-volume ceiling is covered by `TestCachingStoreRunReconciliationSuppressesDuplicateProblemLogs`; sustained-failure backoff is covered by the same test and `TestCachingStoreNextReconcileDelayUsesFreshnessWatchdog`; backend metadata flips now rebuild controller stores through `TestControllerStateRuntimeUpdateRebuildsStoresWhenBackendMetadataChanges` and `TestCityRuntimeReloadSameRevisionRefreshesStoresWhenMetadataChanges`; existing `internal/beads` tests pass. |
 | 3 | Tests pass on final branch | PASS | Focused acceptance tests, `go vet ./...`, `git diff --check origin/main...HEAD`, and `make test-fast-parallel` all passed on this branch. |
 | 4 | No high-severity review findings open | PASS | Review notes list only LOW findings and explicitly state no HIGH or MEDIUM findings. |
@@ -32,8 +32,8 @@
 
 ## Validation
 
-- `go test ./cmd/gc -run 'TestControllerStateRuntimeUpdateRebuildsStoresWhenBackendMetadataChanges|TestCityRuntimeReloadSameRevisionRefreshesStoresWhenMetadataChanges|TestControllerStateRuntimeUpdatePreservesCurrentStoresWithoutPendingMutation|TestControllerStateRuntimeUpdateAfterMutationPreservesCurrentStores|TestCityRuntimeReloadSameRevisionIsNoOp' -count=1` - PASS (`ok github.com/gastownhall/gascity/cmd/gc 4.356s`)
-- `go test ./internal/beads -run 'TestCachingStoreRunReconciliation(RecordsProblemAndDegrades|SuppressesDuplicateProblemLogs)|TestCachingStoreNextReconcileDelayUsesFreshnessWatchdog' -count=1` - PASS (`ok github.com/gastownhall/gascity/internal/beads 0.013s`)
+- `go test ./cmd/pc -run 'TestControllerStateRuntimeUpdateRebuildsStoresWhenBackendMetadataChanges|TestCityRuntimeReloadSameRevisionRefreshesStoresWhenMetadataChanges|TestControllerStateRuntimeUpdatePreservesCurrentStoresWithoutPendingMutation|TestControllerStateRuntimeUpdateAfterMutationPreservesCurrentStores|TestCityRuntimeReloadSameRevisionIsNoOp' -count=1` - PASS (`ok github.com/honki12345/plasma-city/cmd/pc 4.356s`)
+- `go test ./internal/beads -run 'TestCachingStoreRunReconciliation(RecordsProblemAndDegrades|SuppressesDuplicateProblemLogs)|TestCachingStoreNextReconcileDelayUsesFreshnessWatchdog' -count=1` - PASS (`ok github.com/honki12345/plasma-city/internal/beads 0.013s`)
 - `go vet ./...` - PASS
 - `git diff --check origin/main...HEAD` - PASS
 - `make test-fast-parallel` - PASS (`All fast jobs passed`)

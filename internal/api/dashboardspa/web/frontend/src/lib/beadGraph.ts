@@ -1,7 +1,7 @@
 import type { SupervisorBead } from '../supervisor/beadReads';
 
 // Pure dependency-graph + kanban-column builder for the Beads board
-// (gascity-dashboard-6frc). The board is "part kanban, part dependency
+// (plasmacity-dashboard-6frc). The board is "part kanban, part dependency
 // graph" in the DESIGN.md editorial register: status columns, with each
 // bead's upstream (`deps`) and downstream (`blocks`) relations surfaced as
 // typeset rows rather than a node-edge canvas.
@@ -57,7 +57,7 @@ export interface BeadNode {
   deps: BeadDepEdge[];
   /** Downstream beads that depend on this one (in-window only), each
    *  carrying the dependency type it depends on this one *by* — never
-   *  collapsed to an untyped blocker (gascity#4365). */
+   *  collapsed to an untyped blocker (plasmacity#4365). */
   blocks: BeadBlockEdge[];
   /** Derived board column. */
   column: BoardColumnId;

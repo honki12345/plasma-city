@@ -39,7 +39,7 @@ the deployer release criteria and the repository testing guidance in TESTING.md.
 
 ```text
 $ go test ./internal/benchmarks/coordstore
-ok  	github.com/gastownhall/gascity/internal/benchmarks/coordstore	21.571s
+ok  	github.com/honki12345/plasma-city/internal/benchmarks/coordstore	21.571s
 
 $ make test-fast-parallel
 All fast jobs passed

@@ -1,6 +1,6 @@
 // Run with: npx tsx --test shared/src/alert.test.ts
 //
-// Contract tests for the AlertItem DTO (gascity-dashboard-4s07, PRD R1).
+// Contract tests for the AlertItem DTO (plasmacity-dashboard-4s07, PRD R1).
 // The home-view alert system unifies typed actionable signals into one
 // ranked attention queue; this DTO is the single source of truth both
 // backend (snapshot read path) and frontend (SSE pending layer) import,

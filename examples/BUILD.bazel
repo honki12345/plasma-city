@@ -13,7 +13,6 @@ go_test(
         "//:go.mod",
         "//:repo_source_tree",
         "//examples/bd/dolt:pack_files",
-        "//examples/gastown:pack_files",
         "//examples/hyperscale:pack_files",
         "//examples/lifecycle:pack_files",
         "//examples/t3bridge-gastown:pack_files",

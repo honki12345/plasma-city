@@ -96,15 +96,15 @@ func readyOutcomeEdge(from, to, depType string) *beadslib.Dependency {
 	return &beadslib.Dependency{IssueID: from, DependsOnID: to, Type: beadslib.DependencyType(depType)}
 }
 
-const readyOutcomeBlockedMeta = `{"gc.work_outcome":"blocked"}`
+const readyOutcomeBlockedMeta = `{"pc.work_outcome":"blocked"}`
 
 // Blocker metadata for the passed-step readiness override: only a formula
-// step bead (gc.step_ref) whose control-plane step passed stops its blocked
+// step bead (pc.step_ref) whose control-plane step passed stops its blocked
 // work outcome from withholding dependents.
 const (
-	readyOutcomePassedStepMeta = `{"gc.step_ref":"mol.review","gc.outcome":"pass","gc.work_outcome":"blocked"}`
-	readyOutcomePassedWorkMeta = `{"gc.outcome":"pass","gc.work_outcome":"blocked"}`
-	readyOutcomeFailedStepMeta = `{"gc.step_ref":"mol.review","gc.outcome":"fail","gc.work_outcome":"blocked"}`
+	readyOutcomePassedStepMeta = `{"pc.step_ref":"mol.review","pc.outcome":"pass","pc.work_outcome":"blocked"}`
+	readyOutcomePassedWorkMeta = `{"pc.outcome":"pass","pc.work_outcome":"blocked"}`
+	readyOutcomeFailedStepMeta = `{"pc.step_ref":"mol.review","pc.outcome":"fail","pc.work_outcome":"blocked"}`
 )
 
 // readyOutcomeShapedGraph builds the graph every shape of the veto rule sees:
@@ -196,7 +196,7 @@ func assertReadyOutcomeFiltered(t *testing.T, got, candidates []Bead, removed ma
 }
 
 // TestNativeDoltStoreReadyWorkOutcomeFilterBatchesBlockerRead pins the cost
-// of the gc.work_outcome veto on a batch-capable storage: N candidates cost
+// of the pc.work_outcome veto on a batch-capable storage: N candidates cost
 // exactly one edge read and one issue read, not one storage API call per
 // candidate (#6491 — on a served store each call is a round trip, and one
 // per candidate exhausted the whole native read-retry budget every controller

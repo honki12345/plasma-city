@@ -21,7 +21,7 @@ vi.mock('./api/client', () => ({
 vi.mock('./supervisor/client', () => ({
   supervisorApi: () => ({
     listCities: vi.fn(async () => ({
-      items: [{ name: 'test-city', path: '/srv/gc/test-city', running: true }],
+      items: [{ name: 'test-city', path: '/srv/pc/test-city', running: true }],
       total: 1,
     })),
     // Routing-level tests do not exercise bead/session data; these stubs exist

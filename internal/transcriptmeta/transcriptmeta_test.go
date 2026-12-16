@@ -29,7 +29,7 @@ func TestWrite_DisabledIsNoOp(t *testing.T) {
 	dir := t.TempDir()
 	path := writeTranscript(t, dir)
 
-	ok, err := Write(path, "gc-session-1")
+	ok, err := Write(path, "pc-session-1")
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -46,7 +46,7 @@ func TestWrite_EnabledWritesSidecar(t *testing.T) {
 	dir := t.TempDir()
 	path := writeTranscript(t, dir)
 
-	ok, err := Write(path, "gc-session-1")
+	ok, err := Write(path, "pc-session-1")
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -57,8 +57,8 @@ func TestWrite_EnabledWritesSidecar(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read sidecar: %v", err)
 	}
-	if string(got) != "gc-session-1\n" {
-		t.Fatalf("sidecar content = %q, want %q", got, "gc-session-1\n")
+	if string(got) != "pc-session-1\n" {
+		t.Fatalf("sidecar content = %q, want %q", got, "pc-session-1\n")
 	}
 	info, err := os.Stat(path + Suffix)
 	if err != nil {
@@ -74,7 +74,7 @@ func TestWrite_BlankArgsAreNoOps(t *testing.T) {
 	dir := t.TempDir()
 	path := writeTranscript(t, dir)
 
-	if ok, err := Write("", "gc-session-1"); err != nil || ok {
+	if ok, err := Write("", "pc-session-1"); err != nil || ok {
 		t.Fatalf("Write(blank path): ok=%v err=%v", ok, err)
 	}
 	if ok, err := Write(path, "   "); err != nil || ok {
@@ -92,7 +92,7 @@ func TestWrite_MissingTranscriptIsNoOp(t *testing.T) {
 
 	// No transcript on disk yet: EvalSymlinks fails, so ok=false invites the
 	// caller to retry. Nothing is written and the call does not error.
-	ok, err := Write(missing, "gc-session-1")
+	ok, err := Write(missing, "pc-session-1")
 	if err != nil {
 		t.Fatalf("Write(missing): %v", err)
 	}
@@ -104,7 +104,7 @@ func TestWrite_MissingTranscriptIsNoOp(t *testing.T) {
 	}
 }
 
-// TestWrite_ResolvesSymlinkDir is the gate-#1 retirement check: gc writes the
+// TestWrite_ResolvesSymlinkDir is the gate-#1 retirement check: pc writes the
 // sidecar at the symlink-resolved transcript path, which is exactly the path an
 // out-of-band reader computes via filepath.EvalSymlinks. An ancestor symlink
 // must not split the two locations.
@@ -122,7 +122,7 @@ func TestWrite_ResolvesSymlinkDir(t *testing.T) {
 		t.Fatalf("symlink: %v", err)
 	}
 
-	ok, err := Write(filepath.Join(linkDir, "session.jsonl"), "gc-session-1")
+	ok, err := Write(filepath.Join(linkDir, "session.jsonl"), "pc-session-1")
 	if err != nil || !ok {
 		t.Fatalf("Write(via symlink): ok=%v err=%v", ok, err)
 	}
@@ -134,8 +134,8 @@ func TestWrite_ResolvesSymlinkDir(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read resolved sidecar %q: %v", resolvedSidecar, err)
 	}
-	if string(got) != "gc-session-1\n" {
-		t.Fatalf("resolved sidecar content = %q, want %q", got, "gc-session-1\n")
+	if string(got) != "pc-session-1\n" {
+		t.Fatalf("resolved sidecar content = %q, want %q", got, "pc-session-1\n")
 	}
 }
 
@@ -152,7 +152,7 @@ func TestWrite_ResolveFaultSurfacesError(t *testing.T) {
 		t.Fatalf("seed symlink loop: %v", err)
 	}
 
-	ok, err := Write(loop, "gc-session-1")
+	ok, err := Write(loop, "pc-session-1")
 	if err == nil {
 		t.Fatal("Write must surface a non-ENOENT EvalSymlinks fault as a non-nil error")
 	}
@@ -169,7 +169,7 @@ func TestWrite_IdempotentDoesNotChurn(t *testing.T) {
 	dir := t.TempDir()
 	path := writeTranscript(t, dir)
 
-	if ok, err := Write(path, "gc-session-1"); err != nil || !ok {
+	if ok, err := Write(path, "pc-session-1"); err != nil || !ok {
 		t.Fatalf("first Write: ok=%v err=%v", ok, err)
 	}
 
@@ -179,7 +179,7 @@ func TestWrite_IdempotentDoesNotChurn(t *testing.T) {
 		t.Fatalf("chtimes: %v", err)
 	}
 
-	if ok, err := Write(path, "gc-session-1"); err != nil || !ok {
+	if ok, err := Write(path, "pc-session-1"); err != nil || !ok {
 		t.Fatalf("second Write: ok=%v err=%v", ok, err)
 	}
 	second, err := os.Stat(path + Suffix)
@@ -196,18 +196,18 @@ func TestWrite_UpdatesOnChange(t *testing.T) {
 	dir := t.TempDir()
 	path := writeTranscript(t, dir)
 
-	if ok, err := Write(path, "gc-session-1"); err != nil || !ok {
+	if ok, err := Write(path, "pc-session-1"); err != nil || !ok {
 		t.Fatalf("first Write: ok=%v err=%v", ok, err)
 	}
-	if ok, err := Write(path, "gc-session-2"); err != nil || !ok {
+	if ok, err := Write(path, "pc-session-2"); err != nil || !ok {
 		t.Fatalf("second Write: ok=%v err=%v", ok, err)
 	}
 	got, err := os.ReadFile(path + Suffix)
 	if err != nil {
 		t.Fatalf("read sidecar: %v", err)
 	}
-	if string(got) != "gc-session-2\n" {
-		t.Fatalf("sidecar content = %q, want updated %q", got, "gc-session-2\n")
+	if string(got) != "pc-session-2\n" {
+		t.Fatalf("sidecar content = %q, want updated %q", got, "pc-session-2\n")
 	}
 }
 

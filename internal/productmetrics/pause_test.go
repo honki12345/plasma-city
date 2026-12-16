@@ -35,15 +35,15 @@ func testPauseCatalog(publicKey ed25519.PublicKey) pausePublicKeyCatalog {
 }
 
 func pauseCanonicalOracle(releaseVersion string, metricsEpoch uint64, keyID string) []byte {
-	canonicalJSON := fmt.Sprintf(`{"action":"pause-through-metrics-epoch","app":"gascity","key_id":%q,"metrics_epoch":%d,"release_version":%q,"schema_version":1}`, keyID, metricsEpoch, releaseVersion)
-	return append([]byte("gascity-product-metrics-pause-v1\x00"), canonicalJSON...)
+	canonicalJSON := fmt.Sprintf(`{"action":"pause-through-metrics-epoch","app":"plasmacity","key_id":%q,"metrics_epoch":%d,"release_version":%q,"schema_version":1}`, keyID, metricsEpoch, releaseVersion)
+	return append([]byte("plasmacity-product-metrics-pause-v1\x00"), canonicalJSON...)
 }
 
 func signedPauseEnvelope(releaseVersion string, metricsEpoch uint64, keyID string, privateKey ed25519.PrivateKey) string {
 	signature := ed25519.Sign(privateKey, pauseCanonicalOracle(releaseVersion, metricsEpoch, keyID))
 	// Deliberately use a different input field order from RFC 8785 order. The
 	// verifier must canonicalize the six signed fields, not verify raw bytes.
-	return fmt.Sprintf(`{"signature":%q,"metrics_epoch":%d,"action":"pause-through-metrics-epoch","schema_version":1,"key_id":%q,"app":"gascity","release_version":%q}`,
+	return fmt.Sprintf(`{"signature":%q,"metrics_epoch":%d,"action":"pause-through-metrics-epoch","schema_version":1,"key_id":%q,"app":"plasmacity","release_version":%q}`,
 		base64.RawURLEncoding.EncodeToString(signature), metricsEpoch, keyID, releaseVersion)
 }
 
@@ -147,10 +147,10 @@ func TestVerifySignedPauseRejectsHostileEnvelopes(t *testing.T) {
 		"null":                  {body: `null`, expectation: pauseExpectation{releaseVersion: testPauseRelease, metricsEpoch: testPauseEpoch}, catalog: testPauseCatalog(publicKey)},
 		"trailing JSON":         {body: valid + `{}`, expectation: pauseExpectation{releaseVersion: testPauseRelease, metricsEpoch: testPauseEpoch}, catalog: testPauseCatalog(publicKey)},
 		"unknown field":         {body: strings.Replace(valid, `}`, `,"extra":true}`, 1), expectation: pauseExpectation{releaseVersion: testPauseRelease, metricsEpoch: testPauseEpoch}, catalog: testPauseCatalog(publicKey)},
-		"duplicate key":         {body: strings.Replace(valid, `"app":"gascity"`, `"app":"gascity","app":"gascity"`, 1), expectation: pauseExpectation{releaseVersion: testPauseRelease, metricsEpoch: testPauseEpoch}, catalog: testPauseCatalog(publicKey)},
+		"duplicate key":         {body: strings.Replace(valid, `"app":"plasmacity"`, `"app":"plasmacity","app":"plasmacity"`, 1), expectation: pauseExpectation{releaseVersion: testPauseRelease, metricsEpoch: testPauseEpoch}, catalog: testPauseCatalog(publicKey)},
 		"case-folded field":     {body: strings.Replace(valid, `"app"`, `"APP"`, 1), expectation: pauseExpectation{releaseVersion: testPauseRelease, metricsEpoch: testPauseEpoch}, catalog: testPauseCatalog(publicKey)},
 		"wrong schema":          {body: strings.Replace(valid, `"schema_version":1`, `"schema_version":2`, 1), expectation: pauseExpectation{releaseVersion: testPauseRelease, metricsEpoch: testPauseEpoch}, catalog: testPauseCatalog(publicKey)},
-		"wrong app":             {body: strings.Replace(valid, `"app":"gascity"`, `"app":"beads"`, 1), expectation: pauseExpectation{releaseVersion: testPauseRelease, metricsEpoch: testPauseEpoch}, catalog: testPauseCatalog(publicKey)},
+		"wrong app":             {body: strings.Replace(valid, `"app":"plasmacity"`, `"app":"beads"`, 1), expectation: pauseExpectation{releaseVersion: testPauseRelease, metricsEpoch: testPauseEpoch}, catalog: testPauseCatalog(publicKey)},
 		"wrong action":          {body: strings.Replace(valid, pauseAction, "pause", 1), expectation: pauseExpectation{releaseVersion: testPauseRelease, metricsEpoch: testPauseEpoch}, catalog: testPauseCatalog(publicKey)},
 		"release mismatch":      {body: wrongReleaseSigned, expectation: pauseExpectation{releaseVersion: testPauseRelease, metricsEpoch: testPauseEpoch}, catalog: testPauseCatalog(publicKey)},
 		"epoch mismatch":        {body: wrongEpochSigned, expectation: pauseExpectation{releaseVersion: testPauseRelease, metricsEpoch: testPauseEpoch}, catalog: testPauseCatalog(publicKey)},

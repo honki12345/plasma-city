@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 func stepBead(id string, needs ...string) beads.Bead {
@@ -32,7 +32,7 @@ func assertOrder(t *testing.T, got []string, want []string) {
 	}
 }
 
-// TestTopoSortRunStepsLinearChain reproduces gascity#4699's own repro: a
+// TestTopoSortRunStepsLinearChain reproduces plasmacity#4699's own repro: a
 // 9-step chain declared in one order, whose fold-order arrival is scrambled
 // (mirroring the arbitrary order the issue observed), must come back out in
 // declaration order once topologically sorted on the Needs edges alone.

@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // DeprecatedAttachmentFieldsCheck scans user-editable city TOML files
@@ -75,7 +75,7 @@ func (c *DeprecatedAttachmentFieldsCheck) Run(ctx *CheckContext) *CheckResult {
 		"found deprecated attachment-list field(s) in %d file(s) (%d line range(s))",
 		len(hits), totalLines,
 	)
-	r.FixHint = `run "gc doctor --fix" to strip the deprecated fields`
+	r.FixHint = `run "pc doctor --fix" to strip the deprecated fields`
 	return r
 }
 
@@ -155,7 +155,7 @@ func scanCityForDeprecatedAttachmentFields(cityPath string) ([]deprecatedAttachm
 //
 // Lines that fall inside a TOML multi-line string (`"""..."""` or
 // `”'...”'`) are opaque content and never match — this prevents
-// `gc doctor --fix` from corrupting a `description = """..."""`
+// `pc doctor --fix` from corrupting a `description = """..."""`
 // field whose body happens to embed an illustrative `skills = [...]`
 // line.
 func findDeprecatedAttachmentFieldLines(source string) []deprecatedAttachmentLine {

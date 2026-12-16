@@ -33,16 +33,16 @@ func TestApplyRetriesEmitsSpecBeadInsteadOfInlineSourceSpec(t *testing.T) {
 	if control == nil || spec == nil || attempt == nil {
 		t.Fatalf("missing retry expansion steps: control=%t spec=%t attempt=%t", control != nil, spec != nil, attempt != nil)
 	}
-	if got := control.Metadata["gc.source_step_spec"]; got != "" {
-		t.Fatalf("control gc.source_step_spec = %q, want empty; source spec must live in spec bead", got)
+	if got := control.Metadata["pc.source_step_spec"]; got != "" {
+		t.Fatalf("control pc.source_step_spec = %q, want empty; source spec must live in spec bead", got)
 	}
 	assertFrozenSpecStep(t, spec, "review", func(frozen Step) {
 		if frozen.Retry == nil || frozen.Retry.MaxAttempts != 3 {
 			t.Fatalf("frozen retry = %+v, want max_attempts=3", frozen.Retry)
 		}
 	})
-	if attempt.Metadata["gc.source_step_spec"] != "" {
-		t.Fatalf("attempt gc.source_step_spec = %q, want empty", attempt.Metadata["gc.source_step_spec"])
+	if attempt.Metadata["pc.source_step_spec"] != "" {
+		t.Fatalf("attempt pc.source_step_spec = %q, want empty", attempt.Metadata["pc.source_step_spec"])
 	}
 }
 
@@ -73,8 +73,8 @@ func TestApplyRalphEmitsSpecBeadInsteadOfInlineSourceSpec(t *testing.T) {
 	if control == nil || spec == nil || iteration == nil {
 		t.Fatalf("missing ralph expansion steps: control=%t spec=%t iteration=%t", control != nil, spec != nil, iteration != nil)
 	}
-	if got := control.Metadata["gc.source_step_spec"]; got != "" {
-		t.Fatalf("control gc.source_step_spec = %q, want empty; source spec must live in spec bead", got)
+	if got := control.Metadata["pc.source_step_spec"]; got != "" {
+		t.Fatalf("control pc.source_step_spec = %q, want empty; source spec must live in spec bead", got)
 	}
 	var frozenRaw map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(spec.Description), &frozenRaw); err != nil {
@@ -133,7 +133,7 @@ func TestApplyRalphNestedRetrySpecBeadsRemainMetadataOnly(t *testing.T) {
 			t.Fatalf("frozen retry = %+v, want max_attempts=2", frozen.Retry)
 		}
 	})
-	for _, key := range []string{"gc.scope_ref", "gc.scope_role", "gc.on_fail", "gc.step_id", "gc.ralph_step_id", "gc.attempt", "gc.step_ref"} {
+	for _, key := range []string{"pc.scope_ref", "pc.scope_role", "pc.on_fail", "pc.step_id", "pc.ralph_step_id", "pc.attempt", "pc.step_ref"} {
 		if spec.Metadata[key] != "" {
 			t.Fatalf("nested spec metadata %s = %q, want empty; full metadata: %#v", key, spec.Metadata[key], spec.Metadata)
 		}
@@ -142,28 +142,28 @@ func TestApplyRalphNestedRetrySpecBeadsRemainMetadataOnly(t *testing.T) {
 
 func TestNamespaceSourceSpecStepPreservesNestedRef(t *testing.T) {
 	// Simulate a spec step that has already been namespaced once (inner ralph),
-	// then namespaced again (outer ralph). The gc.spec_for_ref should accumulate
+	// then namespaced again (outer ralph). The pc.spec_for_ref should accumulate
 	// both namespace prefixes.
 	step := &Step{
 		ID:    "inner.iteration.1.work.spec",
 		Title: "Step spec for work",
 		Type:  "spec",
 		Metadata: map[string]string{
-			"gc.kind":         "spec",
-			"gc.spec_for":     "work",
-			"gc.spec_for_ref": "inner.iteration.1.work",
+			"pc.kind":         "spec",
+			"pc.spec_for":     "work",
+			"pc.spec_for_ref": "inner.iteration.1.work",
 		},
 	}
 
 	namespaced := namespaceSourceSpecStep(step, "outer.iteration.1")
 
 	wantRef := "outer.iteration.1.inner.iteration.1.work"
-	if got := namespaced.Metadata["gc.spec_for_ref"]; got != wantRef {
-		t.Fatalf("gc.spec_for_ref = %q, want %q", got, wantRef)
+	if got := namespaced.Metadata["pc.spec_for_ref"]; got != wantRef {
+		t.Fatalf("pc.spec_for_ref = %q, want %q", got, wantRef)
 	}
-	// gc.spec_for should remain the original logical step ID
-	if got := namespaced.Metadata["gc.spec_for"]; got != "work" {
-		t.Fatalf("gc.spec_for = %q, want %q", got, "work")
+	// pc.spec_for should remain the original logical step ID
+	if got := namespaced.Metadata["pc.spec_for"]; got != "work" {
+		t.Fatalf("pc.spec_for = %q, want %q", got, "work")
 	}
 }
 
@@ -179,7 +179,7 @@ contract = "graph.v2"
 [[steps]]
 id = "review"
 title = "Review"
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 type = "task"
 
 [steps.retry]
@@ -217,10 +217,10 @@ path = "check.sh"
 		t.Fatalf("missing compiled steps: review=%t reviewSpec=%t converge=%t convergeSpec=%t finalizer=%t",
 			review != nil, reviewSpec != nil, converge != nil, convergeSpec != nil, finalizer != nil)
 	}
-	if review.Metadata["gc.source_step_spec"] != "" {
+	if review.Metadata["pc.source_step_spec"] != "" {
 		t.Fatalf("retry control still has inline source spec")
 	}
-	if converge.Metadata["gc.source_step_spec"] != "" {
+	if converge.Metadata["pc.source_step_spec"] != "" {
 		t.Fatalf("ralph control still has inline source spec")
 	}
 	if hasRecipeDep(recipe.Deps, finalizer.ID, reviewSpec.ID, "blocks") {
@@ -247,14 +247,14 @@ func assertFrozenSpecStepWithRef(t *testing.T, spec *Step, specFor, specForRef s
 	if len(spec.Needs) != 0 || len(spec.DependsOn) != 0 {
 		t.Fatalf("spec deps = depends_on %v needs %v, want none", spec.DependsOn, spec.Needs)
 	}
-	if spec.Metadata["gc.kind"] != "spec" {
-		t.Fatalf("spec gc.kind = %q, want spec", spec.Metadata["gc.kind"])
+	if spec.Metadata["pc.kind"] != "spec" {
+		t.Fatalf("spec pc.kind = %q, want spec", spec.Metadata["pc.kind"])
 	}
-	if spec.Metadata["gc.spec_for"] != specFor {
-		t.Fatalf("spec gc.spec_for = %q, want %q", spec.Metadata["gc.spec_for"], specFor)
+	if spec.Metadata["pc.spec_for"] != specFor {
+		t.Fatalf("spec pc.spec_for = %q, want %q", spec.Metadata["pc.spec_for"], specFor)
 	}
-	if specForRef != "" && spec.Metadata["gc.spec_for_ref"] != specForRef {
-		t.Fatalf("spec gc.spec_for_ref = %q, want %q", spec.Metadata["gc.spec_for_ref"], specForRef)
+	if specForRef != "" && spec.Metadata["pc.spec_for_ref"] != specForRef {
+		t.Fatalf("spec pc.spec_for_ref = %q, want %q", spec.Metadata["pc.spec_for_ref"], specForRef)
 	}
 	if spec.Description == "" {
 		t.Fatal("spec Description is empty")

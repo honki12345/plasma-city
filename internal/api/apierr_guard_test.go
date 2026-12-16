@@ -14,23 +14,23 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
-// urnLiteralRe matches any Gas City error-type URN literal as it would appear in
+// urnLiteralRe matches any Plasma City error-type URN literal as it would appear in
 // source — the prefix plus whatever follows up to the closing string delimiter
 // (quote, whitespace, or backtick). It intentionally does NOT constrain the tail
 // to kebab-case: a malformed or mis-cased code (e.g. "...:Rogue", "...:2fa") can
 // never be registered, so requiring the tail to look well-formed to be seen would
 // make the guard silently ignore exactly the typos it exists to catch. A bare
 // prefix (empty tail) matches too and fails LookupURN, so a literal
-// "urn:gascity:error:" concatenated with a code is caught as well.
-var urnLiteralRe = regexp.MustCompile("urn:gascity:error:[^\"\\s`]*")
+// "urn:plasmacity:error:" concatenated with a code is caught as well.
+var urnLiteralRe = regexp.MustCompile("urn:plasmacity:error:[^\"\\s`]*")
 
 // TestEveryEmittedErrorCodeIsRegistered is the error-contract analog of
 // TestEveryKnownEventTypeHasRegisteredPayload: it guarantees the API cannot ship
-// a problem-type URN the registry doesn't know about. Every urn:gascity:error:<x>
+// a problem-type URN the registry doesn't know about. Every urn:plasmacity:error:<x>
 // string literal in non-test Go anywhere in the module (internal/, cmd/, pkg/,
 // root, …) must resolve via apierr.LookupURN, and the apierr package is the sole
 // place allowed to author a URN literal — every other site must mint errors
@@ -47,8 +47,8 @@ func TestEveryEmittedErrorCodeIsRegistered(t *testing.T) {
 	}
 
 	// Scan git-tracked Go source, not a filesystem walk. A raw WalkDir over
-	// repoRoot descends into nested Gas City runtime state — checked-out worktrees
-	// under .gc/ and .worktrees/ — whose historical copies of shipped files
+	// repoRoot descends into nested Plasma City runtime state — checked-out worktrees
+	// under .pc/ and .worktrees/ — whose historical copies of shipped files
 	// legitimately carry pre-migration raw URN literals, so the guard would fail on
 	// stale non-shipped source instead of on what the module actually ships.
 	// `git ls-files` is the precise definition of shipped source: it excludes
@@ -90,7 +90,7 @@ func TestEveryEmittedErrorCodeIsRegistered(t *testing.T) {
 
 // TestErrorModelSpecProjection locks the two spec artifacts documentProblemTypes
 // produces from the registry: the ErrorModel schema carries the machine `code`
-// property, and the x-gascity-problem-types extension is exactly the sorted set
+// property, and the x-plasmacity-problem-types extension is exactly the sorted set
 // of registered URNs. This is what keeps the published contract in lockstep with
 // the catalog.
 func TestErrorModelSpecProjection(t *testing.T) {
@@ -124,7 +124,7 @@ func TestErrorModelSpecProjection(t *testing.T) {
 		t.Fatal("ErrorModel schema is missing the machine `code` property")
 	}
 
-	// x-gascity-problem-types must equal the sorted registry URNs. Re-parse the
+	// x-plasmacity-problem-types must equal the sorted registry URNs. Re-parse the
 	// raw type-property object to read the extension (Huma inlines x- extensions
 	// as sibling keys on the schema object).
 	var rawSpec struct {
@@ -138,7 +138,7 @@ func TestErrorModelSpecProjection(t *testing.T) {
 		t.Fatalf("parse spec (raw): %v", err)
 	}
 	typeProp := rawSpec.Components.Schemas["ErrorModel"].Properties["type"]
-	got, _ := typeProp["x-gascity-problem-types"].([]any)
+	got, _ := typeProp["x-plasmacity-problem-types"].([]any)
 	var gotURNs []string
 	for _, v := range got {
 		if s, ok := v.(string); ok {
@@ -151,7 +151,7 @@ func TestErrorModelSpecProjection(t *testing.T) {
 		wantURNs = append(wantURNs, pt.URN())
 	}
 	if !reflect.DeepEqual(gotURNs, wantURNs) {
-		t.Fatalf("x-gascity-problem-types mismatch:\n got=%v\nwant=%v", gotURNs, wantURNs)
+		t.Fatalf("x-plasmacity-problem-types mismatch:\n got=%v\nwant=%v", gotURNs, wantURNs)
 	}
 }
 

@@ -16,7 +16,7 @@ Open PRs from the earlier leak-cleanup fold into this plan (do NOT double-build)
 ---
 
 ## WI-0 — CI census ratchet (enforcement baseline) `[x]`
-`cmd/gc/typedclass_edge_guard_test.go`, Tier-1 only (§6.1). Checked-in
+`cmd/pc/typedclass_edge_guard_test.go`, Tier-1 only (§6.1). Checked-in
 `map[file]count` of typed-class codec/raw-export needles across the interior dirs,
 excluding the edge set; increase or new file fails; decrease fails until ratcheted.
 Header documents the §5 exemption census.
@@ -25,7 +25,7 @@ added `InfoFromPersistedBead(` in an interior file makes it fail.
 
 ## WI-1 — Nudges class `[x]`  (smallest blast radius; pilot)
 <!-- COMPLETE: body landed e0eec587f (merge fa1f95edc); wait-residual closed with WI-4 A2 (c08eb2505); closeout (guard un-exclusion + dead-alias deletion + this marker) dfe8a0878. Marker was stale. -->
-Rework O8. Add `NudgeShadow.Open` (bead-authoritative) + `Store.StaleShadowsBefore(before, limit, liveExcludeIDs) -> []NudgeShadow` (carries the live-flock-queue exclusion; the count/dry-run twin lives at the cmd/gc caller `countStaleNudgeMail` — the shared close budget spans two classes so it cannot live inside a single-class store method). Keep `Store.SweepStale`. Migrate `nudge_mail_sweep.go` sweep+count loops onto the typed reads; delete `FindBead`/`FindBeadIncludingTerminal`/`DecodeShadow`/`StaleCandidatesBefore` (zero non-test callers after rework). `nudge_beads.go` survives as needle-free wiring (store-open seam + flock-callable write adapters), un-excluded from the census guard in the closeout. `Find`/`FindIncludingTerminal(nudgeID)` stay as this class's `Get(handle)` (handle = durable nudge ID). Preserve nil-receiver no-op + flock-transaction callability.
+Rework O8. Add `NudgeShadow.Open` (bead-authoritative) + `Store.StaleShadowsBefore(before, limit, liveExcludeIDs) -> []NudgeShadow` (carries the live-flock-queue exclusion; the count/dry-run twin lives at the cmd/pc caller `countStaleNudgeMail` — the shared close budget spans two classes so it cannot live inside a single-class store method). Keep `Store.SweepStale`. Migrate `nudge_mail_sweep.go` sweep+count loops onto the typed reads; delete `FindBead`/`FindBeadIncludingTerminal`/`DecodeShadow`/`StaleCandidatesBefore` (zero non-test callers after rework). `nudge_beads.go` survives as needle-free wiring (store-open seam + flock-callable write adapters), un-excluded from the census guard in the closeout. `Find`/`FindIncludingTerminal(nudgeID)` stay as this class's `Get(handle)` (handle = durable nudge ID). Preserve nil-receiver no-op + flock-transaction callability.
 **Residual (closed in WI-4 A2, c08eb2505):** `blockedQueuedNudgeReason`/`nextWaitDeliveryAttempt` now read the session-class wait via the typed `session.Store` front door (`GetWait`, `WaitInfo`).
 **Acceptance:** nudges census → 0 for its needles (minus the documented session residual); typed reads pin `NudgeShadow` fields; byte-identical terminal writes.
 
@@ -43,7 +43,7 @@ Migrate `order_dispatch.go` index/sweeps/close-verify, `cmd_order.go` cursor rea
 
 ## WI-4 — Sessions / Waits (greenfield; unblocks WI-1 & WI-2 residuals) `[x]`
 Land O6. Promote to `session.Store` handle-taking methods: `GetWait(handle) -> WaitInfo`, `WaitsForSession(sessionID)`, `ListWaits(state, session)`, `CreateWait(spec) -> WaitInfo`; move `CancelWaits`/`ReassignWaits`/`WakeSession(sessionID)` from package funcs taking `(beads.Store, bead)` to Store methods taking **handles** (`WakeSession` becomes a store-internal transaction: lifecycle-conflict check + wait cancel + metadata batch, replacing four callers that fetch the raw bead first). Move O6's residual write codecs (`retryClosedWait`, `setWaitTerminalState`, `cmdSessionWait` meta map) into the store.
-**WIRE:** typed Huma `/v0/waits` endpoint + DTO replacing `Client.ListBeads(label=gc:wait)`/`GetBead` in `cmd_wait.go`. **(critique correction):** make 404-on-new-route a `ShouldFallbackForRead`-eligible/capability-probed condition (rolling-deploy safety); keep the label read serving through a deprecation window; carry `AgeSeconds` in the typed `CachedRead` envelope; migrate the local `doWaitListFallback` leg onto the session front door in the same step.
+**WIRE:** typed Huma `/v0/waits` endpoint + DTO replacing `Client.ListBeads(label=pc:wait)`/`GetBead` in `cmd_wait.go`. **(critique correction):** make 404-on-new-route a `ShouldFallbackForRead`-eligible/capability-probed condition (rolling-deploy safety); keep the label read serving through a deprecation window; carry `AgeSeconds` in the typed `CachedRead` envelope; migrate the local `doWaitListFallback` leg onto the session front door in the same step.
 **Acceptance:** wait census → 0 in `cmd_wait.go`/`waits.go`; `/v0/waits` + fallback both typed; WI-1 & WI-2 wait residuals close.
 
 ## WI-5 — Sessions / Reconciler core (large; already mid-flight) `[x]`
@@ -161,7 +161,7 @@ Fold O2 + O4. `ApplyPatch` **returns the refreshed `Info` as a LOCAL fold** (not
 >   + candidate-Info oracles). Commits ffada9ce8/325d5b877/493691763.
 > - **W-unexport (compiler rename) DEFERRED — honest under-reach.** `InfoFromPersistedBead` is NOT renamed to
 >   `infoFromPersistedBead`: it is a test-fixture constructor at **~444 external call sites / 51 external test files**
->   (cmd/gc, internal/api, internal/worker) — the compiler rename breaks them all. The census ratchet ALREADY
+>   (cmd/pc, internal/api, internal/worker) — the compiler rename breaks them all. The census ratchet ALREADY
 >   enforces the non-test interior boundary at true zero; the needle stays as a permanent interior-zero-pin.
 >   Achieving the compiler boundary needs a separate mechanical **W-test-fixture** wave (migrate the ~523 test
 >   sites to a `sessiontest` shim / lowercase internal-package tests), then unexport all session codecs together.
@@ -182,7 +182,7 @@ Fold O2 + O4. `ApplyPatch` **returns the refreshed `Info` as a LOCAL fold** (not
 **Acceptance:** session interior (minus §5 exemptions) bead-free; API/worker on typed Store; dashboard perf tier preserved (`make dashboard-check` + no per-request bd hit regression).
 
 ## WI-7 — Front-door flip + compiler endgame `[ ]`
-`cmd/gc/class_store.go` + `api.State` accessors flip from `beads.XStore` wrappers to domain stores (`sessionsFrontDoor() *session.Store`, `ordersFrontDoor() *orders.Store`, `nudgesFrontDoor() *nudgequeue.Store`; mail already via `newCityMailProvider`), built from `resolve*Store` outputs (preserve capability assertions). Unexport the per-class codecs; convert the WI-0 ratchet guards into permanent zero-count pins; `frontdoor_di_guard_test.go` transition lists become permanent.
+`cmd/pc/class_store.go` + `api.State` accessors flip from `beads.XStore` wrappers to domain stores (`sessionsFrontDoor() *session.Store`, `ordersFrontDoor() *orders.Store`, `nudgesFrontDoor() *nudgequeue.Store`; mail already via `newCityMailProvider`), built from `resolve*Store` outputs (preserve capability assertions). Unexport the per-class codecs; convert the WI-0 ratchet guards into permanent zero-count pins; `frontdoor_di_guard_test.go` transition lists become permanent.
 **Acceptance:** typed-class codecs unexported (compiler-enforced boundary); census tests are zero-pins; work/graph accessors unchanged.
 
 ## Deferred follow-ups (tracked, not yet done)

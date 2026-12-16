@@ -1,6 +1,6 @@
 import type { DashboardSession } from './dashboard-sessions.js';
 
-// The lossy role/assignee → session resolution (gascity-dashboard-3ax).
+// The lossy role/assignee → session resolution (plasmacity-dashboard-3ax).
 //
 // This is the SINGLE implementation of the 4-step resolution used by run/bead
 // session joins. PRD risk R2 calls this join out as load-bearing for the
@@ -10,13 +10,13 @@ import type { DashboardSession } from './dashboard-sessions.js';
 // A bead's `assignee`, a sling `target`, and a role label are the same kind
 // of value: a role / pool / alias the supervisor resolves to a concrete
 // session at dispatch time. The dashboard re-derives that mapping from the
-// session list because gc does not expose the resolved id.
+// session list because pc does not expose the resolved id.
 
 /**
  * Resolves a role / assignee / target label to the concrete DashboardSession that
  * carries it, or null when none match. `active` sessions outrank non-active
  * (the caller wants the live agent); within a tier, first match wins
- * (deterministic given gc's recency-sorted iteration order).
+ * (deterministic given pc's recency-sorted iteration order).
  *
  * Pure: no IO, no mutation.
  */

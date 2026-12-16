@@ -65,8 +65,8 @@ func baseEnvelope() StartupEnvelope {
 	return StartupEnvelope{
 		Version: 1,
 		GC: GCSection{
-			CityPath:    "/data/projects/gc",
-			CityName:    "gc",
+			CityPath:    "/data/projects/pc",
+			CityName:    "pc",
 			Agent:       "worker-1",
 			Template:    "pool/worker",
 			SessionName: "gc--worker-1",
@@ -74,7 +74,7 @@ func baseEnvelope() StartupEnvelope {
 		Runtime: RuntimeSection{
 			Provider:    "claude",
 			Model:       "claude-opus-4-6",
-			WorkDir:     "/data/projects/gc",
+			WorkDir:     "/data/projects/pc",
 			RuntimeMode: "headless",
 		},
 		Resume: ResumeSection{

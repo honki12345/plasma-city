@@ -70,7 +70,7 @@ advisory_clear() {
 # first avoids archiving the message about to be sent) and again when the
 # server returns to healthy (the condition cleared, so no advisory should stay
 # open). Archiving retains the beads (closed, body kept), so history stays
-# queryable. Best-effort: a failed or absent `gc mail archive` is ignored
+# queryable. Best-effort: a failed or absent `pc mail archive` is ignored
 # (fails open — the worst case is the pre-sweep behavior, a lingering advisory
 # bead, never a lost alert).
 advisory_archive_superseded() {
@@ -79,6 +79,6 @@ advisory_archive_superseded() {
   _adv_limit="${3:-100}"
   [ -n "$_adv_subj" ] || return 0
   [ -n "$_adv_rcpt" ] || return 0
-  gc mail archive --to "$_adv_rcpt" --subject-prefix "$_adv_subj" \
+  pc mail archive --to "$_adv_rcpt" --subject-prefix "$_adv_subj" \
     --limit "$_adv_limit" >/dev/null 2>&1 || true
 }

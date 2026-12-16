@@ -4,12 +4,12 @@ import (
 	"context"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
-const planTestContract ContractVersion = "gascity.storage.test.v1"
+const planTestContract ContractVersion = "plasmacity.storage.test.v1"
 
 // planInertProvider fails every provider operation and records it. Planning may
 // call exactly one provider-facing method — ProviderFactory.New — so any
@@ -255,7 +255,7 @@ func planDescriptor(t *testing.T, binding BindingName, provider ProviderID, clas
 		ImplementationVersion:   "1.0.0",
 		Components: []ComponentDescriptor{{
 			ID:               ComponentID(string(binding) + "-main"),
-			Locator:          ComponentLocator("/var/lib/gascity/" + string(binding)),
+			Locator:          ComponentLocator("/var/lib/plasmacity/" + string(binding)),
 			PhysicalIdentity: PhysicalIdentity(string(binding) + "-physical"),
 			Classes:          classes,
 			Format:           "test-format",

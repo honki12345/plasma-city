@@ -4,13 +4,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TestListAllSessionBeads exercises the type+label union helper across the
 // matrix of bead shapes the production fleet has been observed to carry.
 // The motivating bug: canonical configured_named_session beads can lose
-// their gc:session label after a crash, but retain issue_type=session.
+// their pc:session label after a crash, but retain issue_type=session.
 // A label-only query strands them invisible. The union here makes both
 // type-only and label-only beads visible while still filtering out beads
 // that satisfy neither predicate.
@@ -28,7 +28,7 @@ func TestListAllSessionBeads(t *testing.T) {
 		t.Fatalf("create healthy session bead: %v", err)
 	}
 
-	// Bead with Type only and NO gc:session label — the production
+	// Bead with Type only and NO pc:session label — the production
 	// failure mode this whole change exists to fix.
 	typeOnly, err := store.Create(beads.Bead{
 		Title:    "type-only",

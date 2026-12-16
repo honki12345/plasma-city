@@ -126,7 +126,7 @@ class SentinelTest(unittest.TestCase):
         self.assertEqual(rep["counts"]["tcp_probe"], 1)
 
     def test_silent_client_that_gives_up_before_the_proxy_is_foreign(self):
-        # gc doctor's MySQL probe (proxyendpoint.ProbeSessionTimeout, 2s)
+        # pc doctor's MySQL probe (proxyendpoint.ProbeSessionTimeout, 2s)
         # waits for a greeting and gives up before bd 1.4's 5s close: the
         # client closes first, but only after sitting silent for seconds.
         rep = self.judge([

@@ -67,7 +67,7 @@ func TestSQLiteHasResidentOutside(t *testing.T) {
 		},
 		{
 			// The load-bearing row (ga-qdt5y.19). A closed relic is still read,
-			// reopened and claimed by id, and `gc storage migrate` never deletes
+			// reopened and claimed by id, and `pc storage migrate` never deletes
 			// the work store's pre-migration copy — so a predicate that skipped
 			// closed rows would certify this store clean and send that id back to
 			// a frozen copy that reads OPEN forever.
@@ -187,7 +187,7 @@ func TestSQLiteStoreIsANamespaceCensus(t *testing.T) {
 }
 
 // censusHandleStore models a decorator that carries HasResidentOutside
-// structurally — cmd/gc's emitting class store is held to every engine method
+// structurally — cmd/pc's emitting class store is held to every engine method
 // by a reflective guard, so it has no choice — while knowing perfectly well
 // whether its backing can answer.
 //

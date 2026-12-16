@@ -1,6 +1,6 @@
 package config
 
-import "github.com/gastownhall/gascity/internal/beadmeta"
+import "github.com/honki12345/plasma-city/internal/beadmeta"
 
 // The reserved-prefix table moved to internal/beadmeta, a stdlib-only leaf.
 // config's dependency cone reaches internal/git, internal/remotesource and

@@ -34,16 +34,16 @@ func TestClassifyInfraBlind(t *testing.T) {
 			wantBlind: false,
 		},
 		{
-			// "gc import install" is the remediation every pack-cache error
-			// carries and cmd/gc/cmd_import.go's own error prefix; the typed
+			// "pc import install" is the remediation every pack-cache error
+			// carries and cmd/pc/cmd_import.go's own error prefix; the typed
 			// blindness it stood in for is "locked but not cached".
-			name:      "gc import install failing is a verdict, not blindness",
-			result:    GateResult{Outcome: GateFail, ExitCode: exitCode(1), Stderr: `gc import install: pack "core" failed checksum verification`},
+			name:      "pc import install failing is a verdict, not blindness",
+			result:    GateResult{Outcome: GateFail, ExitCode: exitCode(1), Stderr: `pc import install: pack "core" failed checksum verification`},
 			wantBlind: false,
 		},
 		{
 			name:       "uncached pack import marker",
-			result:     GateResult{Outcome: GateFail, ExitCode: exitCode(2), Stderr: `remote import x is locked but not cached at /c; run "gc import install"`},
+			result:     GateResult{Outcome: GateFail, ExitCode: exitCode(2), Stderr: `remote import x is locked but not cached at /c; run "pc import install"`},
 			wantReason: "locked but not cached",
 			wantBlind:  true,
 		},

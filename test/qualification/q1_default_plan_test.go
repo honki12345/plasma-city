@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // TestQ1DefaultCityResolvesOneReservedBindingWithNoProvider is the load-bearing
@@ -26,7 +26,7 @@ import (
 func TestQ1DefaultCityResolvesOneReservedBindingWithNoProvider(t *testing.T) {
 	city := q1LoadCityFrom(t, map[string]string{"city.toml": q1MinimalNoStorageCity})
 	registry := q1EmptyFrozenRegistry(t)
-	pins := q1DefaultPins(q1Pin(storebinding.HQScope(), "gc", "hq"))
+	pins := q1DefaultPins(q1Pin(storebinding.HQScope(), "pc", "hq"))
 
 	plan, err := storebinding.ResolveStoragePlan(registry, city.EffectiveStorage(), pins, "")
 	if err != nil {
@@ -134,7 +134,7 @@ func TestQ1DefaultCityResolvesOneReservedBindingWithNoProvider(t *testing.T) {
 // other's callers.
 func TestQ1DefaultPlanEnumeratesHQAndEveryRigWorkspace(t *testing.T) {
 	pins := q1DefaultPins(
-		q1Pin(storebinding.HQScope(), "gc", "hq"),
+		q1Pin(storebinding.HQScope(), "pc", "hq"),
 		q1Pin(storebinding.RigScope("zeta"), "gz", "zeta"),
 		q1Suspended(q1Pin(storebinding.RigScope("alpha"), "ga", "alpha")),
 		q1Pin(storebinding.RigScope("mu"), "gm", "mu"),
@@ -201,7 +201,7 @@ func TestQ1DefaultPlanEnumeratesHQAndEveryRigWorkspace(t *testing.T) {
 func TestQ1DefaultPlanGroupsSharedWorkspacesOnce(t *testing.T) {
 	t.Run("shared", func(t *testing.T) {
 		plan := q1MustResolve(t, q1DefaultPins(
-			q1Pin(storebinding.HQScope(), "gc", "shared-ledger"),
+			q1Pin(storebinding.HQScope(), "pc", "shared-ledger"),
 			q1Pin(storebinding.RigScope("alpha"), "ga", "shared-ledger"),
 			q1Pin(storebinding.RigScope("beta"), "gb", "shared-ledger"),
 		))
@@ -229,7 +229,7 @@ func TestQ1DefaultPlanGroupsSharedWorkspacesOnce(t *testing.T) {
 
 	t.Run("scoped", func(t *testing.T) {
 		plan := q1MustResolve(t, q1DefaultPins(
-			q1Pin(storebinding.HQScope(), "gc", "hq"),
+			q1Pin(storebinding.HQScope(), "pc", "hq"),
 			q1Pin(storebinding.RigScope("alpha"), "ga", "alpha"),
 			q1Pin(storebinding.RigScope("beta"), "gb", "beta"),
 		))
@@ -257,14 +257,14 @@ func TestQ1DefaultPlanGroupsSharedWorkspacesOnce(t *testing.T) {
 // observation would pass the first leg on its own.
 func TestQ1PinnedBootstrapIdentitiesDoNotFollowMutableMetadata(t *testing.T) {
 	recorded := q1DefaultPins(
-		q1Pin(storebinding.HQScope(), "gc", "hq-ledger"),
+		q1Pin(storebinding.HQScope(), "pc", "hq-ledger"),
 		q1Pin(storebinding.RigScope("alpha"), "ga", "alpha-ledger"),
 	)
 	recorded.Recorded = true
 
 	agreeing := recorded
 	agreeing.Observed = []storebinding.WorkScopePin{
-		q1Pin(storebinding.HQScope(), "gc", "hq-ledger"),
+		q1Pin(storebinding.HQScope(), "pc", "hq-ledger"),
 		q1Pin(storebinding.RigScope("alpha"), "ga", "alpha-ledger"),
 	}
 	if _, err := storebinding.ResolveStoragePlan(q1EmptyFrozenRegistry(t), q1DefaultStorage(), agreeing, ""); err != nil {
@@ -273,7 +273,7 @@ func TestQ1PinnedBootstrapIdentitiesDoNotFollowMutableMetadata(t *testing.T) {
 
 	drifted := recorded
 	drifted.Observed = []storebinding.WorkScopePin{
-		q1Pin(storebinding.HQScope(), "gc", "hq-ledger"),
+		q1Pin(storebinding.HQScope(), "pc", "hq-ledger"),
 		q1Pin(storebinding.RigScope("alpha"), "ga", "alpha-ledger-moved"),
 	}
 	if _, err := storebinding.ResolveStoragePlan(q1EmptyFrozenRegistry(t), q1DefaultStorage(), drifted, ""); !errors.Is(err, storebinding.ErrWorkPinDrift) {
@@ -282,7 +282,7 @@ func TestQ1PinnedBootstrapIdentitiesDoNotFollowMutableMetadata(t *testing.T) {
 
 	renamed := recorded
 	renamed.Observed = []storebinding.WorkScopePin{
-		q1Pin(storebinding.HQScope(), "gc", "hq-ledger"),
+		q1Pin(storebinding.HQScope(), "pc", "hq-ledger"),
 		q1Pin(storebinding.RigScope("renamed"), "ga", "alpha-ledger"),
 	}
 	if _, err := storebinding.ResolveStoragePlan(q1EmptyFrozenRegistry(t), q1DefaultStorage(), renamed, ""); !errors.Is(err, storebinding.ErrWorkPinDrift) {
@@ -297,13 +297,13 @@ func TestQ1PinnedBootstrapIdentitiesDoNotFollowMutableMetadata(t *testing.T) {
 // plan deliberately does not hold.
 func TestQ1DefaultPlanSelectsWorkspacesByExactPrefix(t *testing.T) {
 	plan := q1MustResolve(t, q1DefaultPins(
-		q1Pin(storebinding.HQScope(), "gc", "hq"),
+		q1Pin(storebinding.HQScope(), "pc", "hq"),
 		q1Pin(storebinding.RigScope("alpha"), "ga", "alpha"),
 	))
 	work := plan.WorkPlan()
 
 	for id, want := range map[string]storebinding.WorkScope{
-		"gc-1a2b": storebinding.HQScope(),
+		"pc-1a2b": storebinding.HQScope(),
 		"ga-9z8y": storebinding.RigScope("alpha"),
 	} {
 		scope, matched, err := work.PrefixScopeForID(id)
@@ -333,8 +333,8 @@ func TestQ1DefaultPlanSelectsWorkspacesByExactPrefix(t *testing.T) {
 // at read time.
 func TestQ1DefaultPlanRejectsUnselectableWorkspacePrefixes(t *testing.T) {
 	_, err := storebinding.ResolveStoragePlan(q1EmptyFrozenRegistry(t), q1DefaultStorage(), q1DefaultPins(
-		q1Pin(storebinding.HQScope(), "gc", "hq"),
-		q1Pin(storebinding.RigScope("alpha"), "gc", "alpha"),
+		q1Pin(storebinding.HQScope(), "pc", "hq"),
+		q1Pin(storebinding.RigScope("alpha"), "pc", "alpha"),
 	), "")
 	if !errors.Is(err, storebinding.ErrInvalidWorkPin) {
 		t.Fatalf("two workspaces sharing prefix %q resolved with %v, want a %v", "gc", err, storebinding.ErrInvalidWorkPin)

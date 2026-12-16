@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/gastownhall/gascity/internal/config/city",
+  "$id": "https://github.com/honki12345/plasma-city/internal/config/city",
   "$ref": "#/$defs/City",
   "$defs": {
     "ACPSessionConfig": {
@@ -41,23 +41,23 @@
         },
         "write_auth_verify_key": {
           "type": "string",
-          "description": "WriteAuthVerifyKey, when set, requires every mutating request to an\nalready-registered city — the per-city routes under /v0/city/{cityName} —\nto carry a signed write grant from a configured trusted authority. It\ngates all per-city writes (beads, mail, sessions, agents, and config), not\nonly config edits. City registry creation (POST /v0/city) is not covered:\na grant binds a path-resident city name, which a not-yet-created city\nlacks, so creation stays governed by the supervisor-registry guards.\nBuilt-in callers (the bundled gc API client and dashboard SPA) send only\nthe CSRF header and mint no grant, so enabling this gate turns their direct\ncity mutations away with a clear 401; such deployments front mutations\nthrough the trusted authority that mints grants instead. The value is one\nor more \"kid:base64-ed25519-pubkey\" entries, comma separated.\nThe GC_CITY_WRITE_PUBKEY env var overrides this. Grant revocation via an\nepoch floor is an ops-plane control set only through the\nGC_CITY_WRITE_EPOCH_FLOOR env var; it has no config field. On hosted\nmulti-tenant deployments the GC_CITY_WRITE_CID env var (ops-plane only,\nno config field) additionally binds the gate to the controller's own\ncity id: every grant must then carry that exact cid claim, failing\nclosed on a mismatching or missing cid."
+          "description": "WriteAuthVerifyKey, when set, requires every mutating request to an\nalready-registered city — the per-city routes under /v0/city/{cityName} —\nto carry a signed write grant from a configured trusted authority. It\ngates all per-city writes (beads, mail, sessions, agents, and config), not\nonly config edits. City registry creation (POST /v0/city) is not covered:\na grant binds a path-resident city name, which a not-yet-created city\nlacks, so creation stays governed by the supervisor-registry guards.\nBuilt-in callers (the bundled pc API client and dashboard SPA) send only\nthe CSRF header and mint no grant, so enabling this gate turns their direct\ncity mutations away with a clear 401; such deployments front mutations\nthrough the trusted authority that mints grants instead. The value is one\nor more \"kid:base64-ed25519-pubkey\" entries, comma separated.\nThe PC_CITY_WRITE_PUBKEY env var overrides this. Grant revocation via an\nepoch floor is an ops-plane control set only through the\nPC_CITY_WRITE_EPOCH_FLOOR env var; it has no config field. On hosted\nmulti-tenant deployments the PC_CITY_WRITE_CID env var (ops-plane only,\nno config field) additionally binds the gate to the controller's own\ncity id: every grant must then carry that exact cid claim, failing\nclosed on a mismatching or missing cid."
         },
         "write_auth_required": {
           "type": "boolean",
-          "description": "WriteAuthRequired makes a missing or empty WriteAuthVerifyKey a startup\nerror instead of silently disabling the gate, so a config that intends to\ngate writes fails closed if the key is ever dropped. The\nGC_CITY_WRITE_REQUIRED=1 env var has the same effect."
+          "description": "WriteAuthRequired makes a missing or empty WriteAuthVerifyKey a startup\nerror instead of silently disabling the gate, so a config that intends to\ngate writes fails closed if the key is ever dropped. The\nPC_CITY_WRITE_REQUIRED=1 env var has the same effect."
         },
         "write_auth_allow_unverified": {
           "type": "boolean",
-          "description": "WriteAuthAllowUnverified acknowledges running a non-loopback bind with\nallow_mutations and NO write-auth verify key — an unauthenticated write\nplane fronted only by the network. Without it, that combination is a\nfail-closed startup error (gate G10) so a hardened deployment cannot boot\nwide open by omission. Set it (or GC_CITY_WRITE_ALLOW_UNVERIFIED=1) only for\na network-fronted deployment that intentionally trusts its perimeter."
+          "description": "WriteAuthAllowUnverified acknowledges running a non-loopback bind with\nallow_mutations and NO write-auth verify key — an unauthenticated write\nplane fronted only by the network. Without it, that combination is a\nfail-closed startup error (gate G10) so a hardened deployment cannot boot\nwide open by omission. Set it (or PC_CITY_WRITE_ALLOW_UNVERIFIED=1) only for\na network-fronted deployment that intentionally trusts its perimeter."
         },
         "read_auth_verify_key": {
           "type": "string",
-          "description": "ReadAuthVerifyKey, when set, requires every read (GET/HEAD) of an\nalready-registered city on the typed per-city API — the routes under\n/v0/city/{cityName} — to carry a signed read grant from a configured\ntrusted authority. It is the read-side twin of WriteAuthVerifyKey, adding\nin-process, grant-based admission control to the typed city read surface\n(beads, mail, sessions, agent transcripts) instead of trusting network\nposition.\n\nScope boundary: this gate covers ONLY the typed /v0/city/{cityName} read\nroutes. It does NOT cover other surfaces on the same listener that can also\nexpose per-city data: the supervisor-scope aggregate event feed (/v0/events\nand /v0/events/stream, which multiplex every running city's events), the\ndefault-on dashboard host plane (/api/*, including its /api/city/{cityName}/*\nsamplers, run detail, run diff, and config reads), and the supervisor-scope\nroutes /v0/cities, /health, /v0/readiness, /v0/provider-readiness, the\nOpenAPI document, and the dashboard SPA shell. On a non-localhost bind, the\nonly complete mitigation is to front the whole listener with the\ngrant-minting authority/edge (the intended deployment), which protects\nevery surface above. Disabling the dashboard host plane with\nGC_SUPERVISOR_DASHBOARD=0 is additive, not a substitute: it closes /api/*\nonly, while the supervisor-scope event feed /v0/events and\n/v0/events/stream stays readable by network position until the follow-up\nsupervisor-scope grant lands. Gating those feeds is tracked as that\nfollow-up work.\n\nBuilt-in callers (the bundled gc API client and dashboard SPA) mint no\ngrant, so enabling this gate turns their direct /v0/city reads away with a\nclear 401; such deployments front reads through the authority that mints\ngrants. The value is one or more \"kid:base64-ed25519-pubkey\" entries, comma\nseparated. The GC_CITY_READ_PUBKEY env var overrides this. Grant revocation\nvia an epoch floor is an ops-plane control set only through the\nGC_CITY_READ_EPOCH_FLOOR env var; it has no config field."
+          "description": "ReadAuthVerifyKey, when set, requires every read (GET/HEAD) of an\nalready-registered city on the typed per-city API — the routes under\n/v0/city/{cityName} — to carry a signed read grant from a configured\ntrusted authority. It is the read-side twin of WriteAuthVerifyKey, adding\nin-process, grant-based admission control to the typed city read surface\n(beads, mail, sessions, agent transcripts) instead of trusting network\nposition.\n\nScope boundary: this gate covers ONLY the typed /v0/city/{cityName} read\nroutes. It does NOT cover other surfaces on the same listener that can also\nexpose per-city data: the supervisor-scope aggregate event feed (/v0/events\nand /v0/events/stream, which multiplex every running city's events), the\ndefault-on dashboard host plane (/api/*, including its /api/city/{cityName}/*\nsamplers, run detail, run diff, and config reads), and the supervisor-scope\nroutes /v0/cities, /health, /v0/readiness, /v0/provider-readiness, the\nOpenAPI document, and the dashboard SPA shell. On a non-localhost bind, the\nonly complete mitigation is to front the whole listener with the\ngrant-minting authority/edge (the intended deployment), which protects\nevery surface above. Disabling the dashboard host plane with\nPC_SUPERVISOR_DASHBOARD=0 is additive, not a substitute: it closes /api/*\nonly, while the supervisor-scope event feed /v0/events and\n/v0/events/stream stays readable by network position until the follow-up\nsupervisor-scope grant lands. Gating those feeds is tracked as that\nfollow-up work.\n\nBuilt-in callers (the bundled pc API client and dashboard SPA) mint no\ngrant, so enabling this gate turns their direct /v0/city reads away with a\nclear 401; such deployments front reads through the authority that mints\ngrants. The value is one or more \"kid:base64-ed25519-pubkey\" entries, comma\nseparated. The PC_CITY_READ_PUBKEY env var overrides this. Grant revocation\nvia an epoch floor is an ops-plane control set only through the\nPC_CITY_READ_EPOCH_FLOOR env var; it has no config field."
         },
         "read_auth_required": {
           "type": "boolean",
-          "description": "ReadAuthRequired makes a missing or empty ReadAuthVerifyKey a startup error\ninstead of silently disabling the gate, so a config that intends to gate\nreads fails closed if the key is ever dropped. The GC_CITY_READ_REQUIRED=1\nenv var has the same effect."
+          "description": "ReadAuthRequired makes a missing or empty ReadAuthVerifyKey a startup error\ninstead of silently disabling the gate, so a config that intends to gate\nreads fails closed if the key is ever dropped. The PC_CITY_READ_REQUIRED=1\nenv var has the same effect."
         }
       },
       "additionalProperties": false,
@@ -84,7 +84,7 @@
         },
         "tmux_alias": {
           "type": "string",
-          "description": "TmuxAlias overrides the tmux session_name for pool and factory-created\nmanual sessions of this agent. When unset, sessions fall back to the\nuniversal derivation (\"s-\u003cbeadID\u003e\" for ad-hoc sessions,\n\"\u003cbasename\u003e-\u003cbeadID\u003e\" for pool sessions). When set, it is expanded as a\nGo text/template using the same PathContext fields as work_dir /\nsession_setup (Agent, AgentBase, Rig, RigRoot, CityRoot, CityName,\nDefaultBranch), sanitized for tmux, and validated as an explicit session name. For pool\nsessions, a live-name collision appends the bead ID as a deterministic\nsuffix. For manual `gc session new` sessions, tmux_alias becomes the\nexplicit session_name and takes precedence over --alias, which remains the\ncommand/mail alias; duplicate explicit names fail closed. Configured named\nsessions keep their named-session runtime name instead of using\ntmux_alias. When no --alias is supplied, work_dir templates that use\n{{.Agent}} see the resolved tmux_alias as the concrete session identity."
+          "description": "TmuxAlias overrides the tmux session_name for pool and factory-created\nmanual sessions of this agent. When unset, sessions fall back to the\nuniversal derivation (\"s-\u003cbeadID\u003e\" for ad-hoc sessions,\n\"\u003cbasename\u003e-\u003cbeadID\u003e\" for pool sessions). When set, it is expanded as a\nGo text/template using the same PathContext fields as work_dir /\nsession_setup (Agent, AgentBase, Rig, RigRoot, CityRoot, CityName,\nDefaultBranch), sanitized for tmux, and validated as an explicit session name. For pool\nsessions, a live-name collision appends the bead ID as a deterministic\nsuffix. For manual `pc session new` sessions, tmux_alias becomes the\nexplicit session_name and takes precedence over --alias, which remains the\ncommand/mail alias; duplicate explicit names fail closed. Configured named\nsessions keep their named-session runtime name instead of using\ntmux_alias. When no --alias is supplied, work_dir templates that use\n{{.Agent}} see the resolved tmux_alias as the concrete session identity."
         },
         "scope": {
           "type": "string",
@@ -96,7 +96,7 @@
         },
         "suspended": {
           "type": "boolean",
-          "description": "Suspended prevents the reconciler from spawning this agent. Toggle with gc agent suspend/resume."
+          "description": "Suspended prevents the reconciler from spawning this agent. Toggle with pc agent suspend/resume."
         },
         "pre_start": {
           "items": {
@@ -111,7 +111,7 @@
         },
         "nudge": {
           "type": "string",
-          "description": "Nudge is text typed into the agent's session after startup.\nUsed for CLI agents that don't accept command-line prompts. For a known\npool session whose trigger remains unclaimed after the 90-second recovery\ngrace period, an empty or whitespace-only Nudge does not opt out: it sends\n\"Run gc hook --claim --drain-ack --json now; if it returns work, execute\nit immediately.\" This fallback applies only to the initial stalled-claim\nrecovery; continuation-claim recovery remains configured-only. Unknown\ntemplates receive no fallback."
+          "description": "Nudge is text typed into the agent's session after startup.\nUsed for CLI agents that don't accept command-line prompts. For a known\npool session whose trigger remains unclaimed after the 90-second recovery\ngrace period, an empty or whitespace-only Nudge does not opt out: it sends\n\"Run pc hook --claim --drain-ack --json now; if it returns work, execute\nit immediately.\" This fallback applies only to the initial stalled-claim\nrecovery; continuation-claim recovery remains configured-only. Unknown\ntemplates receive no fallback."
         },
         "session": {
           "type": "string",
@@ -204,11 +204,11 @@
         },
         "min_active_sessions": {
           "type": "integer",
-          "description": "MinActiveSessions is the minimum number of sessions to keep alive.\nAgent-level only. Counts against rig/workspace caps. Replaces pool.min.\nThis controls pool sessions independently of [[named_session]]\nmode=\"always\"; both produce sessions, and gc doctor reports accidental\ncombinations."
+          "description": "MinActiveSessions is the minimum number of sessions to keep alive.\nAgent-level only. Counts against rig/workspace caps. Replaces pool.min.\nThis controls pool sessions independently of [[named_session]]\nmode=\"always\"; both produce sessions, and pc doctor reports accidental\ncombinations."
         },
         "scale_check": {
           "type": "string",
-          "description": "ScaleCheck is a shell command template whose output reports new\nunassigned session demand. In bead-backed reconciliation this is\nadditive: assigned work is resumed separately, and ScaleCheck reports\nonly how many new generic sessions to start, still bounded by all cap\nlevels. Legacy no-store evaluation continues to treat the output as\nthe desired session count. If it contains Go template placeholders, gc\nexpands them using the same PathContext fields as work_dir and\nsession_setup (Agent, AgentBase, Rig, RigRoot, CityRoot, CityName,\nDefaultBranch) before running the command."
+          "description": "ScaleCheck is a shell command template whose output reports new\nunassigned session demand. In bead-backed reconciliation this is\nadditive: assigned work is resumed separately, and ScaleCheck reports\nonly how many new generic sessions to start, still bounded by all cap\nlevels. Legacy no-store evaluation continues to treat the output as\nthe desired session count. If it contains Go template placeholders, pc\nexpands them using the same PathContext fields as work_dir and\nsession_setup (Agent, AgentBase, Rig, RigRoot, CityRoot, CityName,\nDefaultBranch) before running the command."
         },
         "drain_timeout": {
           "type": "string",
@@ -217,11 +217,11 @@
         },
         "on_boot": {
           "type": "string",
-          "description": "OnBoot is a shell command template run once at controller startup for\nthis agent. If it contains Go template placeholders, gc expands them\nusing the same PathContext fields as work_dir and session_setup\n(Agent, AgentBase, Rig, RigRoot, CityRoot, CityName, DefaultBranch)\nbefore running the command."
+          "description": "OnBoot is a shell command template run once at controller startup for\nthis agent. If it contains Go template placeholders, pc expands them\nusing the same PathContext fields as work_dir and session_setup\n(Agent, AgentBase, Rig, RigRoot, CityRoot, CityName, DefaultBranch)\nbefore running the command."
         },
         "on_death": {
           "type": "string",
-          "description": "OnDeath is a shell command template run when a session dies unexpectedly.\nIf it contains Go template placeholders, gc expands them using the same\nPathContext fields as work_dir and session_setup (Agent, AgentBase,\nRig, RigRoot, CityRoot, CityName, DefaultBranch) before running the\ncommand."
+          "description": "OnDeath is a shell command template run when a session dies unexpectedly.\nIf it contains Go template placeholders, pc expands them using the same\nPathContext fields as work_dir and session_setup (Agent, AgentBase,\nRig, RigRoot, CityRoot, CityName, DefaultBranch) before running the\ncommand."
         },
         "namepool": {
           "type": "string",
@@ -229,11 +229,11 @@
         },
         "work_query": {
           "type": "string",
-          "description": "WorkQuery is the shell command template to find available work for this\nagent. If it contains Go template placeholders, gc expands them using\nthe same PathContext fields as work_dir and session_setup (Agent,\nAgentBase, Rig, RigRoot, CityRoot, CityName, DefaultBranch) before\nprobe, hook, and prompt-context execution. Used by gc hook and available in prompt\ntemplates as {{.WorkQuery}}.\nIf unset, Gas City uses a three-tier default query:\n  1. in_progress work assigned to this session/alias (crash recovery)\n  2. ready work assigned to this session/alias (pre-assigned work)\n  3. ready unassigned work with gc.routed_to=\u003cqualified-name\u003e\nWhen the controller probes for demand without session context, only the\nrouted_to tier applies. Override to integrate with external task systems."
+          "description": "WorkQuery is the shell command template to find available work for this\nagent. If it contains Go template placeholders, pc expands them using\nthe same PathContext fields as work_dir and session_setup (Agent,\nAgentBase, Rig, RigRoot, CityRoot, CityName, DefaultBranch) before\nprobe, hook, and prompt-context execution. Used by pc hook and available in prompt\ntemplates as {{.WorkQuery}}.\nIf unset, Plasma City uses a three-tier default query:\n  1. in_progress work assigned to this session/alias (crash recovery)\n  2. ready work assigned to this session/alias (pre-assigned work)\n  3. ready unassigned work with pc.routed_to=\u003cqualified-name\u003e\nWhen the controller probes for demand without session context, only the\nrouted_to tier applies. Override to integrate with external task systems."
         },
         "sling_query": {
           "type": "string",
-          "description": "SlingQuery is the command template to route a bead to this session config.\nIf it contains Go template placeholders, gc expands them using the same\nPathContext fields as work_dir and session_setup (Agent, AgentBase,\nRig, RigRoot, CityRoot, CityName, DefaultBranch) before replacing {}\nwith the bead ID. Used by gc sling to make a bead visible to the target's work_query.\nThe placeholder {} is replaced with the bead ID at runtime.\nDefault for all agents:\n\"bd update {} --set-metadata gc.routed_to=\u003cqualified-name\u003e\".\nRouting is metadata-based; sling stamps the target template and the\nreconciler/scale_check paths decide when sessions are created.\nCustom sling_query and work_query can be overridden independently."
+          "description": "SlingQuery is the command template to route a bead to this session config.\nIf it contains Go template placeholders, pc expands them using the same\nPathContext fields as work_dir and session_setup (Agent, AgentBase,\nRig, RigRoot, CityRoot, CityName, DefaultBranch) before replacing {}\nwith the bead ID. Used by pc sling to make a bead visible to the target's work_query.\nThe placeholder {} is replaced with the bead ID at runtime.\nDefault for all agents:\n\"bd update {} --set-metadata pc.routed_to=\u003cqualified-name\u003e\".\nRouting is metadata-based; sling stamps the target template and the\nreconciler/scale_check paths decide when sessions are created.\nCustom sling_query and work_query can be overridden independently."
         },
         "idle_timeout": {
           "type": "string",
@@ -257,7 +257,7 @@
         },
         "auto_reclaim_stale_claims": {
           "type": "boolean",
-          "description": "AutoReclaimStaleClaims opts this agent into gc hook --claim attempting\na scoped stale-lease reclaim (via `bd reclaim --id`) when a\nroute-matched candidate's only claim blocker is an existing assignee.\nOff by default; staleness is decided entirely by bd's own lease TTL."
+          "description": "AutoReclaimStaleClaims opts this agent into pc hook --claim attempting\na scoped stale-lease reclaim (via `bd reclaim --id`) when a\nroute-matched candidate's only claim blocker is an existing assignee.\nOff by default; staleness is decided entirely by bd's own lease TTL."
         },
         "install_agent_hooks": {
           "items": {
@@ -289,11 +289,11 @@
             "type": "string"
           },
           "type": "array",
-          "description": "SessionSetup is a list of shell commands run after session creation.\nEach command is a template string supporting placeholders:\n{{.Session}}, {{.Agent}}, {{.AgentBase}}, {{.Rig}}, {{.RigRoot}},\n{{.CityRoot}}, {{.CityName}}, {{.WorkDir}}, {{.DefaultBranch}}.\n{{.DefaultBranch}} is the rig's configured default_branch (empty for\ncity-scoped agents and rigs that record none); it is never probed from\ngit, so scripts should keep their own origin/HEAD fallback.\nCommands run in gc's process (not inside the agent session) via sh -c.\nOn failure, the last 4 KiB of the command's stdout/stderr is included\nin the error and may appear in controller and reconciler logs; avoid\nset -x or echoing secrets in setup commands."
+          "description": "SessionSetup is a list of shell commands run after session creation.\nEach command is a template string supporting placeholders:\n{{.Session}}, {{.Agent}}, {{.AgentBase}}, {{.Rig}}, {{.RigRoot}},\n{{.CityRoot}}, {{.CityName}}, {{.WorkDir}}, {{.DefaultBranch}}.\n{{.DefaultBranch}} is the rig's configured default_branch (empty for\ncity-scoped agents and rigs that record none); it is never probed from\ngit, so scripts should keep their own origin/HEAD fallback.\nCommands run in pc's process (not inside the agent session) via sh -c.\nOn failure, the last 4 KiB of the command's stdout/stderr is included\nin the error and may appear in controller and reconciler logs; avoid\nset -x or echoing secrets in setup commands."
         },
         "session_setup_script": {
           "type": "string",
-          "description": "SessionSetupScript is the path to a script run after session_setup commands.\nRelative paths resolve against the declaring config file's directory\n(pack-safe). Paths prefixed with \"//\" resolve against the city root.\nThe script receives context via environment variables (GC_SESSION plus\nexisting GC_* vars). On failure, the last 4 KiB of the script's\nstdout/stderr is included in the error and may appear in controller\nand reconciler logs; avoid set -x or echoing secrets in setup scripts."
+          "description": "SessionSetupScript is the path to a script run after session_setup commands.\nRelative paths resolve against the declaring config file's directory\n(pack-safe). Paths prefixed with \"//\" resolve against the city root.\nThe script receives context via environment variables (PC_SESSION plus\nexisting PC_* vars). On failure, the last 4 KiB of the script's\nstdout/stderr is included in the error and may appear in controller\nand reconciler logs; avoid set -x or echoing secrets in setup scripts."
         },
         "session_live": {
           "items": {
@@ -326,7 +326,7 @@
         },
         "inject_assigned_skills": {
           "type": "boolean",
-          "description": "InjectAssignedSkills controls whether gc appends an\n\"assigned skills\" appendix to the agent's rendered prompt. The\nappendix lists every skill visible to this agent, partitioned\ninto (assigned-to-you, shared-with-every-agent), so agents\nsharing a scope-root sink can tell which skills are their\nspecialization vs which are the city-wide set.\n\nPointer tri-state:\n  nil   -\u003e inherit: inject when the agent has a vendor sink\n  *true -\u003e explicitly inject (equivalent to the default)\n  *false -\u003e disable; the template is responsible for rendering\n            any skill guidance itself"
+          "description": "InjectAssignedSkills controls whether pc appends an\n\"assigned skills\" appendix to the agent's rendered prompt. The\nappendix lists every skill visible to this agent, partitioned\ninto (assigned-to-you, shared-with-every-agent), so agents\nsharing a scope-root sink can tell which skills are their\nspecialization vs which are the city-wide set.\n\nPointer tri-state:\n  nil   -\u003e inherit: inject when the agent has a vendor sink\n  *true -\u003e explicitly inject (equivalent to the default)\n  *false -\u003e disable; the template is responsible for rendering\n            any skill guidance itself"
         },
         "attach": {
           "type": "boolean",
@@ -1060,7 +1060,7 @@
         },
         "event_hooks": {
           "type": "boolean",
-          "description": "EventHooks controls installation of the bead event-forwarding hooks\n(.beads/hooks/on_create,on_update,on_close) that shell out to\n`gc event emit` on every bead write. Defaults to true. Set to false\nonce the controller's native cache-events already observe bead changes\n(the bd_hooks doctor gate): the lifecycle then removes the event hooks\n(leaving git hooks untouched) and stops reinstalling them, clearing the\nper-write churn and the native-store gate.",
+          "description": "EventHooks controls installation of the bead event-forwarding hooks\n(.beads/hooks/on_create,on_update,on_close) that shell out to\n`pc event emit` on every bead write. Defaults to true. Set to false\nonce the controller's native cache-events already observe bead changes\n(the bd_hooks doctor gate): the lifecycle then removes the event hooks\n(leaving git hooks untouched) and stops reinstalling them, clearing the\nper-write churn and the native-store gate.",
           "default": true
         },
         "bd_compatibility": {
@@ -1069,7 +1069,7 @@
             "bd-1.0.4",
             "bd-1.0.5"
           ],
-          "description": "BDCompatibility selects the bd CLI semantics Gas City may rely on.\nEmpty defaults to \"bd-1.0.4\", which keeps claimable work history-backed\nand avoids bd ready/list flags that are unavailable or incomplete in bd\n1.0.4."
+          "description": "BDCompatibility selects the bd CLI semantics Plasma City may rely on.\nEmpty defaults to \"bd-1.0.4\", which keeps claimable work history-backed\nand avoids bd ready/list flags that are unavailable or incomplete in bd\n1.0.4."
         },
         "conditional_writes": {
           "type": "string",
@@ -1237,7 +1237,7 @@
         },
         "doctor": {
           "$ref": "#/$defs/DoctorConfig",
-          "description": "Doctor configures gc doctor thresholds and policy toggles\n(worktree size warnings, nested-worktree auto-prune)."
+          "description": "Doctor configures pc doctor thresholds and policy toggles\n(worktree size warnings, nested-worktree auto-prune)."
         },
         "maintenance": {
           "$ref": "#/$defs/MaintenanceConfig",
@@ -1286,7 +1286,7 @@
       "required": [
         "workspace"
       ],
-      "description": "City is the top-level configuration for a Gas City instance."
+      "description": "City is the top-level configuration for a Plasma City instance."
     },
     "ContextAdvisory": {
       "properties": {
@@ -1391,7 +1391,7 @@
         },
         "dolt_stop_timeout": {
           "type": "string",
-          "description": "DoltStopTimeout is the SIGTERM→SIGKILL grace period for the managed dolt\nsubprocess during stop, unregister, restart, and startup/recovery\ncleanup. Independent of ShutdownTimeout (which gates agent drain) so a\nslow session drain cannot steal dolt's flush window. Duration string\n(e.g., \"30s\", \"1m\"). A too-short value risks SIGKILL during a journal\nindex update or manifest rotation, which corrupts dolt's chunk journal\n(see gastownhall/gascity#2090). Defaults to \"30s\", which absorbs the\nlongest observed flush window on commodity SSDs without unduly delaying\nunregister. Set to \"0s\" for immediate SIGKILL with no grace. Negative\nvalues are rejected at config load. Note: when a city is stopped via the\ncontroller (`gc stop` while a controller is running), the standalone\ncontroller-stop wait budget is `shutdown_timeout` + 15s (20s at the\ndefault `shutdown_timeout` of \"5s\"); a `dolt_stop_timeout` larger than\nthat budget can be cut short on that path even though the direct\nstop/unregister path always honors the full grace.",
+          "description": "DoltStopTimeout is the SIGTERM→SIGKILL grace period for the managed dolt\nsubprocess during stop, unregister, restart, and startup/recovery\ncleanup. Independent of ShutdownTimeout (which gates agent drain) so a\nslow session drain cannot steal dolt's flush window. Duration string\n(e.g., \"30s\", \"1m\"). A too-short value risks SIGKILL during a journal\nindex update or manifest rotation, which corrupts dolt's chunk journal\n(see honki12345/plasma-city#2090). Defaults to \"30s\", which absorbs the\nlongest observed flush window on commodity SSDs without unduly delaying\nunregister. Set to \"0s\" for immediate SIGKILL with no grace. Negative\nvalues are rejected at config load. Note: when a city is stopped via the\ncontroller (`pc stop` while a controller is running), the standalone\ncontroller-stop wait budget is `shutdown_timeout` + 15s (20s at the\ndefault `shutdown_timeout` of \"5s\"); a `dolt_stop_timeout` larger than\nthat budget can be cut short on that path even though the direct\nstop/unregister path always honors the full grace.",
           "default": "30s"
         },
         "dolt_start_address_in_use_retry_window": {
@@ -1405,7 +1405,7 @@
         },
         "wisp_ttl": {
           "type": "string",
-          "description": "WispTTL is how long a closed wisp (an ephemeral v1 formula-run bead) survives\nbefore being purged. Go duration string (e.g., \"24h\", or \"168h\" for seven\ndays). Day units are not accepted: a value such as \"7d\" does not parse, so\n`gc start --foreground` refuses it and otherwise wisp GC stays disabled.\nWisp GC is disabled unless both WispGCInterval and WispTTL are set."
+          "description": "WispTTL is how long a closed wisp (an ephemeral v1 formula-run bead) survives\nbefore being purged. Go duration string (e.g., \"24h\", or \"168h\" for seven\ndays). Day units are not accepted: a value such as \"7d\" does not parse, so\n`pc start --foreground` refuses it and otherwise wisp GC stays disabled.\nWisp GC is disabled unless both WispGCInterval and WispTTL are set."
         },
         "drift_drain_timeout": {
           "type": "string",
@@ -1435,12 +1435,12 @@
             "legacy",
             "supervisor"
           ],
-          "description": "NudgeDispatcher selects how queued nudges get delivered to running\nsessions. \"legacy\" (default) auto-spawns a per-session `gc nudge poll`\nprocess that polls the file-backed queue every 2s. \"supervisor\" runs\nthe delivery loop inside the city runtime instead, with a unix-socket\nwake fast path triggered by enqueue, eliminating the per-session bd\nshellout storm.",
+          "description": "NudgeDispatcher selects how queued nudges get delivered to running\nsessions. \"legacy\" (default) auto-spawns a per-session `pc nudge poll`\nprocess that polls the file-backed queue every 2s. \"supervisor\" runs\nthe delivery loop inside the city runtime instead, with a unix-socket\nwake fast path triggered by enqueue, eliminating the per-session bd\nshellout storm.",
           "default": "legacy"
         },
         "auto_restart_on_drift": {
           "type": "boolean",
-          "description": "AutoRestartOnDrift controls whether `gc start` automatically restarts\nthe supervisor when it detects the running supervisor's binary or\npack snapshot has drifted from on-disk state. Nil (unset) defaults\nto true — operators get the correct-by-default behavior. Set to\nfalse as a global kill switch (e.g., for production cities where a\nrebuild on the host should not auto-restart the supervisor).",
+          "description": "AutoRestartOnDrift controls whether `pc start` automatically restarts\nthe supervisor when it detects the running supervisor's binary or\npack snapshot has drifted from on-disk state. Nil (unset) defaults\nto true — operators get the correct-by-default behavior. Set to\nfalse as a global kill switch (e.g., for production cities where a\nrebuild on the host should not auto-restart the supervisor).",
           "default": true
         },
         "auto_reap_closed_bead_worktrees": {
@@ -1450,17 +1450,17 @@
         },
         "auto_reap_closed_bead_worktrees_dry_run": {
           "type": "boolean",
-          "description": "AutoReapClosedBeadWorktreesDryRun makes the reconciler patrol run the\nfull worktree-reap classification each tick — discovery, closed-bead\nmatch, liveness gate, and git-safety probes — but emit\nbead.worktree.reap_skipped events describing what it WOULD reap and\nwhat it protected, without removing anything. This is the safe\nstaged-rollout surface: an operator enables dry-run first, confirms via\n`gc events` that no live worktree appears in the would-reap set, then\nenables AutoReapClosedBeadWorktrees for real removal. Those events are\nedge-triggered: each worktree is reported when the patrol first\nclassifies it and again whenever its verdict changes, not once per\ntick, so the would-reap set is complete right after dry-run is enabled\nrather than reprinted every sweep. Dry-run has no effect when\nAutoReapClosedBeadWorktrees is already true (real removal supersedes\nit). Defaults to false.",
+          "description": "AutoReapClosedBeadWorktreesDryRun makes the reconciler patrol run the\nfull worktree-reap classification each tick — discovery, closed-bead\nmatch, liveness gate, and git-safety probes — but emit\nbead.worktree.reap_skipped events describing what it WOULD reap and\nwhat it protected, without removing anything. This is the safe\nstaged-rollout surface: an operator enables dry-run first, confirms via\n`pc events` that no live worktree appears in the would-reap set, then\nenables AutoReapClosedBeadWorktrees for real removal. Those events are\nedge-triggered: each worktree is reported when the patrol first\nclassifies it and again whenever its verdict changes, not once per\ntick, so the would-reap set is complete right after dry-run is enabled\nrather than reprinted every sweep. Dry-run has no effect when\nAutoReapClosedBeadWorktrees is already true (real removal supersedes\nit). Defaults to false.",
           "default": false
         },
         "auto_reap_closed_bead_worktrees_min_age_minutes": {
           "type": "integer",
-          "description": "AutoReapClosedBeadWorktreesMinAgeMinutes is the minimum worktree age,\nin minutes, before a closed-bead worktree becomes eligible for reap\nclassification at all (borrow-veto scan and beyond). This quarantines\na worktree against the race between its creation and its owning\nbead's gc.work_dir/work_dir metadata being stamped by the next\nreconcile pass — without it, a just-created worktree could look\nunclaimed to the borrow-veto scan before the metadata that would\nprotect it has been written. Nil (unset) defaults to\nDefaultAutoReapClosedBeadWorktreesMinAgeMinutes. Zero disables the\nquarantine entirely (every closed-bead worktree is immediately\neligible for the rest of the gate chain, regardless of age).",
+          "description": "AutoReapClosedBeadWorktreesMinAgeMinutes is the minimum worktree age,\nin minutes, before a closed-bead worktree becomes eligible for reap\nclassification at all (borrow-veto scan and beyond). This quarantines\na worktree against the race between its creation and its owning\nbead's pc.work_dir/work_dir metadata being stamped by the next\nreconcile pass — without it, a just-created worktree could look\nunclaimed to the borrow-veto scan before the metadata that would\nprotect it has been written. Nil (unset) defaults to\nDefaultAutoReapClosedBeadWorktreesMinAgeMinutes. Zero disables the\nquarantine entirely (every closed-bead worktree is immediately\neligible for the rest of the gate chain, regardless of age).",
           "default": 10
         },
         "start_ready_timeout": {
           "type": "string",
-          "description": "StartReadyTimeout is how long `gc start` and `gc register` wait for\nthe supervisor to report the city as Running. Cities with many\nregistered or adopted sessions take longer to start because the\nper-tick wake budget (max_wakes_per_tick) throttles startup: wall\ntime to wake N sessions is roughly ceil(N / max_wakes_per_tick) *\npatrol_interval. At the defaults (5 wakes / 30s), ~40 sessions\nneed ~4 minutes. Duration string (e.g., \"5m\", \"10m\"). Defaults to\nDefaultStartReadyTimeout (5m). When set, this value replaces the\ndefault start/register budget; [session].startup_timeout may still\nextend the effective wait for a slow single session.",
+          "description": "StartReadyTimeout is how long `pc start` and `pc register` wait for\nthe supervisor to report the city as Running. Cities with many\nregistered or adopted sessions take longer to start because the\nper-tick wake budget (max_wakes_per_tick) throttles startup: wall\ntime to wake N sessions is roughly ceil(N / max_wakes_per_tick) *\npatrol_interval. At the defaults (5 wakes / 30s), ~40 sessions\nneed ~4 minutes. Duration string (e.g., \"5m\", \"10m\"). Defaults to\nDefaultStartReadyTimeout (5m). When set, this value replaces the\ndefault start/register budget; [session].startup_timeout may still\nextend the effective wait for a slow single session.",
           "default": "5m"
         },
         "tick_debounce": {
@@ -1469,7 +1469,7 @@
         },
         "auto_prune_worker_dir": {
           "type": "boolean",
-          "description": "AutoPruneWorkerDir controls whether the reconciler removes a\npool-managed session's worker_dir (agent worktree) after the session\nbead is closed. Removal is gated on: path lives under the city's\n.gc/worktrees/ tree, clean working tree, no unpushed commits, no\nstashed work. Nil (unset) defaults to true so pool worktrees do not\naccumulate without bound across pool recycles. Set to false to\nretain worktrees for post-session diagnostics.",
+          "description": "AutoPruneWorkerDir controls whether the reconciler removes a\npool-managed session's worker_dir (agent worktree) after the session\nbead is closed. Removal is gated on: path lives under the city's\n.pc/worktrees/ tree, clean working tree, no unpushed commits, no\nstashed work. Nil (unset) defaults to true so pool worktrees do not\naccumulate without bound across pool recycles. Set to false to\nretain worktrees for post-session diagnostics.",
           "default": true
         }
       },
@@ -1481,7 +1481,7 @@
       "properties": {
         "worktree_rig_warn_size": {
           "type": "string",
-          "description": "WorktreeRigWarnSize is the per-rig warning threshold for a\nworktree population's total disk footprint. Reported by the\nworktree-disk-size check for .gc/worktrees/\u003crig\u003e/, and by the\nrig:\u003crig\u003e:worktrees check for the per-bead worktrees at\n\u003crig\u003e/worktrees/. Go-style human size string (\"10GB\", \"500MB\").\nEmpty or unparseable falls back to the default (10 GB).",
+          "description": "WorktreeRigWarnSize is the per-rig warning threshold for a\nworktree population's total disk footprint. Reported by the\nworktree-disk-size check for .pc/worktrees/\u003crig\u003e/, and by the\nrig:\u003crig\u003e:worktrees check for the per-bead worktrees at\n\u003crig\u003e/worktrees/. Go-style human size string (\"10GB\", \"500MB\").\nEmpty or unparseable falls back to the default (10 GB).",
           "default": "10GB"
         },
         "worktree_rig_error_size": {
@@ -1491,7 +1491,7 @@
         },
         "nested_worktree_prune": {
           "type": "boolean",
-          "description": "NestedWorktreePrune escalates the nested-worktree-prune check\nfrom warning to error severity when safely-prunable nested\nworktrees are present, so CI / scripted doctor runs fail until\nthe operator runs `gc doctor --fix`. Actual removal still\nrequires --fix; this flag does not auto-prune. Safety is\nenforced by mechanical checks (no uncommitted changes, no\nunpushed commits, no stashes) — never by role identity.",
+          "description": "NestedWorktreePrune escalates the nested-worktree-prune check\nfrom warning to error severity when safely-prunable nested\nworktrees are present, so CI / scripted doctor runs fail until\nthe operator runs `pc doctor --fix`. Actual removal still\nrequires --fix; this flag does not auto-prune. Safety is\nenforced by mechanical checks (no uncommitted changes, no\nunpushed commits, no stashes) — never by role identity.",
           "default": false
         },
         "check": {
@@ -1504,7 +1504,7 @@
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "DoctorConfig holds settings for the gc doctor surface."
+      "description": "DoctorConfig holds settings for the pc doctor surface."
     },
     "DoltConfig": {
       "properties": {
@@ -1545,12 +1545,12 @@
         },
         "wait_timeout_seconds": {
           "type": "integer",
-          "description": "WaitTimeoutSeconds overrides the managed server's wait_timeout system\nvariable. Despite the name, wait_timeout does not currently reap idle\nconnections -- measured inert on dolt 2.2.3 for #5383 (see\nDefaultDoltWaitTimeoutSeconds); read_timeout is the only reaper. The\nknob is kept and still emitted regardless: it is harmless, and becomes\ncorrect the moment dolt implements it. Before this field existed the\nonly way to set it was GC_DOLT_WAIT_TIMEOUT in the supervisor's process\nenvironment, which no city.toml could express and no shell-invoked\nrestart inherited — so a restart from an operator shell silently\nrewrote the value. 0 (omitted) means use the managed default.",
+          "description": "WaitTimeoutSeconds overrides the managed server's wait_timeout system\nvariable. Despite the name, wait_timeout does not currently reap idle\nconnections -- measured inert on dolt 2.2.3 for #5383 (see\nDefaultDoltWaitTimeoutSeconds); read_timeout is the only reaper. The\nknob is kept and still emitted regardless: it is harmless, and becomes\ncorrect the moment dolt implements it. Before this field existed the\nonly way to set it was PC_DOLT_WAIT_TIMEOUT in the supervisor's process\nenvironment, which no city.toml could express and no shell-invoked\nrestart inherited — so a restart from an operator shell silently\nrewrote the value. 0 (omitted) means use the managed default.",
           "default": 30
         },
         "dolt_lock_release_timeout": {
           "type": "string",
-          "description": "DoltLockReleaseTimeout is how long managed-dolt lifecycle operations\nwait for dolt's on-disk exclusive store locks (the root-level\n`\u003cdata_dir\u003e/.dolt/noms/LOCK` and per-database\n`\u003cdata_dir\u003e/\u003cdb\u003e/.dolt/noms/LOCK` forms) to be released by a prior\nserver process before failing closed. The start path refuses to launch a\nsecond `dolt sql-server` against a data_dir whose lock is still held —\na prior instance that is shutting down holds the lock until its chunk\njournal is flushed, and binding before release corrupts the journal\n(see gastownhall/gascity#3174). The stop path uses the same window to\nwait for lock release after process exit before reporting success.\nDuration string (e.g., \"1m\", \"90s\"). Defaults to \"1m\", which covers\nthe flush window of multi-GB journals on commodity SSDs. Set to \"0s\"\nto probe once with no wait (still fail-closed when held). Negative\nvalues are rejected at config load. The managed lifecycle also\nprojects this value into the gc-beads-bd.sh shell fallback as\nGC_DOLT_LOCK_RELEASE_TIMEOUT_MS (milliseconds), so both paths honor\nthe configured window.",
+          "description": "DoltLockReleaseTimeout is how long managed-dolt lifecycle operations\nwait for dolt's on-disk exclusive store locks (the root-level\n`\u003cdata_dir\u003e/.dolt/noms/LOCK` and per-database\n`\u003cdata_dir\u003e/\u003cdb\u003e/.dolt/noms/LOCK` forms) to be released by a prior\nserver process before failing closed. The start path refuses to launch a\nsecond `dolt sql-server` against a data_dir whose lock is still held —\na prior instance that is shutting down holds the lock until its chunk\njournal is flushed, and binding before release corrupts the journal\n(see honki12345/plasma-city#3174). The stop path uses the same window to\nwait for lock release after process exit before reporting success.\nDuration string (e.g., \"1m\", \"90s\"). Defaults to \"1m\", which covers\nthe flush window of multi-GB journals on commodity SSDs. Set to \"0s\"\nto probe once with no wait (still fail-closed when held). Negative\nvalues are rejected at config load. The managed lifecycle also\nprojects this value into the pc-beads-bd.sh shell fallback as\nPC_DOLT_LOCK_RELEASE_TIMEOUT_MS (milliseconds), so both paths honor\nthe configured window.",
           "default": "1m"
         }
       },
@@ -1571,9 +1571,9 @@
         },
         "alert_to": {
           "type": "string",
-          "description": "AlertTo is the agent identity to mail on failure (e.g.,\n\"gascity/mayor\"). Empty disables alert mail."
+          "description": "AlertTo is the agent identity to mail on failure (e.g.,\n\"plasmacity/mayor\"). Empty disables alert mail."
         },
-        "gc_timeout": {
+        "pc_timeout": {
           "type": "string",
           "description": "GCTimeout is the ceiling for CALL DOLT_GC() as a duration string.\nDefaults to 10m.",
           "default": "10m"
@@ -1670,7 +1670,7 @@
       "properties": {},
       "additionalProperties": false,
       "type": "object",
-      "description": "FormulasConfig is the legacy [formulas] table with no supported fields: authored [formulas].dir is rejected at config load (use the well-known formulas/ directory instead), and gc doctor flags any declaration as a fixable v2-formulas-dir error."
+      "description": "FormulasConfig is the legacy [formulas] table with no supported fields: authored [formulas].dir is rejected at config load (use the well-known formulas/ directory instead), and pc doctor flags any declaration as a fixable v2-formulas-dir error."
     },
     "GitHubConfig": {
       "properties": {
@@ -1709,7 +1709,7 @@
         },
         "rig": {
           "type": "string",
-          "description": "Rig is the Gas City rig that owns repair work for this repository."
+          "description": "Rig is the Plasma City rig that owns repair work for this repository."
         },
         "notify": {
           "items": {
@@ -1858,8 +1858,8 @@
       "properties": {
         "namespace": {
           "type": "string",
-          "description": "Namespace is the K8s namespace for agent pods. Default: \"gc\".",
-          "default": "gc"
+          "description": "Namespace is the K8s namespace for agent pods. Default: \"pc\".",
+          "default": "pc"
         },
         "image": {
           "type": "string",
@@ -1891,7 +1891,7 @@
         },
         "prebaked": {
           "type": "boolean",
-          "description": "Prebaked skips init container staging and EmptyDir volumes when true.\nUse with images built by `gc build-image` that have city content baked in."
+          "description": "Prebaked skips init container staging and EmptyDir volumes when true.\nUse with images built by `pc build-image` that have city content baked in."
         }
       },
       "additionalProperties": false,
@@ -2008,7 +2008,7 @@
             "on_demand",
             "always"
           ],
-          "description": "Mode controls when the controller ensures this named session is live.\n\"on_demand\" (default): reserve identity and materialize when work or\nan explicit reference requires it.\n\"always\": keep the canonical session controller-managed.\nNote: mode=\"always\" is independent of min_active_sessions; both produce\nsessions, and gc doctor reports accidental duplicate-pool combinations."
+          "description": "Mode controls when the controller ensures this named session is live.\n\"on_demand\" (default): reserve identity and materialize when work or\nan explicit reference requires it.\n\"always\": keep the canonical session controller-managed.\nNote: mode=\"always\" is independent of min_active_sessions; both produce\nsessions, and pc doctor reports accidental duplicate-pool combinations."
         }
       },
       "additionalProperties": false,
@@ -2309,7 +2309,7 @@
             "type": "string"
           },
           "type": "array",
-          "description": "FlagTemplate makes this option OPEN: a value that is not one of Choices\nis still honored by substituting it for OptionValuePlaceholder in this\ntemplate. Options with no template are CLOSED — an undeclared value\ncannot be turned into flags at all.\n\nModel ids are an open, fast-moving set: every provider ships new ones\nbetween gc releases. Modeling them as a closed enum meant a pin the\ncatalog had not caught up to produced no FlagArgs and the launch path\nsilently omitted the flag, unpinning the agent onto whatever the CLI\ndefaulted to (ra-jbbv0 for claude-opus-5, ga-fyh for grok-4.6).\nChoices stay as the curated suggestion list for pickers; the template\nis what guarantees an explicit pin is never discarded.\n\njson:\"-\" for the same reason as OptionChoice.FlagArgs: CLI flag shapes\nare server-side only and must not reach the public API DTO."
+          "description": "FlagTemplate makes this option OPEN: a value that is not one of Choices\nis still honored by substituting it for OptionValuePlaceholder in this\ntemplate. Options with no template are CLOSED — an undeclared value\ncannot be turned into flags at all.\n\nModel ids are an open, fast-moving set: every provider ships new ones\nbetween pc releases. Modeling them as a closed enum meant a pin the\ncatalog had not caught up to produced no FlagArgs and the launch path\nsilently omitted the flag, unpinning the agent onto whatever the CLI\ndefaulted to (ra-jbbv0 for claude-opus-5, ga-fyh for grok-4.6).\nChoices stay as the curated suggestion list for pickers; the template\nis what guarantees an explicit pin is never discarded.\n\njson:\"-\" for the same reason as OptionChoice.FlagArgs: CLI flag shapes\nare server-side only and must not reach the public API DTO."
         },
         "omit": {
           "type": "boolean",
@@ -2452,7 +2452,7 @@
             "type": "string"
           },
           "type": "array",
-          "description": "Args are default command-line arguments passed to the provider. The\nbuilt-in Kiro provider defaults to\n[\"chat\", \"--no-interactive\", \"--agent\", \"gascity\", \"--trust-all-tools\"];\nremove or replace \"--trust-all-tools\" by defining [providers.kiro].args\nexplicitly in city.toml."
+          "description": "Args are default command-line arguments passed to the provider. The\nbuilt-in Kiro provider defaults to\n[\"chat\", \"--no-interactive\", \"--agent\", \"plasmacity\", \"--trust-all-tools\"];\nremove or replace \"--trust-all-tools\" by defining [providers.kiro].args\nexplicitly in city.toml."
         },
         "prompt_mode": {
           "type": "string",
@@ -2533,7 +2533,7 @@
         },
         "fork_flag": {
           "type": "string",
-          "description": "ForkFlag is the CLI flag that forks a resumed conversation into a new\nbranch (claude's \"--fork-session\"). With ResumeFlag + SessionIDFlag it\nforms the fork-launch command (resume a parent brain session, fork off it,\nbind gc's own session id). Empty means the provider has no fork verb, in\nwhich case a launch carrying a parent sid fails loud rather than silently\ndegrading to a fresh session."
+          "description": "ForkFlag is the CLI flag that forks a resumed conversation into a new\nbranch (claude's \"--fork-session\"). With ResumeFlag + SessionIDFlag it\nforms the fork-launch command (resume a parent brain session, fork off it,\nbind pc's own session id). Empty means the provider has no fork verb, in\nwhich case a launch carrying a parent sid fails loud rather than silently\ndegrading to a fresh session."
         },
         "permission_modes": {
           "additionalProperties": {
@@ -2603,15 +2603,15 @@
         },
         "default_branch": {
           "type": "string",
-          "description": "DefaultBranch is the rig repository's mainline branch (e.g. \"main\",\n\"master\", \"develop\"). When set, routing formulas use this as the\ndefault merge target instead of probing origin/HEAD at sling time.\nCaptured by `gc rig add` from the rig's git config; set manually for\nrigs whose mainline isn't reachable via origin/HEAD."
+          "description": "DefaultBranch is the rig repository's mainline branch (e.g. \"main\",\n\"master\", \"develop\"). When set, routing formulas use this as the\ndefault merge target instead of probing origin/HEAD at sling time.\nCaptured by `pc rig add` from the rig's git config; set manually for\nrigs whose mainline isn't reachable via origin/HEAD."
         },
         "suspended": {
           "type": "boolean",
-          "description": "Suspended is the deprecated pre-runtime-state suspension flag.\nParsed for backwards compatibility and treated as an alias for\nSuspendedOnStart by [Rig.EffectiveSuspendedOnStart], so existing\ncities with `suspended = true` continue to start their rigs\nsuspended after upgrade. Live suspend/resume commands no longer\nwrite this field. `gc doctor` flags it and offers `--fix` to\nrename to suspended_on_start."
+          "description": "Suspended is the deprecated pre-runtime-state suspension flag.\nParsed for backwards compatibility and treated as an alias for\nSuspendedOnStart by [Rig.EffectiveSuspendedOnStart], so existing\ncities with `suspended = true` continue to start their rigs\nsuspended after upgrade. Live suspend/resume commands no longer\nwrite this field. `pc doctor` flags it and offers `--fix` to\nrename to suspended_on_start."
         },
         "suspended_on_start": {
           "type": "boolean",
-          "description": "SuspendedOnStart is the rig's desired suspension state at city\nstart. When true and no explicit entry exists for this rig in\n.gc/runtime/suspension-state.json, the rig is treated as\nsuspended. Once the user has explicitly suspended or resumed the\nrig via `gc rig suspend/resume`, the runtime state wins."
+          "description": "SuspendedOnStart is the rig's desired suspension state at city\nstart. When true and no explicit entry exists for this rig in\n.pc/runtime/suspension-state.json, the rig is treated as\nsuspended. Once the user has explicitly suspended or resumed the\nrig via `pc rig suspend/resume`, the runtime state wins."
         },
         "formulas_dir": {
           "type": "string",
@@ -2651,14 +2651,14 @@
         },
         "default_sling_target": {
           "type": "string",
-          "description": "DefaultSlingTarget is the agent qualified name used when gc sling is\ninvoked with only a bead ID (no explicit target). Resolved via\nresolveAgentIdentity. Example: \"rig/polecat\""
+          "description": "DefaultSlingTarget is the agent qualified name used when pc sling is\ninvoked with only a bead ID (no explicit target). Resolved via\nresolveAgentIdentity. Example: \"rig/polecat\""
         },
         "default_sling_targets": {
           "items": {
             "type": "string"
           },
           "type": "array",
-          "description": "DefaultSlingTargets is the plural form of DefaultSlingTarget.\nWhen set, targetless gc sling picks one entry at random each dispatch.\nTakes precedence over DefaultSlingTarget when non-empty. Each entry is\nresolved the same way as DefaultSlingTarget. Example:\n  default_sling_targets = [\"rig/polecat-a\", \"rig/polecat-b\"]"
+          "description": "DefaultSlingTargets is the plural form of DefaultSlingTarget.\nWhen set, targetless pc sling picks one entry at random each dispatch.\nTakes precedence over DefaultSlingTarget when non-empty. Each entry is\nresolved the same way as DefaultSlingTarget. Example:\n  default_sling_targets = [\"rig/polecat-a\", \"rig/polecat-b\"]"
         },
         "session_sleep": {
           "$ref": "#/$defs/SessionSleepConfig",
@@ -2707,7 +2707,7 @@
         },
         "suspended": {
           "type": "boolean",
-          "description": "Suspended is the deprecated, pre-runtime-state suspension override.\nParsed for backwards compatibility; `gc doctor` surfaces it as a\nwarning and recommends the rename to SuspendedOnStart. No behavioral\ncode path reads it."
+          "description": "Suspended is the deprecated, pre-runtime-state suspension override.\nParsed for backwards compatibility; `pc doctor` surfaces it as a\nwarning and recommends the rename to SuspendedOnStart. No behavioral\ncode path reads it."
         },
         "suspended_on_start": {
           "type": "boolean",
@@ -2752,7 +2752,7 @@
         },
         "state_root": {
           "type": "string",
-          "description": "StateRoot overrides the managed service state root. Defaults to\n.gc/services/{name}. The path must stay within .gc/services/."
+          "description": "StateRoot overrides the managed service state root. Defaults to\n.pc/services/{name}. The path must stay within .pc/services/."
         },
         "publication": {
           "$ref": "#/$defs/ServicePublicationConfig",
@@ -2862,7 +2862,7 @@
         },
         "nudge_poll_interval": {
           "type": "string",
-          "description": "NudgePollInterval is the cycle interval for the per-session nudge\npoller sidecar (`gc nudge poll`). Each cycle observes the session and\nchecks the queued-nudge state, so on hosts running many sessions a\nlonger interval trades nudge-delivery latency for less standing load.\nDuration string. Unset means the poller's built-in default (2s).",
+          "description": "NudgePollInterval is the cycle interval for the per-session nudge\npoller sidecar (`pc nudge poll`). Each cycle observes the session and\nchecks the queued-nudge state, so on hosts running many sessions a\nlonger interval trades nudge-delivery latency for less standing load.\nDuration string. Unset means the poller's built-in default (2s).",
           "default": "2s"
         },
         "nudge_lock_timeout": {
@@ -2899,7 +2899,7 @@
         },
         "remote_match": {
           "type": "string",
-          "description": "RemoteMatch is a substring pattern for the hybrid provider to route\nsessions to the remote (K8s) backend. Sessions whose names contain\nthis pattern go to K8s; all others stay local (tmux).\nOverridden by the GC_HYBRID_REMOTE_MATCH env var if set."
+          "description": "RemoteMatch is a substring pattern for the hybrid provider to route\nsessions to the remote (K8s) backend. Sessions whose names contain\nthis pattern go to K8s; all others stay local (tmux).\nOverridden by the PC_HYBRID_REMOTE_MATCH env var if set."
         }
       },
       "additionalProperties": false,
@@ -2929,12 +2929,12 @@
       "properties": {
         "provider": {
           "type": "string",
-          "description": "Provider is the exact ID of a provider compiled into this gc binary."
+          "description": "Provider is the exact ID of a provider compiled into this pc binary."
         },
         "path": {
           "type": "string",
-          "description": "Path is the SQLite binding root, relative to the city unless absolute.\nEmpty defaults to \".gc/store\".",
-          "default": ".gc/store"
+          "description": "Path is the SQLite binding root, relative to the city unless absolute.\nEmpty defaults to \".pc/store\".",
+          "default": ".pc/store"
         },
         "config_ref": {
           "type": "string",
@@ -2954,7 +2954,7 @@
       "required": [
         "provider"
       ],
-      "description": "StorageBindingConfig selects one compiled storage provider and its typed, secret-free configuration; the SQLite provider accepts `path` (default `.gc/store`), while every other provider accepts an opaque `config_ref` that provider resolves."
+      "description": "StorageBindingConfig selects one compiled storage provider and its typed, secret-free configuration; the SQLite provider accepts `path` (default `.pc/store`), while every other provider accepts an opaque `config_ref` that provider resolves."
     },
     "StorageClasses": {
       "properties": {
@@ -3106,7 +3106,7 @@
       "properties": {
         "provider": {
           "type": "string",
-          "description": "Provider selects the usage sink backend:\n  - \"discard\" / \"fake\" → drop all facts\n  - \"exec:\u003cscript\u003e\" → user-supplied script (JSON fact per line on stdin)\n  - \"\" / \"local\" → durable file-backed JSONL at .gc/usage.jsonl (default)"
+          "description": "Provider selects the usage sink backend:\n  - \"discard\" / \"fake\" → drop all facts\n  - \"exec:\u003cscript\u003e\" → user-supplied script (JSON fact per line on stdin)\n  - \"\" / \"local\" → durable file-backed JSONL at .pc/usage.jsonl (default)"
         }
       },
       "additionalProperties": false,
@@ -3384,7 +3384,7 @@
       "properties": {
         "name": {
           "type": "string",
-          "description": "Name is the legacy checked-in city name. Runtime identity now resolves\nfrom site binding (.gc/site.toml workspace_name), declared config, and\nbasename precedence instead; gc init writes the machine-local name to\nsite.toml and omits it from city.toml."
+          "description": "Name is the legacy checked-in city name. Runtime identity now resolves\nfrom site binding (.pc/site.toml workspace_name), declared config, and\nbasename precedence instead; pc init writes the machine-local name to\nsite.toml and omits it from city.toml."
         },
         "prefix": {
           "type": "string",
@@ -3404,11 +3404,11 @@
         },
         "suspended": {
           "type": "boolean",
-          "description": "Suspended is the deprecated pre-runtime-state city suspension\nflag. Parsed for backwards compatibility and treated as an alias\nfor SuspendedOnStart by [Workspace.EffectiveSuspendedOnStart], so\nexisting cities with `suspended = true` continue to start\nsuspended after upgrade. Live suspend/resume commands no longer\nwrite this field. `gc doctor` flags it and offers `--fix` to\nrename to suspended_on_start."
+          "description": "Suspended is the deprecated pre-runtime-state city suspension\nflag. Parsed for backwards compatibility and treated as an alias\nfor SuspendedOnStart by [Workspace.EffectiveSuspendedOnStart], so\nexisting cities with `suspended = true` continue to start\nsuspended after upgrade. Live suspend/resume commands no longer\nwrite this field. `pc doctor` flags it and offers `--fix` to\nrename to suspended_on_start."
         },
         "suspended_on_start": {
           "type": "boolean",
-          "description": "SuspendedOnStart is the city's desired suspension state at start.\nWhen true and no explicit entry exists in\n.gc/runtime/suspension-state.json, the city is treated as\nsuspended. Once the user has explicitly suspended or resumed via\n`gc suspend/resume`, the runtime state wins."
+          "description": "SuspendedOnStart is the city's desired suspension state at start.\nWhen true and no explicit entry exists in\n.pc/runtime/suspension-state.json, the city is treated as\nsuspended. Once the user has explicitly suspended or resumed via\n`pc suspend/resume`, the runtime state wins."
         },
         "max_active_sessions": {
           "type": "integer",
@@ -3437,21 +3437,21 @@
             "type": "string"
           },
           "type": "array",
-          "description": "Includes is the legacy city.toml pack-composition list.\n\nDeprecated: use root pack.toml [imports.*] instead. Run gc doctor to\ninspect; gc doctor --fix handles the safe mechanical rewrites available\nin this release wave. Each entry is a local path, a git source//sub#ref\nURL, or a GitHub tree URL."
+          "description": "Includes is the legacy city.toml pack-composition list.\n\nDeprecated: use root pack.toml [imports.*] instead. Run pc doctor to\ninspect; pc doctor --fix handles the safe mechanical rewrites available\nin this release wave. Each entry is a local path, a git source//sub#ref\nURL, or a GitHub tree URL."
         },
         "default_rig_includes": {
           "items": {
             "type": "string"
           },
           "type": "array",
-          "description": "DefaultRigIncludes is the legacy city.toml default-rig pack list.\n\nDeprecated: use city.toml [defaults.rig.imports.\u003cbinding\u003e] instead.\nRun gc doctor to inspect; gc doctor --fix handles the safe mechanical\nrewrites available in this release wave."
+          "description": "DefaultRigIncludes is the legacy city.toml default-rig pack list.\n\nDeprecated: use city.toml [defaults.rig.imports.\u003cbinding\u003e] instead.\nRun pc doctor to inspect; pc doctor --fix handles the safe mechanical\nrewrites available in this release wave."
         },
         "env": {
           "additionalProperties": {
             "type": "string"
           },
           "type": "object",
-          "description": "Env defines workspace-wide environment variables applied to every\nmanaged session. Lowest config-precedence — overridden by provider,\nagent, and patch env. Use for cross-cutting variables like\nGC_TARGET_BRANCH that every agent should inherit."
+          "description": "Env defines workspace-wide environment variables applied to every\nmanaged session. Lowest config-precedence — overridden by provider,\nagent, and patch env. Use for cross-cutting variables like\nPC_TARGET_BRANCH that every agent should inherit."
         }
       },
       "additionalProperties": false,
@@ -3459,6 +3459,6 @@
       "description": "Workspace holds city-level metadata and optional defaults that apply to all agents unless overridden per-agent."
     }
   },
-  "title": "Gas City Configuration",
-  "description": "Schema for city.toml — the deployment file for a Gas City instance. Pack definitions live in pack.toml and conventional pack directories such as agents/, formulas/, orders/, and commands/. Use [imports.*] for pack composition; legacy includes and [[agent]] fields remain visible for migration compatibility. Legacy [packs.*] entries are still accepted by the runtime for migration/fetch compatibility but are intentionally omitted from this public schema.\n\n\u003e **Pack format source of truth:** Public pack format and loader semantics are specified in [Gas City Pack Specification](/reference/specs/pack-spec)."
+  "title": "Plasma City Configuration",
+  "description": "Schema for city.toml — the deployment file for a Plasma City instance. Pack definitions live in pack.toml and conventional pack directories such as agents/, formulas/, orders/, and commands/. Use [imports.*] for pack composition; legacy includes and [[agent]] fields remain visible for migration compatibility. Legacy [packs.*] entries are still accepted by the runtime for migration/fetch compatibility but are intentionally omitted from this public schema.\n\n\u003e **Pack format source of truth:** Public pack format and loader semantics are specified in [Plasma City Pack Specification](/reference/specs/pack-spec)."
 }

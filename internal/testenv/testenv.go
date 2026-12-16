@@ -1,13 +1,13 @@
 // Package testenv scrubs leak-vector env vars at test-binary init time so a
-// leak from an agent session (e.g. GC_CITY pointing at a live city, or
-// GC_BEADS=bd pointing at a managed Dolt runtime) cannot reach test code and
+// leak from an agent session (e.g. PC_CITY pointing at a live city, or
+// PC_BEADS=bd pointing at a managed Dolt runtime) cannot reach test code and
 // corrupt that city or spawn orphaned infrastructure. See PR #746 for the
 // original city-env incident.
 //
 // Every real test directory in this repo must contain an untagged
 // `testenv_import_test.go` that blank-imports this package:
 //
-//	import _ "github.com/gastownhall/gascity/internal/testenv"
+//	import _ "github.com/honki12345/plasma-city/internal/testenv"
 //
 // TestRequiresDedicatedTestenvImportFile in lint_test.go enforces that exact
 // layout, rejects stale stubs, and rejects ad hoc imports elsewhere so
@@ -24,29 +24,29 @@
 // top-level var initialization, which keeps the direct-`go test` path safe.
 //
 // Scope: only the named LeakVectorVars below are scrubbed. Test-gate vars
-// (GC_FAST_UNIT, GC_REAL_PROCESS_SIGNAL_TESTS, GC_DOLT_REAL_BINARY,
-// GC_*_HELPER, ...) flow through untouched so opt-in test paths and
+// (PC_FAST_UNIT, PC_REAL_PROCESS_SIGNAL_TESTS, PC_DOLT_REAL_BINARY,
+// PC_*_HELPER, ...) flow through untouched so opt-in test paths and
 // helper-subprocess trampolines keep working.
 //
 // Passthrough: a parent that intentionally launches a helper subprocess
 // with seeded leak-vector vars (e.g. workspacesvc's proxy_process tests,
-// where proxy_process.go seeds GC_CITY/GC_CITY_PATH/GC_CITY_RUNTIME_DIR/
-// GC_CONTROL_DISPATCHER_TRACE_DEFAULT into the child env) can set
-// GC_TESTENV_PASSTHROUGH in the child env to a comma-separated list of
+// where proxy_process.go seeds PC_CITY/PC_CITY_PATH/PC_CITY_RUNTIME_DIR/
+// PC_CONTROL_DISPATCHER_TRACE_DEFAULT into the child env) can set
+// PC_TESTENV_PASSTHROUGH in the child env to a comma-separated list of
 // leak-vector var names. init() preserves only those named vars and scrubs
 // the rest. The passthrough var itself is always unset so the child cannot
-// propagate the list further. Unlike a blanket bypass, every surviving GC_*
+// propagate the list further. Unlike a blanket bypass, every surviving PC_*
 // must be explicitly declared.
 //
 // Testscript subcommand bypass: when the test binary is re-invoked via
 // rogpeppe/go-internal/testscript's Main as a registered subcommand (e.g.
-// `gc` or `bd`), os.Args[0] is the command name rather than `<pkg>.test`.
+// `pc` or `bd`), os.Args[0] is the command name rather than `<pkg>.test`.
 // In that mode init() skips the scrub so env vars the testscript has
 // deliberately set (via its own `env FOO=bar` line) reach the subcommand.
 // Testscript owns the child env fully, so there is no leak risk.
 //
 // Production Dolt port guard: a Dolt port var (BEADS_DOLT_SERVER_PORT,
-// GC_DOLT_PORT, or BEADS_DOLT_PORT) carrying ProdDoltPort that would survive
+// PC_DOLT_PORT, or BEADS_DOLT_PORT) carrying ProdDoltPort that would survive
 // into the process — passthrough-preserved in go-test mode, or any value in
 // testscript subcommand mode — makes init() panic instead, unless the paired
 // Dolt host var survives with a non-local value (3307 is Dolt's default
@@ -60,7 +60,7 @@
 // Test debris (testrig, tt, my_db databases) inside the production Dolt
 // store traced back to test clients reaching the local server on port 3307
 // (ga-4c2ss6). For the rare legitimate case, set ProdDoltPortOptOutVar
-// (GC_ALLOW_PROD_DOLT_PORT_IN_TESTS) to "1".
+// (PC_ALLOW_PROD_DOLT_PORT_IN_TESTS) to "1".
 package testenv
 
 import (
@@ -75,12 +75,12 @@ import (
 // isGoTestBinary reports whether the current process looks like a Go-built
 // test binary. Go `go test` builds binaries named `<pkg>.test` (or
 // `<pkg>.test.exe` on Windows) and invokes them directly or via `exec`. A
-// testscript subcommand re-invocation renames the binary (e.g. to `gc`) so
+// testscript subcommand re-invocation renames the binary (e.g. to `pc`) so
 // its os.Args[0] will not have the `.test` suffix.
 func isGoTestBinary() bool {
 	// Bazel test binaries drop the .test suffix but export TEST_SRCDIR and
 	// name the binary <target>_test; testscript re-invocations rename it
-	// (e.g. "gc"), so require both markers to keep the child env intact.
+	// (e.g. "pc"), so require both markers to keep the child env intact.
 	if os.Getenv("TEST_SRCDIR") != "" && strings.HasSuffix(filepath.Base(os.Args[0]), "_test") {
 		return true
 	}
@@ -90,10 +90,10 @@ func isGoTestBinary() bool {
 }
 
 // PassthroughVar names an env var whose value is a comma-separated list of
-// leak-vector GC_* var names to preserve through init()'s scrub. Vars not on
+// leak-vector PC_* var names to preserve through init()'s scrub. Vars not on
 // the list are scrubbed as usual; the passthrough var itself is unset so the
 // list does not flow onward to further subprocesses.
-const PassthroughVar = "GC_TESTENV_PASSTHROUGH"
+const PassthroughVar = "PC_TESTENV_PASSTHROUGH"
 
 // LeakVectorVars is the list of env vars that point at live-city paths,
 // session identities, bead stores, or Dolt runtimes. If any of these survive
@@ -106,15 +106,15 @@ const PassthroughVar = "GC_TESTENV_PASSTHROUGH"
 // doltPortVars MUST appear here: refuseProdDoltPort models post-scrub
 // survival via the passthrough list, which is only exact for vars this scrub
 // actually unsets. TestDoltPortVarsAreLeakVectors enforces that pairing.
-// Test-gate vars (GC_FAST_UNIT, GC_REAL_PROCESS_SIGNAL_TESTS,
-// GC_DOLT_REAL_BINARY, ...) do NOT belong here; they're how tests opt into
+// Test-gate vars (PC_FAST_UNIT, PC_REAL_PROCESS_SIGNAL_TESTS,
+// PC_DOLT_REAL_BINARY, ...) do NOT belong here; they're how tests opt into
 // expensive paths. Rollout-gate env overrides (internal/rollout registry
 // EnvOverride names) DO belong here: a developer's shell value must not leak in
 // and non-deterministically flip a gate's resolved mode during a test.
 //
 // Process-level opt-out vars belong here for the same reason. DO_NOT_TRACK and
-// GC_DISABLE_USAGE_METRICS gate internal/productmetrics, and agent fleets that
-// export GC_DISABLE_USAGE_METRICS=1 into every session leak it into bare
+// PC_DISABLE_USAGE_METRICS gate internal/productmetrics, and agent fleets that
+// export PC_DISABLE_USAGE_METRICS=1 into every session leak it into bare
 // `go test` while `make test` (env -i) does not — so the state projection
 // reported environment-disabled instead of the state under test. Whether a
 // productmetrics test passed depended on which shell ran it, which both
@@ -130,33 +130,33 @@ var LeakVectorVars = []string{
 	"BEADS_HOLDER_TOKEN",
 	"DOLT_ROOT_PATH",
 	"DO_NOT_TRACK",
-	"GC_AGENT",
-	"GC_ALIAS",
-	"GC_BEADS",
-	"GC_BEADS_CONDITIONAL_WRITES",
-	"GC_BEADS_GUARDED_RELEASE",
-	"GC_BEADS_SCOPE_ROOT",
-	"GC_BIN",
-	"GC_CITY",
-	"GC_CITY_PATH",
-	"GC_CITY_ROOT",
-	"GC_CITY_RUNTIME_DIR",
-	"GC_CONTROL_DISPATCHER_TRACE_DEFAULT",
-	"GC_DIR",
-	"GC_DISABLE_USAGE_METRICS",
-	"GC_DOLT",
-	"GC_DOLT_HOST",
-	"GC_DOLT_PASSWORD",
-	"GC_DOLT_PORT",
-	"GC_DOLT_USER",
-	"GC_HOME",
-	"GC_SESSION_ID",
-	"GC_SESSION_NAME",
-	"GC_TMUX_SESSION",
+	"PC_AGENT",
+	"PC_ALIAS",
+	"PC_BEADS",
+	"PC_BEADS_CONDITIONAL_WRITES",
+	"PC_BEADS_GUARDED_RELEASE",
+	"PC_BEADS_SCOPE_ROOT",
+	"PC_BIN",
+	"PC_CITY",
+	"PC_CITY_PATH",
+	"PC_CITY_ROOT",
+	"PC_CITY_RUNTIME_DIR",
+	"PC_CONTROL_DISPATCHER_TRACE_DEFAULT",
+	"PC_DIR",
+	"PC_DISABLE_USAGE_METRICS",
+	"PC_DOLT",
+	"PC_DOLT_HOST",
+	"PC_DOLT_PASSWORD",
+	"PC_DOLT_PORT",
+	"PC_DOLT_USER",
+	"PC_HOME",
+	"PC_SESSION_ID",
+	"PC_SESSION_NAME",
+	"PC_TMUX_SESSION",
 }
 
 // ProdDoltPort is the well-known port of the production Dolt server on
-// maintainer hosts. Nothing listens locally on 3307 in any gc-managed test
+// maintainer hosts. Nothing listens locally on 3307 in any pc-managed test
 // city, so a test binary about to talk to a local Dolt on it can only
 // corrupt the production store.
 const ProdDoltPort = "3307"
@@ -164,7 +164,7 @@ const ProdDoltPort = "3307"
 // ProdDoltPortOptOutVar names the env var that disables the production
 // Dolt-port guard. Set it to "1" for the rare legitimate case where a test
 // process must deliberately target a local Dolt server on ProdDoltPort.
-const ProdDoltPortOptOutVar = "GC_ALLOW_PROD_DOLT_PORT_IN_TESTS"
+const ProdDoltPortOptOutVar = "PC_ALLOW_PROD_DOLT_PORT_IN_TESTS"
 
 // doltPortVars maps each env var that selects a Dolt server port to the env
 // var that selects the matching Dolt server host. An empty host var name
@@ -178,7 +178,7 @@ const ProdDoltPortOptOutVar = "GC_ALLOW_PROD_DOLT_PORT_IN_TESTS"
 var doltPortVars = map[string]string{
 	"BEADS_DOLT_PORT":        "",
 	"BEADS_DOLT_SERVER_PORT": "BEADS_DOLT_SERVER_HOST",
-	"GC_DOLT_PORT":           "GC_DOLT_HOST",
+	"PC_DOLT_PORT":           "PC_DOLT_HOST",
 }
 
 // isLocalDoltHost reports whether a Dolt host value targets the local
@@ -213,7 +213,7 @@ const cityConfigFileName = "city.toml"
 // internal/beads/contract/connection.go's readManagedRuntimeState reads,
 // duplicated here for the same dependency-isolation reason as
 // cityConfigFileName.
-var doltRuntimeStateRelPath = filepath.Join(".gc", "runtime", "packs", "dolt", "dolt-state.json")
+var doltRuntimeStateRelPath = filepath.Join(".pc", "runtime", "packs", "dolt", "dolt-state.json")
 
 // ambientCityDoltPort walks dir upward looking for a city.toml marker file
 // and, if one is found, returns the port recorded in that city's own
@@ -222,10 +222,10 @@ var doltRuntimeStateRelPath = filepath.Join(".gc", "runtime", "packs", "dolt", "
 // outside any city, or whose ambient city never started a managed Dolt
 // server, simply gives this arm nothing to compare against.
 //
-// This is a minimal, stdlib-only mirror of cmd/gc's findCity walk (package
+// This is a minimal, stdlib-only mirror of cmd/pc's findCity walk (package
 // main, so it cannot be imported here). It intentionally does not replicate
 // findCity's ceiling/legacy-runtime handling (home dir, temp dir,
-// GC_CEILING_DIRECTORIES, the supervisor's global runtime root): those
+// PC_CEILING_DIRECTORIES, the supervisor's global runtime root): those
 // ceilings exist so production city *resolution* picks the intended city
 // over an unrelated ancestor. Here, any city.toml found above dir names
 // self-relative production data worth guarding against regardless of whose
@@ -280,7 +280,7 @@ func doltStatePort(cityRoot string) (string, bool) {
 // self-relative, so it protects each city's actual port without a second
 // hardcoded magic number. Known limitation: this guard runs only inside
 // internal/testenv's own init(), which never runs inside a forked,
-// separately-exec'd production `gc` binary subprocess — see ga-bixdpi.
+// separately-exec'd production `pc` binary subprocess — see ga-bixdpi.
 func refuseProdDoltPort(survives func(name string) bool) {
 	if os.Getenv(ProdDoltPortOptOutVar) == "1" {
 		return
@@ -324,7 +324,7 @@ func refuseDoltPortValue(survives func(name string) bool, targetPort string) {
 func init() {
 	if !isGoTestBinary() {
 		// Testscript subcommand mode (e.g. this binary was copied to
-		// $PATH/bin/gc by testscript.Main). Testscript owns the child env
+		// $PATH/bin/pc by testscript.Main). Testscript owns the child env
 		// exactly — skip the scrub so env vars it sets reach the subcommand.
 		// Every var survives here, so the prod-Dolt-port guard checks all of
 		// them: a testscript-driven gc/bd must never write to the production

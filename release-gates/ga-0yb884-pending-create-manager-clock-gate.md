@@ -19,7 +19,7 @@ repository's documented test targets.
 | 4 | No high-severity review findings open | PASS | The reviewer reported no blockers and no OWASP concerns; unresolved HIGH finding count is 0. |
 | 5 | Final branch is clean | PASS | Before writing this gate, `git status --porcelain=v1` produced no output and `git diff --check` exited 0. The gate file is the only deployer-added change and will be committed before push. |
 | 6 | Branch diverges cleanly from main | PASS | Evaluated first and rechecked after the test run. `git merge-tree --write-tree origin/main d19b9e51eb51aad0b924766804dbd7cc6677bae9` exited 0 against the current base and produced tree `d353717df2396a2c379bf6994edfa73e42b93957`; no self-rebase was needed. |
-| 7 | Single feature theme | PASS | The two reviewed commits touch four files in `internal/session` and `cmd/gc` for one behavior: sourcing pending-create timestamps and their rollback tests from the manager clock. |
+| 7 | Single feature theme | PASS | The two reviewed commits touch four files in `internal/session` and `cmd/pc` for one behavior: sourcing pending-create timestamps and their rollback tests from the manager clock. |
 
 ## Test Evidence
 
@@ -30,7 +30,7 @@ LOCAL_TEST_JOBS=2 make test-local-full-parallel
 go test ./internal/session/... -run TestCreateSessionBeadOnlyStampsPendingCreateStartedAtFromManagerClock -json
 1 named test PASS, 0 FAIL, 0 SKIP
 
-go test ./cmd/gc/... -run 'TestDesiredPendingCreateRollsBackWhenStartKeepsFailing|TestDesiredQuarantinedPendingCreateRollsBackAfterLeaseExpiry|TestDesiredCreatingPendingCreateReleasesClaim' -json
+go test ./cmd/pc/... -run 'TestDesiredPendingCreateRollsBackWhenStartKeepsFailing|TestDesiredQuarantinedPendingCreateRollsBackAfterLeaseExpiry|TestDesiredCreatingPendingCreateReleasesClaim' -json
 3 named tests PASS, 0 FAIL, 0 SKIP
 
 go build ./...
@@ -49,8 +49,8 @@ without failures or skips.
 ## Scope Evidence
 
 ```text
-cmd/gc/session_lifecycle_chaos_test.go
-cmd/gc/session_pending_create_rollback_desired_test.go
+cmd/pc/session_lifecycle_chaos_test.go
+cmd/pc/session_pending_create_rollback_desired_test.go
 internal/session/manager.go
 internal/session/manager_test.go
 

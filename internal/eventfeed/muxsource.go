@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/pkg/eventexport"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/pkg/eventexport"
 )
 
 var errNoProviders = errors.New("eventfeed: no city providers")

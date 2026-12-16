@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/testpolicy/waiverclock"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/testpolicy/waiverclock"
 )
 
 // updateLedgerDoc regenerates the TESTING.md checked runtime provider block
@@ -160,8 +160,8 @@ func TestValidateRejectsInvalidContractClaims(t *testing.T) {
 func TestValidateProofRefsRequiresDirectUngatedContractFactory(t *testing.T) {
 	const imports = `import (
 	fmtalias "fmt"
-	runtimealias "github.com/gastownhall/gascity/internal/runtime"
-	contractalias "github.com/gastownhall/gascity/internal/runtime/runtimetest"
+	runtimealias "github.com/honki12345/plasma-city/internal/runtime"
+	contractalias "github.com/honki12345/plasma-city/internal/runtime/runtimetest"
 	testalias "testing"
 )
 `
@@ -452,13 +452,13 @@ func TestValidateRejectsDuplicateSourceBindings(t *testing.T) {
 	}
 	first := validRuntimeEntry("runtime.source.first", "unused:first", claim)
 	first.Catalog = nil
-	first.Source = &SourceRef{File: "cmd/gc/providers.go", Function: "newFixture", Reason: "fixture"}
+	first.Source = &SourceRef{File: "cmd/pc/providers.go", Function: "newFixture", Reason: "fixture"}
 	second := validRuntimeEntry("runtime.source.second", "unused:second", claim)
 	second.Catalog = nil
-	second.Source = &SourceRef{File: "cmd/gc/./providers.go", Function: "newFixture", Reason: "same normalized source"}
+	second.Source = &SourceRef{File: "cmd/pc/./providers.go", Function: "newFixture", Reason: "same normalized source"}
 
 	_, err := Validate([]Entry{first, second}, now, waiverclock.ModeStrict)
-	if err == nil || !strings.Contains(err.Error(), "source binding cmd/gc/providers.go#newFixture is also owned") {
+	if err == nil || !strings.Contains(err.Error(), "source binding cmd/pc/providers.go#newFixture is also owned") {
 		t.Fatalf("Validate() error = %v, want duplicate-source error", err)
 	}
 }
@@ -968,9 +968,9 @@ func TestCompareReusableDoublesRejectsDuplicateOwnership(t *testing.T) {
 func TestDiscoverRuntimeCatalogIsBoundedToBuildRuntimeRegistry(t *testing.T) {
 	source := []byte(`package main
 import (
-	registryalias "github.com/gastownhall/gascity/internal/runtime/registry"
-	runtimealias "github.com/gastownhall/gascity/internal/runtime"
-	execalias "github.com/gastownhall/gascity/internal/runtime/exec"
+	registryalias "github.com/honki12345/plasma-city/internal/runtime/registry"
+	runtimealias "github.com/honki12345/plasma-city/internal/runtime"
+	execalias "github.com/honki12345/plasma-city/internal/runtime/exec"
 )
 func buildRuntimeRegistry() {
 	r := registryalias.New()
@@ -1006,8 +1006,8 @@ func runtimeRegistryForCity() {
 
 func TestDiscoverRuntimeCatalogRequiresOneReceiverlessFunction(t *testing.T) {
 	const imports = `import (
-	registryalias "github.com/gastownhall/gascity/internal/runtime/registry"
-	runtimealias "github.com/gastownhall/gascity/internal/runtime"
+	registryalias "github.com/honki12345/plasma-city/internal/runtime/registry"
+	runtimealias "github.com/honki12345/plasma-city/internal/runtime"
 )`
 	const decoy = `
 type decoy struct{}
@@ -1054,7 +1054,7 @@ func buildRuntimeRegistry() {
 
 func TestDiscoverRuntimeCatalogRejectsNonLiteralKeys(t *testing.T) {
 	source := []byte(`package main
-import registryalias "github.com/gastownhall/gascity/internal/runtime/registry"
+import registryalias "github.com/honki12345/plasma-city/internal/runtime/registry"
 func buildRuntimeRegistry() {
 	r := registryalias.New()
 	must(r.Register(providerName, func() { return newProvider(), nil }))
@@ -1069,8 +1069,8 @@ func buildRuntimeRegistry() {
 
 func TestDiscoverRuntimeCatalogRejectsShadowedImportQualifier(t *testing.T) {
 	source := []byte(`package main
-import runtimealias "github.com/gastownhall/gascity/internal/runtime"
-import registryalias "github.com/gastownhall/gascity/internal/runtime/registry"
+import runtimealias "github.com/honki12345/plasma-city/internal/runtime"
+import registryalias "github.com/honki12345/plasma-city/internal/runtime/registry"
 func buildRuntimeRegistry() {
 	r := registryalias.New()
 	must(r.Register("fake", func() {
@@ -1089,9 +1089,9 @@ func buildRuntimeRegistry() {
 func TestDiscoverRuntimeCatalogRejectsUnledgeredFallbackConstructor(t *testing.T) {
 	source := []byte(`package main
 import (
-	execalias "github.com/gastownhall/gascity/internal/runtime/exec"
-	registryalias "github.com/gastownhall/gascity/internal/runtime/registry"
-	tmuxalias "github.com/gastownhall/gascity/internal/runtime/tmux"
+	execalias "github.com/honki12345/plasma-city/internal/runtime/exec"
+	registryalias "github.com/honki12345/plasma-city/internal/runtime/registry"
+	tmuxalias "github.com/honki12345/plasma-city/internal/runtime/tmux"
 )
 func buildRuntimeRegistry() {
 	r := registryalias.New()
@@ -1111,8 +1111,8 @@ func buildRuntimeRegistry() {
 func TestDiscoverRuntimeCatalogRequiresExactlyOneFallback(t *testing.T) {
 	const prefix = `package main
 import (
-	registryalias "github.com/gastownhall/gascity/internal/runtime/registry"
-	runtimealias "github.com/gastownhall/gascity/internal/runtime"
+	registryalias "github.com/honki12345/plasma-city/internal/runtime/registry"
+	runtimealias "github.com/honki12345/plasma-city/internal/runtime"
 )
 func buildRuntimeRegistry() {
 	r := registryalias.New()
@@ -1140,8 +1140,8 @@ func buildRuntimeRegistry() {
 func TestDiscoverRuntimeCatalogRejectsSuccessfulNilProviderReturn(t *testing.T) {
 	const prefix = `package main
 import (
-	registryalias "github.com/gastownhall/gascity/internal/runtime/registry"
-	runtimealias "github.com/gastownhall/gascity/internal/runtime"
+	registryalias "github.com/honki12345/plasma-city/internal/runtime/registry"
+	runtimealias "github.com/honki12345/plasma-city/internal/runtime"
 )
 func buildRuntimeRegistry() {
 	r := registryalias.New()
@@ -1204,8 +1204,8 @@ func buildRuntimeRegistry() {
 
 func TestDiscoverRuntimeCatalogBindsRegistryAndFactoriesByObject(t *testing.T) {
 	const imports = `import (
-	registryalias "github.com/gastownhall/gascity/internal/runtime/registry"
-	runtimealias "github.com/gastownhall/gascity/internal/runtime"
+	registryalias "github.com/honki12345/plasma-city/internal/runtime/registry"
+	runtimealias "github.com/honki12345/plasma-city/internal/runtime"
 )`
 
 	t.Run("registry variable may be renamed", func(t *testing.T) {
@@ -1311,8 +1311,8 @@ func buildRuntimeRegistry() {
 func TestDiscoverRuntimeCatalogRejectsBareAndNamedProviderReturns(t *testing.T) {
 	const prefix = `package main
 import (
-	registryalias "github.com/gastownhall/gascity/internal/runtime/registry"
-	runtimealias "github.com/gastownhall/gascity/internal/runtime"
+	registryalias "github.com/honki12345/plasma-city/internal/runtime/registry"
+	runtimealias "github.com/honki12345/plasma-city/internal/runtime"
 )
 func buildRuntimeRegistry() {
 	r := registryalias.New()
@@ -1420,15 +1420,15 @@ func TestValidateSourceRefsBindsManualCompositionConstructor(t *testing.T) {
 		Port:         PortRuntimeProvider,
 		Constructors: []SymbolRef{{ImportPath: moduleImportPath + "/internal/runtime/auto", Name: "New"}},
 		Source: &SourceRef{
-			File:     "cmd/gc/providers.go",
+			File:     "cmd/pc/providers.go",
 			Function: "resolveSessionTransportProvider",
 			Reason:   "conditional transport composition is outside the runtime registry",
 		},
 	}
 
 	const imports = `import (
-	autoalias "github.com/gastownhall/gascity/internal/runtime/auto"
-	otheralias "github.com/gastownhall/gascity/internal/runtime/other"
+	autoalias "github.com/honki12345/plasma-city/internal/runtime/auto"
+	otheralias "github.com/honki12345/plasma-city/internal/runtime/other"
 )`
 	tests := []struct {
 		name string
@@ -1548,7 +1548,7 @@ func TestValidateSourceRefsBindsManualCompositionConstructor(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dir := filepath.Join(root, strings.ReplaceAll(tt.name, " ", "-"), "cmd/gc")
+			dir := filepath.Join(root, strings.ReplaceAll(tt.name, " ", "-"), "cmd/pc")
 			if err := os.MkdirAll(dir, 0o755); err != nil {
 				t.Fatal(err)
 			}
@@ -1588,7 +1588,7 @@ func TestCatalogMatchesProductionWiringAndDocumentation(t *testing.T) {
 		t.Fatalf("Validate(Catalog): %v", err)
 	}
 
-	runtimeSource, err := os.ReadFile(filepath.Join(root, "cmd/gc/runtime_registry.go"))
+	runtimeSource, err := os.ReadFile(filepath.Join(root, "cmd/pc/runtime_registry.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1813,11 +1813,11 @@ func renderRegistrations(registrations []RuntimeRegistration) string {
 
 func repoRoot(t *testing.T) string {
 	t.Helper()
-	// GC_TEST_REPO_ROOT lets `bazel test` point whole-repo scan guards at a
+	// PC_TEST_REPO_ROOT lets `bazel test` point whole-repo scan guards at a
 	// real checkout; runfiles trees cannot stand in for the repository.
 	if root := bazeltest.OverrideRoot(); root != "" {
 		if _, err := os.Stat(filepath.Join(root, "go.mod")); err != nil {
-			t.Fatalf("GC_TEST_REPO_ROOT=%s has no go.mod: %v", root, err)
+			t.Fatalf("PC_TEST_REPO_ROOT=%s has no go.mod: %v", root, err)
 		}
 		return root
 	}

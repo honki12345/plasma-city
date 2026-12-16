@@ -9,7 +9,7 @@ title: "Composable Config"
 
 ## Problem
 
-Gas City configs are monolithic. A single `city.toml` defines every agent,
+Plasma City configs are monolithic. A single `city.toml` defines every agent,
 rig, provider, and formula. This creates three escalating problems:
 
 **P1 — Unwieldy configs.** A Gas Town deployment has 8+ agents, 5+ rigs,
@@ -32,7 +32,7 @@ fully expanded.
 **This document is a design, not an implementation plan.** It captures the
 architecture for when the pain arrives (Tutorial 04-05 timeframe). Per
 CLAUDE.md: "We do not build ahead of the current tutorial." The only
-immediate deliverable is `gc config show` (useful regardless of
+immediate deliverable is `pc config show` (useful regardless of
 composition approach).
 
 ## Agent Identity
@@ -77,7 +77,7 @@ success comes from supporting all three without templates:
 | **Suspend** | `suspended = true` | 1 | Skip refinery on small rigs |
 
 All three operations are available at Layer 1. Without patch/suspend at
-Layer 1, CLI file layering (`gc start -f base -f prod`) can only add
+Layer 1, CLI file layering (`pc start -f base -f prod`) can only add
 resources — it can't override a rig path for CI or disable an agent for
 dev. That makes layering nearly useless and guarantees fork sprawl.
 
@@ -91,9 +91,9 @@ Go's zero value (`false` = not suspended = active) works correctly here
 
 ## Kubernetes Parallel
 
-The mapping between K8s and Gas City is surprisingly tight:
+The mapping between K8s and Plasma City is surprisingly tight:
 
-| Kubernetes | Gas City | Notes |
+| Kubernetes | Plasma City | Notes |
 |-----------|----------|-------|
 | Pod | Agent session | Smallest schedulable unit |
 | Deployment | Agent + pool config | Declares desired replicas |
@@ -102,7 +102,7 @@ The mapping between K8s and Gas City is surprisingly tight:
 | ConfigMap | Prompt template | Injected config that shapes behavior |
 | Namespace | Rig | Scoping / isolation boundary |
 | Node | Rig path | Physical location where work runs |
-| Controller loop | `gc supervisor run` | Reconcile desired → actual |
+| Controller loop | `pc supervisor run` | Reconcile desired → actual |
 | etcd | Beads store | Persistent state |
 | kube-apiserver | controller.sock + city.toml | Declared desired state |
 
@@ -122,29 +122,29 @@ clever merging. Our design should favor explicitness over magic.
 
 **The K8s ConfigMap lesson:** K8s famously does NOT automatically roll
 pods when a ConfigMap changes — many teams add content hash annotations to
-force rollouts. Gas City's prompt templates are our ConfigMaps. The
+force rollouts. Plasma City's prompt templates are our ConfigMaps. The
 fingerprint must include all resolved config, not just command + env
 (see Fingerprinting section).
 
 ## Design: Three Layers
 
-### Layer 0: Config Visibility (`gc config show`) — Build Now
+### Layer 0: Config Visibility (`pc config show`) — Build Now
 
 Before any composition machinery, provide the debugging tool that makes
 composition debuggable:
 
 ```bash
 # Dump the fully-resolved config as TOML
-gc config show
+pc config show
 
 # Show where each field originated (when composition exists)
-gc config show --provenance
+pc config show --provenance
 
 # Validate without starting
-gc config show --validate
+pc config show --validate
 
 # Explain a specific agent's resolved config with origins
-gc config explain --rig big-project --agent polecat
+pc config explain --rig big-project --agent polecat
 ```
 
 This is useful today (validates city.toml) and becomes essential once
@@ -251,7 +251,7 @@ patches are intentional by definition and produce no noise.
 If a patch targets a nonexistent resource, it's an error:
 
 ```
-gc start: patch "hello-world/refinery": agent not found in merged config
+pc start: patch "hello-world/refinery": agent not found in merged config
 ```
 
 #### Merge rules
@@ -288,14 +288,14 @@ Without `//`, this file would need `../prompts/witness-prod.md.tmpl` —
 brittle and confusing. The `//` prefix prevents path spaghetti in
 override files. (Borrowed from Bazel's `//` workspace-root convention.)
 
-`gc config show --provenance` displays both the original path string and
+`pc config show --provenance` displays both the original path string and
 the resolved absolute path for debugging.
 
 #### CLI-level file layering (stolen from Docker Compose)
 
 ```bash
 # Layer additional config from the CLI — great for dev/prod splits
-gc start -f city.toml -f overrides/production.toml
+pc start -f city.toml -f overrides/production.toml
 
 # Equivalent to adding production.toml as the last include
 # Patches in production.toml apply after all fragments merge
@@ -309,9 +309,9 @@ use case where environment-specific overrides are injected externally.
 Every error from a fragment includes the source file:
 
 ```
-gc start: loading config: fragment "agents/bad.toml": agent[0]: name is required
-gc start: patch "hello-world/refinery": agent not found in merged config
-gc start: patch "hello-world/polecat": field "pool.max" conflicts with
+pc start: loading config: fragment "agents/bad.toml": agent[0]: name is required
+pc start: patch "hello-world/refinery": agent not found in merged config
+pc start: patch "hello-world/polecat": field "pool.max" conflicts with
     fragment "rigs/hw.toml" (was 5, patched to 10)
 ```
 
@@ -339,7 +339,7 @@ packs/gastown/
 name = "gastown"
 version = "1.0.0"
 schema = 1                  # pack schema version
-# requires_gc = ">=0.9.0"  # optional: minimum gc version
+# requires_gc = ">=0.9.0"  # optional: minimum pc version
 
 [[agent]]
 name = "witness"
@@ -449,7 +449,7 @@ replaces the stamped dir entirely, giving full control.
 **Suspend semantics:** `suspended = true` on an override sets the agent's
 `Suspended` field. The controller already skips suspended agents — no
 sessions started, existing sessions stopped gracefully. The agent still
-appears in `gc config show` so the configuration is inspectable and
+appears in `pc config show` so the configuration is inspectable and
 reversible. This is the same pattern as Kubernetes `replicas: 0`.
 
 **env removal:** `env_remove = ["KEY1", "KEY2"]` explicitly unsets
@@ -458,7 +458,7 @@ list is applied after env merging.
 
 No Go-template-in-TOML. Explicit patches. You can always answer "what
 config does polecat on big-project get?" by reading two files (or running
-`gc config explain --rig big-project --agent polecat`).
+`pc config explain --rig big-project --agent polecat`).
 
 ### Layer 3: Published Packs (future, not designed now)
 
@@ -469,7 +469,7 @@ Once packs are directories with metadata, they can live anywhere:
 - Shared: `pack = "../shared-packs/ccat"`
 
 This is Helm charts. We don't design the details until actual demand
-from multiple independent Gas City users materializes.
+from multiple independent Plasma City users materializes.
 
 **Forward-compatibility:** Layer 2's `[pack]` metadata and canonical
 directory structure are designed to support Layer 3 without breaking
@@ -485,7 +485,7 @@ These are all solved problems (Terraform modules, Helm charts, npm), but
 the solutions are substantial. The `[pack]` metadata header reserves
 the namespace for these fields.
 
-**Pack content hash:** Even for local packs, `gc config show`
+**Pack content hash:** Even for local packs, `pc config show`
 displays a content hash (SHA256 of all files in the pack directory).
 This is cheap to compute, enables reproducibility checks, and lays the
 groundwork for integrity verification in Layer 3.
@@ -590,7 +590,7 @@ When two fragments accidentally define the same resource or scalar field,
 the design uses last-writer-wins but **logs a warning**:
 
 ```
-gc start: config: provider "claude".model redefined by fragment "overrides.toml"
+pc start: config: provider "claude".model redefined by fragment "overrides.toml"
   (was: "sonnet", now: "opus")
 ```
 
@@ -711,7 +711,7 @@ The controller already watches city.toml via fsnotify. With includes:
   in quick succession.
 - **Config revision tracking:** Compute a bundle hash (SHA256 of all
   resolved input file contents). Store as `config_revision`. Surface in
-  `gc status`:
+  `pc status`:
   ```
   Config revision: a3f7b2c...
   Last reload: 2025-02-25T14:30:00Z (success)
@@ -762,13 +762,13 @@ resources are errors. Invalid fragments produce clear errors with source
 file attribution:
 
 ```
-gc start: loading config: fragment "agents/bad.toml": agent[0]: name is required
-gc start: patch targets "hello-world/refinery" but no such agent in merged config
+pc start: loading config: fragment "agents/bad.toml": agent[0]: name is required
+pc start: patch targets "hello-world/refinery" but no such agent in merged config
 ```
 
 Pack `[pack]` metadata is validated early:
 - `schema` must be a supported version
-- `requires_gc` (if present) must be satisfied by current gc version
+- `requires_gc` (if present) must be satisfied by current pc version
 
 ### Provenance
 
@@ -785,8 +785,8 @@ The `Provenance` struct tracks, per field and per resource:
 - For patches: what the value was before patching
 
 This enables:
-- `gc config show --provenance` — annotate every field with its source
-- `gc config explain --rig X --agent Y` — show resolved config + origins
+- `pc config show --provenance` — annotate every field with its source
+- `pc config explain --rig X --agent Y` — show resolved config + origins
 - Error messages that reference source files, not array indices
 - Review tooling that can diff "what changed and why"
 
@@ -795,7 +795,7 @@ expensive to retrofit later.
 
 ### Doctor checks
 
-`gc doctor` validates the merged config. A new `config-fragments` check
+`pc doctor` validates the merged config. A new `config-fragments` check
 verifies all included files exist and parse.
 
 ### Progressive capability model
@@ -809,7 +809,7 @@ config; it doesn't unlock formulas or messaging.
 
 ### Immediate (build now)
 
-- `cmd/gc/cmd_config.go`: new `gc config show` command
+- `cmd/pc/cmd_config.go`: new `pc config show` command
 - Dumps loaded city.toml as resolved TOML
 - Add `--validate` flag (parse + validate, exit 0/1)
 
@@ -827,7 +827,7 @@ config; it doesn't unlock formulas or messaging.
 - Path canonicalization: `//` → city root, relative → declaring file
 - `Provenance` struct tracking source file + line per field/resource
 
-**CLI (`cmd/gc/`):**
+**CLI (`cmd/pc/`):**
 
 - `cmd_start.go`: call `LoadWithIncludes` instead of `Load`
 - `cmd_start.go`: add `-f` flag for CLI-level file layering
@@ -849,9 +849,9 @@ config; it doesn't unlock formulas or messaging.
 - New `ExpandPacks(cfg *City, fs) error` — resolve pack refs
 - New `PackMeta` struct (name, version, schema, requires_gc)
 - Expand fingerprint to full canonical spec hash + prompt content hashes
-- Pack content hash in `gc config show` output
+- Pack content hash in `pc config show` output
 
-**CLI (`cmd/gc/`):**
+**CLI (`cmd/pc/`):**
 
 - `controller.go`: watch pack dirs
 - `cmd_config.go`: add `explain --rig X --agent Y` subcommand
@@ -890,7 +890,7 @@ of config source.
 → same merged config → same reconciliation outcome. Debounce and
 last-known-good don't affect determinism — they affect timing.
 
-**Tutorial-Driven Development:** Only `gc config show` is built now.
+**Tutorial-Driven Development:** Only `pc config show` is built now.
 Layers 1-2 wait until the tutorial needs them. This document is the
 design, not the implementation plan.
 
@@ -981,7 +981,7 @@ design, not the implementation plan.
 
 ## Implementation Order
 
-1. **`gc config show` now.** Useful immediately, no composition needed.
+1. **`pc config show` now.** Useful immediately, no composition needed.
    Validates config, dumps resolved TOML.
 2. **Layer 1 at Tutorial 04.** When city.toml exceeds ~150 lines with
    multiple rigs and agent types.
@@ -1022,7 +1022,7 @@ Fragments that include other fragments. Rejected because:
 Like CSS or OOP inheritance. Rejected because:
 - "Which field came from which ancestor?" is notoriously hard to debug
 - Kustomize proved that explicit patches beat inheritance
-- Gas City's override cascade (workspace → agent inline) is already
+- Plasma City's override cascade (workspace → agent inline) is already
   simple and working
 
 ### Config as code (Go/Lua/Starlark/CUE)
@@ -1076,7 +1076,7 @@ because:
 
 This design was reviewed across 7 independent perspectives:
 
-1. **Gas City principles** — checked against ZFC, Bitter Lesson, GUPP,
+1. **Plasma City principles** — checked against ZFC, Bitter Lesson, GUPP,
    NDI, Primitive Test, tutorial-driven development
 2. **Kubernetes lessons** — compared to K8s/Kustomize/Helm patterns and
    common pitfalls

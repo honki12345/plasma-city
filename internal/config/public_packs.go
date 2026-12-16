@@ -1,47 +1,15 @@
 package config
 
 const (
-	// PublicGastownPackSource is the concrete durable source for the wave-one
-	// public gastown pack. Registry selectors resolve to this same concrete
-	// source before being written to pack.toml.
-	PublicGastownPackSource = "https://github.com/gastownhall/gascity-packs/tree/main/gastown"
-
-	// PublicGastownPackVersion pins fresh init output to the registry release
-	// content commit from gastownhall/gascity-packs main.
-	PublicGastownPackVersion = "sha:33d3a430a67d1782ad364556cb566bdb01d0afe3"
-
-	// PublicGascityPackSource is the concrete durable source for the
-	// gascity planning/implementation skills pack.
-	PublicGascityPackSource = "https://github.com/gastownhall/gascity-packs/tree/main/gascity"
-
-	// PublicGascityPackVersion pins fresh init output to the registry
-	// release content commit from gastownhall/gascity-packs main
-	// (gascity 0.1.6).
-	PublicGascityPackVersion = "sha:3b3b89f2011e06d84459aa7bea1552382f13930a"
-
-	// PublicGascityRolesPackSource is the concrete durable source for the
-	// gascity role-agents subpack (gc-roles): the providerless, rig-scoped
-	// agents (run-operator, requirements-planner, design-author, ...) that the
-	// gascity formulas route to. It lives in the same repo as
-	// PublicGascityPackSource and is pinned to the same release commit
-	// (PublicGascityPackVersion), so a fresh gascity city's formulas and the
-	// rig roles they coordinate always come from one matching release.
-	//
-	// It is a bundled subpack of the gascity pack (builtinpacks
-	// bundledSubpacks): at PublicGascityPackVersion it resolves offline from
-	// the gascity pack's embedded tree, in the same synthetic cache directory,
-	// so gc init and gc rig add never clone gascity-packs for it (ga-73eoo).
-	PublicGascityRolesPackSource = "https://github.com/gastownhall/gascity-packs/tree/main/gascity/roles"
-
 	// BundledPackImportVersion pins the [imports.core]/[imports.bd] entries
-	// gc init writes for the gascity.git packs bundled with the binary.
+	// pc init writes for the plasmacity.git packs bundled with the binary.
 	// This is the CANONICAL pin: the only commit the binary pre-seeds into
 	// the repo cache from its embedded content (in a binary-content-hashed
 	// cache slot, so different binaries never fight over one entry). A
 	// bundled source pinned at any other commit is an ordinary remote
 	// import and is fetched from git for real — so editing a pin always
-	// does what it says. The pin names a real gascity.git commit whose
-	// bundled pack trees match the content this binary embeds, so a gc that
+	// does what it says. The pin names a real plasmacity.git commit whose
+	// bundled pack trees match the content this binary embeds, so a pc that
 	// does not know the pin (an older release reading a newer city) fetches
 	// the same bytes. scripts/check-embedded-pins (RC Gate) checks that the
 	// commit is an ancestor of the release ref with identical core/bd/dolt
@@ -52,7 +20,7 @@ const (
 )
 
 // SupersededBundledPackImportVersions lists previous canonical pins for the
-// gascity.git core/bd/dolt bundled packs, oldest first. Older gc releases
+// plasmacity.git core/bd/dolt bundled packs, oldest first. Older pc releases
 // wrote these as the canonical pin for content they only ever meant as "the
 // builtin", so the running binary keeps serving its embedded content for
 // them (never a git fetch of the old commit), and the packv2-import-state
@@ -61,11 +29,11 @@ const (
 // BundledPackImportVersion, append the old value here.
 var SupersededBundledPackImportVersions = []string{
 	// Older Pack v2 lockfiles stored the bundled-pack content hash as the
-	// canonical pin for gascity.git bundled packs. That value is not a git
+	// canonical pin for plasmacity.git bundled packs. That value is not a git
 	// commit, so current binaries must re-pin it offline instead of trying to
 	// fetch it as an exact commit.
 	"sha:282d2bf26b1a9396016e90b0128c1cd16b719f4d3af7cd0ea06cf25fbc426d18",
-	// The June 2026 marker commit every gc through v1.5.0 wrote. Its tree
+	// The June 2026 marker commit every pc through v1.5.0 wrote. Its tree
 	// predates the content those binaries embedded, so it is served from
 	// embedded content and never fetched (isSupersededEmbeddedOnlyPin).
 	"sha:f895c0ff47d6ee9334ed282a416387eb5b084d24",
@@ -75,38 +43,6 @@ var SupersededBundledPackImportVersions = []string{
 	// #8218, #8215, #8232) changed the bundled core, bd and dolt packs.
 	"sha:505dcdcbce087c7b29c6a6eeb4ca37fe646b5e42",
 	// The hotfix/1.5.1 pin before #9902 (v1.5.2) changed the bundled dolt
-	// server script examples/bd/assets/scripts/gc-beads-bd.sh.
+	// server script examples/bd/assets/scripts/pc-beads-bd.sh.
 	"sha:2e643dc2eb5ff84d9853ecaa6961a87a8e4043ae",
-}
-
-// SupersededPublicGastownPackVersions lists previous canonical pins for the
-// public gastown pack, oldest first. Older gc releases and docs wrote these
-// as "the canonical pin"; the packv2-import-state doctor fix rewrites them
-// to the current PublicGastownPackVersion so a pin bump never strands a
-// city on a network-only resolution path for content it only ever wanted
-// as "the builtin". Deliberate user pins at other commits are untouched.
-// When bumping PublicGastownPackVersion, append the old value here
-// (scripts/update-bundled-gastown-pack does this).
-var SupersededPublicGastownPackVersions = []string{
-	"sha:4212acb7046c11f6f633df73307006493185233a",
-	"sha:817f85e155e2b0b0c375835b076103108f8a4724",
-	"sha:d3617d1319a1206ac85f69ba024ec395c49c6f4b",
-	"sha:fa91a3b4f1fe5cc9d1ba9ffbdd2d26274680adf9",
-	"sha:342bcfb0775ad79d2c67df3b235edf70a0a7e372",
-	"sha:2cd3360f36b2ff55f6c306546841963cbca1ed69",
-	"sha:92a9e8558b86854264ccc082fe9f27d48db3c749",
-}
-
-// SupersededPublicGascityPackVersions is the gascity-pack counterpart of
-// SupersededPublicGastownPackVersions.
-var SupersededPublicGascityPackVersions = []string{
-	"sha:99464ed9240b1f6e6b7ab1d351f67016e1a973ff",
-	"sha:788b6e8ec224a8951c728ef6da74dab8bc04d474",
-	"sha:5fc675b85d4ae0ebca2f17cb027a24b03f2832f8",
-	"sha:abf24a2a123da29563f0473e6771e3f4769de0ab",
-	"sha:af1640917a24f88126c37a1e3697a619b731cc0f",
-	"sha:39f07fed3524c016482b82fa0d4973aa6b4fc05e",
-	"sha:7aedf80cfa39905bee4104095bfae8a02c67aaa1",
-	"sha:20ac017f5417b82a300f0bfdfa7cddab3773cb07",
-	"sha:ef528014c0fd6ec9d2bd6eded4fe800cf61758bc",
 }

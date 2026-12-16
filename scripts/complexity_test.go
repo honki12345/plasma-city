@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 func TestComplexityReportUpdateAndDiffUseStableJSONKeys(t *testing.T) {
@@ -18,11 +18,11 @@ func TestComplexityReportUpdateAndDiffUseStableJSONKeys(t *testing.T) {
 	writeExecutable(t, fake, `#!/bin/sh
 printf '%s\n' "$*" > "$COMPLEXITY_ARGS_LOG"
 if [ "$COMPLEXITY_SCAN_KIND" = base ] || [ "$COMPLEXITY_MODE" != diff ]; then
-  printf '%s\n' '23 gc (*Server).Run internal/server.go:10:1' '7 gc helper internal/server.go:30:1' '31 config Load internal/config/load.go:4:1'
+  printf '%s\n' '23 pc (*Server).Run internal/server.go:10:1' '7 pc helper internal/server.go:30:1' '31 config Load internal/config/load.go:4:1'
 else
-  printf '%s\n' '26 gc (*Server).Run internal/server.go:99:1' '7 gc helper internal/server.go:30:1' '31 config Load internal/config/load.go:4:1'
+  printf '%s\n' '26 pc (*Server).Run internal/server.go:99:1' '7 pc helper internal/server.go:30:1' '31 config Load internal/config/load.go:4:1'
 fi
-printf '%s\n' '99 gc ignored internal/server_test.go:1:1' '99 gc generated internal/genclient/client.go:1:1'
+printf '%s\n' '99 pc ignored internal/server_test.go:1:1' '99 pc generated internal/genclient/client.go:1:1'
 `)
 	baseline := filepath.Join(t.TempDir(), "baseline.json")
 	if output, err := runComplexity(t, repoRoot, fake, baseline, argsLog, "update"); err != nil {
@@ -45,7 +45,7 @@ printf '%s\n' '99 gc ignored internal/server_test.go:1:1' '99 gc generated inter
 	if err := json.Unmarshal(raw, &got); err != nil {
 		t.Fatalf("baseline is not JSON: %v", err)
 	}
-	if got.Schema != "gascity.complexity/v1" || got.Tool != "gocyclo@v0.6.0" {
+	if got.Schema != "plasmacity.complexity/v1" || got.Tool != "gocyclo@v0.6.0" {
 		t.Fatalf("metadata = %#v", got)
 	}
 	if len(got.Items) != 2 || got.Items[0].CCN != 31 || got.Items[1].CCN != 23 {
@@ -58,16 +58,16 @@ printf '%s\n' '99 gc ignored internal/server_test.go:1:1' '99 gc generated inter
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(args), "./cmd/gc ./internal ./pkg") || !strings.Contains(string(args), "_test\\.go$") {
+	if !strings.Contains(string(args), "./cmd/pc ./internal ./pkg") || !strings.Contains(string(args), "_test\\.go$") {
 		t.Fatalf("gocyclo invocation did not use explicit production scope: %s", args)
 	}
 
 	// A changed score is reported by diff and rejected by check.
 	writeExecutable(t, fake, `#!/bin/sh
 if [ "$COMPLEXITY_SCAN_KIND" = base ]; then
-  printf '%s\n' '23 gc (*Server).Run internal/server.go:10:1' '7 gc helper internal/server.go:30:1' '31 config Load internal/config/load.go:4:1'
+  printf '%s\n' '23 pc (*Server).Run internal/server.go:10:1' '7 pc helper internal/server.go:30:1' '31 config Load internal/config/load.go:4:1'
 else
-  printf '%s\n' '26 gc (*Server).Run internal/server.go:99:1' '7 gc helper internal/server.go:30:1' '31 config Load internal/config/load.go:4:1'
+  printf '%s\n' '26 pc (*Server).Run internal/server.go:99:1' '7 pc helper internal/server.go:30:1' '31 config Load internal/config/load.go:4:1'
 fi
 `)
 	if output, err := runComplexity(t, repoRoot, fake, baseline, argsLog, "diff"); err != nil || !strings.Contains(string(output), "regressed") {
@@ -94,7 +94,7 @@ func TestComplexityDiffRejectsMissingBaseRef(t *testing.T) {
 		t.Fatalf("git stand-in for guard tree: %v", err)
 	}
 	fake := filepath.Join(t.TempDir(), "gocyclo")
-	writeExecutable(t, fake, "#!/bin/sh\nprintf '%s\\n' '1 gc helper internal/server.go:1:1'\n")
+	writeExecutable(t, fake, "#!/bin/sh\nprintf '%s\\n' '1 pc helper internal/server.go:1:1'\n")
 	output, err := runComplexityEnv(t, root, "diff", "COMPLEXITY_TOOL="+fake, "COMPLEXITY_BASE_REF=refs/heads/does-not-exist")
 	if err == nil || !strings.Contains(string(output), "unable to archive base ref") {
 		t.Fatalf("missing base ref = %v, output %s", err, output)
@@ -107,7 +107,7 @@ func TestComplexityDiffIgnoresBaselineContents(t *testing.T) {
 		t.Fatalf("git stand-in for guard tree: %v", err)
 	}
 	fake := filepath.Join(t.TempDir(), "gocyclo")
-	writeExecutable(t, fake, "#!/bin/sh\nprintf '%s\\n' '1 gc helper internal/server.go:1:1'\n")
+	writeExecutable(t, fake, "#!/bin/sh\nprintf '%s\\n' '1 pc helper internal/server.go:1:1'\n")
 	baseline := filepath.Join(t.TempDir(), "malformed.json")
 	if err := os.WriteFile(baseline, []byte("not json"), 0o644); err != nil {
 		t.Fatal(err)

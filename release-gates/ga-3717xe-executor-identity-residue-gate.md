@@ -20,22 +20,22 @@ criteria were evaluated.
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
 | 1 | Review PASS present | **PASS** | Review-of-record `ga-o0sl9f` is closed with `verdict: pass` on the exact reviewed source. No review carryover is involved. |
-| 2 | Acceptance criteria met | **PASS** | The new `executor-identity-residue` doctor check enumerates the city plus active configured rigs, re-derives the current route for every bead, skips `in_progress` work, clears only `gc.session_name`, `gc.work_dir`, and legacy `work_dir` with partial-failure aggregation, retains `gc.routed_to`, reports through the established doctor result helpers, and is excluded from startup warmup. Tests cover stale cleanup, the in-progress guard, idempotence, canonical session-name equivalence, registration, preflight counts, and the ordered doctor-check catalog. No hardcoded role or point-in-time bead list was added. |
+| 2 | Acceptance criteria met | **PASS** | The new `executor-identity-residue` doctor check enumerates the city plus active configured rigs, re-derives the current route for every bead, skips `in_progress` work, clears only `pc.session_name`, `pc.work_dir`, and legacy `work_dir` with partial-failure aggregation, retains `pc.routed_to`, reports through the established doctor result helpers, and is excluded from startup warmup. Tests cover stale cleanup, the in-progress guard, idempotence, canonical session-name equivalence, registration, preflight counts, and the ordered doctor-check catalog. No hardcoded role or point-in-time bead list was added. |
 | 3 | Tests pass | **PASS with attributed raw failures** | The documented full-scope 40-job command completed **37 PASS / 3 raw FAIL / 0 SKIP jobs**, with zero observed `--- SKIP` test events. Every diff-owned test listed below ran in a green process shard and a green integration-package shard. The three raw failures are attributed under criterion 3a. `test_cmd_scope: full-suite`; `waiver_ref: none`. |
-| 3a | Pre-existing failures attributed | **PASS** | `TestBdFlagManifestCurrent` is tracked by `ga-f0uceo`; `TestE2E_SuspendResume_City` by `ga-dqd7gf`; and the previously unseen missing-attempt-2 recovery condition is tracked by `ga-j88sfp`. The first two trackers predate the run. The third was created during this discovering run only after a decisive mechanism proof landed: the changed check can run only under `gc doctor`, is `WarmupEligible=false`, and its completed unit shards were no longer concurrent when the recovery lane started. No failing test path overlaps the diff. Sightings were written to the system of record and read back. |
-| 3b | Policy and static lanes | **PASS with one attributed raw lint failure** | `make test-ci-policy`, `make check-gomod-replace`, `make check-native-dependency-surface`, `make check-eventexport-isolation`, `make check-core-boundary`, `make test-native-doltlite-beads`, `make fmt-check-changed`, `make check-docs`, `go build ./...`, `go vet ./...`, and `git diff --check origin/main...HEAD` all PASS. `make lint-affected` conservatively widened to the full repository for the stale reviewed head, then replayed diagnostics from a deleted `/var/tmp/gc-maintainer-fix...` checkout and ignored dashboard `node_modules`; exact predating tracker `ga-u8z8j6` covers the condition, and no candidate-owned path appears in the output. |
+| 3a | Pre-existing failures attributed | **PASS** | `TestBdFlagManifestCurrent` is tracked by `ga-f0uceo`; `TestE2E_SuspendResume_City` by `ga-dqd7gf`; and the previously unseen missing-attempt-2 recovery condition is tracked by `ga-j88sfp`. The first two trackers predate the run. The third was created during this discovering run only after a decisive mechanism proof landed: the changed check can run only under `pc doctor`, is `WarmupEligible=false`, and its completed unit shards were no longer concurrent when the recovery lane started. No failing test path overlaps the diff. Sightings were written to the system of record and read back. |
+| 3b | Policy and static lanes | **PASS with one attributed raw lint failure** | `make test-ci-policy`, `make check-gomod-replace`, `make check-native-dependency-surface`, `make check-eventexport-isolation`, `make check-core-boundary`, `make test-native-doltlite-beads`, `make fmt-check-changed`, `make check-docs`, `go build ./...`, `go vet ./...`, and `git diff --check origin/main...HEAD` all PASS. `make lint-affected` conservatively widened to the full repository for the stale reviewed head, then replayed diagnostics from a deleted `/var/tmp/pc-maintainer-fix...` checkout and ignored dashboard `node_modules`; exact predating tracker `ga-u8z8j6` covers the condition, and no candidate-owned path appears in the output. |
 | 3c | CI-config lane | **PASS — n/a** | `ci_lane_run: n/a (no CI job, matrix, timeout, workflow, or required-check change)`. |
 | 4 | No high-severity review findings open | **PASS** | Unresolved HIGH findings: 0. The review records no blocking correctness, security, style, or coverage finding. |
 | 5 | Final branch is clean | **PASS** | `git status --porcelain=v1` was empty on the exact reviewed source after all test and policy checks and before this checklist was written. |
 | 6 | Branch diverges cleanly from main | **PASS** | `git merge-tree --write-tree --messages origin/main 4698739c7e496319ca16d8b33936464214a11a4e` returned tree `78361b2b809166a2463e23770a6121cd34a82269` with exit 0 and no conflict messages against `origin/main@c6bb2aa30dd660c9dd9f955f9410e1e6fc202817`. The candidate was 8 commits behind and 2 ahead when checked. No self-rebase was needed. |
-| 7 | Single feature theme | **PASS** | Two TDD commits and seven files implement one `gc doctor` theme: detect and clear stale executor-identity stamps while preserving live work and current routing. |
+| 7 | Single feature theme | **PASS** | Two TDD commits and seven files implement one `pc doctor` theme: detect and clear stale executor-identity stamps while preserving live work and current routing. |
 
 ## Full-suite test evidence
 
 `test_cmd_scope: full-suite`
 
 ```text
-export gc_test_gitconfig=caller-export-seed
+export pc_test_gitconfig=caller-export-seed
 DOCKER_HOST=unix:///run/user/1000/podman/podman.sock \
 TESTCONTAINERS_RYUK_DISABLED=true \
 LOCAL_TEST_LOG_DIR=/var/tmp/ga-3717xe-gate.tnlchT/jobs \
@@ -62,7 +62,7 @@ before any test ran, and is not counted as evidence.
 - Per-job logs: `/var/tmp/ga-3717xe-gate.tnlchT/jobs`
 
 `diff_tests_executed` — all PASS in green `cmd-gc-process` and
-`integration-packages-cmd-gc` shards:
+`integration-packages-cmd-pc` shards:
 
 - `TestExecutorIdentityResidueCheckFlagsAndFixesStaleStamp`
 - `TestExecutorIdentityResidueCheckSkipsInProgressBead`
@@ -78,9 +78,9 @@ before any test ran, and is not counted as evidence.
 
 | Raw result | Test | Tracker / proof |
 |---|---|---|
-| **FAIL — ATTRIBUTED** | `TestBdFlagManifestCurrent` | Open tracker `ga-f0uceo`, created 2026-08-15. Clause 3(a), mechanism: this test compares the host-installed `bd` surface with `internal/bdflags`; the candidate changes neither. `internal/bdflags` cannot import the changed `cmd/gc` main package, and there is no path overlap. |
-| **FAIL — ATTRIBUTED** | `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash` | Tracker `ga-j88sfp`, created during this discovering run under the landed-proof exception. Clause 3(a), mechanism: the failure occurred in a formula-recovery workflow that never invokes `gc doctor`; the new check is excluded from startup warmup and therefore cannot execute on this path. The candidate adds no suite target or resource-census load, and its unit-test shards completed before this lane started. There is no path overlap. |
-| **FAIL — ATTRIBUTED** | `TestE2E_SuspendResume_City` | Open tracker `ga-dqd7gf`, created 2026-09-02. Clause 3(a), mechanism: the exact tracked full-suite condition timed out waiting for `citysus.report`; the scenario invokes city suspend, session kill, and city resume, never `gc doctor`. The new check is excluded from startup warmup, and no test path overlaps. |
+| **FAIL — ATTRIBUTED** | `TestBdFlagManifestCurrent` | Open tracker `ga-f0uceo`, created 2026-08-15. Clause 3(a), mechanism: this test compares the host-installed `bd` surface with `internal/bdflags`; the candidate changes neither. `internal/bdflags` cannot import the changed `cmd/pc` main package, and there is no path overlap. |
+| **FAIL — ATTRIBUTED** | `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash` | Tracker `ga-j88sfp`, created during this discovering run under the landed-proof exception. Clause 3(a), mechanism: the failure occurred in a formula-recovery workflow that never invokes `pc doctor`; the new check is excluded from startup warmup and therefore cannot execute on this path. The candidate adds no suite target or resource-census load, and its unit-test shards completed before this lane started. There is no path overlap. |
+| **FAIL — ATTRIBUTED** | `TestE2E_SuspendResume_City` | Open tracker `ga-dqd7gf`, created 2026-09-02. Clause 3(a), mechanism: the exact tracked full-suite condition timed out waiting for `citysus.report`; the scenario invokes city suspend, session kill, and city resume, never `pc doctor`. The new check is excluded from startup warmup, and no test path overlaps. |
 
 `failure_attribution`:
 
@@ -98,7 +98,7 @@ proof.` The diff changes no resource-census baseline and adds no suite target.
 `LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=origin/main make lint-affected`
 selected full-repository scope because the older candidate lacks a path deleted
 on current main. Golangci then replayed 758 findings from a removed
-`/var/tmp/gc-maintainer-fix.4547.S6Jy0t` checkout plus three findings under
+`/var/tmp/pc-maintainer-fix.4547.S6Jy0t` checkout plus three findings under
 ignored dashboard `node_modules`. This is the exact stale-head scope/cache leak
 tracked by open `ga-u8z8j6`, created 2026-08-25. The candidate changes none of
 those paths, no candidate-owned path appears in the output, and the independent
@@ -110,13 +110,13 @@ appended and read back. Log:
 
 - The recorded commit passed a hex-only guard and resolved to the full reviewed
   SHA above.
-- `gh api repos/gastownhall/gascity/commits/4698739c7e496319ca16d8b33936464214a11a4e/pulls`
+- `gh api repos/honki12345/plasma-city/commits/4698739c7e496319ca16d8b33936464214a11a4e/pulls`
   returned no pull request, so no already-merged or closed-PR reconciliation
   applies.
 - `assert_deploy_ancestry_scope origin/main 4698739c7e496319ca16d8b33936464214a11a4e ga-3717xe ga-cm2o5t.1.2`
   passed. The accepted sibling is the confirmed build bead cited by both TDD
   commits; no unrelated commit or `.claude/**` path rides in the range.
-- No `PR-DESCRIPTION` block or `gc.pr_ping` metadata is present.
+- No `PR-DESCRIPTION` block or `pc.pr_ping` metadata is present.
 
 ## Disposition
 

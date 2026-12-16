@@ -6,7 +6,7 @@ go_library(
         "exec.go",
         "json.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/beads/exec",
+    importpath = "github.com/honki12345/plasma-city/internal/beads/exec",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/beads"],
 )

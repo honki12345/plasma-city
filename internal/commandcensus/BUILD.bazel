@@ -6,7 +6,7 @@ go_library(
         "generate.go",
         "manifest.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/commandcensus",
+    importpath = "github.com/honki12345/plasma-city/internal/commandcensus",
     visibility = ["//:__subpackages__"],
 )
 

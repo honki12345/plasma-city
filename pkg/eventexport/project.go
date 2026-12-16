@@ -129,7 +129,7 @@ var allowedTypes = map[string]bool{
 	"session.drain_acked_with_assigned_work": true,
 	"session.reset_stalled":                  true,
 	"project.identity.stamped":               true,
-	"gc.store.maintenance.done":              true,
+	"pc.store.maintenance.done":              true,
 	"mail.sent":                              true, // reduced to {type, ts}; see ProjectEvent
 }
 
@@ -579,7 +579,7 @@ func IsOpaqueRef(s string) bool { return s != "" && safeRef(s) == s }
 // uppercase, '@', whitespace, or other free-text markers, and no longer than 64
 // bytes. This passes bead ids (mc-wisp-i6vz0e), convoy ids (gcg-4216) and order
 // slugs (cascade-nudge-on-blocker-close); it rejects repo/path refs
-// (gascity/codex-1) and anything over the length bound.
+// (plasmacity/codex-1) and anything over the length bound.
 func safeRef(s string) string {
 	if s == "" || len(s) > maxRefLen {
 		return ""

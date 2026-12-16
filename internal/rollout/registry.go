@@ -25,12 +25,12 @@ var specs = []Spec{
 		EnvOverride:    envBeadsConditionalWrites,
 		EnvSemantics:   EnvOverrides,
 		Default:        Default{Mode: ptr(Off)},
-		Owner:          Owner{Bead: "ga-1ypn4t", GitHub: "@gastownhall/gascity-admin"},
+		Owner:          Owner{Bead: "ga-1ypn4t", GitHub: "@honki12345/plasma-city-admin"},
 		Expires:        "2027-01-15",
 		VersionAnchor:  "BD_CONDITIONAL_WRITES_MIN_VERSION",
 		SelectsBetween: [2]string{"unconditional bd write", "revision-guarded CAS write (bd --if-revision / UpdateIssueIfMatch)"},
-		Justification: "Adopt beads whole-row compare-and-swap so gc.control_epoch and " +
-			"gc.drain.reserved_by writes fail a lost race instead of silently clobbering a " +
+		Justification: "Adopt beads whole-row compare-and-swap so pc.control_epoch and " +
+			"pc.drain.reserved_by writes fail a lost race instead of silently clobbering a " +
 			"concurrent peer; gated for mixed-fleet rollout while beads#4682 is untagged.",
 	},
 	{
@@ -40,7 +40,7 @@ var specs = []Spec{
 		EnvOverride:    envBeadsGuardedRelease,
 		EnvSemantics:   EnvOverrides,
 		Default:        Default{Mode: ptr(Off)},
-		Owner:          Owner{Bead: "ga-furrj5", GitHub: "@gastownhall/gascity-admin"},
+		Owner:          Owner{Bead: "ga-furrj5", GitHub: "@honki12345/plasma-city-admin"},
 		Expires:        "2027-01-15",
 		VersionAnchor:  "BD_GUARDED_RELEASE_MIN_VERSION",
 		SelectsBetween: [2]string{"unconditional bd release (owner-blind bd update/unclaim)", "fence-guarded release (bd unclaim --if-assignee/--if-fence)"},
@@ -55,12 +55,12 @@ var specs = []Spec{
 		ConfigPath:     "daemon.formula_v2",
 		EnvOverride:    "",
 		Default:        Default{Bool: ptr(true)},
-		Owner:          Owner{Bead: "ga-rdva30", GitHub: "@gastownhall/gascity-admin"},
+		Owner:          Owner{Bead: "ga-rdva30", GitHub: "@honki12345/plasma-city-admin"},
 		Expires:        "2026-12-31",
 		VersionAnchor:  "gcFormulaV2RemovalFloor",
 		SelectsBetween: [2]string{"formula v1 (legacy global-setter path)", "formula v2 (graph workflow path)"},
 		Justification: "Retire the v1 formula path and its process-global atomic.Bool setter " +
-			"anti-pattern; the migration whose completion deletes cmd/gc/feature_flags.go.",
+			"anti-pattern; the migration whose completion deletes cmd/pc/feature_flags.go.",
 	},
 }
 

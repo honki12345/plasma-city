@@ -91,7 +91,7 @@ go_library(
         "assets/scripts/proxied_scope.sh",
         "assets/scripts/_bounded.sh",
     ],
-    importpath = "github.com/gastownhall/gascity/examples/bd/dolt",
+    importpath = "github.com/honki12345/plasma-city/examples/bd/dolt",
     visibility = ["//visibility:public"],
 )
 

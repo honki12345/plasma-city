@@ -3,7 +3,7 @@ title: Connect an external client
 description: Bring a chat, voice, or bot front end into a city conversation — send turns to an agent over HTTP and receive its replies on a callback.
 ---
 
-A city's agents usually hear from people through `gc` or the dashboard. When
+A city's agents usually hear from people through `pc` or the dashboard. When
 you want them reachable from somewhere else — a voice front end, a chat app, a
 bot, another service — you connect that client to the city's **external
 messaging** API. The client posts each turn in; the agent answers with a reply
@@ -16,15 +16,15 @@ your own provider name throughout.
 
 | Step | Who | What happens |
 |---|---|---|
-| 1 | City | A pack imported as `voice` supplies `gc voice reply-current`, the command agents use to answer. |
+| 1 | City | A pack imported as `voice` supplies `pc voice reply-current`, the command agents use to answer. |
 | 2 | City | `[[extmsg.default_route]]` (or an explicit bind) routes `voice` conversations to an agent. |
 | 3 | Client | Serves `POST /publish` and registers it as the adapter for `voice`. |
 | 4 | Client | `POST /v0/city/{cityName}/extmsg/inbound` delivers a turn; the agent is notified. |
-| 5 | Agent | Runs `gc voice reply-current`, which posts the reply to `/v0/city/{cityName}/extmsg/outbound`. |
+| 5 | Agent | Runs `pc voice reply-current`, which posts the reply to `/v0/city/{cityName}/extmsg/outbound`. |
 | 6 | City | Calls the client's `/publish` with the reply text. |
 
 Every endpoint is city-scoped under `/v0/city/{cityName}/extmsg/` on the
-supervisor API (default `http://127.0.0.1:8372`). Mutations need the
+supervisor API (default `http://127.0.0.1:8373`). Mutations need the
 `X-GC-Request` header — see [Supervisor REST API](/reference/api).
 
 ## Identify the conversation
@@ -43,7 +43,7 @@ for your client and a stable ID per conversation:
 ## 1. Give agents a reply command
 
 When a turn arrives, the agent is told to answer by running
-`gc <provider> reply-current --conversation-id <id> --body-file <path>`. That
+`pc <provider> reply-current --conversation-id <id> --body-file <path>`. That
 command comes from a pack, so add a small one to the city and import it under
 your provider name:
 
@@ -68,17 +68,17 @@ description = "Send the current agent's reply to a voice conversation"
 ```
 
 `run.sh` turns the agent's reply into an outbound publish. It runs inside the
-agent's session, so `GC_SESSION_ID` identifies the replying agent. `gc` sets
-`GC_CITY_NAME` for pack commands, and `GC_SUPERVISOR_URL` when the supervisor
+agent's session, so `PC_SESSION_ID` identifies the replying agent. `pc` sets
+`PC_CITY_NAME` for pack commands, and `PC_SUPERVISOR_URL` when the supervisor
 API is plain `http` on loopback. It needs `curl` and `jq`:
 
 ```sh
 #!/bin/sh
-# gc voice reply-current --conversation-id ID --body-file PATH
+# pc voice reply-current --conversation-id ID --body-file PATH
 set -eu
 
-# Supervisor API; set VOICE_GC_API where gc leaves GC_SUPERVISOR_URL unset.
-api="${GC_SUPERVISOR_URL:-${VOICE_GC_API:-http://127.0.0.1:8372}}"
+# Supervisor API; set VOICE_GC_API where pc leaves PC_SUPERVISOR_URL unset.
+api="${PC_SUPERVISOR_URL:-${VOICE_GC_API:-http://127.0.0.1:8373}}"
 api="${api%/}"
 conversation_id=""
 body_file=""
@@ -86,16 +86,16 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --conversation-id) conversation_id="$2"; shift 2 ;;
     --body-file) body_file="$2"; shift 2 ;;
-    *) echo "gc voice reply-current: unknown argument $1" >&2; exit 2 ;;
+    *) echo "pc voice reply-current: unknown argument $1" >&2; exit 2 ;;
   esac
 done
 : "${conversation_id:?--conversation-id is required}"
 : "${body_file:?--body-file is required}"
-: "${GC_SESSION_ID:?run this from inside an agent session}"
+: "${PC_SESSION_ID:?run this from inside an agent session}"
 
 # The conversation reference must match what the client sends inbound.
 if ! resp=$(jq -n \
-      --arg session "$GC_SESSION_ID" \
+      --arg session "$PC_SESSION_ID" \
       --arg conv "$conversation_id" \
       --rawfile text "$body_file" \
       '{session_id: $session, text: $text,
@@ -104,7 +104,7 @@ if ! resp=$(jq -n \
     curl -sS --fail-with-body \
       -H 'Content-Type: application/json' -H 'X-GC-Request: 1' \
       --data-binary @- \
-      "$api/v0/city/$GC_CITY_NAME/extmsg/outbound"); then
+      "$api/v0/city/$PC_CITY_NAME/extmsg/outbound"); then
   printf '%s\n' "$resp" >&2   # the API's error, such as no adapter registered
   exit 1
 fi
@@ -124,7 +124,7 @@ equal your provider name:
 source = "./packs/voice"
 ```
 
-`gc voice --help` now lists `reply-current`. See
+`pc voice --help` now lists `reply-current`. See
 [Create and Share Packs](/guides/shareable-packs) for more on pack commands;
 the Command Directory section of the
 [pack specification](/reference/specs/pack-spec) lists the environment they
@@ -145,7 +145,7 @@ agent = "mayor"            # a configured named session
 
 The first turn of a conversation binds it to that agent, and later turns
 follow the binding. To route a specific conversation somewhere else, bind it
-before its first turn with `gc extmsg bind` or
+before its first turn with `pc extmsg bind` or
 `POST /v0/city/{cityName}/extmsg/bind`.
 
 ## 3. Serve a callback and register the adapter
@@ -188,7 +188,7 @@ X-GC-Request: 1
 }
 ```
 
-`callback_url` is the base URL; omit the trailing slash, because gc appends
+`callback_url` is the base URL; omit the trailing slash, because pc appends
 `/publish`.
 
 The response is `201 Created`; registering the same `(provider, account_id)`
@@ -295,13 +295,13 @@ import (
 )
 
 const (
-	apiBase     = "http://127.0.0.1:8372" // gc supervisor API
+	apiBase     = "http://127.0.0.1:8373" // pc supervisor API
 	cityName    = "my-city"
 	provider    = "voice" // must match the city's pack import binding
 	accountID   = "voice-frontend"
 	scopeID     = "voice"
 	listenAddr  = "127.0.0.1:9180"
-	callbackURL = "http://" + listenAddr // no trailing slash: gc appends /publish
+	callbackURL = "http://" + listenAddr // no trailing slash: pc appends /publish
 	retryDelay  = 2 * time.Second
 )
 

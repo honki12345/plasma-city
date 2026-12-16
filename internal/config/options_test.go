@@ -1254,7 +1254,7 @@ func schemaHasChoice(schema []ProviderOption, key, value string) bool {
 // for model: claude-opus-5"), which left four named sessions unwakeable;
 // ResolveOptions instead finds no choice, skips the FlagArgs append behind its
 // choice != nil guard, and silently emits no --model at all, which left a whole
-// city running the provider default while `gc config show` still reported the
+// city running the provider default while `pc config show` still reported the
 // pin. Both are asserted here so a future edit to the enum cannot regress
 // either one unnoticed.
 func TestResolveClaudeCanonicalModelIDsThroughResolvers(t *testing.T) {

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	workertranscript "github.com/gastownhall/gascity/internal/worker/transcript"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	workertranscript "github.com/honki12345/plasma-city/internal/worker/transcript"
 )
 
 // LoadRequest scopes a Phase 1 transcript load.

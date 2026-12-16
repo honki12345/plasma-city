@@ -15,14 +15,14 @@ current native-store build, not re-quote pre-fix numbers.
 ## What's already done
 
 - **Instrumentation exists** — `internal/beads/bdtrace.go` (#2485) writes one
-  JSONL record per `bd` subprocess to `GC_BD_TRACE_JSON`, scope-classified
+  JSONL record per `bd` subprocess to `PC_BD_TRACE_JSON`, scope-classified
   (`order-dispatch`, `tick-body`, `bead-event-watcher`, `hook:*`, `cli-command`,
   `unknown`) and tick-reason attributed (`patrol`/`poke`/…). No new tracer needed.
 - **Aggregator** — [`scripts/bd-call-rate/aggregate.py`](../../scripts/bd-call-rate/aggregate.py)
   turns that JSONL into by-subcommand (the #2463 table), by-scope, by-tick-trigger,
   and a scope×subcommand cross-tab. `python3 scripts/bd-call-rate/aggregate.py --self-test`.
 - **Baseline binary** — builds clean from `origin/main` (post-#3097/#3270):
-  `go build -o /tmp/gc-baseline ./cmd/gc`.
+  `go build -o /tmp/pc-baseline ./cmd/pc`.
 
 ## Procedure
 
@@ -32,7 +32,7 @@ current native-store build, not re-quote pre-fix numbers.
 > the idle signal). Use a disposable city and keep agents suspended.
 
 ```bash
-GC=/tmp/gc-baseline
+GC=/tmp/pc-baseline
 CITY=$(mktemp -d /tmp/bd-rate-city.XXXX)
 TRACE=$(mktemp /tmp/bd-rate.XXXX.jsonl)
 
@@ -46,11 +46,11 @@ git -C "$CITY" init -q
 "$GC" suspend "$CITY"          # city suspended ⇒ reconciler skips agent spawn…
 #    …but we still want order-dispatch/tick reads. If suspend also halts the
 #    tick loop, instead leave the city active with every agent suspended
-#    (gc agent suspend <name> for each) so the controller ticks with zero agents.
+#    (pc agent suspend <name> for each) so the controller ticks with zero agents.
 
 # 3. Idle run with tracing. 10 min mirrors the #2463 methodology; 3 min is a
 #    quick first read.
-GC_BD_TRACE_JSON="$TRACE" "$GC" start "$CITY"
+PC_BD_TRACE_JSON="$TRACE" "$GC" start "$CITY"
 sleep 600
 "$GC" stop "$CITY"
 
@@ -66,9 +66,9 @@ Repeat for three shapes to characterise the rate's drivers:
 | **multi-rig (e.g. 8), all active** | does the rate scale with rig count? |
 | **multi-rig, mostly suspended** | confirms #3097 + dispatch suspended-skip (#3543's 15-of-16 case ⇒ should ≈ single-rig) |
 
-## Results (2026-06-16, native-store build `/tmp/gc-baseline` of `origin/main`)
+## Results (2026-06-16, native-store build `/tmp/pc-baseline` of `origin/main`)
 
-Measured on an isolated throwaway city (`GC_HOME=/tmp/bd-rate-gchome`, gastown
+Measured on an isolated throwaway city (`PC_HOME=/tmp/bd-rate-gchome`, gastown
 template, claude provider, **agents never started — no spawn, no cost**) by
 tracing single read-only operations the controller/status-line invoke.
 
@@ -76,10 +76,10 @@ tracing single read-only operations the controller/status-line invoke.
 
 | operation | bd subprocs (native store) | bd subprocs (CLI-fallback) |
 |---|--:|--:|
-| `gc order check` | **1** (`bd context` only) | **43** (21 `list` + 21 `query` + 1 `context`) |
-| `gc doctor` | 10 | — |
-| `gc rig list --json` | 0 | — |
-| `gc mail count` | 1 | — |
+| `pc order check` | **1** (`bd context` only) | **43** (21 `list` + 21 `query` + 1 `context`) |
+| `pc doctor` | 10 | — |
+| `pc rig list --json` | 0 | — |
+| `pc mail count` | 1 | — |
 
 CLI-fallback was forced by moving the scope's `.git` aside, tripping
 `gate=bd_context_agreement` — **the exact warning observed in the #3543
@@ -89,7 +89,7 @@ incident.** The 21 `list` + 21 `query` per single order-eval pass mirrors
 > **Note (#3552, merged `04eef3468` 2026-06-16):** the
 > `gate=bd_context_agreement` fallback line was dropped from `WARN` to `DEBUG`.
 > On a current binary this repro therefore needs `-v` (or
-> `GC_LOG_LEVEL=debug`) to observe the gate firing; without it the fallback is
+> `PC_LOG_LEVEL=debug`) to observe the gate firing; without it the fallback is
 > silent. The subprocess-count A/B itself is unaffected.
 
 ### Findings
@@ -98,7 +98,7 @@ incident.** The 21 `list` + 21 `query` per single order-eval pass mirrors
    order-eval pass: **43 → 1** bd subprocesses (native store), a ~43× cut. Our
    #3543 incident ran in CLI-fallback (binary predated #3505); on the
    native-store baseline (#3270/#3505) the subprocess fan-out is near-zero.
-2. **Metric pivot (important).** `GC_BD_TRACE_JSON` counts `bd` **subprocess**
+2. **Metric pivot (important).** `PC_BD_TRACE_JSON` counts `bd` **subprocess**
    spawns only. With the native store, reads are served **in-process** and are
    *not* traced — so a near-zero `bd`/sec here does **not** mean zero Dolt load.
    The residual rate the design's Pillars 1/2 target (the ~463 `Com_select`/sec
@@ -113,20 +113,20 @@ incident.** The 21 `list` + 21 `query` per single order-eval pass mirrors
 
 Stand up a *ticking* native-store city with **zero agents** and sample
 `Com_select`/sec over an idle window (single-rig, multi-active, mostly-suspended).
-That is blocked on a clean "controller-ticks-but-spawns-no-agents" config: `gc
+That is blocked on a clean "controller-ticks-but-spawns-no-agents" config: `pc
 suspend` halts order dispatch (`order_dispatch.go:428`), and the gastown pack
-agents (incl. the autonomous `mayor`) can't be suspended via `gc agent suspend`
+agents (incl. the autonomous `mayor`) can't be suspended via `pc agent suspend`
 (pack-defined → needs `[[patches.agent]] suspended=true`, ambiguous for the two
 `dog` agents). Resolve that targeting, then measure `Com_select`.
 
 **In-process Dolt query volume (the real residual), single-rig native-store city:**
 
 Measured `Com_select` (`SHOW GLOBAL STATUS`, via `dolt --host …:32033 --no-tls`)
-across a loop of `gc order check`:
+across a loop of `pc order check`:
 
 | metric | value |
 |---|--:|
-| `Com_select` per `gc order check` | **~56** (incl. per-process native-store *open* overhead) |
+| `Com_select` per `pc order check` | **~56** (incl. per-process native-store *open* overhead) |
 | back-to-back loop rate (20 checks / 19 s) | ~59 `Com_select`/sec |
 | **estimated idle order-dispatch rate** (56 ÷ 30 s patrol) | **~1.9 `Com_select`/sec** |
 
@@ -140,7 +140,7 @@ tick — so the true steady-state per-tick figure is lower still.
 **Long-running-controller idle `Com_select`/sec — attempted, contaminated.** A
 long-running isolated supervisor (open-once, tick at 30 s) was run on the
 native-store baseline. `[[patches.agent]] suspended=true` for the three
-auto-start agents (`boot`/`deacon`/`mayor` — verified by `gc start --dry-run`
+auto-start agents (`boot`/`deacon`/`mayor` — verified by `pc start --dry-run`
 reporting "0 agents would start") successfully stopped autonomous spawns. Over a
 90 s window:
 
@@ -178,7 +178,7 @@ magnitude below the 463/sec active-town figure.
 - **`order-dispatch` vs `tick-body` vs `bead-event-watcher` split** — picks
   whether Pillar 2 (per-pass snapshot coalescing) is worth it, and which path.
 - **Suspended-rig shape ≈ single-rig?** — confirms Pillar 3 is already covered
-  by #3097/dispatch-skip; any excess isolates the residual (e.g. `gc rig list
+  by #3097/dispatch-skip; any excess isolates the residual (e.g. `pc rig list
   --json` runtime probes, phantom event cursors).
 - **`patrol` vs `poke` trigger split** — sizes the Pillar 1 (demand-gated tick)
   win: a high `patrol` share with low `poke` means most reads are the fixed

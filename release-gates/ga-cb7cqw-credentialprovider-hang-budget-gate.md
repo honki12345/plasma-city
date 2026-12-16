@@ -58,7 +58,7 @@ waiver_ref: none for diff-owned tests
 test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GO_TEST_TIMEOUT=30m make test-local-full-parallel
 test_counts: 34 PASS jobs, 6 FAIL jobs, 0 job-level SKIP (40 total)
 full_log: /var/tmp/ga-cb7cqw-full.out
-full_logs: /var/tmp/gc-local-tests.BTiZpt
+full_logs: /var/tmp/pc-local-tests.BTiZpt
 environment: rootless Podman socket verified; repository-pinned dolthub/dolt-sql-server:2.1.7 present
 
 policy_lane: make test-ci-policy — PASS
@@ -132,7 +132,7 @@ merge authority and remote CI remain unchanged.
 ```text
 pre_push_cmd: LOCAL_TEST_JOBS=2 CMD_GC_PROCESS_TOTAL=6 ./scripts/test-local-parallel fast
 pre_push_counts: 9 PASS jobs, 1 FAIL job, 0 SKIP jobs (10 total); 1 top-level test failure
-pre_push_logs: /var/tmp/gc-local-tests.lkz0HX
+pre_push_logs: /var/tmp/pc-local-tests.lkz0HX
 failure_attribution: TestProviderLiveClaudeKindPath -> ga-fh1flg + mayor-2026-08-20-herdr-pane-standing + separate-subsystem no-mechanism proof
 push_disposition: authorized --no-verify under ga-cqq3hs standing tracked-failure rule
 ```

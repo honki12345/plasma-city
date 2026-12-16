@@ -5,7 +5,7 @@
 ## Architecture
 
 ```
-cmd/gc/cmd_*.go               internal/api/handler_*.go
+cmd/pc/cmd_*.go               internal/api/handler_*.go
   (arg parsing,                 (HTTP routing,
    text formatting,              JSON serialization,
    exit codes)                   status codes)

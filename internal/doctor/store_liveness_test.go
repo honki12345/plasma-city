@@ -38,7 +38,7 @@ func TestStoreNotRunningCheckKeepsTheNameAndHasNoFix(t *testing.T) {
 	if r.Status != StatusOK || r.Message != StoreNotRunningMessage+" (city, r1)" {
 		t.Fatalf("result = %v %q", r.Status, r.Message)
 	}
-	if !strings.Contains(strings.Join(r.Details, " "), "gc start") {
+	if !strings.Contains(strings.Join(r.Details, " "), "pc start") {
 		t.Errorf("details do not say how to get the check run: %q", r.Details)
 	}
 }

@@ -1,10 +1,10 @@
 ---
 title: Harness Recipes
-description: Copy-paste upstream + model setup for each built-in harness — the fast path to swapping your CLI onto Gas City.
+description: Copy-paste upstream + model setup for each built-in harness — the fast path to swapping your CLI onto Plasma City.
 ---
 
 Already using a coding-agent CLI? This is the per-harness quick reference for
-pointing it at Gas City. Each section gives the `provider` name, the env vars the
+pointing it at Plasma City. Each section gives the `provider` name, the env vars the
 harness reads (its **serving-env contract**), and the two permutations you'll
 actually use: **direct** (your existing login / API key) and a **custom
 endpoint** (a proxy, Bedrock/Vertex, or an OpenAI-compatible gateway), plus how
@@ -19,7 +19,7 @@ Two things hold for every recipe:
 
 - **Direct usually needs no upstream block at all.** If the harness already finds
   its credentials in the environment (your normal login or `*_API_KEY`), just set
-  `provider` and go — Gas City passes the ambient environment through.
+  `provider` and go — Plasma City passes the ambient environment through.
 - **Secrets are `$VAR` refs**, expanded from the controller's environment at
   launch — never inlined into `city.toml`.
 
@@ -138,7 +138,7 @@ Reads `XAI_API_KEY` (key only — no standard base-URL var).
 provider        = "grok"
 option_defaults = { model = "grok-4.6" }  # grok-4.7 · grok-4.6 · grok-build · grok-composer-2.5 · grok-composer-2.5-fast
 # `model` and `effort` are open: an id not listed above is passed through to the
-# CLI rather than dropped, so a newly released model works without a gc upgrade.
+# CLI rather than dropped, so a newly released model works without a pc upgrade.
 
 # direct: just set XAI_API_KEY in the controller environment
 [upstreams.xai]
@@ -217,7 +217,7 @@ many model providers, where the credential env var is *provider-specific*. It ha
 no single serving-env binding, so the **upstream names its own target** with the
 per-field `*_env` override (see the
 [gateway section](/guides/configuring-an-agent#gateway-harnesses-the-per-field-override)
-of the main guide). Gas City ships ready-made `groq` and `cerebras` presets on
+of the main guide). Plasma City ships ready-made `groq` and `cerebras` presets on
 top of it.
 
 ### Groq — `provider = "groq"`
@@ -228,7 +228,7 @@ provider        = "groq"
 option_defaults = { model = "groq/llama-3.3-70b-versatile" }
 # also: groq/openai/gpt-oss-120b · groq/qwen/qwen3-32b · groq/llama-3.1-8b-instant
 
-# Managed: have Gas City inject the key, naming Groq's env var explicitly
+# Managed: have Plasma City inject the key, naming Groq's env var explicitly
 [upstreams.groq]
 api_key     = "$GROQ_KEY"
 api_key_env = "GROQ_API_KEY"
@@ -265,7 +265,7 @@ api_key_env = "OPENROUTER_API_KEY"   # whatever env var the chosen provider read
 
 ## Login-based harnesses
 
-These authenticate through their own login/device flow and read no Gas City
+These authenticate through their own login/device flow and read no Plasma City
 upstream env. Set `provider` and run their normal `login` once on the box; no
 `[upstreams]` block is needed.
 

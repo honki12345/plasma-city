@@ -11,8 +11,8 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // expectedIdentityBody is the exact byte sequence WriteProjectIdentity must
@@ -20,7 +20,7 @@ import (
 // (designer §10) so diffs stay minimal and B1 / B9 can compare byte-for-byte.
 func expectedIdentityBody(id string) string {
 	return "# .beads/identity.toml — canonical, git-tracked.\n" +
-		"# Edited only at scope creation or by deliberate human/`gc` migration.\n" +
+		"# Edited only at scope creation or by deliberate human/`pc` migration.\n" +
 		"\n" +
 		"[project]\n" +
 		"id = \"" + id + "\"\n"
@@ -29,7 +29,7 @@ func expectedIdentityBody(id string) string {
 // inodeOf returns the inode number for path on unix-like systems. The
 // project does not target Windows (all production unix variants expose
 // *syscall.Stat_t through FileInfo.Sys), matching the existing pattern in
-// cmd/gc/beads_provider_lifecycle_test.go.
+// cmd/pc/beads_provider_lifecycle_test.go.
 func inodeOf(t *testing.T, path string) uint64 {
 	t.Helper()
 	info, err := os.Stat(path)
@@ -522,11 +522,11 @@ func TestProjectIdentity(t *testing.T) {
 // the file is ever moved without updating the offset.
 func identityRepoRoot(t *testing.T) string {
 	t.Helper()
-	// GC_TEST_REPO_ROOT lets `bazel test` point whole-repo scan guards at a
+	// PC_TEST_REPO_ROOT lets `bazel test` point whole-repo scan guards at a
 	// real checkout; runfiles trees cannot stand in for the repository.
 	if root := bazeltest.OverrideRoot(); root != "" {
 		if _, err := os.Stat(filepath.Join(root, "go.mod")); err != nil {
-			t.Fatalf("GC_TEST_REPO_ROOT=%s has no go.mod: %v", root, err)
+			t.Fatalf("PC_TEST_REPO_ROOT=%s has no go.mod: %v", root, err)
 		}
 		return root
 	}
@@ -580,14 +580,14 @@ func TestNoExternalIdentityWriters(t *testing.T) {
 	contractRel := filepath.Join("internal", "beads", "contract") + string(filepath.Separator)
 
 	// skipDirs are directory base names whose subtrees are not walked at all.
-	// vendor/.git/node_modules are required by the bead spec; .gc/.claude and
+	// vendor/.git/node_modules are required by the bead spec; .pc/.claude and
 	// nested git worktrees under worktrees/ are repo-local untracked trees
 	// outside the production source surface.
 	skipDirs := map[string]struct{}{
 		".git":         {},
 		"vendor":       {},
 		"node_modules": {},
-		".gc":          {},
+		".pc":          {},
 		".claude":      {},
 		"worktrees":    {},
 	}
@@ -599,7 +599,7 @@ func TestNoExternalIdentityWriters(t *testing.T) {
 	identityWriterAllowlist := map[string]string{
 		// gitignore.go writes .gitignore negation patterns so identity.toml is
 		// tracked; it never reads or writes the identity file itself.
-		filepath.Join("cmd", "gc", "gitignore.go"): "gitignore pattern",
+		filepath.Join("cmd", "pc", "gitignore.go"): "gitignore pattern",
 	}
 
 	needle := []byte("identity.toml")
@@ -614,7 +614,7 @@ func TestNoExternalIdentityWriters(t *testing.T) {
 				return filepath.SkipDir
 			}
 			// Skip git worktrees embedded in the repo (have a .git file, not
-			// dir) — but never apply this to root itself. gc agent sessions run
+			// dir) — but never apply this to root itself. pc agent sessions run
 			// from inside a worktree, so root legitimately has a .git file
 			// rather than a .git directory; skipping on that condition here
 			// would SkipDir the walk's very first entry and silently visit

@@ -6,7 +6,7 @@ go_library(
         "pool_isolation.go",
         "workdir.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/workdir",
+    importpath = "github.com/honki12345/plasma-city/internal/workdir",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/agent",

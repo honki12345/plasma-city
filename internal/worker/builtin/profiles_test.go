@@ -105,7 +105,7 @@ func TestBuiltinProviderZCodeSpec(t *testing.T) {
 		t.Errorf("zcode ProcessNames = %v, want [bash node]", spec.ProcessNames)
 	}
 	// Restart continuity is adapter-internal (persisted provider session id
-	// replayed with --resume), so gc must not compose any resume flag.
+	// replayed with --resume), so pc must not compose any resume flag.
 	if spec.ResumeFlag != "" || spec.ResumeStyle != "" || spec.ResumeCommand != "" || spec.SessionIDFlag != "" {
 		t.Errorf("zcode declares resume wiring (%q,%q,%q,%q); continuity is adapter-internal",
 			spec.ResumeFlag, spec.ResumeStyle, spec.ResumeCommand, spec.SessionIDFlag)
@@ -475,7 +475,7 @@ func TestClaudePermissionModeMapsToAcceptedCLIValues(t *testing.T) {
 // entirely (codex exec --full-auto now errors instead of running). auto-edit
 // must use the modern replacement: --sandbox workspace-write plus
 // --ask-for-approval never. (--full-auto was an alias for
-// `-a on-failure --sandbox workspace-write`; gc pins `never` rather than
+// `-a on-failure --sandbox workspace-write`; pc pins `never` rather than
 // `on-failure` because an escalation prompt in an unattended slung pane
 // blocks forever.)
 func TestCodexAutoEditMapsToUnremovedCLIFlags(t *testing.T) {

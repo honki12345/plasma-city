@@ -5,10 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/formula"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/formula"
 )
 
 func testProcessOptionsWithControlDispatcher(rigContext string) ProcessOptions {
@@ -44,10 +44,10 @@ func TestIsAttemptControlKindMatchesControlKinds(t *testing.T) {
 
 // TestRouteFanoutFragmentStepsRoutesDrainToControlDispatcher proves the
 // fragment-path drain residual of ga-fux85s: when a fanout fragment carries a
-// gc.kind=drain step ([template.drain] is mintable on the
+// pc.kind=drain step ([template.drain] is mintable on the
 // CompileExpansionFragment path), routeFanoutFragmentSteps must route it to
-// the control dispatcher (gc.routed_to = <rig>/control-dispatcher, execution
-// lane preserved in gc.execution_routed_to) instead of stamping the worker
+// the control dispatcher (pc.routed_to = <rig>/control-dispatcher, execution
+// lane preserved in pc.execution_routed_to) instead of stamping the worker
 // execution route on it like plain work.
 func TestRouteFanoutFragmentStepsRoutesDrainToControlDispatcher(t *testing.T) {
 	fragment := &formula.FragmentRecipe{
@@ -62,30 +62,30 @@ func TestRouteFanoutFragmentStepsRoutesDrainToControlDispatcher(t *testing.T) {
 	}
 	control := beads.Bead{Metadata: map[string]string{
 		beadmeta.ExecutionRoutedToMetadataKey: "worker",
-		beadmeta.RootStoreRefMetadataKey:      "rig:gascity",
+		beadmeta.RootStoreRefMetadataKey:      "rig:plasmacity",
 	}}
-	opts := testProcessOptionsWithControlDispatcher("gascity")
+	opts := testProcessOptionsWithControlDispatcher("plasmacity")
 	opts.routeCfg.cfg.Agents = append(opts.routeCfg.cfg.Agents, config.Agent{Name: "worker"})
 
 	if err := routeFanoutFragmentSteps(fragment, control, opts, beads.NewMemStore()); err != nil {
 		t.Fatalf("routeFanoutFragmentSteps: %v", err)
 	}
 
-	wantControlRoute := "gascity/" + config.ControlDispatcherAgentName
+	wantControlRoute := "plasmacity/" + config.ControlDispatcherAgentName
 	step := fragmentStepByID(t, fragment, "frag.item.drain")
 	if got := step.Metadata[beadmeta.RoutedToMetadataKey]; got != wantControlRoute {
-		t.Errorf("drain gc.routed_to = %q, want %q (control beads must reach the dispatcher, not a worker queue)", got, wantControlRoute)
+		t.Errorf("drain pc.routed_to = %q, want %q (control beads must reach the dispatcher, not a worker queue)", got, wantControlRoute)
 	}
 	if got := step.Metadata[beadmeta.ExecutionRoutedToMetadataKey]; got != "worker" {
-		t.Errorf("drain gc.execution_routed_to = %q, want worker (city execution lane preserved)", got)
+		t.Errorf("drain pc.execution_routed_to = %q, want worker (city execution lane preserved)", got)
 	}
-	if got := step.Metadata[beadmeta.RootStoreRefMetadataKey]; got != "rig:gascity" {
-		t.Errorf("drain gc.root_store_ref = %q, want authoritative parent store rig:gascity", got)
+	if got := step.Metadata[beadmeta.RootStoreRefMetadataKey]; got != "rig:plasmacity" {
+		t.Errorf("drain pc.root_store_ref = %q, want authoritative parent store rig:plasmacity", got)
 	}
 
 	work := fragmentStepByID(t, fragment, "frag.item.work")
 	if got := work.Metadata[beadmeta.RoutedToMetadataKey]; got != "worker" {
-		t.Errorf("work step gc.routed_to = %q, want worker", got)
+		t.Errorf("work step pc.routed_to = %q, want worker", got)
 	}
 }
 
@@ -113,20 +113,20 @@ func TestRouteFanoutFragmentStepsUsesCityStoreScopeOverRigExecution(t *testing.T
 
 	step := fragmentStepByID(t, fragment, "frag.item.drain")
 	if got := step.Metadata[beadmeta.RoutedToMetadataKey]; got != config.ControlDispatcherAgentName {
-		t.Fatalf("drain gc.routed_to = %q, want owning city-store dispatcher", got)
+		t.Fatalf("drain pc.routed_to = %q, want owning city-store dispatcher", got)
 	}
 	if got := step.Metadata[beadmeta.ExecutionRoutedToMetadataKey]; got != "fixture/worker" {
-		t.Fatalf("drain gc.execution_routed_to = %q, want fixture/worker", got)
+		t.Fatalf("drain pc.execution_routed_to = %q, want fixture/worker", got)
 	}
 	if got := step.Metadata[beadmeta.RootStoreRefMetadataKey]; got != "city:maintainer-city" {
-		t.Fatalf("drain gc.root_store_ref = %q, want authoritative parent city store", got)
+		t.Fatalf("drain pc.root_store_ref = %q, want authoritative parent city store", got)
 	}
 }
 
 // TestRouteFanoutFragmentStepsQualifiesBareTargetWithRigContext pins the
 // fanout half of the retry rig-route fix: when the control carries no
-// rig-prefixed gc.execution_routed_to, a fragment step's bare gc.run_target
-// must still be qualified against gc.execution_rig_context so it stays
+// rig-prefixed pc.execution_routed_to, a fragment step's bare pc.run_target
+// must still be qualified against pc.execution_rig_context so it stays
 // visible to the rig-scoped pool.
 func TestRouteFanoutFragmentStepsQualifiesBareTargetWithRigContext(t *testing.T) {
 	fragment := &formula.FragmentRecipe{
@@ -151,7 +151,7 @@ func TestRouteFanoutFragmentStepsQualifiesBareTargetWithRigContext(t *testing.T)
 
 	step := fragmentStepByID(t, fragment, "frag.item.work")
 	if got, want := step.Metadata[beadmeta.RoutedToMetadataKey], "fable-nomad/worker"; got != want {
-		t.Errorf("fanout step gc.routed_to = %q, want %q (rig qualifier lost)", got, want)
+		t.Errorf("fanout step pc.routed_to = %q, want %q (rig qualifier lost)", got, want)
 	}
 }
 
@@ -204,13 +204,13 @@ func TestRouteFanoutFragmentStepsRouteConfigLoadFailureIsTransient(t *testing.T)
 			ID: "frag.item.drain",
 			Metadata: map[string]string{
 				beadmeta.KindMetadataKey:         beadmeta.KindDrain,
-				beadmeta.RootStoreRefMetadataKey: "rig:gascity",
+				beadmeta.RootStoreRefMetadataKey: "rig:plasmacity",
 			},
 		}},
 	}
 	control := beads.Bead{Metadata: map[string]string{
-		beadmeta.ExecutionRoutedToMetadataKey: "gascity/worker",
-		beadmeta.RootStoreRefMetadataKey:      "rig:gascity",
+		beadmeta.ExecutionRoutedToMetadataKey: "plasmacity/worker",
+		beadmeta.RootStoreRefMetadataKey:      "rig:plasmacity",
 	}}
 	// routeCfg unset so routeConfig() performs a fresh load from CityPath and
 	// surfaces the malformed-config error the dispatcher must tolerate.
@@ -237,18 +237,18 @@ func TestRouteFanoutFragmentStepsMissingDispatcherStaysTerminal(t *testing.T) {
 			ID: "frag.item.drain",
 			Metadata: map[string]string{
 				beadmeta.KindMetadataKey:         beadmeta.KindDrain,
-				beadmeta.RootStoreRefMetadataKey: "rig:gascity",
+				beadmeta.RootStoreRefMetadataKey: "rig:plasmacity",
 			},
 		}},
 	}
 	control := beads.Bead{Metadata: map[string]string{
-		beadmeta.ExecutionRoutedToMetadataKey: "gascity/worker",
-		beadmeta.RootStoreRefMetadataKey:      "rig:gascity",
+		beadmeta.ExecutionRoutedToMetadataKey: "plasmacity/worker",
+		beadmeta.RootStoreRefMetadataKey:      "rig:plasmacity",
 	}}
-	// Config loads fine but has no control-dispatcher agent scoped to rig gascity.
+	// Config loads fine but has no control-dispatcher agent scoped to rig plasmacity.
 	routeCfg := &routeConfigCache{}
 	routeCfg.once.Do(func() {
-		routeCfg.cfg = &config.City{Agents: []config.Agent{{Name: "worker", Dir: "gascity"}}}
+		routeCfg.cfg = &config.City{Agents: []config.Agent{{Name: "worker", Dir: "plasmacity"}}}
 	})
 	opts := ProcessOptions{routeCfg: routeCfg}
 

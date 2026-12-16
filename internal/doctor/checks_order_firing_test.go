@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/orders"
-	"github.com/gastownhall/gascity/internal/suspensionstate"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/orders"
+	"github.com/honki12345/plasma-city/internal/suspensionstate"
 )
 
 func TestOrderFiringCurrent_NeverFired_BeyondUptime(t *testing.T) {
@@ -39,7 +39,7 @@ func TestOrderFiringCurrent_NeverFired_BeyondUptime(t *testing.T) {
 	if !strings.Contains(strings.Join(result.Details, "\n"), "never fired since controller start") {
 		t.Fatalf("details = %v, want never-fired controller-start message", result.Details)
 	}
-	if result.FixHint != "Inspect with: gc order check && gc order history mol-dog-stale-db" {
+	if result.FixHint != "Inspect with: pc order check && pc order history mol-dog-stale-db" {
 		t.Fatalf("FixHint = %q, want inspect hint for order", result.FixHint)
 	}
 }
@@ -167,7 +167,7 @@ func TestOrderFiringCurrent_FiredRecently(t *testing.T) {
 }
 
 func TestOrderFiringCurrent_UsesNewestOrderRunHistory(t *testing.T) {
-	// Manual `gc order run` creates order-run beads even when no controller
+	// Manual `pc order run` creates order-run beads even when no controller
 	// order.fired event is emitted. Doctor must therefore merge bead history
 	// with event history and select the newest execution, not a stale event.
 	now := time.Date(2026, 5, 17, 12, 0, 0, 0, time.UTC)
@@ -269,8 +269,8 @@ func TestOrderFiringCurrent_SkipsSuspendedOnStartRigOrders(t *testing.T) {
 }
 
 func TestOrderFiringCurrent_SkipsRuntimeStateSuspendedRigOrders(t *testing.T) {
-	// Regression for #5268: `gc rig suspend` records its preference in
-	// .gc/runtime/suspension-state.json, not in any city.toml field. This is
+	// Regression for #5268: `pc rig suspend` records its preference in
+	// .pc/runtime/suspension-state.json, not in any city.toml field. This is
 	// the more common suspend path (it leaves no trace in city.toml) and the
 	// one #5268 reports as unconditionally missed.
 	now := time.Date(2026, 5, 17, 12, 0, 0, 0, time.UTC)
@@ -305,7 +305,7 @@ func TestOrderFiringCurrent_SkipsRuntimeStateSuspendedRigOrders(t *testing.T) {
 
 func TestOrderFiringCurrent_RuntimeStateResumeOverridesSuspendedOnStart(t *testing.T) {
 	// The runtime override wins over the authored default in both
-	// directions: `gc rig resume` on a rig whose city.toml still says
+	// directions: `pc rig resume` on a rig whose city.toml still says
 	// suspended_on_start = true must re-enable staleness checking for it.
 	now := time.Date(2026, 5, 17, 12, 0, 0, 0, time.UTC)
 	cityPath, cfg := orderFiringTestCity(t)
@@ -421,7 +421,7 @@ trigger = "cooldown"
 interval = "4h"
 
 [order.env]
-GC_CITY = "shadow-city"
+PC_CITY = "shadow-city"
 `)
 	writeOrderFiringTestEvents(t, cityPath,
 		events.Event{Type: events.ControllerStarted, Ts: now.Add(-8 * time.Hour)},
@@ -655,7 +655,7 @@ func writeOrderFiringRawOrder(t *testing.T, cityPath, name, body string) {
 
 func writeOrderFiringTestEvents(t *testing.T, cityPath string, evts ...events.Event) {
 	t.Helper()
-	rec, err := events.NewFileRecorder(filepath.Join(cityPath, ".gc", "events.jsonl"), io.Discard)
+	rec, err := events.NewFileRecorder(filepath.Join(cityPath, ".pc", "events.jsonl"), io.Discard)
 	if err != nil {
 		t.Fatalf("NewFileRecorder: %v", err)
 	}
@@ -761,7 +761,7 @@ func TestOrderFiringCurrent_TimesOutStalledOrderHistory(t *testing.T) {
 	if !strings.Contains(result.Message, "order history lookup timed out after 20ms") {
 		t.Fatalf("message = %q, want timeout diagnostic", result.Message)
 	}
-	// A slow-but-inconclusive lookup must not gate gc doctor red the same way a
+	// A slow-but-inconclusive lookup must not gate pc doctor red the same way a
 	// confirmed stale/never-fired order does (#4895): the query timing out proves
 	// nothing about whether orders are actually firing, so it must not report as
 	// SeverityBlocking (the CheckSeverity zero value, which this branch silently

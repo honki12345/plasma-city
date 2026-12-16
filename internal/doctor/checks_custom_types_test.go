@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestCustomTypesCheck_NoBeadsDir(t *testing.T) {
@@ -27,15 +27,15 @@ func TestCustomTypesCheck_NoBeadsDir(t *testing.T) {
 func TestCustomTypesCheck_MissingTypes(t *testing.T) {
 	// Scrub inherited beads env so the `bd config get` subprocess below
 	// resolves to the empty .beads/ in the temp dir instead of an outer
-	// gc city's beads database. Without this, bd can reach a live dolt
-	// server (via GC_BEADS=bd + BEADS_DOLT_SERVER_PORT), reports all
+	// pc city's beads database. Without this, bd can reach a live dolt
+	// server (via PC_BEADS=bd + BEADS_DOLT_SERVER_PORT), reports all
 	// required types as present, and the check returns StatusOK —
-	// defeating the assertion. Clearing GC_BEADS and the dolt connection
+	// defeating the assertion. Clearing PC_BEADS and the dolt connection
 	// vars prevents bd from connecting even if testenv.init() has not
 	// yet added them to its LeakVectorVars scrub list.
 	for _, key := range []string{
-		"BEADS_DIR", "BEADS_ACTOR", "GC_BEADS_SCOPE_ROOT",
-		"GC_BEADS", "BEADS_DOLT_SERVER_PORT", "GC_DOLT_HOST", "GC_DOLT_PORT",
+		"BEADS_DIR", "BEADS_ACTOR", "PC_BEADS_SCOPE_ROOT",
+		"PC_BEADS", "BEADS_DOLT_SERVER_PORT", "PC_DOLT_HOST", "PC_DOLT_PORT",
 		"BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SHARED_SERVER",
 		"BEADS_DOLT_SERVER_MODE", "BEADS_SHARED_SERVER_DIR",
 	} {
@@ -71,10 +71,10 @@ func TestCustomTypesCheck_MissingTypes(t *testing.T) {
 
 func customTypesTestEnv(base []string, host, port string) []string {
 	overrides := map[string]string{
-		"GC_DOLT_HOST":                  host,
-		"GC_DOLT_PORT":                  port,
-		"GC_DOLT_USER":                  "",
-		"GC_DOLT_PASSWORD":              "",
+		"PC_DOLT_HOST":                  host,
+		"PC_DOLT_PORT":                  port,
+		"PC_DOLT_USER":                  "",
+		"PC_DOLT_PASSWORD":              "",
 		"BEADS_DOLT_SERVER_HOST":        host,
 		"BEADS_DOLT_SERVER_PORT":        port,
 		"BEADS_DOLT_SERVER_USER":        "",
@@ -146,8 +146,8 @@ func unsetEnvForTest(t *testing.T, key string) {
 
 func setCustomTypesTestEndpoint(t *testing.T, host, port string) {
 	t.Helper()
-	t.Setenv("GC_DOLT_HOST", host)
-	t.Setenv("GC_DOLT_PORT", port)
+	t.Setenv("PC_DOLT_HOST", host)
+	t.Setenv("PC_DOLT_PORT", port)
 	t.Setenv("BEADS_DOLT_SERVER_HOST", host)
 	t.Setenv("BEADS_DOLT_SERVER_PORT", port)
 	t.Setenv("BEADS_DOLT_AUTO_START", "0")
@@ -172,10 +172,10 @@ func TestCustomTypesStoreEnvClearsAmbientAuthorityAndPreservesCredentials(t *tes
 		"BEADS_DOLT_SHARED_SERVER":   "1",
 		"BEADS_SHARED_SERVER_DIR":    "/poison/shared",
 		"DOLT_ROOT_PATH":             "/poison/root",
-		"GC_BEADS":                   "file",
-		"GC_BEADS_BACKEND":           "doltlite",
-		"GC_BEADS_PREFIX":            "poison",
-		"GC_DOLT_DATABASE":           "wrong-db",
+		"PC_BEADS":                   "file",
+		"PC_BEADS_BACKEND":           "doltlite",
+		"PC_BEADS_PREFIX":            "poison",
+		"PC_DOLT_DATABASE":           "wrong-db",
 	}
 	for key, value := range authority {
 		t.Setenv(key, value)
@@ -186,8 +186,8 @@ func TestCustomTypesStoreEnvClearsAmbientAuthorityAndPreservesCredentials(t *tes
 		"BEADS_CREDENTIALS_FILE":        "/secure/credentials.json",
 		"BEADS_DOLT_CREDENTIAL_COMMAND": "credential-helper",
 		"BEADS_DOLT_PASSWORD":           "beads-password",
-		"GC_DOLT_CRED_CMD":              "gc-credential-helper",
-		"GC_DOLT_PASSWORD":              "gc-password",
+		"PC_DOLT_CRED_CMD":              "pc-credential-helper",
+		"PC_DOLT_PASSWORD":              "pc-password",
 	}
 	for key, value := range credentials {
 		t.Setenv(key, value)
@@ -240,13 +240,13 @@ func TestCustomTypesStoreEnvProjectsDoltliteBackend(t *testing.T) {
 
 	for key, value := range map[string]string{
 		"BEADS_BACKEND":          "sqlite",
-		"GC_BEADS_BACKEND":       "sqlite",
+		"PC_BEADS_BACKEND":       "sqlite",
 		"BEADS_DOLT_SERVER_HOST": "poison.example",
 		"BEADS_DOLT_SERVER_PORT": "9999",
 		"BEADS_DOLT_SERVER_USER": "poison",
-		"GC_DOLT_HOST":           "poison.example",
-		"GC_DOLT_PORT":           "9999",
-		"GC_DOLT_USER":           "poison",
+		"PC_DOLT_HOST":           "poison.example",
+		"PC_DOLT_PORT":           "9999",
+		"PC_DOLT_USER":           "poison",
 	} {
 		t.Setenv(key, value)
 	}
@@ -261,14 +261,14 @@ func TestCustomTypesStoreEnvProjectsDoltliteBackend(t *testing.T) {
 		got[key] = value
 	}
 
-	for _, key := range []string{"BEADS_BACKEND", "GC_BEADS_BACKEND"} {
+	for _, key := range []string{"BEADS_BACKEND", "PC_BEADS_BACKEND"} {
 		if got[key] != "doltlite" {
 			t.Errorf("%s = %q, want %q", key, got[key], "doltlite")
 		}
 	}
 	for _, key := range []string{
 		"BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT", "BEADS_DOLT_SERVER_USER",
-		"GC_DOLT_HOST", "GC_DOLT_PORT", "GC_DOLT_USER",
+		"PC_DOLT_HOST", "PC_DOLT_PORT", "PC_DOLT_USER",
 	} {
 		if got[key] != "" {
 			t.Errorf("%s = %q, want cleared for a doltlite scope", key, got[key])
@@ -300,12 +300,12 @@ func TestCustomTypesCheck_TableDrift(t *testing.T) {
 	}
 
 	// Scrub inherited beads env so the bd subprocesses below resolve to the
-	// throwaway store in the temp dir instead of an outer gc city's beads
+	// throwaway store in the temp dir instead of an outer pc city's beads
 	// database. See TestCustomTypesCheck_MissingTypes for why each var
 	// matters.
 	for _, key := range []string{
-		"BEADS_DIR", "BEADS_ACTOR", "GC_BEADS_SCOPE_ROOT",
-		"GC_BEADS", "BEADS_DOLT_SERVER_PORT", "GC_DOLT_HOST", "GC_DOLT_PORT",
+		"BEADS_DIR", "BEADS_ACTOR", "PC_BEADS_SCOPE_ROOT",
+		"PC_BEADS", "BEADS_DOLT_SERVER_PORT", "PC_DOLT_HOST", "PC_DOLT_PORT",
 		"BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SHARED_SERVER",
 		"BEADS_DOLT_SERVER_MODE", "BEADS_SHARED_SERVER_DIR",
 	} {
@@ -402,8 +402,8 @@ func TestCustomTypesCheck_TableDriftUsesTestOwnedDoltContext(t *testing.T) {
 	}
 
 	for _, key := range []string{
-		"BEADS_DIR", "BEADS_ACTOR", "GC_BEADS_SCOPE_ROOT",
-		"GC_BEADS", "BEADS_DOLT_SERVER_PORT", "GC_DOLT_HOST", "GC_DOLT_PORT",
+		"BEADS_DIR", "BEADS_ACTOR", "PC_BEADS_SCOPE_ROOT",
+		"PC_BEADS", "BEADS_DOLT_SERVER_PORT", "PC_DOLT_HOST", "PC_DOLT_PORT",
 		"BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SHARED_SERVER",
 		"BEADS_DOLT_SERVER_MODE", "BEADS_SHARED_SERVER_DIR",
 	} {
@@ -456,7 +456,7 @@ func TestCustomTypesCheck_TableDriftUsesTestOwnedDoltContext(t *testing.T) {
 }
 
 // TestCustomTypesCheck_ServerBackedStoreIgnoresAmbientEndpoint protects the
-// store-selection boundary for gc doctor. The intended scope records a real
+// store-selection boundary for pc doctor. The intended scope records a real
 // loopback Dolt server, while the process environment points bd at a second,
 // unrelated server. Run and Fix must use the recorded target: repair only the
 // intended store, preserve its user-defined type, and leave the ambient store
@@ -470,14 +470,14 @@ func TestCustomTypesCheck_ServerBackedStoreIgnoresAmbientEndpoint(t *testing.T) 
 	}
 
 	for _, key := range []string{
-		"BEADS_DIR", "BEADS_ACTOR", "GC_BEADS_SCOPE_ROOT", "GC_BEADS",
+		"BEADS_DIR", "BEADS_ACTOR", "PC_BEADS_SCOPE_ROOT", "PC_BEADS",
 		"BEADS_DOLT_AUTO_START",
 		"BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT",
 		"BEADS_DOLT_SERVER_USER", "BEADS_DOLT_SERVER_TLS",
 		"BEADS_DOLT_PASSWORD", "BEADS_DOLT_CREDENTIAL_COMMAND",
 		"BEADS_DOLT_SHARED_SERVER", "BEADS_DOLT_SERVER_MODE",
-		"BEADS_SHARED_SERVER_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT",
-		"GC_DOLT_USER", "GC_DOLT_PASSWORD",
+		"BEADS_SHARED_SERVER_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT",
+		"PC_DOLT_USER", "PC_DOLT_PASSWORD",
 	} {
 		unsetEnvForTest(t, key)
 	}
@@ -572,8 +572,8 @@ func TestCustomTypesCheck_ServerBackedStoreIgnoresAmbientEndpoint(t *testing.T) 
 	t.Setenv("BEADS_DOLT_SERVER_DATABASE", "wrong-db")
 	t.Setenv("BEADS_DOLT_SERVER_MODE", "1")
 	t.Setenv("BEADS_DOLT_SHARED_SERVER", "1")
-	t.Setenv("GC_BEADS_BACKEND", "doltlite")
-	t.Setenv("GC_DOLT_DATABASE", "wrong-db")
+	t.Setenv("PC_BEADS_BACKEND", "doltlite")
+	t.Setenv("PC_DOLT_DATABASE", "wrong-db")
 	c := NewCustomTypesCheck(targetDir, "target", "")
 	ctx := &CheckContext{CityPath: targetDir}
 	if result := c.Run(ctx); result.Status != StatusError {
@@ -622,9 +622,9 @@ func TestCustomTypesCheck_RequiredTypesIncludeSpec(t *testing.T) {
 }
 
 // TestCustomTypesCheck_RequiredTypesIncludeConvergence verifies that
-// "convergence" is in the required list. gc's convergence handler
+// "convergence" is in the required list. pc's convergence handler
 // (internal/convergence/create.go) creates beads with Type="convergence"
-// on every `gc converge create` call; if the type isn't registered in
+// on every `pc converge create` call; if the type isn't registered in
 // bd's types.custom, every convergence loop fails at creation with
 // "invalid issue type: convergence".
 func TestCustomTypesCheck_RequiredTypesIncludeConvergence(t *testing.T) {
@@ -636,7 +636,7 @@ func TestCustomTypesCheck_RequiredTypesIncludeConvergence(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Fatal("RequiredCustomTypes must include 'convergence' — gc's convergence handler requires this type")
+		t.Fatal("RequiredCustomTypes must include 'convergence' — pc's convergence handler requires this type")
 	}
 }
 

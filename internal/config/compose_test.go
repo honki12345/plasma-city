@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestLoadWithIncludes_NoIncludes(t *testing.T) {
@@ -145,7 +145,7 @@ provider = "codex"
 		`provider catalog is missing referenced providers`,
 		`workspace.provider "claude": add [providers.claude] base = "builtin:claude"`,
 		`agent "worker": provider "codex": add [providers.codex] base = "builtin:codex"`,
-		`gc doctor --fix`,
+		`pc doctor --fix`,
 	} {
 		if !strings.Contains(msg, want) {
 			t.Fatalf("error = %q, missing %q", msg, want)
@@ -1121,7 +1121,7 @@ name = "test"
 `)
 	// The root city does not configure [usage]; an imported fragment does. The
 	// composed config must honor the fragment's sink, not silently fall back to
-	// the default local sink (gastownhall/gascity#3513 review).
+	// the default local sink (honki12345/plasma-city#3513 review).
 	fs.Files["/city/infra.toml"] = []byte(`
 [usage]
 provider = "discard"
@@ -2184,7 +2184,7 @@ name = "reviewer"
 
 	// Set up a city that includes the remote repo.
 	cityDir := t.TempDir()
-	gcDir := filepath.Join(cityDir, ".gc")
+	gcDir := filepath.Join(cityDir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -2192,7 +2192,7 @@ name = "reviewer"
 	// Use file:// protocol to reference the bare repo with //subpath.
 	remoteInclude := "file://" + bare + "//agents.toml"
 	cacheName := includeCacheName("file://" + bare)
-	cacheDir := filepath.Join(cityDir, ".gc", "cache", "includes", cacheName)
+	cacheDir := filepath.Join(cityDir, ".pc", "cache", "includes", cacheName)
 	if err := clonePack(bare, cacheDir, ""); err != nil {
 		t.Fatalf("pre-clone cached include: %v", err)
 	}
@@ -2232,7 +2232,7 @@ name = "mayor"
 func TestLoadWithIncludes_RemoteIncludeError(t *testing.T) {
 	// A bogus remote URL should produce a clear error, not panic.
 	cityDir := t.TempDir()
-	gcDir := filepath.Join(cityDir, ".gc")
+	gcDir := filepath.Join(cityDir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -2256,7 +2256,7 @@ name = "test-fail"
 		t.Errorf("error = %q, want it to contain %q", err.Error(), "resolving include")
 	}
 
-	cacheDir := filepath.Join(cityDir, ".gc", "cache", "includes", includeCacheName("https://example.com/nonexistent.git"))
+	cacheDir := filepath.Join(cityDir, ".pc", "cache", "includes", includeCacheName("https://example.com/nonexistent.git"))
 	if _, statErr := os.Stat(cacheDir); !os.IsNotExist(statErr) {
 		t.Errorf("cache dir %q should not have been created; stat err = %v", cacheDir, statErr)
 	}
@@ -2327,13 +2327,13 @@ func TestLoadWithIncludes_ImplicitImportCollisionHardStops(t *testing.T) {
 schema = 1
 
 [imports.core]
-source = "github.com/gastownhall/gc-core"
+source = "github.com/gastownhall/pc-core"
 version = "0.1.0"
 commit = "deadbeef"
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("GC_HOME", gcHome)
+	t.Setenv("PC_HOME", gcHome)
 
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "city.toml"), []byte(`
@@ -2371,9 +2371,9 @@ name = "mayor"
 // alongside bootstrap implicit imports.
 func TestLoadWithIncludes_NoImplicitImportCollisionSucceeds(t *testing.T) {
 	gcHome := t.TempDir()
-	t.Setenv("GC_HOME", gcHome)
+	t.Setenv("PC_HOME", gcHome)
 
-	coreCacheDir := GlobalRepoCachePath(gcHome, "github.com/gastownhall/gc-core", "deadbeef")
+	coreCacheDir := GlobalRepoCachePath(gcHome, "github.com/gastownhall/pc-core", "deadbeef")
 	if err := os.MkdirAll(coreCacheDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -2389,7 +2389,7 @@ schema = 1
 schema = 1
 
 [imports.core]
-source = "github.com/gastownhall/gc-core"
+source = "github.com/gastownhall/pc-core"
 version = "0.1.0"
 commit = "deadbeef"
 `), 0o644); err != nil {
@@ -2527,7 +2527,7 @@ name = "test"
 [providers.kiro]
 base = "builtin:claude"
 command = "kiro-cli"
-args = ["chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"]
+args = ["chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"]
 ready_delay_ms = 5000
 process_names = ["kiro-cli", "kiro", "node"]
 instructions_file = "AGENTS.md"
@@ -2600,7 +2600,7 @@ name = "test"
 
 [providers.kiro]
 command = "kiro-cli"
-args = ["chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"]
+args = ["chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"]
 prompt_mode = "arg"
 ready_delay_ms = 5000
 process_names = ["kiro-cli", "kiro", "node"]
@@ -2646,8 +2646,8 @@ provider = "kiro"
 	if rp.BuiltinAncestor != "kiro" {
 		t.Errorf("BuiltinAncestor = %q, want \"kiro\"", rp.BuiltinAncestor)
 	}
-	if rp.CommandString() != "kiro-cli chat --no-interactive --agent gascity --trust-all-tools" {
-		t.Errorf("CommandString() = %q, want kiro-cli chat --no-interactive --agent gascity --trust-all-tools", rp.CommandString())
+	if rp.CommandString() != "kiro-cli chat --no-interactive --agent plasmacity --trust-all-tools" {
+		t.Errorf("CommandString() = %q, want kiro-cli chat --no-interactive --agent plasmacity --trust-all-tools", rp.CommandString())
 	}
 	if rp.ReadyDelayMs != 5000 {
 		t.Errorf("ReadyDelayMs = %d, want 5000", rp.ReadyDelayMs)
@@ -2682,7 +2682,7 @@ name = "test"
 
 [providers.kiro]
 command = "kiro-cli"
-args = ["chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"]
+args = ["chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"]
 prompt_mode = "arg"
 ready_delay_ms = 5000
 

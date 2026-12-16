@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 const (
@@ -19,8 +19,8 @@ const (
 //
 // The log is opened O_APPEND at every server start and never truncated or
 // rotated, so it accumulates for the life of the pack runtime directory.
-// Nothing in gascity bounds it: the rotation in internal/events covers
-// .gc/events.jsonl only, and no maintenance order trims this file.
+// Nothing in plasmacity bounds it: the rotation in internal/events covers
+// .pc/events.jsonl only, and no maintenance order trims this file.
 //
 // Growth is not hypothetical. On a two-core box the reaper logs one error
 // per abandoned client connection at the wait_timeout boundary, which came
@@ -66,12 +66,12 @@ func (c *DoltLogSizeCheck) Run(_ *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
 	if c.skip || !c.managedApplicable() {
 		r.Status = StatusOK
-		r.Message = "skipped (file backend, external dolt endpoint, or GC_DOLT=skip)"
+		r.Message = "skipped (file backend, external dolt endpoint, or PC_DOLT=skip)"
 		return r
 	}
 
-	warnBytes := doltEnvByteThreshold("GC_DOLT_LOG_WARN_BYTES", doltLogWarnBytesDefault)
-	errorBytes := doltEnvByteThreshold("GC_DOLT_LOG_ERROR_BYTES", doltLogErrorBytesDefault)
+	warnBytes := doltEnvByteThreshold("PC_DOLT_LOG_WARN_BYTES", doltLogWarnBytesDefault)
+	errorBytes := doltEnvByteThreshold("PC_DOLT_LOG_ERROR_BYTES", doltLogErrorBytesDefault)
 
 	logFile := resolveManagedDoltLogFile(c.cityPath)
 	fi, err := os.Stat(logFile)
@@ -94,8 +94,8 @@ func (c *DoltLogSizeCheck) Run(_ *CheckContext) *CheckResult {
 	size := fi.Size()
 	r.Details = []string{
 		fmt.Sprintf("log path: %s", logFile),
-		fmt.Sprintf("warn threshold: GC_DOLT_LOG_WARN_BYTES (default 512 MB, current %s)", humanSize(warnBytes)),
-		fmt.Sprintf("error threshold: GC_DOLT_LOG_ERROR_BYTES (default 2 GB, current %s)", humanSize(errorBytes)),
+		fmt.Sprintf("warn threshold: PC_DOLT_LOG_WARN_BYTES (default 512 MB, current %s)", humanSize(warnBytes)),
+		fmt.Sprintf("error threshold: PC_DOLT_LOG_ERROR_BYTES (default 2 GB, current %s)", humanSize(errorBytes)),
 	}
 
 	switch {
@@ -127,11 +127,11 @@ func doltLogFixHint(logFile string) string {
 		shellquote.Join([]string{logFile}))
 }
 
-// resolveManagedDoltLogFile mirrors the layout cmd/gc uses to start the
-// managed server: GC_DOLT_LOG_FILE wins, otherwise dolt.log in the pack
+// resolveManagedDoltLogFile mirrors the layout cmd/pc uses to start the
+// managed server: PC_DOLT_LOG_FILE wins, otherwise dolt.log in the pack
 // state directory.
 func resolveManagedDoltLogFile(cityPath string) string {
-	if override := strings.TrimSpace(os.Getenv("GC_DOLT_LOG_FILE")); override != "" {
+	if override := strings.TrimSpace(os.Getenv("PC_DOLT_LOG_FILE")); override != "" {
 		return filepath.Clean(override)
 	}
 	return filepath.Join(doctorDoltPackStateDir(cityPath), "dolt.log")

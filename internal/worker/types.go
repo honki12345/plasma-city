@@ -376,7 +376,7 @@ type StructuredToolResult struct {
 
 // HistorySnapshot is the Phase 1 normalized transcript/history view.
 type HistorySnapshot struct {
-	GCSessionID           string                `json:"gc_session_id,omitempty"`
+	GCSessionID           string                `json:"pc_session_id,omitempty"`
 	LogicalConversationID string                `json:"logical_conversation_id,omitempty"`
 	ProviderSessionID     string                `json:"provider_session_id,omitempty"`
 	TranscriptStreamID    string                `json:"transcript_stream_id"`

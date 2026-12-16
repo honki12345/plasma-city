@@ -9,13 +9,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // runDetailRootEvent builds the canonical graph.v2 run-root molecule (run "run1",
 // formula mol-adopt-pr-v2) with the scope metadata the detail snapshot projection
-// requires (gc.scope_kind / gc.scope_ref / gc.root_store_ref). It is the first
+// requires (pc.scope_kind / pc.scope_ref / pc.root_store_ref). It is the first
 // event in these fixtures, so it carries seq 1.
 func runDetailRootEvent() events.Event {
 	const (
@@ -31,13 +31,13 @@ func runDetailRootEvent() events.Event {
 		CreatedAt: time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC),
 		UpdatedAt: time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC),
 		Metadata: map[string]string{
-			"gc.formula_contract": "graph.v2",
-			"gc.kind":             "run",
-			"gc.formula":          formula,
-			"gc.run_target":       "rig:demo",
-			"gc.root_store_ref":   "rig:demo",
-			"gc.scope_kind":       "rig",
-			"gc.scope_ref":        "demo",
+			"pc.formula_contract": "graph.v2",
+			"pc.kind":             "run",
+			"pc.formula":          formula,
+			"pc.run_target":       "rig:demo",
+			"pc.root_store_ref":   "rig:demo",
+			"pc.scope_kind":       "rig",
+			"pc.scope_ref":        "demo",
 		},
 	})
 }
@@ -54,10 +54,10 @@ func runDetailStepEvent(seq uint64, id, parent, stepID, status string) events.Ev
 		CreatedAt: time.Date(2026, 6, 1, 10, 1, 0, 0, time.UTC),
 		UpdatedAt: time.Date(2026, 6, 1, 10, 5, 0, 0, time.UTC),
 		Metadata: map[string]string{
-			"gc.kind":         "step",
-			"gc.root_bead_id": parent,
-			"gc.step_id":      stepID,
-			"gc.scope_ref":    "demo",
+			"pc.kind":         "step",
+			"pc.root_bead_id": parent,
+			"pc.step_id":      stepID,
+			"pc.scope_ref":    "demo",
 		},
 	})
 }
@@ -99,7 +99,7 @@ type runDetailWire struct {
 // run's detail graph (root + step) off the same tailer the summary uses.
 func TestRunDetailEndpoint(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath,
 		runDetailRootEvent(),
 		runDetailStepEvent(2, "run1.1", "run1", "preflight", "in_progress"),
@@ -134,15 +134,15 @@ func TestRunDetailEndpoint(t *testing.T) {
 }
 
 // TestRunDetailEndpointFiltersNonRunBeads is the regression guard for the live
-// projection bypassing RunBeadFilter: message, session, and gc:-labeled control
+// projection bypassing RunBeadFilter: message, session, and pc:-labeled control
 // beads that share a run root must be dropped at the projection boundary (the
 // analog of the frontend defaultBeadFilter) so they never surface as detail
-// nodes. Without the filter, the gc:-labeled child and the message bead below
+// nodes. Without the filter, the pc:-labeled child and the message bead below
 // are selected as run members and would inflate the node count past the real
 // root+step graph.
 func TestRunDetailEndpointFiltersNonRunBeads(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	// A distinct run id and city (filtering is not run- or city-specific) also
 	// keep the shared getRunDetail helper exercised with more than one run/city.
 	const runID = "runf1"
@@ -156,17 +156,17 @@ func TestRunDetailEndpointFiltersNonRunBeads(t *testing.T) {
 			CreatedAt: time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC),
 			UpdatedAt: time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC),
 			Metadata: map[string]string{
-				"gc.formula_contract": "graph.v2",
-				"gc.kind":             "run",
-				"gc.formula":          "mol-adopt-pr-v2",
-				"gc.run_target":       "rig:demo",
-				"gc.root_store_ref":   "rig:demo",
-				"gc.scope_kind":       "rig",
-				"gc.scope_ref":        "demo",
+				"pc.formula_contract": "graph.v2",
+				"pc.kind":             "run",
+				"pc.formula":          "mol-adopt-pr-v2",
+				"pc.run_target":       "rig:demo",
+				"pc.root_store_ref":   "rig:demo",
+				"pc.scope_kind":       "rig",
+				"pc.scope_ref":        "demo",
 			},
 		}),
 		runDetailStepEvent(2, runID+".1", runID, "preflight", "in_progress"),
-		// A gc:-labeled control bead whose id sits under the run root: without the
+		// A pc:-labeled control bead whose id sits under the run root: without the
 		// filter, snapshotForRun selects it as a member and it becomes a node.
 		beadCreatedEvent(3, beads.Bead{
 			ID:        runID + ".ctl",
@@ -174,13 +174,13 @@ func TestRunDetailEndpointFiltersNonRunBeads(t *testing.T) {
 			Status:    "open",
 			Type:      "task",
 			ParentID:  runID,
-			Labels:    []string{"gc:control"},
+			Labels:    []string{"pc:control"},
 			CreatedAt: time.Date(2026, 6, 1, 10, 2, 0, 0, time.UTC),
 			UpdatedAt: time.Date(2026, 6, 1, 10, 6, 0, 0, time.UTC),
-			Metadata:  map[string]string{"gc.root_bead_id": runID},
+			Metadata:  map[string]string{"pc.root_bead_id": runID},
 		}),
 		// A message bead carrying the run root: not an engineering type and not
-		// gc.kind=run, so RunBeadFilter drops it.
+		// pc.kind=run, so RunBeadFilter drops it.
 		beadCreatedEvent(4, beads.Bead{
 			ID:        "msg1",
 			Title:     "convoy message",
@@ -188,7 +188,7 @@ func TestRunDetailEndpointFiltersNonRunBeads(t *testing.T) {
 			Type:      "message",
 			CreatedAt: time.Date(2026, 6, 1, 10, 3, 0, 0, time.UTC),
 			UpdatedAt: time.Date(2026, 6, 1, 10, 7, 0, 0, time.UTC),
-			Metadata:  map[string]string{"gc.root_bead_id": runID},
+			Metadata:  map[string]string{"pc.root_bead_id": runID},
 		}),
 	)
 
@@ -214,7 +214,7 @@ func TestRunDetailEndpointFiltersNonRunBeads(t *testing.T) {
 // projection emits on its own.
 func TestRunDetailEndpointLayersCompiledFormulaDetail(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath,
 		runDetailRootEvent(),
 		runDetailStepEvent(2, "run1.1", "run1", "preflight", "in_progress"),
@@ -249,7 +249,7 @@ func TestRunDetailEndpointLayersCompiledFormulaDetail(t *testing.T) {
 	if resp.FormulaDetail.Failure != "" {
 		t.Errorf("formulaDetail.failure = %q, want empty (no synthetic upstream error)", resp.FormulaDetail.Failure)
 	}
-	// The run root is rig-scoped (gc.scope_kind=rig, gc.scope_ref=demo). The BFF
+	// The run root is rig-scoped (pc.scope_kind=rig, pc.scope_ref=demo). The BFF
 	// must derive that scope from the run root and send it alongside target, so
 	// the endpoint resolves the compiled formula against the rig formula layer
 	// instead of the wrong layer or a required-scope rejection.
@@ -273,7 +273,7 @@ func TestRunDetailEndpointLayersCompiledFormulaDetail(t *testing.T) {
 // back to the honest fetch_failed arm rather than fabricating availability.
 func TestRunDetailEndpointFormulaFetchFailureStaysHonest(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runDetailRootEvent())
 
 	var formulaFetchAttempted bool
@@ -313,7 +313,7 @@ func TestRunDetailEndpointFormulaFetchFailureStaysHonest(t *testing.T) {
 // the wrong operator diagnostic on the run-detail page.
 func TestRunDetailEndpointFormulaFetch404IsNotFound(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runDetailRootEvent())
 
 	var formulaFetchAttempted bool
@@ -362,15 +362,15 @@ func TestRunDetailEndpointUnknownCity404(t *testing.T) {
 // not_run_view reason so the SPA renders the honest list-only message.
 func TestRunDetailEndpointNotRunView(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
-	// A molecule run marker but NO gc.formula_contract=graph.v2 → not a run view.
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
+	// A molecule run marker but NO pc.formula_contract=graph.v2 → not a run view.
 	writeEventLog(t, logPath, beadCreatedEvent(1, beads.Bead{
 		ID:        "v1run",
 		Title:     "legacy v1 run",
 		Status:    "open",
 		Type:      "molecule",
 		CreatedAt: time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC),
-		Metadata:  map[string]string{"gc.kind": "run"},
+		Metadata:  map[string]string{"pc.kind": "run"},
 	}))
 
 	p := New(Deps{Resolver: fakeResolver{paths: map[string]string{"alpha": dir}}})

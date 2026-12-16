@@ -135,7 +135,7 @@ func TestReadSidecar(t *testing.T) {
 		}
 	})
 
-	t.Run("bd's gc-owned shape reads back as an explicit never", func(t *testing.T) {
+	t.Run("bd's pc-owned shape reads back as an explicit never", func(t *testing.T) {
 		beadsDir := filepath.Join(t.TempDir(), ".beads")
 		// The literal bd writes for a scope initialized with
 		// --proxied-server-idle-timeout 0, which it maps to IdleTimeoutNever

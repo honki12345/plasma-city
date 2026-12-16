@@ -34,7 +34,7 @@ Evidence:
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | Source bead `ga-ggsux3` is closed with notes containing `REVIEWER VERDICT: PASS`. |
 | 2 | Acceptance criteria met | PASS | The library now captures `refs/remotes/origin/$branch` before rebase and uses `--force-with-lease=$branch:$expected_remote_sha` when pushing the rebased branch. The smoke suite includes and passes `bounded/restricted-fetch-refspec-still-pushes`, reproducing the restricted-fetch-refspec production failure and confirming rc=0 with the fix. Static guard `push/bounded-rebase-force-with-lease` also passes. |
-| 3 | Tests pass | PASS | `go build ./cmd/gc/` passed. `go vet ./...` passed. `make test-fast-parallel` passed. `shellcheck scripts/rebase-resolve-lib.sh scripts/test-rebase-resolve.sh` passed. `scripts/test-rebase-resolve.sh` passed with `pass=23 fail=0`. `go test ./scripts/... -run RebaseResolve -v` passed. `git diff --check origin/main...HEAD` passed. |
+| 3 | Tests pass | PASS | `go build ./cmd/pc/` passed. `go vet ./...` passed. `make test-fast-parallel` passed. `shellcheck scripts/rebase-resolve-lib.sh scripts/test-rebase-resolve.sh` passed. `scripts/test-rebase-resolve.sh` passed with `pass=23 fail=0`. `go test ./scripts/... -run RebaseResolve -v` passed. `git diff --check origin/main...HEAD` passed. |
 | 4 | No high-severity review findings open | PASS | Source bead review notes contain only two low-severity, non-blocking awareness notes and no HIGH or CRITICAL findings. |
 | 5 | Final branch is clean | PASS | Gate worktrees were clean before writing this checklist. This gate file is the only deploy-branch delta on top of the reviewed source commit and is committed separately. |
 | 6 | Branch diverges cleanly from main | PASS | See dedicated criterion 6 section above. |
@@ -42,7 +42,7 @@ Evidence:
 
 ## Test Log Summary
 
-- `go build ./cmd/gc/`: PASS
+- `go build ./cmd/pc/`: PASS
 - `go vet ./...`: PASS
 - `make test-fast-parallel`: PASS (`All fast jobs passed`)
 - `shellcheck scripts/rebase-resolve-lib.sh scripts/test-rebase-resolve.sh`: PASS

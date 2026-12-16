@@ -6,13 +6,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // bd persists a direct scope's external upstream in its own metadata:
 // dolt_server_host and dolt_server_port (or dolt_server_socket) are what
 // `bd init --server --external --server-host --server-port` writes, and nothing
-// else records that endpoint. gc leaves a provider-owned scope's config.yaml
+// else records that endpoint. pc leaves a provider-owned scope's config.yaml
 // alone, so without reading that binding a direct-external city resolved as a
 // managed city with no runtime state, and every ordinary command reported the
 // store as down.
@@ -34,7 +34,7 @@ const bdExternalTCPMetadata = `{"database":"dolt","backend":"dolt","dolt_mode":"
 func TestResolveDoltConnectionTargetReadsBdPersistedExternalBinding(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
-	writeBdTemplateConfig(t, fs, city, "gc")
+	writeBdTemplateConfig(t, fs, city, "pc")
 	writeRawMetadata(t, fs, city, bdExternalTCPMetadata)
 
 	target, err := ResolveDoltConnectionTarget(fs, city, city)
@@ -52,7 +52,7 @@ func TestResolveDoltConnectionTargetReadsBdPersistedExternalBinding(t *testing.T
 func TestResolveDoltConnectionTargetReadsBdPersistedExternalSocketBinding(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
-	writeBdTemplateConfig(t, fs, city, "gc")
+	writeBdTemplateConfig(t, fs, city, "pc")
 	writeRawMetadata(t, fs, city, `{"database":"dolt","backend":"dolt","dolt_mode":"server","dolt_server_socket":"/var/run/dolt.sock","dolt_database":"hosted"}`)
 
 	target, err := ResolveDoltConnectionTarget(fs, city, city)
@@ -70,7 +70,7 @@ func TestResolveDoltConnectionTargetInheritsBdPersistedExternalBinding(t *testin
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	rig := filepath.Join(city, "rigs", "frontend")
-	writeBdTemplateConfig(t, fs, city, "gc")
+	writeBdTemplateConfig(t, fs, city, "pc")
 	writeRawMetadata(t, fs, city, bdExternalTCPMetadata)
 	writeBdTemplateConfig(t, fs, rig, "fe")
 	writeCanonicalMetadata(t, fs, rig, "fe")
@@ -84,8 +84,8 @@ func TestResolveDoltConnectionTargetInheritsBdPersistedExternalBinding(t *testin
 	}
 }
 
-// A canonical endpoint gc wrote stays authoritative: a persisted bd binding is
-// the answer for a scope gc did not canonicalize, not an override of one it did.
+// A canonical endpoint pc wrote stays authoritative: a persisted bd binding is
+// the answer for a scope pc did not canonicalize, not an override of one it did.
 func TestResolveDoltConnectionTargetKeepsCanonicalEndpointOverBdMetadataBinding(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
@@ -113,7 +113,7 @@ func TestResolveDoltConnectionTargetKeepsCanonicalEndpointOverBdMetadataBinding(
 func TestResolveDoltConnectionTargetPrefersLiveLocalServerOverExternalMarker(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
-	writeBdTemplateConfig(t, fs, city, "gc")
+	writeBdTemplateConfig(t, fs, city, "pc")
 	writeRawMetadata(t, fs, city, `{"database":"dolt","backend":"dolt","dolt_mode":"server","dolt_database":"hosted"}`)
 	port := writeBdOwnedServerRecord(t, fs, city, os.Getpid())
 
@@ -126,18 +126,18 @@ func TestResolveDoltConnectionTargetPrefersLiveLocalServerOverExternalMarker(t *
 	}
 }
 
-// staleBdBindingPort stands in for the port bd recorded for gc's server on
-// the day a scope was initialized, after gc has since brought that server
+// staleBdBindingPort stands in for the port bd recorded for pc's server on
+// the day a scope was initialized, after pc has since brought that server
 // back somewhere else. Nothing listens on it, and nothing may need to: the
 // resolver under test must not consult the record at all.
 const staleBdBindingPort = 1
 
 // bd 1.3.0's `init --server` records whichever server it was pointed at in the
-// scope's metadata, including the one gc manages, so a gc-managed rig carries
-// a binding naming the port gc's server had on the day the rig was
-// initialized. gc brings that server back on a fresh port every start and the
-// record does not follow. gc's own canonical `gc.endpoint_origin:
-// inherited_city` marker says the endpoint is gc's to resolve: the city's live
+// scope's metadata, including the one pc manages, so a gc-managed rig carries
+// a binding naming the port pc's server had on the day the rig was
+// initialized. pc brings that server back on a fresh port every start and the
+// record does not follow. pc's own canonical `pc.endpoint_origin:
+// inherited_city` marker says the endpoint is pc's to resolve: the city's live
 // runtime outranks the stale record, exactly as a gc-canonical managed city
 // keeps its runtime over a binding.
 func TestResolveDoltConnectionTargetInheritedManagedRigIgnoresStaleBdBinding(t *testing.T) {
@@ -162,7 +162,7 @@ func TestResolveDoltConnectionTargetInheritedManagedRigIgnoresStaleBdBinding(t *
 	}
 }
 
-// The mirror image: a rig gc never canonicalised is bd's, and its own binding
+// The mirror image: a rig pc never canonicalised is bd's, and its own binding
 // is the whole record of where its beads live. It outranks the city's managed
 // server, where that rig's database does not exist.
 func TestResolveDoltConnectionTargetBdOwnedRigBindingOutranksCityRuntime(t *testing.T) {

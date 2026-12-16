@@ -38,14 +38,14 @@ import { useOperatorConfig } from './OperatorConfigContext';
 // The provider also owns the alias-list prefetch. Consumers call
 // loadAliases() — first call triggers the fetch, subsequent calls are
 // no-ops. Lazy so non-Mail routes don't pay the cost
-// (gascity-dashboard-e85 code-reviewer HIGH-1). Failures fall back to a
+// (plasmacity-dashboard-e85 code-reviewer HIGH-1). Failures fall back to a
 // list containing just the operator — the UI degrades but never breaks.
 
-const STORAGE_KEY = 'gascity.dashboard.viewingAs';
+const STORAGE_KEY = 'plasmacity.dashboard.viewingAs';
 const COMPONENT = 'ViewingAsContext';
 const ALIAS_RE = /^[a-z][a-z0-9_./-]{1,63}$/i;
 
-// Bounded retry schedule for supervisor sessions (gascity-dashboard-5gg).
+// Bounded retry schedule for supervisor sessions (plasmacity-dashboard-5gg).
 // A transient 504 on first page load used to latch sessionsUnavailable
 // permanently because loadAliases() is one-shot. Schedule three retries
 // with growing backoff so a recovering supervisor flips the footnote
@@ -56,7 +56,7 @@ const ALIAS_RE = /^[a-z][a-z0-9_./-]{1,63}$/i;
 // mutated or re-assigned to a different length elsewhere. Combined with
 // the `getSessionsRetryDelay` runtime guard below, an out-of-bounds index
 // can never reach `setTimeout` as `undefined` — which would otherwise fire
-// at 0 ms and produce a busy-loop retry storm (gascity-dashboard-7ky).
+// at 0 ms and produce a busy-loop retry storm (plasmacity-dashboard-7ky).
 const SESSIONS_RETRY_DELAYS_MS = [30_000, 90_000, 270_000] as const;
 
 // Safe-by-construction accessor for the retry schedule. Returns the delay
@@ -103,7 +103,7 @@ interface ViewingAsContextValue {
    * (timeout or other upstream error). The mail-derived alias list is still
    * populated; consumers use this flag to swap a generic "loading more"
    * footnote for a terminal "agent list unavailable" message rather than
-   * stay ambiguous. Mail panel uses this for the gascity-dashboard-xba
+   * stay ambiguous. Mail panel uses this for the plasmacity-dashboard-xba
    * degraded-state copy.
    */
   sessionsUnavailable: boolean;
@@ -135,8 +135,8 @@ function writeStored(alias: string, operator: string): void {
 }
 
 export function ViewingAsProvider({ children }: { children: ReactNode }) {
-  // Operator identity from /config (gascity-dashboard-bhvn). OPERATOR is the
-  // display identity; the full config (incl. the gc mail-wire alias) is threaded
+  // Operator identity from /config (plasmacity-dashboard-bhvn). OPERATOR is the
+  // display identity; the full config (incl. the pc mail-wire alias) is threaded
   // into the mail read below, which maps the operator's display alias to the
   // wire alias the supervisor addresses mail to/from.
   const operatorConfig = useOperatorConfig();
@@ -145,7 +145,7 @@ export function ViewingAsProvider({ children }: { children: ReactNode }) {
   // OPERATOR is the neutral fallback ('operator') until /config resolves, then
   // flips to the real operator alias. The lazy `alias` initializer ran with the
   // fallback, so re-sync it when OPERATOR transitions — but only if the user
-  // hasn't picked a different identity in the meantime (gascity-dashboard-bhvn).
+  // hasn't picked a different identity in the meantime (plasmacity-dashboard-bhvn).
   // Without this, isOperator (alias === OPERATOR) would latch false after config
   // lands, mis-showing the "reading as" banner and gating compose controls.
   const prevOperatorRef = useRef<string>(OPERATOR);
@@ -198,7 +198,7 @@ export function ViewingAsProvider({ children }: { children: ReactNode }) {
       }
       setSessionAliases(out);
       // Recovery: if a prior attempt had latched the degraded flag, flip
-      // it back so the Mail footnote disappears (gascity-dashboard-5gg).
+      // it back so the Mail footnote disappears (plasmacity-dashboard-5gg).
       setSessionsUnavailable(false);
       return true;
     } catch (err) {
@@ -246,7 +246,7 @@ export function ViewingAsProvider({ children }: { children: ReactNode }) {
   // (re-renders, multiple consumers) are no-ops. Both fetches are read
   // requests; either failing leaves the dropdown with just the operator
   // entry (still functional). Sessions failure triggers a bounded retry
-  // schedule (gascity-dashboard-5gg); mail failure does not retry —
+  // schedule (plasmacity-dashboard-5gg); mail failure does not retry —
   // its blast radius is smaller and the corpus call is fast.
   const loadAliases = useCallback(() => {
     if (startedRef.current) return;
@@ -273,7 +273,7 @@ export function ViewingAsProvider({ children }: { children: ReactNode }) {
           // sessions unavailable — panel still works off mail-derived
           // aliases, but flag it so the Mail agent panel can swap its
           // "Loading more agents" footnote for a terminal "agent list
-          // unavailable" message (gascity-dashboard-xba). Schedule the
+          // unavailable" message (plasmacity-dashboard-xba). Schedule the
           // first retry; subsequent retries chain off each other.
           setSessionsUnavailable(true);
           scheduleSessionsRetry(0);
@@ -313,7 +313,7 @@ export function ViewingAsProvider({ children }: { children: ReactNode }) {
   // cycle), and the cleanup sets it false on real unmount. The async IIFE
   // checks this flag before touching state. Cleanup also clears any
   // pending sessions-retry timer so a late firing can't trigger a
-  // post-unmount supervisor sessions call (gascity-dashboard-5gg).
+  // post-unmount supervisor sessions call (plasmacity-dashboard-5gg).
   useEffect(() => {
     mountedRef.current = true;
     return () => {

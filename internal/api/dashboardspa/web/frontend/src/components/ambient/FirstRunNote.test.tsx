@@ -2,11 +2,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FirstRunNote } from './FirstRunNote';
 
-// gascity-dashboard-q89b — first-visit orientation for the ambient home.
+// plasmacity-dashboard-q89b — first-visit orientation for the ambient home.
 // The note must show until dismissed, persist the dismissal per browser,
 // and stay inside the editorial register (no maroon, greyscale-readable).
 
-const STORAGE_KEY = 'gascity:home-intro-dismissed';
+const STORAGE_KEY = 'plasmacity:home-intro-dismissed';
 
 afterEach(() => {
   cleanup();

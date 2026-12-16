@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TestMetadataEmptyStringClearContract pins the cross-backend contract that the
@@ -50,9 +50,9 @@ func TestMetadataEmptyStringClearContract(t *testing.T) {
 				// provided we would construct one here. Until then this backend
 				// is skipped (the NativeDoltStore arm exercises the same
 				// metadata codec the postgres path uses).
-				dsn := os.Getenv("GC_BEADS_TEST_PG_DSN")
+				dsn := os.Getenv("PC_BEADS_TEST_PG_DSN")
 				if dsn == "" {
-					t.Skip("GC_BEADS_TEST_PG_DSN not set; skipping postgres empty-clear conformance")
+					t.Skip("PC_BEADS_TEST_PG_DSN not set; skipping postgres empty-clear conformance")
 				}
 				t.Skip("postgres in-package Store constructor not available in Phase 0; DSN-gated arm reserved")
 				return nil

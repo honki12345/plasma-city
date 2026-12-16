@@ -49,8 +49,8 @@ func TestWhoamiReturnsUserAndSendsProtocolHeaders(t *testing.T) {
 	if gotVersion != Version {
 		t.Fatalf("version header = %q; want %q", gotVersion, Version)
 	}
-	if gotPath != "/gc/v0/me" {
-		t.Fatalf("me path = %q; want /gc/v0/me", gotPath)
+	if gotPath != "/pc/v0/me" {
+		t.Fatalf("me path = %q; want /pc/v0/me", gotPath)
 	}
 }
 
@@ -238,7 +238,7 @@ func TestWhoamiRefusesCrossOriginRedirect(t *testing.T) {
 	}))
 	defer target.Close()
 	redirector := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, target.URL+"/gc/v0/me", http.StatusFound)
+		http.Redirect(w, r, target.URL+"/pc/v0/me", http.StatusFound)
 	}))
 	defer redirector.Close()
 
@@ -308,7 +308,7 @@ func TestLogoutRevokesAndTolerates(t *testing.T) {
 	if err := NewClient(ok.URL, io.Discard).Logout(context.Background(), "tok"); err != nil {
 		t.Fatalf("Logout: %v", err)
 	}
-	if gotMethod != http.MethodDelete || gotPath != "/gc/v0/session" || gotAuth != "Bearer tok" {
+	if gotMethod != http.MethodDelete || gotPath != "/pc/v0/session" || gotAuth != "Bearer tok" {
 		t.Fatalf("wrong revoke request: %s %s %q", gotMethod, gotPath, gotAuth)
 	}
 
@@ -333,9 +333,9 @@ func TestDeviceLoginPollsToToken(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/gc/v0/auth/device/code":
+		case "/pc/v0/auth/device/code":
 			_, _ = io.WriteString(w, `{"device_code":"dev-1","user_code":"BDWK-JQPX","verification_uri":"https://x/device","expires_in":900,"interval":1}`)
-		case "/gc/v0/auth/device/token":
+		case "/pc/v0/auth/device/token":
 			polls++
 			if polls == 1 {
 				w.WriteHeader(http.StatusBadRequest)
@@ -367,7 +367,7 @@ func TestDeviceLoginSurfacesDenied(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/gc/v0/auth/device/code":
+		case "/pc/v0/auth/device/code":
 			_, _ = io.WriteString(w, `{"device_code":"dev-1","user_code":"AAAA-BBBB","verification_uri":"https://x/device","expires_in":900,"interval":1}`)
 		default:
 			w.WriteHeader(http.StatusBadRequest)
@@ -388,7 +388,7 @@ func TestDeviceLoginSurfacesDenied(t *testing.T) {
 // leaking a decode EOF.
 func TestDeviceLoginBodylessError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/gc/v0/auth/device/code" {
+		if r.URL.Path == "/pc/v0/auth/device/code" {
 			w.WriteHeader(http.StatusServiceUnavailable) // bodyless 5xx
 			return
 		}
@@ -413,7 +413,7 @@ func TestDeviceLoginBodylessError(t *testing.T) {
 func TestDeviceLoginPollBodylessError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/gc/v0/auth/device/code":
+		case "/pc/v0/auth/device/code":
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = io.WriteString(w, `{"device_code":"dev-1","user_code":"AAAA-BBBB","verification_uri":"https://x/device","expires_in":900,"interval":1}`)
 		default:
@@ -465,10 +465,10 @@ func TestDeviceLoginSlowDownNeverShortensInterval(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/gc/v0/auth/device/code":
+		case "/pc/v0/auth/device/code":
 			// Initial interval deliberately above the old absolute 10s clamp.
 			_, _ = io.WriteString(w, `{"device_code":"dev-1","user_code":"BDWK-JQPX","verification_uri":"https://x/device","expires_in":900,"interval":15}`)
-		case "/gc/v0/auth/device/token":
+		case "/pc/v0/auth/device/token":
 			polls++
 			if polls == 1 {
 				w.WriteHeader(http.StatusBadRequest)

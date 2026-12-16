@@ -52,7 +52,7 @@ type RunLane struct {
 	Stages          []RunStage               `json:"stages"`
 	Progress        RunLaneProgress          `json:"progress"`
 	// FormulaStageResolved is true when stages came from a recognized formula
-	// AND the active gc.step_id mapped into one of those formula stages.
+	// AND the active pc.step_id mapped into one of those formula stages.
 	FormulaStageResolved bool               `json:"formulaStageResolved"`
 	Health               RunLaneHealthState `json:"health"`
 	// Stale marks an in-flight run that has gone silent past staleRunSilenceMs

@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
 	"github.com/gorilla/websocket"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 type t3SessionStatusExpectation struct {
@@ -50,7 +50,7 @@ func t3SessionStatusSnapshot(name string, tc t3SessionStatusExpectation) map[str
 	}
 	thread := map[string]interface{}{
 		"id":             "thread-" + name,
-		"customMetadata": map[string]interface{}{"gc.sessionName": name},
+		"customMetadata": map[string]interface{}{"pc.sessionName": name},
 		"session":        session,
 	}
 	if !tc.malformed {
@@ -66,11 +66,11 @@ func newSeamBackedSnapshotTestProvider(t *testing.T, wsURL string) (*seamBackedP
 	defaultWSURLCandidates = nil
 	t.Cleanup(func() { defaultWSURLCandidates = oldDefaults })
 
-	t.Setenv("GC_EXEC_STATE_DIR", t.TempDir())
+	t.Setenv("PC_EXEC_STATE_DIR", t.TempDir())
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
 	t.Setenv("T3_HOME", t.TempDir())
 	t.Setenv("T3_WS_URL", wsURL)
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	sp := NewSeamBacked()
 	backed, ok := sp.(*seamBackedProvider)
@@ -84,7 +84,7 @@ func TestResolveProviderModel_PrefersCurrentConfigOverStoredEnvelope(t *testing.
 	cfg := runtime.Config{
 		Command: "codex --dangerously-bypass-approvals-and-sandbox",
 		Env: map[string]string{
-			"GC_MODEL": "gpt-5.4-mini",
+			"PC_MODEL": "gpt-5.4-mini",
 		},
 	}
 	envelope := StartupEnvelope{
@@ -106,8 +106,8 @@ func TestResolveProviderModel_PrefersCurrentConfigOverStoredEnvelope(t *testing.
 func TestResolveProviderModel_NormalizesClaudeProviderName(t *testing.T) {
 	cfg := runtime.Config{
 		Env: map[string]string{
-			"GC_PROVIDER": "claude",
-			"GC_MODEL":    "claude-sonnet-4-6",
+			"PC_PROVIDER": "claude",
+			"PC_MODEL":    "claude-sonnet-4-6",
 		},
 	}
 
@@ -123,7 +123,7 @@ func TestResolveProviderModel_NormalizesClaudeProviderName(t *testing.T) {
 func TestResolveProviderModel_InfersCodexFromGptModelWhenProviderMissing(t *testing.T) {
 	cfg := runtime.Config{
 		Env: map[string]string{
-			"GC_MODEL": "gpt-5.4-mini",
+			"PC_MODEL": "gpt-5.4-mini",
 		},
 	}
 
@@ -237,8 +237,8 @@ func TestProcessAlive_ReadyCountsAsAlive(t *testing.T) {
 				"id":        "thread-1",
 				"projectId": "project-1",
 				"customMetadata": map[string]interface{}{
-					"gc.agent":       "mayor",
-					"gc.sessionName": "mayor",
+					"pc.agent":       "mayor",
+					"pc.sessionName": "mayor",
 				},
 				"session": map[string]interface{}{
 					"status": "ready",
@@ -249,7 +249,7 @@ func TestProcessAlive_ReadyCountsAsAlive(t *testing.T) {
 	defer server.Close()
 	t.Setenv("T3_BEARER_TOKEN", "")
 	t.Setenv("T3_WS_URL", server.wsURL())
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	p := &Provider{
 		watchers:     make(map[string]context.CancelFunc),
@@ -269,8 +269,8 @@ func TestProcessAlive_ReadyCountsAsAlive_WithResultWrappedSnapshot(t *testing.T)
 					"id":        "thread-1",
 					"projectId": "project-1",
 					"customMetadata": map[string]interface{}{
-						"gc.agent":       "gascity/gastown.polecat",
-						"gc.sessionName": "gastown__polecat-gc-qghp",
+						"pc.agent":       "plasmacity/gastown.polecat",
+						"pc.sessionName": "gastown__polecat-gc-qghp",
 					},
 					"session": map[string]interface{}{
 						"status": "ready",
@@ -307,8 +307,8 @@ func TestIsRunning_UsesCachedSnapshotWithinTTL(t *testing.T) {
 				"id":        "thread-1",
 				"projectId": "project-1",
 				"customMetadata": map[string]interface{}{
-					"gc.agent":       "mayor",
-					"gc.sessionName": "mayor",
+					"pc.agent":       "mayor",
+					"pc.sessionName": "mayor",
 				},
 				"session": map[string]interface{}{
 					"status": "ready",
@@ -341,7 +341,7 @@ func TestAuthenticatedWsURL_ExchangesBearerForShortLivedLoopbackWebSocketTicket(
 	server := newT3BridgeTestServer(t, map[string]interface{}{})
 	defer server.Close()
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 	wsURL, headers, err := authenticatedWsURL(server.wsURL())
 	if err != nil {
 		t.Fatalf("authenticatedWsURL: %v", err)
@@ -363,7 +363,7 @@ func TestAuthenticatedWsURL_RedactsBearerEchoedByTicketEndpoint(t *testing.T) {
 	server.setAuthFailures(1, http.StatusUnauthorized, "rejected test-bearer")
 	defer server.Close()
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	_, _, err := authenticatedWsURL(server.wsURL())
 	if err == nil {
@@ -380,7 +380,7 @@ func TestAuthenticatedWsURL_FallsBackToBearerHeaderWhenTicketEndpointUnsupported
 	server.setAuthFailures(1, http.StatusNotFound, "not found")
 	defer server.Close()
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	wsURL, headers, err := authenticatedWsURL(server.wsURL())
 	if err != nil {
@@ -400,7 +400,7 @@ func TestAuthenticatedWsURL_FallsBackToBearerHeaderWhenTicketEndpointReturnsHTML
 	server.setAuthRawBody("text/html", "<!doctype html><html><body>t3</body></html>")
 	defer server.Close()
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	wsURL, headers, err := authenticatedWsURL(server.wsURL())
 	if err != nil {
@@ -423,7 +423,7 @@ func TestRPCSnapshot_UsesAuthenticatedHTTPForStockT3(t *testing.T) {
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
 	t.Setenv("T3_WS_URL", server.wsURL())
 	t.Setenv("T3_HOME", t.TempDir())
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	p := &Provider{
 		watchers:     make(map[string]context.CancelFunc),
@@ -454,7 +454,7 @@ func TestRPCSnapshot_RedactsBearerEchoedByHTTP(t *testing.T) {
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
 	t.Setenv("T3_WS_URL", server.wsURL())
 	t.Setenv("T3_HOME", t.TempDir())
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	p := &Provider{
 		watchers:     make(map[string]context.CancelFunc),
@@ -483,7 +483,7 @@ func TestRPCSnapshot_FallsBackToLegacyWebSocketWhenHTTPEndpointUnsupported(t *te
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
 	t.Setenv("T3_WS_URL", server.wsURL())
 	t.Setenv("T3_HOME", t.TempDir())
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	p := &Provider{
 		watchers:     make(map[string]context.CancelFunc),
@@ -516,7 +516,7 @@ func TestRPCSnapshot_TriesNextCandidateBeforeLegacyFallback(t *testing.T) {
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
 	t.Setenv("T3_WS_URL", stale.wsURL())
 	t.Setenv("T3_HOME", t3Home)
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	p := &Provider{
 		watchers:     make(map[string]context.CancelFunc),
@@ -550,7 +550,7 @@ func TestRPCSnapshot_FallsBackToLegacyWebSocketWhenHTTPSnapshotReturnsHTML(t *te
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
 	t.Setenv("T3_WS_URL", server.wsURL())
 	t.Setenv("T3_HOME", t.TempDir())
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	p := &Provider{
 		watchers:     make(map[string]context.CancelFunc),
@@ -573,8 +573,8 @@ func TestRPCSnapshot_HandlesResultWrappedHTTPSnapshot(t *testing.T) {
 					"id":        "thread-1",
 					"projectId": "project-1",
 					"customMetadata": map[string]interface{}{
-						"gc.agent":       "mayor",
-						"gc.sessionName": "mayor",
+						"pc.agent":       "mayor",
+						"pc.sessionName": "mayor",
 					},
 					"session": map[string]interface{}{
 						"status": "ready",
@@ -590,7 +590,7 @@ func TestRPCSnapshot_HandlesResultWrappedHTTPSnapshot(t *testing.T) {
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
 	t.Setenv("T3_WS_URL", server.wsURL())
 	t.Setenv("T3_HOME", t.TempDir())
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	p := &Provider{
 		watchers:     make(map[string]context.CancelFunc),
@@ -636,14 +636,14 @@ func TestStart_ReusedThreadDoesNotInjectStartupTurns(t *testing.T) {
 	cfg := runtime.Config{
 		WorkDir:      "/tmp/mayor",
 		Command:      "codex",
-		PromptSuffix: "gc prime --hook",
+		PromptSuffix: "pc prime --hook",
 		Nudge:        "Check mail and hook status, then act accordingly.",
 		Env: map[string]string{
-			"GC_CITY_PATH": "/tmp/gc",
-			"GC_ALIAS":     "mayor",
-			"GC_TEMPLATE":  "mayor",
-			"GC_PROVIDER":  "codex",
-			"GC_MODEL":     "gpt-5.4",
+			"PC_CITY_PATH": "/tmp/pc",
+			"PC_ALIAS":     "mayor",
+			"PC_TEMPLATE":  "mayor",
+			"PC_PROVIDER":  "codex",
+			"PC_MODEL":     "gpt-5.4",
 		},
 	}
 	server.snapshot["threads"] = []interface{}{
@@ -653,12 +653,12 @@ func TestStart_ReusedThreadDoesNotInjectStartupTurns(t *testing.T) {
 			"title":     "mayor · mayor",
 			"model":     "gpt-5.4",
 			"customMetadata": map[string]interface{}{
-				"gc.agent":           "mayor",
-				"gc.sessionName":     "mayor",
-				"gc.startupTemplate": "mayor",
-				"gc.startupWorkDir":  cfg.WorkDir,
-				"gc.runtimeProvider": "codex",
-				"gc.startupModel":    "gpt-5.4",
+				"pc.agent":           "mayor",
+				"pc.sessionName":     "mayor",
+				"pc.startupTemplate": "mayor",
+				"pc.startupWorkDir":  cfg.WorkDir,
+				"pc.runtimeProvider": "codex",
+				"pc.startupModel":    "gpt-5.4",
 			},
 			"session": map[string]interface{}{
 				"status": "ready",
@@ -679,27 +679,27 @@ func TestStart_ReusedThreadDoesNotInjectStartupTurns(t *testing.T) {
 
 func TestBuildThreadEnv_DropsStartupEnvelopeAndDoltliteServerEnv(t *testing.T) {
 	env := buildThreadEnv(map[string]string{
-		"GC_STARTUP_ENVELOPE":      `{"runtime":{"provider":"claudeAgent","model":"claude-sonnet-4-6"}}`,
-		"GC_BEADS_BACKEND":         "doltlite",
-		"GC_NATIVE_DOLTLITE_BEADS": "true",
-		"GC_MODEL":                 "gpt-5.4-mini",
-		"GC_SESSION_NAME":          "gc--mayor",
-		"GC_DOLT_HOST":             "127.0.0.1",
-		"GC_DOLT_PORT":             "35819",
+		"PC_STARTUP_ENVELOPE":      `{"runtime":{"provider":"claudeAgent","model":"claude-sonnet-4-6"}}`,
+		"PC_BEADS_BACKEND":         "doltlite",
+		"PC_NATIVE_DOLTLITE_BEADS": "true",
+		"PC_MODEL":                 "gpt-5.4-mini",
+		"PC_SESSION_NAME":          "gc--mayor",
+		"PC_DOLT_HOST":             "127.0.0.1",
+		"PC_DOLT_PORT":             "35819",
 		"BEADS_DOLT_SHARED_SERVER": "1",
 		"NOT_GC":                   "ignore",
 	})
 
-	if _, ok := env["GC_STARTUP_ENVELOPE"]; ok {
-		t.Fatal("GC_STARTUP_ENVELOPE should not persist into thread env")
+	if _, ok := env["PC_STARTUP_ENVELOPE"]; ok {
+		t.Fatal("PC_STARTUP_ENVELOPE should not persist into thread env")
 	}
-	if env["GC_MODEL"] != "gpt-5.4-mini" {
-		t.Fatalf("GC_MODEL = %q, want gpt-5.4-mini", env["GC_MODEL"])
+	if env["PC_MODEL"] != "gpt-5.4-mini" {
+		t.Fatalf("PC_MODEL = %q, want gpt-5.4-mini", env["PC_MODEL"])
 	}
-	if env["GC_SESSION_NAME"] != "gc--mayor" {
-		t.Fatalf("GC_SESSION_NAME = %q, want gc--mayor", env["GC_SESSION_NAME"])
+	if env["PC_SESSION_NAME"] != "gc--mayor" {
+		t.Fatalf("PC_SESSION_NAME = %q, want gc--mayor", env["PC_SESSION_NAME"])
 	}
-	for _, key := range []string{"GC_DOLT_HOST", "GC_DOLT_PORT", "BEADS_DOLT_SHARED_SERVER", "BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT", "BEADS_DOLT_SERVER_MODE"} {
+	for _, key := range []string{"PC_DOLT_HOST", "PC_DOLT_PORT", "BEADS_DOLT_SHARED_SERVER", "BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT", "BEADS_DOLT_SERVER_MODE"} {
 		if _, ok := env[key]; ok {
 			t.Fatalf("%s should not persist into DoltLite thread env", key)
 		}
@@ -711,22 +711,22 @@ func TestBuildThreadEnv_DropsStartupEnvelopeAndDoltliteServerEnv(t *testing.T) {
 
 func TestBuildThreadEnv_MirrorsDoltEndpointForNonDoltliteSessions(t *testing.T) {
 	env := buildThreadEnv(map[string]string{
-		"GC_BEADS_BACKEND":         "dolt",
-		"GC_NATIVE_DOLTLITE_BEADS": "true",
-		"GC_DOLT_HOST":             "dolt.example.internal",
-		"GC_DOLT_PORT":             "4407",
+		"PC_BEADS_BACKEND":         "dolt",
+		"PC_NATIVE_DOLTLITE_BEADS": "true",
+		"PC_DOLT_HOST":             "dolt.example.internal",
+		"PC_DOLT_PORT":             "4407",
 		"BEADS_DOLT_SERVER_HOST":   "stale.example.invalid",
 		"BEADS_DOLT_SERVER_PORT":   "9999",
 		"BEADS_DOLT_PORT":          "9998",
 		"BEADS_DOLT_SERVER_MODE":   "0",
 		"BEADS_DOLT_SHARED_SERVER": "1",
-		"GC_STARTUP_ENVELOPE":      `{"runtime":{"provider":"claudeAgent","model":"claude-sonnet-4-6"}}`,
+		"PC_STARTUP_ENVELOPE":      `{"runtime":{"provider":"claudeAgent","model":"claude-sonnet-4-6"}}`,
 		"NOT_GC":                   "ignore",
 	})
 
 	want := map[string]string{
-		"GC_DOLT_HOST":           "dolt.example.internal",
-		"GC_DOLT_PORT":           "4407",
+		"PC_DOLT_HOST":           "dolt.example.internal",
+		"PC_DOLT_PORT":           "4407",
 		"BEADS_DOLT_SERVER_HOST": "dolt.example.internal",
 		"BEADS_DOLT_SERVER_PORT": "4407",
 		"BEADS_DOLT_PORT":        "4407",
@@ -737,31 +737,31 @@ func TestBuildThreadEnv_MirrorsDoltEndpointForNonDoltliteSessions(t *testing.T) 
 			t.Fatalf("%s = %q, want %q", key, env[key], value)
 		}
 	}
-	for _, key := range []string{"GC_STARTUP_ENVELOPE", "BEADS_DOLT_SHARED_SERVER", "NOT_GC"} {
+	for _, key := range []string{"PC_STARTUP_ENVELOPE", "BEADS_DOLT_SHARED_SERVER", "NOT_GC"} {
 		if _, ok := env[key]; ok {
 			t.Fatalf("%s should not persist into non-DoltLite thread env", key)
 		}
 	}
 }
 
-// TestBuildThreadEnv_PreservesHolderTokenAlignedToInstanceToken proves the GC_
+// TestBuildThreadEnv_PreservesHolderTokenAlignedToInstanceToken proves the PC_
 // allowlist does not strip the incarnation credential: BEADS_HOLDER_TOKEN
 // (BEADS_-prefixed, so dropped by the allowlist) is realigned to the surviving
-// GC_INSTANCE_TOKEN on BOTH the doltlite and normal return paths, so the visible
+// PC_INSTANCE_TOKEN on BOTH the doltlite and normal return paths, so the visible
 // T3 thread presents the same holder token bd would see from any other provider.
 func TestBuildThreadEnv_PreservesHolderTokenAlignedToInstanceToken(t *testing.T) {
 	for _, backend := range []string{"doltlite", "dolt"} {
 		env := buildThreadEnv(map[string]string{
-			"GC_BEADS_BACKEND":   backend,
-			"GC_INSTANCE_TOKEN":  "tok-abc",
+			"PC_BEADS_BACKEND":   backend,
+			"PC_INSTANCE_TOKEN":  "tok-abc",
 			"BEADS_HOLDER_TOKEN": "stale-mismatch", // BEADS_-prefixed: stripped, then realigned
-			"GC_SESSION_NAME":    "gc--worker",
+			"PC_SESSION_NAME":    "gc--worker",
 		})
 		if env["BEADS_HOLDER_TOKEN"] != "tok-abc" {
-			t.Errorf("backend=%s: BEADS_HOLDER_TOKEN = %q, want realigned to GC_INSTANCE_TOKEN tok-abc", backend, env["BEADS_HOLDER_TOKEN"])
+			t.Errorf("backend=%s: BEADS_HOLDER_TOKEN = %q, want realigned to PC_INSTANCE_TOKEN tok-abc", backend, env["BEADS_HOLDER_TOKEN"])
 		}
-		if env["GC_INSTANCE_TOKEN"] != "tok-abc" {
-			t.Errorf("backend=%s: GC_INSTANCE_TOKEN = %q, want tok-abc", backend, env["GC_INSTANCE_TOKEN"])
+		if env["PC_INSTANCE_TOKEN"] != "tok-abc" {
+			t.Errorf("backend=%s: PC_INSTANCE_TOKEN = %q, want tok-abc", backend, env["PC_INSTANCE_TOKEN"])
 		}
 	}
 }
@@ -769,36 +769,36 @@ func TestBuildThreadEnv_PreservesHolderTokenAlignedToInstanceToken(t *testing.T)
 // TestBuildThreadEnv_NoHolderTokenWithoutInstanceToken proves the holder token is
 // not fabricated when there is no incarnation to align to.
 func TestBuildThreadEnv_NoHolderTokenWithoutInstanceToken(t *testing.T) {
-	env := buildThreadEnv(map[string]string{"GC_SESSION_NAME": "gc--worker"})
+	env := buildThreadEnv(map[string]string{"PC_SESSION_NAME": "gc--worker"})
 	if _, ok := env["BEADS_HOLDER_TOKEN"]; ok {
-		t.Errorf("BEADS_HOLDER_TOKEN set without a GC_INSTANCE_TOKEN: %q", env["BEADS_HOLDER_TOKEN"])
+		t.Errorf("BEADS_HOLDER_TOKEN set without a PC_INSTANCE_TOKEN: %q", env["BEADS_HOLDER_TOKEN"])
 	}
 }
 
 func TestBuildGCMetadata_UsesFirstClassT3BridgeProviderName(t *testing.T) {
 	meta := buildGCMetadata(StartupEnvelope{}, "codex", nil)
-	if got := meta["gc.provider"]; got != "t3bridge" {
-		t.Fatalf("gc.provider = %v, want t3bridge", got)
+	if got := meta["pc.provider"]; got != "t3bridge" {
+		t.Fatalf("pc.provider = %v, want t3bridge", got)
 	}
 }
 
 func TestDeriveProjectWorkspaceRoot_UsesCityRootForCityAgents(t *testing.T) {
-	root := deriveProjectWorkspaceRoot("/data/projects/gc/.gc/agents/deacon", StartupEnvelope{
+	root := deriveProjectWorkspaceRoot("/data/projects/pc/.pc/agents/deacon", StartupEnvelope{
 		GC: GCSection{
-			CityPath: "/data/projects/gc",
+			CityPath: "/data/projects/pc",
 			Agent:    "deacon",
 		},
 	})
 
-	if root != "/data/projects/gc" {
-		t.Fatalf("root = %q, want /data/projects/gc", root)
+	if root != "/data/projects/pc" {
+		t.Fatalf("root = %q, want /data/projects/pc", root)
 	}
 }
 
 func TestDeriveProjectWorkspaceRoot_UsesRigRootForRigAgents(t *testing.T) {
-	root := deriveProjectWorkspaceRoot("/data/projects/gc/.gc/agents/t3code/witness", StartupEnvelope{
+	root := deriveProjectWorkspaceRoot("/data/projects/pc/.pc/agents/t3code/witness", StartupEnvelope{
 		GC: GCSection{
-			CityPath: "/data/projects/gc",
+			CityPath: "/data/projects/pc",
 			RigPath:  "/data/projects/t3code",
 			RigName:  "t3code",
 			Agent:    "t3code/witness",
@@ -811,14 +811,14 @@ func TestDeriveProjectWorkspaceRoot_UsesRigRootForRigAgents(t *testing.T) {
 }
 
 func TestDeriveProjectTitle_UsesWorkspaceRootInsteadOfAgentCwd(t *testing.T) {
-	title := deriveProjectTitle("deacon", "/data/projects/gc", StartupEnvelope{
+	title := deriveProjectTitle("deacon", "/data/projects/pc", StartupEnvelope{
 		GC: GCSection{
 			Agent: "deacon",
 		},
 	})
 
-	if title != "gc" {
-		t.Fatalf("title = %q, want gc", title)
+	if title != "pc" {
+		t.Fatalf("title = %q, want pc", title)
 	}
 }
 
@@ -828,13 +828,13 @@ func TestResolveActiveProjectID_UsesResultWrappedSnapshot(t *testing.T) {
 			"projects": []interface{}{
 				map[string]interface{}{
 					"id":            "project-1",
-					"workspaceRoot": "/data/projects/gascity",
+					"workspaceRoot": "/data/projects/plasmacity",
 				},
 			},
 		},
 	}
 
-	if got := resolveActiveProjectID(snapshot, "/data/projects/gascity"); got != "project-1" {
+	if got := resolveActiveProjectID(snapshot, "/data/projects/plasmacity"); got != "project-1" {
 		t.Fatalf("resolveActiveProjectID(result-wrapped) = %q, want project-1", got)
 	}
 }
@@ -846,10 +846,10 @@ func TestWaitForThreadGCMetadata_RecognizesProjectedSessionEnv(t *testing.T) {
 				"id":        "thread-1",
 				"projectId": "project-1",
 				"customMetadata": map[string]interface{}{
-					"gc.agent":       "t3code/crew",
-					"gc.sessionName": "t3code--crew",
-					"gc.rig":         "t3code",
-					"gc.sessionEnv":  `{"GC_SESSION_NAME":"t3code--crew","GC_AGENT":"t3code/crew","GC_ALIAS":"t3code/crew","GC_CITY":"gc","GC_CITY_PATH":"/data/projects/gc","GC_TEMPLATE":"t3code/crew","GC_RIG":"t3code","GC_RIG_ROOT":"/data/projects/t3code"}`,
+					"pc.agent":       "t3code/crew",
+					"pc.sessionName": "t3code--crew",
+					"pc.rig":         "t3code",
+					"pc.sessionEnv":  `{"PC_SESSION_NAME":"t3code--crew","PC_AGENT":"t3code/crew","PC_ALIAS":"t3code/crew","PC_CITY":"pc","PC_CITY_PATH":"/data/projects/pc","PC_TEMPLATE":"t3code/crew","PC_RIG":"t3code","PC_RIG_ROOT":"/data/projects/t3code"}`,
 				},
 			},
 		},
@@ -888,8 +888,8 @@ func TestSetMetaGetMetaRemoveMeta_UsesNativeStateStore(t *testing.T) {
 				"id":        "thread-1",
 				"projectId": "project-1",
 				"customMetadata": map[string]interface{}{
-					"gc.agent":       "t3code/crew",
-					"gc.sessionName": "t3code--crew",
+					"pc.agent":       "t3code/crew",
+					"pc.sessionName": "t3code--crew",
 				},
 			},
 		},
@@ -897,38 +897,38 @@ func TestSetMetaGetMetaRemoveMeta_UsesNativeStateStore(t *testing.T) {
 	defer server.Close()
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
 	t.Setenv("T3_WS_URL", server.wsURL())
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	p := &Provider{
 		watchers:     make(map[string]context.CancelFunc),
 		recentStarts: make(map[string]time.Time),
 	}
 
-	if err := p.SetMeta("t3code--crew", "GC_DRAIN", "123"); err != nil {
+	if err := p.SetMeta("t3code--crew", "PC_DRAIN", "123"); err != nil {
 		t.Fatalf("SetMeta: %v", err)
 	}
-	got, err := p.GetMeta("t3code--crew", "GC_DRAIN")
+	got, err := p.GetMeta("t3code--crew", "PC_DRAIN")
 	if err != nil {
 		t.Fatalf("GetMeta: %v", err)
 	}
 	if got != "123" {
-		t.Fatalf("GC_DRAIN = %q, want 123", got)
+		t.Fatalf("PC_DRAIN = %q, want 123", got)
 	}
-	if err := p.RemoveMeta("t3code--crew", "GC_DRAIN"); err != nil {
+	if err := p.RemoveMeta("t3code--crew", "PC_DRAIN"); err != nil {
 		t.Fatalf("RemoveMeta: %v", err)
 	}
-	got, err = p.GetMeta("t3code--crew", "GC_DRAIN")
+	got, err = p.GetMeta("t3code--crew", "PC_DRAIN")
 	if err != nil {
 		t.Fatalf("GetMeta(after remove): %v", err)
 	}
 	if got != "" {
-		t.Fatalf("GC_DRAIN after remove = %q, want empty", got)
+		t.Fatalf("PC_DRAIN after remove = %q, want empty", got)
 	}
 }
 
 func TestMetaFilePath_SanitizesNameAndKey(t *testing.T) {
 	stateDir := t.TempDir()
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", stateDir)
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", stateDir)
 
 	path := metaFilePath("../crew/name", "../../GC/DRAIN")
 	rel, err := filepath.Rel(stateDir, path)
@@ -957,9 +957,9 @@ func TestCopyTo_UsesThreadWorkDir(t *testing.T) {
 				"id":        "thread-1",
 				"projectId": "project-1",
 				"customMetadata": map[string]interface{}{
-					"gc.agent":          "t3code/crew",
-					"gc.sessionName":    "t3code--crew",
-					"gc.startupWorkDir": workDir,
+					"pc.agent":          "t3code/crew",
+					"pc.sessionName":    "t3code--crew",
+					"pc.startupWorkDir": workDir,
 				},
 			},
 		},
@@ -1002,9 +1002,9 @@ func TestCopyTo_RejectsRelDstEscapingWorkDir(t *testing.T) {
 				"id":        "thread-1",
 				"projectId": "project-1",
 				"customMetadata": map[string]interface{}{
-					"gc.agent":          "t3code/crew",
-					"gc.sessionName":    "t3code--crew",
-					"gc.startupWorkDir": workDir,
+					"pc.agent":          "t3code/crew",
+					"pc.sessionName":    "t3code--crew",
+					"pc.startupWorkDir": workDir,
 				},
 			},
 		},
@@ -1286,8 +1286,8 @@ func TestResolveBindingProviderModel_FallsBackToThreadEnvModel(t *testing.T) {
 		Provider: "",
 		Model:    "",
 	}, map[string]string{
-		"GC_PROVIDER": "codex",
-		"GC_MODEL":    "gpt-5.4-mini",
+		"PC_PROVIDER": "codex",
+		"PC_MODEL":    "gpt-5.4-mini",
 	})
 	if provider != "codex" {
 		t.Fatalf("provider = %q, want codex", provider)
@@ -1327,7 +1327,7 @@ func TestRPCSnapshot_UsesUnauthenticatedLoopbackWebSocketUpgrade(t *testing.T) {
 	t.Setenv("T3_BEARER_TOKEN", "")
 	t.Setenv("T3_HOME", t.TempDir())
 	t.Setenv("T3_WS_URL", server.wsURL())
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	p := &Provider{
 		watchers:     make(map[string]context.CancelFunc),
@@ -1390,10 +1390,10 @@ func TestStart_TransientBridgeFailureReturnsInitializing(t *testing.T) {
 		WorkDir: "/tmp/deacon",
 		Command: "codex",
 		Env: map[string]string{
-			"GC_CITY_PATH": "/tmp/gc",
-			"GC_TEMPLATE":  "deacon",
-			"GC_PROVIDER":  "codex",
-			"GC_MODEL":     "gpt-5.4",
+			"PC_CITY_PATH": "/tmp/pc",
+			"PC_TEMPLATE":  "deacon",
+			"PC_PROVIDER":  "codex",
+			"PC_MODEL":     "gpt-5.4",
 		},
 	})
 	if !errors.Is(err, runtime.ErrSessionInitializing) {
@@ -1430,7 +1430,7 @@ func TestResolveConfigProviderModel_PrefersStoredEnvelopeIntent(t *testing.T) {
 		Runtime: RuntimeSection{
 			Provider: "codex",
 			Model:    "gpt-5.4-mini",
-			WorkDir:  "/data/projects/gc/.gc/worktrees/t3code/refinery",
+			WorkDir:  "/data/projects/pc/.pc/worktrees/t3code/refinery",
 		},
 	})
 	if err != nil {
@@ -1466,7 +1466,7 @@ func TestListRunningSoftUnavailableIsRuntimeUnavailable(t *testing.T) {
 	t.Setenv("T3_BEARER_TOKEN", "test-bearer")
 	t.Setenv("T3_HOME", t.TempDir())
 	t.Setenv("T3_WS_URL", "ws://127.0.0.1:1/ws")
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 
 	p := &Provider{
 		watchers:     make(map[string]context.CancelFunc),
@@ -1599,7 +1599,7 @@ func TestSeamBackedLivenessObservationPreservesSnapshotUncertainty(t *testing.T)
 					"id":        "thread-1",
 					"projectId": "project-1",
 					"customMetadata": map[string]interface{}{
-						"gc.sessionName": "worker",
+						"pc.sessionName": "worker",
 					},
 					"session": map[string]interface{}{"status": status},
 				}},
@@ -1625,7 +1625,7 @@ func TestSeamBackedLivenessObservationPreservesSnapshotUncertainty(t *testing.T)
 			"threads": []interface{}{map[string]interface{}{
 				"id": "thread-1",
 				"customMetadata": map[string]interface{}{
-					"gc.sessionName": "worker",
+					"pc.sessionName": "worker",
 				},
 				"session": map[string]interface{}{"status": "ready"},
 			}},
@@ -1680,9 +1680,9 @@ func TestListRunningClassifiesT3SessionStatuses(t *testing.T) {
 
 func TestT3LivenessSurfacesSelectNewestEligibleDuplicateThread(t *testing.T) {
 	thread := func(id, status, updatedAt, state string, deleted bool) map[string]interface{} {
-		meta := map[string]interface{}{"gc.sessionName": "worker"}
+		meta := map[string]interface{}{"pc.sessionName": "worker"}
 		if state != "" {
-			meta["gc.state"] = state
+			meta["pc.state"] = state
 		}
 		got := map[string]interface{}{
 			"id":             id,
@@ -1767,13 +1767,13 @@ func TestListRunningReturnsLiveNamesWithPartialErrorForUnknownStatus(t *testing.
 			map[string]interface{}{
 				"id":             "thread-live",
 				"projectId":      "project-1",
-				"customMetadata": map[string]interface{}{"gc.sessionName": "live-worker"},
+				"customMetadata": map[string]interface{}{"pc.sessionName": "live-worker"},
 				"session":        map[string]interface{}{"status": "idle"},
 			},
 			map[string]interface{}{
 				"id":             "thread-unknown",
 				"projectId":      "project-1",
-				"customMetadata": map[string]interface{}{"gc.sessionName": "unknown-worker"},
+				"customMetadata": map[string]interface{}{"pc.sessionName": "unknown-worker"},
 				"session":        map[string]interface{}{},
 			},
 		},
@@ -1818,16 +1818,16 @@ func TestSeamBackedLastActivityPreservesSnapshotUncertainty(t *testing.T) {
 // same instance_token. The acknowledgement's provenance must therefore go with
 // the acknowledgement — left behind, the next drain of that same incarnation
 // reads the dead drain's ack as current and declines to remind in silence
-// (ga-o6uw0). The cmd/gc eraser census is the other half of this pin; this one
+// (ga-o6uw0). The cmd/pc eraser census is the other half of this pin; this one
 // is what makes the removal observable on the provider that owns the keys.
 func TestClearBridgeMetaRemovesTheAcknowledgementProvenance(t *testing.T) {
-	t.Setenv("GC_T3BRIDGE_STATE_DIR", t.TempDir())
+	t.Setenv("PC_T3BRIDGE_STATE_DIR", t.TempDir())
 	const name = "worker"
 	keys := []string{
-		"GC_DRAIN",
-		"GC_DRAIN_ACK",
-		"GC_DRAIN_ACK_SOURCE",
-		"GC_DRAIN_ACK_REQUESTER_INSTANCE_TOKEN",
+		"PC_DRAIN",
+		"PC_DRAIN_ACK",
+		"PC_DRAIN_ACK_SOURCE",
+		"PC_DRAIN_ACK_REQUESTER_INSTANCE_TOKEN",
 		"drained",
 	}
 	for _, key := range keys {

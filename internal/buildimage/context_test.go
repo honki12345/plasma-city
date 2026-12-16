@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/citylayout"
 )
 
 func TestAssembleContextBasic(t *testing.T) {
@@ -25,7 +25,7 @@ name = "test-city"
 	err := AssembleContext(Options{
 		CityPath:  cityDir,
 		OutputDir: outputDir,
-		BaseImage: "gc-agent:v1",
+		BaseImage: "pc-agent:v1",
 	})
 	if err != nil {
 		t.Fatalf("AssembleContext: %v", err)
@@ -56,8 +56,8 @@ name = "test-city"
 	if m.Version != 1 {
 		t.Errorf("manifest version = %d, want 1", m.Version)
 	}
-	if m.BaseImage != "gc-agent:v1" {
-		t.Errorf("manifest base_image = %q, want gc-agent:v1", m.BaseImage)
+	if m.BaseImage != "pc-agent:v1" {
+		t.Errorf("manifest base_image = %q, want pc-agent:v1", m.BaseImage)
 	}
 }
 
@@ -70,11 +70,11 @@ name = "test-city"
 `)
 
 	// Create files that should be excluded.
-	mkdirAll(t, cityDir, ".gc/agents")
-	writeFile(t, cityDir, ".gc/controller.lock", "locked")
-	writeFile(t, cityDir, ".gc/controller.sock", "sock")
-	writeFile(t, cityDir, ".gc/events.jsonl", "{}")
-	writeFile(t, cityDir, ".gc/agents/mayor.json", "{}")
+	mkdirAll(t, cityDir, ".pc/agents")
+	writeFile(t, cityDir, ".pc/controller.lock", "locked")
+	writeFile(t, cityDir, ".pc/controller.sock", "sock")
+	writeFile(t, cityDir, ".pc/events.jsonl", "{}")
+	writeFile(t, cityDir, ".pc/agents/mayor.json", "{}")
 	writeFile(t, cityDir, ".env", "SECRET=x")
 	writeFile(t, cityDir, "credentials.json", "{}")
 
@@ -91,10 +91,10 @@ name = "test-city"
 	}
 
 	// Verify excluded files are NOT present.
-	assertFileNotExists(t, outputDir, "workspace/.gc/controller.lock")
-	assertFileNotExists(t, outputDir, "workspace/.gc/controller.sock")
-	assertFileNotExists(t, outputDir, "workspace/.gc/events.jsonl")
-	assertFileNotExists(t, outputDir, "workspace/.gc/agents/mayor.json")
+	assertFileNotExists(t, outputDir, "workspace/.pc/controller.lock")
+	assertFileNotExists(t, outputDir, "workspace/.pc/controller.sock")
+	assertFileNotExists(t, outputDir, "workspace/.pc/events.jsonl")
+	assertFileNotExists(t, outputDir, "workspace/.pc/agents/mayor.json")
 	assertFileNotExists(t, outputDir, "workspace/.env")
 	assertFileNotExists(t, outputDir, "workspace/credentials.json")
 
@@ -113,10 +113,10 @@ name = "test-city"
 	writeFile(t, cityDir, filepath.Join(citylayout.SystemPacksRoot, "bd", "pack.toml"), "[pack]\nname = \"bd\"\n")
 	writeFile(t, cityDir, filepath.Join(citylayout.CachePacksRoot, "remote", ".git", "HEAD"), "ref: refs/heads/main\n")
 	writeFile(t, cityDir, filepath.Join(citylayout.RuntimeRoot, "runtime", "artifact.txt"), "runtime")
-	writeFile(t, cityDir, filepath.Join(".gc", "prompts", "mayor.md"), "old prompt")
-	writeFile(t, cityDir, filepath.Join(".gc", "formulas", "legacy.toml"), "name = \"legacy\"\n")
-	writeFile(t, cityDir, filepath.Join(".gc", "settings.json"), "{}")
-	writeFile(t, cityDir, filepath.Join(".gc", "scripts", "setup.sh"), "#!/bin/sh\n")
+	writeFile(t, cityDir, filepath.Join(".pc", "prompts", "mayor.md"), "old prompt")
+	writeFile(t, cityDir, filepath.Join(".pc", "formulas", "legacy.toml"), "name = \"legacy\"\n")
+	writeFile(t, cityDir, filepath.Join(".pc", "settings.json"), "{}")
+	writeFile(t, cityDir, filepath.Join(".pc", "scripts", "setup.sh"), "#!/bin/sh\n")
 
 	err := AssembleContext(Options{
 		CityPath:  cityDir,
@@ -126,14 +126,14 @@ name = "test-city"
 		t.Fatalf("AssembleContext: %v", err)
 	}
 
-	// All .gc/ subdirs are now excluded.
+	// All .pc/ subdirs are now excluded.
 	assertFileNotExists(t, outputDir, filepath.Join("workspace", citylayout.SystemPacksRoot, "bd", "pack.toml"))
 	assertFileNotExists(t, outputDir, filepath.Join("workspace", citylayout.CachePacksRoot, "remote", ".git", "HEAD"))
 	assertFileNotExists(t, outputDir, filepath.Join("workspace", citylayout.RuntimeRoot, "runtime", "artifact.txt"))
-	assertFileNotExists(t, outputDir, filepath.Join("workspace", ".gc", "prompts", "mayor.md"))
-	assertFileNotExists(t, outputDir, filepath.Join("workspace", ".gc", "formulas", "legacy.toml"))
-	assertFileNotExists(t, outputDir, filepath.Join("workspace", ".gc", "scripts", "setup.sh"))
-	assertFileNotExists(t, outputDir, filepath.Join("workspace", ".gc", "settings.json"))
+	assertFileNotExists(t, outputDir, filepath.Join("workspace", ".pc", "prompts", "mayor.md"))
+	assertFileNotExists(t, outputDir, filepath.Join("workspace", ".pc", "formulas", "legacy.toml"))
+	assertFileNotExists(t, outputDir, filepath.Join("workspace", ".pc", "scripts", "setup.sh"))
+	assertFileNotExists(t, outputDir, filepath.Join("workspace", ".pc", "settings.json"))
 }
 
 func TestAssembleContextWithRigPaths(t *testing.T) {
@@ -201,11 +201,11 @@ func TestAssembleContextSkipsSymlinkedDirs(t *testing.T) {
 	writeFile(t, cityDir, "city.toml", `[workspace]
 name = "test-city"
 `)
-	// Create a symlink to a directory (simulates .claude/skills/core.gc-agents).
+	// Create a symlink to a directory (simulates .claude/skills/core.pc-agents).
 	writeFile(t, targetDir, "skill.md", "# skill")
 	writeFile(t, cityDir, ".claude/skills/local.md", "# local")
 	mkdirAll(t, cityDir, ".claude/skills")
-	if err := os.Symlink(targetDir, filepath.Join(cityDir, ".claude", "skills", "core.gc-agents")); err != nil {
+	if err := os.Symlink(targetDir, filepath.Join(cityDir, ".claude", "skills", "core.pc-agents")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -219,12 +219,12 @@ name = "test-city"
 		t.Fatalf("AssembleContext: %v", err)
 	}
 	if !strings.Contains(stderr.String(), "skipping symlinked directory") ||
-		!strings.Contains(stderr.String(), filepath.Join(".claude", "skills", "core.gc-agents")) {
+		!strings.Contains(stderr.String(), filepath.Join(".claude", "skills", "core.pc-agents")) {
 		t.Fatalf("stderr = %q, want skipped directory symlink diagnostic", stderr.String())
 	}
 
 	// Symlinked directory should be skipped, not cause an error.
-	assertFileNotExists(t, outputDir, "workspace/.claude/skills/core.gc-agents")
+	assertFileNotExists(t, outputDir, "workspace/.claude/skills/core.pc-agents")
 	assertFileExists(t, outputDir, "workspace/.claude/skills/local.md")
 }
 
@@ -371,9 +371,9 @@ func TestAssembleContextSkipsFileSymlinkToExternalGCRuntimeTarget(t *testing.T) 
 	writeFile(t, cityDir, "city.toml", `[workspace]
 name = "test-city"
 `)
-	writeFile(t, externalDir, filepath.Join(".gc", "agents", "worker", "identity"), "do not bake")
+	writeFile(t, externalDir, filepath.Join(".pc", "agents", "worker", "identity"), "do not bake")
 	mkdirAll(t, cityDir, "prompts")
-	if err := os.Symlink(filepath.Join(externalDir, ".gc", "agents", "worker", "identity"), filepath.Join(cityDir, "prompts", "public.md")); err != nil {
+	if err := os.Symlink(filepath.Join(externalDir, ".pc", "agents", "worker", "identity"), filepath.Join(cityDir, "prompts", "public.md")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -456,17 +456,17 @@ func TestExcludedPath(t *testing.T) {
 		path string
 		want bool
 	}{
-		{".gc/controller.lock", true},
-		{".gc/controller.sock", true},
-		{".gc/events.jsonl", true},
-		{".gc/agents/mayor.json", true},
-		{".gc/system/packs/bd/pack.toml", true},
-		{".gc/cache/packs/remote/.git/HEAD", true},
-		{".gc/runtime/worktrees/agent/file.txt", true},
-		{".gc/prompts/mayor.md", true},
-		{".gc/formulas/test.toml", true},
-		{".gc/scripts/setup.sh", true},
-		{".gc/settings.json", true},
+		{".pc/controller.lock", true},
+		{".pc/controller.sock", true},
+		{".pc/events.jsonl", true},
+		{".pc/agents/mayor.json", true},
+		{".pc/system/packs/bd/pack.toml", true},
+		{".pc/cache/packs/remote/.git/HEAD", true},
+		{".pc/runtime/worktrees/agent/file.txt", true},
+		{".pc/prompts/mayor.md", true},
+		{".pc/formulas/test.toml", true},
+		{".pc/scripts/setup.sh", true},
+		{".pc/settings.json", true},
 		{".env", true},
 		{"credentials.json", true},
 		{"path/to/secret.key", true},

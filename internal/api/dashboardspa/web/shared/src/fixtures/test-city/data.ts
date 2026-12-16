@@ -2,9 +2,9 @@
 // GC-supervisor state (rigs/agents/sessions/beads/runs/mail/events/health)
 // across many lifecycle states. It exists to drive the dashboard's
 // supervisor-backed tabs (Agents/Runs/Beads/Mail/Sessions/Health) WITHOUT a
-// live `gc` supervisor or a live city — filling the gap the dashboard-owned
+// live `pc` supervisor or a live city — filling the gap the dashboard-owned
 // `SNAPSHOT_USE_FIXTURES` path leaves untouched (it only covers `/api/*`, not
-// the `/gc-supervisor/*` proxy).
+// the `/pc-supervisor/*` proxy).
 //
 // Everything is typed against the GENERATED supervisor client types, so a wire
 // shape change at OpenAPI-regeneration time surfaces here as a compile error,
@@ -29,7 +29,7 @@ import type {
   StatusBody,
   SupervisorHealthOutputBody,
   TypedEventStreamEnvelope,
-} from '../../generated/gc-supervisor-client/index.js';
+} from '../../generated/pc-supervisor-client/index.js';
 import {
   AGENT_SPECS,
   type AgentSpec,
@@ -186,9 +186,9 @@ function buildEvents(
       seq: 108,
       ts: iso(40 * MIN),
       actor: 'docs/writer',
-      subject: 'gc-docs-1',
+      subject: 'pc-docs-1',
       message: 'session crashed (exit 1) during tc-docs-api-ref',
-      payload: { session_id: 'gc-docs-1', reason: 'exit 1' },
+      payload: { session_id: 'pc-docs-1', reason: 'exit 1' },
     },
     {
       type: 'order.failed',
@@ -249,7 +249,7 @@ function buildEvents(
       seq: 101,
       ts: iso(2 * HOUR),
       actor: 'web/builder',
-      subject: 'gc-web-1',
+      subject: 'pc-web-1',
       message: 'session resumed work on tc-bug-login-loop',
       payload: {},
     },
@@ -281,7 +281,7 @@ export interface TestCitySupervisorData {
 }
 
 /** Session id of the stuck agent that has a pending operator approval. */
-const PENDING_SESSION_ID = 'gc-api-1';
+const PENDING_SESSION_ID = 'pc-api-1';
 
 function buildPendingBySession(
   sessions: readonly SessionResponse[],

@@ -67,7 +67,7 @@ describe('browser storage wrapper', () => {
     });
     vi.stubGlobal('fetch', fetchSpy);
 
-    expect(readBrowserStorage('localStorage', 'gascity:theme', 'ThemeContext')).toEqual({
+    expect(readBrowserStorage('localStorage', 'plasmacity:theme', 'ThemeContext')).toEqual({
       status: 'unavailable',
       error: 'storage blocked',
     });
@@ -86,7 +86,7 @@ describe('browser storage wrapper', () => {
     expect(JSON.parse(init.body as string)).toEqual({
       component: 'ThemeContext',
       operation: 'localStorage.getItem',
-      message: 'gascity:theme: storage blocked',
+      message: 'plasmacity:theme: storage blocked',
     });
   });
 
@@ -98,13 +98,13 @@ describe('browser storage wrapper', () => {
     expect(
       writeBrowserStorage(
         'sessionStorage',
-        'gascity.dashboard.viewingAs',
+        'plasmacity.dashboard.viewingAs',
         'mayor',
         'ViewingAsContext',
       ),
     ).toEqual({ status: 'unavailable', error: 'storage blocked' });
     expect(
-      removeBrowserStorage('sessionStorage', 'gascity.dashboard.viewingAs', 'ViewingAsContext'),
+      removeBrowserStorage('sessionStorage', 'plasmacity.dashboard.viewingAs', 'ViewingAsContext'),
     ).toEqual({ status: 'unavailable', error: 'storage blocked' });
 
     expect(fetchSpy).toHaveBeenCalledTimes(2);

@@ -7,7 +7,7 @@ package beadmeta
 // than one: the nudge queue mints its own records as "gcnq-…" inside the nudges
 // binding (internal/storebinding/beads_nudge_queue.go's nudgeQueueIDPrefix).
 // That prefix was never registered, so every consumer that asks "is this id
-// class-reserved" — the rig/HQ prefix validator, the `gc bd` by-id front door,
+// class-reserved" — the rig/HQ prefix validator, the `pc bd` by-id front door,
 // the residency topology's binding namespaces — answered no for a queue id.
 //
 // The consequences are asymmetric and both bad. A rig could be configured with

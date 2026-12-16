@@ -1,4 +1,4 @@
-# Release Gate: gc lint bd-flag validation check
+# Release Gate: pc lint bd-flag validation check
 
 Bead: ga-gln5rr
 Source implementation bead: ga-d409bb
@@ -20,15 +20,15 @@ Release criteria source: deployer prompt criteria; docs/PROJECT_MANIFEST.md is n
 | 4 | No high-severity review findings open | PASS | ga-pins0c reports no blocking issues and no unresolved HIGH findings; security review found no injection surface, no new trust boundary, and no ReDoS concern. |
 | 5 | Final branch is clean | PASS | Branch was clean before writing this checklist. After the gate commit, `git status --short --branch` must show no path changes before push. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree --write-tree origin/main HEAD` exited 0 and produced tree 312027111b296fc53af2fb7bee0f544fd8f00af3. |
-| 7 | Single feature theme | PASS | Diff is limited to `cmd/gc` lint/bd delegation and new `internal/bdflags` support package/tests: 8 files, +760/-103. |
+| 7 | Single feature theme | PASS | Diff is limited to `cmd/pc` lint/bd delegation and new `internal/bdflags` support package/tests: 8 files, +760/-103. |
 
 ## Acceptance Evidence
 
 | Acceptance item | Result | Evidence |
 |-----------------|--------|----------|
 | Add shared bd flag manifest for template-used bd subcommands. | PASS | `internal/bdflags/bdflags.go` defines `ValueFlags`, `BoolFlags`, and subcommand coverage; tests cover unknown subcommands, globals, and representative subcommands. |
-| Reuse manifest from `cmd/gc/cmd_bd.go` instead of duplicating flag truth. | PASS | `cmd/gc/cmd_bd.go` delegates `bdSubcmdValueFlags` and `bdSubcmdBoolFlags` to `internal/bdflags`. |
-| `gc lint` reports unknown bd flags from raw prompt source and fails via existing diagnostic plumbing. | PASS | `cmd/gc/cmd_lint.go` calls `bdflags.ScanUnknownFlags(data)` and emits `bd-unknown-flag`; `cmd/gc/cmd_lint_test.go` covers clean invocations, typo reporting, and out-of-scope subcommands. |
+| Reuse manifest from `cmd/pc/cmd_bd.go` instead of duplicating flag truth. | PASS | `cmd/pc/cmd_bd.go` delegates `bdSubcmdValueFlags` and `bdSubcmdBoolFlags` to `internal/bdflags`. |
+| `pc lint` reports unknown bd flags from raw prompt source and fails via existing diagnostic plumbing. | PASS | `cmd/pc/cmd_lint.go` calls `bdflags.ScanUnknownFlags(data)` and emits `bd-unknown-flag`; `cmd/pc/cmd_lint_test.go` covers clean invocations, typo reporting, and out-of-scope subcommands. |
 | Freshness test detects manifest drift against installed `bd --help`. | PASS | `internal/bdflags/freshness_test.go` contains `TestBdFlagManifestCurrent`; it skips clearly if `bd` is absent. The fast test gate ran with all fast jobs passing. |
 
 ## Commands Run
@@ -43,9 +43,9 @@ go vet ./...
 ## Touched Files
 
 ```text
-cmd/gc/cmd_bd.go
-cmd/gc/cmd_lint.go
-cmd/gc/cmd_lint_test.go
+cmd/pc/cmd_bd.go
+cmd/pc/cmd_lint.go
+cmd/pc/cmd_lint_test.go
 internal/bdflags/bdflags.go
 internal/bdflags/bdflags_test.go
 internal/bdflags/freshness_test.go

@@ -1,7 +1,7 @@
 # Release Gate: dashboard BFF hang-budget migration
 
 Date: 2026-08-21  
-Deployer: `gascity/deployer`  
+Deployer: `plasmacity/deployer`  
 Deploy bead: `ga-oet3z5`  
 Build bead: `ga-42mt5x.2`  
 Review bead: `ga-iroh78`  
@@ -96,7 +96,7 @@ Additional required checks:
 
 ```text
 git fetch origin main
-gh api repos/gastownhall/gascity/commits/e1e5972b46655be23cca75620ed1926d81ed16f3/pulls
+gh api repos/honki12345/plasma-city/commits/e1e5972b46655be23cca75620ed1926d81ed16f3/pulls
 git merge-tree --write-tree origin/main e1e5972b46655be23cca75620ed1926d81ed16f3
 git diff --check origin/main...e1e5972b46655be23cca75620ed1926d81ed16f3
 go test -count=1 -json ./internal/api/dashboardbff/...

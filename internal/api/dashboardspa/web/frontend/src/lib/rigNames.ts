@@ -1,4 +1,4 @@
-import type { RigResponse } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { RigResponse } from 'gas-city-dashboard-shared/pc-supervisor';
 
 /**
  * The fields of a supervisor rig needed to canonicalize a rig identity: the
@@ -11,7 +11,7 @@ export type RigNameSource = Pick<RigResponse, 'name' | 'path'>;
  *
  * The supervisor reports an agent's `rig` inconsistently — sometimes the rig
  * name, sometimes the filesystem path it runs in, and sometimes a path that
- * belongs to no registered rig at all (e.g. /home/ds/gascity-main). Matching
+ * belongs to no registered rig at all (e.g. /home/ds/plasmacity-main). Matching
  * against the authoritative rig list collapses all of these to the one real
  * name, and returns undefined for anything the list does not recognize so
  * non-rig paths are dropped rather than surfaced.

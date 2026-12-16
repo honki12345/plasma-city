@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 type workflowEventProjection struct {
@@ -86,7 +86,7 @@ func (WireTaggedEvent) Schema(r huma.Registry) *huma.Schema {
 
 // toWireEvent decodes the bus's opaque Payload into the registered typed
 // variant when one exists. Custom event types are still part of the public
-// event contract because `gc event emit` accepts them, so they pass through
+// event contract because `pc event emit` accepts them, so they pass through
 // under the schema's custom-event branch.
 func toWireEvent(e events.Event) (WireEvent, bool) {
 	decoded, registered, err := events.DecodePayload(e.Type, e.Payload)

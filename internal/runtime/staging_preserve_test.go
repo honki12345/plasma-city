@@ -11,7 +11,7 @@ func writeOverlayFixture(t *testing.T) (srcDir, dstDir, rel string) {
 	t.Helper()
 	srcDir = t.TempDir()
 	dstDir = t.TempDir()
-	rel = filepath.Join(".opencode", "plugins", "gascity.js")
+	rel = filepath.Join(".opencode", "plugins", "plasmacity.js")
 
 	src := filepath.Join(srcDir, "per-provider", "opencode", rel)
 	if err := os.MkdirAll(filepath.Dir(src), 0o755); err != nil {
@@ -116,7 +116,7 @@ func writeOverlayLayer(t *testing.T, rel, content string) string {
 // still override it — otherwise the first layer permanently pins the path and a
 // city's override pack can never take effect.
 func TestStageProviderOverlayDirPreserveKeepsLastWriterWins(t *testing.T) {
-	rel := filepath.Join(".opencode", "plugins", "gascity.js")
+	rel := filepath.Join(".opencode", "plugins", "plasmacity.js")
 	layer1 := writeOverlayLayer(t, rel, "// layer one\n")
 	layer2 := writeOverlayLayer(t, rel, "// layer two\n")
 	dstDir := t.TempDir()
@@ -145,7 +145,7 @@ func TestStageProviderOverlayDirPreserveKeepsLastWriterWins(t *testing.T) {
 // The mirror case: a file that pre-existed the pass is local content, so it
 // must survive every layer, not just the first one.
 func TestStageProviderOverlayDirPreserveSurvivesAllLayers(t *testing.T) {
-	rel := filepath.Join(".opencode", "plugins", "gascity.js")
+	rel := filepath.Join(".opencode", "plugins", "plasmacity.js")
 	layer1 := writeOverlayLayer(t, rel, "// layer one\n")
 	layer2 := writeOverlayLayer(t, rel, "// layer two\n")
 

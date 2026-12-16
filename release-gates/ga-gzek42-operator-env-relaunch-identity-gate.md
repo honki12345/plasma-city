@@ -18,7 +18,7 @@
 | 4 | No high-severity review findings open | PASS | Reviewer recorded no style or security blockers, no uncovered criteria, and no unresolved HIGH finding. |
 | 5 | Final branch clean | PASS | Candidate was checked out at the exact reviewed SHA; `git status --porcelain=v1` was empty and `git diff --check origin/main...HEAD` passed. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree --write-tree --messages origin/main 623fc2656cc3e61e663c07bf2f5166633cc0ea3c` exited 0 and produced tree `db8ede179cd864a86cf5768d453d3b8d36c79d10`. Merge base: `c814d5a5c349617e36ec85c345b99a4aaa9fbe75`. No self-rebase was needed. |
-| 7 | Single feature theme | PASS | The range changes only `cmd/gc/template_resolve.go` and `cmd/gc/template_resolve_env_test.go`, all within the operator-authored config-env identity/relaunch feature. |
+| 7 | Single feature theme | PASS | The range changes only `cmd/pc/template_resolve.go` and `cmd/pc/template_resolve_env_test.go`, all within the operator-authored config-env identity/relaunch feature. |
 
 ## Criterion 2 acceptance evidence
 
@@ -33,7 +33,7 @@
 
 ## Criterion 3 test evidence
 
-- Environment: rootless Podman 5.8.4 available at `unix:///run/user/1000/podman/podman.sock`; `TESTCONTAINERS_RYUK_DISABLED=true`. No `dolt-tests-via-podman` cairn entry or Gas City testcontainer image pin exists.
+- Environment: rootless Podman 5.8.4 available at `unix:///run/user/1000/podman/podman.sock`; `TESTCONTAINERS_RYUK_DISABLED=true`. No `dolt-tests-via-podman` cairn entry or Plasma City testcontainer image pin exists.
 - test_cmd: `isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`
 - test_cmd_scope: `full-suite`
 - test_counts: 40 supervised jobs; 39 PASS, 1 raw FAIL, 0 job SKIP; one top-level test failure and zero reported top-level test skips; no isolation tripwire.
@@ -44,7 +44,7 @@
   - `TestResolveTemplatePopulatesOperatorEnvWithExplicitProviderSelection`: PASS (full-suite shard 2/6; focused verbose confirmation PASS)
   - `TestResolveTemplateExcludesUpstreamCredentialFromOperatorEnv`: PASS (full-suite shard 3/6; focused verbose confirmation PASS)
   - `TestResolveTemplateScrubsControllerTokenFromOperatorEnv`: PASS (full-suite shard 4/6; focused verbose confirmation PASS)
-- supplementary diff-owned command: `go test -count=1 -v ./cmd/gc -run '^(TestResolveTemplatePopulatesOperatorEnvFromOperatorAuthoredLayers|TestResolveTemplatePopulatesOperatorEnvWithExplicitProviderSelection|TestResolveTemplateExcludesUpstreamCredentialFromOperatorEnv|TestResolveTemplateScrubsControllerTokenFromOperatorEnv)$'` through `isolated-test-run.sh`: 4 PASS, 0 FAIL, 0 SKIP.
+- supplementary diff-owned command: `go test -count=1 -v ./cmd/pc -run '^(TestResolveTemplatePopulatesOperatorEnvFromOperatorAuthoredLayers|TestResolveTemplatePopulatesOperatorEnvWithExplicitProviderSelection|TestResolveTemplateExcludesUpstreamCredentialFromOperatorEnv|TestResolveTemplateScrubsControllerTokenFromOperatorEnv)$'` through `isolated-test-run.sh`: 4 PASS, 0 FAIL, 0 SKIP.
 - policy_lane: `make test-ci-policy` through `isolated-test-run.sh`: PASS (two Python policy suites, `scripts/cipolicy`, `scripts/prwatchdog/...`, and static-scope contract tests all green).
 - vet: `go vet ./...`: PASS.
 - ci_lane_run: n/a; the diff changes no CI workflow, matrix, timeout, or required-check list.

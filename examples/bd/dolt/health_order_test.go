@@ -17,10 +17,10 @@ func TestDoltHealthOrderIsDiagnosticOnly(t *testing.T) {
 	}
 
 	text := string(data)
-	if !strings.Contains(text, `exec = "gc dolt health --json | gc dolt health-check"`) {
+	if !strings.Contains(text, `exec = "pc dolt health --json | pc dolt health-check"`) {
 		t.Fatalf("dolt-health order should run bounded health JSON, got:\n%s", text)
 	}
-	for _, forbidden := range []string{"gc dolt start", "gc dolt status"} {
+	for _, forbidden := range []string{"pc dolt start", "pc dolt status"} {
 		if strings.Contains(text, forbidden) {
 			t.Fatalf("dolt-health order must not call %q directly:\n%s", forbidden, text)
 		}

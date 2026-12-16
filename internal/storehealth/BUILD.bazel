@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "storehealth",
     srcs = ["storehealth.go"],
-    importpath = "github.com/gastownhall/gascity/internal/storehealth",
+    importpath = "github.com/honki12345/plasma-city/internal/storehealth",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beads/contract",

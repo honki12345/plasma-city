@@ -263,7 +263,7 @@ func TestHealthLocalToolsReturnsThreeKeys(t *testing.T) {
 	}
 	// Each tool reports a status of available or unavailable, regardless of
 	// whether the binary exists on the test host.
-	for name, tv := range map[string]localToolVersion{"dolt": got.Dolt, "beads": got.Beads, "gc": got.GC} {
+	for name, tv := range map[string]localToolVersion{"dolt": got.Dolt, "beads": got.Beads, "pc": got.GC} {
 		if tv.Status != "available" && tv.Status != "unavailable" {
 			t.Errorf("%s status = %q, want available|unavailable", name, tv.Status)
 		}
@@ -275,7 +275,7 @@ func TestHealthLocalToolsReturnsThreeKeys(t *testing.T) {
 		}
 	}
 	js := rec.Body.String()
-	for _, key := range []string{`"dolt"`, `"beads"`, `"gc"`, `"status"`} {
+	for _, key := range []string{`"dolt"`, `"beads"`, `"pc"`, `"status"`} {
 		if !strings.Contains(js, key) {
 			t.Errorf("local-tools JSON missing %s: %s", key, js)
 		}

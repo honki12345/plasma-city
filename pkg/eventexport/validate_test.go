@@ -17,7 +17,7 @@ func rfc(t *testing.T) string {
 // emits it.
 func refEnv(t *testing.T) Envelope {
 	t.Helper()
-	env, ok := ProjectEvent(TaggedEvent{Seq: 5, Type: "bead.closed", Ts: fixedTS, Actor: "gc", Subject: "mc-1"}, Options{Salt: testSalt, ExportRef: true})
+	env, ok := ProjectEvent(TaggedEvent{Seq: 5, Type: "bead.closed", Ts: fixedTS, Actor: "pc", Subject: "mc-1"}, Options{Salt: testSalt, ExportRef: true})
 	if !ok {
 		t.Fatal("setup: bead.closed should project")
 	}

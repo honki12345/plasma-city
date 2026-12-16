@@ -35,7 +35,7 @@ write-tracking MOCK store, not a memstore — verify write assertions still fire
 
 **Execution mechanics:** the branch is LOCAL/UNPUSHED and diverged from origin/main, so **do NOT use harness
 `isolation:"worktree"`** (it branches from origin/main and would LOSE the migration). Create each impl
-worktree MANUALLY off HEAD: `git worktree add -b sdo/<wave>-impl /data/projects/gascity-sdo-<wave> HEAD`,
+worktree MANUALLY off HEAD: `git worktree add -b sdo/<wave>-impl /data/projects/plasmacity-sdo-<wave> HEAD`,
 gate the agent on `git merge-base --is-ancestor <tip> HEAD && echo BASE_OK`, launch a plain
 `general-purpose` Opus agent working in that dir. Red-team via
 `Workflow({scriptPath:"engdocs/plans/store-domain-objects/sdo-review.js", args:{...}})`. Integrate with

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // hasErr reports whether any error contains substr — so a masking sibling rule
@@ -61,7 +61,7 @@ func TestValidateSpecsHasTeeth(t *testing.T) {
 
 	good := Spec{
 		Key: "beads.conditional_writes", Category: InfraRollout,
-		ConfigPath: "beads.conditional_writes", EnvOverride: "GC_X", EnvSemantics: EnvOverrides,
+		ConfigPath: "beads.conditional_writes", EnvOverride: "PC_X", EnvSemantics: EnvOverrides,
 		Default: Default{Mode: ptr(Off)}, Owner: Owner{Bead: "b", GitHub: "@t"},
 		Expires: "2027-01-15", VersionAnchor: "ANCHOR",
 		SelectsBetween: [2]string{"a", "b"}, Justification: "why",
@@ -86,7 +86,7 @@ func TestValidateSpecsHasTeeth(t *testing.T) {
 		{"non-leaf configpath", func(s *Spec) { s.ConfigPath = "beads" }, "string config field"},
 		{"mode arm on bool field", func(s *Spec) { s.ConfigPath = "daemon.formula_v2" }, "string config field"},
 		{"bool arm on string field", func(s *Spec) { s.Default = Default{Bool: ptr(true)} }, "bool/*bool config field"},
-		{"non-GC env", func(s *Spec) { s.EnvOverride = "X" }, "GC_-prefixed"},
+		{"non-GC env", func(s *Spec) { s.EnvOverride = "X" }, "PC_-prefixed"},
 		{"invalid envsemantics", func(s *Spec) { s.EnvSemantics = "bogus" }, "EnvSemantics"},
 		{"missing owner bead", func(s *Spec) { s.Owner.Bead = "" }, "Owner requires"},
 		{"missing owner github", func(s *Spec) { s.Owner.GitHub = "" }, "Owner requires"},
@@ -129,7 +129,7 @@ func TestDuplicateKeysAndEnvRejected(t *testing.T) {
 	t.Parallel()
 	base := Spec{
 		Key: "k1", Category: InfraKillswitch, ConfigPath: "beads.conditional_writes",
-		EnvOverride: "GC_DUP", EnvSemantics: EnvOverrides, Default: Default{Mode: ptr(Off)},
+		EnvOverride: "PC_DUP", EnvSemantics: EnvOverrides, Default: Default{Mode: ptr(Off)},
 		Owner: Owner{Bead: "b", GitHub: "@t"}, SelectsBetween: [2]string{"a", "b"}, Justification: "x",
 	}
 	other := base

@@ -1,4 +1,4 @@
-// Package api contains the Gas City supervisor API and generated-client adapter.
+// Package api contains the Plasma City supervisor API and generated-client adapter.
 //
 // This file is a thin adapter over the generated client in
 // internal/api/genclient. The adapter preserves the small surface that
@@ -25,13 +25,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/extmsg"
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/workspacesvc"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/workspacesvc"
 )
 
 // connError wraps transport-level errors (connection refused, timeout, etc.)
@@ -283,7 +283,7 @@ func FallbackReason(c *Client, err error) string {
 	return "unknown"
 }
 
-// Client is an HTTP client for the Gas City API server. It wraps the
+// Client is an HTTP client for the Plasma City API server. It wraps the
 // generated typed client so CLI commands can route writes through the API
 // when a controller is running.
 type Client struct {
@@ -815,7 +815,7 @@ func (c *Client) ListSessions(stateFilter, templateFilter string, peek bool) (Ca
 	if err := c.requireCityScope(); err != nil {
 		return CachedRead[[]SessionView]{}, err
 	}
-	// gc session list means "all sessions". Walk the keyset pages until the
+	// pc session list means "all sessions". Walk the keyset pages until the
 	// server stops minting next_cursor and merge them, so a fleet larger than
 	// one server-cap page is fully listed instead of silently truncated at the
 	// first page. Each page requests the 1000-row server cap to minimize round
@@ -1086,7 +1086,7 @@ func (c *Client) ListBeads(opts ListBeadsOpts) (CachedRead[[]beads.Bead], error)
 // drainBeadPages follows next_cursor from the beads-list endpoint until the
 // server reports no further pages, or (when limit > 0) until limit beads have
 // been collected. Without this the server's page default (50) silently
-// truncated the result, so an offline `gc beads list` in a >50-bead city showed
+// truncated the result, so an offline `pc beads list` in a >50-bead city showed
 // only the first page while the direct-bd lane returned everything. Extracted
 // from ListBeads so the pagination invariants — non-nil empty slice, cross-page
 // ID dedup, and the cursor-repeat + hard-page bounds — live behind one focused,
@@ -1094,7 +1094,7 @@ func (c *Client) ListBeads(opts ListBeadsOpts) (CachedRead[[]beads.Bead], error)
 //
 // Cost: with all=true the server runs bounded mode where every page after the
 // first is a SEEKED page that disables the store's native LIMIT and re-hydrates
-// O(H) matching history (server comment, gascity#3253), and the all=true
+// O(H) matching history (server comment, plasmacity#3253), and the all=true
 // response cache is keyed on cursor, so each page is a distinct cold rebuild. A
 // cold `--all` drain is therefore ≈O(H²/pageLimit) server work — much costlier
 // than the direct-bd single O(H) pass it matches. Correctness is unaffected;

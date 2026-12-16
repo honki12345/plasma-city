@@ -43,7 +43,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/coverage/**',
       '**/.claude/**',
-      '**/.gc/**',
+      '**/.pc/**',
     ],
   },
   {
@@ -97,7 +97,7 @@ export default tseslint.config(
       sourceType: 'module',
       parserOptions: {
         // The backend workspace was dropped when this SPA was vendored into the
-        // gc binary; only shared + frontend remain.
+        // pc binary; only shared + frontend remain.
         project: [
           './frontend/tsconfig.test.json',
           './shared/tsconfig.json',

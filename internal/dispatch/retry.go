@@ -12,17 +12,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 const (
 	// Keep this retry window short and bounded while covering common
 	// sub-second Dolt read-after-write visibility lag between a retry
-	// subject's status=closed write and its gc.outcome/gc.failure_class/
-	// gc.failure_reason metadata becoming visible to a subsequent read: the
+	// subject's status=closed write and its pc.outcome/pc.failure_class/
+	// pc.failure_reason metadata becoming visible to a subsequent read: the
 	// agent (or fake-agent test harness) sets status and outcome metadata
 	// together in one call, but a reader can still observe them in two
 	// visibility steps under load. When ProcessOptions.Context is set, retry
@@ -34,11 +34,11 @@ const (
 func processRetryEval(store beads.Store, bead beads.Bead, opts ProcessOptions) (ControlResult, error) {
 	attempt, err := strconv.Atoi(beadmeta.RetryAttemptValue(bead.Metadata))
 	if err != nil || attempt < 1 {
-		return ControlResult{}, fmt.Errorf("%s: invalid gc.retry_attempt/gc.attempt %q", bead.ID, beadmeta.RetryAttemptValue(bead.Metadata))
+		return ControlResult{}, fmt.Errorf("%s: invalid pc.retry_attempt/pc.attempt %q", bead.ID, beadmeta.RetryAttemptValue(bead.Metadata))
 	}
 	maxAttempts, err := strconv.Atoi(bead.Metadata[beadmeta.MaxAttemptsMetadataKey])
 	if err != nil || maxAttempts < 1 {
-		return ControlResult{}, fmt.Errorf("%s: invalid gc.max_attempts %q", bead.ID, bead.Metadata[beadmeta.MaxAttemptsMetadataKey])
+		return ControlResult{}, fmt.Errorf("%s: invalid pc.max_attempts %q", bead.ID, bead.Metadata[beadmeta.MaxAttemptsMetadataKey])
 	}
 	onExhausted := bead.Metadata[beadmeta.OnExhaustedMetadataKey]
 	if onExhausted == "" {
@@ -85,7 +85,7 @@ func processRetryEval(store beads.Store, bead beads.Bead, opts ProcessOptions) (
 	case "pass":
 		if outputJSON := subject.Metadata[beadmeta.OutputJSONMetadataKey]; outputJSON != "" {
 			if err := store.SetMetadata(logicalID, beadmeta.OutputJSONMetadataKey, outputJSON); err != nil {
-				return ControlResult{}, fmt.Errorf("%s: propagating gc.output_json to logical bead: %w", logicalID, err)
+				return ControlResult{}, fmt.Errorf("%s: propagating pc.output_json to logical bead: %w", logicalID, err)
 			}
 		}
 		if err := propagateRetrySubjectMetadata(store, logicalID, subject); err != nil {
@@ -195,7 +195,7 @@ func processRetryEval(store beads.Store, bead beads.Bead, opts ProcessOptions) (
 	case beadmeta.SpawnStateSpawned:
 		// Resume finalization below without cloning again.
 	default:
-		return ControlResult{}, fmt.Errorf("%s: unsupported gc.retry_state %q", bead.ID, bead.Metadata[beadmeta.RetryStateMetadataKey])
+		return ControlResult{}, fmt.Errorf("%s: unsupported pc.retry_state %q", bead.ID, bead.Metadata[beadmeta.RetryStateMetadataKey])
 	}
 
 	// A routeConfig error is intentionally tolerated here: retry preserves the
@@ -298,7 +298,7 @@ func subjectOutcomeAmbiguous(subject beads.Bead) bool {
 
 // resolveRetrySubjectOutcome re-reads subject a bounded number of times while
 // its outcome stays ambiguous, so a closed-but-not-yet-visible outcome write
-// isn't misclassified as gc.failure_reason=missing_outcome. Once attempts are
+// isn't misclassified as pc.failure_reason=missing_outcome. Once attempts are
 // exhausted it gives up and returns the last-read subject unchanged (nil
 // error) — a genuinely outcome-less close still classifies as missing_outcome
 // exactly as before; this only closes the visibility-lag race, it does not
@@ -358,7 +358,7 @@ type retryEvalResult struct {
 }
 
 // typedDeliverableCloseFor reports whether subject carries a complete, strict
-// gc-outcome-close deliverable envelope for itself. Producer names are open-world.
+// pc-outcome-close deliverable envelope for itself. Producer names are open-world.
 func typedDeliverableCloseFor(subject beads.Bead) bool {
 	raw := strings.TrimSpace(subject.Metadata[beadmeta.CoordinatorOutcomeProducerDispositionMetadataKey])
 	if raw == "" {
@@ -527,7 +527,7 @@ func requiredArtifactTemplates(metadata map[string]string) []string {
 // first and legacy second. beadmeta documents that contract for this key family
 // and internal/beads/contract implements it for the sibling keys; the artifact
 // gate predates both and read only the legacy spelling, so a bead carrying just
-// gc.work_dir resolved to nothing and its attempts stayed transient forever.
+// pc.work_dir resolved to nothing and its attempts stayed transient forever.
 func requiredArtifactWorkDir(meta map[string]string) string {
 	if v := strings.TrimSpace(meta[beadmeta.WorkDirMetadataKey]); v != "" {
 		return v
@@ -535,17 +535,17 @@ func requiredArtifactWorkDir(meta map[string]string) string {
 	return strings.TrimSpace(meta[beadmeta.LegacyWorkDirMetadataKey])
 }
 
-// resolveRequiredArtifactPath expands a gc.required_artifact template against
+// resolveRequiredArtifactPath expands a pc.required_artifact template against
 // the attempt subject. This is the only place the template vocabulary is
 // defined, so it is also where that vocabulary is documented:
 //
 //	{worktree}          the resolved worktree root (also the implicit base for
 //	                    a relative template)
 //	{root} / {root_id}  the workflow root bead ID
-//	{attempt}           gc.attempt — the v1.4.2 value: the loop iteration
+//	{attempt}           pc.attempt — the v1.4.2 value: the loop iteration
 //	                    inside a ralph body, the retry counter outside one
-//	{iteration}         gc.iteration — the loop iteration the step ran in
-//	{retry_attempt}     gc.retry_attempt — this step's own retry counter
+//	{iteration}         pc.iteration — the loop iteration the step ran in
+//	{retry_attempt}     pc.retry_attempt — this step's own retry counter
 //
 // A directory shared by the steps of one loop iteration is named by
 // {iteration} (or, for packs that must also run on v1.4.2, {attempt}); only
@@ -578,7 +578,7 @@ func resolveRequiredArtifactPath(store beads.Store, subject beads.Bead, rawPath 
 	path = strings.ReplaceAll(path, "{root_id}", rootID)
 	path = strings.ReplaceAll(path, "{attempt}", attempt)
 	// {retry_attempt} is one step's own retry counter. It falls back to
-	// gc.attempt on a bead minted before the key existed.
+	// pc.attempt on a bead minted before the key existed.
 	if retryAttempt != "" {
 		path = strings.ReplaceAll(path, "{retry_attempt}", retryAttempt)
 	}
@@ -664,7 +664,7 @@ func resolveRequiredArtifactWorktree(store beads.Store, rootID string, opts Proc
 	}
 	// The rebase gate stamps work_dir on the root as well as the source, and
 	// the root always lives in the subject's own store. Prefer it: the source
-	// bead of a cross-store root (gc.root_store_ref pointing at another rig)
+	// bead of a cross-store root (pc.root_store_ref pointing at another rig)
 	// is not resolvable through this store, and dereferencing it used to fail
 	// passing attempts with missing_required_artifact_context.
 	if worktree := requiredArtifactWorkDir(root.Metadata); worktree != "" {
@@ -695,14 +695,14 @@ func resolveRequiredArtifactWorktree(store beads.Store, rootID string, opts Proc
 // resolveRequiredArtifactSourceBead reads the worktree-bearing source bead a
 // workflow root points at, across store boundaries. The root lives in the
 // subject's own (graph) store, but on a split city the bead it points at does
-// not: a gc.source_bead_id source lives in the scope named by
-// gc.source_store_ref, and a gc.input_convoy_id convoy is a work bead in the
+// not: a pc.source_bead_id source lives in the scope named by
+// pc.source_store_ref, and a pc.input_convoy_id convoy is a work bead in the
 // work store. Reading either through the ambient store gets a clean
 // ErrNotFound and misclassifies a genuinely-passing attempt as transient
 // missing_required_artifact_context, burning attempts until exhaustion. Two
 // doors, matching the finalize lane's walkSourceBeadChain:
 //
-//   - A non-empty gc.source_store_ref names another scope's store; resolve it
+//   - A non-empty pc.source_store_ref names another scope's store; resolve it
 //     via opts.ResolveStoreRef and read there. A ref with no resolver wired
 //     fails LOUD rather than silently narrowing to the ambient store.
 //   - With no ref, resolve over the same residency frame the drain uses
@@ -768,8 +768,8 @@ func persistRetryEvalResult(store beads.Store, beadID string, result retryEvalRe
 		beadmeta.FailureReasonMetadataKey: result.Reason,
 	}
 	// result.Outcome is the internal retryEvalResult domain {pass, transient,
-	// hard} produced by classifyRetryAttempt, not the gc.outcome /
-	// gc.failure_class vocabularies it maps onto below. Match it raw so the two
+	// hard} produced by classifyRetryAttempt, not the pc.outcome /
+	// pc.failure_class vocabularies it maps onto below. Match it raw so the two
 	// vocabularies cannot silently drift into a miscompare.
 	switch result.Outcome {
 	case "pass":
@@ -805,11 +805,11 @@ func propagateRetrySubjectMetadata(store beads.Store, logicalID string, subject 
 func appendRetryAttempt(store beads.Store, logicalID string, prevRun, prevEval beads.Bead, nextAttempt int, routeCfg *config.City) error {
 	oldAttempt, err := strconv.Atoi(beadmeta.RetryAttemptValue(prevRun.Metadata))
 	if err != nil || oldAttempt < 1 {
-		return fmt.Errorf("%s: invalid gc.retry_attempt/gc.attempt %q", prevRun.ID, beadmeta.RetryAttemptValue(prevRun.Metadata))
+		return fmt.Errorf("%s: invalid pc.retry_attempt/pc.attempt %q", prevRun.ID, beadmeta.RetryAttemptValue(prevRun.Metadata))
 	}
 	rootID := prevRun.Metadata[beadmeta.RootBeadIDMetadataKey]
 	if rootID == "" {
-		return fmt.Errorf("%s: missing gc.root_bead_id", prevRun.ID)
+		return fmt.Errorf("%s: missing pc.root_bead_id", prevRun.ID)
 	}
 
 	runRef := rewriteRetryAttemptRef(stepRefForRetryBead(prevRun), oldAttempt, nextAttempt)

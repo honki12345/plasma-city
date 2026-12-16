@@ -14,8 +14,8 @@ const StoreNotRunningMessage = "not checked: store not running"
 //
 // Doctor must never start a server, and on the proxied path any bd read of a
 // stopped store starts its proxy and Dolt child: BEADS_DOLT_AUTO_START does not
-// apply there, and a gc-owned scope's zero idle timeout keeps them up for good.
-// The answer comes from gc's own endpoint inspection (the proxy record plus the
+// apply there, and a pc-owned scope's zero idle timeout keeps them up for good.
+// The answer comes from pc's own endpoint inspection (the proxy record plus the
 // process table); nothing is dialed or started. A scope that is not proxied —
 // direct, doltlite, or not yet bound — is never reported as not running: its
 // store does not start itself on a read.
@@ -52,12 +52,12 @@ func (c *storeNotRunningCheck) Run(_ *CheckContext) *CheckResult {
 		Name:    c.name,
 		Status:  StatusOK,
 		Message: message,
-		Details: []string{"doctor reads a bd-owned proxied store only while its proxy is running; a read would start the proxy and its Dolt, and doctor never starts servers. Run `gc start` and re-run doctor to check it."},
+		Details: []string{"doctor reads a bd-owned proxied store only while its proxy is running; a read would start the proxy and its Dolt, and doctor never starts servers. Run `pc start` and re-run doctor to check it."},
 	}
 	if c.cityRunning {
 		r.Status = StatusWarning
 		r.Message = message + " while the city's controller is running"
-		r.FixHint = "the store's proxy is not running under a running city; `gc start` (or `gc bd dolt start` in the scope) restarts it, and the proxied-endpoint line in `gc doctor` shows why it is down"
+		r.FixHint = "the store's proxy is not running under a running city; `pc start` (or `pc bd dolt start` in the scope) restarts it, and the proxied-endpoint line in `pc doctor` shows why it is down"
 	}
 	return r
 }

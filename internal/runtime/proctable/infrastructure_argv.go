@@ -1,7 +1,7 @@
 package proctable
 
-// ManagedDoltScopeWatchdogVerb is the argv[1] re-exec marker of gc's managed
-// Dolt scope watchdog (cmd/gc/dolt_scope_watchdog.go).
+// ManagedDoltScopeWatchdogVerb is the argv[1] re-exec marker of pc's managed
+// Dolt scope watchdog (cmd/pc/dolt_scope_watchdog.go).
 const ManagedDoltScopeWatchdogVerb = "__gc-managed-dolt-scope-watchdog"
 
 // BDProxyChildVerb is the argv[1] verb of bd's database proxy supervisor
@@ -11,7 +11,7 @@ const BDProxyChildVerb = "db-proxy-child"
 
 // IsCityInfrastructureArgv reports whether argv is a long-lived city
 // infrastructure process that can inherit an agent session's environment but
-// is never that session's runtime: gc's managed Dolt scope watchdog or bd's
+// is never that session's runtime: pc's managed Dolt scope watchdog or bd's
 // db-proxy-child. Both are spawned Setpgid/Setsid, reparent to init once their
 // spawner exits, and supervise a Dolt server the whole city depends on, so
 // terminating one as a session orphan takes the city's store down with it.

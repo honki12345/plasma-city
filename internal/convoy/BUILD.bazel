@@ -8,7 +8,7 @@ go_library(
         "convoy_fields.go",
         "membership.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/convoy",
+    importpath = "github.com/honki12345/plasma-city/internal/convoy",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beads",

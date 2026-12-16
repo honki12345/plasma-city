@@ -29,7 +29,7 @@ func snapshotProcesses() ([]ProcessRecord, error) {
 			continue
 		}
 		if enrichment, ok := metadata[record.PID]; ok {
-			record.SessionID = enrichment.env["GC_SESSION_ID"]
+			record.SessionID = enrichment.env["PC_SESSION_ID"]
 		}
 		records = append(records, record)
 	}

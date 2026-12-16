@@ -7,19 +7,19 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
 )
 
 // liveGraphV2Roots returns the non-closed graph.v2 workflow roots in store.
 func liveGraphV2Roots(t *testing.T, store beads.Store) []beads.Bead {
 	t.Helper()
-	roots, err := store.ListByMetadata(map[string]string{"gc.formula_contract": "graph.v2"}, 0, beads.WithBothTiers)
+	roots, err := store.ListByMetadata(map[string]string{"pc.formula_contract": "graph.v2"}, 0, beads.WithBothTiers)
 	if err != nil {
 		t.Fatalf("ListByMetadata: %v", err)
 	}

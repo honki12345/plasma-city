@@ -20,7 +20,7 @@ default = "false"
 [[template]]
 id = "{target}.review-claude"
 title = "Code review: Claude"
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 description = "Claude review lane."
 
 [template.retry]
@@ -30,7 +30,7 @@ on_exhausted = "hard_fail"
 [[template]]
 id = "{target}.review-codex"
 title = "Code review: Codex"
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 description = "Codex review lane."
 
 [template.retry]
@@ -40,7 +40,7 @@ on_exhausted = "hard_fail"
 [[template]]
 id = "{target}.review-gemini"
 title = "Code review: Gemini"
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 condition = "!{{skip_gemini}}"
 description = """
 Optional Gemini lane. If unavailable or rate limited, close the attempt as a
@@ -56,7 +56,7 @@ on_exhausted = "soft_fail"
 id = "{target}.synthesize"
 title = "Synthesize review findings"
 needs = ["{target}.review-claude", "{target}.review-codex", "{target}.review-gemini"]
-metadata = { "gc.run_target" = "worker" }
+metadata = { "pc.run_target" = "worker" }
 description = "Merge available reviewer outputs."
 
 [template.retry]
@@ -83,7 +83,7 @@ default = "false"
 [[template]]
 id = "{target}.persona-gen-claude"
 title = "Generate personas: Claude"
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 description = "Claude persona generation lane."
 
 [template.retry]
@@ -93,7 +93,7 @@ on_exhausted = "hard_fail"
 [[template]]
 id = "{target}.persona-gen-codex"
 title = "Generate personas: Codex"
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 description = "Codex persona generation lane."
 
 [template.retry]
@@ -103,7 +103,7 @@ on_exhausted = "hard_fail"
 [[template]]
 id = "{target}.persona-gen-gemini"
 title = "Generate personas: Gemini"
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 condition = "!{{skip_gemini}}"
 description = "Optional Gemini persona generation lane."
 
@@ -115,7 +115,7 @@ on_exhausted = "soft_fail"
 id = "{target}.persona-synthesis"
 title = "Synthesize personas"
 needs = ["{target}.persona-gen-claude", "{target}.persona-gen-codex", "{target}.persona-gen-gemini"]
-metadata = { "gc.run_target" = "worker" }
+metadata = { "pc.run_target" = "worker" }
 description = "Merge persona suggestions."
 
 [template.retry]
@@ -126,7 +126,7 @@ on_exhausted = "hard_fail"
 id = "{target}.persona-reviews-claude"
 title = "Persona reviews: Claude"
 needs = ["{target}.persona-synthesis"]
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 description = "Claude persona review batch."
 
 [template.retry]
@@ -137,7 +137,7 @@ on_exhausted = "hard_fail"
 id = "{target}.persona-reviews-codex"
 title = "Persona reviews: Codex"
 needs = ["{target}.persona-synthesis"]
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 description = "Codex persona review batch."
 
 [template.retry]
@@ -148,7 +148,7 @@ on_exhausted = "hard_fail"
 id = "{target}.persona-reviews-gemini"
 title = "Persona reviews: Gemini"
 needs = ["{target}.persona-synthesis"]
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 condition = "!{{skip_gemini}}"
 description = "Optional Gemini persona review batch."
 
@@ -160,7 +160,7 @@ on_exhausted = "soft_fail"
 id = "{target}.review-synthesis"
 title = "Synthesize design review"
 needs = ["{target}.persona-reviews-claude", "{target}.persona-reviews-codex", "{target}.persona-reviews-gemini"]
-metadata = { "gc.run_target" = "worker" }
+metadata = { "pc.run_target" = "worker" }
 description = "Merge design review findings."
 
 [template.retry]
@@ -184,20 +184,20 @@ type = "expansion"
 [[template]]
 id = "{target}.review-claude"
 title = "Code review: Claude"
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 description = "Claude review lane."
 
 [[template]]
 id = "{target}.review-codex"
 title = "Code review: Codex"
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 description = "Codex review lane."
 
 [[template]]
 id = "{target}.synthesize"
 title = "Synthesize review findings"
 needs = ["{target}.review-claude", "{target}.review-codex"]
-metadata = { "gc.run_target" = "worker" }
+metadata = { "pc.run_target" = "worker" }
 description = "Merge available reviewer outputs."
 `
 
@@ -217,41 +217,41 @@ type = "expansion"
 [[template]]
 id = "{target}.persona-gen-claude"
 title = "Generate personas: Claude"
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 description = "Claude persona generation lane."
 
 [[template]]
 id = "{target}.persona-gen-codex"
 title = "Generate personas: Codex"
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 description = "Codex persona generation lane."
 
 [[template]]
 id = "{target}.persona-synthesis"
 title = "Synthesize personas"
 needs = ["{target}.persona-gen-claude", "{target}.persona-gen-codex"]
-metadata = { "gc.run_target" = "worker" }
+metadata = { "pc.run_target" = "worker" }
 description = "Merge persona suggestions."
 
 [[template]]
 id = "{target}.persona-reviews-claude"
 title = "Persona reviews: Claude"
 needs = ["{target}.persona-synthesis"]
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 description = "Claude persona review batch."
 
 [[template]]
 id = "{target}.persona-reviews-codex"
 title = "Persona reviews: Codex"
 needs = ["{target}.persona-synthesis"]
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 description = "Codex persona review batch."
 
 [[template]]
 id = "{target}.review-synthesis"
 title = "Synthesize design review"
 needs = ["{target}.persona-reviews-claude", "{target}.persona-reviews-codex"]
-metadata = { "gc.run_target" = "worker" }
+metadata = { "pc.run_target" = "worker" }
 description = "Merge design review findings."
 `
 
@@ -280,13 +280,13 @@ id = "body"
 title = "Adopt PR body"
 needs = ["preflight", "rebase-check", "review-loop", "finalize"]
 description = "Terminal latch for the workflow body."
-metadata = { "gc.kind" = "scope", "gc.scope_name" = "adopt-pr", "gc.scope_role" = "body" }
+metadata = { "pc.kind" = "scope", "pc.scope_name" = "adopt-pr", "pc.scope_role" = "body" }
 
 [[steps]]
 id = "preflight"
 title = "Preflight"
 description = "Read the source bead and prime the city."
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "setup", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "setup", "pc.on_fail" = "abort_scope" }
 
 [steps.retry]
 max_attempts = 3
@@ -297,7 +297,7 @@ id = "rebase-check"
 title = "Prepare worktree"
 needs = ["preflight"]
 description = "Prepare worktree metadata for the review loop."
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "setup", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "setup", "pc.on_fail" = "abort_scope" }
 
 [steps.retry]
 max_attempts = 3
@@ -308,14 +308,14 @@ id = "review-loop"
 title = "Review loop"
 needs = ["rebase-check"]
 description = "Check loop for iterative review and fixes."
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope" }
 
 [steps.check]
 max_attempts = 5
 
 [steps.check.check]
 mode = "exec"
-path = ".gc/scripts/checks/adopt-pr-review-approved.sh"
+path = ".pc/scripts/checks/adopt-pr-review-approved.sh"
 timeout = "10m"
 
 [[steps.children]]
@@ -344,7 +344,7 @@ id = "finalize"
 title = "Finalize"
 needs = ["review-loop"]
 description = "Finalize the review workflow."
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope" }
 
 [steps.retry]
 max_attempts = 3
@@ -355,7 +355,7 @@ id = "cleanup-worktree"
 title = "Cleanup worktree"
 needs = ["body"]
 description = "Teardown after the body reaches terminal state."
-metadata = { "gc.kind" = "cleanup", "gc.scope_ref" = "body", "gc.scope_role" = "teardown" }
+metadata = { "pc.kind" = "cleanup", "pc.scope_ref" = "body", "pc.scope_role" = "teardown" }
 
 [steps.retry]
 max_attempts = 3
@@ -391,7 +391,7 @@ id = "body"
 title = "Personal work body"
 needs = ["load-context", "workspace-setup", "design-review-loop", "implement", "code-review-loop", "submit"]
 description = "Terminal latch for the workflow body."
-metadata = { "gc.kind" = "scope", "gc.scope_name" = "work", "gc.scope_role" = "body" }
+metadata = { "pc.kind" = "scope", "pc.scope_name" = "work", "pc.scope_role" = "body" }
 
 [[steps]]
 id = "load-context"
@@ -403,21 +403,21 @@ id = "workspace-setup"
 title = "Prepare worktree"
 needs = ["load-context"]
 description = "Prepare worktree metadata for the workflow."
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "setup", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "setup", "pc.on_fail" = "abort_scope" }
 
 [[steps]]
 id = "design-review-loop"
 title = "Design review loop"
 needs = ["workspace-setup"]
 description = "Check loop for iterative design review."
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope" }
 
 [steps.check]
 max_attempts = 1
 
 [steps.check.check]
 mode = "exec"
-path = ".gc/scripts/checks/design-review-approved.sh"
+path = ".pc/scripts/checks/design-review-approved.sh"
 timeout = "10m"
 
 [[steps.children]]
@@ -436,21 +436,21 @@ id = "implement"
 title = "Implement"
 needs = ["design-review-loop"]
 description = "Perform the main work."
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope" }
 
 [[steps]]
 id = "code-review-loop"
 title = "Code review loop"
 needs = ["implement"]
 description = "Check loop for iterative code review."
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope" }
 
 [steps.check]
 max_attempts = 1
 
 [steps.check.check]
 mode = "exec"
-path = ".gc/scripts/checks/code-review-approved.sh"
+path = ".pc/scripts/checks/code-review-approved.sh"
 timeout = "10m"
 
 [[steps.children]]
@@ -478,12 +478,12 @@ id = "submit"
 title = "Submit"
 needs = ["code-review-loop"]
 description = "Finalize the work item."
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope" }
 
 [[steps]]
 id = "cleanup-worktree"
 title = "Cleanup worktree"
 needs = ["body"]
 description = "Teardown after the body reaches terminal state."
-metadata = { "gc.kind" = "cleanup", "gc.scope_ref" = "body", "gc.scope_role" = "teardown" }
+metadata = { "pc.kind" = "cleanup", "pc.scope_ref" = "body", "pc.scope_role" = "teardown" }
 `

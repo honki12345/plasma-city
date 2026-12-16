@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 func isRemote(name string) bool { return strings.Contains(name, "remote-agent") }
@@ -100,11 +100,11 @@ func TestListRunning_MergesBothBackends(t *testing.T) {
 	local, remote := runtime.NewFake(), runtime.NewFake()
 	h := New(local, remote, isRemote)
 
-	_ = h.Start(context.Background(), "gc-demo--local-agent", runtime.Config{})
-	_ = h.Start(context.Background(), "gc-demo--remote-agent-1", runtime.Config{})
-	_ = h.Start(context.Background(), "gc-demo--remote-agent-2", runtime.Config{})
+	_ = h.Start(context.Background(), "pc-demo--local-agent", runtime.Config{})
+	_ = h.Start(context.Background(), "pc-demo--remote-agent-1", runtime.Config{})
+	_ = h.Start(context.Background(), "pc-demo--remote-agent-2", runtime.Config{})
 
-	names, err := h.ListRunning("gc-demo-")
+	names, err := h.ListRunning("pc-demo-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,9 +118,9 @@ func TestListRunning_PartialFailure(t *testing.T) {
 	remote := runtime.NewFailFake()
 	h := New(local, remote, isRemote)
 
-	_ = local.Start(context.Background(), "gc-demo--local-agent", runtime.Config{})
+	_ = local.Start(context.Background(), "pc-demo--local-agent", runtime.Config{})
 
-	names, err := h.ListRunning("gc-demo-")
+	names, err := h.ListRunning("pc-demo-")
 	if !runtime.IsPartialListError(err) {
 		t.Fatalf("ListRunning error = %v, want partial list error", err)
 	}
@@ -134,7 +134,7 @@ func TestListRunning_BothFail(t *testing.T) {
 	remote := runtime.NewFailFake()
 	h := New(local, remote, isRemote)
 
-	_, err := h.ListRunning("gc-demo-")
+	_, err := h.ListRunning("pc-demo-")
 	if err == nil {
 		t.Fatal("expected error when both backends fail")
 	}

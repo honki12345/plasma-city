@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TestParseTemplateOverrides pins the shared template_overrides parse contract
 // every read site relies on (manager resume replay, API runtime projections,
-// cmd/gc launch and config-drift paths): absent, blank, JSON-null, and empty
+// cmd/pc launch and config-drift paths): absent, blank, JSON-null, and empty
 // objects normalize to nil with no error; malformed payloads surface an error
 // naming the metadata key; valid objects round-trip unchanged.
 func TestParseTemplateOverrides(t *testing.T) {

@@ -4,15 +4,12 @@ import (
 	"bytes"
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
 
-	"github.com/BurntSushi/toml"
-
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 const testCommit = "abcdef123456abcdef123456abcdef123456abcd"
@@ -28,8 +25,6 @@ func TestAllAndSourceAreDeterministic(t *testing.T) {
 		"core=internal/bootstrap/packs/core",
 		"bd=examples/bd",
 		"dolt=examples/bd/dolt",
-		"gastown=examples/gastown/packs/gastown",
-		"gascity=",
 	}
 	if strings.Join(first, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("All = %v, want %v", first, want)
@@ -41,10 +36,6 @@ func TestAllAndSourceAreDeterministic(t *testing.T) {
 			t.Fatalf("Source(%q) ok = false, want true", pack.Name)
 		}
 		wantSource := Repository + "//" + pack.Subpath
-		if pack.Subpath == "" {
-			// Public-registry-only packs are addressed by the public source.
-			wantSource = PublicRepository + "//" + pack.Name
-		}
 		if source != wantSource {
 			t.Fatalf("Source(%q) = %q, want %q", pack.Name, source, wantSource)
 		}
@@ -52,8 +43,8 @@ func TestAllAndSourceAreDeterministic(t *testing.T) {
 }
 
 // TestCanonicalImportSourceAuthorsResolvableTreeURLs locks in the rule from
-// issue #3644: the source spelling gc generates into pack.toml must be a
-// dereferenceable GitHub tree URL (the form imports.gascity already uses),
+// issue #3644: the source spelling pc generates into pack.toml must be a
+// dereferenceable GitHub tree URL (the form imports.plasmacity already uses),
 // never the legacy .git//subpath form that does not resolve in a browser.
 // Recognition still accepts both spellings (TestSourceRecognitionVariants);
 // only generation is constrained here.
@@ -79,12 +70,11 @@ func TestCanonicalImportSourceAuthorsResolvableTreeURLs(t *testing.T) {
 }
 
 // TestGascityBundledSubpathsExistInWorkingTree guards the browse ref choice
-// for issue #3644: CanonicalImportSource authors gascity.git tree URLs at the
+// for issue #3644: CanonicalImportSource authors plasmacity.git tree URLs at the
 // "main" browse ref while the real pin lives in the version field. That URL is
 // only dereferenceable if the pack subpath still exists at main. This test
-// fails fast if a gascity.git-hosted bundled pack is moved or renamed without
+// fails fast if a plasmacity.git-hosted bundled pack is moved or renamed without
 // updating All(), which would otherwise ship a 404 browse URL into pack.toml.
-// (Public packs live in gascity-packs, not this repo, so they are excluded.)
 func TestGascityBundledSubpathsExistInWorkingTree(t *testing.T) {
 	_, thisFile, _, ok := runtime.Caller(0)
 	if !ok {
@@ -96,9 +86,7 @@ func TestGascityBundledSubpathsExistInWorkingTree(t *testing.T) {
 	}
 	for _, pack := range All() {
 		if pack.Subpath == "" {
-			continue
-		}
-		if _, public := publicSubpathForPack(pack.Name); public {
+			t.Errorf("bundled pack %q has no plasmacity.git subpath", pack.Name)
 			continue
 		}
 		packToml := filepath.Join(repoRoot, filepath.FromSlash(pack.Subpath), "pack.toml")
@@ -117,14 +105,14 @@ func TestSourceRecognitionVariants(t *testing.T) {
 		want bool
 	}{
 		{name: "canonical", src: coreSource, want: true},
-		{name: "short github form", src: "github.com/gastownhall/gascity//internal/bootstrap/packs/core", want: true},
-		{name: "without git suffix", src: "https://github.com/gastownhall/gascity//internal/bootstrap/packs/core", want: true},
+		{name: "short github form", src: "github.com/honki12345/plasma-city//internal/bootstrap/packs/core", want: true},
+		{name: "without git suffix", src: "https://github.com/honki12345/plasma-city//internal/bootstrap/packs/core", want: true},
 		{name: "trailing slash", src: coreSource + "/", want: true},
 		{name: "with ref", src: coreSource + "#main", want: true},
-		{name: "github tree form", src: "https://github.com/gastownhall/gascity/tree/main/internal/bootstrap/packs/core", want: true},
-		{name: "github blob form", src: "https://github.com/gastownhall/gascity/blob/main/internal/bootstrap/packs/core/pack.toml", want: true},
+		{name: "github tree form", src: "https://github.com/honki12345/plasma-city/tree/main/internal/bootstrap/packs/core", want: true},
+		{name: "github blob form", src: "https://github.com/honki12345/plasma-city/blob/main/internal/bootstrap/packs/core/pack.toml", want: true},
 		{name: "legacy dolt subpath", src: Repository + "//examples/dolt", want: true},
-		{name: "different repo", src: "https://github.com/example/gascity.git//internal/bootstrap/packs/core", want: false},
+		{name: "different repo", src: "https://github.com/example/plasmacity.git//internal/bootstrap/packs/core", want: false},
 		{name: "unknown subpath", src: Repository + "//internal/bootstrap/packs/missing", want: false},
 	}
 
@@ -213,11 +201,11 @@ func TestMaterializeSyntheticRepoProductionCallersStayAllowlisted(t *testing.T) 
 		}
 		if entry.IsDir() {
 			switch entry.Name() {
-			case ".git", ".gc", "node_modules", "worktrees":
+			case ".git", ".pc", "node_modules", "worktrees":
 				return filepath.SkipDir
 			}
 			// Skip git worktrees embedded in the repo (have a .git file, not
-			// dir) — but never apply this to repoRoot itself. gc agent
+			// dir) — but never apply this to repoRoot itself. pc agent
 			// sessions run from inside a worktree, so repoRoot legitimately
 			// has a .git file rather than a .git directory; skipping on that
 			// condition here would SkipDir the walk's very first entry and
@@ -606,8 +594,7 @@ func TestSyntheticRepoAllowedPathsIsStable(t *testing.T) {
 		name       string
 		repository string
 	}{
-		{"gascity.git", Repository},
-		{"public packs", PublicRepository},
+		{"plasmacity.git", Repository},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			repository := tc.repository
@@ -676,108 +663,5 @@ func TestManifestForPackMatchesUncached(t *testing.T) {
 				t.Fatalf("pack %s: memoized manifest differs for %s", pack.Name, rel)
 			}
 		}
-	}
-}
-
-// TestBundledSubpacksLiveInsideTheirParent pins the bundled-subpack contract
-// (ga-73eoo). A registered subpack must sit inside its parent's embedded tree
-// as a real pack (pack.toml whose [pack].name is the subpack's name), follow
-// its parent's pin, and add no synthetic layout of its own: the parent's
-// materialization, file-set validation and content hash already cover its
-// files, so registering one must not change cache keys or the cache tree.
-func TestBundledSubpacksLiveInsideTheirParent(t *testing.T) {
-	if len(bundledSubpacks()) == 0 {
-		t.Fatal("no bundled subpacks registered; gascity/roles (ga-73eoo) must stay bundled")
-	}
-	for _, sub := range bundledSubpacks() {
-		parent, ok := ByName(sub.Parent)
-		if !ok {
-			t.Fatalf("subpack %q: parent %q is not a bundled pack", sub.Name, sub.Parent)
-		}
-		if _, ok := ByName(sub.Name); ok {
-			t.Errorf("subpack %q must not also be a bundled pack name (All/Source/CanonicalImportSource stay unchanged)", sub.Name)
-		}
-		data, err := fs.ReadFile(parent.FS, path.Join(sub.Dir, "pack.toml"))
-		if err != nil {
-			t.Fatalf("subpack %q: parent %q embeds no %s/pack.toml: %v (did gascity-packs move it? update bundledSubpacks and config.PublicGascityRolesPackSource together)", sub.Name, sub.Parent, sub.Dir, err)
-		}
-		var meta struct {
-			Pack struct {
-				Name string `toml:"name"`
-			} `toml:"pack"`
-		}
-		if _, err := toml.Decode(string(data), &meta); err != nil {
-			t.Fatalf("subpack %q: parsing %s/pack.toml: %v", sub.Name, sub.Dir, err)
-		}
-		if meta.Pack.Name != sub.Name {
-			t.Errorf("subpack registered as %q but %s/pack.toml names %q", sub.Name, sub.Dir, meta.Pack.Name)
-		}
-		if got := PinnedWith(sub.Name); got != sub.Parent {
-			t.Errorf("PinnedWith(%q) = %q, want parent %q", sub.Name, got, sub.Parent)
-		}
-		placed := 0
-		for _, layout := range subpackLayouts() {
-			if layout.Name != sub.Name {
-				continue
-			}
-			placed++
-			if !KnownRepository(layout.Repository) {
-				t.Errorf("subpack %q placed in unknown repository %q", sub.Name, layout.Repository)
-			}
-		}
-		if placed == 0 {
-			t.Errorf("subpack %q has no placement: its parent %q has no synthetic layout with a subpath", sub.Name, sub.Parent)
-		}
-		for _, layout := range syntheticPackLayouts() {
-			if layout.Pack.Name == sub.Name {
-				t.Errorf("subpack %q must not be a synthetic layout (it would be materialized and hashed twice)", sub.Name)
-			}
-		}
-	}
-	if got := PinnedWith("gascity"); got != "gascity" {
-		t.Errorf("PinnedWith(gascity) = %q, want itself", got)
-	}
-}
-
-// TestSourceLayoutRecognizesOnlyRegisteredSubpacks pins what ga-73eoo makes
-// bundled: exactly the registered nested subpack, in every spelling the
-// parent's own source is recognized in, reported under its own name. Other
-// paths under the parent are not packs and stay ordinary remote imports, and
-// the subpack never answers to the parent's name (the gascity-pack-binding
-// doctor check depends on that).
-func TestSourceLayoutRecognizesOnlyRegisteredSubpacks(t *testing.T) {
-	cases := []struct {
-		src  string
-		name string
-		ok   bool
-	}{
-		{"https://github.com/gastownhall/gascity-packs/tree/main/gascity/roles", "gc-roles", true},
-		{"https://github.com/gastownhall/gascity-packs/tree/main/gascity/roles/", "gc-roles", true},
-		{"https://github.com/gastownhall/gascity-packs.git//gascity/roles", "gc-roles", true},
-		{"https://github.com/gastownhall/gascity-packs//gascity/roles", "gc-roles", true},
-		{"github.com/gastownhall/gascity-packs//gascity/roles", "gc-roles", true},
-		{"https://github.com/gastownhall/gascity-packs.git//gascity/roles#main", "gc-roles", true},
-		{"https://github.com/gastownhall/gascity-packs/tree/main/gascity", "gascity", true},
-		{"https://github.com/gastownhall/gascity-packs/tree/main/gascity/formulas", "", false},
-		{"https://github.com/gastownhall/gascity-packs/tree/main/gascity/roles/agents", "", false},
-		{"https://github.com/gastownhall/gascity-packs/tree/main/gascity/rolesx", "", false},
-		{"https://github.com/gastownhall/gascity-packs/tree/main/gastown/roles", "", false},
-		{"https://github.com/gastownhall/gascity-packs/tree/main/roles", "", false},
-		{"https://github.com/gastownhall/gascity.git//gascity/roles", "", false},
-		{"https://github.com/example/gascity-packs/tree/main/gascity/roles", "", false},
-	}
-	for _, tc := range cases {
-		t.Run(tc.src, func(t *testing.T) {
-			name, repository, ok := SourceLayout(tc.src)
-			if ok != tc.ok || name != tc.name {
-				t.Fatalf("SourceLayout(%q) = (%q, %q, %v), want (%q, _, %v)", tc.src, name, repository, ok, tc.name, tc.ok)
-			}
-			if ok && repository != PublicRepository {
-				t.Fatalf("SourceLayout(%q) repository = %q, want %q", tc.src, repository, PublicRepository)
-			}
-			if got := IsSource(tc.src); got != tc.ok {
-				t.Fatalf("IsSource(%q) = %v, want %v", tc.src, got, tc.ok)
-			}
-		})
 	}
 }

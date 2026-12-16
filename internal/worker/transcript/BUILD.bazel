@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "transcript",
     srcs = ["discovery.go"],
-    importpath = "github.com/gastownhall/gascity/internal/worker/transcript",
+    importpath = "github.com/honki12345/plasma-city/internal/worker/transcript",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/sessionlog"],
 )

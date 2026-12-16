@@ -3,7 +3,7 @@
 - Bead: ga-hju8ar
 - Source bead: ga-tug8ry.5.1
 - Review bead: ga-xikkj2
-- Feature branch: gc-builder-2-c722b7dbf407
+- Feature branch: pc-builder-2-c722b7dbf407
 - Candidate commit: 4b492edfa9c77cbba0843047dfd5a6c0f2fc5a86
 - Base: origin/main d1b7c04262e44a4eaef160feafb6c74675991022
 - Evaluated: 2026-07-16T12:19:34Z
@@ -20,15 +20,15 @@ Note: ga-hju8ar metadata.commit still lists dbd070c6d49ca1d2c4e6226f3ebb874419f2
 | 3 | Tests pass | PASS | `HOME=/home/jaword LOCAL_TEST_JOBS=16 make test-fast-parallel` completed with all 8 fast jobs passed. `HOME=/home/jaword go vet ./...` completed with no output. |
 | 4 | No high-severity review findings open | PASS | Review notes include OWASP/security review with no findings; search found no HIGH or request-changes finding in ga-xikkj2 notes. |
 | 5 | Final branch is clean | PASS | Before writing this gate file, `git status --short` was empty and `git diff --check origin/main...HEAD` was clean. This gate file is committed as the only deployer change. |
-| 7 | Single feature theme | PASS | Commit set is one commit touching only the `gc doctor` check registration, hold-label-convention check implementation, its tests, and the doctor check-name golden fixture. |
+| 7 | Single feature theme | PASS | Commit set is one commit touching only the `pc doctor` check registration, hold-label-convention check implementation, its tests, and the doctor check-name golden fixture. |
 
 ## Diff Scope
 
 ```text
-cmd/gc/cmd_doctor.go
-cmd/gc/doctor_hold_label_conventions.go
-cmd/gc/doctor_hold_label_conventions_test.go
-cmd/gc/testdata/doctor_check_names.golden
+cmd/pc/cmd_doctor.go
+cmd/pc/doctor_hold_label_conventions.go
+cmd/pc/doctor_hold_label_conventions_test.go
+cmd/pc/testdata/doctor_check_names.golden
 ```
 
 ## Commit Set

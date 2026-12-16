@@ -1,5 +1,5 @@
 ---
-title: Gas City Formula Specification — v1
+title: Plasma City Formula Specification — v1
 description: Authoritative specification for the formulas v1 contract.
 ---
 
@@ -23,10 +23,10 @@ v1 and v2 are peer contracts; both are supported. v1 is the **default**: a
 formula that declares no compiler requirement compiles under v1. The v2
 contract is specified separately in the
 [Formula Specification — v2](/reference/specs/formula-spec-v2). Section 5
-specifies the v1-side behaviors v2 has not yet absorbed: the `gc converge`
+specifies the v1-side behaviors v2 has not yet absorbed: the `pc converge`
 command accepts only v1 formulas, and v1 container-dependency semantics have
 a tracked v2 gap
-([#3451](https://github.com/gastownhall/gascity/issues/3451)).
+([#3451](https://github.com/honki12345/plasma-city/issues/3451)).
 
 The key words "must", "must not", "required", "shall", "shall not",
 "should", "should not", and "may" are to be interpreted as normative
@@ -47,7 +47,7 @@ storage, not part of the definition of a formula.
 ### 0.2. Data Model
 
 Compilation produces a **recipe**: a flattened, validated list of steps and
-dependency edges. Instantiation (`gc formula cook`, `gc sling --formula`, or
+dependency edges. Instantiation (`pc formula cook`, `pc sling --formula`, or
 the Go API `molecule.Cook` / `molecule.CookOn` / `molecule.Attach` in
 `internal/molecule`) materializes the recipe into the bead store.
 
@@ -63,7 +63,7 @@ formula (TOML)
 ```
 
 A `phase = "vapor"` formula without `pour` materializes a **wisp** instead:
-a single root bead (type `task`, `gc.kind = "wisp"`) with no step beads
+a single root bead (type `task`, `pc.kind = "wisp"`) with no step beads
 (section 2). Vapor is a v1-era materialization shortcut from when bead
 writes were expensive; it remains specified for compatibility, but new
 formulas should use the v2 contract rather than reasoning in phases.
@@ -126,7 +126,7 @@ needs = ["cook"]
 This section specifies the full authoring surface. The file format is
 shared with formulas v2; every construct below parses under both
 contracts. Constructs marked **v2-only** (`check`, `retry`, `drain`,
-`on_complete`, `timeout`, and reserved `gc.*` step metadata)
+`on_complete`, `timeout`, and reserved `pc.*` step metadata)
 require the explicit v2 declaration — using them in a v1 formula must fail
 compilation (section 5).
 
@@ -166,20 +166,20 @@ hard config error:
 [formulas].dir is no longer supported; use the well-known formulas/ directory
 ```
 
-and the `gc doctor` check `v2-formulas-dir` reports any remaining
+and the `pc doctor` check `v2-formulas-dir` reports any remaining
 declaration as an error.
 
 > **Compatibility:** Builds predating the shared last-wins resolver
-> (issue #2027, fixed by #2028) resolved `gc formula show`/`cook`/`sling`
+> (issue #2027, fixed by #2028) resolved `pc formula show`/`cook`/`sling`
 > first-wins, letting imported pack formulas shadow same-name city
 > overrides. If an override does not take effect, inspect
-> `gc formula show <name>` against the layer you expect to win.
+> `pc formula show <name>` against the layer you expect to win.
 
 ### 1.2. Top-Level Keys
 
 | Key | Type | Purpose |
 |---|---|---|
-| `formula` | string | Required. Unique formula name used by `gc formula cook`, `gc sling --formula`, and `molecule.Cook`/`CookOn` |
+| `formula` | string | Required. Unique formula name used by `pc formula cook`, `pc sling --formula`, and `molecule.Cook`/`CookOn` |
 | `description` | string | Human-readable description; supports `{{var}}` substitution |
 | `requires` | table | Host capability requirements. `formula_compiler` (a semver comparator) is the only axis; unknown axes fail with `formula.requirement_unknown` (section 5). Typically absent from a v1 formula; a constraint that capability 1.0.0 satisfies keeps the formula on v1 |
 | `contract` | string | Deprecated v2 opt-in. Only valid value: `"graph.v2"`; anything else fails validation. Declaring it moves the formula to the v2 contract (section 5) |
@@ -189,7 +189,7 @@ declaration as an error.
 | `type` | string | `workflow` (default), `expansion`, or `aspect` |
 | `phase` | string | v1-era materialization hint: `"liquid"` (pour) or `"vapor"` (wisp). `phase = "vapor"` without `pour` compiles a root-only recipe — steps are not materialized as beads. Kept for compatibility; not a design surface for new formulas |
 | `pour` | bool | Materialize each step as a bead row (checkpoint recovery). Default `false`. Monotonic through `extends`: any ancestor's `pour = true` sticks |
-| `catalog` | table | `{name, description}` opting the formula into workflow-catalog discovery (`gc formula catalog`) |
+| `catalog` | table | `{name, description}` opting the formula into workflow-catalog discovery (`pc formula catalog`) |
 | `template` | []table | Expansion template steps for `type = "expansion"` formulas (`{target}` / `{target.description}` placeholders) |
 | `compose` | table | Advanced composition rules: `bond_points`, `hooks`, `expand`, `map`, `branch`, `gate`, `aspects` (section 1.7) |
 | `advice` | []table | Advanced before/after/around step transformations applied during cooking |
@@ -216,7 +216,7 @@ Their semantics are specified in the
 | `type` | string | — | Issue type: `task`, `bug`, `feature`, `epic`, `chore` (conventional vocabulary; not validated) |
 | `priority` | int | — | 0–4; out-of-range values are rejected |
 | `tags` | []string | — | Labels applied to the created bead. The TOML key is `tags`; deprecated JSON formulas spell it `labels` — a TOML `labels` key is silently ignored |
-| `metadata` | table | — | String key/value pairs copied to the cooked bead. `gc.*` keys are reserved for the runtime; several force the v2 declaration (section 5) |
+| `metadata` | table | — | String key/value pairs copied to the cooked bead. `pc.*` keys are reserved for the runtime; several force the v2 declaration (section 5) |
 | `depends_on` | []string | — | Step IDs this step blocks on; must reference known IDs |
 | `needs` | []string | — | Simpler alias for `depends_on`; both are real and merged during cooking |
 | `condition` | string | — | Compile-time include/exclude (section 1.5) |
@@ -262,7 +262,7 @@ The bead store restricts blocking edges across the task/epic boundary:
 materialization fails with `tasks can only block other tasks, not epics`
 (or its inverse) when exactly one endpoint is an `epic`. Since a step with
 `children` always compiles to an `epic`, a default-typed step cannot
-`needs` a parent that has `children` — the formula validates but `gc
+`needs` a parent that has `children` — the formula validates but `pc
 formula cook` fails when the edge is written. Make the dependent a
 container too (give it `children`), or depend on the parent's terminal
 child instead.
@@ -294,7 +294,7 @@ Table-form fields:
 
 | Field | Type | Purpose |
 |---|---|---|
-| `description` | string | What the variable is for; shown by `gc formula show` |
+| `description` | string | What the variable is for; shown by `pc formula show` |
 | `default` | string | Value used when none is provided. An explicit empty string is a valid default |
 | `required` | bool | The variable must be provided at instantiation. Declaring `required = true` together with a `default` fails validation: `vars.<name>: cannot have both required:true and default` |
 | `enum` | []string | Allowed values; enforced at instantiation |
@@ -306,7 +306,7 @@ assignee, and metadata values. Values are supplied as `key=value` pairs at
 instantiation:
 
 ```bash
-gc sling worker deploy --formula --var env=prod
+pc sling worker deploy --formula --var env=prod
 ```
 
 Here `worker` is a pack-supplied agent name, not a platform built-in; targets in
@@ -314,7 +314,7 @@ these examples are illustrative names a pack declares.
 
 **Injected names.** v1 reserves no variable names; the v2
 reserved-variable rules (`convoy_id`, `bead_id`) do not apply. On a
-targeted invocation (`gc sling <target> <bead-id> --on <formula>`), the
+targeted invocation (`pc sling <target> <bead-id> --on <formula>`), the
 router injects `issue` — the target bead's ID — plus the routing variables
 `rig_name`, `binding_name`, and `binding_prefix`, and an automatic
 `base_branch` / `target_branch` when the formula references them.
@@ -373,7 +373,7 @@ id = "move"
 title = "Move {move_num}"
 ```
 
-`gc formula show hanoi` renders the chained iterations:
+`pc formula show hanoi` renders the chained iterations:
 
 ```text
 Formula: hanoi
@@ -536,7 +536,7 @@ The v1 compiler must emit a molecule tree:
 - **Namespaced step IDs.** Every step gets the recipe ID
   `<formula>.<step>`; nested children extend the path
   (`<formula>.<parent>.<child>`). The namespaced ID is stamped on each
-  cooked step bead as `gc.step_ref` metadata.
+  cooked step bead as `pc.step_ref` metadata.
 - **Parent-child containment.** Every step carries a parent-child edge to
   its container — the molecule root for top-level steps, the enclosing
   step for `children`. A step with `children` is promoted to issue type
@@ -555,7 +555,7 @@ The v1 compiler must emit a molecule tree:
   a `desc` var is declared.
 - **Root-only wisps.** When the formula sets `phase = "vapor"` without
   `pour`, or has no steps, the recipe is root-only: the root is type
-  `task` stamped `gc.kind = "wisp"`, and steps are not materialized as
+  `task` stamped `pc.kind = "wisp"`, and steps are not materialized as
   beads — the root bead itself is the work, carrying only the formula's
   title and description. Authors of root-only formulas should put the
   work instructions in the formula `description`. Setting `pour = true`
@@ -564,12 +564,12 @@ The v1 compiler must emit a molecule tree:
   `task` (the default) are stamped type `step` so `Ready()` and `bd ready`
   skip formula scaffolding — the molecule root is the actionable unit.
   Other explicit types (`bug`, `epic`, ...) are preserved.
-- **Root stamping.** Non-batch instantiation stamps `gc.formula_hash`
-  (SHA-256 of the raw formula file bytes) and `gc.formula_source` on the
-  root; `gc formula version-check <bead-id>` compares the stored hash
+- **Root stamping.** Non-batch instantiation stamps `pc.formula_hash`
+  (SHA-256 of the raw formula file bytes) and `pc.formula_source` on the
+  root; `pc formula version-check <bead-id>` compares the stored hash
   against the on-disk recipe to detect formula drift since spawn.
 
-**Preview.** `gc formula show <name>` renders the compiled recipe. For the
+**Preview.** `pc formula show <name>` renders the compiled recipe. For the
 minimal formula of section 0 (five authored steps render as five — v1
 appends no finalize step):
 
@@ -592,7 +592,7 @@ A step with `children` renders with an `(epic)` marker:
   ├── feature.build.api: Implement the API
 ```
 
-`gc formula cook pancakes` materializes the molecule; the created count is
+`pc formula cook pancakes` materializes the molecule; the created count is
 steps + root, and each bead gets an independent store ID:
 
 ```text
@@ -606,27 +606,27 @@ pancakes.serve -> mc-gzg
 pancakes.wet -> mc-k1b
 ```
 
-`gc formula cook <name> --attach <bead-id>` grafts the compiled recipe
+`pc formula cook <name> --attach <bead-id>` grafts the compiled recipe
 under an existing bead as a sub-DAG; the attach target gains a blocking
 dependency on the sub-DAG root, so it cannot close until the sub-DAG
 completes.
 
 A graft is GRAPH class even for a v1 formula: the attach path stamps
-`gc.root_bead_id` on every bead it materializes, which is what makes a bead
+`pc.root_bead_id` on every bead it materializes, which is what makes a bead
 graph class, so the sub-DAG is graph class regardless of what the same recipe
 would compile to standalone. On a city that serves the graph class from its
 own `[storage]` binding, `--attach` in CITY scope is therefore only served
 for an attach bead the BINDING owns; grafting onto a city-work-resident bead
 is refused, because the sub-DAG would either be stranded in the work ledger
 or leave a `blocks` row naming an id the work store cannot resolve. A RIG
-scope — `--rig`, `GC_RIG`, or a cwd inside a rig — is unaffected: relocation
+scope — `--rig`, `PC_RIG`, or a cwd inside a rig — is unaffected: relocation
 copies the city work store only, so a rig's ledger holds both ends of the
 graft and `--attach` stays served there. Single-store cities are unaffected.
-See formula-spec-v2 §3 and `gc formula cook --help` for the full residence
+See formula-spec-v2 §3 and `pc formula cook --help` for the full residence
 table; the cross-class membership edge that lifts the refusal is tracked as
 `ga-2orlf`.
 
-`gc sling <target> <formula> --formula` instantiates the formula as an
+`pc sling <target> <formula> --formula` instantiates the formula as an
 ephemeral wisp and routes the root bead to the target:
 
 ```text
@@ -663,7 +663,7 @@ orchestrator component advances the molecule.
   surface through `Ready()` (section 2) — the molecule routes as a unit by
   being assigned to an agent directly, which is also why scale-from-zero
   pools cannot wake for stepped molecules (section 5).
-- **Targeted invocations.** `gc sling <target> <bead-id> --on <formula>`
+- **Targeted invocations.** `pc sling <target> <bead-id> --on <formula>`
   injects the `issue` variable and routing variables specified in
   section 1.4. Formula slings do not create an auto-convoy; convoys, where
   they exist, track members through non-blocking `tracks` edges that never
@@ -740,9 +740,9 @@ under either setting.
 ### v2-only constructs are rejected
 
 A v1 formula that uses `check`, `retry`, `drain`, `on_complete`, or
-reserved `gc.*` step metadata (the control
-and structural `gc.kind` values, `gc.scope_name`, `gc.scope_role`,
-`gc.scope_ref`, `gc.continuation_group`, `gc.on_fail`) must fail to
+reserved `pc.*` step metadata (the control
+and structural `pc.kind` values, `pc.scope_name`, `pc.scope_role`,
+`pc.scope_ref`, `pc.continuation_group`, `pc.on_fail`) must fail to
 compile with:
 
 ```text
@@ -755,7 +755,7 @@ validation in a v1 formula:
 `<step>.drain: drain steps must declare the formulas v2 contract
 ([requires] formula_compiler = ">=2.0.0")`.
 
-The `gc doctor` check `formula-requirements` reports, per city and rig
+The `pc doctor` check `formula-requirements` reports, per city and rig
 formula layer: parse failures, deprecated `contract = "graph.v2"` opt-ins,
 v2-only constructs in formulas without an explicit v2 requirement, and
 host capability mismatches.
@@ -764,14 +764,14 @@ host capability mismatches.
 
 For iterate-until-verified semantics, prefer a v2 check loop
 ([v2 spec section 3.1](/reference/specs/formula-spec-v2#31-check));
-`gc converge` is the pre-v2 command for this pattern and accepts only v1
+`pc converge` is the pre-v2 command for this pattern and accepts only v1
 formulas.
 
-`gc converge` loops instantiate ordinary v1 formulas — there are no
+`pc converge` loops instantiate ordinary v1 formulas — there are no
 convergence-specific formula keys. Top-level `convergence`,
 `required_vars`, or `evaluate_prompt` keys in formula TOML are not decoded
 (unknown keys are silently ignored). The evaluate prompt is supplied at
-creation time with `gc converge create --evaluate-prompt`, stored as bead
+creation time with `pc converge create --evaluate-prompt`, stored as bead
 metadata `convergence.evaluate_prompt`, and injected into the cook as the
 `evaluate_prompt` variable. Convergence wisps must reject v2 formulas:
 
@@ -782,7 +782,7 @@ convergence wisps do not support v2 formula "<name>"; use a v1 formula until con
 ### Ready-visibility and pools
 
 A stepped v1 molecule's container root is not Ready-visible work, so it
-cannot wake a scale-from-zero pool. `gc sling --formula` must reject a
+cannot wake a scale-from-zero pool. `pc sling --formula` must reject a
 stepped v1 formula routed to a multi-session target — any agent with a
 namepool, or whose `max_active_sessions` is unset or not 1:
 
@@ -803,6 +803,6 @@ the root bead is itself Ready-visible work and may be routed to pools.
 
 | Surface | Status | Replacement |
 |---|---|---|
-| `contract = "graph.v2"` | Deprecated opt-in that moves a formula to the v2 contract; `gc doctor` warns: `deprecated contract = "graph.v2"; use [requires] formula_compiler = ">=2.0.0"` | `[requires] formula_compiler = ">=2.0.0"` (for formulas that should be v2) |
+| `contract = "graph.v2"` | Deprecated opt-in that moves a formula to the v2 contract; `pc doctor` warns: `deprecated contract = "graph.v2"; use [requires] formula_compiler = ">=2.0.0"` | `[requires] formula_compiler = ">=2.0.0"` (for formulas that should be v2) |
 | `<name>.formula.toml` / `<name>.formula.json` | Deprecated spellings (section 1.1) | `formulas/<name>.toml` |
 | JSON `labels` step key | Deprecated JSON spelling (section 1.3) | TOML `tags` |

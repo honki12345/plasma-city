@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sync/atomic"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // ErrRunNotFound is the sentinel wrapped by SnapshotForRun (and everything
@@ -104,7 +104,7 @@ func BuildRunDetailForRun(beadList []beads.Bead, runID string, version int, even
 // UnsupportedRunReason distinguishes the expected v1/wisp case ("not_run_view" —
 // the run lists but has no graph.v2 detail) from a malformed graph.v2 snapshot
 // ("invalid_snapshot" — a genuine load failure). Port of TS UnsupportedRunReason
-// (gascity-dashboard-9w3k).
+// (plasmacity-dashboard-9w3k).
 type UnsupportedRunReason string
 
 const (
@@ -264,7 +264,7 @@ func snapshotForRun(beadList []beads.Bead, rootID string, version int, eventSeq 
 
 // toRunSnapshotBead projects a folded bead into the supervisor run-snapshot row.
 // Port of the golden generator's toRunSnapshotBead (issue_type→kind unless
-// gc.original_kind overrides; ref→step_ref; scope_ref / logical_bead_id mirrored
+// pc.original_kind overrides; ref→step_ref; scope_ref / logical_bead_id mirrored
 // from metadata).
 func toRunSnapshotBead(b beads.Bead) runSnapshotBead {
 	kind := b.Type
@@ -524,7 +524,7 @@ func buildRunningFormulaRun(input runningFormulaRunInput) runningFormulaRun {
 
 // fromRunSnapshotBead adapts a run-snapshot bead to the phase classifier's
 // runIssue. Port of TS fromRunSnapshotBead (formula-run.ts): kind→issue_type,
-// empty updated_at, gc.parent_bead_id → parent.
+// empty updated_at, pc.parent_bead_id → parent.
 func fromRunSnapshotBead(bead runSnapshotBead) runIssue {
 	issue := runIssue{
 		id:        bead.id,
@@ -705,7 +705,7 @@ func formulaRunCompleteness(reasons []string) FormulaRunCompleteness {
 	return FormulaRunCompleteness{Kind: "partial", Reasons: unique}
 }
 
-// isGraphV2 reports whether the snapshot's root carries gc.formula_contract =
+// isGraphV2 reports whether the snapshot's root carries pc.formula_contract =
 // graph.v2. Port of TS isGraphV2.
 func isGraphV2(raw runSnapshot) bool {
 	root := rootBead(raw.beads, raw.rootBeadID)
@@ -745,9 +745,9 @@ func dedupeBeads(in []runSnapshotBead) []runSnapshotBead {
 }
 
 // fromSnapshotScope resolves the run scope from the snapshot identity. Port of TS
-// fromSnapshotScope (bool mirrors null), extended with the same gc.root_store_ref
+// fromSnapshotScope (bool mirrors null), extended with the same pc.root_store_ref
 // fallback summary already applies via fromRootMetadataScope: the explicit
-// gc.scope_kind/gc.scope_ref pair wins, but a root carrying only gc.root_store_ref
+// pc.scope_kind/pc.scope_ref pair wins, but a root carrying only pc.root_store_ref
 // recovers its scope from that store ref. Without the fallback a run that lists
 // successfully in /runs/summary (which uses fromRootMetadataScope) would 422 with
 // invalid_snapshot when opened in /runs/{id}/detail.
@@ -757,8 +757,8 @@ func fromSnapshotScope(raw runSnapshot) (kind, ref string, ok bool) {
 	if kindOK && scopeRef != "" {
 		return scopeKind, scopeRef, true
 	}
-	// Fallback (gascity-dashboard-km0w): recover the scope from the snapshot's
-	// gc.root_store_ref, matching summary's fromRootMetadataScope so a run scoped
+	// Fallback (plasmacity-dashboard-km0w): recover the scope from the snapshot's
+	// pc.root_store_ref, matching summary's fromRootMetadataScope so a run scoped
 	// only by its root store ref opens in detail instead of failing invalid.
 	parsedKind, parsedRef, storeOK := fromStoreRef(raw.rootStoreRef)
 	if storeOK && scopeRefRe.MatchString(parsedRef) {

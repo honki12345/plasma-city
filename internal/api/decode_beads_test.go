@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
 )
 
 func TestBeadsFromGenList_Valid(t *testing.T) {
@@ -103,7 +103,7 @@ func TestBeadsFromGenList_PartialMissingFields(t *testing.T) {
 	// A bead with optional pointer fields absent must decode to zero values
 	// without panicking — mirrors the convoy decoder's partial-field test.
 	items := []genclient.Bead{
-		{Id: "gc-sparse", Title: "minimal", IssueType: "task", Status: "open"},
+		{Id: "pc-sparse", Title: "minimal", IssueType: "task", Status: "open"},
 	}
 	body := &genclient.ListBodyBead{Items: &items, Total: 1}
 
@@ -113,7 +113,7 @@ func TestBeadsFromGenList_PartialMissingFields(t *testing.T) {
 		t.Fatalf("len = %d, want 1", len(got))
 	}
 	b := got[0]
-	if b.ID != "gc-sparse" || b.Title != "minimal" || b.Status != "open" {
+	if b.ID != "pc-sparse" || b.Title != "minimal" || b.Status != "open" {
 		t.Errorf("core fields: %+v", b)
 	}
 	if b.Assignee != "" {

@@ -3,26 +3,26 @@
 # backup artifacts offsite.
 #
 # Deterministic exec order (no LLM, no agent, no wisp). Every bead scope (the
-# city and each rig) is reached through `gc bd --city <city> [--rig <rig>]`,
+# city and each rig) is reached through `pc bd --city <city> [--rig <rig>]`,
 # so bd picks the transport and owns the backup: `bd backup status` says
 # whether a destination is registered, `bd backup init` registers one under
 # the artifact dir when it is missing, and `bd backup sync` pushes the scope's
 # database (all branches, full history) to it. The artifact dir is then
-# rsynced to GC_BACKUP_OFFSITE_PATH when that is set.
+# rsynced to PC_BACKUP_OFFSITE_PATH when that is set.
 set -euo pipefail
 
-PACK_DIR="${GC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
-: "${GC_CITY_PATH:?GC_CITY_PATH must be set}"
+PACK_DIR="${PC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+: "${PC_CITY_PATH:?PC_CITY_PATH must be set}"
 # shellcheck disable=SC1091
 . "$PACK_DIR/assets/scripts/_bounded.sh"
 # shellcheck disable=SC1091
 . "$PACK_DIR/assets/scripts/_notify.sh"
 
-CITY_ABS="$(cd "$GC_CITY_PATH" 2>/dev/null && pwd -P || printf '%s\n' "$GC_CITY_PATH")"
-OFFSITE_PATH="${GC_BACKUP_OFFSITE_PATH:-}"
-BACKUP_ARTIFACT_DIR="${GC_BACKUP_ARTIFACT_DIR:-$CITY_ABS/.dolt-backup}"
-BACKUP_LOCK_FILE="${GC_DOLT_BACKUP_LOCK_FILE:-$CITY_ABS/.gc/runtime/packs/dolt/backup-sync.lock}"
-BACKUP_LOCK_WAIT_SECONDS="${GC_DOLT_BACKUP_LOCK_WAIT_SECONDS:-5}"
+CITY_ABS="$(cd "$PC_CITY_PATH" 2>/dev/null && pwd -P || printf '%s\n' "$PC_CITY_PATH")"
+OFFSITE_PATH="${PC_BACKUP_OFFSITE_PATH:-}"
+BACKUP_ARTIFACT_DIR="${PC_BACKUP_ARTIFACT_DIR:-$CITY_ABS/.dolt-backup}"
+BACKUP_LOCK_FILE="${PC_DOLT_BACKUP_LOCK_FILE:-$CITY_ABS/.pc/runtime/packs/dolt/backup-sync.lock}"
+BACKUP_LOCK_WAIT_SECONDS="${PC_DOLT_BACKUP_LOCK_WAIT_SECONDS:-5}"
 # Wall-clock bound for one `bd backup sync` attempt, and how many attempts a
 # scope gets before it is reported failed.
 #
@@ -33,8 +33,8 @@ BACKUP_LOCK_WAIT_SECONDS="${GC_DOLT_BACKUP_LOCK_WAIT_SECONDS:-5}"
 # listener.read_timeout_millis ceiling depending on what else is running. A
 # single attempt then turns a load spike into a skipped backup, and the next
 # chance is a whole interval away.
-BACKUP_SYNC_TIMEOUT_SECS="${GC_DOLT_BACKUP_SYNC_TIMEOUT_SECS:-120}"
-BACKUP_SYNC_ATTEMPTS="${GC_DOLT_BACKUP_SYNC_ATTEMPTS:-3}"
+BACKUP_SYNC_TIMEOUT_SECS="${PC_DOLT_BACKUP_SYNC_TIMEOUT_SECS:-120}"
+BACKUP_SYNC_ATTEMPTS="${PC_DOLT_BACKUP_SYNC_ATTEMPTS:-3}"
 case "$BACKUP_SYNC_TIMEOUT_SECS" in
     ''|*[!0-9]*) BACKUP_SYNC_TIMEOUT_SECS=120 ;;
     *[1-9]*) ;;
@@ -46,7 +46,7 @@ case "$BACKUP_SYNC_ATTEMPTS" in
     *) BACKUP_SYNC_ATTEMPTS=3 ;;
 esac
 # Bound for the short bd calls (status, init, database lookup).
-BACKUP_BD_TIMEOUT_SECS="${GC_DOLT_BACKUP_BD_TIMEOUT_SECS:-60}"
+BACKUP_BD_TIMEOUT_SECS="${PC_DOLT_BACKUP_BD_TIMEOUT_SECS:-60}"
 case "$BACKUP_BD_TIMEOUT_SECS" in ''|*[!0-9]*|0) BACKUP_BD_TIMEOUT_SECS=60 ;; esac
 
 if ! command -v jq >/dev/null 2>&1; then
@@ -63,18 +63,18 @@ outcome_scope_skipped() {
 outcome_write() {
     local kind="$1"
     local reason="$2"
-    [ -n "${GC_ORDER_OUTCOME_FILE:-}" ] || return 0
+    [ -n "${PC_ORDER_OUTCOME_FILE:-}" ] || return 0
     jq -n -c --arg outcome "$kind" --arg reason "$reason" --argjson scopes "$OUTCOME_SCOPES_JSON" \
-        '{outcome: $outcome, reason: $reason, scopes: $scopes}' >"$GC_ORDER_OUTCOME_FILE"
+        '{outcome: $outcome, reason: $reason, scopes: $scopes}' >"$PC_ORDER_OUTCOME_FILE"
 }
 
-# ── bead scopes through gc bd ────────────────────────────────────────────────
+# ── bead scopes through pc bd ────────────────────────────────────────────────
 SCOPE_RIG=""
 scope_bd() {
     if [ -n "$SCOPE_RIG" ]; then
-        (cd "$CITY_ABS" && gc bd --city "$CITY_ABS" --rig "$SCOPE_RIG" "$@")
+        (cd "$CITY_ABS" && pc bd --city "$CITY_ABS" --rig "$SCOPE_RIG" "$@")
     else
-        (cd "$CITY_ABS" && gc bd --city "$CITY_ABS" "$@")
+        (cd "$CITY_ABS" && pc bd --city "$CITY_ABS" "$@")
     fi
 }
 
@@ -82,9 +82,9 @@ scope_bd_bounded() {
     local secs="$1"
     shift
     if [ -n "$SCOPE_RIG" ]; then
-        (cd "$CITY_ABS" && run_bounded "$secs" gc bd --city "$CITY_ABS" --rig "$SCOPE_RIG" "$@")
+        (cd "$CITY_ABS" && run_bounded "$secs" pc bd --city "$CITY_ABS" --rig "$SCOPE_RIG" "$@")
     else
-        (cd "$CITY_ABS" && run_bounded "$secs" gc bd --city "$CITY_ABS" "$@")
+        (cd "$CITY_ABS" && run_bounded "$secs" pc bd --city "$CITY_ABS" "$@")
     fi
 }
 
@@ -172,7 +172,7 @@ classify_sync_failure() {
     fi
 
     if [ "$classify_rc" -eq 124 ]; then
-        printf 'timed out after %ss (raise GC_DOLT_BACKUP_SYNC_TIMEOUT_SECS)' "$BACKUP_SYNC_TIMEOUT_SECS"
+        printf 'timed out after %ss (raise PC_DOLT_BACKUP_SYNC_TIMEOUT_SECS)' "$BACKUP_SYNC_TIMEOUT_SECS"
         return
     fi
     case "$classify_stderr" in
@@ -296,11 +296,11 @@ acquire_backup_lock() {
 
 acquire_backup_lock
 
-# GC_BACKUP_DATABASES optionally limits the run to the named scope databases
+# PC_BACKUP_DATABASES optionally limits the run to the named scope databases
 # (comma separated).
 DATABASE_FILTER=""
-if [ -n "${GC_BACKUP_DATABASES:-}" ]; then
-    DATABASE_FILTER=$(printf '%s\n' "$GC_BACKUP_DATABASES" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$' || true)
+if [ -n "${PC_BACKUP_DATABASES:-}" ]; then
+    DATABASE_FILTER=$(printf '%s\n' "$PC_BACKUP_DATABASES" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$' || true)
 fi
 database_selected() {
     [ -z "$DATABASE_FILTER" ] && return 0
@@ -308,14 +308,14 @@ database_selected() {
 }
 
 SCOPE_SPECS="city"
-if RIG_LIST=$(cd "$CITY_ABS" && run_bounded "$BACKUP_BD_TIMEOUT_SECS" gc rig list --json 2>/dev/null); then
+if RIG_LIST=$(cd "$CITY_ABS" && run_bounded "$BACKUP_BD_TIMEOUT_SECS" pc rig list --json 2>/dev/null); then
     while IFS= read -r rig_name; do
         [ -n "$rig_name" ] || continue
         SCOPE_SPECS="$SCOPE_SPECS
 rig $rig_name"
     done < <(printf '%s\n' "$RIG_LIST" | jq -r '.rigs[]? | select((.hq // false) == false) | .name // empty' 2>/dev/null)
 else
-    echo "backup: gc rig list failed; backing up the city scope only" >&2
+    echo "backup: pc rig list failed; backing up the city scope only" >&2
     outcome_scope_skipped "rigs" "rig list unavailable"
 fi
 
@@ -393,9 +393,9 @@ EOF
 FAILED_COUNT=$FAILED
 OFFSITE_STATUS="skipped"
 
-# Offsite publication. Bound by GC_BACKUP_OFFSITE_TIMEOUT (default 300s) so a
+# Offsite publication. Bound by PC_BACKUP_OFFSITE_TIMEOUT (default 300s) so a
 # wedged NFS/SSH mount cannot eat the whole order timeout.
-OFFSITE_TIMEOUT="${GC_BACKUP_OFFSITE_TIMEOUT:-300}"
+OFFSITE_TIMEOUT="${PC_BACKUP_OFFSITE_TIMEOUT:-300}"
 case "$OFFSITE_TIMEOUT" in
     ''|*[!0-9]*|0) OFFSITE_TIMEOUT=300 ;;
 esac
@@ -421,7 +421,7 @@ if [ "$FAILED_COUNT" -gt 0 ]; then
 
 Each backup sync was attempted up to $BACKUP_SYNC_ATTEMPTS times with a ${BACKUP_SYNC_TIMEOUT_SECS}s bound per attempt. Diagnostics (common credential shapes redacted; a failed sync reports its first failed attempt):$FAILED_DETAILS
 
-A scope listed here has no backup newer than its last successful sync, so the recoverable copy is as old as that run. Check freshness per scope with gc bd backup status." \
+A scope listed here has no backup newer than its last successful sync, so the recoverable copy is as old as that run. Check freshness per scope with pc bd backup status." \
         "dolt-backup:required-sync" "$FAILED_DBS|$FAILED_DETAILS" \
         || true
 else
@@ -434,7 +434,7 @@ case "$OFFSITE_STATUS" in
         dolt_escalate \
             "Dolt backup: offsite publication $OFFSITE_STATUS [MEDIUM]" \
             "Local backup succeeded ($SYNCED/$TOTAL scopes) but publication to $OFFSITE_PATH did not.
-Status: $OFFSITE_STATUS. Bound: ${OFFSITE_TIMEOUT}s (raise with GC_BACKUP_OFFSITE_TIMEOUT).
+Status: $OFFSITE_STATUS. Bound: ${OFFSITE_TIMEOUT}s (raise with PC_BACKUP_OFFSITE_TIMEOUT).
 Raising it past the run's remaining budget also needs timeout raised in
 examples/bd/dolt/orders/mol-dog-backup.toml, or the controller kills this run
 mid-rsync and this escalation never fires.

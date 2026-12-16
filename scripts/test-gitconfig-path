@@ -12,14 +12,14 @@ set -eu
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 repo_hash=$(printf '%s' "$repo_root" | cksum | awk '{print $1}')
-path="${TMPDIR:-/var/tmp}/gc-test-gitconfig-$(id -u)-${repo_hash}"
+path="${TMPDIR:-/var/tmp}/pc-test-gitconfig-$(id -u)-${repo_hash}"
 
 if [ ! -f "$path" ]; then
   tmp=$(mktemp "${path}.XXXXXX")
   cat > "$tmp" <<'EOF'
 [user]
-	name = gc-test
-	email = gc-test@test.local
+	name = pc-test
+	email = pc-test@test.local
 [beads]
 	role = maintainer
 [safe]

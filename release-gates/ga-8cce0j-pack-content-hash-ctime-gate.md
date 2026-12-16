@@ -4,7 +4,7 @@
 - Review bead: `ga-kf5zn8`
 - Reviewed commit: `84f0af4833b3e59a178b0d4952913fb971f90bbe`
 - Base: `origin/main@0b10e4e4d9648cdaf913193b3eed207e71bbdbb9`
-- Deploy mode: remote (`gastownhall/gascity`)
+- Deploy mode: remote (`honki12345/plasma-city`)
 - Gate result: **PASS**
 
 The pre-flight lookup found no pull request associated with the reviewed commit,
@@ -135,7 +135,7 @@ successor and must be the head that receives deploy clearance.
   - `test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel`
   - `test_cmd_scope: full-suite`
   - `test_counts: 37 PASS / 3 raw FAIL / 0 SKIP jobs`
-  - Raw logs: `/var/tmp/gc-local-tests.sQzqiv`
+  - Raw logs: `/var/tmp/pc-local-tests.sQzqiv`
 - Diff-owned test:
   - `TestPackContentHashRecursiveDetectsMtimePreservingEdit`: PASS in the full run's green `internal/config` package and PASS by explicit name with `go test ./internal/config -run '^TestPackContentHashRecursiveDetectsMtimePreservingEdit$' -count=1 -v`.
   - `diff_tests_executed: TestPackContentHashRecursiveDetectsMtimePreservingEdit PASS`
@@ -150,7 +150,7 @@ successor and must be the head that receives deploy clearance.
 - `failure_attribution: TestBdFlagManifestCurrent -> ga-f0uceo | clause 3(b), cross-candidate proof — identical installed-bd manifest drift is recorded on unrelated candidates and exact origin/main; the host CLI exposes flags absent from internal/bdflags.`
   - Clauses 1 and 4: the candidate does not add or modify `internal/bdflags/freshness_test.go` or any `internal/bdflags` path.
   - Clause 2: `ga-f0uceo` was created 2026-08-15 and names this exact test; this run's sighting is comment-verified.
-- `failure_attribution: TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash -> ga-esyijp | clause 3(b), cross-candidate proof — unrelated PR #5841's gate hit the identical beads#4566 dirty-dependencies migration during fixture gc init.`
+- `failure_attribution: TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash -> ga-esyijp | clause 3(b), cross-candidate proof — unrelated PR #5841's gate hit the identical beads#4566 dirty-dependencies migration during fixture pc init.`
 - `failure_attribution: TestCleanInstallTutorialPath -> ga-esyijp | clause 3(b), cross-candidate proof — unrelated deploy gates recorded the identical beads#4566 dirty-schema fixture-init condition before feature assertions.`
   - Clauses 1 and 4 for both integration tests: neither `test/integration/review_formula_test.go` nor `test/integration/tutorial_path_test.go` is in the diff.
   - Clause 2: canonical root-condition tracker `ga-esyijp` was created 2026-08-29 and explicitly consolidates dirty-schema fan-out; this run's paired sighting is comment-verified.
