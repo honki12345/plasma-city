@@ -1,14 +1,14 @@
 # Plasma City CI — one free GitHub-hosted job, no secrets.
 #
+# Manual dispatch only. Merges are gated on scripts/remote-test (or a local
+# `make test-mac`) recorded in the PR; see AGENTS.md "Testing before merge".
+#
 # Builds the pc binary and runs the fast unit suite (the same package set
 # `make test-mac` runs locally: everything except the process-heavy cmd/pc
 # package, which runs separately via `make test-cmd-gc-process`).
 name: ci
 
 on:
-  pull_request:
-  push:
-    branches: [plasma-main]
   workflow_dispatch:
 
 permissions:
@@ -29,8 +29,8 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Install system dependencies (ICU for Dolt regex, tmux, jq)
-        run: sudo apt-get update && sudo apt-get install -y libicu-dev tmux jq
+      - name: Install system dependencies (ICU for Dolt regex, jq, nc)
+        run: sudo apt-get update && sudo apt-get install -y libicu-dev jq netcat-openbsd
 
       - name: Install dolt and bd (pinned in deps.env, SHA-256 verified)
         run: |
