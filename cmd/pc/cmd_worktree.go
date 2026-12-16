@@ -51,6 +51,7 @@ rolls back everything it created; --dry-run plans without mutating anything.`,
 	cmd.AddCommand(newWorktreeEnsureCmd(stdout, stderr))
 	cmd.AddCommand(newWorktreeVerifyCmd(stdout, stderr))
 	cmd.AddCommand(newWorktreeCleanupCmd(stdout, stderr))
+	cmd.AddCommand(newWorktreeBeadCmd(stdout, stderr))
 	return cmd
 }
 
