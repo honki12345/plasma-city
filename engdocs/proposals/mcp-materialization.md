@@ -2,6 +2,8 @@
 title: "MCP Materialization and Provider Projection"
 ---
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 ## Context
 
 Pack V2 introduced a provider-agnostic `mcp/` directory convention and a

@@ -2,6 +2,8 @@
 title: "Orchestration Framework Survey"
 ---
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 > Wasteland item: w-gc-004. Compares Plasma City's primitives against the
 > dominant multi-agent orchestration frameworks of 2025-2026. Identifies
 > borrowable patterns and surfaces honest gaps. Audience: SDK contributors

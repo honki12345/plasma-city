@@ -3,6 +3,8 @@ title: Design Docs
 description: Forward-looking proposals and historical design context for Plasma City.
 ---
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 Design docs describe how Plasma City should work in the future. Current behavior
 lives in the [Architecture](../architecture/index.md) section.
 

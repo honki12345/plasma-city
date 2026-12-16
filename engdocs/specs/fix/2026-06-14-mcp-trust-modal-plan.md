@@ -1,5 +1,7 @@
 # MCP-trust-modal crash-loop fix — Implementation Plan
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Stop managed Claude agents from crash-looping at the session-create handshake on Claude Code's "New MCP server found in this project" trust modal (`aborted before creation_complete`).

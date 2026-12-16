@@ -1,5 +1,7 @@
 # Idle-claim nudge — follow-ups
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 The reconcile-tick backstop `nudgeStalledPoolClaims` (cmd/pc/idle_nudge.go)
 re-delivers a claim nudge to a pool slot that is running but whose assigned
 trigger bead is still unclaimed. It now runs for every runtime (herdr and

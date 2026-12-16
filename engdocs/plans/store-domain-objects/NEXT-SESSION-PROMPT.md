@@ -1,5 +1,7 @@
 # Next-session prompt (paste this to continue)
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 Continue the **store-domain-objects migration** on branch `refactor/store-domain-objects`
 (local, unpushed; tip `23a0e2d43`). Everything you need is in
 `engdocs/plans/store-domain-objects/`.

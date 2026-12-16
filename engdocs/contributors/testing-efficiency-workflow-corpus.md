@@ -1,5 +1,7 @@
 # Testing Efficiency Operating Corpus
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 - **Status:** Living operational companion
 - **Checkpoint:** 2026-07-24, after merged PR
   [#4599](https://github.com/honki12345/plasma-city/pull/4599)

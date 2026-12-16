@@ -3,6 +3,8 @@ title: Runtime-partial discipline
 description: Treating a failed runtime-liveness observation as "I could not tell" instead of "nothing is running", mirroring the store-partial guard.
 ---
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 The bead-store side already distinguishes a partial/failed read from a real
 "no rows" answer: `storeQueryPartial` threads through the session reconciler and
 gates every destructive arm (close-as-orphaned, drain-ack stop, pending-create

@@ -1,5 +1,7 @@
 # Plan 0001 — Docs quality improvements
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 **Status:** in progress (branch `docs/quality-followups-20260710`)
 — items 1, 2, 5 implemented on the branch (uncommitted, pending review);
 items 3, 4, 6 not started.

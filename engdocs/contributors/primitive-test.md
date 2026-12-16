@@ -21,7 +21,7 @@ agents can call it directly.
 
 **Questions to ask:**
 - Can two agents hit this operation simultaneously?
-- Does the underlying tool (bd, git, tmux) already provide atomicity?
+- Does the underlying tool (bd, git, Rex) already provide atomicity?
 - Is there a read-check-write pattern that could race?
 
 **Examples:**

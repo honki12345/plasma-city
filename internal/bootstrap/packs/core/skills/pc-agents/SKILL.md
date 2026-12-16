@@ -6,7 +6,7 @@ description: Managing agents — list, peek, nudge, suspend, drain
 # Agent Management
 
 Agents are the workers in a Plasma City workspace. Each runs in its own
-session (tmux pane, container, etc).
+session (a Rex terminal block by default; herdr tab, subprocess, etc).
 
 ## Adding agents
 

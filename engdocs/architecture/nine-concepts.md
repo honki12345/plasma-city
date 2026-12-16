@@ -71,9 +71,9 @@ identity, pools, sandboxes, resume, and crash adoption.
 - **Interface**: `runtime.Provider` (low-level) plus
   `internal/session/` for bead-backed lifecycle and naming/startup
   hints from `internal/agent/`
-- **Implementations**: tmux (production), subprocess (remote),
-  exec (script), k8s (Kubernetes), Fake (test); acp / auto / hybrid
-  routing layers compose these
+- **Implementations**: rex (production default), herdr (opt-in),
+  subprocess (headless), t3bridge, Fake (test); acp / auto routing
+  layers compose these
 - **Key insight**: The SDK manages session lifecycle. The prompt
   defines agent behavior. These concerns never cross.
 

@@ -171,7 +171,7 @@ check.
 
 | Tool | macOS | Debian / Ubuntu |
 |------|-------|-----------------|
-| tmux | `brew install tmux` | `apt install tmux` |
+| Rex | Rex app at `/Applications/Rex.app` (keep it running) | [Rex Server](https://www.superlogical.com/rex/docs/linux/installation) |
 | git | `brew install git` | `apt install git` |
 | jq | `brew install jq` | `apt install jq` |
 | pgrep | included | `apt install procps` |
@@ -210,6 +210,19 @@ provider = "file"
 
 The file provider is fine for trying Plasma City locally. The `bd` provider adds
 durable versioned storage and is recommended for real work.
+
+## "rex server is not running"
+
+Agents run in [Rex](/reference/rex-provider) by default, and Plasma City never
+starts or stops the Rex server. If sessions fail with `rex server is not
+running`, open the Rex app on macOS (or start Rex Server on Linux) and retry.
+If your `rex` CLI is not in `/Applications/Rex.app`, set `PC_REX_BIN`. If you
+point at a remote server, check `PC_REX_SERVER`.
+
+Configs that still say `[session] provider = "tmux"` (or `k8s`, `hybrid`,
+`exec:<script>`, `ssh:<host>`) now fail with "not supported": delete the line
+or set `provider = "rex"`. An agent-level `session = "tmux"` is rejected the
+same way; delete it (or use `session = "acp"`).
 
 ## Dolt Version Too Old
 
@@ -767,9 +780,9 @@ example `pc order run reaper`.
 ## WSL (Windows Subsystem for Linux)
 
 Plasma City works under WSL 2 with a standard Ubuntu or Debian distribution.
-Install prerequisites using the Linux column in the tables above. tmux
-requires a working terminal — use Windows Terminal or another WSL-aware
-terminal emulator.
+Install prerequisites using the Linux column in the tables above, including
+Rex Server inside the WSL distribution, and keep the Rex server running before
+`pc start`.
 
 ## Build From Source Fails
 

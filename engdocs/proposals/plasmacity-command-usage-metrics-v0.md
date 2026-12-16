@@ -12,6 +12,8 @@ updated_at: 2026-07-14T00:00:00Z
 implementation_status: stage-1a-client-core
 ---
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 # Design: Privacy-Limited Plasma City Command Usage Metrics
 
 > **Stage 1a core scope (maintainer update, 2026-07-14).** The generic

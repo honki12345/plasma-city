@@ -1,5 +1,7 @@
 # Plan — Durable mouse-wheel scrollback in pc tmux sessions
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 **Bead:** `ga-c4w` (feature, P2) · **Rig:** plasmacity · **Branch:** `gc/ga-c4w` (base `origin/main` @ dd3ee8524)
 **Supersedes:** the po-vtg2 city-local stopgap in portharbour (HQ bead po-vtg2; prototype branch `gc/po-vtg2`).
 

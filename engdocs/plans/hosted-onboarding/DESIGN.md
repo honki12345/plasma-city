@@ -1,5 +1,7 @@
 # Hosted Plasma City onboarding — feasibility + design
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 *Status: exploration/design. No code. Produced by an 11-agent Fable
 exploration→design→red-team pass (workflow `wf_4f5a1628-ce3`), grounded across
 OSS `pc` (this repo), the remote-pc worktree (PR #4053), and crucible.*

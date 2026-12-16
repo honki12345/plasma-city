@@ -2,6 +2,8 @@
 title: "Skill Materialization — Implementation Plan"
 ---
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 Companion to `engdocs/proposals/skill-materialization.md`. Breaks the v0.15.1
 hotfix into parallelizable work units grouped into four phases. Each phase
 ends with a `/review-pr` loop that must return no blockers or majors before

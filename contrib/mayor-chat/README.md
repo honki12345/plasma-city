@@ -55,6 +55,11 @@ replaces it. That is also what makes the image usable with
 `<image> sleep infinity` and drives the agent through `tmux` inside it —
 hence the `tmux` install in the Dockerfile.
 
+> **Note:** `pc-session-docker` is an `exec:<script>` session provider, and the
+> exec provider was removed from Plasma City in 2026-12 (Rex is the only
+> terminal runtime). The container instructions above still work standalone,
+> but `pc` can no longer drive this image through `pc-session-docker`.
+
 Credentials are discovered by the Agent SDK from `$HOME/.claude/` at
 runtime. Mount them (`PC_DOCKER_HOME_MOUNT=true` under `pc-session-docker`,
 or your own `-v`). Never bake them into the image.

@@ -73,7 +73,7 @@ pc start --foreground
   ├─ 8. MaterializeSystemFormulas()  →  embed system formulas as Layer 0
   ├─ 9. ResolveFormulas()            →  symlinks in .beads/formulas/
   ├─10. ValidateAgents() + hooks
-  ├─11. newSessionProvider()         →  tmux / exec / k8s / subprocess
+  ├─11. newSessionProvider()         →  rex (default) / herdr / subprocess / acp
   ├─12. runController()  (lock already held)
   │     ├─ startControllerSocket()   →  Unix socket for IPC
   │     ├─ build trackers (crash, idle, wisp GC, order)
@@ -294,7 +294,7 @@ Session provider selection (affects all controller session operations):
 
 ```toml
 [session]
-provider = ""               # "", "fake", "fail", "subprocess", "exec:<script>", "k8s"
+provider = ""               # "" (= rex), "rex", "herdr", "fake", "fail", "subprocess", "acp"
 ```
 
 Beads provider selection (affects order tracking, wisp GC):

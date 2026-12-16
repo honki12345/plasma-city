@@ -1,5 +1,7 @@
 # Next-session prompt (paste this to complete W-test-fixture)
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 Complete the **W-test-fixture wave** of the store-domain-objects migration on branch
 `refactor/store-domain-objects` (local, unpushed; tip `d8e65dc35`). This is the FINAL wave: migrate the
 ~498 TEST sites that hand-craft `beads.Bead` literals and crack them into `session.Info` via

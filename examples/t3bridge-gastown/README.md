@@ -70,7 +70,7 @@ pc session list --city "$tmp/city"
 
 Expected behavior:
 
-- GC creates sessions through T3Code, not tmux.
+- GC creates sessions through T3Code, not Rex.
 - T3Code sidebar groups the workspace and rig from resolved `city.toml`.
 - Sidebar controls reflect the imported `t3demo` pack's agents and modes.
 - T3Code threads receive GC metadata and startup envelope fields.

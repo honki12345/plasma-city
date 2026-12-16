@@ -1,5 +1,7 @@
 # Runs-view event-sourcing — Handoff
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 Last updated: 2026-06-28. Owner of record: hand-off from the session that landed P0+P1.
 
 ## Goal (one line)
