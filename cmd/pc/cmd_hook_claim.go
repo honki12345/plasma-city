@@ -214,6 +214,13 @@ type hookClaimOps struct {
 	// EmitClaimRejected publishes a bead.claim_rejected event when a claim is
 	// lost to a different live claimant (ADR-0009). Best-effort.
 	EmitClaimRejected hookEmitClaimRejectedFunc
+	// EmitClaimed publishes the claimed bead as a bead.updated event once the
+	// claim (and its identity stamp) has landed. Best-effort. The controller's
+	// bead cache only learns of a write made by this worker process through an
+	// event or its next full reconcile (up to a minute); without the event the
+	// pool demand pass keeps seeing the bead as unclaimed, counts the claiming
+	// session as idle capacity, and does not scale out for the next bead.
+	EmitClaimed hookEmitClaimedFunc
 	// ResolveWorkBranch returns the git branch of the worker's worktree, stamped
 	// onto the bead as pc.work_branch at claim time. It is handed a tree that
 	// already carries the repository it resolved to, so the branch comes from the
@@ -296,6 +303,7 @@ type (
 	hookDrainAckFunc              func(io.Writer) error
 	hookDrainPendingFunc          func(sessionID string) (bool, error)
 	hookEmitClaimRejectedFunc     func(beadID, existingClaimant, attemptedClaimant string)
+	hookEmitClaimedFunc           func(bead beads.Bead)
 	hookResolveWorkBranchFunc     func(tree hookClaimWorkTree) string
 	hookResolveSessionWorkDirFunc func(sessionID string) string
 	hookStampWorkMetaFunc         func(ctx context.Context, dir string, env []string, beadID, assignee string, patch map[string]string) error
@@ -529,6 +537,9 @@ func (ops *hookClaimOps) applyDefaults() {
 	}
 	if ops.EmitClaimRejected == nil {
 		ops.EmitClaimRejected = hookEmitClaimRejected
+	}
+	if ops.EmitClaimed == nil {
+		ops.EmitClaimed = hookEmitClaimed
 	}
 	if ops.ResolveWorkBranch == nil {
 		ops.ResolveWorkBranch = hookResolveWorkBranch
@@ -1210,6 +1221,13 @@ func writeHookClaimWorkResultForBead(result hookClaimJSONResult, bead beads.Bead
 	}
 	stampHookSessionCurrentClaim(bead, opts, ops, stderr)
 	publishHookClaimRunMap(bead, opts, ops, stderr)
+	if minted && ops.EmitClaimed != nil {
+		claimed := bead
+		if stamped {
+			claimed = durable
+		}
+		ops.EmitClaimed(claimed)
+	}
 	assigned, err := preassignHookContinuationGroup(bead, opts, ops, dir)
 	if err != nil {
 		fmt.Fprintf(stderr, "pc hook --claim: preassigning continuation group for %s: %v\n", bead.ID, err) //nolint:errcheck
@@ -2866,6 +2884,29 @@ func hookEmitClaimRejected(beadID, existingClaimant, attemptedClaimant string) {
 		Type:    events.BeadClaimRejected,
 		Actor:   attemptedClaimant,
 		Subject: beadID,
+		Payload: payload,
+	})
+	if closer, ok := rec.(io.Closer); ok {
+		_ = closer.Close()
+	}
+}
+
+// hookEmitClaimed records a bead.updated event carrying the claimed bead so the
+// controller's cache (and through it pool demand) sees the claim on the next
+// tick. See hookClaimOps.EmitClaimed.
+func hookEmitClaimed(bead beads.Bead) {
+	if strings.TrimSpace(bead.ID) == "" {
+		return
+	}
+	payload, err := beads.EncodeBeadEventPayload(bead)
+	if err != nil {
+		return
+	}
+	rec := openCityRecorder(io.Discard)
+	rec.Record(events.Event{
+		Type:    events.BeadUpdated,
+		Actor:   strings.TrimSpace(bead.Assignee),
+		Subject: bead.ID,
 		Payload: payload,
 	})
 	if closer, ok := rec.(io.Closer); ok {
