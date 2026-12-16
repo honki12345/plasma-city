@@ -5,6 +5,7 @@ package tutorialgoldens
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -61,6 +62,17 @@ func newTutorialWorkspace(t *testing.T) *tutorialWorkspace {
 			_, _ = runEnvCommandWithTimeout(env, cityDir, 20*time.Second, "pc", "stop")
 		}
 		_, _ = runEnvCommandWithTimeout(env, env.Home, 30*time.Second, "pc", "supervisor", "stop", "--wait")
+		// Close each tutorial city's own Rex session (by the ID its provider
+		// recorded), even when the page failed midway.
+		for _, cityDir := range cityDirs {
+			closed, err := helpers.CloseRexCitySessions(env.Env, cityDir)
+			if err != nil {
+				t.Errorf("closing Rex session of %s: %v", cityDir, err)
+			}
+			for _, l := range closed {
+				t.Logf("closed tutorial Rex session %q", l)
+			}
+		}
 	})
 	return w
 }
@@ -116,6 +128,18 @@ func (w *tutorialWorkspace) attachDiagnostics(t *testing.T, pageName string) {
 			}
 			if strings.TrimSpace(out) != "" {
 				t.Logf("%s:\n%s", label, out)
+			}
+		}
+		// The agents' Rex screens: what a stuck agent is actually showing
+		// (a dialog, a login prompt, an error) is the fastest diagnosis.
+		if out, err := w.runShell("pc session list --json", ""); err == nil {
+			for _, name := range sessionNamesFromListJSON(out) {
+				peek, err := w.runShell("pc session peek "+name+" --lines 40", "")
+				if err != nil {
+					t.Logf("pc session peek %s failed: %v\n%s", name, err, peek)
+					continue
+				}
+				t.Logf("pc session peek %s (Rex screen):\n%s", name, peek)
 			}
 		}
 		controllerLog := filepath.Join(w.cwd, ".pc", "acceptance-controller.log")
@@ -591,7 +615,7 @@ func TestRunEnvCommandWithTimeoutUsesAcceptanceGCBinary(t *testing.T) {
 	fakeBinDir := filepath.Join(home, "bin")
 	mustMkdirAll(t, fakeBinDir)
 	fakeGC := filepath.Join(fakeBinDir, "pc")
-	writeFile(t, fakeGC, "#!/bin/sh\nprintf 'tutorial-env-gc\\n'\n", 0o755)
+	writeFile(t, fakeGC, "#!/bin/sh\nprintf 'tutorial-env-pc\\n'\n", 0o755)
 
 	env := helpers.NewEnv(fakeGC, home, runtimeDir).With("PATH", "/does/not/exist")
 	tutorial := &tutorialEnv{
@@ -736,4 +760,28 @@ func runEnvCommandWithTimeout(env *tutorialEnv, dir string, timeout time.Duratio
 		return string(out), fmt.Errorf("timed out after %s: %w", timeout, ctx.Err())
 	}
 	return string(out), err
+}
+
+// sessionNamesFromListJSON extracts session IDs from `pc session list --json`.
+func sessionNamesFromListJSON(out string) []string {
+	var rows []map[string]any
+	if err := json.Unmarshal([]byte(strings.TrimSpace(out)), &rows); err != nil {
+		var wrapped struct {
+			Sessions []map[string]any `json:"sessions"`
+		}
+		if json.Unmarshal([]byte(strings.TrimSpace(out)), &wrapped) != nil {
+			return nil
+		}
+		rows = wrapped.Sessions
+	}
+	var names []string
+	for _, r := range rows {
+		for _, k := range []string{"id", "ID", "session_id"} {
+			if v, ok := r[k].(string); ok && v != "" {
+				names = append(names, v)
+				break
+			}
+		}
+	}
+	return names
 }

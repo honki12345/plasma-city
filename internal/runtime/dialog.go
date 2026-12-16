@@ -587,9 +587,30 @@ func acceptCodexUpdateDialog(
 }
 
 func containsCodexUpdateDialog(content string) bool {
-	return strings.Contains(content, "Update available!") &&
+	// Older Codex: "Update available!" … "Press enter to continue".
+	// Codex 0.16x: "Update available · 0.167.0 → 0.178.0" … "enter continue · esc skip".
+	return strings.Contains(content, "Update available") &&
 		strings.Contains(content, "Skip until next version") &&
-		strings.Contains(content, "Press enter to continue")
+		(strings.Contains(content, "Press enter to continue") ||
+			strings.Contains(content, "enter continue"))
+}
+
+// ContainsKnownStartupDialog reports whether content shows one of the startup
+// dialogs AcceptStartupDialogs knows how to answer. Some agents (Codex) draw
+// their input prompt first and a dialog (update notice, hook review) a moment
+// later; a runtime uses this to notice such a late dialog and run the dialog
+// sequence again. Rate-limit screens are deliberately not included: answering
+// them stops the session.
+func ContainsKnownStartupDialog(content string) bool {
+	return containsThemeSelectionDialog(content) ||
+		containsClaudeResumeDialog(content) ||
+		containsCodexUpdateDialog(content) ||
+		containsWorkspaceTrustDialog(content) ||
+		containsExternalImportsDialog(content) ||
+		containsMCPTrustDialog(content) ||
+		containsCodexHookReviewDialog(content) ||
+		strings.Contains(content, "Bypass Permissions mode") ||
+		containsCustomAPIKeyDialog(content)
 }
 
 func acceptCodexUpdateDialogFromStream(
@@ -763,7 +784,23 @@ func containsWorkspaceTrustDialog(content string) bool {
 		strings.Contains(content, "Quick safety check") ||
 		strings.Contains(content, "Do you trust the contents of this directory?") ||
 		strings.Contains(content, "Do you trust the files in this folder?") ||
-		strings.Contains(content, "Trust project folder?")
+		strings.Contains(content, "Trust project folder?") ||
+		containsCodexFolderAccessDialog(content)
+}
+
+// containsCodexFolderAccessDialog matches Codex 0.16x's workspace trust
+// prompt ("Folder access" / "Trust this folder?" / "› 1. Trust and continue").
+// Its case differs from Claude's lowercase "trust this folder" option label.
+func containsCodexFolderAccessDialog(content string) bool {
+	return strings.Contains(content, "Trust this folder?") &&
+		strings.Contains(content, "Trust and continue")
+}
+
+var codexFolderAccessDialogLayout = trustDialogLayout{
+	markers: []string{"\u203a"},
+	isTrustRow: func(label string) bool {
+		return strings.Contains(label, "Trust and continue")
+	},
 }
 
 // trustDialogLayout describes how one coding agent renders its
@@ -817,6 +854,8 @@ var piTrustDialogLayout = trustDialogLayout{
 // Claude).
 func workspaceTrustConfirmKeys(content string) ([]string, bool) {
 	switch {
+	case containsCodexFolderAccessDialog(content):
+		return deriveTrustDialogKeys(content, "Trust this folder?", codexFolderAccessDialogLayout)
 	case strings.Contains(content, "trust this folder") || strings.Contains(content, "Quick safety check"):
 		// "Quick safety check" is the dialog's header line, so it anchors the
 		// scan above every option row. "trust this folder" is itself an option
@@ -832,6 +871,7 @@ func workspaceTrustConfirmKeys(content string) ([]string, bool) {
 		return deriveTrustDialogKeys(content, "Trust project folder?", piTrustDialogLayout)
 	case strings.Contains(content, "Do you trust the contents of this directory?"):
 		return []string{"Enter"}, true
+
 	default:
 		return nil, false
 	}

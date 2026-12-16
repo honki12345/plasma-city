@@ -31,6 +31,10 @@ type fakeRex struct {
 	// keepScreen disables the auto-exit of a "exit N" line (for tests that
 	// type that text on purpose).
 	failMethod map[string]error
+	// onFormat, when set, runs (under mu) before each screen read with the
+	// running count of reads, so a test can change the screen mid-sequence.
+	onFormat func(b *fakeBlock, n int)
+	formats  int
 }
 
 type fakeSession struct {
@@ -354,6 +358,10 @@ func (f *fakeRex) blockMethod(b *fakeBlock, method string, args map[string]any) 
 		}
 		return map[string]any{"records": recs}, nil
 	case "format":
+		f.formats++
+		if f.onFormat != nil {
+			f.onFormat(b, f.formats)
+		}
 		content := strings.Join(b.screen, "\n")
 		if b.input != "" {
 			content += " " + b.input

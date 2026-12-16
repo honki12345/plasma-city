@@ -13,6 +13,7 @@ import (
 	"time"
 
 	workerpkg "github.com/honki12345/plasma-city/internal/worker"
+	builtinpkg "github.com/honki12345/plasma-city/internal/worker/builtin"
 	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 	"github.com/honki12345/plasma-city/test/dolttest"
 )
@@ -52,8 +53,13 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic("worker-inference: creating temp dir: " + err.Error())
 	}
-	if os.Getenv("PC_ACCEPTANCE_KEEP") != "1" {
-		defer os.RemoveAll(tmpDir)
+	// os.Exit skips deferred calls, so every exit below goes through
+	// exitRemovingTmp to remove the temp dir (and its built pc binary).
+	exitRemovingTmp := func(code int) {
+		if os.Getenv("PC_ACCEPTANCE_KEEP") != "1" {
+			_ = os.RemoveAll(tmpDir)
+		}
+		os.Exit(code)
 	}
 
 	gcBinary := helpers.BuildGC(tmpDir)
@@ -80,8 +86,7 @@ func TestMain(m *testing.M) {
 		panic("worker-inference: " + err.Error())
 	}
 
-	liveEnv = helpers.NewEnv(gcBinary, gcHome, runtimeDir).
-		Without("PC_SESSION").
+	liveEnv = helpers.WithRexTestRuntime(helpers.NewEnv(gcBinary, gcHome, runtimeDir)).
 		Without("PC_BEADS").
 		Without("PC_DOLT").
 		With("DOLT_ROOT_PATH", gcHome)
@@ -108,7 +113,10 @@ func TestMain(m *testing.M) {
 		helpers.RunGC(liveEnv, "", "supervisor", "stop") //nolint:errcheck
 	}
 	stopGuard()
-	os.Exit(code)
+	if left, err := helpers.RexTestSessionLabels(); err == nil && len(left) > 0 {
+		fmt.Fprintf(os.Stderr, "worker-inference: test Rex sessions still open after the run: %v\n", left)
+	}
+	exitRemovingTmp(code)
 }
 
 func prepareProviderSetup(gcHome string, env *helpers.Env) providerSetup {
@@ -121,11 +129,10 @@ func prepareProviderSetup(gcHome string, env *helpers.Env) providerSetup {
 		setup.SetupError = fmt.Sprintf("unsupported worker-inference profile %q", setup.Profile)
 		return setup
 	}
-	// tmux was removed from Plasma City. This live lane still inspects
-	// tmux panes directly (tmuxSessionLive, captureTmuxPane) and has not been
-	// ported to Rex, so it reports a setup error instead of running.
-	if os.Getenv("PC_WORKER_INFERENCE_ALLOW_UNPORTED") != "1" {
-		setup.SetupError = "worker-inference live lane not yet ported from tmux to Rex (tmux was removed)"
+	// The live lane runs its agents on Rex, the user's own app/server, which
+	// the test never starts. Without one it reports "Rex not available".
+	if reason := helpers.RexUnavailableReason(); reason != "" {
+		setup.SetupError = reason
 		return setup
 	}
 	if helpers.FindBD() == "" {
@@ -139,6 +146,12 @@ func prepareProviderSetup(gcHome string, env *helpers.Env) providerSetup {
 		return setup
 	}
 	setup.BinaryPath = binaryPath
+	// The provider's process names: they mark it an interactive agent, which
+	// is what makes the runtime clear its startup dialogs (workspace trust,
+	// the bypass-permissions warning) instead of leaving it blocked.
+	if spec, ok := builtinpkg.BuiltinProviders()[setup.Provider]; ok {
+		setup.ProcessNames = append([]string(nil), spec.ProcessNames...)
+	}
 	authSource, err := stageProviderAuth(gcHome, env, setup.Profile)
 	if err != nil {
 		setup.SetupError = err.Error()
@@ -921,7 +934,7 @@ func stageClaudeOAuthSource(sourceDir, rootConfigPath, gcHome string) error {
 	); err != nil {
 		return err
 	}
-	return validateClaudeCredentials(filepath.Join(dstClaudeDir, ".credentials.json"), time.Now())
+	return validateStagedClaudeAuth(dstClaudeDir, time.Now())
 }
 
 func stageClaudeOAuth(realHome, gcHome string) error {
@@ -949,7 +962,7 @@ func stageClaudeOAuth(realHome, gcHome string) error {
 	); err != nil {
 		return err
 	}
-	return validateClaudeCredentials(filepath.Join(dstClaudeDir, ".credentials.json"), time.Now())
+	return validateStagedClaudeAuth(dstClaudeDir, time.Now())
 }
 
 func copyFileIfExists(src, dst string, perm os.FileMode) error {
@@ -993,6 +1006,36 @@ func mergeClaudeLocalConfig(rootSrc, nestedSrc, dst string) error {
 		return err
 	}
 	return os.WriteFile(dst, append(data, '\n'), 0o600)
+}
+
+// validateStagedClaudeAuth accepts a staged Claude config dir that carries
+// either an unexpired OAuth credentials file or, like a host that talks to
+// a custom endpoint, an Anthropic credential in the env block of its
+// settings.json (macOS hosts keep OAuth in the keychain, not in a file).
+func validateStagedClaudeAuth(claudeDir string, now time.Time) error {
+	if settingsCarryClaudeAuth(filepath.Join(claudeDir, "settings.json")) {
+		return nil
+	}
+	return validateClaudeCredentials(filepath.Join(claudeDir, ".credentials.json"), now)
+}
+
+// settingsCarryClaudeAuth reports whether a Claude settings.json sets an
+// Anthropic credential in its env block.
+func settingsCarryClaudeAuth(path string) bool {
+	data, err := readJSONMapIfExists(path)
+	if err != nil {
+		return false
+	}
+	env, ok := data["env"].(map[string]any)
+	if !ok {
+		return false
+	}
+	for _, key := range []string{"ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY"} {
+		if v, ok := env[key].(string); ok && strings.TrimSpace(v) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func validateClaudeCredentials(path string, now time.Time) error {

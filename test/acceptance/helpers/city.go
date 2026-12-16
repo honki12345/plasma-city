@@ -58,7 +58,11 @@ func NewCityAt(t *testing.T, env *Env, cityDir string) *City {
 	if err := EnsureClaudeProjectState(env, cityDir); err != nil {
 		t.Fatalf("acceptance: seeding Claude state for city %s: %v", cityDir, err)
 	}
-	return &City{t: t, Dir: cityDir, Env: env}
+	c := &City{t: t, Dir: cityDir, Env: env}
+	if UsesRex(env) {
+		c.registerRexCityCleanup()
+	}
+	return c
 }
 
 // Init runs pc init with the given provider (non-interactive).

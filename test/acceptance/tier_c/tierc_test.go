@@ -7,7 +7,8 @@
 // Assertions are loose (eventual consistency) because model behavior is
 // non-deterministic.
 //
-// Requires: pc binary, bd binary, tmux, dolt, Synthetic/Anthropic env
+// Requires: pc binary, bd binary, a running Rex server (the agents run in
+// "PC test …" Rex sessions; without Rex the tier skips), dolt, Synthetic/Anthropic env
 // credentials (ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN), or Claude OAuth.
 // Expected duration: ~5 min per scenario.
 // Trigger: manual (make test-acceptance-c). Worker-inference acceptance_c
@@ -69,8 +70,13 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic("acceptance-c: creating temp dir: " + err.Error())
 	}
-	if os.Getenv("PC_ACCEPTANCE_KEEP") != "1" {
-		defer os.RemoveAll(tmpDir)
+	// os.Exit skips deferred calls, so every exit below goes through
+	// exitRemovingTmp to remove the temp dir (and its built pc binary).
+	exitRemovingTmp := func(code int) {
+		if os.Getenv("PC_ACCEPTANCE_KEEP") != "1" {
+			_ = os.RemoveAll(tmpDir)
+		}
+		os.Exit(code)
 	}
 
 	gcBinary := helpers.BuildGC(tmpDir)
@@ -125,10 +131,11 @@ func TestMain(m *testing.M) {
 		panic("acceptance-c: ensuring Claude state: " + err.Error())
 	}
 
-	testEnvC = helpers.NewEnv(gcBinary, gcHome, runtimeDir).
-		Without("PC_SESSION"). // use real tmux, not subprocess
-		Without("PC_BEADS").   // use real bd (dolt-backed) provider
-		Without("PC_DOLT").    // let pc manage dolt (don't skip it)
+	// Agents run on the real Rex runtime (not the subprocess fake), in
+	// "PC test <city>" sessions; pc manages a real bd/dolt store.
+	testEnvC = helpers.WithRexTestRuntime(helpers.NewEnv(gcBinary, gcHome, runtimeDir)).
+		Without("PC_BEADS").
+		Without("PC_DOLT").
 		With("CLAUDE_CONFIG_DIR", dstClaudeDir)
 	testEnvC = testEnvC.With("PATH", providerBinDir+":"+testEnvC.Get("PATH"))
 
@@ -157,10 +164,12 @@ func TestMain(m *testing.M) {
 		}
 	}
 
-	// tmux was removed from Plasma City; this live tier has not been ported
-	// to Rex yet, so it skips instead of running against a missing runtime.
-	fmt.Fprintln(os.Stderr, "acceptance-c: skipped: tier C not yet ported from tmux to Rex (tmux was removed)")
-	os.Exit(0)
+	// The agents run on Rex. Rex is the user's own app/server, which the test
+	// never starts: a machine without one skips the tier.
+	if reason := helpers.RexUnavailableReason(); reason != "" {
+		fmt.Fprintln(os.Stderr, "acceptance-c: skipped: "+reason)
+		exitRemovingTmp(0)
+	}
 
 	// Reap dolt orphans left by prior crashed runs, then guard this run so an
 	// interrupt / timeout / OOM does not leak a dolt sql-server (issue #3640).
@@ -171,7 +180,10 @@ func TestMain(m *testing.M) {
 
 	helpers.RunGC(testEnvC, "", "supervisor", "stop", "--wait") //nolint:errcheck
 	stopGuard()
-	os.Exit(code)
+	if left, err := helpers.RexTestSessionLabels(); err == nil && len(left) > 0 {
+		fmt.Fprintf(os.Stderr, "acceptance-c: test Rex sessions still open after the run: %v\n", left)
+	}
+	exitRemovingTmp(code)
 }
 
 // TestSwarm_SlingWorkCoderCommits verifies the swarm end-to-end:

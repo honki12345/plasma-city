@@ -123,7 +123,7 @@ func TestTutorial03Sessions(t *testing.T) {
 		}
 		if err := rs.waitFor("Attaching to session", 30*time.Second); err != nil {
 			_ = rs.stop()
-			t.Fatalf("seed reviewer attach bootstrap did not reach tmux handoff: %v", err)
+			t.Fatalf("seed reviewer attach bootstrap did not reach the runtime handoff: %v", err)
 		}
 		reviewerKeepalive = rs
 	}
@@ -280,7 +280,7 @@ func TestTutorial03Sessions(t *testing.T) {
 		}
 		defer func() { _ = rs.stop() }()
 		if err := rs.waitFor("Attaching to session", 30*time.Second); err != nil {
-			t.Fatalf("attach did not reach tmux handoff: %v", err)
+			t.Fatalf("attach did not reach the runtime handoff: %v", err)
 		}
 	})
 

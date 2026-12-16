@@ -529,7 +529,7 @@ all-source audit while staying outside untagged and Small debt.
 | --- | --- | --- | --- | --- | --- | --- |
 | Audit baseline | all tracked test source | fixed_sleep: 380 calls / 155 files | ga-cp3hwi | tracked test source totals remain visible as audit evidence; ga-cp3hwi owns this point-in-time source census | P0.4a | 2026-12-31 |
 | Audit baseline | all tracked test source | listener_helper: 59 calls / 24 files | ga-cp3hwi | all-source listener-helper call/file totals cannot drift without an explicit checked policy update; ga-cp3hwi owns this all-source audit; tagged calls stay Large and receive no Medium exemption | P0.4c-listener-helper | 2026-12-31 |
-| Audit baseline | all tracked test source | subprocess: 670 calls / 184 files (historical regex census: 495 / 135) | ga-cp3hwi | tracked test source totals remain visible as audit evidence; ga-cp3hwi owns this point-in-time source census | P0.4a | 2026-12-31 |
+| Audit baseline | all tracked test source | subprocess: 655 calls / 183 files (historical regex census: 495 / 135) | ga-cp3hwi | tracked test source totals remain visible as audit evidence; ga-cp3hwi owns this point-in-time source census | P0.4a | 2026-12-31 |
 | Medium owner | `cmd/pc` package `main` | TestGcBeadsBdProviderOwnedLifecycleUsesBdBoundary: subprocess | ga-p9iuv.30 | the provider-owned script boundary proof is a checked Medium subprocess owner; the test executes the copied provider script only with a test-owned BD executable and verifies its lifecycle delegation without a host service | GC6011 | 2026-12-31 |
 | Medium owner | `cmd/pc` package `main` | TestGcBeadsBdProviderOwnedRealLifecycleStopsOwnedProcesses: slow_process_gate, subprocess | ga-p9iuv.30 | the provider-owned BD lifecycle proof is a checked Medium process owner; the test runs the pinned real bd direct and proxied lifecycles under deadlines, records only provider-published identities, and stops its own scope before asserting those children are absent | GC6011 | 2026-12-31 |
 | Medium owner | `cmd/pc` package `main` | TestGcBeadsBdReadyScopeLifecycleReadsItsPersistedTopology: subprocess | ga-p9iuv.30 | the ready-scope topology boundary proof is a checked Medium subprocess owner; the test executes the shipped provider script once per init shape with a test-owned BD executable and a scope built from files alone, so no Dolt, no bd and no host service are involved | GC6011 | 2026-12-31 |
@@ -1338,6 +1338,17 @@ tests use Gemini via `--model google/gemini-2.5-flash` by default; set
 The full profile matrix is not wired into nightly CI today. Nightly runs a
 separate focused Ollama Tier C subset; use the commands above for these live
 profiles until scheduled coverage is added.
+
+The live tiers (`make test-acceptance-c`, `make test-tutorial-goldens`,
+`make test-worker-inference`) run their agents on Rex. They need the Rex app
+or server already running for the user (they never start, stop or reconfigure
+it; `REX_AUTOSTART=0`) and skip with "Rex not available" when none answers.
+Every test city labels its Rex session `PC test <city>`, reads agent screens
+and block state only through the session and block IDs its own provider
+recorded, and closes that session in `t.Cleanup` even when the test fails;
+the tiers also force `PC_SUPERVISOR_SERVICE=none` so no LaunchAgents plist or
+systemd unit is written. `PC_REX_BIN` / `PC_REX_SERVER` pass through the make
+targets.
 
 ### 4. Documentation sync tests (`test/docsync`)
 

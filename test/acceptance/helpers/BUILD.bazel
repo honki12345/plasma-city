@@ -13,6 +13,7 @@ go_library(
         "lifecycle.go",
         "provider_shim.go",
         "recording_bd.go",
+        "rex.go",
         "tooling.go",
     ],
     importpath = "github.com/honki12345/plasma-city/test/acceptance/helpers",
