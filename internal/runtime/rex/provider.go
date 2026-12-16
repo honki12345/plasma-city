@@ -341,6 +341,8 @@ func (p *Provider) launch(ctx context.Context, name string, cfg runtime.Config, 
 	}
 	b.WorkDir = workDir
 	b.CreatedAt = time.Now().UTC()
+	p.waitLaunched(ctx, b, script)
+	cleanup() // normally already gone: the script deletes itself first
 	if proc, err := p.api.process(ctx, b.SessionID, b.BlockID); err == nil && proc.Child != nil {
 		b.ChildPID = proc.Child.PID
 	}
@@ -353,6 +355,35 @@ func (p *Provider) launch(ctx context.Context, name string, cfg runtime.Config, 
 	p.act.forget(name)
 	return b, nil
 }
+
+// launchLandWait bounds the wait for a new block to actually run its launch
+// script. Rex first starts its own helper process in the block and only then
+// the user's login shell and the script, so right after session.new_window the
+// block's process is not yet ours.
+const launchLandWait = 15 * time.Second
+
+// waitLaunched waits until the launch script has started — it deletes itself
+// as its first instruction — or the block's program has already exited.
+// Best-effort: on timeout Start proceeds and later checks report what they
+// see.
+func (p *Provider) waitLaunched(ctx context.Context, b binding, script string) {
+	deadline := time.Now().Add(launchLandWait)
+	for time.Now().Before(deadline) {
+		if _, err := os.Stat(script); errors.Is(err, os.ErrNotExist) {
+			return
+		}
+		if proc, err := p.api.process(ctx, b.SessionID, b.BlockID); err != nil || proc.LastExit != nil {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(launchPollInterval):
+		}
+	}
+}
+
+var launchPollInterval = 50 * time.Millisecond
 
 // startupReadyTimeout bounds the wait for a fresh agent's input prompt before
 // the startup nudge is delivered anyway.

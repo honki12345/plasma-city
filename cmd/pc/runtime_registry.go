@@ -11,6 +11,7 @@ import (
 	sessionexec "github.com/honki12345/plasma-city/internal/runtime/exec"
 	sessionherdr "github.com/honki12345/plasma-city/internal/runtime/herdr"
 	sessionk8s "github.com/honki12345/plasma-city/internal/runtime/k8s"
+	sessionrex "github.com/honki12345/plasma-city/internal/runtime/rex"
 	"github.com/honki12345/plasma-city/internal/runtime/registry"
 	sessionssh "github.com/honki12345/plasma-city/internal/runtime/ssh"
 	sessionsubprocess "github.com/honki12345/plasma-city/internal/runtime/subprocess"
@@ -87,6 +88,12 @@ func buildRuntimeRegistry() *registry.Registry {
 			session = "default"
 		}
 		return sessionherdr.New(session, providerStateDir("herdr", cityPath), cityPath, sc.SetupTimeoutDuration(), sc.SetupMaxTimeoutDuration()), nil
+	}))
+	// rex (https://www.superlogical.com/rex): opt-in, city-wide only ([session]
+	// provider = "rex"). One Rex session per city, one tab per agent, on the
+	// user's running Rex server, which the provider never starts or stops.
+	must(r.Register("rex", func(_ string, sc config.SessionConfig, cityName, cityPath string) (runtime.Provider, error) {
+		return sessionrex.New(sessionrex.Config{CityName: cityName, StateDir: providerStateDir("rex", cityPath), CityRoot: cityPath, SetupTimeout: sc.SetupTimeoutDuration(), SetupMaxTimeout: sc.SetupMaxTimeoutDuration()}), nil
 	}))
 	must(r.Register("hybrid", func(_ string, sc config.SessionConfig, cityName, cityPath string) (runtime.Provider, error) {
 		return newHybridProvider(sc, cityName, cityPath)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -201,6 +202,13 @@ func (f *fakeRex) newBlock(s *fakeSession, windowID string, layout map[string]an
 	}
 	b.fgPID, b.fgName = b.pid, "sh"
 	b.screen = []string{"$"}
+	// Stand in for the launch script's first instruction (rm -f -- itself),
+	// which a real block runs as soon as its program starts.
+	if cmd, ok := opts["command"].([]any); ok && len(cmd) == 2 {
+		if path, ok := cmd[1].(string); ok && strings.Contains(path, launchFilePrefix) {
+			_ = os.Remove(path)
+		}
+	}
 	s.blocks[b.id] = b
 	s.order = append(s.order, b.id)
 	return b
