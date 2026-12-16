@@ -3700,6 +3700,12 @@ For managed-Dolt rigs, runs an idempotent config sync (registers types.custom
 and other config into the DB, never destructively reinitializes). The git repo
 check remains informational.
 
+Use --no-beads to register a repository without a bead store of its own
+(writes beads = "city"). Nothing is created or edited inside the repository:
+no .beads/, no routes, no agent hooks, no .gitignore change. Work for it lives
+in the city store; per-bead worktrees go under .pc/worktrees/&lt;rig&gt;/ and are
+reaped when their city bead closes.
+
 ```
 pc rig add <path> [flags]
 ```
@@ -3716,6 +3722,7 @@ pc rig add ./my-project --include packs/planner --include packs/architect
 pc rig add ./my-project --include acme/planner
 pc rig add ./my-project --include gastown --start-suspended
 pc rig add /path/to/existing --adopt
+pc rig add /path/to/company-repo --no-beads
 ```
 
 | Flag | Type | Default | Description |
@@ -3727,6 +3734,7 @@ pc rig add /path/to/existing --adopt
 | `--include` | stringArray |  | pack source or pack name for rig agents (repeatable; writes canonical rig imports) |
 | `--json` | bool |  | Output in JSONL format |
 | `--name` | string |  | rig name (default: directory basename, or git URL basename for --git-url) |
+| `--no-beads` | bool |  | register without a bead store in the repository (beads = "city"); the repository is left untouched |
 | `--prefix` | string |  | bead ID prefix (default: derived from name) |
 | `--request-id` | string |  | idempotency key for a remote --git-url add; reuse it to resume/retry a provision |
 | `--start-suspended` | bool |  | add rig in suspended state (dormant-by-default) |
@@ -5345,9 +5353,42 @@ pc worktree
 
 | Subcommand | Description |
 |------------|-------------|
+| [pc worktree bead](#pc-worktree-bead) | Ensure the per-bead worktree for a bead's repository and print its path |
 | [pc worktree cleanup](#pc-worktree-cleanup) | Remove an owned worktree after all safety gates pass |
 | [pc worktree ensure](#pc-worktree-ensure) | Ensure the worktree exists and satisfies all postconditions |
 | [pc worktree verify](#pc-worktree-verify) | Verify the worktree satisfies all postconditions without mutating |
+
+## pc worktree bead
+
+Ensure the per-bead worktree for a bead's repository and print its path.
+
+The bead's "repo" metadata (or --repo) names a configured rig. The worktree is
+created from that rig's repository at
+
+  &lt;city&gt;/.pc/worktrees/&lt;repo&gt;/&lt;bead-id&gt;
+
+on branch --branch (default: &lt;bead-id&gt;), cut from --base (default: the rig's
+default_branch, else the repository's current HEAD). An existing worktree at
+that path is reused. The bead is stamped with work_dir and pc.work_branch so
+the next session for it starts in the worktree, and the closed-bead reaper
+removes it after the bead closes (all safety gates still apply).
+
+Use it as the first step of a worker after it claims a bead:
+
+  cd "$(pc worktree bead "$BEAD")"
+
+Rigs registered with --no-beads (beads = "city") are the intended targets:
+the bead lives in the city store and only the repository is per-rig.
+
+```
+pc worktree bead <bead-id> [flags]
+```
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--base` | string |  | base ref for a new branch (default: rig default_branch, else HEAD) |
+| `--branch` | string |  | branch to check out (default: the bead ID) |
+| `--repo` | string |  | rig name to use instead of the bead's "repo" metadata |
 
 ## pc worktree cleanup
 

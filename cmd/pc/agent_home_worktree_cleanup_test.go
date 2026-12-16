@@ -133,7 +133,7 @@ func TestCleanupClosedBeadAgentHomeWorktrees_SkipsWithoutMarker(t *testing.T) {
 		return fakeGit
 	}
 
-	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, nil)
+	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, nil, nil)
 	if cleaned != 0 {
 		t.Errorf("cleaned = %d, want 0 when no marker present", cleaned)
 	}
@@ -166,7 +166,7 @@ func TestCleanupClosedBeadAgentHomeWorktrees_SkipsNonSessionHomes(t *testing.T) 
 		return &fakeAgentWorktreeGit{isRepo: true, currentBranch: "builder/ga-abc123"}
 	}
 
-	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, nil)
+	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, nil, nil)
 	if cleaned != 0 {
 		t.Errorf("cleaned = %d, want 0: per-bead worktrees must be skipped", cleaned)
 	}
@@ -193,7 +193,7 @@ func TestCleanupClosedBeadAgentHomeWorktrees_CaseA_DetachedHeadRemovesMarker(t *
 	}
 
 	var stderr bytes.Buffer
-	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, &stderr)
+	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, nil, &stderr)
 
 	if cleaned != 1 {
 		t.Errorf("cleaned = %d, want 1 when detached HEAD and marker present", cleaned)
@@ -228,7 +228,7 @@ func TestCleanupClosedBeadAgentHomeWorktrees_CaseB_ClosedBeadResetsAndRemovesMar
 	}
 
 	var stderr bytes.Buffer
-	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, &stderr)
+	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, nil, &stderr)
 
 	if cleaned != 1 {
 		t.Errorf("cleaned = %d, want 1 when bead closed", cleaned)
@@ -259,7 +259,7 @@ func TestCleanupClosedBeadAgentHomeWorktrees_CaseB_OpenBeadSkips(t *testing.T) {
 		return &fakeAgentWorktreeGit{isRepo: true, currentBranch: "builder/ga-abc123"}
 	}
 
-	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, nil)
+	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, nil, nil)
 	if cleaned != 0 {
 		t.Errorf("cleaned = %d, want 0 for open bead", cleaned)
 	}
@@ -293,7 +293,7 @@ func TestCleanupClosedBeadAgentHomeWorktrees_CaseB_UncommittedWorkSkips(t *testi
 	}
 
 	var stderr bytes.Buffer
-	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, &stderr)
+	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, nil, &stderr)
 
 	if cleaned != 0 {
 		t.Errorf("cleaned = %d, want 0 when uncommitted work present", cleaned)
@@ -311,7 +311,7 @@ func TestCleanupClosedBeadAgentHomeWorktrees_CaseB_UncommittedWorkSkips(t *testi
 
 // TestCleanupClosedBeadAgentHomeWorktrees_NilConfig returns 0 gracefully.
 func TestCleanupClosedBeadAgentHomeWorktrees_NilConfig(t *testing.T) {
-	cleaned := cleanupClosedBeadAgentHomeWorktrees(t.TempDir(), nil, map[string]beads.Store{}, nil)
+	cleaned := cleanupClosedBeadAgentHomeWorktrees(t.TempDir(), nil, map[string]beads.Store{}, nil, nil)
 	if cleaned != 0 {
 		t.Errorf("cleaned = %d, want 0 for nil config", cleaned)
 	}
@@ -320,7 +320,7 @@ func TestCleanupClosedBeadAgentHomeWorktrees_NilConfig(t *testing.T) {
 // TestCleanupClosedBeadAgentHomeWorktrees_EmptyStores returns 0 gracefully.
 func TestCleanupClosedBeadAgentHomeWorktrees_EmptyStores(t *testing.T) {
 	cfg := agentHomeConfig()
-	cleaned := cleanupClosedBeadAgentHomeWorktrees(t.TempDir(), cfg, nil, nil)
+	cleaned := cleanupClosedBeadAgentHomeWorktrees(t.TempDir(), cfg, nil, nil, nil)
 	if cleaned != 0 {
 		t.Errorf("cleaned = %d, want 0 for empty stores", cleaned)
 	}
@@ -364,7 +364,7 @@ func TestCleanupClosedBeadAgentHomeWorktrees_DefaultBranch(t *testing.T) {
 				return fake
 			}
 
-			cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, nil)
+			cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, nil, nil)
 			if cleaned != 1 {
 				t.Errorf("cleaned = %d, want 1", cleaned)
 			}
@@ -406,7 +406,7 @@ func TestCleanupClosedBeadAgentHomeWorktrees_DetachesToMainNotCurrentBranch(t *t
 		return fake
 	}
 
-	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, nil)
+	cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": store}, nil, nil)
 	if cleaned != 1 {
 		t.Errorf("cleaned = %d, want 1", cleaned)
 	}
@@ -415,5 +415,35 @@ func TestCleanupClosedBeadAgentHomeWorktrees_DetachesToMainNotCurrentBranch(t *t
 	}
 	if fake.checkoutDetachRef == "origin/builder/ga-abc123" {
 		t.Error("reset detached to the closed bead branch; must reset to origin/main")
+	}
+}
+
+// TestCleanupClosedBeadAgentHomeWorktrees_CityStoreBead verifies that an agent
+// home whose branch names a CITY bead (unknown to the rig store) is reset once
+// that city bead closes.
+func TestCleanupClosedBeadAgentHomeWorktrees_CityStoreBead(t *testing.T) {
+	cityPath, builderWTPath, rigStore := setupAgentHomeWorktreeCleanupTest(t)
+	cfg := agentHomeConfig()
+	cityStore := beads.NewMemStoreFrom(1, []beads.Bead{{ID: "ga-city77", Status: "closed"}}, nil)
+	stalePath := filepath.Join(builderWTPath, worktreeStaleFileName)
+	if err := os.WriteFile(stalePath, []byte("branch=builder/ga-city77\n"), 0o644); err != nil {
+		t.Fatalf("write stale marker: %v", err)
+	}
+	var fake *fakeAgentWorktreeGit
+	orig := newAgentWorktreeGitProbe
+	defer func() { newAgentWorktreeGitProbe = orig }()
+	newAgentWorktreeGitProbe = func(_ string) agentWorktreeGitProbe {
+		fake = &fakeAgentWorktreeGit{isRepo: true, currentBranch: "builder/ga-city77"}
+		return fake
+	}
+
+	if cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": rigStore}, nil, nil); cleaned != 0 {
+		t.Fatalf("without city store: cleaned = %d, want 0", cleaned)
+	}
+	if cleaned := cleanupClosedBeadAgentHomeWorktrees(cityPath, cfg, map[string]beads.Store{"ga-rig": rigStore}, cityStore, nil); cleaned != 1 {
+		t.Fatalf("with city store: cleaned = %d, want 1", cleaned)
+	}
+	if fake.checkoutDetachRef != "origin/main" {
+		t.Errorf("CheckoutDetach(%q), want origin/main", fake.checkoutDetachRef)
 	}
 }

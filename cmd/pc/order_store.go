@@ -582,7 +582,7 @@ func orderTrackingSweepTargetsForConfig(cityPath string, cfg *config.City) []ord
 	}}
 	if cfg != nil {
 		resolveRigPaths(cityPath, cfg.Rigs)
-		for _, rig := range cfg.Rigs {
+		for _, rig := range storeOwningRigs(cfg.Rigs) {
 			if strings.TrimSpace(rig.Path) == "" {
 				continue
 			}

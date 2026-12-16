@@ -136,7 +136,7 @@ func managedDoltLifecycleOwned(cityPath string) (bool, error) {
 	if cityState.EndpointOrigin != contract.EndpointOriginManagedCity {
 		return false, nil
 	}
-	for _, rig := range cfg.Rigs {
+	for _, rig := range storeOwningRigs(cfg.Rigs) {
 		if !rigUsesManagedBdStoreContract(cityPath, rig) {
 			continue
 		}

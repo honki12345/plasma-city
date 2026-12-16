@@ -97,7 +97,9 @@ func collectRigRoutes(cityPath string, cfg *config.City) []rigRoute {
 
 	rigs := []rigRoute{{Prefix: hqPrefix, AbsDir: cityPath}}
 	for i := range cfg.Rigs {
-		if strings.TrimSpace(cfg.Rigs[i].Path) == "" {
+		// beads="city" rigs own no store, so they get no routes.jsonl and are
+		// not a routing target: their beads carry the city prefix.
+		if !rigOwnsBeadStore(cfg.Rigs[i]) {
 			continue
 		}
 		rigs = append(rigs, rigRoute{

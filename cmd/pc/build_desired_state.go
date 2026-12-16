@@ -1993,6 +1993,10 @@ func defaultScaleCheckTargetForAgent(
 	if rigName == "" {
 		return target
 	}
+	if rigSharesCityBeads(cfg, rigName) {
+		// beads="city": the rig has no store; its work is city work.
+		return target
+	}
 	target.storeKey = "rig:" + rigName
 	if rigStores != nil {
 		if rigStore := rigStores[rigName]; rigStore != nil {

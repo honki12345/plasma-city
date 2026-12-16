@@ -105,8 +105,12 @@ func Provision(deps Deps, req ProvisionRequest) (config.Rig, ProvisionResult, er
 	}
 
 	// Step 11: adopt validation, prefix-mismatch guard, fresh-add store guard.
-	if err := validateAdoptAndBeadsStore(deps, req, rigPath, plan); err != nil {
-		return config.Rig{}, result, err
+	// A --no-beads rig never reads or writes the repository's .beads/, so an
+	// unrelated store there is not this registration's concern.
+	if !req.NoBeads {
+		if err := validateAdoptAndBeadsStore(deps, req, rigPath, plan); err != nil {
+			return config.Rig{}, result, err
+		}
 	}
 
 	// --- Phase 1: Infrastructure (all fallible, before touching city.toml) ---
@@ -117,13 +121,18 @@ func Provision(deps Deps, req ProvisionRequest) (config.Rig, ProvisionResult, er
 	// Step 13: beads-store init. Record whether the rig already had a .beads/
 	// first: init is the step that writes into the rig directory, and a failure
 	// partway through must not leave the store it created behind.
-	beadsStorePreexisting, err := rigBeadsStoreExists(fs, rigPath)
-	if err != nil {
-		return config.Rig{}, result, err
-	}
-	deferred, err := initRigBeadsStore(deps, req, rigPath, plan.prefix, emit)
-	if err != nil {
-		return config.Rig{}, result, removePartialBeadsStore(fs, rigPath, beadsStorePreexisting, err)
+	deferred := false
+	if req.NoBeads {
+		emit(ProvisionStep{Name: "beads-init", Detail: "  Beads: city store (no store created in the repository)"})
+	} else {
+		beadsStorePreexisting, err := rigBeadsStoreExists(fs, rigPath)
+		if err != nil {
+			return config.Rig{}, result, err
+		}
+		deferred, err = initRigBeadsStore(deps, req, rigPath, plan.prefix, emit)
+		if err != nil {
+			return config.Rig{}, result, removePartialBeadsStore(fs, rigPath, beadsStorePreexisting, err)
+		}
 	}
 	result.Deferred = deferred
 
@@ -340,6 +349,9 @@ func buildNextRigConfig(deps Deps, req ProvisionRequest, rigPath, resolvedDefaul
 			Prefix:           storedPrefix,
 			DefaultBranch:    resolvedDefaultBranch,
 			SuspendedOnStart: req.StartSuspended,
+		}
+		if req.NoBeads {
+			addedRig.Beads = config.RigBeadsCity
 		}
 		switch {
 		case len(explicitRigImports) > 0:

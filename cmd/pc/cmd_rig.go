@@ -72,6 +72,7 @@ func newRigAddCmd(stdout, stderr io.Writer) *cobra.Command {
 	var gitURLFlag string
 	var requestIDFlag string
 	var allowEphemeralFlag bool
+	var noBeadsFlag bool
 	cmd := &cobra.Command{
 		Use:   "add <path>",
 		Short: "Register a project as a rig",
@@ -107,7 +108,13 @@ Use --adopt to register a directory that already has a fully initialized
 .beads/ directory (must include both metadata.json and config.yaml).
 For managed-Dolt rigs, runs an idempotent config sync (registers types.custom
 and other config into the DB, never destructively reinitializes). The git repo
-check remains informational.`,
+check remains informational.
+
+Use --no-beads to register a repository without a bead store of its own
+(writes beads = "city"). Nothing is created or edited inside the repository:
+no .beads/, no routes, no agent hooks, no .gitignore change. Work for it lives
+in the city store; per-bead worktrees go under .pc/worktrees/<rig>/ and are
+reaped when their city bead closes.`,
 		Example: `  pc rig add /path/to/project
   pc rig add /path/to/project --name myrig
   pc rig add /path/to/project --prefix r1
@@ -116,7 +123,8 @@ check remains informational.`,
   pc rig add ./my-project --include packs/planner --include packs/architect
   pc rig add ./my-project --include acme/planner
   pc rig add ./my-project --include gastown --start-suspended
-  pc rig add /path/to/existing --adopt`,
+  pc rig add /path/to/existing --adopt
+  pc rig add /path/to/company-repo --no-beads`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(_ *cobra.Command, args []string) error {
 			// Remote city: drive server-side provisioning over the control plane
@@ -141,6 +149,17 @@ check remains informational.`,
 				// while telling the user to pass the flag they just passed.
 				// Refuse loudly instead, symmetric with the --git-url and
 				// --request-id guards on the local path below.
+				if noBeadsFlag {
+					msg := "pc rig add: --no-beads applies only to a local city"
+					if jsonOutput {
+						if writeJSONError(stdout, stderr, "unsupported_remote", msg, 1) != 0 {
+							return errExit
+						}
+						return nil
+					}
+					fmt.Fprintln(stderr, msg) //nolint:errcheck // best-effort stderr
+					return errExit
+				}
 				if allowEphemeralFlag {
 					msg := "pc rig add: --allow-ephemeral applies only to a local city; a rig provisioned on a remote city must live somewhere that survives a controller replacement"
 					if jsonOutput {
@@ -201,13 +220,13 @@ check remains informational.`,
 					fmt.Fprintf(stderr, "pc rig add: %v\n", err) //nolint:errcheck // best-effort stderr
 					return errExit
 				}
-				rig, code := doRigAddWithResult(fsys.OSFS{}, cityPath, rigPath, includes, nameFlag, prefixFlag, defaultBranchFlag, startSuspended, adoptFlag, io.Discard, stderr, withAllowEphemeralPath(allowEphemeralFlag))
+				rig, code := doRigAddWithResult(fsys.OSFS{}, cityPath, rigPath, includes, nameFlag, prefixFlag, defaultBranchFlag, startSuspended, adoptFlag, io.Discard, stderr, withAllowEphemeralPath(allowEphemeralFlag), withNoBeads(noBeadsFlag))
 				if code != 0 {
 					return errExit
 				}
 				return writeManagementActionJSON(stdout, rigAddJSONSummary(rigPath, rig))
 			}
-			if cmdRigAdd(args, includes, nameFlag, prefixFlag, defaultBranchFlag, startSuspended, adoptFlag, stdout, stderr, withAllowEphemeralPath(allowEphemeralFlag)) != 0 {
+			if cmdRigAdd(args, includes, nameFlag, prefixFlag, defaultBranchFlag, startSuspended, adoptFlag, stdout, stderr, withAllowEphemeralPath(allowEphemeralFlag), withNoBeads(noBeadsFlag)) != 0 {
 				return errExit
 			}
 			return nil
@@ -222,6 +241,7 @@ check remains informational.`,
 	cmd.Flags().BoolVar(&jsonOutput, "json", false, "Output in JSONL format")
 	cmd.Flags().StringVar(&gitURLFlag, "git-url", "", "git URL to clone into a new rig on a REMOTE city (server-side provisioning)")
 	cmd.Flags().StringVar(&requestIDFlag, "request-id", "", "idempotency key for a remote --git-url add; reuse it to resume/retry a provision")
+	cmd.Flags().BoolVar(&noBeadsFlag, "no-beads", false, "register without a bead store in the repository (beads = \"city\"); the repository is left untouched")
 	cmd.Flags().BoolVar(&allowEphemeralFlag, "allow-ephemeral", false, "register the rig even though its path is on a filesystem that does not survive a restart")
 	return cmd
 }
@@ -343,6 +363,13 @@ func doRigAddWithResult(fs fsys.FS, cityPath, rigPath string, includes []string,
 		StoreContract: cityUsesBdStoreContract,
 		DoltSkip:      gcDoltSkip,
 		PostProvision: func(pc rig.ProvisionContext) error {
+			if addOpts.noBeads {
+				// beads="city": leave the repository untouched (no .beads/,
+				// no .gitignore edit, no agent hooks, no formula links). Only
+				// the controller reload is still needed.
+				_ = rigReloadControllerConfig(cityPath)
+				return nil
+			}
 			if adopt {
 				if err := installBeadHooks(rigPath, cityPath); err != nil {
 					fmt.Fprintf(stderr, "pc rig add: installing bead hooks: %v\n", err) //nolint:errcheck // best-effort stderr
@@ -400,6 +427,7 @@ func doRigAddWithResult(fs fsys.FS, cityPath, rigPath string, includes []string,
 		Includes:           includes,
 		StartSuspended:     startSuspended,
 		Adopt:              adopt,
+		NoBeads:            addOpts.noBeads,
 		AllowEphemeralPath: addOpts.allowEphemeralPath,
 	})
 	if err != nil {

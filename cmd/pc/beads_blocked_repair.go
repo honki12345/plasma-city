@@ -130,7 +130,7 @@ func blockedRepairScopes(cityPath string, cfg *config.City) []blockedRepairScope
 	if blockedRepairScopeEligible(cityPath, cfg, cityPath) {
 		scopes = append(scopes, blockedRepairScope{id: "city", root: cityPath})
 	}
-	for _, rig := range cfg.Rigs {
+	for _, rig := range storeOwningRigs(cfg.Rigs) {
 		root := strings.TrimSpace(rig.Path)
 		if root == "" || samePath(root, cityPath) {
 			continue

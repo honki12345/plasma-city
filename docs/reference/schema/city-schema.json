@@ -2601,6 +2601,14 @@
           "type": "string",
           "description": "Prefix overrides the auto-derived bead ID prefix for this rig."
         },
+        "beads": {
+          "type": "string",
+          "enum": [
+            "",
+            "city"
+          ],
+          "description": "Beads selects where this rig's beads live. Empty (the default) gives the\nrig its own store under \u003cpath\u003e/.beads. \"city\" registers the repository\nwithout a store of its own: nothing is created or edited inside the\nrepository, and every rig-store lookup resolves to the city store, so\ncity beads that name this repository (per-bead worktrees under\n.pc/worktrees/\u003crig\u003e/) are still visible to the closed-bead worktree\nreaper and the other rig-keyed passes."
+        },
         "default_branch": {
           "type": "string",
           "description": "DefaultBranch is the rig repository's mainline branch (e.g. \"main\",\n\"master\", \"develop\"). When set, routing formulas use this as the\ndefault merge target instead of probing origin/HEAD at sling time.\nCaptured by `pc rig add` from the rig's git config; set manually for\nrigs whose mainline isn't reachable via origin/HEAD."

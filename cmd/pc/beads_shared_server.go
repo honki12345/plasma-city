@@ -99,7 +99,7 @@ func ensureGCOwnedProxiedScopeSharedServerOff(cityPath, scopeRoot string) error 
 func gcOwnedProxiedScopeRoots(cityPath string, cfg *config.City) ([]string, []error) {
 	candidates := []string{cityPath}
 	if cfg != nil {
-		for _, rig := range cfg.Rigs {
+		for _, rig := range storeOwningRigs(cfg.Rigs) {
 			if rig.Path != "" {
 				candidates = append(candidates, rig.Path)
 			}

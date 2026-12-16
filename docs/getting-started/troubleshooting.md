@@ -461,6 +461,28 @@ Scope and caveats:
   defaults, so a hand-edited unit at pc's service path stays journal-only
   only on hosts where pc never manages the unit.
 
+## `pc register` or `pc start` Installed a LaunchAgent You Did Not Want
+
+When no supervisor service is installed, `pc register`, `pc init`, and
+`pc start` install pc's own platform service so the supervisor survives
+logout: a launchd plist in `~/Library/LaunchAgents/` on macOS
+(`com.plasmacity.supervisor.<pc-home>.plist` for a non-default `PC_HOME`) or a
+systemd user unit on Linux. Test harnesses and throwaway cities usually do not
+want that login item.
+
+Set `PC_SUPERVISOR_SERVICE=none` in the environment of those commands. pc then
+never writes a service file: a running supervisor is reused, otherwise one is
+forked (`pc supervisor start` behavior), and `pc supervisor install` refuses.
+
+```bash
+export PC_HOME="$TMPDIR/pc-test-home" PC_SUPERVISOR_SERVICE=none
+pc init --no-start "$TMPDIR/test-city"
+pc register "$TMPDIR/test-city"
+```
+
+To remove a plist that was already installed, run `pc supervisor uninstall`
+with the same `PC_HOME`.
+
 ## Delegating the Supervisor Lifecycle to an Operator-Managed systemd Unit
 
 By default `pc` owns the supervisor lifecycle: `pc start` installs and

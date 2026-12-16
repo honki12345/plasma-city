@@ -120,6 +120,10 @@ type ProvisionRequest struct {
 	Includes       []string
 	StartSuspended bool
 	Adopt          bool
+	// NoBeads registers the repository without a bead store of its own
+	// (beads = "city"): no .beads/ directory, routes, hooks, or .gitignore
+	// edit is made inside the repository. Incompatible with Adopt.
+	NoBeads bool
 	// GitURL, when set, is the remote the rig is cloned from at provisioning time
 	// via Deps.CloneGitURL (C3/G15). It is consumed by the clone and never
 	// persisted — no config.Rig field records it — so an embedded credential
@@ -184,6 +188,9 @@ func validateRequest(req ProvisionRequest) error {
 	}
 	if req.Path == "" {
 		return errors.New("rig: ProvisionRequest.Path is required")
+	}
+	if req.NoBeads && req.Adopt {
+		return errors.New("--no-beads and --adopt are mutually exclusive")
 	}
 	if !filepath.IsAbs(req.Path) {
 		// The caller resolves any CWD-relative input; an absolute path keeps a

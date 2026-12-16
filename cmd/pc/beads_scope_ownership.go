@@ -474,7 +474,7 @@ func providerOwnedLifecycleScopeRoots(cityPath, op string) ([]string, error) {
 	cfg, cfgErr := loadCityConfigWithoutBuiltinPackRefresh(cityPath, io.Discard)
 	if cfgErr == nil && cfg != nil {
 		resolveRigPaths(cityPath, cfg.Rigs)
-		for _, rig := range cfg.Rigs {
+		for _, rig := range storeOwningRigs(cfg.Rigs) {
 			if strings.TrimSpace(rig.Path) != "" {
 				add(rig.Path)
 			}
@@ -658,7 +658,7 @@ func validateProviderScopeOwnership(cityPath string, cfg *config.City) error {
 	}
 	resolveRigPaths(cityPath, cfg.Rigs)
 	configuredRigRoots := make([]string, 0, len(cfg.Rigs))
-	for _, rig := range cfg.Rigs {
+	for _, rig := range storeOwningRigs(cfg.Rigs) {
 		if strings.TrimSpace(rig.Path) == "" {
 			continue
 		}
@@ -722,7 +722,7 @@ func ensureFreshRigProviderOwnership(cityPath string, cfg *config.City) error {
 	// rig that needs one. Existing embedded and non-Dolt cities remain valid
 	// unchanged cities when no new scope is being added.
 	freshRigs := make([]config.Rig, 0, len(cfg.Rigs))
-	for _, rig := range cfg.Rigs {
+	for _, rig := range storeOwningRigs(cfg.Rigs) {
 		if strings.TrimSpace(rig.Path) == "" {
 			continue
 		}

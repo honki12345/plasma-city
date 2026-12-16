@@ -285,6 +285,9 @@ func startBeadsLifecycle(cityPath, _ string, cfg *config.City, stderr io.Writer)
 		return initCityBeadsError(err)
 	}
 	for i := range cfg.Rigs {
+		if cfg.Rigs[i].UsesCityBeads() {
+			continue
+		}
 		if strings.TrimSpace(cfg.Rigs[i].Path) == "" {
 			continue
 		}
@@ -2319,7 +2322,7 @@ func waitForAllBeadsScopesReadyAfterRecovery(ctx context.Context, cityPath strin
 		return nil
 	}
 	resolveRigPaths(cityPath, cfg.Rigs)
-	for _, rig := range cfg.Rigs {
+	for _, rig := range storeOwningRigs(cfg.Rigs) {
 		if strings.TrimSpace(rig.Path) == "" {
 			continue
 		}
@@ -2970,6 +2973,9 @@ func normalizeCanonicalBdScopeFiles(cityPath string, cfg *config.City, warns ...
 		}
 	}
 	for i := range cfg.Rigs {
+		if cfg.Rigs[i].UsesCityBeads() {
+			continue
+		}
 		providerOwned, err := scopeProviderOwned(cityPath, cfg.Rigs[i].Path)
 		if err != nil {
 			return fmt.Errorf("classifying rig %q provider ownership: %w", cfg.Rigs[i].Name, err)
@@ -3304,6 +3310,9 @@ func validateCanonicalCompatDoltDrift(cityPath string, cfg *config.City) error {
 		}
 	}
 	for i := range cfg.Rigs {
+		if cfg.Rigs[i].UsesCityBeads() {
+			continue
+		}
 		rig := normalizedRigConfig(cityPath, cfg.Rigs[i])
 		rigResolved, err := contract.ResolveScopeConfigState(fsys.OSFS{}, cityPath, rig.Path, rig.EffectivePrefix())
 		if err != nil {
