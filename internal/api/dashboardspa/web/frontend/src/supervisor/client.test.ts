@@ -1082,6 +1082,29 @@ describe('supervisor client wrapper', () => {
     );
   });
 
+  it('reads the workflow & rules view for a city, optionally one formula', async () => {
+    const fetchSpy = vi.fn(
+      async (_input: RequestInfo | URL) =>
+        new Response(JSON.stringify({ formulas: [], partial: false }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+    const api = createSupervisorApi({
+      baseUrl: 'http://pc-supervisor.test',
+      fetch: fetchSpy as typeof fetch,
+    });
+
+    await expect(api.workflowRules('test-city')).resolves.toMatchObject({ formulas: [] });
+    await api.workflowRules('test-city', 'card-flow');
+    expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
+      'http://pc-supervisor.test/v0/city/test-city/workflow-rules',
+    );
+    expect(requestedUrl(fetchSpy.mock.calls[1]?.[0])).toBe(
+      'http://pc-supervisor.test/v0/city/test-city/workflow-rules?formula=card-flow',
+    );
+  });
+
   it('normalizes supervisor error responses', async () => {
     const fetchSpy = vi.fn(
       async () =>
@@ -1338,6 +1361,7 @@ describe('supervisor client wrapper', () => {
       closeBead: vi.fn(),
       beadComments: vi.fn(),
       reviewBead: vi.fn(),
+      workflowRules: vi.fn(),
       sling: vi.fn(),
       cityEventStreamUrl: vi.fn(() => '/pc-supervisor/v0/city/test-city/events/stream'),
       sessionStreamUrl: vi.fn(() => '/pc-supervisor/v0/city/test-city/session/pc-session-1/stream'),
