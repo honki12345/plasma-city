@@ -147,7 +147,7 @@ func parseLifecycleSteps(stderr string) map[string]int64 {
 
 // printPerfReport writes a human-readable perf table to w.
 func printPerfReport(w io.Writer, r perfReport) {
-	fmt.Fprintf(w, "\ngc perf %s (%d iterations)\n\n", r.Scenario, r.Iterations) //nolint:errcheck
+	fmt.Fprintf(w, "\npc perf %s (%d iterations)\n\n", r.Scenario, r.Iterations) //nolint:errcheck
 	// Collect all step names in stable order.
 	stepNames := map[string]struct{}{}
 	for _, res := range r.Results {

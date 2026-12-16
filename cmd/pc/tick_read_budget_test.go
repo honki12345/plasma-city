@@ -338,7 +338,7 @@ func budgetOrphanRuntime(t *testing.T) (*latencyStore, *CityRuntime) {
 	t.Helper()
 	seed := append(budgetUnroutedBeads(8), detachedOrphanSessionBead(), detachedOrphanWorkBead("D-1"))
 	store := &latencyStore{Store: beads.NewMemStoreFrom(0, seed, nil)}
-	return store, &CityRuntime{cityName: "city", standaloneCityStore: store, logPrefix: "gc", stderr: io.Discard}
+	return store, &CityRuntime{cityName: "city", standaloneCityStore: store, logPrefix: "pc", stderr: io.Discard}
 }
 
 func budgetCompletionsCorpus(t *testing.T) (*latencyStore, events.Provider, []string) {

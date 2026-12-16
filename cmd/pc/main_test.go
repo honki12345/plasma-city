@@ -3193,8 +3193,8 @@ func TestRunWizardDefaults(t *testing.T) {
 	if !wiz.interactive {
 		t.Error("expected interactive = true")
 	}
-	if wiz.configName != "plasmacity" {
-		t.Errorf("configName = %q, want %q", wiz.configName, "plasmacity")
+	if wiz.configName != "minimal" {
+		t.Errorf("configName = %q, want %q", wiz.configName, "minimal")
 	}
 	if wiz.defaultProvider != "claude" {
 		t.Errorf("defaultProvider = %q, want %q", wiz.defaultProvider, "claude")
@@ -3222,8 +3222,8 @@ func TestRunWizardNilStdin(t *testing.T) {
 	if wiz.interactive {
 		t.Error("expected interactive = false for nil stdin")
 	}
-	if wiz.configName != "plasmacity" {
-		t.Errorf("configName = %q, want %q", wiz.configName, "plasmacity")
+	if wiz.configName != "minimal" {
+		t.Errorf("configName = %q, want %q", wiz.configName, "minimal")
 	}
 	if wiz.provider != "" {
 		t.Errorf("provider = %q, want empty", wiz.provider)
@@ -3263,7 +3263,7 @@ func TestRunWizardSelectCodex(t *testing.T) {
 
 func TestRunWizardCustomTemplate(t *testing.T) {
 	// Select custom template → skips agent question, returns minimal config.
-	stdin := strings.NewReader("4\n")
+	stdin := strings.NewReader("2\n")
 	var stdout bytes.Buffer
 	wiz := runWizard(stdin, &stdout)
 
@@ -3283,29 +3283,19 @@ func TestRunWizardCustomTemplate(t *testing.T) {
 	}
 }
 
-func TestRunWizardGastownTemplate(t *testing.T) {
+func TestRunWizardRemovedGastownChoiceFallsBackToMinimal(t *testing.T) {
 	stubWizardProviderReadiness(t, "claude")
-	// Select gastown template + default agent.
-	stdin := strings.NewReader("3\n")
-	var stdout bytes.Buffer
-	wiz := runWizard(stdin, &stdout)
-
-	if wiz.configName != "gastown" {
-		t.Errorf("configName = %q, want %q", wiz.configName, "gastown")
-	}
-	if wiz.defaultProvider != "claude" {
-		t.Errorf("defaultProvider = %q, want claude", wiz.defaultProvider)
-	}
-}
-
-func TestRunWizardGastownByName(t *testing.T) {
-	stubWizardProviderReadiness(t, "claude")
+	// "gastown" was a wizard choice upstream; Plasma City no longer ships that
+	// pack, so the name is treated as an unknown template.
 	stdin := strings.NewReader("gastown\n")
 	var stdout bytes.Buffer
 	wiz := runWizard(stdin, &stdout)
 
-	if wiz.configName != "gastown" {
-		t.Errorf("configName = %q, want %q", wiz.configName, "gastown")
+	if wiz.configName != "minimal" {
+		t.Errorf("configName = %q, want %q", wiz.configName, "minimal")
+	}
+	if !strings.Contains(stdout.String(), `Unknown template "gastown", using minimal.`) {
+		t.Errorf("stdout missing unknown-template notice: %q", stdout.String())
 	}
 }
 
@@ -3366,8 +3356,8 @@ func TestRunWizardEOFStdin(t *testing.T) {
 	wiz := runWizard(stdin, &stdout)
 
 	// EOF means default for both questions.
-	if wiz.configName != "plasmacity" {
-		t.Errorf("configName = %q, want %q", wiz.configName, "plasmacity")
+	if wiz.configName != "minimal" {
+		t.Errorf("configName = %q, want %q", wiz.configName, "minimal")
 	}
 	if wiz.defaultProvider != "claude" {
 		t.Errorf("defaultProvider = %q, want %q", wiz.defaultProvider, "claude")
@@ -3476,55 +3466,6 @@ func TestDoInitWithCustomCommand(t *testing.T) {
 	}
 	if len(explicitAgents(cfg.Agents)) != 1 {
 		t.Fatalf("len(explicitAgents) = %d, want 1", len(explicitAgents(cfg.Agents)))
-	}
-}
-
-func TestDoInitWithGastownTemplate(t *testing.T) {
-	f := fsys.NewFake()
-	wiz := wizardConfig{
-		interactive: true,
-		configName:  "gastown",
-		provider:    "claude",
-	}
-
-	var stdout, stderr bytes.Buffer
-	code := doInit(f, "/bright-lights", wiz, "", &stdout, &stderr, false)
-	if code != 0 {
-		t.Fatalf("doInit = %d, want 0; stderr: %s", code, stderr.String())
-	}
-
-	// Verify output message.
-	out := stdout.String()
-	if !strings.Contains(out, "Created gastown config") {
-		t.Errorf("stdout missing gastown message: %q", out)
-	}
-
-	// Verify written config has gastown shape.
-	data := f.Files[filepath.Join("/bright-lights", "city.toml")]
-	cfg, err := config.Parse(data)
-	if err != nil {
-		t.Fatalf("parsing written config: %v", err)
-	}
-	if cfg.Workspace.Provider != "claude" {
-		t.Errorf("Workspace.Provider = %q, want %q", cfg.Workspace.Provider, "claude")
-	}
-	if got := cfg.Workspace.LegacyIncludes(); len(got) != 0 {
-		t.Errorf("Workspace.Includes = %v, want none (builtin packs compose via pack.toml imports)", got)
-	}
-	if len(cfg.Workspace.LegacyDefaultRigIncludes()) != 0 {
-		t.Errorf("Workspace.DefaultRigIncludes = %v, want empty", cfg.Workspace.LegacyDefaultRigIncludes())
-	}
-	// No inline agents.
-	if len(cfg.Agents) != 0 {
-		t.Errorf("len(Agents) = %d, want 0 (agents come from pack)", len(cfg.Agents))
-	}
-	packToml := string(f.Files[filepath.Join("/bright-lights", "pack.toml")])
-	if !strings.Contains(packToml, "[imports.gastown]") || !strings.Contains(string(data), "[defaults.rig.imports.gastown]") {
-		t.Errorf("pack.toml missing gastown pack wiring:\n%s", packToml)
-	}
-	// Daemon config.
-	if cfg.Daemon.PatrolInterval != "30s" {
-		t.Errorf("Daemon.PatrolInterval = %q, want %q", cfg.Daemon.PatrolInterval, "30s")
 	}
 }
 
@@ -3760,44 +3701,6 @@ func TestInitWizardConfigFromFlagsRejectsUnknownTemplate(t *testing.T) {
 	template, _ := cmd.Flags().GetString("template")
 	if _, _, err := initWizardConfigFromFlags(cmd, "", "", nil, template, "", hostedDoltInitOptions{}, false); err == nil {
 		t.Fatal("expected error for unknown template")
-	}
-}
-
-func TestCmdInitTemplateFlagSelectsGastown(t *testing.T) {
-	t.Setenv("PC_BEADS", "file")
-	t.Setenv("PC_DOLT", "skip")
-	configureIsolatedRuntimeEnv(t)
-
-	cityPath := filepath.Join(t.TempDir(), "bright-lights")
-	var stdout, stderr bytes.Buffer
-	code := run([]string{"init", "--template", "gastown", "--default-provider", "claude", "--skip-provider-readiness", cityPath}, &stdout, &stderr)
-	if code != 0 {
-		t.Fatalf("run init --template gastown = %d; stderr=%q stdout=%q", code, stderr.String(), stdout.String())
-	}
-
-	data, err := os.ReadFile(filepath.Join(cityPath, "city.toml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := config.Parse(data)
-	if err != nil {
-		t.Fatalf("parsing city.toml: %v", err)
-	}
-	if cfg.Workspace.Provider != "claude" {
-		t.Errorf("Workspace.Provider = %q, want claude", cfg.Workspace.Provider)
-	}
-	if _, ok := cfg.Providers["claude"]; !ok {
-		t.Fatalf("Providers = %v, want explicit claude alias", cfg.Providers)
-	}
-	if _, ok := cfg.Defaults.Rig.Imports["gastown"]; !ok {
-		t.Fatalf("Defaults.Rig.Imports = %v, want gastown import", cfg.Defaults.Rig.Imports)
-	}
-	packToml, err := os.ReadFile(filepath.Join(cityPath, "pack.toml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(packToml), "[imports.gastown]") {
-		t.Fatalf("pack.toml missing gastown import:\n%s", string(packToml))
 	}
 }
 

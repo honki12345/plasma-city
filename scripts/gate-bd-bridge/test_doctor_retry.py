@@ -82,7 +82,7 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(code, dr.EXIT_FAIL, detail)
 
     def test_no_report_fails(self):
-        code, _ = self.classify_text("$ gcity doctor --json\ngc doctor: panic\n\n[exit 1]\n")
+        code, _ = self.classify_text("$ gcity doctor --json\npc doctor: panic\n\n[exit 1]\n")
         self.assertEqual(code, dr.EXIT_FAIL)
 
     def test_cli_exit_codes(self):

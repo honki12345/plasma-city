@@ -149,13 +149,13 @@ func initCityWithManagedDoltRecovery(t *testing.T, env []string, configPath, cit
 
 	startOut, startErr := runGCDoltWithEnv(env, "", "start", cityDir)
 	if startErr != nil && !isGCStartAlreadyRunning(startOut) && !isTransientManagedDoltInitFailure(startOut) {
-		t.Fatalf("pc init failed after transient managed Dolt startup failure: %v\ninit output: %s\ngc start recovery failed: %v\nstart output: %s", err, out, startErr, startOut)
+		t.Fatalf("pc init failed after transient managed Dolt startup failure: %v\ninit output: %s\npc start recovery failed: %v\nstart output: %s", err, out, startErr, startOut)
 	}
 	if readyOut, readyErr := waitForManagedDoltCityReady(env, cityDir, 20*time.Second); readyErr == nil {
 		t.Log("recovered partially initialized city after transient managed Dolt startup failure")
 		return
 	} else {
-		t.Fatalf("pc init failed after transient managed Dolt startup failure: %v\ninit output: %s\ngc start recovery failed: %v\nstart output: %s\ncity never became ready: %v\nlast bd output: %s", err, out, startErr, startOut, readyErr, readyOut)
+		t.Fatalf("pc init failed after transient managed Dolt startup failure: %v\ninit output: %s\npc start recovery failed: %v\nstart output: %s\ncity never became ready: %v\nlast bd output: %s", err, out, startErr, startOut, readyErr, readyOut)
 	}
 }
 

@@ -344,8 +344,8 @@ func TestRouteMaintenanceDoltGC_WaitFailure(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("exit = %d, want 1 (wait + failure); stdout=%q", code, stdout.String())
 	}
-	if !strings.Contains(stdout.String(), "stage=pc") {
-		t.Errorf("stdout missing stage=pc:\n%s", stdout.String())
+	if !strings.Contains(stdout.String(), "stage=gc") {
+		t.Errorf("stdout missing stage=gc:\n%s", stdout.String())
 	}
 }
 

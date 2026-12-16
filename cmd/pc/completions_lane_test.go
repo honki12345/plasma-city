@@ -189,7 +189,7 @@ func TestCompletionsSweepAlwaysReportsItselfAndItsDarkStores(t *testing.T) {
 		cityBeadStore: beads.NewMemStore(),
 		eventProv:     events.NewFake(),
 	}
-	cr := &CityRuntime{cityName: "test-city", cityPath: t.TempDir(), cfg: cs.cfg, cs: cs, logPrefix: "gc", stderr: &stderr}
+	cr := &CityRuntime{cityName: "test-city", cityPath: t.TempDir(), cfg: cs.cfg, cs: cs, logPrefix: "pc", stderr: &stderr}
 
 	cr.runCompletionsSweepChunk(&executionevent.CompletionBackstop{}, cr.completionsLaneOf(), backstopReasonCadence)
 	if got := stderr.String(); !strings.Contains(got, "completions sweep: reason=cadence converged") {
@@ -254,7 +254,7 @@ func TestCompletionsStartupSweepRepairsCrashWindowGap(t *testing.T) {
 		cityBeadStore: backing,
 		eventProv:     ep,
 	}
-	cr := &CityRuntime{cityName: "test-city", cityPath: t.TempDir(), cfg: cs.cfg, cs: cs, logPrefix: "gc", stderr: &bytes.Buffer{}}
+	cr := &CityRuntime{cityName: "test-city", cityPath: t.TempDir(), cfg: cs.cfg, cs: cs, logPrefix: "pc", stderr: &bytes.Buffer{}}
 	lane := cr.completionsLaneOf()
 
 	reason, due := lane.sweepDue(time.Now())

@@ -393,11 +393,11 @@ func TestCoreDrainAckViolationsRecognizesTheFailClosedClose(t *testing.T) {
 		wantOK bool
 	}{
 		{name: "bare ack", block: "pc runtime drain-ack\nexit"},
-		{name: "work bead only", block: "pc bd close \"$WORK_BEAD_ID\" || exit 1\ngc runtime drain-ack"},
-		{name: "close without fail-closed", block: "STEP_BEAD_ID=$(pc hook current --id-only) || exit 1\ngc bd update \"$STEP_BEAD_ID\" --status=closed\ngc runtime drain-ack"},
-		{name: "close not from the claim", block: "pc bd update \"$STEP_BEAD_ID\" --status=closed || exit 1\ngc runtime drain-ack"},
-		{name: "claimed step closed first", block: "STEP_BEAD_ID=$(pc hook current --id-only) || exit 1\ngc bd update \"$STEP_BEAD_ID\" --set-metadata pc.outcome=pass --status=closed || exit 1\ngc runtime drain-ack", wantOK: true},
-		{name: "ack before close", block: "STEP_BEAD_ID=$(pc hook current --id-only) || exit 1\ngc runtime drain-ack\ngc bd update \"$STEP_BEAD_ID\" --status=closed || exit 1"},
+		{name: "work bead only", block: "pc bd close \"$WORK_BEAD_ID\" || exit 1\npc runtime drain-ack"},
+		{name: "close without fail-closed", block: "STEP_BEAD_ID=$(pc hook current --id-only) || exit 1\npc bd update \"$STEP_BEAD_ID\" --status=closed\npc runtime drain-ack"},
+		{name: "close not from the claim", block: "pc bd update \"$STEP_BEAD_ID\" --status=closed || exit 1\npc runtime drain-ack"},
+		{name: "claimed step closed first", block: "STEP_BEAD_ID=$(pc hook current --id-only) || exit 1\npc bd update \"$STEP_BEAD_ID\" --set-metadata pc.outcome=pass --status=closed || exit 1\npc runtime drain-ack", wantOK: true},
+		{name: "ack before close", block: "STEP_BEAD_ID=$(pc hook current --id-only) || exit 1\npc runtime drain-ack\npc bd update \"$STEP_BEAD_ID\" --status=closed || exit 1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			v := coreDrainAckViolations("```bash\n" + tc.block + "\n```")

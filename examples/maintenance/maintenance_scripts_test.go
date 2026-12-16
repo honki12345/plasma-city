@@ -6110,7 +6110,7 @@ exit 0
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if strings.Contains(string(gcData), "SPAWN_STORM:") {
-		t.Fatalf("alerted again at count 3 past threshold 2; the trigger is edge-triggered, not level-triggered\ngc log:\n%s", gcData)
+		t.Fatalf("alerted again at count 3 past threshold 2; the trigger is edge-triggered, not level-triggered\npc log:\n%s", gcData)
 	}
 }
 

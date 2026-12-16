@@ -304,7 +304,7 @@ func TestScanUnknownFlagsDetectsTypoInCompoundSubcommand(t *testing.T) {
 }
 
 func TestScanUnknownFlagsReportsCorrectLineNumbers(t *testing.T) {
-	source := "line one is fine\ngc bd update <id> --asignee bob\nline three is fine too"
+	source := "line one is fine\npc bd update <id> --asignee bob\nline three is fine too"
 	findings := ScanUnknownFlags([]byte(source))
 	if len(findings) != 1 {
 		t.Fatalf("ScanUnknownFlags() = %v, want exactly 1 finding", findings)

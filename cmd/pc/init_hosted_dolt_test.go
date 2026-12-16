@@ -19,7 +19,7 @@ func initHostedCity(t *testing.T) (cityPath, prefix string) {
 	t.Setenv("PC_DOLT", "") // exercise the external defer branch, not gcDoltSkip
 	cityPath = filepath.Join(t.TempDir(), "hosted-city")
 	wiz := wizardConfig{
-		configName:      "plasmacity",
+		configName:      "minimal",
 		defaultProvider: "claude",
 		provider:        "claude",
 		providers:       []string{"claude"},
@@ -285,7 +285,7 @@ func TestInitWizardConfigFromFlagsHostedDoltDefaultTemplateRequiresProvider(t *t
 func TestDoInitWritesCanonicalHostedDoltConfig(t *testing.T) {
 	cityPath := filepath.Join(t.TempDir(), "hosted-city")
 	wiz := wizardConfig{
-		configName:      "plasmacity",
+		configName:      "minimal",
 		defaultProvider: "claude",
 		provider:        "claude",
 		providers:       []string{"claude"},
@@ -440,7 +440,7 @@ func TestGcInitCommandHostedDoltEnvOnlyEndpoint(t *testing.T) {
 	cmd.SilenceUsage = true
 	cmd.SilenceErrors = true
 	cmd.SetArgs([]string{
-		"--template", "plasmacity",
+		"--template", "minimal",
 		"--default-provider", "claude",
 		"--skip-provider-readiness",
 		"--no-start",
@@ -502,7 +502,7 @@ func TestDoInitHostedDoltRequiresBdBackedProvider(t *testing.T) {
 	t.Setenv("PC_DOLT", "")
 	cityPath := filepath.Join(t.TempDir(), "file-city")
 	wiz := wizardConfig{
-		configName:      "plasmacity",
+		configName:      "minimal",
 		defaultProvider: "claude",
 		provider:        "claude",
 		providers:       []string{"claude"},
@@ -530,7 +530,7 @@ func TestDoInitHostedDoltRejectsDoltliteBackend(t *testing.T) {
 	t.Setenv("PC_DOLT", "")
 	cityPath := filepath.Join(t.TempDir(), "doltlite-city")
 	wiz := wizardConfig{
-		configName:      "plasmacity",
+		configName:      "minimal",
 		defaultProvider: "claude",
 		provider:        "claude",
 		providers:       []string{"claude"},
@@ -559,7 +559,7 @@ func TestGcInitCommandHostedDoltRejectsDoltliteBackend(t *testing.T) {
 	cmd.SilenceUsage = true
 	cmd.SilenceErrors = true
 	cmd.SetArgs([]string{
-		"--template", "plasmacity",
+		"--template", "minimal",
 		"--default-provider", "claude",
 		"--skip-provider-readiness",
 		"--no-start",
@@ -592,7 +592,7 @@ func TestGcInitCommandHostedDoltRejectsFileBackend(t *testing.T) {
 	cmd.SilenceUsage = true
 	cmd.SilenceErrors = true
 	cmd.SetArgs([]string{
-		"--template", "plasmacity",
+		"--template", "minimal",
 		"--default-provider", "claude",
 		"--skip-provider-readiness",
 		"--no-start",
@@ -633,7 +633,7 @@ func TestGcInitCommandBeadsSelectorMatrix(t *testing.T) {
 			cmd := newInitCmd(&stdout, &stderr)
 			cmd.SilenceUsage = true
 			cmd.SilenceErrors = true
-			args := []string{"--template", "plasmacity", "--default-provider", "claude", "--skip-provider-readiness", "--no-start", "--beads-transport", tc.transport, "--beads-target", tc.target}
+			args := []string{"--template", "minimal", "--default-provider", "claude", "--skip-provider-readiness", "--no-start", "--beads-transport", tc.transport, "--beads-target", tc.target}
 			if tc.target == "external" {
 				args = append(args, "--dolt-host", "gateway.example.com", "--dolt-port", "4406", "--dolt-database", "bd_prj_x", "--dolt-project-id", "prj_x")
 			}
@@ -808,7 +808,7 @@ printf '%s\n' "$op" >> "$PC_TEST_PROVIDER_LOG"
 			t.Setenv("PC_TEST_PROVIDER_LOG", providerLog)
 			t.Setenv("PC_DOLT", "")
 
-			args := []string{"--template", "plasmacity", "--default-provider", "claude", "--skip-provider-readiness", "--no-start", "--beads-transport", tc.transport, "--beads-target", tc.target}
+			args := []string{"--template", "minimal", "--default-provider", "claude", "--skip-provider-readiness", "--no-start", "--beads-transport", tc.transport, "--beads-target", tc.target}
 			if tc.target == "external" {
 				args = append(args, "--dolt-host", "gateway.example.com", "--dolt-port", "4406", "--dolt-database", "bd_selector", "--dolt-project-id", "selector")
 			}

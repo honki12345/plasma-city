@@ -1092,7 +1092,7 @@ func TestReaperClosesAnOrphanedWispSubtreeLeafFirst(t *testing.T) {
 	got := strings.Fields(f.read(t, closed))
 	want := []string{"w-grandleaf", "w-leaf", "w-leaf2", "w-mid"}
 	if len(got) != 4 || got[0] != "w-grandleaf" || got[3] != "w-mid" {
-		t.Fatalf("close order = %v, want deepest first ending with the subtree root (%v)\ngc log:\n%s\nbd log:\n%s", got, want, f.read(t, f.gcLog), f.read(t, f.bdLog))
+		t.Fatalf("close order = %v, want deepest first ending with the subtree root (%v)\npc log:\n%s\nbd log:\n%s", got, want, f.read(t, f.gcLog), f.read(t, f.bdLog))
 	}
 	if v := f.read(t, closed+".violations"); v != "" {
 		t.Fatalf("reaper force-closed a bead that still had an open child:\n%s", v)

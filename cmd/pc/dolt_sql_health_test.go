@@ -246,7 +246,7 @@ set -eu
 printf '%s\n' "$*" >> "$INVOCATION_FILE"
 case "$*" in
   *"sql -r csv -q SHOW DATABASES"*)
-    printf 'Database\ngascity\ninformation_schema\nwith-hyphen\n__gc_probe\n'
+    printf 'Database\nplasmacity\ninformation_schema\nwith-hyphen\n__gc_probe\n'
     exit 0
     ;;
   *"DROP DATABASE IF EXISTS __gc_probe"*)

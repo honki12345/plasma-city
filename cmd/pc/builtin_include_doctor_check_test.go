@@ -148,16 +148,16 @@ func TestBuiltinImportDoctorCheck_MigratesOptionalCanonicalWorkspaceIncludes(t *
 	t.Setenv("PC_BEADS", "file")
 	dir := writeBuiltinImportTestCity(t, `[workspace]
 name = "demo"
-includes = [".pc/system/packs/gastown"]
+includes = [".pc/system/packs/dolt"]
 
 [beads]
 provider = "file"
 `)
-	stale := filepath.Join(dir, citylayout.SystemPacksRoot, "gastown")
+	stale := filepath.Join(dir, citylayout.SystemPacksRoot, "dolt")
 	if err := os.MkdirAll(stale, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(stale, "pack.toml"), []byte("[pack]\nname = \"gastown\"\nschema = 2\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(stale, "pack.toml"), []byte("[pack]\nname = \"dolt\"\nschema = 2\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -165,8 +165,8 @@ provider = "file"
 	if err != nil {
 		t.Fatalf("loading fixture config: %v", err)
 	}
-	if !config.ReachablePackNames(cfg, fsys.OSFS{}, dir)["gastown"] {
-		t.Fatal("fixture does not compose gastown through the legacy include")
+	if !config.ReachablePackNames(cfg, fsys.OSFS{}, dir)["dolt"] {
+		t.Fatal("fixture does not compose dolt through the legacy include")
 	}
 
 	check := newBuiltinImportDoctorCheck(dir)
@@ -174,8 +174,8 @@ provider = "file"
 	if r.Status != doctor.StatusError {
 		t.Fatalf("Run() status = %v, want error for the legacy include; message=%s", r.Status, r.Message)
 	}
-	if !strings.Contains(strings.Join(r.Details, "\n"), "legacy-system-packs-include | .pc/system/packs/gastown") {
-		t.Fatalf("Run() details = %v, want legacy-system-packs-include entry for gastown", r.Details)
+	if !strings.Contains(strings.Join(r.Details, "\n"), "legacy-system-packs-include | .pc/system/packs/dolt") {
+		t.Fatalf("Run() details = %v, want legacy-system-packs-include entry for dolt", r.Details)
 	}
 
 	if err := check.Fix(nil); err != nil {
@@ -189,25 +189,25 @@ provider = "file"
 	if strings.Contains(string(cityData), ".pc/system/packs") {
 		t.Fatalf("city.toml after fix still references .pc/system/packs:\n%s", cityData)
 	}
-	gastownSource, ok := builtinpacks.CanonicalImportSource("gastown")
+	doltSource, ok := builtinpacks.CanonicalImportSource("dolt")
 	if !ok {
-		t.Fatal("bundled gastown pack not registered")
+		t.Fatal("bundled dolt pack not registered")
 	}
 	packManifest, err := loadCityPackManifestFS(fsys.OSFS{}, dir)
 	if err != nil {
 		t.Fatalf("re-reading pack.toml manifest: %v", err)
 	}
-	wantGastown := config.Import{Source: gastownSource, Version: config.BundledSourcePinnedVersion(gastownSource)}
-	if got := packManifest.Imports["gastown"]; got != wantGastown {
-		t.Errorf("pack.toml import gastown after fix = %+v, want %+v (the stripped include's replacement must land)", got, wantGastown)
+	wantDolt := config.Import{Source: doltSource, Version: config.BundledSourcePinnedVersion(doltSource)}
+	if got := packManifest.Imports["dolt"]; got != wantDolt {
+		t.Errorf("pack.toml import dolt after fix = %+v, want %+v (the stripped include's replacement must land)", got, wantDolt)
 	}
 
 	cfg, err = loadCityConfigWithoutBuiltinPackRefresh(dir, io.Discard)
 	if err != nil {
 		t.Fatalf("loading migrated config: %v", err)
 	}
-	if !config.ReachablePackNames(cfg, fsys.OSFS{}, dir)["gastown"] {
-		t.Fatal("gastown is no longer reachable after Fix — the migration narrowed the composed pack set")
+	if !config.ReachablePackNames(cfg, fsys.OSFS{}, dir)["dolt"] {
+		t.Fatal("dolt is no longer reachable after Fix — the migration narrowed the composed pack set")
 	}
 
 	if r := check.Run(nil); r.Status != doctor.StatusOK {
@@ -232,16 +232,16 @@ func TestMigrateThenDoctorCompletesBuiltinSystemPackConversion(t *testing.T) {
 	t.Setenv("PC_BEADS", "file")
 	dir := writeBuiltinImportTestCity(t, `[workspace]
 name = "demo"
-includes = [".pc/system/packs/gastown"]
+includes = [".pc/system/packs/dolt"]
 
 [beads]
 provider = "file"
 `)
-	stale := filepath.Join(dir, citylayout.SystemPacksRoot, "gastown")
+	stale := filepath.Join(dir, citylayout.SystemPacksRoot, "dolt")
 	if err := os.MkdirAll(stale, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(stale, "pack.toml"), []byte("[pack]\nname = \"gastown\"\nschema = 2\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(stale, "pack.toml"), []byte("[pack]\nname = \"dolt\"\nschema = 2\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -255,7 +255,7 @@ provider = "file"
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(cityData), ".pc/system/packs/gastown") {
+	if !strings.Contains(string(cityData), ".pc/system/packs/dolt") {
 		t.Fatalf("migrate must preserve the builtin system-pack include for the doctor step; city.toml:\n%s", cityData)
 	}
 
@@ -272,17 +272,17 @@ provider = "file"
 	if strings.Contains(string(cityData), ".pc/system/packs") {
 		t.Fatalf("city.toml after doctor --fix still references .pc/system/packs:\n%s", cityData)
 	}
-	gastownSource, ok := builtinpacks.CanonicalImportSource("gastown")
+	doltSource, ok := builtinpacks.CanonicalImportSource("dolt")
 	if !ok {
-		t.Fatal("bundled gastown pack not registered")
+		t.Fatal("bundled dolt pack not registered")
 	}
 	packManifest, err := loadCityPackManifestFS(fsys.OSFS{}, dir)
 	if err != nil {
 		t.Fatalf("re-reading pack.toml manifest: %v", err)
 	}
-	wantGastown := config.Import{Source: gastownSource, Version: config.BundledSourcePinnedVersion(gastownSource)}
-	if got := packManifest.Imports["gastown"]; got != wantGastown {
-		t.Errorf("pack.toml import gastown after the migrate→doctor two-step = %+v, want %+v", got, wantGastown)
+	wantDolt := config.Import{Source: doltSource, Version: config.BundledSourcePinnedVersion(doltSource)}
+	if got := packManifest.Imports["dolt"]; got != wantDolt {
+		t.Errorf("pack.toml import dolt after the migrate→doctor two-step = %+v, want %+v", got, wantDolt)
 	}
 
 	// The two-step output must be self-consistent: the doctor check is clean
@@ -1117,7 +1117,7 @@ source = ".pc/system/packs/maintenance"
 	if !strings.Contains(details, "legacy-system-packs-manual | legacy-wave1.toml rigs[demo].imports.gt.source") {
 		t.Errorf("Run() details missing manual entry for the fragment gastown import source:\n%s", details)
 	}
-	if !strings.Contains(details, "public gascity-packs source") {
+	if !strings.Contains(details, "Plasma City does not ship it") {
 		t.Errorf("Run() details missing public-source guidance for the fragment gastown import:\n%s", details)
 	}
 	if !strings.Contains(details, "legacy-system-packs-manual | legacy-wave1.toml rigs[demo].imports.legacy-maintenance.source") {

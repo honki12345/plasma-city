@@ -293,7 +293,7 @@ func waitForGraphWorkflowRootForInputConvoy(t *testing.T, cityDir, inputConvoyID
 		time.Sleep(200 * time.Millisecond)
 	}
 	inputConvoy := showBead(t, cityDir, inputConvoyID)
-	t.Fatalf("timed out waiting for graph.v2 workflow root for input convoy %s: %v\ngc sling output:\n%s\ninput convoy:\n%+v\nbd list:\n%s", inputConvoyID, lastErr, slingOutput, inputConvoy, lastList)
+	t.Fatalf("timed out waiting for graph.v2 workflow root for input convoy %s: %v\npc sling output:\n%s\ninput convoy:\n%+v\nbd list:\n%s", inputConvoyID, lastErr, slingOutput, inputConvoy, lastList)
 	return ""
 }
 

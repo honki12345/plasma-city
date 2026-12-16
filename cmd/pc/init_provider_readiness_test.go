@@ -873,7 +873,7 @@ func TestCmdInitResumesFinalizeForExistingCity(t *testing.T) {
 	cityPath := filepath.Join(t.TempDir(), "bright-lights")
 	var initStdout, initStderr bytes.Buffer
 	code := doInit(fsys.OSFS{}, cityPath, wizardConfig{
-		configName: "gastown",
+		configName: "minimal",
 		provider:   "claude",
 	}, "", &initStdout, &initStderr, false)
 	if code != 0 {
@@ -935,11 +935,23 @@ func TestLoadInitProviderPreflightConfigFallsBackForUninstalledRemoteImports(t *
 	cityPath := filepath.Join(t.TempDir(), "bright-lights")
 	var initStdout, initStderr bytes.Buffer
 	code := doInit(fsys.OSFS{}, cityPath, wizardConfig{
-		configName: "gastown",
+		configName: "minimal",
 		provider:   "claude",
 	}, "", &initStdout, &initStderr, false)
 	if code != 0 {
 		t.Fatalf("doInit = %d, want 0: %s", code, initStderr.String())
+	}
+
+	// Declare a remote import that is not bundled and not installed, the shape
+	// the preflight must tolerate before "pc import install" runs.
+	packPath := filepath.Join(cityPath, "pack.toml")
+	packData, err := os.ReadFile(packPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	packData = append(packData, []byte("\n[imports.extra]\nsource = \""+initRemoteImportTestSource+"\"\nversion = \""+initRemoteImportTestVersion+"\"\n")...)
+	if err := os.WriteFile(packPath, packData, 0o644); err != nil {
+		t.Fatal(err)
 	}
 
 	cfg, err := loadInitProviderPreflightConfig(cityPath)

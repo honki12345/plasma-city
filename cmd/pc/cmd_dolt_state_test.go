@@ -1923,7 +1923,7 @@ set -eu
 printf '%s\n' "$*" >> "$INVOCATION_FILE"
 case "$*" in
   *"sql -r csv -q SHOW DATABASES"*)
-    printf 'Database\ngascity\ninformation_schema\nmysql\ndolt\ndolt_cluster\n__gc_probe\n'
+    printf 'Database\nplasmacity\ninformation_schema\nmysql\ndolt\ndolt_cluster\n__gc_probe\n'
     exit 0
     ;;
   *"CREATE TABLE IF NOT EXISTS"*"__gc_read_only_probe"*)
@@ -1966,7 +1966,7 @@ set -eu
 printf '%s\n' "$*" >> "$INVOCATION_FILE"
 case "$*" in
   *"sql -r csv -q SHOW DATABASES"*)
-    printf 'Database\ngascity\n'
+    printf 'Database\nplasmacity\n'
     exit 0
     ;;
   *)
@@ -2038,7 +2038,7 @@ set -eu
 printf '%s\n' "$*" >> "$INVOCATION_FILE"
 case "$*" in
   *"sql -r csv -q SHOW DATABASES"*)
-    printf 'Database\ngascity\ninformation_schema\nbeads\n__gc_probe\n'
+    printf 'Database\nplasmacity\ninformation_schema\nbeads\n__gc_probe\n'
     exit 0
     ;;
   *"DROP DATABASE IF EXISTS __gc_probe"*)
@@ -2138,7 +2138,7 @@ case "$*" in
     exit 0
     ;;
   *"sql -r csv -q SHOW DATABASES"*)
-    printf 'Database\ngascity\ninformation_schema\nmysql\ndolt\ndolt_cluster\n__gc_probe\n'
+    printf 'Database\nplasmacity\ninformation_schema\nmysql\ndolt\ndolt_cluster\n__gc_probe\n'
     exit 0
     ;;
   *"CREATE TABLE IF NOT EXISTS"*"__gc_read_only_probe"*)
@@ -2330,7 +2330,7 @@ case "$*" in
     exit 0
     ;;
   *"sql -r csv -q SHOW DATABASES"*)
-    printf 'Database\ngascity\n'
+    printf 'Database\nplasmacity\n'
     exit 0
     ;;
   *"CREATE TABLE IF NOT EXISTS"*"__gc_read_only_probe"*)
@@ -2727,7 +2727,7 @@ INNERPY
     exit 0
     ;;
   *"sql -r csv -q SHOW DATABASES"*)
-    printf 'Database\ngascity\n'
+    printf 'Database\nplasmacity\n'
     exit 0
     ;;
   *"CREATE TABLE IF NOT EXISTS"*"__gc_read_only_probe"*)

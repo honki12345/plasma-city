@@ -92,7 +92,7 @@ func testNoRemovedBackendEnvNamesInSource(t *testing.T) {
 	}
 	if len(violations) > 0 {
 		sort.Strings(violations)
-		t.Fatalf("OSS names environment variables for backends it does not implement:\n  %s\n\ngc withholds the whole projected namespace for a scope bound to such a backend; the linked beads library reads its own configuration and runs its own credential ladder.",
+		t.Fatalf("OSS names environment variables for backends it does not implement:\n  %s\n\npc withholds the whole projected namespace for a scope bound to such a backend; the linked beads library reads its own configuration and runs its own credential ladder.",
 			strings.Join(violations, "\n  "))
 	}
 }
