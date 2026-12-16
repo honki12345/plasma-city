@@ -916,12 +916,16 @@ exit %d
 func writeRecordingTimeout(t *testing.T, binDir string) string {
 	t.Helper()
 	logPath := filepath.Join(binDir, "timeout.log")
-	writeExecutable(t, filepath.Join(binDir, "timeout"), fmt.Sprintf(`#!/bin/sh
+	script := fmt.Sprintf(`#!/bin/sh
 printf 'timeout %%s\n' "$*" >> %s
 [ "$1" = "--kill-after=2" ] && shift
 shift
 exec "$@"
-`, shellQuote(logPath)))
+`, shellQuote(logPath))
+	// The bounded helper prefers gtimeout (Homebrew coreutils on macOS) over
+	// timeout, so shadow both or a host gtimeout bypasses the recorder.
+	writeExecutable(t, filepath.Join(binDir, "timeout"), script)
+	writeExecutable(t, filepath.Join(binDir, "gtimeout"), script)
 	return logPath
 }
 
