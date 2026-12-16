@@ -10,8 +10,6 @@ import "testing"
 func TestSupersededPublicPackVersionsAreUnique(t *testing.T) {
 	lists := map[string][]string{
 		"SupersededBundledPackImportVersions": SupersededBundledPackImportVersions,
-		"SupersededPublicGastownPackVersions": SupersededPublicGastownPackVersions,
-		"SupersededPublicGascityPackVersions": SupersededPublicGascityPackVersions,
 	}
 	for name, versions := range lists {
 		seen := make(map[string]int, len(versions))

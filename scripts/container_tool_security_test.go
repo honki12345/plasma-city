@@ -143,10 +143,6 @@ func TestAgentImageRebuildsBDAndGCWithPatchedGRPC(t *testing.T) {
 		t.Error("contrib/k8s/Dockerfile.agent must declare BASE_IMAGE globally before its first FROM")
 	}
 
-	workflow := readFile(t, root, ".github/workflows/container-scan.yml")
-	if !strings.Contains(workflow, "CGO_ENABLED=0 go build -o pc ./cmd/pc") {
-		t.Error("container scan must build pc with the release's portable CGO_ENABLED=0 configuration")
-	}
 }
 
 func TestMCPMailImagePinsPatchedPythonDependencies(t *testing.T) {

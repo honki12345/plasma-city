@@ -28,7 +28,6 @@ func TestMaterializeSyntheticRepoWritesOnlyItsRepositorysLayouts(t *testing.T) {
 		repository string
 	}{
 		{"plasmacity.git", Repository},
-		{"public packs", PublicRepository},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -48,30 +47,13 @@ func TestMaterializeSyntheticRepoWritesOnlyItsRepositorysLayouts(t *testing.T) {
 	}
 }
 
-// TestMaterializeSyntheticRepoScopingActuallyDropsLayouts guards against the
-// filter being a no-op because both repositories happen to hold every layout.
-// If this fails, every other test in this file is vacuous.
-func TestMaterializeSyntheticRepoScopingActuallyDropsLayouts(t *testing.T) {
-	all := len(syntheticPackLayouts())
-	own := len(layoutsForRepository(Repository))
-	public := len(layoutsForRepository(PublicRepository))
-	if own == 0 || public == 0 {
-		t.Fatalf("a repository has no layouts (own=%d public=%d); scoping cannot be exercised", own, public)
-	}
-	if own+public != all {
-		t.Fatalf("layouts do not partition by repository: own=%d + public=%d != all=%d", own, public, all)
-	}
-	if own == all || public == all {
-		t.Fatalf("scoping drops nothing: own=%d public=%d all=%d", own, public, all)
-	}
-}
-
 // TestValidateSyntheticRepoRejectsCrossRepositoryStray is the load-bearing one:
 // it distinguishes "correctly scoped" from "silently stopped checking".
 //
-// A public-repository layout dropped into a plasmacity.git cache is no longer part
-// of that cache's expected file set — so it must be reported as an unexpected
-// file, not ignored. Without this assertion, an implementation that narrowed
+// A pack layout that is not part of this binary's bundled set (here, the
+// upstream gastown pack that Plasma City no longer ships) dropped into a
+// plasmacity.git cache is not in that cache's expected file set — so it must be
+// reported as an unexpected file, not ignored. Without this assertion, an implementation that narrowed
 // the allowed set AND narrowed the walk would look identical to a correct one.
 func TestValidateSyntheticRepoRejectsCrossRepositoryStray(t *testing.T) {
 	dir := t.TempDir()
@@ -82,16 +64,12 @@ func TestValidateSyntheticRepoRejectsCrossRepositoryStray(t *testing.T) {
 		t.Fatalf("freshly materialized cache is invalid: %v", err)
 	}
 
-	// A subpath that belongs to the OTHER repository.
-	var foreign string
+	// A subpath no bundled layout owns.
+	foreign := "examples/gastown/packs/gastown"
 	for _, layout := range syntheticPackLayouts() {
-		if layout.Repository == PublicRepository {
-			foreign = layout.Subpath
-			break
+		if layout.Subpath == foreign {
+			t.Fatalf("%s is a bundled layout; pick a foreign subpath", foreign)
 		}
-	}
-	if foreign == "" {
-		t.Skip("no public-repository layout registered")
 	}
 	stray := filepath.Join(dir, filepath.FromSlash(foreign), "pack.toml")
 	if err := os.MkdirAll(filepath.Dir(stray), 0o755); err != nil {
@@ -119,10 +97,11 @@ func TestValidateSyntheticRepoRejectsRepositoryMismatch(t *testing.T) {
 	if err := MaterializeSyntheticRepo(dir, Repository, "deadbeef"); err != nil {
 		t.Fatalf("MaterializeSyntheticRepo: %v", err)
 	}
-	if err := ValidateSyntheticRepo(dir, PublicRepository, "deadbeef"); err == nil {
+	const other = "https://github.com/example/other-packs.git"
+	if err := ValidateSyntheticRepo(dir, other, "deadbeef"); err == nil {
 		t.Fatal("ValidateSyntheticRepo accepted a mismatched repository")
 	}
-	if err := ValidateSyntheticRepoFast(dir, PublicRepository, "deadbeef"); err == nil {
+	if err := ValidateSyntheticRepoFast(dir, other, "deadbeef"); err == nil {
 		t.Fatal("ValidateSyntheticRepoFast accepted a mismatched repository")
 	}
 }

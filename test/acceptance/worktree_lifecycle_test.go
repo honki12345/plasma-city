@@ -4,10 +4,8 @@
 //
 // worktree-setup.sh in the "lifecycle" example pack
 // (examples/lifecycle/packs/lifecycle/assets/scripts/worktree-setup.sh) is
-// an independently maintained script, not the same file as the gastown
-// pack's embedded copy exercised by worktree_test.go -- the two happen to
-// share a name and structure but have separate histories. Kept in its own
-// file so the two script sources are never conflated.
+// an independently maintained script. Shared git and script-runner helpers
+// live in worktree_helpers_test.go.
 package acceptance_test
 
 import (
@@ -26,8 +24,7 @@ func lifecycleWorktreeSetupScript(t *testing.T) string {
 	return filepath.Join(helpers.FindModuleRoot(), "examples", "lifecycle", "packs", "lifecycle", "assets", "scripts", "worktree-setup.sh")
 }
 
-// runLifecycleScript runs the lifecycle worktree-setup.sh script. Unlike
-// runScript (used for the gastown pack's copy), this does not fail the
+// runLifecycleScript runs the lifecycle worktree-setup.sh script. This does not fail the
 // test on a non-zero exit: this script currently exits 128 on every
 // invocation from an unrelated, separately-tracked issue (ga-g8lt3x's
 // "Out of scope" note) that is not this bead's deliverable. The exit is

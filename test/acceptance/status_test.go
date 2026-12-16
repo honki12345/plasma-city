@@ -7,7 +7,6 @@
 package acceptance_test
 
 import (
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -57,36 +56,6 @@ func TestStatusTutorialCity(t *testing.T) {
 		trimmed := strings.TrimSpace(out)
 		if !strings.HasPrefix(trimmed, "{") {
 			t.Errorf("--json output should start with '{', got:\n%s", out)
-		}
-	})
-}
-
-func TestStatusGastownCity(t *testing.T) {
-	c := helpers.NewCity(t, testEnv)
-	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
-
-	t.Run("ShowsAgents", func(t *testing.T) {
-		out, err := c.GC("status", c.Dir)
-		if err != nil {
-			t.Fatalf("pc status: %v\n%s", err, out)
-		}
-		if !strings.Contains(out, "Agents:") {
-			t.Errorf("gastown status should show 'Agents:' section, got:\n%s", out)
-		}
-		if !strings.Contains(out, "agents running") {
-			t.Errorf("status should show agent count summary, got:\n%s", out)
-		}
-	})
-
-	t.Run("NoSessions_OmitsSessionLine", func(t *testing.T) {
-		out, err := c.GC("status", c.Dir)
-		if err != nil {
-			t.Fatalf("pc status: %v\n%s", err, out)
-		}
-		// "Sessions:" only appears when sessions exist. A fresh city has none,
-		// so verify the rest of the output renders without it.
-		if !strings.Contains(out, "Agents:") {
-			t.Errorf("status should show 'Agents:' even without sessions, got:\n%s", out)
 		}
 	})
 }

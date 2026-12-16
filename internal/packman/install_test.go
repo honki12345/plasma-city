@@ -1013,7 +1013,10 @@ func TestEnsureBundledPacksCurrentSkipsNonCanonicalBundledPin(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
-	source := config.PublicGascityRolesPackSource
+	source, ok := builtinpacks.CanonicalImportSource("dolt")
+	if !ok {
+		t.Fatal("bundled dolt pack not registered")
+	}
 	const nonCanonicalCommit = "0123456789abcdef0123456789abcdef01234567"
 	if err := WriteLockfile(fsys.OSFS{}, city, &Lockfile{
 		Schema: LockfileSchema,

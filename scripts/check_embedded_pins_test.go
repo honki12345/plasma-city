@@ -71,14 +71,7 @@ const (
 
 var SupersededBundledPackImportVersions = []string{
 	"sha:f895c0ff47d6ee9334ed282a416387eb5b084d24",
-}
-
-var SupersededPublicGastownPackVersions = []string{
-	"sha:fa91a3b4f1fe5cc9d1ba9ffbdd2d26274680adf9",
-}
-
-var SupersededPublicGascityPackVersions = []string{
-	"sha:99464ed9240b1f6e6b7ab1d351f67016e1a973ff",
+	"sha:3dcfe0969e26aac651c5c65c0a5d73f2d8cc16c5",
 }
 `)
 }
@@ -165,12 +158,12 @@ func TestCheckEmbeddedPins(t *testing.T) {
 		}
 	})
 
-	t.Run("doc carries a superseded public pack pin", func(t *testing.T) {
+	t.Run("doc carries a superseded bundled pin", func(t *testing.T) {
 		f := newEmbeddedPinsFixture(t)
-		f.write("docs/guide.md", "version = \"sha:fa91a3b4f1fe5cc9d1ba9ffbdd2d26274680adf9\"\n")
+		f.write("docs/guide.md", "version = \"sha:3dcfe0969e26aac651c5c65c0a5d73f2d8cc16c5\"\n")
 		f.commit("stale doc")
 		out, err := f.run()
-		if err == nil || !strings.Contains(out, "docs/guide.md (fa91a3b4f1fe)") {
+		if err == nil || !strings.Contains(out, "docs/guide.md (3dcfe0969e26)") {
 			t.Fatalf("err = %v, want stale doc failure:\n%s", err, out)
 		}
 	})
@@ -213,8 +206,8 @@ func TestCheckEmbeddedPins(t *testing.T) {
 }
 
 // TestRepoWritesNoSupersededPins runs the offline half of check-embedded-pins
-// against this checkout: no example or doc may teach a superseded bundled,
-// gastown or plasmacity pin.
+// against this checkout: no example or doc may teach a superseded bundled
+// pin.
 func TestRepoWritesNoSupersededPins(t *testing.T) {
 	root := repoRoot(t)
 	for _, dir := range []string{"docs", "examples"} {

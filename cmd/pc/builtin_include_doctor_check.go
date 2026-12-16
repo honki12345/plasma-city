@@ -466,7 +466,7 @@ func manualLegacyRefInstruction(cityPath string, ref legacySystemPacksRef) strin
 		if pack == "maintenance" {
 			return "remove this entry; the maintenance pack was folded into the bundled core pack"
 		}
-		return fmt.Sprintf("replace with the public gascity-packs source for %q", pack)
+		return fmt.Sprintf("replace with your own copy of the %q pack, or remove it (Plasma City does not ship it)", pack)
 	}
 	if name := legacySystemPacksPackName(cityPath, ref.Value); name != "" {
 		if _, ok := builtinpacks.CanonicalImportSource(name); ok {

@@ -15,6 +15,7 @@ import (
 
 	"github.com/honki12345/plasma-city/internal/api"
 	"github.com/honki12345/plasma-city/internal/bootstrap"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
 	"github.com/honki12345/plasma-city/internal/config"
 	"github.com/honki12345/plasma-city/internal/fsys"
 	"github.com/honki12345/plasma-city/internal/packman"
@@ -468,6 +469,11 @@ func TestFinalizeInitDoesNotWriteImplicitImportState(t *testing.T) {
 	}
 }
 
+const (
+	initRemoteImportTestSource  = "https://github.com/example/extra-packs/tree/main/extra"
+	initRemoteImportTestVersion = "sha:0123456789abcdef0123456789abcdef01234567"
+)
+
 func TestInstallInitRemoteImportsSyncsRemoteImports(t *testing.T) {
 	clearGCEnv(t)
 	cityDir := t.TempDir()
@@ -476,9 +482,9 @@ func TestInstallInitRemoteImportsSyncsRemoteImports(t *testing.T) {
 name = "demo"
 schema = 1
 
-[imports.gastown]
-source = "https://github.com/gastownhall/gascity-packs/tree/main/gastown"
-version = "`+config.PublicGastownPackVersion+`"
+[imports.extra]
+source = "`+initRemoteImportTestSource+`"
+version = "`+initRemoteImportTestVersion+`"
 `)
 
 	prevSync := syncImports
@@ -491,9 +497,9 @@ version = "`+config.PublicGastownPackVersion+`"
 	lock := &packman.Lockfile{
 		Schema: packman.LockfileSchema,
 		Packs: map[string]packman.LockedPack{
-			config.PublicGastownPackSource: {
-				Version: config.PublicGastownPackVersion,
-				Commit:  strings.TrimPrefix(config.PublicGastownPackVersion, "sha:"),
+			initRemoteImportTestSource: {
+				Version: initRemoteImportTestVersion,
+				Commit:  strings.TrimPrefix(initRemoteImportTestVersion, "sha:"),
 			},
 		},
 	}
@@ -504,8 +510,8 @@ version = "`+config.PublicGastownPackVersion+`"
 		if mode != packman.InstallResolveIfNeeded {
 			t.Fatalf("sync mode = %v, want InstallResolveIfNeeded", mode)
 		}
-		if got := imports["pack:gastown"]; got.Source != config.PublicGastownPackSource {
-			t.Fatalf("pack:gastown import = %+v, want public gastown source", got)
+		if got := imports["pack:extra"]; got.Source != initRemoteImportTestSource {
+			t.Fatalf("pack:extra import = %+v, want the declared remote source", got)
 		}
 		return lock, nil
 	}
@@ -2365,13 +2371,12 @@ func TestCmdInitResumePreservesPreparedExternalSelector(t *testing.T) {
 	})
 }
 
-// TestInstallInitRemoteImportsGascityTemplateNeedsNoNetwork is the ga-73eoo
-// regression test. A real install of the default (plasmacity) template's remote
-// imports — core, the plasmacity pack and its plasmacity/roles default rig import —
-// is served entirely from the binary's embedded packs. git is replaced by a
-// stub that fails every invocation, so the clone plasmacity/roles used to take
-// fails this test instead of reaching github.com.
-func TestInstallInitRemoteImportsGascityTemplateNeedsNoNetwork(t *testing.T) {
+// TestInstallInitRemoteImportsDefaultTemplateNeedsNoNetwork pins that a city
+// created with the default template installs every import it declares from
+// the binary's embedded packs. git is replaced by a stub that fails every
+// invocation, so any import that would need a clone fails this test instead of
+// reaching the network.
+func TestInstallInitRemoteImportsDefaultTemplateNeedsNoNetwork(t *testing.T) {
 	t.Setenv("PC_BEADS", "file")
 	t.Setenv("PC_DOLT", "skip")
 	configureIsolatedRuntimeEnv(t)
@@ -2398,18 +2403,27 @@ func TestInstallInitRemoteImportsGascityTemplateNeedsNoNetwork(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading packs.lock: %v", err)
 	}
-	roles, ok := lock.Packs[config.PublicGascityRolesPackSource]
+	coreSource, ok := builtinpacks.CanonicalImportSource("core")
 	if !ok {
-		t.Fatalf("packs.lock = %v, want the plasmacity/roles default rig import", lock.Packs)
+		t.Fatal("bundled core pack not registered")
 	}
-	if want := strings.TrimPrefix(config.PublicGascityPackVersion, "sha:"); roles.Commit != want {
-		t.Fatalf("roles locked at %q, want the plasmacity pin %q", roles.Commit, want)
+	core, ok := lock.Packs[coreSource]
+	if !ok {
+		t.Fatalf("packs.lock = %v, want the bundled core import", lock.Packs)
 	}
-	cachePath, err := packman.RepoCachePath(config.PublicGascityRolesPackSource, roles.Commit)
+	if want := strings.TrimPrefix(config.BundledPackImportVersion, "sha:"); core.Commit != want {
+		t.Fatalf("core locked at %q, want the bundled pin %q", core.Commit, want)
+	}
+	cachePath, err := packman.RepoCachePath(coreSource, core.Commit)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(cachePath, "plasmacity", "roles", "pack.toml")); err != nil {
-		t.Fatalf("roles pack not materialized from embedded content: %v", err)
+	if _, err := os.Stat(filepath.Join(cachePath, "internal", "bootstrap", "packs", "core", "pack.toml")); err != nil {
+		t.Fatalf("core pack not materialized from embedded content: %v", err)
+	}
+	for source := range lock.Packs {
+		if strings.Contains(source, "gascity-packs") {
+			t.Fatalf("default template locked an upstream gascity-packs source %q", source)
+		}
 	}
 }

@@ -236,9 +236,9 @@ func TestResolveIncludeSourcesAcceptsResolvableForms(t *testing.T) {
 	absPack := filepath.Join(t.TempDir(), "abspack")
 	writePackDir(t, absPack)
 
-	bundled, ok := builtinpacks.CanonicalImportSource("gastown")
+	bundled, ok := builtinpacks.CanonicalImportSource("dolt")
 	if !ok {
-		t.Fatal("bundled gastown pack not registered")
+		t.Fatal("bundled dolt pack not registered")
 	}
 	packs := map[string]config.PackSource{
 		"registered": {Source: "https://github.com/example/registered"},
@@ -256,8 +256,8 @@ func TestResolveIncludeSourcesAcceptsResolvableForms(t *testing.T) {
 		include string
 		want    string
 	}{
-		{"bundled builtin name", "gastown", bundled},
-		{"bundled builtin under packs/", "packs/gastown", bundled},
+		{"bundled builtin name", "dolt", bundled},
+		{"bundled builtin under packs/", "packs/dolt", bundled},
 		{"registered [packs] key", "registered", "registered"},
 		{"local pack dir", "localpack", "localpack"},
 		{"local pack dir with ./ prefix", "./localpack", "./localpack"},
@@ -290,23 +290,23 @@ func TestResolveIncludeSourcesAcceptsResolvableForms(t *testing.T) {
 // meaning and is never shadowed by a same-named bundled pack.
 func TestResolveIncludeSourcesPrefersLocalAndConfiguredOverBuiltin(t *testing.T) {
 	cityPath := t.TempDir()
-	writePackDir(t, filepath.Join(cityPath, "gastown"))
+	writePackDir(t, filepath.Join(cityPath, "dolt"))
 
-	got, err := resolveIncludeSources(fsys.OSFS{}, cityPath, []string{"gastown"}, nil, nil)
+	got, err := resolveIncludeSources(fsys.OSFS{}, cityPath, []string{"dolt"}, nil, nil)
 	if err != nil {
 		t.Fatalf("resolveIncludeSources: %v", err)
 	}
-	if len(got) != 1 || got[0] != "gastown" {
-		t.Fatalf("local pack dir was shadowed by the builtin: got %v, want [\"gastown\"]", got)
+	if len(got) != 1 || got[0] != "dolt" {
+		t.Fatalf("local pack dir was shadowed by the builtin: got %v, want [\"dolt\"]", got)
 	}
 
-	packs := map[string]config.PackSource{"gastown": {Source: "https://github.com/example/gastown"}}
-	got, err = resolveIncludeSources(fsys.OSFS{}, t.TempDir(), []string{"gastown"}, packs, nil)
+	packs := map[string]config.PackSource{"dolt": {Source: "https://github.com/example/dolt"}}
+	got, err = resolveIncludeSources(fsys.OSFS{}, t.TempDir(), []string{"dolt"}, packs, nil)
 	if err != nil {
 		t.Fatalf("resolveIncludeSources: %v", err)
 	}
-	if len(got) != 1 || got[0] != "gastown" {
-		t.Fatalf("configured [packs] key was shadowed by the builtin: got %v, want [\"gastown\"]", got)
+	if len(got) != 1 || got[0] != "dolt" {
+		t.Fatalf("configured [packs] key was shadowed by the builtin: got %v, want [\"dolt\"]", got)
 	}
 }
 

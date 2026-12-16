@@ -1196,109 +1196,6 @@ func TestWizardCityStartCommand(t *testing.T) {
 	}
 }
 
-func TestGastownCity(t *testing.T) {
-	c := GastownCity("bright-lights", "claude", "")
-	if c.Workspace.Name != "bright-lights" {
-		t.Errorf("Workspace.Name = %q, want %q", c.Workspace.Name, "bright-lights")
-	}
-	if c.Workspace.Provider != "claude" {
-		t.Errorf("Workspace.Provider = %q, want %q", c.Workspace.Provider, "claude")
-	}
-	if len(c.Imports) != 1 || c.Imports["gastown"].Source != PublicGastownPackSource || c.Imports["gastown"].Version != PublicGastownPackVersion {
-		t.Errorf("Imports = %v, want gastown=%s %s", c.Imports, PublicGastownPackSource, PublicGastownPackVersion)
-	}
-	if len(c.DefaultRigImports) != 1 || c.DefaultRigImports["gastown"].Source != PublicGastownPackSource || c.DefaultRigImports["gastown"].Version != PublicGastownPackVersion {
-		t.Errorf("DefaultRigImports = %v, want gastown=%s %s", c.DefaultRigImports, PublicGastownPackSource, PublicGastownPackVersion)
-	}
-	if len(c.Workspace.GlobalFragments) != 2 {
-		t.Errorf("Workspace.GlobalFragments = %v, want 2 entries", c.Workspace.GlobalFragments)
-	}
-	// No inline agents — they come from the pack.
-	if len(c.Agents) != 0 {
-		t.Errorf("len(Agents) = %d, want 0 (agents come from pack)", len(c.Agents))
-	}
-	// Daemon config should be set.
-	if c.Daemon.PatrolInterval != "30s" {
-		t.Errorf("Daemon.PatrolInterval = %q, want %q", c.Daemon.PatrolInterval, "30s")
-	}
-	if c.Daemon.MaxRestartsOrDefault() != 5 {
-		t.Errorf("Daemon.MaxRestarts = %d, want 5", c.Daemon.MaxRestartsOrDefault())
-	}
-}
-
-// TestGascityCitySeedsRolesDefaultRigImport pins plasmacity#3832: the plasmacity
-// template imports the formulas pack at city scope AND seeds the pc-roles pack
-// as a default rig import bound "pc", so every rig added to the city receives
-// the providerless role agents (pc.run-operator, pc.requirements-planner, ...)
-// that the built-in formulas route to. Without this, a fresh city could launch
-// a formula but failed with `agent "pc.run-operator" not found in city.toml`.
-func TestGascityCitySeedsRolesDefaultRigImport(t *testing.T) {
-	c := GascityCityWithProviders("bright-lights", "claude", []string{"claude"})
-
-	// City-scope formulas, skills, and commands use the pc binding expected by
-	// role prompts such as `pc pc claim`.
-	if len(c.Imports) != 1 || c.Imports["pc"].Source != PublicGascityPackSource || c.Imports["pc"].Version != PublicGascityPackVersion {
-		t.Errorf("Imports = %v, want gc=%s %s", c.Imports, PublicGascityPackSource, PublicGascityPackVersion)
-	}
-
-	// Roles ride along as a default rig import, bound "pc" so the formula's
-	// pc.* targets resolve, pinned to the same commit as the formulas pack.
-	roles, ok := c.DefaultRigImports["pc"]
-	if !ok || len(c.DefaultRigImports) != 1 {
-		t.Fatalf("DefaultRigImports = %v, want single pc entry", c.DefaultRigImports)
-	}
-	if roles.Source != PublicGascityRolesPackSource {
-		t.Errorf("roles import source = %q, want %q", roles.Source, PublicGascityRolesPackSource)
-	}
-	if roles.Version != PublicGascityPackVersion {
-		t.Errorf("roles import version = %q, want %q (same commit as the formulas pack)", roles.Version, PublicGascityPackVersion)
-	}
-	if len(c.DefaultRigImportOrder) != 1 || c.DefaultRigImportOrder[0] != "pc" {
-		t.Errorf("DefaultRigImportOrder = %v, want [pc]", c.DefaultRigImportOrder)
-	}
-}
-
-func TestGastownCityStartCommand(t *testing.T) {
-	c := GastownCity("test", "", "my-agent --auto")
-	if c.Workspace.StartCommand != "my-agent --auto" {
-		t.Errorf("Workspace.StartCommand = %q, want %q", c.Workspace.StartCommand, "my-agent --auto")
-	}
-	if c.Workspace.Provider != "" {
-		t.Errorf("Workspace.Provider = %q, want empty", c.Workspace.Provider)
-	}
-}
-
-func TestGastownCityNoProvider(t *testing.T) {
-	c := GastownCity("test", "", "")
-	if c.Workspace.Provider != "" {
-		t.Errorf("Workspace.Provider = %q, want empty", c.Workspace.Provider)
-	}
-	if c.Workspace.StartCommand != "" {
-		t.Errorf("Workspace.StartCommand = %q, want empty", c.Workspace.StartCommand)
-	}
-}
-
-func TestGastownCityRoundTrip(t *testing.T) {
-	c := GastownCity("bright-lights", "claude", "")
-	data, err := c.Marshal()
-	if err != nil {
-		t.Fatalf("Marshal: %v", err)
-	}
-	got, err := Parse(data)
-	if err != nil {
-		t.Fatalf("Parse(Marshal output): %v", err)
-	}
-	if len(got.Imports) != 1 || got.Imports["gastown"].Source != PublicGastownPackSource || got.Imports["gastown"].Version != PublicGastownPackVersion {
-		t.Errorf("round-trip Imports = %v, want gastown=%s %s", got.Imports, PublicGastownPackSource, PublicGastownPackVersion)
-	}
-	if got.Workspace.Provider != "claude" {
-		t.Errorf("round-trip Provider = %q, want %q", got.Workspace.Provider, "claude")
-	}
-	if got.Daemon.PatrolInterval != "30s" {
-		t.Errorf("round-trip Daemon.PatrolInterval = %q, want %q", got.Daemon.PatrolInterval, "30s")
-	}
-}
-
 func TestDefaultRigIncludesOmitEmpty(t *testing.T) {
 	c := DefaultCity("test")
 	data, err := c.Marshal()
@@ -8366,10 +8263,6 @@ func TestCityWithProvidersInstallsKimiHooksByDefault(t *testing.T) {
 		{
 			name: "wizard",
 			city: WizardCityWithProviders("test-city", "kimi", []string{"kimi"}),
-		},
-		{
-			name: "gastown",
-			city: GastownCityWithProviders("test-city", "kimi", []string{"kimi"}),
 		},
 	}
 	for _, tt := range tests {

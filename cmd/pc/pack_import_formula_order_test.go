@@ -118,7 +118,7 @@ pool = "sidecar.watcher"
 	assertSymlinkExists(t, filepath.Join(rigDir, ".beads", "formulas", "rig-visible.toml"))
 }
 
-func TestTransitiveGastownPackDigestOrderResolvesAndRuns(t *testing.T) {
+func TestTransitiveBundledPackFormulaOrderResolvesAndRuns(t *testing.T) {
 	cityDir := t.TempDir()
 	wrapperPackDir := filepath.Join(cityDir, "packs", "wrapper")
 	if err := os.MkdirAll(wrapperPackDir, 0o755); err != nil {
@@ -128,14 +128,16 @@ func TestTransitiveGastownPackDigestOrderResolvesAndRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The example city no longer carries a checked-in gastown pack copy;
-	// materialize the module-embedded pack so the wrapper import below
-	// exercises transitive local-path composition against the real bytes.
-	gastownPackDir := materializeEmbeddedGastownPack(t)
-	retiredMaintenanceFormulaLayer := filepath.Join(filepath.Dir(gastownPackDir), "maintenance", "formulas")
-	digestFormulaLayer := filepath.Join(gastownPackDir, "formulas")
-	digestFormulaFile := filepath.Join(digestFormulaLayer, "mol-digest-generate.toml")
-	shutdownFormulaFile := filepath.Join(digestFormulaLayer, "mol-shutdown-dance.toml")
+	// The wrapper pack imports the shipped bd/dolt pack by local path, so the
+	// import below exercises transitive local-path composition against the
+	// real pack bytes: a formula-backed order routed to the pack's dog pool.
+	chdirToRealPackageDir(t)
+	doltPackDir, err := filepath.Abs(filepath.Join("..", "..", "examples", "bd", "dolt"))
+	if err != nil {
+		t.Fatalf("filepath.Abs(dolt pack): %v", err)
+	}
+	staleFormulaLayer := filepath.Join(doltPackDir, "formulas")
+	staleFormulaFile := filepath.Join(staleFormulaLayer, "mol-dog-stale-db.toml")
 
 	writeFile(t, filepath.Join(cityDir, "city.toml"), `
 [daemon]
@@ -157,16 +159,15 @@ source = "./packs/wrapper"
 name = "wrapper"
 schema = 2
 
-[imports.gastown]
-source = "`+gastownPackDir+`"
+[imports.dolt]
+source = "`+doltPackDir+`"
 `)
 
 	cfg, err := loadCityConfig(cityDir)
 	if err != nil {
 		t.Fatalf("loadCityConfig: %v", err)
 	}
-	assertNotContainsString(t, cfg.FormulaLayers.City, retiredMaintenanceFormulaLayer)
-	assertContainsString(t, cfg.FormulaLayers.City, digestFormulaLayer)
+	assertContainsString(t, cfg.FormulaLayers.City, staleFormulaLayer)
 	assertAgentQualifiedName(t, cfg.Agents, "wrapper.dog")
 
 	var stderr bytes.Buffer
@@ -174,28 +175,28 @@ source = "`+gastownPackDir+`"
 	if err != nil {
 		t.Fatalf("scanAllOrders: %v; stderr: %s", err, stderr.String())
 	}
-	digest, ok := findOrder(discovered, "digest-generate", "")
+	stale, ok := findOrder(discovered, "mol-dog-stale-db", "")
 	if !ok {
-		t.Fatalf("missing digest-generate order in %#v", discovered)
+		t.Fatalf("missing mol-dog-stale-db order in %#v", discovered)
 	}
-	if digest.Source != filepath.Join(gastownPackDir, "orders", "digest-generate.toml") {
-		t.Fatalf("digest source = %q, want nested gastown order", digest.Source)
+	if stale.Source != filepath.Join(doltPackDir, "orders", "mol-dog-stale-db.toml") {
+		t.Fatalf("stale-db source = %q, want nested dolt order", stale.Source)
 	}
-	if digest.FormulaLayer != digestFormulaLayer {
-		t.Fatalf("digest FormulaLayer = %q, want %q", digest.FormulaLayer, digestFormulaLayer)
+	if stale.FormulaLayer != staleFormulaLayer {
+		t.Fatalf("stale-db FormulaLayer = %q, want %q", stale.FormulaLayer, staleFormulaLayer)
 	}
-	if digest.Formula != "mol-digest-generate" {
-		t.Fatalf("digest Formula = %q, want mol-digest-generate", digest.Formula)
+	if stale.Formula != "mol-dog-stale-db" {
+		t.Fatalf("stale-db Formula = %q, want mol-dog-stale-db", stale.Formula)
 	}
-	if digest.Pool != "dog" {
-		t.Fatalf("digest Pool = %q, want portable bare dog", digest.Pool)
+	if stale.Pool != "dog" {
+		t.Fatalf("stale-db Pool = %q, want portable bare dog", stale.Pool)
 	}
-	resolvedPool, err := qualifyOrderPool(digest, cfg)
+	resolvedPool, err := qualifyOrderPool(stale, cfg)
 	if err != nil {
-		t.Fatalf("qualifyOrderPool(digest-generate): %v", err)
+		t.Fatalf("qualifyOrderPool(mol-dog-stale-db): %v", err)
 	}
 	if resolvedPool != "wrapper.dog" {
-		t.Fatalf("qualifyOrderPool(digest-generate) = %q, want wrapper.dog", resolvedPool)
+		t.Fatalf("qualifyOrderPool(mol-dog-stale-db) = %q, want wrapper.dog", resolvedPool)
 	}
 	if config.FindAgent(cfg, resolvedPool) == nil {
 		t.Fatalf("resolved pool %q does not match a configured agent", resolvedPool)
@@ -204,19 +205,18 @@ source = "`+gastownPackDir+`"
 	if err := ResolveFormulas(cityDir, cfg.FormulaLayers.City); err != nil {
 		t.Fatalf("ResolveFormulas(city): %v", err)
 	}
-	assertSymlinkTarget(t, filepath.Join(cityDir, ".beads", "formulas", "mol-digest-generate.toml"), digestFormulaFile)
-	assertSymlinkTarget(t, filepath.Join(cityDir, ".beads", "formulas", "mol-shutdown-dance.toml"), shutdownFormulaFile)
+	assertSymlinkTarget(t, filepath.Join(cityDir, ".beads", "formulas", "mol-dog-stale-db.toml"), staleFormulaFile)
 
 	store := beads.NewMemStore()
 	var stdout bytes.Buffer
 	stderr.Reset()
-	code := doOrderRun(discovered, "digest-generate", "", cityDir, beads.OrdersStore{Store: store}, nil, &stdout, &stderr)
+	code := doOrderRun(discovered, "mol-dog-stale-db", "", cityDir, beads.OrdersStore{Store: store}, nil, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doOrderRun = %d, want 0; stdout: %s stderr: %s", code, stdout.String(), stderr.String())
 	}
-	runs, err := store.ListByLabel("order-run:digest-generate", 0, beads.WithBothTiers)
+	runs, err := store.ListByLabel("order-run:mol-dog-stale-db", 0, beads.WithBothTiers)
 	if err != nil {
-		t.Fatalf("store.ListByLabel(order-run:digest-generate): %v", err)
+		t.Fatalf("store.ListByLabel(order-run:mol-dog-stale-db): %v", err)
 	}
 	if len(runs) != 1 {
 		t.Fatalf("order run count = %d, want 1 (%#v)", len(runs), runs)

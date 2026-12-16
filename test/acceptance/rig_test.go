@@ -50,42 +50,15 @@ func createGitRig(t *testing.T) string {
 	return rigDir
 }
 
-func TestRigListGastownCity(t *testing.T) {
-	c := helpers.NewCity(t, testEnv)
-	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
-
-	t.Run("ListSucceeds", func(t *testing.T) {
-		out, err := c.GC("rig", "list")
-		if err != nil {
-			t.Fatalf("pc rig list failed: %v\n%s", err, out)
-		}
-		// Fresh gastown city should at least show HQ.
-		if strings.TrimSpace(out) == "" {
-			t.Fatal("pc rig list produced empty output")
-		}
-	})
-
-	t.Run("ListJSON", func(t *testing.T) {
-		out, err := c.GC("rig", "list", "--json")
-		if err != nil {
-			t.Fatalf("pc rig list --json failed: %v\n%s", err, out)
-		}
-		// JSON output should contain array brackets.
-		if !strings.Contains(out, "[") {
-			t.Errorf("expected JSON array in output, got:\n%s", out)
-		}
-	})
-}
-
 func TestRigLifecycle(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
-	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
+	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "swarm"))
 
 	rigDir := createGitRig(t)
 	rigName := "testrig"
 
 	// Add the rig.
-	out, err := c.GC("rig", "add", rigDir, "--include", "packs/gastown")
+	out, err := c.GC("rig", "add", rigDir, "--include", "packs/swarm")
 	if err != nil {
 		t.Fatalf("pc rig add failed: %v\n%s", err, out)
 	}

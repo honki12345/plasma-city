@@ -34,7 +34,7 @@ diff -ruN a/serial/BUILD.bazel b/serial/BUILD.bazel
 -    package_dir = "gen/fb/serial",
 -)
 -
-+# Patched for gascity bazel farm: dropped the pkg_tar/go_srcs/flatc codegen
++# Patched for plasmacity bazel farm: dropped the pkg_tar/go_srcs/flatc codegen
 +# targets. They load @rules_pkg, which is not visible from go_deps extension
 +# repos under Bzlmod, and are only used to regenerate flatbuffers sources.
  go_library(

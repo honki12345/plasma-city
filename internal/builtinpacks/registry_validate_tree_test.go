@@ -34,7 +34,7 @@ func TestValidateSyntheticRepoRejectsDeletedFile(t *testing.T) {
 		},
 		{
 			name:   "a whole pack subtree",
-			remove: "examples/gastown/packs/gastown",
+			remove: "examples/bd/dolt",
 			isDir:  true,
 		},
 	}

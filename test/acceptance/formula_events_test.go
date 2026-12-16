@@ -3,8 +3,8 @@
 // Formula and events acceptance tests.
 //
 // These exercise pc formula (list, show) and pc events / pc event emit
-// as a black box. Formula tests use a gastown city which has formulas
-// from its packs. Event tests verify emit+query round-trip against the
+// as a black box. Formula tests use the swarm example city, which has
+// formulas from its bundled packs. Event tests verify emit+query round-trip against the
 // file-backed event log.
 package acceptance_test
 
@@ -21,21 +21,21 @@ import (
 
 func TestFormulaCommands(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
-	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
+	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "swarm"))
 
-	t.Run("List_GastownCity_ShowsFormulas", func(t *testing.T) {
+	t.Run("List_SwarmCity_ShowsFormulas", func(t *testing.T) {
 		out, err := c.GC("formula", "list")
 		if err != nil {
 			t.Fatalf("pc formula list failed: %v\n%s", err, out)
 		}
 
-		// Gastown ships many formulas — verify at least one is discovered.
+		// The bundled core pack ships mol-* formulas — verify at least one is discovered.
 		if !strings.Contains(out, "mol-") {
-			t.Errorf("expected gastown formulas (mol-*) in output, got:\n%s", out)
+			t.Errorf("expected bundled formulas (mol-*) in output, got:\n%s", out)
 		}
 	})
 
-	t.Run("Show_GastownFormula_DisplaysSteps", func(t *testing.T) {
+	t.Run("Show_Formula_DisplaysSteps", func(t *testing.T) {
 		// List formulas first to get a real name. Parse stdout only: config
 		// advisories on stderr would otherwise land in lines[0].
 		listOut, err := c.GCStdout("formula", "list")

@@ -1,4 +1,4 @@
-# Gas City agent base image — system dependencies.
+# Plasma City agent base image — system dependencies.
 #
 # Contains everything an agent needs EXCEPT gc/bd/br binaries: OS packages,
 # Claude Code CLI, Dolt. Rebuild only when system dependencies change
@@ -6,7 +6,7 @@
 #
 # Build:
 #   make docker-base
-#   # or: docker build -f contrib/k8s/Dockerfile.base -t gc-agent-base:latest .
+#   # or: docker build -f contrib/k8s/Dockerfile.base -t pc-agent-base:latest .
 
 FROM golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS go-toolchain
 
@@ -142,7 +142,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     git \
     jq \
-    # lsof: TCP-LISTEN / port discovery for Dolt — runtime hard dep (gc doctor), not optional diagnostics.
+    # lsof: TCP-LISTEN / port discovery for Dolt — runtime hard dep (pc doctor), not optional diagnostics.
     lsof \
     procps \
     python3 \

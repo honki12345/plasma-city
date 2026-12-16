@@ -2832,20 +2832,11 @@ func TestDoInitWritesExpectedTOML(t *testing.T) {
 		t.Fatalf("doInit = %d, want 0; stderr: %s", code, stderr.String())
 	}
 
-	// city.toml keeps the runtime-local [workspace] plus the canonical
-	// default-rig imports: the plasmacity template seeds the pc-roles pack (bound
-	// "pc") so rigs added to the city inherit the role agents the built-in
-	// formulas route to (plasmacity#3832). Builtin packs compose via pinned
-	// [imports] in pack.toml; workspace.name lives in .pc/site.toml.
+	// city.toml keeps only the runtime-local [workspace]: the default
+	// (minimal) template seeds no default-rig imports. Builtin packs compose
+	// via pinned [imports] in pack.toml; workspace.name lives in .pc/site.toml.
 	got := string(f.Files[filepath.Join("/bright-lights", "city.toml")])
 	want := `[workspace]
-
-[defaults]
-[defaults.rig]
-[defaults.rig.imports]
-[defaults.rig.imports.gc]
-source = "` + config.PublicGascityRolesPackSource + `"
-version = "` + config.PublicGascityPackVersion + `"
 
 # [mail]
 # retention_ttl controls how long read messages are retained before purge.
@@ -2877,9 +2868,6 @@ version = "` + config.BundledPackImportVersion + `"
 [imports.core]
 source = "https://github.com/honki12345/plasma-city/tree/main/internal/bootstrap/packs/core"
 version = "` + config.BundledPackImportVersion + `"
-[imports.gc]
-source = "https://github.com/gastownhall/gascity-packs/tree/main/plasmacity"
-version = "` + config.PublicGascityPackVersion + `"
 
 [[named_session]]
 template = "mayor"
@@ -2887,49 +2875,6 @@ mode = "always"
 `
 	if packGot != packWant {
 		t.Errorf("pack.toml content:\ngot:\n%s\nwant:\n%s", packGot, packWant)
-	}
-}
-
-func TestDoInitGastownWritesCanonicalPackV2Shape(t *testing.T) {
-	f := fsys.NewFake()
-
-	var stdout, stderr bytes.Buffer
-	code := doInit(f, "/bright-lights", wizardConfig{configName: "gastown", provider: "claude"}, "", &stdout, &stderr, false)
-	if code != 0 {
-		t.Fatalf("doInit = %d, want 0; stderr: %s", code, stderr.String())
-	}
-
-	cityToml := string(f.Files[filepath.Join("/bright-lights", "city.toml")])
-	if strings.Contains(cityToml, "default_rig_includes") {
-		t.Fatalf("city.toml should not keep legacy default_rig_includes in fresh init:\n%s", cityToml)
-	}
-	if !strings.Contains(cityToml, "[defaults.rig.imports.gastown]") {
-		t.Fatalf("city.toml missing canonical default-rig import:\n%s", cityToml)
-	}
-
-	packToml := string(f.Files[filepath.Join("/bright-lights", "pack.toml")])
-	if !strings.Contains(packToml, "[imports.gastown]") || !strings.Contains(packToml, `source = "`+config.PublicGastownPackSource+`"`) {
-		t.Fatalf("pack.toml missing gastown import:\n%s", packToml)
-	}
-	if !strings.Contains(packToml, `version = "`+config.PublicGastownPackVersion+`"`) {
-		t.Fatalf("pack.toml missing gastown version pin:\n%s", packToml)
-	}
-	if strings.Contains(packToml, ".pc/system/packs/gastown") {
-		t.Fatalf("pack.toml should not import legacy materialized gastown:\n%s", packToml)
-	}
-	if strings.Contains(packToml, `append_fragments = ["command-glossary", "operational-awareness"]`) {
-		t.Fatalf("pack.toml should not rewrite workspace.global_fragments into append_fragments:\n%s", packToml)
-	}
-	if !strings.Contains(cityToml, `global_fragments = ["command-glossary", "operational-awareness"]`) {
-		t.Fatalf("city.toml should preserve gastown workspace.global_fragments:\n%s", cityToml)
-	}
-
-	cfg, err := config.Parse([]byte(cityToml))
-	if err != nil {
-		t.Fatalf("parsing written city.toml: %v", err)
-	}
-	if got := cfg.Workspace.GlobalFragments; !reflect.DeepEqual(got, []string{"command-glossary", "operational-awareness"}) {
-		t.Fatalf("Workspace.GlobalFragments = %v, want %v", got, []string{"command-glossary", "operational-awareness"})
 	}
 }
 

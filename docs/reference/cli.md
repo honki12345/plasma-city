@@ -2362,14 +2362,14 @@ pc init [path] [flags]
 pc init
 pc init ~/my-city
 pc init --default-provider codex ~/my-city
-pc init --template gastown --default-provider codex ~/my-city
+pc init --template minimal --default-provider codex ~/my-city
 pc init --providers claude,codex --default-provider codex ~/my-city
 pc init --default-provider codex --bootstrap-profile k8s-cell /city
 pc init --name my-city
 pc init --from ~/elan --name elan /city
 pc init --file ./my-city.toml ~/bright-lights
 pc init --file city.toml --preserve-existing .
-pc init --template plasmacity --default-provider claude \
+pc init --template minimal --default-provider claude \
   --dolt-host db.example.com --dolt-port 4406 \
   --dolt-database bd_prj_x --dolt-project-id prj_x --no-start /city
 ```
@@ -2394,7 +2394,7 @@ pc init --template plasmacity --default-provider claude \
 | `--preserve-existing` | bool |  | keep any pre-authored pack.toml, city.toml, or agent prompt files instead of overwriting them |
 | `--providers` | stringArray |  | readiness-aware providers to write to city.toml (repeatable or comma-separated) |
 | `--skip-provider-readiness` | bool |  | skip provider login/readiness checks during init and continue startup |
-| `--template` | string |  | non-interactive template to write: minimal, gastown, plasmacity, custom, or empty |
+| `--template` | string |  | non-interactive template to write: minimal, custom, or empty |
 | `--yes` | bool |  | bypass the cross-city supervisor cycle confirmation prompt (warning is still printed for the audit trail) |
 
 ## pc lint

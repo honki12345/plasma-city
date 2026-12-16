@@ -21,7 +21,7 @@ func TestEnsureRepoInCacheMaterializesBundledSourceWithoutGit(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
-	source := builtinpacks.MustSource("gastown")
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 
 	prev := runGit
@@ -44,9 +44,9 @@ func TestEnsureRepoInCacheMaterializesBundledSourceWithoutGit(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(got, ".git")); !os.IsNotExist(err) {
 		t.Fatalf("synthetic cache should not contain .git, stat err = %v", err)
 	}
-	packToml := filepath.Join(got, "examples", "gastown", "packs", "gastown", "pack.toml")
+	packToml := filepath.Join(got, "examples", "bd", "dolt", "pack.toml")
 	if _, err := os.Stat(packToml); err != nil {
-		t.Fatalf("synthetic cache missing gastown pack.toml: %v", err)
+		t.Fatalf("synthetic cache missing dolt pack.toml: %v", err)
 	}
 	if err := builtinpacks.ValidateSyntheticRepo(got, builtinpacks.Repository, commit); err != nil {
 		t.Fatalf("ValidateSyntheticRepo: %v", err)
@@ -117,7 +117,7 @@ func TestReadCachedPackImportsAcceptsBundledSyntheticCache(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
-	source := builtinpacks.MustSource("gastown")
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 	cachePath, err := RepoCachePath(source, commit)
 	if err != nil {
@@ -136,7 +136,7 @@ func TestReadCachedPackImportsTreatsBundledGitENOTDIRAsNonCheckout(t *testing.T)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
-	source := builtinpacks.MustSource("gastown")
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 	cachePath, err := RepoCachePath(source, commit)
 	if err != nil {
@@ -165,7 +165,7 @@ func TestMaterializeBundledRepoInCacheLockedRejectsNonCanonicalPath(t *testing.T
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
-	source := builtinpacks.MustSource("gastown")
+	source := builtinpacks.MustSource("dolt")
 	commit := "abc123def456"
 	nonCanonical := filepath.Join(t.TempDir(), "cache")
 
@@ -189,7 +189,7 @@ func TestEnsureBundledCacheMaterializeFailureIncludesRecoveryCause(t *testing.T)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
-	source := builtinpacks.MustSource("gastown")
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 	cachePath, err := RepoCachePath(source, commit)
 	if err != nil {
@@ -237,13 +237,13 @@ func TestEnsureRepoInCacheClonesBundledSourceAtNonCanonicalPin(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
-	source := builtinpacks.MustSource("gastown")
+	source := builtinpacks.MustSource("dolt")
 	commit := "abc123def456"
 	if config.IsBundledSourceAtCanonicalPin(source, commit) {
 		t.Fatalf("commit %q is unexpectedly canonical for %q", commit, source)
 	}
 
-	stubPackToml := "[pack]\nname = \"gastown\"\nschema = 2\n"
+	stubPackToml := "[pack]\nname = \"dolt\"\nschema = 2\n"
 	var gitCalls [][]string
 	prevGit := runGit
 	runGit = func(_ string, args ...string) (string, error) {
@@ -266,7 +266,7 @@ func TestEnsureRepoInCacheClonesBundledSourceAtNonCanonicalPin(t *testing.T) {
 			if err := os.MkdirAll(filepath.Join(target, ".git"), 0o755); err != nil {
 				return "", err
 			}
-			packToml := filepath.Join(target, "examples", "gastown", "packs", "gastown", "pack.toml")
+			packToml := filepath.Join(target, "examples", "bd", "dolt", "pack.toml")
 			if err := os.MkdirAll(filepath.Dir(packToml), 0o755); err != nil {
 				return "", err
 			}
@@ -310,7 +310,7 @@ func TestEnsureRepoInCacheClonesBundledSourceAtNonCanonicalPin(t *testing.T) {
 	if err := builtinpacks.ValidateSyntheticRepo(got, builtinpacks.Repository, commit); err == nil {
 		t.Fatal("clone result validates as a synthetic cache; embedded content must not be materialized")
 	}
-	data, err := os.ReadFile(filepath.Join(got, "examples", "gastown", "packs", "gastown", "pack.toml"))
+	data, err := os.ReadFile(filepath.Join(got, "examples", "bd", "dolt", "pack.toml"))
 	if err != nil || string(data) != stubPackToml {
 		t.Fatalf("pack.toml = %q, %v; want clone-stub content preserved", data, err)
 	}

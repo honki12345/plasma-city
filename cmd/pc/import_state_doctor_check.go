@@ -328,14 +328,6 @@ func defaultWave1PublicPackImports(packNames []string) (map[string]wave1PublicPa
 	targets := make(map[string]wave1PublicPackImportTarget, len(packNames))
 	for _, packName := range packNames {
 		switch packName {
-		case "gastown":
-			targets[packName] = wave1PublicPackImportTarget{
-				Binding: "gastown",
-				Import: config.Import{
-					Source:  config.PublicGastownPackSource,
-					Version: config.PublicGastownPackVersion,
-				},
-			}
 		case "maintenance":
 			targets[packName] = wave1PublicPackImportTarget{
 				Binding: "maintenance",
@@ -379,7 +371,7 @@ func legacyPublicPackImportDetails(cityPath string, imports map[string]config.Im
 	details := make([]string, 0, len(names))
 	for _, name := range names {
 		pack, _ := legacyPublicPackForSource(cityPath, imports[name].Source)
-		action := "should use the public gascity-packs source"
+		action := "has no bundled replacement (the gastown pack is not shipped with Plasma City); point it at your own copy of the pack or remove it"
 		if pack == "maintenance" {
 			action = "should be removed; the maintenance pack was folded into the bundled core pack"
 		}

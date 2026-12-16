@@ -77,19 +77,18 @@ func BenchmarkBuiltinReadinessPass(b *testing.B) {
 // performs measures as zero against it.
 //
 // FIDELITY: this reproduces the SHAPE of the cost, not the exact pass a real
-// city runs. The fixture locks gastown, which this fixture city does not
-// import, so the locked arm walks the bundled pack set three times. A real
+// city runs. The fixture locks the bundled dolt pack, which this fixture city
+// does not import, so the locked arm walks the bundled pack set three times. A real
 // bd-provider `pc init` city locks core and bd, which normalize to the same
 // clone URL, and pays four. The benchmark therefore understates a real city
 // and is conservative in the direction that matters.
 func BenchmarkBuiltinReadinessPassLocked(b *testing.B) {
 	b.Setenv("PC_HOME", b.TempDir())
 	cityPath := newReadinessCostCity(b)
-	// The canonical pin for gastown is its own public-pack version, not
-	// BundledPackImportVersion. A bundled source locked at any other commit is
+	// A bundled source locked at any commit other than its canonical pin is
 	// an ordinary remote import that the preflight skips entirely, which would
 	// leave this measuring a city with no locked bundled imports after all.
-	writePreflightImportLock(b, cityPath, strings.TrimPrefix(config.PublicGastownPackVersion, "sha:"))
+	writePreflightImportLock(b, cityPath, strings.TrimPrefix(config.BundledPackImportVersion, "sha:"))
 	// Fail loudly rather than quietly measuring the warm shape twice if that
 	// ever stops holding.
 	locked, err := lockedBundledCanonicalImports(cityPath)

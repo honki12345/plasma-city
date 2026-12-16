@@ -17,6 +17,7 @@ import (
 
 	"github.com/honki12345/plasma-city/internal/api"
 	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
 	"github.com/honki12345/plasma-city/internal/config"
 	"github.com/honki12345/plasma-city/internal/events"
 	"github.com/honki12345/plasma-city/internal/packman"
@@ -558,9 +559,13 @@ func TestEffectiveCityNameUsesWorkspaceSiteBinding(t *testing.T) {
 	}
 }
 
-func writeCityWithLockedPublicGastownImport(t *testing.T) string {
+// writeCityWithLockedBundledImport writes a city whose pack.toml imports the
+// bundled dolt pack by its tree-URL source, locked at the canonical pin, with
+// the repo cache left cold — the shape the load paths must hydrate offline.
+func writeCityWithLockedBundledImport(t *testing.T) string {
 	t.Helper()
 
+	source := lockedBundledImportSource(t)
 	cityPath := filepath.Join(t.TempDir(), "bright-lights")
 	if err := os.MkdirAll(cityPath, 0o755); err != nil {
 		t.Fatal(err)
@@ -572,19 +577,19 @@ func writeCityWithLockedPublicGastownImport(t *testing.T) string {
 name = "bright-lights"
 schema = 2
 
-[imports.gastown]
-source = "` + config.PublicGastownPackSource + `"
-version = "` + config.PublicGastownPackVersion + `"
+[imports.dolt]
+source = "` + source + `"
+version = "` + config.BundledPackImportVersion + `"
 `
 	if err := os.WriteFile(filepath.Join(cityPath, "pack.toml"), []byte(packToml), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	commit := strings.TrimPrefix(config.PublicGastownPackVersion, "sha:")
+	commit := strings.TrimPrefix(config.BundledPackImportVersion, "sha:")
 	lockToml := strings.Join([]string{
 		"schema = 1",
 		"",
-		`[packs."` + config.PublicGastownPackSource + `"]`,
-		`version = "` + config.PublicGastownPackVersion + `"`,
+		`[packs."` + source + `"]`,
+		`version = "` + config.BundledPackImportVersion + `"`,
 		`commit = "` + commit + `"`,
 		`fetched = "2026-01-01T00:00:00Z"`,
 		"",
@@ -595,13 +600,22 @@ version = "` + config.PublicGastownPackVersion + `"
 	return cityPath
 }
 
-func assertPublicGastownSyntheticCache(t *testing.T, gcHome string) {
+func lockedBundledImportSource(t *testing.T) string {
+	t.Helper()
+	source, ok := builtinpacks.CanonicalImportSource("dolt")
+	if !ok {
+		t.Fatal("bundled dolt pack not registered")
+	}
+	return source
+}
+
+func assertBundledSyntheticCache(t *testing.T, gcHome string) {
 	t.Helper()
 
-	commit := strings.TrimPrefix(config.PublicGastownPackVersion, "sha:")
-	cacheDir := filepath.Join(gcHome, "cache", "repos", packman.RepoCacheKey(config.PublicGastownPackSource, commit), "gastown")
+	commit := strings.TrimPrefix(config.BundledPackImportVersion, "sha:")
+	cacheDir := filepath.Join(gcHome, "cache", "repos", packman.RepoCacheKey(lockedBundledImportSource(t), commit), "examples", "bd", "dolt")
 	if _, err := os.Stat(filepath.Join(cacheDir, "pack.toml")); err != nil {
-		t.Fatalf("expected public gastown synthetic cache at %s: %v", cacheDir, err)
+		t.Fatalf("expected bundled dolt synthetic cache at %s: %v", cacheDir, err)
 	}
 }
 
@@ -609,7 +623,7 @@ func TestEffectiveCityNameHydratesLockedImportCacheBeforeLoad(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	gcHome := filepath.Join(t.TempDir(), "pc-home")
 	t.Setenv("PC_HOME", gcHome)
-	cityPath := writeCityWithLockedPublicGastownImport(t)
+	cityPath := writeCityWithLockedBundledImport(t)
 
 	name, err := effectiveCityName(cityPath)
 	if err != nil {
@@ -618,14 +632,14 @@ func TestEffectiveCityNameHydratesLockedImportCacheBeforeLoad(t *testing.T) {
 	if name != "bright-lights" {
 		t.Fatalf("effectiveCityName = %q, want %q", name, "bright-lights")
 	}
-	assertPublicGastownSyntheticCache(t, gcHome)
+	assertBundledSyntheticCache(t, gcHome)
 }
 
 func TestLoadSupervisorCityConfigHydratesLockedImportCacheBeforeLoad(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	gcHome := filepath.Join(t.TempDir(), "pc-home")
 	t.Setenv("PC_HOME", gcHome)
-	cityPath := writeCityWithLockedPublicGastownImport(t)
+	cityPath := writeCityWithLockedBundledImport(t)
 
 	cfg, _, err := loadSupervisorCityConfig(cityPath)
 	if err != nil {
@@ -634,14 +648,14 @@ func TestLoadSupervisorCityConfigHydratesLockedImportCacheBeforeLoad(t *testing.
 	if cfg.Workspace.Name != "bright-lights" {
 		t.Fatalf("workspace name = %q, want %q", cfg.Workspace.Name, "bright-lights")
 	}
-	assertPublicGastownSyntheticCache(t, gcHome)
+	assertBundledSyntheticCache(t, gcHome)
 }
 
 func TestLoadStartCityConfigInstallsLockedBundledRemoteImportBeforeLoad(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	gcHome := filepath.Join(t.TempDir(), "pc-home")
 	t.Setenv("PC_HOME", gcHome)
-	cityPath := writeCityWithLockedPublicGastownImport(t)
+	cityPath := writeCityWithLockedBundledImport(t)
 
 	cfg, _, err := loadStartCityConfig(cityPath)
 	if err != nil {
@@ -650,14 +664,14 @@ func TestLoadStartCityConfigInstallsLockedBundledRemoteImportBeforeLoad(t *testi
 	if cfg.Workspace.Name != "bright-lights" {
 		t.Fatalf("workspace name = %q, want %q", cfg.Workspace.Name, "bright-lights")
 	}
-	assertPublicGastownSyntheticCache(t, gcHome)
+	assertBundledSyntheticCache(t, gcHome)
 }
 
 func TestLoadCityConfigInstallsLockedBundledRemoteImportBeforeLoad(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	gcHome := filepath.Join(t.TempDir(), "pc-home")
 	t.Setenv("PC_HOME", gcHome)
-	cityPath := writeCityWithLockedPublicGastownImport(t)
+	cityPath := writeCityWithLockedBundledImport(t)
 
 	cfg, err := loadCityConfig(cityPath)
 	if err != nil {
@@ -666,50 +680,14 @@ func TestLoadCityConfigInstallsLockedBundledRemoteImportBeforeLoad(t *testing.T)
 	if cfg.Workspace.Name != "bright-lights" {
 		t.Fatalf("workspace name = %q, want %q", cfg.Workspace.Name, "bright-lights")
 	}
-	assertPublicGastownSyntheticCache(t, gcHome)
-}
-
-func TestLoadStartCityConfigBuiltinGastownMayorHasNoStartupNudge(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	gcHome := filepath.Join(t.TempDir(), "pc-home")
-	t.Setenv("PC_HOME", gcHome)
-	cityPath := writeCityWithLockedPublicGastownImport(t)
-
-	cfg, _, err := loadStartCityConfig(cityPath)
-	if err != nil {
-		t.Fatalf("loadStartCityConfig returned error: %v", err)
-	}
-
-	var mayor *config.Agent
-	for i := range cfg.Agents {
-		if cfg.Agents[i].Name == "mayor" {
-			mayor = &cfg.Agents[i]
-			break
-		}
-	}
-	if mayor == nil {
-		t.Fatal("expected builtin gastown mayor agent to be present")
-	}
-	if mayor.Nudge != "" {
-		t.Fatalf("builtin gastown mayor nudge = %q, want empty for always-on resident coordinator", mayor.Nudge)
-	}
-
-	commit := strings.TrimPrefix(config.PublicGastownPackVersion, "sha:")
-	cacheDir := filepath.Join(gcHome, "cache", "repos", packman.RepoCacheKey(config.PublicGastownPackSource, commit), "gastown")
-	data, err := os.ReadFile(filepath.Join(cacheDir, "agents", "mayor", "agent.toml"))
-	if err != nil {
-		t.Fatalf("read bundled mayor agent.toml: %v", err)
-	}
-	if strings.Contains(string(data), "nudge =") {
-		t.Fatalf("bundled mayor agent.toml should not contain a startup nudge:\n%s", string(data))
-	}
+	assertBundledSyntheticCache(t, gcHome)
 }
 
 func TestLoadSlingCityConfigHydratesLockedImportCacheBeforeLoad(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	gcHome := filepath.Join(t.TempDir(), "pc-home")
 	t.Setenv("PC_HOME", gcHome)
-	cityPath := writeCityWithLockedPublicGastownImport(t)
+	cityPath := writeCityWithLockedBundledImport(t)
 
 	cfg, _, err := loadSlingCityConfig(cityPath)
 	if err != nil {
@@ -718,14 +696,14 @@ func TestLoadSlingCityConfigHydratesLockedImportCacheBeforeLoad(t *testing.T) {
 	if cfg.Workspace.Name != "bright-lights" {
 		t.Fatalf("workspace name = %q, want %q", cfg.Workspace.Name, "bright-lights")
 	}
-	assertPublicGastownSyntheticCache(t, gcHome)
+	assertBundledSyntheticCache(t, gcHome)
 }
 
 func TestLoadConfigCommandCityConfigHydratesLockedImportCacheBeforeLoad(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	gcHome := filepath.Join(t.TempDir(), "pc-home")
 	t.Setenv("PC_HOME", gcHome)
-	cityPath := writeCityWithLockedPublicGastownImport(t)
+	cityPath := writeCityWithLockedBundledImport(t)
 
 	cfg, _, err := loadConfigCommandCityConfig(cityPath)
 	if err != nil {
@@ -734,14 +712,14 @@ func TestLoadConfigCommandCityConfigHydratesLockedImportCacheBeforeLoad(t *testi
 	if cfg.Workspace.Name != "bright-lights" {
 		t.Fatalf("workspace name = %q, want %q", cfg.Workspace.Name, "bright-lights")
 	}
-	assertPublicGastownSyntheticCache(t, gcHome)
+	assertBundledSyntheticCache(t, gcHome)
 }
 
 func TestRegisterCityWithSupervisorInstallsLockedBundledRemoteImportBeforeNameLoad(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	gcHome := filepath.Join(t.TempDir(), "pc-home")
 	t.Setenv("PC_HOME", gcHome)
-	cityPath := writeCityWithLockedPublicGastownImport(t)
+	cityPath := writeCityWithLockedBundledImport(t)
 
 	withSupervisorTestHooks(
 		t,
@@ -758,14 +736,14 @@ func TestRegisterCityWithSupervisorInstallsLockedBundledRemoteImportBeforeNameLo
 	if code != 0 {
 		t.Fatalf("registerCityWithSupervisor code = %d, want 0: %s", code, stderr.String())
 	}
-	assertPublicGastownSyntheticCache(t, gcHome)
+	assertBundledSyntheticCache(t, gcHome)
 }
 
 func TestRegisterCityWithSupervisorNameOverrideHydratesLockedImportCache(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	gcHome := filepath.Join(t.TempDir(), "pc-home")
 	t.Setenv("PC_HOME", gcHome)
-	cityPath := writeCityWithLockedPublicGastownImport(t)
+	cityPath := writeCityWithLockedBundledImport(t)
 
 	withSupervisorTestHooks(
 		t,
@@ -782,7 +760,7 @@ func TestRegisterCityWithSupervisorNameOverrideHydratesLockedImportCache(t *test
 	if code != 0 {
 		t.Fatalf("registerCityWithSupervisorNamed code = %d, want 0: %s", code, stderr.String())
 	}
-	assertPublicGastownSyntheticCache(t, gcHome)
+	assertBundledSyntheticCache(t, gcHome)
 }
 
 func TestRegisterCityWithSupervisorRejectsStandaloneController(t *testing.T) {

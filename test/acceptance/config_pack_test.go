@@ -17,7 +17,7 @@ import (
 
 func TestConfigShowCommands(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
-	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
+	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "swarm"))
 
 	t.Run("Show_OutputsTOML", func(t *testing.T) {
 		out, err := c.GC("config", "show")
@@ -31,8 +31,8 @@ func TestConfigShowCommands(t *testing.T) {
 		if !strings.Contains(out, "[[agent]]") {
 			t.Errorf("config show should contain [[agent]], got:\n%s", out)
 		}
-		// Gastown agents should appear.
-		for _, agent := range []string{"mayor", "deacon", "boot"} {
+		// Swarm city-scoped agents should appear.
+		for _, agent := range []string{"mayor", "deacon"} {
 			if !strings.Contains(out, agent) {
 				t.Errorf("config show should contain agent %q", agent)
 			}
@@ -87,14 +87,14 @@ func TestConfigShowNonCity(t *testing.T) {
 
 func TestPackListCommands(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
-	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
+	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "swarm"))
 
 	t.Run("ListSucceeds", func(t *testing.T) {
 		out, err := c.GC("pack", "list")
 		if err != nil {
 			t.Fatalf("pc pack list failed: %v\n%s", err, out)
 		}
-		// Gastown city should show pack sources.
+		// Swarm city should show pack sources.
 		if strings.TrimSpace(out) == "" {
 			t.Fatal("pack list produced empty output")
 		}

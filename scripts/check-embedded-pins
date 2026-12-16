@@ -8,8 +8,8 @@ Checks:
             checkout, so a pc that does not know the pin and fetches it gets
             the bytes the binary embeds. Release-time check: on main the
             bundled content moves ahead of the pin between releases by design.
-  stale     No example or doc carries a superseded bundled, gastown or
-            plasmacity pin (internal/config/public_packs.go Superseded* lists).
+  stale     No example or doc carries a superseded bundled pin
+            (internal/config/public_packs.go SupersededBundledPackImportVersions).
   releases  deps.env BD_VERSION is the latest published (non-prerelease)
             gastownhall/beads release, and DOLT_VERSION is at least the Dolt
             version that beads release qualifies (scripts/ci/install-dolt.sh
@@ -19,9 +19,6 @@ Checks:
             2.3.x regressed DOLT_RESET('--hard')), so DOLT_VERSION never falls
             below the qualified pin. It can sit above it: Plasma City keeps its
             own Dolt floor (TestDoltVersionPins), and CI runs that version.
-
-The public gastown/plasmacity pack pins are checked against the registry by
-scripts/update-bundled-gastown-pack --check.
 
 --latest-bd and --bd-qualified-dolt replace the GitHub lookups (offline tests).
 """
@@ -45,11 +42,7 @@ DEPS_ENV = Path("deps.env")
 # (internal/builtinpacks.All); dolt lives under examples/bd.
 BUNDLED_PACK_PATHS = ("internal/bootstrap/packs/core", "examples/bd")
 STALE_SCAN_DIRS = (Path("examples"), Path("docs"))
-SUPERSEDED_LISTS = (
-    "SupersededBundledPackImportVersions",
-    "SupersededPublicGastownPackVersions",
-    "SupersededPublicGascityPackVersions",
-)
+SUPERSEDED_LISTS = ("SupersededBundledPackImportVersions",)
 
 
 def parse_args() -> argparse.Namespace:

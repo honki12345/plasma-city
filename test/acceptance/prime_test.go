@@ -8,98 +8,11 @@
 package acceptance_test
 
 import (
-	"path/filepath"
 	"strings"
 	"testing"
 
 	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
-
-func TestPrimeGastownCity(t *testing.T) {
-	c := helpers.NewCity(t, testEnv)
-	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
-
-	t.Run("NamedAgent_OutputsRenderedPrompt", func(t *testing.T) {
-		out, err := c.GC("prime", "mayor")
-		if err != nil {
-			t.Fatalf("pc prime mayor failed: %v\n%s", err, out)
-		}
-		trimmed := strings.TrimSpace(out)
-		if trimmed == "" {
-			t.Fatal("pc prime mayor produced empty output")
-		}
-		// A rendered template should NOT be the default fallback.
-		if strings.Contains(out, "# Plasma City Agent") {
-			t.Error("pc prime mayor returned the default prompt instead of the mayor template")
-		}
-	})
-
-	t.Run("DifferentAgent_OutputsDifferentPrompt", func(t *testing.T) {
-		mayorOut, err := c.GC("prime", "mayor")
-		if err != nil {
-			t.Fatalf("pc prime mayor: %v\n%s", err, mayorOut)
-		}
-		bootOut, err := c.GC("prime", "boot")
-		if err != nil {
-			t.Fatalf("pc prime boot: %v\n%s", err, bootOut)
-		}
-		if strings.TrimSpace(bootOut) == "" {
-			t.Fatal("pc prime boot produced empty output")
-		}
-		if mayorOut == bootOut {
-			t.Error("mayor and boot should have different prompts")
-		}
-	})
-
-	t.Run("UnknownAgent_ReturnsDefaultPrompt", func(t *testing.T) {
-		out, err := c.GC("prime", "nonexistent-agent-xyz")
-		if err != nil {
-			t.Fatalf("pc prime nonexistent-agent-xyz failed: %v\n%s", err, out)
-		}
-		if !strings.Contains(out, "# Plasma City Agent") {
-			t.Errorf("expected default prompt for unknown agent, got:\n%s", out)
-		}
-	})
-
-	t.Run("PC_AGENT_Fallback", func(t *testing.T) {
-		testEnv.With("PC_AGENT", "mayor")
-		defer testEnv.Without("PC_AGENT")
-
-		out, err := c.GC("prime")
-		if err != nil {
-			t.Fatalf("pc prime (PC_AGENT=mayor) failed: %v\n%s", err, out)
-		}
-		if strings.TrimSpace(out) == "" {
-			t.Fatal("pc prime with PC_AGENT=mayor produced empty output")
-		}
-		if strings.Contains(out, "# Plasma City Agent") {
-			t.Error("pc prime with PC_AGENT=mayor returned default prompt instead of mayor template")
-		}
-	})
-
-	t.Run("NoArgsNoEnv_ReturnsDefaultPrompt", func(t *testing.T) {
-		// Ensure PC_AGENT is not set.
-		testEnv.Without("PC_AGENT")
-
-		out, err := c.GC("prime")
-		if err != nil {
-			t.Fatalf("pc prime (no args, no PC_AGENT) failed: %v\n%s", err, out)
-		}
-		if !strings.Contains(out, "# Plasma City Agent") {
-			t.Errorf("expected default prompt when no agent specified, got:\n%s", out)
-		}
-	})
-
-	t.Run("HookMode_DoesNotCrash", func(t *testing.T) {
-		out, err := c.GC("prime", "--hook", "mayor")
-		if err != nil {
-			t.Fatalf("pc prime --hook mayor failed: %v\n%s", err, out)
-		}
-		if strings.TrimSpace(out) == "" {
-			t.Fatal("pc prime --hook mayor produced empty output")
-		}
-	})
-}
 
 func TestPrimeTutorialCity(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)

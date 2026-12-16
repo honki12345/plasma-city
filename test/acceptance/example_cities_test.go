@@ -14,7 +14,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/honki12345/plasma-city/internal/config"
 	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
@@ -91,39 +90,6 @@ func TestExampleValidate_AllCities_PassValidation(t *testing.T) {
 // TestExamplePacks_PackArtifacts groups tests that verify materialized pack
 // artifacts for specific example cities, sharing one init per city.
 func TestExamplePacks_PackArtifacts(t *testing.T) {
-	t.Run("Gastown", func(t *testing.T) {
-		c := helpers.NewCity(t, testEnv)
-		c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
-
-		// The gastown pack arrives via the pinned public import, not a
-		// city-local packs/ copy: the city carries the import pin plus the
-		// lock entry, and the pack content is materialized into the
-		// user-global repo cache.
-		for _, rel := range []string{"city.toml", "pack.toml", "packs.lock"} {
-			if !c.HasFile(rel) {
-				t.Errorf("missing expected artifact: %s", rel)
-			}
-		}
-		packToml := c.ReadFile("pack.toml")
-		if !strings.Contains(packToml, `source = "`+config.PublicGastownPackSource+`"`) {
-			t.Errorf("pack.toml missing pinned public gastown source:\n%s", packToml)
-		}
-
-		packDir := gastownCachePackDir(t, c)
-		expected := []string{
-			"pack.toml",
-			"agents",
-			"template-fragments",
-			"formulas",
-			filepath.Join("assets", "scripts"),
-		}
-		for _, rel := range expected {
-			if _, err := os.Stat(filepath.Join(packDir, rel)); err != nil {
-				t.Errorf("missing expected cached pack artifact %s: %v", rel, err)
-			}
-		}
-	})
-
 	t.Run("Hyperscale", func(t *testing.T) {
 		c := helpers.NewCity(t, testEnv)
 		c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "hyperscale"))

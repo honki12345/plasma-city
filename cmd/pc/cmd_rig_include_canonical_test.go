@@ -14,12 +14,12 @@ import (
 )
 
 // TestRigAddIncludeCanonicalizesBuiltinPackSource reproduces plasmacity#3137:
-// `pc rig add <path> --include packs/gastown` writes the literal flag value
-// (./packs/gastown) into city.toml instead of a resolvable pack import.
+// `pc rig add <path> --include packs/dolt` writes the literal flag value
+// (./packs/dolt) into city.toml instead of a resolvable pack import.
 // Builtin packs compose from the user-global repo cache via their bundled
 // remote source; the pack resolver joins local import sources to the city
-// root (internal/config/pack.go -> resolveConfigPath), so ./packs/gastown
-// resolves to <city>/packs/gastown, which does not exist — breaking pack
+// root (internal/config/pack.go -> resolveConfigPath), so ./packs/dolt
+// resolves to <city>/packs/dolt, which does not exist — breaking pack
 // expansion citywide.
 //
 // The --include flag's own --help promises it "writes canonical rig imports".
@@ -40,7 +40,7 @@ func TestRigAddIncludeCanonicalizesBuiltinPackSource(t *testing.T) {
 
 	var stdout, stderr bytes.Buffer
 	// Exactly the form documented in `pc rig add --help`.
-	code := doRigAdd(fsys.OSFS{}, cityPath, rigPath, []string{"packs/gastown"}, "", "", "", false, false, &stdout, &stderr)
+	code := doRigAdd(fsys.OSFS{}, cityPath, rigPath, []string{"packs/dolt"}, "", "", "", false, false, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doRigAdd returned %d, stderr: %s", code, stderr.String())
 	}
@@ -52,15 +52,15 @@ func TestRigAddIncludeCanonicalizesBuiltinPackSource(t *testing.T) {
 	cityToml := string(data)
 
 	// The literal flag value must NOT be persisted verbatim — it does not
-	// resolve (no <city>/packs/gastown exists).
-	if strings.Contains(cityToml, "./packs/gastown") {
+	// resolve (no <city>/packs/dolt exists).
+	if strings.Contains(cityToml, "./packs/dolt") {
 		t.Errorf("city.toml persisted the literal --include value %q; pack expansion will fail citywide:\n%s",
-			"./packs/gastown", cityToml)
+			"./packs/dolt", cityToml)
 	}
 	// The import source must canonicalize to the bundled remote source.
-	wantSource, ok := builtinpacks.CanonicalImportSource("gastown")
+	wantSource, ok := builtinpacks.CanonicalImportSource("dolt")
 	if !ok {
-		t.Fatal("bundled gastown pack not registered")
+		t.Fatal("bundled dolt pack not registered")
 	}
 	if !strings.Contains(cityToml, wantSource) {
 		t.Fatalf("city.toml import source did not canonicalize to %q (plasmacity#3137):\n%s", wantSource, cityToml)
@@ -70,7 +70,7 @@ func TestRigAddIncludeCanonicalizesBuiltinPackSource(t *testing.T) {
 	// losing packs.lock resolves the import as an ordinary latest-version
 	// remote import, and "pc import upgrade" treats it as unconstrained —
 	// either path silently replaces the builtin the user asked for.
-	wantVersion := fmt.Sprintf("version = %q", config.PublicGastownPackVersion)
+	wantVersion := fmt.Sprintf("version = %q", config.BundledPackImportVersion)
 	if !strings.Contains(cityToml, wantVersion) {
 		t.Fatalf("city.toml rig import is not pinned at the canonical bundled version (want %s):\n%s", wantVersion, cityToml)
 	}
@@ -82,8 +82,8 @@ func TestRigAddIncludeCanonicalizesBuiltinPackSource(t *testing.T) {
 	if err != nil {
 		t.Fatalf("packs.lock after rig add: %v", err)
 	}
-	if !strings.Contains(string(lockData), strings.TrimPrefix(config.PublicGastownPackVersion, "sha:")) {
-		t.Fatalf("packs.lock missing public gastown pin after rig add:\n%s", lockData)
+	if !strings.Contains(string(lockData), strings.TrimPrefix(config.BundledPackImportVersion, "sha:")) {
+		t.Fatalf("packs.lock missing bundled dolt pin after rig add:\n%s", lockData)
 	}
 }
 
@@ -92,7 +92,7 @@ func TestRigAddIncludeCanonicalizesBuiltinPackSource(t *testing.T) {
 // a --include token that names NO pack pc can resolve — not bundled, not a
 // [packs] key, no pack.toml on disk — must fail the add outright.
 //
-// Before the fix, canonicalization rewrote bundled names like "gastown" to a
+// Before the fix, canonicalization rewrote bundled names like "dolt" to a
 // canonical URL and let every other name degrade to the literal "./<name>",
 // which the pack loader resolves against the city root. `pc rig add`
 // reported SUCCESS while writing it, and every pack-expanding command then
@@ -121,7 +121,7 @@ func TestRigAddIncludeFailsLoudlyForUnresolvableName(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	// The exact reported invocation: one bundled name that resolves, two that
 	// do not. The resolvable one must not mask the others.
-	code := doRigAdd(fsys.OSFS{}, cityPath, rigPath, []string{"gastown", "koolkats", "oversight-rig"}, "", "", "", false, false, &stdout, &stderr)
+	code := doRigAdd(fsys.OSFS{}, cityPath, rigPath, []string{"dolt", "koolkats", "oversight-rig"}, "", "", "", false, false, &stdout, &stderr)
 	if code == 0 {
 		t.Fatalf("pc rig add reported success with unresolvable --include names; stdout:\n%s", stdout.String())
 	}
@@ -163,15 +163,15 @@ func TestRigAddIncludeFailsLoudlyForUnresolvableName(t *testing.T) {
 // packs.lock resolves the import as latest and "pc import upgrade" treats it
 // as unconstrained, silently replacing the builtin.
 func TestRigAddDefaultRigImportsPersistPinnedBundledVersion(t *testing.T) {
-	bundledSource, ok := builtinpacks.CanonicalImportSource("gastown")
+	bundledSource, ok := builtinpacks.CanonicalImportSource("dolt")
 	if !ok {
-		t.Fatal("bundled gastown pack not registered")
+		t.Fatal("bundled dolt pack not registered")
 	}
 
 	cityPath := t.TempDir()
 	// A hand-authored version-less bundled default-rig import (pc init
 	// writes pinned ones; the version-less form is the exposure).
-	cityToml := fmt.Sprintf("[workspace]\n\n[defaults.rig.imports.gastown]\nsource = %q\n", bundledSource)
+	cityToml := fmt.Sprintf("[workspace]\n\n[defaults.rig.imports.dolt]\nsource = %q\n", bundledSource)
 	writeSchema2RigCity(t, cityPath, "test-city", cityToml, "")
 
 	rigPath := filepath.Join(t.TempDir(), "myproj")
@@ -197,7 +197,7 @@ func TestRigAddDefaultRigImportsPersistPinnedBundledVersion(t *testing.T) {
 	if !strings.Contains(cityTomlAfter, bundledSource) {
 		t.Fatalf("city.toml rig import did not inherit the default-rig bundled source %q:\n%s", bundledSource, cityTomlAfter)
 	}
-	wantVersion := fmt.Sprintf("version = %q", config.PublicGastownPackVersion)
+	wantVersion := fmt.Sprintf("version = %q", config.BundledPackImportVersion)
 	if !strings.Contains(cityTomlAfter, wantVersion) {
 		t.Fatalf("city.toml default-rig bundled import is not pinned at the canonical bundled version (want %s):\n%s", wantVersion, cityTomlAfter)
 	}
@@ -206,8 +206,8 @@ func TestRigAddDefaultRigImportsPersistPinnedBundledVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("packs.lock after rig add: %v", err)
 	}
-	if !strings.Contains(string(lockData), strings.TrimPrefix(config.PublicGastownPackVersion, "sha:")) {
-		t.Fatalf("packs.lock missing public gastown pin after default-rig add:\n%s", lockData)
+	if !strings.Contains(string(lockData), strings.TrimPrefix(config.BundledPackImportVersion, "sha:")) {
+		t.Fatalf("packs.lock missing bundled dolt pin after default-rig add:\n%s", lockData)
 	}
 }
 
@@ -217,14 +217,14 @@ func TestRigAddDefaultRigImportsPersistPinnedBundledVersion(t *testing.T) {
 // returns, so an in-place mutation would be an implicit dependency a future
 // caller could miss.
 func TestEnsureBundledRigImportsInstalledDoesNotMutateInput(t *testing.T) {
-	bundledSource, ok := builtinpacks.CanonicalImportSource("gastown")
+	bundledSource, ok := builtinpacks.CanonicalImportSource("dolt")
 	if !ok {
-		t.Fatal("bundled gastown pack not registered")
+		t.Fatal("bundled dolt pack not registered")
 	}
 	cityPath := t.TempDir()
 	writeSchema2RigCity(t, cityPath, "test-city", "[workspace]\n", "")
 
-	input := []config.BoundImport{{Binding: "gastown", Import: config.Import{Source: bundledSource}}}
+	input := []config.BoundImport{{Binding: "dolt", Import: config.Import{Source: bundledSource}}}
 	pinned, _, err := ensureBundledRigImportsInstalled(cityPath, input)
 	if err != nil {
 		t.Fatalf("ensureBundledRigImportsInstalled: %v", err)
@@ -232,8 +232,8 @@ func TestEnsureBundledRigImportsInstalledDoesNotMutateInput(t *testing.T) {
 	if got := input[0].Import.Version; got != "" {
 		t.Errorf("input slice was mutated: version = %q, want \"\"", got)
 	}
-	if len(pinned) != 1 || pinned[0].Import.Version != config.PublicGastownPackVersion {
-		t.Errorf("returned imports = %+v, want gastown pinned at %s", pinned, config.PublicGastownPackVersion)
+	if len(pinned) != 1 || pinned[0].Import.Version != config.BundledPackImportVersion {
+		t.Errorf("returned imports = %+v, want dolt pinned at %s", pinned, config.BundledPackImportVersion)
 	}
 }
 
@@ -245,9 +245,9 @@ func TestEnsureBundledRigImportsInstalledDoesNotMutateInput(t *testing.T) {
 // bundled pin. This is the regression guard for the "pc rig add advances
 // packs.lock before the city.toml-last commit boundary" finding.
 func TestEnsureBundledRigImportsInstalledDefersLockfileWrite(t *testing.T) {
-	bundledSource, ok := builtinpacks.CanonicalImportSource("gastown")
+	bundledSource, ok := builtinpacks.CanonicalImportSource("dolt")
 	if !ok {
-		t.Fatal("bundled gastown pack not registered")
+		t.Fatal("bundled dolt pack not registered")
 	}
 	cityPath := t.TempDir()
 	writeSchema2RigCity(t, cityPath, "test-city", "[workspace]\n", "")
@@ -257,7 +257,7 @@ func TestEnsureBundledRigImportsInstalledDefersLockfileWrite(t *testing.T) {
 		t.Fatalf("packs.lock unexpectedly present before rig add: stat err = %v", err)
 	}
 
-	input := []config.BoundImport{{Binding: "gastown", Import: config.Import{Source: bundledSource}}}
+	input := []config.BoundImport{{Binding: "dolt", Import: config.Import{Source: bundledSource}}}
 	pinned, commit, err := ensureBundledRigImportsInstalled(cityPath, input)
 	if err != nil {
 		t.Fatalf("ensureBundledRigImportsInstalled: %v", err)
@@ -265,8 +265,8 @@ func TestEnsureBundledRigImportsInstalledDefersLockfileWrite(t *testing.T) {
 	if commit == nil {
 		t.Fatal("expected a non-nil commit for a bundled import")
 	}
-	if len(pinned) != 1 || pinned[0].Import.Version != config.PublicGastownPackVersion {
-		t.Errorf("returned imports = %+v, want gastown pinned at %s", pinned, config.PublicGastownPackVersion)
+	if len(pinned) != 1 || pinned[0].Import.Version != config.BundledPackImportVersion {
+		t.Errorf("returned imports = %+v, want dolt pinned at %s", pinned, config.BundledPackImportVersion)
 	}
 
 	// The resolve phase must not have written packs.lock: that is what keeps
@@ -282,8 +282,8 @@ func TestEnsureBundledRigImportsInstalledDefersLockfileWrite(t *testing.T) {
 	if err != nil {
 		t.Fatalf("packs.lock after commit: %v", err)
 	}
-	if !strings.Contains(string(lockData), strings.TrimPrefix(config.PublicGastownPackVersion, "sha:")) {
-		t.Fatalf("packs.lock missing public gastown pin after commit:\n%s", lockData)
+	if !strings.Contains(string(lockData), strings.TrimPrefix(config.BundledPackImportVersion, "sha:")) {
+		t.Fatalf("packs.lock missing bundled dolt pin after commit:\n%s", lockData)
 	}
 }
 
@@ -343,7 +343,7 @@ func TestSnapshotRigAddTopologyFilesCoversPacksLock(t *testing.T) {
 }
 
 // TestRigAddIncludePrefersConfiguredPackOverBuiltin guards the collision case:
-// a bare `--include gastown` where "gastown" is BOTH a registered [packs] key
+// a bare `--include dolt` where "dolt" is BOTH a registered [packs] key
 // AND a bundled builtin pack. Builtin canonicalization must not shadow the
 // explicit [packs] reference — the written import source must be the
 // configured [packs] source, not the bundled remote source. This makes the
@@ -351,8 +351,8 @@ func TestSnapshotRigAddTopologyFilesCoversPacksLock(t *testing.T) {
 // (plasmacity#3137).
 func TestRigAddIncludePrefersConfiguredPackOverBuiltin(t *testing.T) {
 	cityPath := t.TempDir()
-	const configuredSource = "https://github.com/example/gastown"
-	cityToml := "[workspace]\n\n[packs.gastown]\nsource = \"" + configuredSource + "\"\n"
+	const configuredSource = "https://github.com/example/dolt"
+	cityToml := "[workspace]\n\n[packs.dolt]\nsource = \"" + configuredSource + "\"\n"
 	writeSchema2RigCity(t, cityPath, "test-city", cityToml, "")
 
 	rigPath := filepath.Join(t.TempDir(), "myproj")
@@ -364,7 +364,7 @@ func TestRigAddIncludePrefersConfiguredPackOverBuiltin(t *testing.T) {
 	t.Setenv("PC_BEADS", "bd")
 
 	var stdout, stderr bytes.Buffer
-	code := doRigAdd(fsys.OSFS{}, cityPath, rigPath, []string{"gastown"}, "", "", "", false, false, &stdout, &stderr)
+	code := doRigAdd(fsys.OSFS{}, cityPath, rigPath, []string{"dolt"}, "", "", "", false, false, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doRigAdd returned %d, stderr: %s", code, stderr.String())
 	}
@@ -377,17 +377,17 @@ func TestRigAddIncludePrefersConfiguredPackOverBuiltin(t *testing.T) {
 
 	// The configured [packs] source must win — the import must reference it.
 	if !strings.Contains(cityToml, configuredSource) {
-		t.Errorf("city.toml dropped the configured [packs.gastown] source %q; builtin canonicalization shadowed the explicit reference:\n%s",
+		t.Errorf("city.toml dropped the configured [packs.dolt] source %q; builtin canonicalization shadowed the explicit reference:\n%s",
 			configuredSource, cityToml)
 	}
 	// The bundled remote source must NOT be written as the import source for
 	// a token that names a configured pack.
-	bundledSource, ok := builtinpacks.CanonicalImportSource("gastown")
+	bundledSource, ok := builtinpacks.CanonicalImportSource("dolt")
 	if !ok {
-		t.Fatal("bundled gastown pack not registered")
+		t.Fatal("bundled dolt pack not registered")
 	}
 	if strings.Contains(cityToml, bundledSource) {
-		t.Errorf("city.toml persisted the bundled source %q instead of honoring the configured [packs.gastown] reference:\n%s",
+		t.Errorf("city.toml persisted the bundled source %q instead of honoring the configured [packs.dolt] reference:\n%s",
 			bundledSource, cityToml)
 	}
 }

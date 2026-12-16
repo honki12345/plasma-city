@@ -76,13 +76,13 @@ type initPackConfig struct {
 
 var initConventionDirs = cityinit.InitConventionDirs()
 
-const defaultInitTemplate = "plasmacity"
+const defaultInitTemplate = "minimal"
 
 // wizardConfig carries the results of the interactive init wizard (or defaults
 // for non-interactive paths). doInit uses it to decide which config to write.
 type wizardConfig struct {
 	interactive      bool   // true if the wizard ran with user interaction
-	configName       string // canonical values: "minimal", "gastown", "plasmacity", "custom", or "empty"
+	configName       string // canonical values: "minimal", "custom", or "empty"
 	defaultProvider  string // selected default provider key
 	providers        []string
 	provider         string                // compatibility mirror for older internal callers
@@ -147,26 +147,20 @@ func runWizard(stdin io.Reader, stdout io.Writer) wizardConfig {
 	fmt.Fprintln(stdout, "Welcome to Plasma City SDK!")                                         //nolint:errcheck // best-effort stdout
 	fmt.Fprintln(stdout, "")                                                                 //nolint:errcheck // best-effort stdout
 	fmt.Fprintln(stdout, "Choose a config template:")                                        //nolint:errcheck // best-effort stdout
-	fmt.Fprintln(stdout, "  1. plasmacity   — planning & implementation skills pack (default)") //nolint:errcheck // best-effort stdout
-	fmt.Fprintln(stdout, "  2. minimal   — default coding agent")                            //nolint:errcheck // best-effort stdout
-	fmt.Fprintln(stdout, "  3. gastown   — multi-agent orchestration pack")                  //nolint:errcheck // best-effort stdout
-	fmt.Fprintln(stdout, "  4. custom    — empty workspace, configure it yourself")          //nolint:errcheck // best-effort stdout
+	fmt.Fprintln(stdout, "  1. minimal   — default coding agent (default)")         //nolint:errcheck // best-effort stdout
+	fmt.Fprintln(stdout, "  2. custom    — empty workspace, configure it yourself") //nolint:errcheck // best-effort stdout
 	fmt.Fprintf(stdout, "Template [1]: ")                                                    //nolint:errcheck // best-effort stdout
 
 	configChoice := readLine(br)
 	configName := defaultInitTemplate
 
 	switch configChoice {
-	case "", "1", "plasmacity":
-		configName = "plasmacity"
-	case "2", "minimal", "tutorial":
+	case "", "1", "minimal", "tutorial":
 		configName = "minimal"
-	case "3", "gastown":
-		configName = "gastown"
-	case "4", "custom":
+	case "2", "custom":
 		configName = "custom"
 	default:
-		fmt.Fprintf(stdout, "Unknown template %q, using plasmacity.\n", configChoice) //nolint:errcheck // best-effort stdout
+		fmt.Fprintf(stdout, "Unknown template %q, using minimal.\n", configChoice) //nolint:errcheck // best-effort stdout
 	}
 
 	// Custom config → skip agent question, return minimal config.
@@ -355,14 +349,14 @@ committed workspace — e.g. from a bootstrap.sh shipped in the repo).`,
 		Example: `  pc init
   pc init ~/my-city
   pc init --default-provider codex ~/my-city
-  pc init --template gastown --default-provider codex ~/my-city
+  pc init --template minimal --default-provider codex ~/my-city
   pc init --providers claude,codex --default-provider codex ~/my-city
   pc init --default-provider codex --bootstrap-profile k8s-cell /city
   pc init --name my-city
   pc init --from ~/elan --name elan /city
   pc init --file ./my-city.toml ~/bright-lights
   pc init --file city.toml --preserve-existing .
-  pc init --template plasmacity --default-provider claude \
+  pc init --template minimal --default-provider claude \
     --dolt-host db.example.com --dolt-port 4406 \
     --dolt-database bd_prj_x --dolt-project-id prj_x --no-start /city`,
 		Args: cobra.MaximumNArgs(1),
@@ -409,7 +403,7 @@ committed workspace — e.g. from a bootstrap.sh shipped in the repo).`,
 	cmd.Flags().StringVar(&providerFlag, "provider", "", "deprecated alias for --default-provider")
 	cmd.Flags().StringVar(&defaultProviderFlag, "default-provider", "", "default readiness-aware provider to select from --providers")
 	cmd.Flags().StringArrayVar(&providersFlag, "providers", nil, "readiness-aware providers to write to city.toml (repeatable or comma-separated)")
-	cmd.Flags().StringVar(&templateFlag, "template", "", "non-interactive template to write: minimal, gastown, plasmacity, custom, or empty")
+	cmd.Flags().StringVar(&templateFlag, "template", "", "non-interactive template to write: minimal, custom, or empty")
 	cmd.Flags().StringVar(&bootstrapProfileFlag, "bootstrap-profile", "", "bootstrap profile to apply for hosted/container defaults")
 	cmd.Flags().StringVar(&doltHostFlag, "dolt-host", "", "external/hosted Dolt host for the city beads ledger (or "+envDoltHost+"); pins the city to an external endpoint instead of bootstrapping a managed-local Dolt")
 	cmd.Flags().StringVar(&doltPortFlag, "dolt-port", "", "external/hosted Dolt port (or "+envDoltPort+"); required with --dolt-host")
@@ -659,7 +653,7 @@ func initWizardConfigFromFlags(cmd *cobra.Command, providerFlag, defaultProvider
 	if (template == "custom" || template == "empty") && (legacyChanged || defaultChanged || providersChanged) {
 		return wizardConfig{}, "", fmt.Errorf("--template %s cannot be combined with provider flags", template)
 	}
-	if (template == "minimal" || template == "gastown" || template == "plasmacity") && defaultProvider == "" {
+	if template == "minimal" && defaultProvider == "" {
 		return wizardConfig{}, "", fmt.Errorf("--template %s requires --default-provider", template)
 	}
 
@@ -740,11 +734,11 @@ func normalizeInitTemplate(template string, supplied bool) (string, error) {
 		return defaultInitTemplate, nil
 	}
 	switch template {
-	case "minimal", "gastown", "plasmacity", "custom", "empty":
+	case "minimal", "custom", "empty":
 		return template, nil
 	default:
 		if supplied {
-			return "", fmt.Errorf("unknown template %q (expected one of: minimal, gastown, plasmacity, custom, empty)", template)
+			return "", fmt.Errorf("unknown template %q (expected one of: minimal, custom, empty)", template)
 		}
 		return defaultInitTemplate, nil
 	}
@@ -1418,10 +1412,6 @@ func doInit(fs fsys.FS, cityPath string, wiz wizardConfig, nameOverride string, 
 		// with only the core infra pack (control-dispatcher pool + API) and the
 		// pack API installs behavior later via POST /v0/city/{name}/packs.
 		cfg = config.EmptyCity(cityName)
-	case wiz.configName == "gastown":
-		cfg = config.GastownCityWithProviders(cityName, defaultProvider, providers)
-	case wiz.configName == "plasmacity":
-		cfg = config.GascityCityWithProviders(cityName, defaultProvider, providers)
 	case defaultProvider != "" || len(providers) > 0:
 		cfg = config.WizardCityWithProviders(cityName, defaultProvider, providers)
 	case wiz.startCommand != "":

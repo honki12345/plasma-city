@@ -145,7 +145,7 @@ func TestCheckInstalledReportsMissingLockfile(t *testing.T) {
 	assertSingleIssue(t, report, "missing-lockfile")
 }
 
-func TestSyncLockUsesBundledFallbackForPublicGastownWhenRemoteUnavailable(t *testing.T) {
+func TestSyncLockUsesBundledFallbackForBundledTreeSourceWhenRemoteUnavailable(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
@@ -162,22 +162,26 @@ func TestSyncLockUsesBundledFallbackForPublicGastownWhenRemoteUnavailable(t *tes
 		return "", fmt.Errorf("network unavailable for git %s", strings.Join(args, " "))
 	}
 
+	source, ok := builtinpacks.CanonicalImportSource("dolt")
+	if !ok {
+		t.Fatal("bundled dolt pack not registered")
+	}
 	imports := map[string]config.Import{
-		"gastown": {
-			Source:  config.PublicGastownPackSource,
-			Version: config.PublicGastownPackVersion,
+		"dolt": {
+			Source:  source,
+			Version: config.BundledPackImportVersion,
 		},
 	}
 	lock, err := SyncLock(city, imports, InstallResolveIfNeeded)
 	if err != nil {
 		t.Fatalf("SyncLock: %v", err)
 	}
-	pack, ok := lock.Packs[config.PublicGastownPackSource]
+	pack, ok := lock.Packs[source]
 	if !ok {
-		t.Fatalf("lock packs = %#v, want public gastown source", lock.Packs)
+		t.Fatalf("lock packs = %#v, want bundled dolt source", lock.Packs)
 	}
-	if pack.Commit != strings.TrimPrefix(config.PublicGastownPackVersion, "sha:") {
-		t.Fatalf("lock commit = %q, want pinned public gastown commit", pack.Commit)
+	if pack.Commit != strings.TrimPrefix(config.BundledPackImportVersion, "sha:") {
+		t.Fatalf("lock commit = %q, want pinned bundled commit", pack.Commit)
 	}
 	if err := WriteLockfile(fsys.OSFS{}, city, lock); err != nil {
 		t.Fatalf("WriteLockfile: %v", err)
@@ -193,67 +197,16 @@ func TestSyncLockUsesBundledFallbackForPublicGastownWhenRemoteUnavailable(t *tes
 		t.Fatalf("issues = %#v, want none", report.Issues)
 	}
 
-	cacheDir, err := RepoCachePath(config.PublicGastownPackSource, pack.Commit)
+	cacheDir, err := RepoCachePath(source, pack.Commit)
 	if err != nil {
 		t.Fatalf("RepoCachePath: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(cacheDir, "gastown", "pack.toml")); err != nil {
-		t.Fatalf("public gastown synthetic cache missing pack.toml: %v", err)
+	doltDir := filepath.Join(cacheDir, "examples", "bd", "dolt")
+	if _, err := os.Stat(filepath.Join(doltDir, "pack.toml")); err != nil {
+		t.Fatalf("bundled dolt synthetic cache missing pack.toml: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(cacheDir, "gastown", "agents", "dog", "agent.toml")); err != nil {
-		t.Fatalf("public gastown synthetic cache missing dog agent: %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(cacheDir, "gastown", "formulas", "mol-shutdown-dance.toml")); err != nil {
-		t.Fatalf("public gastown synthetic cache missing shutdown formula: %v", err)
-	}
-}
-
-func TestSyncLockUsesBundledFallbackForPublicGascityWhenRemoteUnavailable(t *testing.T) {
-	home := t.TempDir()
-	city := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
-
-	oldRunGit := runGit
-	t.Cleanup(func() { runGit = oldRunGit })
-	runGit = func(_ string, args ...string) (string, error) {
-		return "", fmt.Errorf("network unavailable for git %s", strings.Join(args, " "))
-	}
-	oldRunNetworkGit := runNetworkGit
-	t.Cleanup(func() { runNetworkGit = oldRunNetworkGit })
-	runNetworkGit = func(_, _, _ string, args ...string) (string, error) {
-		return "", fmt.Errorf("network unavailable for git %s", strings.Join(args, " "))
-	}
-
-	imports := map[string]config.Import{
-		"plasmacity": {
-			Source:  config.PublicGascityPackSource,
-			Version: config.PublicGascityPackVersion,
-		},
-	}
-	lock, err := SyncLock(city, imports, InstallResolveIfNeeded)
-	if err != nil {
-		t.Fatalf("SyncLock: %v", err)
-	}
-	pack, ok := lock.Packs[config.PublicGascityPackSource]
-	if !ok {
-		t.Fatalf("lock packs = %#v, want public plasmacity source", lock.Packs)
-	}
-	if err := WriteLockfile(fsys.OSFS{}, city, lock); err != nil {
-		t.Fatalf("WriteLockfile: %v", err)
-	}
-	if _, err := InstallLocked(city); err != nil {
-		t.Fatalf("InstallLocked: %v", err)
-	}
-	cacheDir, err := RepoCachePath(config.PublicGascityPackSource, pack.Commit)
-	if err != nil {
-		t.Fatalf("RepoCachePath: %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(cacheDir, "plasmacity", "pack.toml")); err != nil {
-		t.Fatalf("public plasmacity synthetic cache missing pack.toml: %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(cacheDir, "plasmacity", "skills", "mayor", "SKILL.md")); err != nil {
-		t.Fatalf("public plasmacity synthetic cache missing mayor skill: %v", err)
+	if _, err := os.Stat(filepath.Join(doltDir, "agents", "dog", "agent.toml")); err != nil {
+		t.Fatalf("bundled dolt synthetic cache missing dog agent: %v", err)
 	}
 }
 
@@ -280,7 +233,7 @@ func TestCheckInstalledAcceptsBundledSyntheticCache(t *testing.T) {
 	city := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
-	source := builtinpacks.MustSource("gastown")
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 	writeTestLockfile(t, city, map[string]LockedPack{
 		source: {Version: "sha:" + commit, Commit: commit},
@@ -294,7 +247,7 @@ func TestCheckInstalledAcceptsBundledSyntheticCache(t *testing.T) {
 	}
 
 	report, err := CheckInstalled(city, map[string]config.Import{
-		"pack:gastown": {Source: source, Version: "sha:" + commit},
+		"pack:dolt": {Source: source, Version: "sha:" + commit},
 	})
 	if err != nil {
 		t.Fatalf("CheckInstalled: %v", err)
@@ -352,7 +305,7 @@ func TestCheckInstalledReportsInvalidSyntheticCache(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
-	source := builtinpacks.MustSource("gastown")
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 	writeTestLockfile(t, city, map[string]LockedPack{
 		source: {Version: "sha:" + commit, Commit: commit},
@@ -364,12 +317,12 @@ func TestCheckInstalledReportsInvalidSyntheticCache(t *testing.T) {
 	if err := builtinpacks.MaterializeSyntheticRepo(cachePath, builtinpacks.Repository, commit); err != nil {
 		t.Fatalf("MaterializeSyntheticRepo: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(cachePath, "examples", "gastown", "packs", "gastown", "pack.toml"), []byte("tampered"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cachePath, "examples", "bd", "dolt", "pack.toml"), []byte("tampered"), 0o644); err != nil {
 		t.Fatalf("WriteFile(tampered pack.toml): %v", err)
 	}
 
 	report, err := CheckInstalled(city, map[string]config.Import{
-		"pack:gastown": {Source: source, Version: "sha:" + commit},
+		"pack:dolt": {Source: source, Version: "sha:" + commit},
 	})
 	if err != nil {
 		t.Fatalf("CheckInstalled: %v", err)
@@ -383,7 +336,7 @@ func TestCheckInstalledTreatsBundledGitENOTDIRAsInvalidSyntheticCache(t *testing
 	t.Setenv("HOME", home)
 	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
-	source := builtinpacks.MustSource("gastown")
+	source := builtinpacks.MustSource("dolt")
 	commit := canonicalBundledCommit(source)
 	writeTestLockfile(t, city, map[string]LockedPack{
 		source: {Version: "sha:" + commit, Commit: commit},
@@ -400,7 +353,7 @@ func TestCheckInstalledTreatsBundledGitENOTDIRAsInvalidSyntheticCache(t *testing
 	}
 
 	report, err := CheckInstalled(city, map[string]config.Import{
-		"pack:gastown": {Source: source, Version: "sha:" + commit},
+		"pack:dolt": {Source: source, Version: "sha:" + commit},
 	})
 	if err != nil {
 		t.Fatalf("CheckInstalled: %v", err)
@@ -417,7 +370,7 @@ func TestCheckInstalledFlagsMissingCacheForNonCanonicalBundledPin(t *testing.T) 
 	t.Setenv("HOME", home)
 	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
-	source := builtinpacks.MustSource("gastown")
+	source := builtinpacks.MustSource("dolt")
 	commit := "abc123def456"
 	if config.IsBundledSourceAtCanonicalPin(source, commit) {
 		t.Fatalf("commit %q is unexpectedly canonical for %q", commit, source)
@@ -433,7 +386,7 @@ func TestCheckInstalledFlagsMissingCacheForNonCanonicalBundledPin(t *testing.T) 
 	t.Cleanup(func() { runGit = prevGit })
 
 	report, err := CheckInstalled(city, map[string]config.Import{
-		"pack:gastown": {Source: source, Version: "sha:" + commit},
+		"pack:dolt": {Source: source, Version: "sha:" + commit},
 	})
 	if err != nil {
 		t.Fatalf("CheckInstalled: %v", err)

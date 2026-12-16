@@ -49,15 +49,16 @@ func TestDoctorCommands(t *testing.T) {
 		}
 	})
 
-	t.Run("GastownCity_RunsPackChecks", func(t *testing.T) {
+	t.Run("SwarmCity_RunsPackChecks", func(t *testing.T) {
 		gc := helpers.NewCity(t, testEnv)
-		gc.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
+		gc.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "swarm"))
 
 		out, _ := gc.GC("doctor")
-		// Gastown pack ships doctor scripts — verify they were discovered.
-		// The output should reference pack-related checks.
-		if !strings.Contains(out, "gastown") && !strings.Contains(out, "pack") {
-			t.Logf("doctor output may not include gastown pack checks (pack doctor scripts may not exist yet):\n%s", out)
+		// The imported bundled packs (core, bd, dolt) ship doctor scripts —
+		// verify they were discovered. The output should reference
+		// pack-related checks.
+		if !strings.Contains(out, "check-") && !strings.Contains(out, "pack") {
+			t.Logf("doctor output may not include pack checks:\n%s", out)
 		}
 	})
 

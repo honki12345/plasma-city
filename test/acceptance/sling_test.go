@@ -97,11 +97,11 @@ func TestSlingCommands(t *testing.T) {
 
 func TestSlingDryRun(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
-	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
+	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "swarm"))
 
 	agentName := findFirstAgent(t, c)
 	if agentName == "" {
-		t.Skip("no agents found in gastown city config")
+		t.Skip("no agents found in swarm city config")
 	}
 
 	t.Run("InlineText_ShowsPreview", func(t *testing.T) {

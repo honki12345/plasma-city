@@ -70,7 +70,7 @@ func TestPeekEventsProvider(t *testing.T) {
 // cmd/pc depends on: the bundled pack set, and a registered source plus
 // embedded FS for every name requiredBuiltinPackNames can return.
 func TestBuiltinPacksUseCanonicalRegistry(t *testing.T) {
-	want := []string{"core", "bd", "dolt", "gastown", "plasmacity"}
+	want := []string{"core", "bd", "dolt"}
 	registry := builtinpacks.All()
 	got := make([]string, 0, len(registry))
 	for _, pack := range registry {
@@ -397,7 +397,6 @@ func TestBundledBuiltinPackOrdersScanWithoutWarnings(t *testing.T) {
 			City: []string{
 				filepath.Join(bundledPackDirForTest(t, "core"), "formulas"),
 				filepath.Join(bundledPackDirForTest(t, "dolt"), "formulas"),
-				filepath.Join(bundledPackDirForTest(t, "gastown"), "formulas"),
 			},
 		},
 	}
@@ -415,7 +414,7 @@ func TestBundledBuiltinPackOrdersScanWithoutWarnings(t *testing.T) {
 	for _, a := range aa {
 		names[a.Name] = true
 	}
-	for _, want := range []string{"gate-sweep", "dolt-health", "digest-generate"} {
+	for _, want := range []string{"gate-sweep", "dolt-health"} {
 		if !names[want] {
 			t.Fatalf("missing bundled order %q; got %v", want, names)
 		}
@@ -588,27 +587,6 @@ func TestBuiltinImportsForInit(t *testing.T) {
 			t.Errorf("builtinImportsForInit with PC_BEADS=file = %v, want core only", ordered)
 		}
 	})
-}
-
-// TestCanonicalImportSourcePublicPacksMatchConstants asserts the public-pack
-// branch of CanonicalImportSource produces exactly the durable source
-// constants pc init and the wave-1 doctor migration write for the public
-// gascity-packs packs, so the bundled generator and the init/doctor paths
-// never diverge on spelling.
-func TestCanonicalImportSourcePublicPacksMatchConstants(t *testing.T) {
-	cases := map[string]string{
-		"gastown": config.PublicGastownPackSource,
-		"plasmacity": config.PublicGascityPackSource,
-	}
-	for name, want := range cases {
-		got, ok := builtinpacks.CanonicalImportSource(name)
-		if !ok {
-			t.Fatalf("CanonicalImportSource(%q) ok = false, want true", name)
-		}
-		if got != want {
-			t.Errorf("CanonicalImportSource(%q) = %q, want %q", name, got, want)
-		}
-	}
 }
 
 // TestCanonicalImportSourceCacheKeyParity is the safety property the whole
@@ -1024,32 +1002,32 @@ func TestEnsureBuiltinRuntimeAssetsRehydratesCorruptedCache(t *testing.T) {
 // pins the ready-fast-path repair of optional locked bundled imports. Once a
 // city is readied, EnsureBuiltinRuntimeAssets short-circuits on the ready fast
 // path, and that fast path validates only the required builtin sources
-// (core/bd). gastown is bundled but never required, so an eviction of its
+// (core/bd). dolt is bundled but not required for a bd-provider city, so an eviction of its
 // synthetic cache after the city is ready would otherwise be skipped by the
 // fast path, leaving config load to fail on the locked-but-missing cache. The
 // fast path must also validate every canonical bundled source pinned in
-// packs.lock and re-hydrate gastown here.
+// packs.lock and re-hydrate dolt here.
 func TestEnsureBuiltinRuntimeAssetsRehydratesEvictedOptionalLockedBundledCache(t *testing.T) {
 	clearGCEnv(t) // isolated PC_HOME so eviction never touches the shared test cache
 	city := t.TempDir()
 
-	// Pin the optional gastown bundled source in packs.lock at its canonical
+	// Pin the optional dolt bundled source in packs.lock at its canonical
 	// commit; the runtime preflight hydrates it as a locked bundled import
 	// even though a default bd-provider city requires only core and bd.
-	source := config.PublicGastownPackSource
-	commit := strings.TrimPrefix(config.PublicGastownPackVersion, "sha:")
+	source := preflightBundledSource()
+	commit := strings.TrimPrefix(config.BundledPackImportVersion, "sha:")
 	writePreflightImportLock(t, city, commit)
 
 	// Ready the city: hydrate required core/bd plus the locked bundled
-	// gastown source and mark the runtime state ready.
+	// dolt source and mark the runtime state ready.
 	materializeBuiltinPacksForTest(t, city)
 
 	cachePath, err := packman.RepoCachePath(source, commit)
 	if err != nil {
-		t.Fatalf("RepoCachePath(gastown): %v", err)
+		t.Fatalf("RepoCachePath(dolt): %v", err)
 	}
-	if err := builtinpacks.ValidateSyntheticRepo(cachePath, builtinpacks.PublicRepository, commit); err != nil {
-		t.Fatalf("gastown cache invalid after ready: %v", err)
+	if err := builtinpacks.ValidateSyntheticRepo(cachePath, builtinpacks.Repository, commit); err != nil {
+		t.Fatalf("dolt cache invalid after ready: %v", err)
 	}
 
 	// Evict only the optional bundled cache. The required core/bd caches stay
@@ -1057,14 +1035,14 @@ func TestEnsureBuiltinRuntimeAssetsRehydratesEvictedOptionalLockedBundledCache(t
 	// passes — the only thing that can force re-hydration is validating the
 	// locked bundled sources too.
 	if err := os.RemoveAll(cachePath); err != nil {
-		t.Fatalf("evicting gastown cache: %v", err)
+		t.Fatalf("evicting dolt cache: %v", err)
 	}
 
 	if err := EnsureBuiltinRuntimeAssets(city, io.Discard); err != nil {
 		t.Fatalf("EnsureBuiltinRuntimeAssets after optional cache eviction: %v", err)
 	}
 
-	if err := builtinpacks.ValidateSyntheticRepo(cachePath, builtinpacks.PublicRepository, commit); err != nil {
+	if err := builtinpacks.ValidateSyntheticRepo(cachePath, builtinpacks.Repository, commit); err != nil {
 		t.Fatalf("optional locked bundled cache not rehydrated after ready fast path: %v", err)
 	}
 }

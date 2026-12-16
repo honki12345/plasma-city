@@ -221,7 +221,7 @@ func canonicalRuntimeTmuxBuildContext(goos string, integration bool) build.Conte
 	context := build.Default
 	context.GOOS = goos
 	context.GOARCH = "amd64"
-	context.Compiler = "pc"
+	context.Compiler = "gc"
 	context.CgoEnabled = true
 	context.BuildTags = nil
 	if integration {

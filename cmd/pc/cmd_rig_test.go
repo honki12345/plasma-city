@@ -1819,14 +1819,14 @@ name = "mayor"
 	}
 }
 
-func TestDoRigAdd_RealGastownExampleRootPackDefaultRigImport(t *testing.T) {
+func TestDoRigAdd_RealExampleRootPackDefaultRigImport(t *testing.T) {
 	t.Setenv("PC_BEADS", "file")
 	t.Setenv("PC_DOLT", "skip")
 	configureIsolatedRuntimeEnv(t)
 
-	examplePath, err := filepath.Abs(filepath.Join("..", "..", "examples", "gastown"))
+	examplePath, err := filepath.Abs(filepath.Join("..", "..", "examples", "lifecycle"))
 	if err != nil {
-		t.Fatalf("resolving examples/gastown: %v", err)
+		t.Fatalf("resolving examples/lifecycle: %v", err)
 	}
 	cityPath := filepath.Join(t.TempDir(), "city")
 
@@ -1847,11 +1847,10 @@ func TestDoRigAdd_RealGastownExampleRootPackDefaultRigImport(t *testing.T) {
 		t.Fatalf("doRigAdd returned %d, stderr: %s", code, stderr.String())
 	}
 
-	// The example city composes gastown via the pinned public import, not a
-	// checked-in packs/gastown copy, so the default rig import carries the
-	// public source.
-	if !strings.Contains(stdout.String(), "Import: gastown="+config.PublicGastownPackSource+" (default)") {
-		t.Fatalf("output missing gastown default import: %s", stdout.String())
+	// The example city declares [defaults.rig.imports.lifecycle]; a rig added
+	// without --include must inherit that default import.
+	if !strings.Contains(stdout.String(), "Import: lifecycle=") || !strings.Contains(stdout.String(), "(default)") {
+		t.Fatalf("output missing lifecycle default import: %s", stdout.String())
 	}
 	cfg, err := config.Load(fsys.OSFS{}, filepath.Join(cityPath, "city.toml"))
 	if err != nil {
@@ -1860,11 +1859,12 @@ func TestDoRigAdd_RealGastownExampleRootPackDefaultRigImport(t *testing.T) {
 	if len(cfg.Rigs) != 1 {
 		t.Fatalf("len(Rigs) = %d, want 1", len(cfg.Rigs))
 	}
-	if got := cfg.Rigs[0].Imports["gastown"].Source; got != config.PublicGastownPackSource {
-		t.Fatalf("rig gastown import source = %q, want %q", got, config.PublicGastownPackSource)
+	imp, ok := cfg.Rigs[0].Imports["lifecycle"]
+	if !ok {
+		t.Fatalf("rig imports = %v, want the lifecycle default import", cfg.Rigs[0].Imports)
 	}
-	if got := cfg.Rigs[0].Imports["gastown"].Version; got != config.PublicGastownPackVersion {
-		t.Fatalf("rig gastown import version = %q, want %q", got, config.PublicGastownPackVersion)
+	if !strings.HasSuffix(filepath.ToSlash(imp.Source), "packs/lifecycle") {
+		t.Fatalf("rig lifecycle import source = %q, want the example's packs/lifecycle", imp.Source)
 	}
 }
 

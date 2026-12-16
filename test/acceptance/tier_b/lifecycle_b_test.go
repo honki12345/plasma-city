@@ -427,7 +427,7 @@ func readRespawnMarkers(t *testing.T, path string) []float64 {
 // embedded content.
 func TestLifecycle_PackCacheSelfHealsOnStart(t *testing.T) {
 	c := helpers.NewCity(t, testEnvB)
-	c.InitFrom(filepath.Join(helpers.ExamplesDir(), "gastown"))
+	c.InitFrom(filepath.Join(helpers.ExamplesDir(), "swarm"))
 
 	// pc init --from now completes startup registration. Stopping a
 	// supervisor-managed city also unregisters it, leaving the fixture ready

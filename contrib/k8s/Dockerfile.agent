@@ -1,21 +1,21 @@
-# Gas City agent container image — binary layer.
+# Plasma City agent container image — binary layer.
 #
-# Built on top of gc-agent-base (Dockerfile.base) which has all system
+# Built on top of pc-agent-base (Dockerfile.base) which has all system
 # dependencies. This layer only copies project binaries, so rebuilds
 # after code changes take ~5s instead of ~2.5 min.
 #
 # Build:
 #   make docker-agent
-#   # or: docker build -f contrib/k8s/Dockerfile.agent -t gc-agent:latest .
+#   # or: docker build -f contrib/k8s/Dockerfile.agent -t pc-agent:latest .
 #
 # Full rebuild (base + agent):
 #   make docker-base docker-agent
 #
-# The gc binary should be built first and placed in the build context root:
-#   CGO_ENABLED=0 go build -o gc ./cmd/gc
+# The pc binary should be built first and placed in the build context root:
+#   CGO_ENABLED=0 go build -o pc ./cmd/pc
 
 # Local build-layer image produced by Dockerfile.base, not a registry pull.
-ARG BASE_IMAGE=gc-agent-base:latest
+ARG BASE_IMAGE=pc-agent-base:latest
 
 FROM golang:1.26.11-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52 AS bd-builder
 
@@ -79,19 +79,19 @@ RUN BD_DISABLE_METRICS=1 BD_DISABLE_EVENT_FLUSH=1 bd --version
 # Build with: cp $(which br) . && docker build ...
 COPY br /usr/local/bin/br
 
-# gc binary — copied from build context.
-COPY gc /usr/local/bin/gc
-RUN gc version
+# pc binary — copied from build context.
+COPY pc /usr/local/bin/pc
+RUN pc version
 
-# gc-beads-br script for the exec:beads protocol.
-COPY contrib/beads-scripts/gc-beads-br /usr/local/bin/gc-beads-br
+# pc-beads-br script for the exec:beads protocol.
+COPY contrib/beads-scripts/pc-beads-br /usr/local/bin/pc-beads-br
 
-# gc-mail-mcp-agent-mail script for the exec:mail protocol.
-COPY contrib/mail-scripts/gc-mail-mcp-agent-mail /usr/local/bin/gc-mail-mcp-agent-mail
+# pc-mail-mcp-agent-mail script for the exec:mail protocol.
+COPY contrib/mail-scripts/pc-mail-mcp-agent-mail /usr/local/bin/pc-mail-mcp-agent-mail
 
 # Claude credentials are injected at runtime via K8s Secret volume mount,
 # not baked into the image. See contrib/k8s/README-credentials.md.
-# The CLAUDE_CONFIG_DIR env var (set by gc-session-k8s) points to the mount.
+# The CLAUDE_CONFIG_DIR env var (set by pc-session-k8s) points to the mount.
 
 WORKDIR /workspace
 RUN chown gcagent:gcagent /workspace

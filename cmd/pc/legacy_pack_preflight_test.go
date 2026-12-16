@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
 	"github.com/honki12345/plasma-city/internal/config"
 	"github.com/honki12345/plasma-city/internal/packman"
 )
@@ -17,8 +18,8 @@ func TestEnsureBundledLockedRemoteImportsCachedHydratesBundledLockEntry(t *testi
 	t.Setenv("HOME", home)
 	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityPath := t.TempDir()
-	source := config.PublicGastownPackSource
-	commit := strings.TrimPrefix(config.PublicGastownPackVersion, "sha:")
+	source := preflightBundledSource()
+	commit := strings.TrimPrefix(config.BundledPackImportVersion, "sha:")
 	writePreflightImportLock(t, cityPath, commit)
 
 	if err := ensureBundledLockedRemoteImportsCached(cityPath, newSyntheticCacheVerifier()); err != nil {
@@ -29,7 +30,7 @@ func TestEnsureBundledLockedRemoteImportsCachedHydratesBundledLockEntry(t *testi
 	if _, err := os.Stat(filepath.Join(cacheDir, ".gc-bundled-pack-cache.toml")); err != nil {
 		t.Fatalf("bundled cache marker stat error: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(cacheDir, "gastown", "pack.toml")); err != nil {
+	if _, err := os.Stat(filepath.Join(cacheDir, "examples", "bd", "dolt", "pack.toml")); err != nil {
 		t.Fatalf("bundled pack root stat error: %v", err)
 	}
 }
@@ -39,7 +40,7 @@ func TestEnsureBundledLockedRemoteImportsCachedValidatesWarmCacheWithoutWriteLoc
 	t.Setenv("HOME", home)
 	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityPath := t.TempDir()
-	commit := strings.TrimPrefix(config.PublicGastownPackVersion, "sha:")
+	commit := strings.TrimPrefix(config.BundledPackImportVersion, "sha:")
 	writePreflightImportLock(t, cityPath, commit)
 
 	if err := ensureBundledLockedRemoteImportsCached(cityPath, newSyntheticCacheVerifier()); err != nil {
@@ -84,7 +85,7 @@ func TestEnsureBundledLockedRemoteImportsCachedValidatesWarmCacheWithoutWriteLoc
 func TestEnsureBundledLockedRemoteImportsCachedRejectsBundledLockEntryWithoutCommit(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	cityPath := t.TempDir()
-	source := config.PublicGastownPackSource
+	source := preflightBundledSource()
 	writePreflightImportLock(t, cityPath, "")
 
 	err := ensureBundledLockedRemoteImportsCached(cityPath, newSyntheticCacheVerifier())
@@ -125,7 +126,7 @@ fetched = "2026-01-01T00:00:00Z"
 // It takes a testing.TB so the readiness benchmarks can build the same
 // locked-city shape the preflight tests assert on.
 func writePreflightImportLock(tb testing.TB, cityPath, commit string) {
-	source := config.PublicGastownPackSource
+	source := preflightBundledSource()
 	tb.Helper()
 	lockToml := fmt.Sprintf(`schema = 1
 
@@ -157,4 +158,14 @@ func TestEnsureBundledLockedRemoteImportsCachedSkipsNonCanonicalBundledPin(t *te
 	if _, err := os.Stat(filepath.Join(home, ".pc", "cache", "repos")); !os.IsNotExist(err) {
 		t.Fatalf("non-canonical bundled lock entry should not create shared repo cache, stat err = %v", err)
 	}
+}
+
+// preflightBundledSource is the tree-URL spelling of the bundled dolt pack,
+// the source shape pc init writes for a bundled import.
+func preflightBundledSource() string {
+	source, ok := builtinpacks.CanonicalImportSource("dolt")
+	if !ok {
+		panic("bundled dolt pack not registered")
+	}
+	return source
 }

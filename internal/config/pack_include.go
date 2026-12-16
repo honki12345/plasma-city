@@ -182,22 +182,10 @@ func resolveLockedRemoteImport(source, cityRoot string, nonBlocking bool) (strin
 }
 
 // BundledSourcePinnedVersion returns the canonical pinned version for a
-// bundled builtin source: packs addressed through the public gascity-packs
-// repository keep their public registry pin; plasmacity.git sources use the
-// bundled plasmacity.git pin. A nested bundled subpack (plasmacity/roles) shares
-// its parent's pin. The canonical pin is the only commit the running binary
-// pre-seeds from its embedded content — any other commit on a bundled source
-// is an ordinary remote import.
-func BundledSourcePinnedVersion(source string) string {
-	name, repository, ok := builtinpacks.SourceLayout(source)
-	if ok && repository == builtinpacks.PublicRepository {
-		switch builtinpacks.PinnedWith(name) {
-		case "gastown":
-			return PublicGastownPackVersion
-		case "plasmacity":
-			return PublicGascityPackVersion
-		}
-	}
+// bundled builtin source: the bundled plasmacity.git pin. The canonical pin
+// is the only commit the running binary pre-seeds from its embedded content —
+// any other commit on a bundled source is an ordinary remote import.
+func BundledSourcePinnedVersion(_ string) string {
 	return BundledPackImportVersion
 }
 
@@ -215,18 +203,6 @@ func SupersededBundledPinTarget(source, version string) (string, bool) {
 	var superseded []string
 	var current string
 	switch repository {
-	case builtinpacks.PublicRepository:
-		// A nested subpack (plasmacity/roles) was always written at its parent's
-		// pin, so it moves with its parent: re-pinning one without the other
-		// would split one release across two commits.
-		switch builtinpacks.PinnedWith(name) {
-		case "gastown":
-			superseded, current = SupersededPublicGastownPackVersions, PublicGastownPackVersion
-		case "plasmacity":
-			superseded, current = SupersededPublicGascityPackVersions, PublicGascityPackVersion
-		default:
-			return "", false
-		}
 	case builtinpacks.Repository:
 		switch name {
 		case "core", "bd", "dolt":
