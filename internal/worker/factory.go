@@ -35,12 +35,6 @@ type FactoryConfig struct {
 	// Pricing estimates per-invocation cost for telemetry. Nil falls back
 	// to the registry built from shipped defaults.
 	Pricing *pricing.Registry
-	// ActivityMemo is shared by every adapter and handle the factory builds. A
-	// caller that builds a Factory per request (the API server) holds one memo
-	// for its lifetime and passes it here, so an unchanged mirror is parsed
-	// once across requests rather than once per request. Nil gives the factory
-	// a private memo.
-	ActivityMemo *DerivedActivityMemo
 }
 
 // Factory centralizes worker-boundary object construction for callers such as
@@ -54,11 +48,6 @@ type Factory struct {
 	usageSink             usage.Sink
 	resolveSessionRuntime SessionRuntimeResolver
 	pricing               *pricing.Registry
-	// activityMemo is shared by every adapter and handle this factory builds —
-	// and, when the caller injected it, by every other factory that caller
-	// builds — so per-request handles do not each re-derive an unchanged
-	// mirror's activity.
-	activityMemo *DerivedActivityMemo
 }
 
 // NewFactory constructs a Factory backed by a session.Manager configured for
@@ -92,10 +81,6 @@ func newFactory(manager *sessionpkg.Manager, cfg FactoryConfig) (*Factory, error
 	if usageSink == nil {
 		usageSink = usage.Discard
 	}
-	memo := cfg.ActivityMemo
-	if memo == nil {
-		memo = NewDerivedActivityMemo()
-	}
 	return &Factory{
 		manager:               manager,
 		store:                 cfg.Store,
@@ -105,7 +90,6 @@ func newFactory(manager *sessionpkg.Manager, cfg FactoryConfig) (*Factory, error
 		usageSink:             usageSink,
 		resolveSessionRuntime: cfg.ResolveSessionRuntime,
 		pricing:               cfg.Pricing,
-		activityMemo:          memo,
 	}, nil
 }
 
@@ -259,7 +243,7 @@ func (f *Factory) RuntimeHandle(sessionName, providerName, transport string, pro
 // Adapter returns a transcript adapter configured with the factory's search
 // paths for callers that need transcript reads outside a session handle.
 func (f *Factory) Adapter() SessionLogAdapter {
-	return SessionLogAdapter{SearchPaths: append([]string(nil), f.searchPaths...), activity: f.activityMemo}
+	return SessionLogAdapter{SearchPaths: append([]string(nil), f.searchPaths...)}
 }
 
 // DiscoverTranscript returns the best available transcript path for a worker.

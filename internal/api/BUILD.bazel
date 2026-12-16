@@ -231,7 +231,6 @@ go_library(
         "//internal/webhookverify",
         "//internal/workdir",
         "//internal/worker",
-        "//internal/worker/adapters/zcode",
         "//internal/workrecord",
         "//internal/workspacesvc",
         "@com_github_danielgtaylor_huma_v2//:huma",

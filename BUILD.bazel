@@ -374,7 +374,6 @@ filegroup(
         "//internal/webhookverify:bazel_repo_srcs",
         "//internal/workdir:bazel_repo_srcs",
         "//internal/worker:bazel_repo_srcs",
-        "//internal/worker/adapters/zcode:bazel_repo_srcs",
         "//internal/worker/builtin:bazel_repo_srcs",
         "//internal/worker/fake:bazel_repo_srcs",
         "//internal/worker/fakecmd:bazel_repo_srcs",

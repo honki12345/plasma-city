@@ -57,9 +57,6 @@ type AgentTranscriptResult struct {
 // sessionlog as the only production transcript parser in Phase 1.
 type SessionLogAdapter struct {
 	SearchPaths []string
-	// activity memoizes derived tail activity across the per-request handles a
-	// Factory hands out. Nil (the zero adapter) derives on every call.
-	activity *DerivedActivityMemo
 }
 
 // DiscoverTranscript returns the best available transcript path for a worker.
@@ -150,24 +147,15 @@ func (a SessionLogAdapter) InvocationUsage(provider, path, cursorID string) ([]s
 	return invocationUsageSpecs[family].extract(a, path, cursorID)
 }
 
-// TailActivityForProvider reads tail activity for a provider whose transcript
-// tail cannot be read from a trailing record. Whole-file-JSON mirror families
-// need the normalized history; everything else keeps the cheap tail path.
+// TailActivityForProvider reads tail activity for a provider. Kimi keeps its
+// activity in provider-specific tail metadata; everything else uses the
+// cheap tail path.
 func (a SessionLogAdapter) TailActivityForProvider(provider, path string) (TailActivity, error) {
 	if sessionlog.ProviderFamily(provider) == "kimi" {
 		meta, err := a.TailMetaForProvider(provider, path)
 		return tailActivity(meta), err
 	}
-	if !sessionlog.DerivesActivityFromHistory(provider) {
-		return a.TailActivity(path)
-	}
-	return a.activity.resolve(path, func() (TailActivity, error) {
-		snapshot, err := a.LoadHistory(LoadRequest{Provider: provider, TranscriptPath: path, TailCompactions: 1})
-		if err != nil || snapshot == nil {
-			return TailActivityUnknown, err
-		}
-		return snapshot.TailState.Activity, nil
-	})
+	return a.TailActivity(path)
 }
 
 // TailActivity reads the transcript tail activity without loading full history.
@@ -380,7 +368,7 @@ func (a SessionLogAdapter) LoadHistory(req LoadRequest) (*HistorySnapshot, error
 		},
 		Continuity: continuity,
 		TailState: TailState{
-			Activity:              snapshotTailActivity(req.Provider, tailMeta, entries),
+			Activity:              tailActivity(tailMeta),
 			LastEntryID:           lastEntryID,
 			OpenToolUseIDs:        openToolUseIDs,
 			PendingInteractionIDs: pendingIDs,
@@ -922,34 +910,6 @@ func normalizeBlockKind(kind string) BlockKind {
 	}
 }
 
-// snapshotTailActivity resolves tail activity for the provider family.
-//
-// The tail-chunk extractor only understands Claude's JSONL, so a whole-file
-// mirror reported Unknown forever and PhaseBusy was unreachable. Where this
-// repo owns the writer (zcode) the normalized history is the authority and is
-// lossless by construction: the mirror carries a user message from the moment a
-// turn starts, and every turn is closed out — with its reply, or with the
-// failure/interrupt outcome — so a trailing user message means a turn is in
-// flight and a trailing assistant message means idle.
-func snapshotTailActivity(provider string, meta *sessionlog.TailMeta, entries []HistoryEntry) TailActivity {
-	if sessionlog.DerivesActivityFromHistory(provider) {
-		return wholeFileJSONActivity(entries)
-	}
-	return tailActivity(meta)
-}
-
-func wholeFileJSONActivity(entries []HistoryEntry) TailActivity {
-	for i := len(entries) - 1; i >= 0; i-- {
-		switch entries[i].Actor {
-		case ActorUser:
-			return TailActivityInTurn
-		case ActorAssistant:
-			return TailActivityIdle
-		}
-	}
-	return TailActivityUnknown
-}
-
 func tailActivity(meta *sessionlog.TailMeta) TailActivity {
 	if meta == nil {
 		return TailActivityUnknown
@@ -1093,4 +1053,10 @@ func firstNonEmpty(values ...string) string {
 		}
 	}
 	return ""
+}
+
+// transcriptGenerationID identifies one on-disk generation of a transcript by
+// its mtime and size.
+func transcriptGenerationID(info os.FileInfo) string {
+	return fmt.Sprintf("%d:%d", info.ModTime().UnixNano(), info.Size())
 }

@@ -3,7 +3,6 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "worker",
     srcs = [
-        "activity_memo.go",
         "catalog.go",
         "factory.go",
         "factory_resolved.go",
@@ -54,7 +53,6 @@ go_library(
 go_test(
     name = "worker_test",
     srcs = [
-        "activity_memo_test.go",
         "factory_resolved_test.go",
         "factory_test.go",
         "handle_clone_test.go",

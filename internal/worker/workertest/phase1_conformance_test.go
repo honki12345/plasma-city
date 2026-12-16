@@ -37,8 +37,8 @@ func TestPhase1CatalogProfilesStayAligned(t *testing.T) {
 	}
 
 	profiles := Phase1Profiles()
-	if len(profiles) != 10 {
-		t.Fatalf("profiles = %d, want 10", len(profiles))
+	if len(profiles) != 9 {
+		t.Fatalf("profiles = %d, want 9", len(profiles))
 	}
 	cursorFound := false
 	for _, profile := range profiles {

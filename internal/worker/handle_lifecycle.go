@@ -7,7 +7,6 @@ import (
 
 	"github.com/honki12345/plasma-city/internal/runtime"
 	sessionpkg "github.com/honki12345/plasma-city/internal/session"
-	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 // Start ensures the worker exists and its runtime is live.
@@ -256,13 +255,9 @@ func (h *SessionHandle) State(ctx context.Context) (State, error) {
 		}
 		state.Phase = PhaseReady
 		provider := h.historyProvider(info)
-		// A family that derives activity from history (zcode) has no tail
-		// chunk: its verdict needs the whole mirror parsed. Keyless, it used to
-		// take the history load below on every poll; the probe memoizes that
-		// derivation per mirror generation instead. Keyless tail-chunk
-		// families keep the history-backed probe, whose tail read is not fenced
-		// to the adapter's search roots.
-		if strings.TrimSpace(info.SessionKey) == "" && !sessionlog.DerivesActivityFromHistory(provider) {
+		// Keyless sessions keep the history-backed probe, whose tail read is
+		// not fenced to the adapter's search roots.
+		if strings.TrimSpace(info.SessionKey) == "" {
 			if history, histErr := h.historyWithRequest(HistoryRequest{TailCompactions: 1}); histErr == nil && history != nil {
 				if history.TailState.Activity == TailActivityInTurn {
 					state.Phase = PhaseBusy
@@ -530,7 +525,7 @@ func (h *SessionHandle) providerLabel() string {
 // historyProvider resolves the provider string sessionlog dispatches transcript
 // reads and tail-activity derivation on. The worker_profile override wins; after
 // that the raw provider_kind takes precedence over the provider name because a
-// custom alias's name carries no family signal ("glm53" is a zcode seat) or a
+// custom alias's name carries no family signal ("flash-seat" is a gemini seat) or a
 // misleading one ("kimi-k3-manifold" is a claude seat). Sessions without a
 // stamped kind keep resolving by name. Mirrors the kind-over-name precedence
 // used by transcript discovery (session.Manager.TranscriptPathClassified),

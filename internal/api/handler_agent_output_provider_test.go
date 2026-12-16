@@ -1,25 +1,18 @@
 package api
 
 import (
-	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
-	"strings"
 	"testing"
-	"time"
 
 	"github.com/honki12345/plasma-city/internal/config"
-	"github.com/honki12345/plasma-city/internal/runtime"
 	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // agentTranscriptProvider picks the string transcript discovery and reads
 // dispatch on for GET /agent/{name}/output and its stream. A custom provider's
-// NAME carries no family signal ("glm53" is a zcode seat) or a misleading one
+// NAME carries no family signal ("flash-seat" is a gemini seat) or a misleading one
 // ("kimi-k3-manifold" is a claude seat), so the session bead's family metadata
 // must win, then the config chain's builtin ancestor, and only a name with no
 // resolvable family falls through unchanged. PR #6144 (ga-0a1n5) gave the
@@ -28,10 +21,10 @@ import (
 // the session Profile and falls back to the bead's recorded provider, while
 // this helper takes no Profile rung and falls back to the config chain.
 func TestAgentTranscriptProviderPrefersFamilyOverName(t *testing.T) {
-	zcodeBase := "builtin:zcode"
+	geminiBase := "builtin:gemini"
 	claudeBase := "builtin:claude"
 	cfg := &config.City{Providers: map[string]config.ProviderSpec{
-		"glm53":            {Base: &zcodeBase},
+		"flash-seat":       {Base: &geminiBase},
 		"kimi-k3-manifold": {Base: &claudeBase},
 		"claude-cmd-alias": {Command: "claude"},
 		"test-agent":       {DisplayName: "Test Agent"},
@@ -44,9 +37,9 @@ func TestAgentTranscriptProviderPrefersFamilyOverName(t *testing.T) {
 	}{
 		{
 			name:         "bead builtin_ancestor wins over a config family and the name",
-			info:         &session.Info{Provider: "glm53", ProviderKind: "zcode", BuiltinAncestor: "zcode"},
-			providerName: "glm53",
-			want:         "zcode",
+			info:         &session.Info{Provider: "flash-seat", ProviderKind: "gemini", BuiltinAncestor: "gemini"},
+			providerName: "flash-seat",
+			want:         "gemini",
 		},
 		{
 			name:         "bead provider_kind wins when builtin_ancestor is absent",
@@ -56,14 +49,14 @@ func TestAgentTranscriptProviderPrefersFamilyOverName(t *testing.T) {
 		},
 		{
 			name:         "bead family beats a contradicting config chain",
-			info:         &session.Info{Provider: "kimi-k3-manifold", ProviderKind: "zcode"},
+			info:         &session.Info{Provider: "kimi-k3-manifold", ProviderKind: "gemini"},
 			providerName: "kimi-k3-manifold",
-			want:         "zcode",
+			want:         "gemini",
 		},
 		{
-			name:         "no bead: config base chain resolves the zcode family",
-			providerName: "glm53",
-			want:         "zcode",
+			name:         "no bead: config base chain resolves the gemini family",
+			providerName: "flash-seat",
+			want:         "gemini",
 		},
 		{
 			name:         "no bead: kimi-named claude descendant resolves to claude",
@@ -77,15 +70,15 @@ func TestAgentTranscriptProviderPrefersFamilyOverName(t *testing.T) {
 		},
 		{
 			name:         "bead without family metadata falls through to the config chain",
-			info:         &session.Info{Provider: "glm53"},
-			providerName: "glm53",
-			want:         "zcode",
+			info:         &session.Info{Provider: "flash-seat"},
+			providerName: "flash-seat",
+			want:         "gemini",
 		},
 		{
 			name:         "blank bead kind falls through to the config chain",
-			info:         &session.Info{Provider: "glm53", ProviderKind: "  ", BuiltinAncestor: " "},
-			providerName: "glm53",
-			want:         "zcode",
+			info:         &session.Info{Provider: "flash-seat", ProviderKind: "  ", BuiltinAncestor: " "},
+			providerName: "flash-seat",
+			want:         "gemini",
 		},
 		{
 			name:         "bare builtin name keeps resolving to itself",
@@ -126,81 +119,12 @@ func TestAgentTranscriptProviderPrefersFamilyOverName(t *testing.T) {
 // agentTranscriptProvider must not dereference a nil config when the server
 // has no city config loaded.
 func TestAgentTranscriptProviderNilConfigFallsBackToName(t *testing.T) {
-	if got := agentTranscriptProvider(nil, "glm53", nil); got != "glm53" {
-		t.Fatalf("agentTranscriptProvider(nil, glm53, nil) = %q, want glm53", got)
+	if got := agentTranscriptProvider(nil, "flash-seat", nil); got != "flash-seat" {
+		t.Fatalf("agentTranscriptProvider(nil, flash-seat, nil) = %q, want flash-seat", got)
 	}
-	info := &session.Info{ProviderKind: "zcode"}
-	if got := agentTranscriptProvider(info, "glm53", nil); got != "zcode" {
-		t.Fatalf("agentTranscriptProvider(kind=zcode, glm53, nil) = %q, want zcode", got)
-	}
-}
-
-// Reproduces ga-j72g7 at the HTTP boundary: an agent whose provider is NAMED
-// "glm53" and whose session bead is stamped provider_kind=zcode must read its
-// whole-file mirror through the zcode reader. The config entry deliberately
-// carries no resolvable family (a non-builtin command, no base) so the bead is
-// the only source of truth. Dispatching on the name fell through to the Claude
-// slug discovery, found nothing, and the endpoint degraded to the peek
-// fallback's 404.
-func TestAgentOutputReadsCustomZCodeProviderTranscriptByFamily(t *testing.T) {
-	fx := newZCodeAgentOutputFixture(t)
-
-	h := newTestCityHandlerWith(t, fx.state, fx.srv)
-	req := httptest.NewRequest("GET", cityURL(fx.state, "/agent/myrig/worker/output?tail=0"), nil)
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusOK, rec.Body.String())
-	}
-	var resp agentOutputResponse
-	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
-		t.Fatalf("decode: %v", err)
-	}
-	if resp.Format != "conversation" {
-		t.Fatalf("Format = %q, want conversation (the zcode mirror should be read as a session log)", resp.Format)
-	}
-	if len(resp.Turns) != 2 {
-		t.Fatalf("Turns = %+v, want the two mirrored zcode turns", resp.Turns)
-	}
-	if resp.Turns[0].Role != "user" || resp.Turns[0].Text != "hello glm" {
-		t.Fatalf("Turns[0] = %+v, want user %q", resp.Turns[0], "hello glm")
-	}
-	if resp.Turns[1].Role != "assistant" || resp.Turns[1].Text != "hello from glm through zcode" {
-		t.Fatalf("Turns[1] = %+v, want the assistant reply", resp.Turns[1])
-	}
-}
-
-// The stream endpoint shares resolveAgentTranscript with the one-shot read, so
-// the same custom zcode alias must stream its mirror rather than 404 as "not
-// running".
-func TestAgentOutputStreamReadsCustomZCodeProviderTranscriptByFamily(t *testing.T) {
-	fx := newZCodeAgentOutputFixture(t)
-
-	h := newTestCityHandlerWith(t, fx.state, fx.srv)
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	req := httptest.NewRequest("GET", cityURL(fx.state, "/agent/myrig/worker/output/stream"), nil).WithContext(ctx)
-	rec := newSyncResponseRecorder()
-
-	done := make(chan struct{})
-	go func() {
-		h.ServeHTTP(rec, req)
-		close(done)
-	}()
-
-	body := waitForRecorderSubstring(t, rec, "hello from glm through zcode", 3*time.Second)
-	cancel()
-	<-done
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusOK, body)
-	}
-	if !strings.Contains(body, "event: turn") {
-		t.Fatalf("stream body should carry an SSE turn event, got: %s", body)
-	}
-	if !strings.Contains(body, "hello from glm through zcode") {
-		t.Fatalf("stream body should carry the mirrored zcode reply, got: %s", body)
+	info := &session.Info{ProviderKind: "gemini"}
+	if got := agentTranscriptProvider(info, "flash-seat", nil); got != "gemini" {
+		t.Fatalf("agentTranscriptProvider(kind=gemini, flash-seat, nil) = %q, want gemini", got)
 	}
 }
 
@@ -275,94 +199,5 @@ func TestAgentOutputBareBuiltinProviderKeepsWorking(t *testing.T) {
 	}
 	if len(resp.Turns) != 2 || resp.Turns[1].Text != "builtin" {
 		t.Fatalf("Turns = %+v, want the two Claude turns", resp.Turns)
-	}
-}
-
-type zcodeAgentOutputFixture struct {
-	state *fakeState
-	srv   *Server
-}
-
-// newZCodeAgentOutputFixture wires an agent whose provider is the custom alias
-// "glm53", a session bead stamped with the zcode family (as cmd/pc stamps a
-// resolved custom provider), and a zcode export mirror bound to the agent's
-// work dir under the server's transcript search root.
-func newZCodeAgentOutputFixture(t *testing.T) *zcodeAgentOutputFixture {
-	t.Helper()
-	state := newSessionFakeState(t)
-	workDir := t.TempDir()
-	state.cfg.Rigs = []config.Rig{{Name: "myrig", Path: workDir}}
-	state.cfg.Agents[0].Provider = "glm53"
-	state.cfg.Providers = map[string]config.ProviderSpec{
-		"glm53": {Command: "glm53-cli"},
-	}
-
-	searchRoot := t.TempDir()
-	srv := newServerWithSearchPaths(state, searchRoot)
-
-	mgr := session.NewManagerWithOptions(state.cityBeadStore, state.sp)
-	sessionName := agentSessionName(state.CityName(), "myrig/worker", state.cfg.Workspace.SessionTemplate)
-	if _, err := mgr.CreateSession(context.Background(), session.CreateOptions{
-		ExplicitName: sessionName,
-		Template:     "myrig/worker",
-		Title:        "Chat",
-		Command:      "glm53-cli",
-		WorkDir:      workDir,
-		Provider:     "glm53",
-		Resume:       session.ProviderResume{},
-		Hints:        runtime.Config{},
-		ExtraMeta: map[string]string{
-			"session_origin":   "manual",
-			"provider_kind":    "zcode",
-			"builtin_ancestor": "zcode",
-		},
-	}); err != nil {
-		t.Fatalf("CreateSession: %v", err)
-	}
-
-	writeZCodeMirrorForAPI(t, filepath.Join(searchRoot, "sess_glm53.json"), "sess_glm53", workDir,
-		zcodeMirrorTurnForAPI{role: "user", text: "hello glm"},
-		zcodeMirrorTurnForAPI{role: "assistant", text: "hello from glm through zcode"},
-	)
-
-	return &zcodeAgentOutputFixture{state: state, srv: srv}
-}
-
-type zcodeMirrorTurnForAPI struct {
-	role string
-	text string
-}
-
-// writeZCodeMirrorForAPI writes a zcode export mirror in the OpenCode
-// {info, messages} shape the zcode adapter produces, with info.directory bound
-// to workDir so discovery attributes it to the agent's session.
-func writeZCodeMirrorForAPI(t *testing.T, path, sessionID, workDir string, turns ...zcodeMirrorTurnForAPI) {
-	t.Helper()
-	messages := make([]map[string]any, 0, len(turns))
-	parent := ""
-	for i, turn := range turns {
-		id := fmt.Sprintf("msg_%d", i+1)
-		messages = append(messages, map[string]any{
-			"info": map[string]any{
-				"id":        id,
-				"sessionID": sessionID,
-				"role":      turn.role,
-				"parentID":  parent,
-				"time":      map[string]any{"created": 1770000000000 + int64(i)*1000},
-			},
-			"parts": []map[string]any{{"id": "part_" + id, "type": "text", "text": turn.text}},
-		})
-		parent = id
-	}
-	doc := map[string]any{
-		"info":     map[string]any{"id": sessionID, "directory": workDir},
-		"messages": messages,
-	}
-	data, err := json.Marshal(doc)
-	if err != nil {
-		t.Fatalf("marshal zcode mirror: %v", err)
-	}
-	if err := os.WriteFile(path, data, 0o644); err != nil {
-		t.Fatalf("WriteFile(%q): %v", path, err)
 	}
 }

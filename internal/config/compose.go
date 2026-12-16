@@ -793,6 +793,12 @@ func LoadWithIncludesOptions(fs fsys.FS, path string, opts LoadOptions, extraInc
 		return nil, nil, err
 	}
 
+	// A removed built-in provider is rejected outright, before the catalog
+	// check would report it as merely missing.
+	if err := ValidateRemovedProviders(root); err != nil {
+		return nil, nil, fmt.Errorf("%s: %w", path, err)
+	}
+
 	// Validate cross-entity semantic constraints.
 	if !opts.AllowMissingProviderReferences {
 		if err := ValidateProviderReferences(root); err != nil {

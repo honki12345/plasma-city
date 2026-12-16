@@ -495,9 +495,8 @@ func (m *Manager) sessionBead(id string) (beads.Bead, string, error) {
 // Send, Attach, Start — rebuilt PC_CONTINUATION_EPOCH verbatim from metadata
 // and never consumed the marker, so a message arriving inside the reconciler's
 // kill-to-wake window restarted the pane on the pre-reset epoch and silently
-// defeated the reset. Providers that carry conversation identity themselves
-// (zcode keys its persisted provider session on this epoch) then resumed the
-// conversation the operator had just reset.
+// defeated the reset. A provider that keys its own conversation identity on
+// this epoch would then resume the conversation the operator had just reset.
 //
 // Rotation belongs to the consumer, not to the request: the reconciler records
 // the same marker directly without routing through Manager.RequestFreshRestart,
@@ -1286,22 +1285,6 @@ func (m *Manager) TranscriptPathClassified(id string, searchPaths []string) (str
 	if path := workertranscript.DiscoverKeyedPath(searchPaths, provider, workDir, b.Metadata["session_key"]); path != "" {
 		return path, TranscriptFound, nil
 	}
-	// zcode carries no session_key — no session-id flag, no hook plugin — so
-	// the keyed lookup above can never hit for it and the ambiguity guard below
-	// would leave every pooled worker transcript-dark. Its mirror is keyed by
-	// the identity the bead does hold: its name, its own id (the seat — two
-	// seats can share a name and epoch), and its continuation epoch.
-	if path := workertranscript.DiscoverScopedPath(
-		searchPaths,
-		provider,
-		workDir,
-		b.Metadata["session_name"],
-		b.ID,
-		b.Metadata["continuation_epoch"],
-	); path != "" {
-		return path, TranscriptFound, nil
-	}
-
 	sameWorkDirSessions, err := m.sameWorkDirSessionBeads(b, provider, workDir)
 	if err != nil {
 		return "", TranscriptAbsent, err
