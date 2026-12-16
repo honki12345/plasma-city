@@ -560,8 +560,13 @@ func sameStoreHandle(a, b beads.Store) bool {
 // rig store and, when distinct, the city store. A non-terminal city bead that
 // still records a rig worktree as its work_dir must protect it exactly like a
 // rig bead does.
+//
+// residency:allow — the caller's own two handles, re-listed. It opens no store
+// and resolves no residency: both inputs are the stores the controller already
+// handed the reaper, and the list exists only so one fail-closed scan covers
+// both.
 func borrowVetoStores(rigStore, cityStore beads.Store) []beads.Store {
-	stores := []beads.Store{rigStore}
+	stores := []beads.Store{rigStore} // residency:allow — the caller's own handle (see doc comment)
 	if cityStore != nil && !sameStoreHandle(rigStore, cityStore) {
 		stores = append(stores, cityStore)
 	}
@@ -589,6 +594,10 @@ func scanBorrowVetoReferencesAcross(stores []beads.Store, candidates []reapCandi
 // rig stores plus, for every beads="city" rig with a path, the city store. A
 // beads="city" rig has no store of its own, so without this entry its
 // .pc/worktrees/<rig>/ subtree would never be scanned.
+//
+// residency:allow — the caller's own snapshot, extended only with the city
+// handle the caller also passed. It opens no store and plans no legs; the only
+// decision it makes is config-driven (which rigs declare beads = "city").
 func reaperRigStores(cfg *config.City, rigStores map[string]beads.Store, cityStore beads.Store) map[string]beads.Store {
 	out := make(map[string]beads.Store, len(rigStores)+1)
 	for name, st := range rigStores {
