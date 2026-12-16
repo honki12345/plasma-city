@@ -19,7 +19,7 @@ import { forwardWithRetry } from './lib/inbound.mjs'
 
 const CITY = process.env.PC_CITY
 if (!CITY) {
-  console.error('[bridge] PC_CITY is required (gas city name for /v0/city/{name}/... routes)')
+  console.error('[bridge] PC_CITY is required (Plasma City city name for /v0/city/{name}/... routes)')
   process.exit(2)
 }
 const PC_BASE = env('PC_BASE_URL', 'http://127.0.0.1:8373') // pc supervisor default port

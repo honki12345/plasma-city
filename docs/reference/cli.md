@@ -394,9 +394,9 @@ pc beads
 
 Manage the canonical city endpoint topology for bd-backed beads stores.
 
-Use use-managed to make the city GC-managed again. Use use-external to pin the
+Use use-managed to make the city pc-managed again. Use use-external to pin the
 city to an external Dolt endpoint and rewrite inherited rig mirrors. Use
-migrate-proxied to move a legacy GC-managed city onto bd's proxied-server
+migrate-proxied to move a legacy pc-managed city onto bd's proxied-server
 topology.
 
 use-managed and use-external manage pc-owned endpoint topology only. They refuse
@@ -411,13 +411,13 @@ pc beads city
 
 | Subcommand | Description |
 |------------|-------------|
-| [pc beads city migrate-proxied](#pc-beads-city-migrate-proxied) | Migrate a legacy GC-managed city to bd's proxied-server topology |
+| [pc beads city migrate-proxied](#pc-beads-city-migrate-proxied) | Migrate a legacy pc-managed city to bd's proxied-server topology |
 | [pc beads city use-external](#pc-beads-city-use-external) | Set the city endpoint to an external Dolt server |
-| [pc beads city use-managed](#pc-beads-city-use-managed) | Set the city endpoint to GC-managed |
+| [pc beads city use-managed](#pc-beads-city-use-managed) | Set the city endpoint to pc-managed |
 
 ## pc beads city migrate-proxied
 
-Migrate a legacy GC-managed city, and the rigs that share its Dolt data
+Migrate a legacy pc-managed city, and the rigs that share its Dolt data
 directory, onto bd's proxied-server topology.
 
 The city's pc-managed `dolt sql-server` must already be stopped: run pc stop
@@ -430,7 +430,7 @@ city first. The command is idempotent — an already-proxied scope reports
 "already migrated" — so a partially failed run can simply be rerun. It also
 retires pc's own runtime publication for the city it just handed over.
 
-On bd v1.3.0 this is the only supported migration for a legacy GC-managed city.
+On bd v1.3.0 this is the only supported migration for a legacy pc-managed city.
 Procedure, refusals and recovery: engdocs/runbooks/beads-migrate-proxied.md.
 
 ```
@@ -461,7 +461,7 @@ pc beads city use-external [flags]
 
 ## pc beads city use-managed
 
-Set the city endpoint to GC-managed
+Set the city endpoint to pc-managed
 
 ```
 pc beads city use-managed [flags]

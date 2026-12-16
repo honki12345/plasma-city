@@ -706,10 +706,10 @@ commit_archive_snapshot() {
     local message="$1"
     local context="$2"
 
-    if ! GIT_AUTHOR_NAME="Gas Town Daemon" \
-        GIT_AUTHOR_EMAIL="daemon@gastown.local" \
-        GIT_COMMITTER_NAME="Gas Town Daemon" \
-        GIT_COMMITTER_EMAIL="daemon@gastown.local" \
+    if ! GIT_AUTHOR_NAME="Plasma City Daemon" \
+        GIT_AUTHOR_EMAIL="daemon@plasmacity.local" \
+        GIT_COMMITTER_NAME="Plasma City Daemon" \
+        GIT_COMMITTER_EMAIL="daemon@plasmacity.local" \
         git commit -q -m "$message"; then
         echo "jsonl-export: $context commit failed" >&2
         return 1

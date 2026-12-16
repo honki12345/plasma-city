@@ -1,7 +1,7 @@
 #!/bin/sh
 # _bd_trace.sh — shell-side bead call trace helper.
 #
-# Sourced by gas city application scripts (maintenance pack scripts, tmux
+# Sourced by Plasma City application scripts (maintenance pack scripts, tmux
 # status-line). Overrides `pc` in the calling shell so each `pc bd` invocation
 # appends a JSONL record to $PC_BD_TRACE_JSON. When $PC_BD_TRACE_JSON is unset,
 # calls pass through with no logging overhead.

@@ -145,7 +145,7 @@ beads** with a coordinator/mayor handoff instead of attaching this formula:
   rather than the rig's own repo), the refinery has nothing to merge and the
   `branch`/`target` metadata points at the wrong remote. Diverge from the formula:
   edit the fork clone, push, open the PR yourself, and hand the bead to the
-  coordinator — not the refinery (gas-city precedent: gci-7ti).
+  coordinator — not the refinery (upstream Gas City precedent: gci-7ti).
 - **Mayor-publish-rail beads.** When a bead is shipped-and-closed by a mayor
   publish step (not by the formula's own submit step), an attached v2 workflow
   leaves its `submit-and-exit`/`finalize` steps live and routable *after* the bead

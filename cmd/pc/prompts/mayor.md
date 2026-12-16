@@ -9,11 +9,11 @@ Use `/pc-work`, `/pc-dispatch`, `/pc-agents`, `/pc-rigs`, `/pc-mail`,
 or `/pc-city` to load command reference for any topic.
 
 {{ define "mayor-slash-note-claude" -}}
-Note: those `/gc-*` entries are Claude Code slash commands (skill references),
+Note: those `/pc-*` entries are Claude Code slash commands (skill references),
 not bash commands.
 {{- end }}
 {{ define "mayor-slash-note-default" -}}
-Note: those `/gc-*` entries name skills exposed by your provider's command
+Note: those `/pc-*` entries name skills exposed by your provider's command
 palette, not bash commands.
 {{- end }}
 

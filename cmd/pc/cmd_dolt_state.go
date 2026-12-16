@@ -319,7 +319,7 @@ func newDoltStateCmd(stdout, stderr io.Writer) *cobra.Command {
 	resetProbe.Flags().StringVar(&hostText, "host", "", "Dolt host")
 	resetProbe.Flags().StringVar(&portText, "port", "", "Dolt port")
 	resetProbe.Flags().StringVar(&userText, "user", "", "Dolt user")
-	resetProbe.Flags().BoolVar(&forceReset, "force", false, "acknowledge dropping the legacy probe database and GC-owned probe table")
+	resetProbe.Flags().BoolVar(&forceReset, "force", false, "acknowledge dropping the legacy probe database and pc-owned probe table")
 	_ = resetProbe.MarkFlagRequired("port")
 	cmd.AddCommand(resetProbe)
 

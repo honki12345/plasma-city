@@ -117,8 +117,8 @@ func newBeadsCityMigrateProxiedCmd(stdout, stderr io.Writer) *cobra.Command {
 	var opts migrateProxiedOptions
 	cmd := &cobra.Command{
 		Use:   "migrate-proxied",
-		Short: "Migrate a legacy GC-managed city to bd's proxied-server topology",
-		Long: `Migrate a legacy GC-managed city, and the rigs that share its Dolt data
+		Short: "Migrate a legacy pc-managed city to bd's proxied-server topology",
+		Long: `Migrate a legacy pc-managed city, and the rigs that share its Dolt data
 directory, onto bd's proxied-server topology.
 
 The city's pc-managed ` + "`dolt sql-server`" + ` must already be stopped: run pc stop
@@ -131,7 +131,7 @@ city first. The command is idempotent — an already-proxied scope reports
 "already migrated" — so a partially failed run can simply be rerun. It also
 retires pc's own runtime publication for the city it just handed over.
 
-On bd v1.3.0 this is the only supported migration for a legacy GC-managed city.
+On bd v1.3.0 this is the only supported migration for a legacy pc-managed city.
 Procedure, refusals and recovery: engdocs/runbooks/beads-migrate-proxied.md.`,
 		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
@@ -632,7 +632,7 @@ func classifyMigrateProxiedScope(cityPath string, scope migrateProxiedScope) (mi
 	if _, journaled, err := providerScopeOwnership(cityPath, scope.Path); err != nil {
 		return migrateProxiedClassification{}, err
 	} else if journaled {
-		return migrateProxiedClassification{}, fmt.Errorf("%s is recorded in .pc/scope-ownership.json as provider-owned; it was not initialized the legacy GC-managed way", scope.Label)
+		return migrateProxiedClassification{}, fmt.Errorf("%s is recorded in .pc/scope-ownership.json as provider-owned; it was not initialized the legacy pc-managed way", scope.Label)
 	}
 
 	cfg, configured, err := contract.ReadConfigState(fsys.OSFS{}, filepath.Join(scope.Path, ".beads", "config.yaml"))
