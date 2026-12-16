@@ -65,14 +65,15 @@ ssh -o BatchMode=yes "$host" bash -s -- "$remote_dir" "$image" "$target" >"$log"
 set -euo pipefail
 remote_dir="$1"; image="$2"; target="$3"
 # Build (once) a small image with the system packages the suite needs.
-test_image="plasma-city-test:${image#golang:}-v2"
+test_image="plasma-city-test:${image#golang:}-v3"
 if ! docker image inspect "$test_image" >/dev/null 2>&1; then
-  # jq >= 1.7 (bookworm ships 1.6, which some script tests reject); a named
+  # jq >= 1.7 in /usr/bin (bookworm ships 1.6; some tests pin PATH to
+  # /usr/bin:/bin), nc for the dolt connected-branch probe; a named
   # user matching the host uid so whoami works; a writable /var/tmp.
   printf '%s\n' \
     "FROM $image" \
-    "RUN apt-get update && apt-get install -y --no-install-recommends libicu-dev && rm -rf /var/lib/apt/lists/*" \
-    "RUN curl -fsSL -o /usr/local/bin/jq https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-amd64 && chmod 0755 /usr/local/bin/jq && jq --version" \
+    "RUN apt-get update && apt-get install -y --no-install-recommends libicu-dev netcat-openbsd && rm -rf /var/lib/apt/lists/*" \
+    "RUN curl -fsSL -o /usr/bin/jq https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-amd64 && chmod 0755 /usr/bin/jq && jq --version" \
     "RUN groupadd -g $(id -g) plasma 2>/dev/null || true; useradd -m -u $(id -u) -g $(id -g) -s /bin/bash plasma && chmod 1777 /var/tmp" \
     | docker build -q -t "$test_image" - >/dev/null
 fi
