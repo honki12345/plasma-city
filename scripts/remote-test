@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# remote-test — run the Plasma City test suite on a Linux build host
+# (default: calabii) inside a pinned Go container, then print a summary
+# block suitable for pasting into a PR comment.
+#
+# Plasma City does not wait on GitHub Actions. Run this (or the local
+# equivalent) and record the result in the PR before merging.
+#
+# Usage:
+#   scripts/remote-test                 # calabii, make test-mac (all except cmd/pc)
+#   scripts/remote-test --host calabii-02
+#   scripts/remote-test --target test-cmd-gc-process
+#   scripts/remote-test --pr 12         # also post the summary as a PR comment
+#
+# What it does:
+#   1. git archive of HEAD (committed state only; uncommitted changes are
+#      refused so the result always matches a real commit)
+#   2. copies it to ~/plasma-city-test/<sha> on the host
+#   3. runs `make build` and `make <target>` in golang:<go.mod version>
+#      with dolt/bd installed from deps.env (SHA-256 verified) and cached
+#      Go module/build volumes, so repeat runs are fast
+#   4. prints a summary; with --pr posts it via gh
+set -euo pipefail
+
+host=calabii
+target=test-mac
+pr=""
+keep=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --host) host="$2"; shift 2 ;;
+    --target) target="$2"; shift 2 ;;
+    --pr) pr="$2"; shift 2 ;;
+    --keep) keep=1; shift ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+    *) echo "remote-test: unknown argument $1" >&2; exit 2 ;;
+  esac
+done
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root"
+
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  echo "remote-test: commit your changes first (the result must match a commit)" >&2
+  exit 2
+fi
+
+sha=$(git rev-parse HEAD)
+short=${sha:0:9}
+branch=$(git rev-parse --abbrev-ref HEAD)
+go_version=$(awk '/^go /{print $2; exit}' go.mod)
+image="golang:${go_version}-bookworm"
+remote_dir="plasma-city-test/${short}"
+log="/tmp/plasma-remote-test-${short}.log"
+
+echo "remote-test: ${branch}@${short} -> ${host} (${image}, make ${target})"
+start=$(date +%s)
+
+ssh -o BatchMode=yes "$host" "rm -rf ~/${remote_dir} && mkdir -p ~/${remote_dir}"
+git archive --format=tar HEAD | ssh -o BatchMode=yes "$host" "tar -x -C ~/${remote_dir}"
+
+set +e
+ssh -o BatchMode=yes "$host" bash -s -- "$remote_dir" "$image" "$target" >"$log" 2>&1 <<'REMOTE'
+set -euo pipefail
+remote_dir="$1"; image="$2"; target="$3"
+# Build (once) a small image with the system packages the suite needs.
+test_image="plasma-city-test:${image#golang:}-v3"
+if ! docker image inspect "$test_image" >/dev/null 2>&1; then
+  # jq >= 1.7 in /usr/bin (bookworm ships 1.6; some tests pin PATH to
+  # /usr/bin:/bin), nc for the dolt connected-branch probe; a named
+  # user matching the host uid so whoami works; a writable /var/tmp.
+  printf '%s\n' \
+    "FROM $image" \
+    "RUN apt-get update && apt-get install -y --no-install-recommends libicu-dev netcat-openbsd && rm -rf /var/lib/apt/lists/*" \
+    "RUN curl -fsSL -o /usr/bin/jq https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-amd64 && chmod 0755 /usr/bin/jq && jq --version" \
+    "RUN groupadd -g $(id -g) plasma 2>/dev/null || true; useradd -m -u $(id -u) -g $(id -g) -s /bin/bash plasma && chmod 1777 /var/tmp" \
+    | docker build -q -t "$test_image" - >/dev/null
+fi
+docker volume create plasma-city-gocache >/dev/null
+docker run --rm -v plasma-city-gocache:/cache "$test_image" chown "$(id -u):$(id -g)" /cache
+docker run --rm \
+  -u "$(id -u):$(id -g)" \
+  -e HOME=/work/.home -e USER=plasma -e LOGNAME=plasma \
+  -e GOCACHE=/cache/go-build \
+  -e GOMODCACHE=/cache/go-mod \
+  -e GOFLAGS=-buildvcs=false \
+  -v "$HOME/${remote_dir}:/work/src" \
+  -v plasma-city-gocache:/cache \
+  -w /work/src \
+  --tmpfs /work/.home:exec,uid="$(id -u)",gid="$(id -g)" \
+  --tmpfs /tmp:exec,size=8g \
+  --tmpfs /var/tmp:exec,mode=1777,size=8g \
+  "$test_image" bash -euo pipefail -c '
+    mkdir -p "$HOME/bin"; export PATH="$HOME/bin:$PATH"
+    git config --global user.email test@plasma.local
+    git config --global user.name plasma-test
+    git config --global init.defaultBranch main
+    git init -q . && git add -A >/dev/null 2>&1 && git commit -qm snapshot >/dev/null 2>&1 || true
+    set -a; . ./deps.env; set +a
+    DOLT_INSTALL_BIN_DIR="$HOME/bin" .github/scripts/install-dolt-archive.sh "$DOLT_VERSION" >/dev/null
+    BD_INSTALL_BIN_DIR="$HOME/bin" .github/scripts/install-bd-archive.sh "$BD_VERSION" >/dev/null
+    make build
+    make '"$target"'
+  '
+REMOTE
+status=$?
+set -e
+
+elapsed=$(( $(date +%s) - start ))
+if [ "$keep" -eq 0 ]; then
+  ssh -o BatchMode=yes "$host" "rm -rf ~/${remote_dir}" || true
+fi
+
+fails=$(grep -E -- '^--- FAIL|^FAIL\s' "$log" | sort -u | head -20 || true)
+result=$([ "$status" -eq 0 ] && echo "PASS" || echo "FAIL (exit ${status})")
+
+summary=$(cat <<EOF
+### remote-test: ${result}
+
+| | |
+|---|---|
+| commit | \`${sha}\` (${branch}) |
+| host | \`${host}\` · \`${image}\` |
+| command | \`make build && make ${target}\` |
+| time | $((elapsed / 60))m $((elapsed % 60))s |
+EOF
+)
+if [ -n "$fails" ]; then
+  summary="${summary}
+
+<details><summary>failures</summary>
+
+\`\`\`
+${fails}
+\`\`\`
+</details>"
+fi
+
+echo
+echo "$summary"
+echo
+echo "full log: $log"
+
+if [ -n "$pr" ]; then
+  printf '%s\n' "$summary" | gh pr comment "$pr" --body-file - >/dev/null
+  echo "remote-test: posted result to PR #${pr}"
+fi
+
+exit "$status"

@@ -455,6 +455,26 @@ Makefile is insufficient because each nested runner rebuilds the environment
 and would otherwise restore user Git configuration through the preserved
 `HOME`.
 
+## Testing before merge (Plasma City)
+
+Plasma City does **not** wait on GitHub Actions. Merges are gated on a test
+run on our own machines, recorded in the PR:
+
+1. Commit your change (the run must match a commit).
+2. Run the suite on a Linux build host or locally:
+   - `scripts/remote-test --pr <N>` — copies HEAD to `calabii` (or
+     `--host calabii-02`), runs `make build && make test-mac` in a pinned Go
+     container, and posts a PASS/FAIL table (commit, host, command, time) as a
+     PR comment. About 7 minutes. Add `--target test-cmd-gc-process` for the
+     `cmd/pc` process suite.
+   - Or on the Mac: `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR) make test-mac`,
+     then paste the same facts (commit SHA, command, host, PASS) into the PR.
+3. Merge once the PR shows a PASS for its head commit. No approval wait.
+
+`.github/workflows/ci.yml` runs only on manual dispatch; do not block a merge
+on it. A known flake (`internal/productmetrics`
+`TestDisableAndPurgeRejectsUnprovenPeerSuccessor`) may be re-run once.
+
 ## Code quality gates
 
 Before considering any task complete:
