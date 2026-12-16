@@ -26621,6 +26621,111 @@
         ],
         "type": "object"
       },
+      "WorkflowCard": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt": {
+            "description": "Highest check/retry attempt reached.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "card": {
+            "description": "Work bead the run was slung onto.",
+            "type": "string"
+          },
+          "current": {
+            "description": "Authored step ids the card is on now (open or in progress, unblocked first).",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "root": {
+            "description": "Workflow root bead.",
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowCardStep"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "vars": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "waiting": {
+            "description": "human when an open human gate blocks the card.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "root",
+          "title",
+          "status",
+          "current",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "WorkflowCardStep": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "bead": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "step": {
+            "description": "Authored step id.",
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "verdict": {
+            "description": "Verdict the worker recorded (metadata inbox.judgement / verdict), if any.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "bead",
+          "status"
+        ],
+        "type": "object"
+      },
       "WorkflowDeleteResponse": {
         "additionalProperties": false,
         "properties": {
@@ -26756,6 +26861,204 @@
           "bead",
           "changed_fields",
           "logical_node_id"
+        ],
+        "type": "object"
+      },
+      "WorkflowRuleGate": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "timeout": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "WorkflowRuleStep": {
+        "additionalProperties": false,
+        "properties": {
+          "check_path": {
+            "description": "Check script of a check step, as authored.",
+            "type": "string"
+          },
+          "condition": {
+            "description": "Compile-time condition; the step exists only when it holds.",
+            "type": "string"
+          },
+          "gate": {
+            "$ref": "#/components/schemas/WorkflowRuleGate",
+            "description": "Human or async gate that must close before this step runs."
+          },
+          "id": {
+            "description": "Authored step id.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "task, check (inline run/check loop), retry, gate-guarded, scope, cleanup, drain.",
+            "type": "string"
+          },
+          "max_attempts": {
+            "description": "Retry budget of a check/retry step (attempts including the first).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Non-pc.* step metadata, e.g. a pack's own phase/verdict labels.",
+            "type": "object"
+          },
+          "needs": {
+            "description": "Authored step ids this step waits for.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "parent": {
+            "description": "Enclosing step id for children of a loop/check step.",
+            "type": "string"
+          },
+          "target": {
+            "description": "Routing target (pc.run_target) with formula defaults applied.",
+            "type": "string"
+          },
+          "teardown": {
+            "description": "Runs regardless of outcome (scope teardown).",
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "WorkflowRuleVar": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "WorkflowRulesFormula": {
+        "additionalProperties": false,
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowCard"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rules": {
+            "additionalProperties": {},
+            "description": "Rule list exported by the pack (plasmacity.rules.v1), verbatim.",
+            "type": "object"
+          },
+          "rules_error": {
+            "description": "Why the rule list is missing, when a describe script is declared but failed.",
+            "type": "string"
+          },
+          "rules_script": {
+            "description": "Resolved describe script path.",
+            "type": "string"
+          },
+          "source": {
+            "description": "Formula file the city resolved.",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowRuleStep"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "vars": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowRuleVar"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "vars",
+          "steps",
+          "cards"
+        ],
+        "type": "object"
+      },
+      "WorkflowRulesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "formulas": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowRulesFormula"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "partial": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "formulas",
+          "partial"
         ],
         "type": "object"
       },
@@ -50359,6 +50662,128 @@
           }
         },
         "summary": "Get v0 city by city name waits"
+      }
+    },
+    "/v0/city/{cityName}/workflow-rules": {
+      "get": {
+        "operationId": "get-v0-city-by-city-name-workflow-rules",
+        "parameters": [
+          {
+            "description": "City name.",
+            "in": "path",
+            "name": "cityName",
+            "required": true,
+            "schema": {
+              "description": "City name.",
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Formula to describe. Default: every city formula that declares [metadata] rules_describe; when none does, every workflow formula.",
+            "explode": false,
+            "in": "query",
+            "name": "formula",
+            "schema": {
+              "description": "Formula to describe. Default: every city formula that declares [metadata] rules_describe; when none does, every workflow formula.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRulesResponse"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-GC-Request-Id": {
+                "$ref": "#/components/headers/X-GC-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Bad Request",
+            "headers": {
+              "X-GC-Request-Id": {
+                "$ref": "#/components/headers/X-GC-Request-Id"
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-GC-Request-Id": {
+                "$ref": "#/components/headers/X-GC-Request-Id"
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity",
+            "headers": {
+              "X-GC-Request-Id": {
+                "$ref": "#/components/headers/X-GC-Request-Id"
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-GC-Request-Id": {
+                "$ref": "#/components/headers/X-GC-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-GC-Request-Id": {
+                "$ref": "#/components/headers/X-GC-Request-Id"
+              }
+            }
+          }
+        },
+        "summary": "Get v0 city by city name workflow rules"
       }
     },
     "/v0/city/{cityName}/workflow/{workflow_id}": {

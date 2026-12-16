@@ -10074,6 +10074,54 @@ export type WorkflowBeadResponse = {
     title: string;
 };
 
+export type WorkflowCard = {
+    /**
+     * Highest check/retry attempt reached.
+     */
+    attempt?: number;
+    /**
+     * Work bead the run was slung onto.
+     */
+    card?: string;
+    /**
+     * Authored step ids the card is on now (open or in progress, unblocked first).
+     */
+    current: Array<string> | null;
+    outcome?: string;
+    /**
+     * Workflow root bead.
+     */
+    root: string;
+    started_at?: string;
+    status: string;
+    steps: Array<WorkflowCardStep> | null;
+    title: string;
+    updated_at?: string;
+    vars?: {
+        [key: string]: string;
+    };
+    /**
+     * human when an open human gate blocks the card.
+     */
+    waiting?: string;
+};
+
+export type WorkflowCardStep = {
+    attempt?: number;
+    bead: string;
+    outcome?: string;
+    status: string;
+    /**
+     * Authored step id.
+     */
+    step: string;
+    updated_at?: string;
+    /**
+     * Verdict the worker recorded (metadata inbox.judgement / verdict), if any.
+     */
+    verdict?: string;
+};
+
 export type WorkflowDeleteResponse = {
     /**
      * Number of beads closed.
@@ -10120,6 +10168,100 @@ export type WorkflowEventProjection = {
     watch_generation: string;
     workflow_id: string;
     workflow_seq: number;
+};
+
+export type WorkflowRuleGate = {
+    id?: string;
+    timeout?: string;
+    type: string;
+};
+
+export type WorkflowRuleStep = {
+    /**
+     * Check script of a check step, as authored.
+     */
+    check_path?: string;
+    /**
+     * Compile-time condition; the step exists only when it holds.
+     */
+    condition?: string;
+    /**
+     * Human or async gate that must close before this step runs.
+     */
+    gate?: WorkflowRuleGate;
+    /**
+     * Authored step id.
+     */
+    id: string;
+    /**
+     * task, check (inline run/check loop), retry, gate-guarded, scope, cleanup, drain.
+     */
+    kind: string;
+    /**
+     * Retry budget of a check/retry step (attempts including the first).
+     */
+    max_attempts?: number;
+    /**
+     * Non-pc.* step metadata, e.g. a pack's own phase/verdict labels.
+     */
+    metadata?: {
+        [key: string]: string;
+    };
+    /**
+     * Authored step ids this step waits for.
+     */
+    needs?: Array<string> | null;
+    /**
+     * Enclosing step id for children of a loop/check step.
+     */
+    parent?: string;
+    /**
+     * Routing target (pc.run_target) with formula defaults applied.
+     */
+    target?: string;
+    /**
+     * Runs regardless of outcome (scope teardown).
+     */
+    teardown?: boolean;
+    title: string;
+};
+
+export type WorkflowRuleVar = {
+    default?: string;
+    description?: string;
+    name: string;
+};
+
+export type WorkflowRulesFormula = {
+    cards: Array<WorkflowCard> | null;
+    description: string;
+    name: string;
+    /**
+     * Rule list exported by the pack (plasmacity.rules.v1), verbatim.
+     */
+    rules?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Why the rule list is missing, when a describe script is declared but failed.
+     */
+    rules_error?: string;
+    /**
+     * Resolved describe script path.
+     */
+    rules_script?: string;
+    /**
+     * Formula file the city resolved.
+     */
+    source?: string;
+    steps: Array<WorkflowRuleStep> | null;
+    vars: Array<WorkflowRuleVar> | null;
+};
+
+export type WorkflowRulesResponse = {
+    errors?: Array<string> | null;
+    formulas: Array<WorkflowRulesFormula> | null;
+    partial: boolean;
 };
 
 export type WorkflowSnapshotResponse = {
@@ -19344,6 +19486,57 @@ export type GetV0CityByCityNameWaitsResponses = {
 };
 
 export type GetV0CityByCityNameWaitsResponse = GetV0CityByCityNameWaitsResponses[keyof GetV0CityByCityNameWaitsResponses];
+
+export type GetV0CityByCityNameWorkflowRulesData = {
+    body?: never;
+    path: {
+        /**
+         * City name.
+         */
+        cityName: string;
+    };
+    query?: {
+        /**
+         * Formula to describe. Default: every city formula that declares [metadata] rules_describe; when none does, every workflow formula.
+         */
+        formula?: string;
+    };
+    url: '/v0/city/{cityName}/workflow-rules';
+};
+
+export type GetV0CityByCityNameWorkflowRulesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorModel;
+};
+
+export type GetV0CityByCityNameWorkflowRulesError = GetV0CityByCityNameWorkflowRulesErrors[keyof GetV0CityByCityNameWorkflowRulesErrors];
+
+export type GetV0CityByCityNameWorkflowRulesResponses = {
+    /**
+     * OK
+     */
+    200: WorkflowRulesResponse;
+};
+
+export type GetV0CityByCityNameWorkflowRulesResponse = GetV0CityByCityNameWorkflowRulesResponses[keyof GetV0CityByCityNameWorkflowRulesResponses];
 
 export type DeleteV0CityByCityNameWorkflowByWorkflowIdData = {
     body?: never;

@@ -9276,6 +9276,46 @@ type WorkflowBeadResponse struct {
 	Title         string            `json:"title"`
 }
 
+// WorkflowCard defines model for WorkflowCard.
+type WorkflowCard struct {
+	// Attempt Highest check/retry attempt reached.
+	Attempt *int64 `json:"attempt,omitempty"`
+
+	// Card Work bead the run was slung onto.
+	Card *string `json:"card,omitempty"`
+
+	// Current Authored step ids the card is on now (open or in progress, unblocked first).
+	Current *[]string `json:"current"`
+	Outcome *string   `json:"outcome,omitempty"`
+
+	// Root Workflow root bead.
+	Root      string              `json:"root"`
+	StartedAt *string             `json:"started_at,omitempty"`
+	Status    string              `json:"status"`
+	Steps     *[]WorkflowCardStep `json:"steps"`
+	Title     string              `json:"title"`
+	UpdatedAt *string             `json:"updated_at,omitempty"`
+	Vars      *map[string]string  `json:"vars,omitempty"`
+
+	// Waiting human when an open human gate blocks the card.
+	Waiting *string `json:"waiting,omitempty"`
+}
+
+// WorkflowCardStep defines model for WorkflowCardStep.
+type WorkflowCardStep struct {
+	Attempt *int64  `json:"attempt,omitempty"`
+	Bead    string  `json:"bead"`
+	Outcome *string `json:"outcome,omitempty"`
+	Status  string  `json:"status"`
+
+	// Step Authored step id.
+	Step      string  `json:"step"`
+	UpdatedAt *string `json:"updated_at,omitempty"`
+
+	// Verdict Verdict the worker recorded (metadata inbox.judgement / verdict), if any.
+	Verdict *string `json:"verdict,omitempty"`
+}
+
 // WorkflowDeleteResponse defines model for WorkflowDeleteResponse.
 type WorkflowDeleteResponse struct {
 	// Closed Number of beads closed.
@@ -9319,6 +9359,83 @@ type WorkflowEventProjection struct {
 	WatchGeneration string                  `json:"watch_generation"`
 	WorkflowId      string                  `json:"workflow_id"`
 	WorkflowSeq     int64                   `json:"workflow_seq"`
+}
+
+// WorkflowRuleGate defines model for WorkflowRuleGate.
+type WorkflowRuleGate struct {
+	Id      *string `json:"id,omitempty"`
+	Timeout *string `json:"timeout,omitempty"`
+	Type    string  `json:"type"`
+}
+
+// WorkflowRuleStep defines model for WorkflowRuleStep.
+type WorkflowRuleStep struct {
+	// CheckPath Check script of a check step, as authored.
+	CheckPath *string `json:"check_path,omitempty"`
+
+	// Condition Compile-time condition; the step exists only when it holds.
+	Condition *string           `json:"condition,omitempty"`
+	Gate      *WorkflowRuleGate `json:"gate,omitempty"`
+
+	// Id Authored step id.
+	Id string `json:"id"`
+
+	// Kind task, check (inline run/check loop), retry, gate-guarded, scope, cleanup, drain.
+	Kind string `json:"kind"`
+
+	// MaxAttempts Retry budget of a check/retry step (attempts including the first).
+	MaxAttempts *int64 `json:"max_attempts,omitempty"`
+
+	// Metadata Non-pc.* step metadata, e.g. a pack's own phase/verdict labels.
+	Metadata *map[string]string `json:"metadata,omitempty"`
+
+	// Needs Authored step ids this step waits for.
+	Needs *[]string `json:"needs,omitempty"`
+
+	// Parent Enclosing step id for children of a loop/check step.
+	Parent *string `json:"parent,omitempty"`
+
+	// Target Routing target (pc.run_target) with formula defaults applied.
+	Target *string `json:"target,omitempty"`
+
+	// Teardown Runs regardless of outcome (scope teardown).
+	Teardown *bool  `json:"teardown,omitempty"`
+	Title    string `json:"title"`
+}
+
+// WorkflowRuleVar defines model for WorkflowRuleVar.
+type WorkflowRuleVar struct {
+	Default     *string `json:"default,omitempty"`
+	Description *string `json:"description,omitempty"`
+	Name        string  `json:"name"`
+}
+
+// WorkflowRulesFormula defines model for WorkflowRulesFormula.
+type WorkflowRulesFormula struct {
+	Cards       *[]WorkflowCard `json:"cards"`
+	Description string          `json:"description"`
+	Name        string          `json:"name"`
+
+	// Rules Rule list exported by the pack (plasmacity.rules.v1), verbatim.
+	Rules *map[string]interface{} `json:"rules,omitempty"`
+
+	// RulesError Why the rule list is missing, when a describe script is declared but failed.
+	RulesError *string `json:"rules_error,omitempty"`
+
+	// RulesScript Resolved describe script path.
+	RulesScript *string `json:"rules_script,omitempty"`
+
+	// Source Formula file the city resolved.
+	Source *string             `json:"source,omitempty"`
+	Steps  *[]WorkflowRuleStep `json:"steps"`
+	Vars   *[]WorkflowRuleVar  `json:"vars"`
+}
+
+// WorkflowRulesResponse defines model for WorkflowRulesResponse.
+type WorkflowRulesResponse struct {
+	Errors   *[]string               `json:"errors,omitempty"`
+	Formulas *[]WorkflowRulesFormula `json:"formulas"`
+	Partial  bool                    `json:"partial"`
 }
 
 // WorkflowSnapshotResponse defines model for WorkflowSnapshotResponse.
@@ -10373,6 +10490,12 @@ type GetV0CityByCityNameWaitsParams struct {
 
 	// Session Filter by session ID.
 	Session *string `form:"session,omitempty" json:"session,omitempty"`
+}
+
+// GetV0CityByCityNameWorkflowRulesParams defines parameters for GetV0CityByCityNameWorkflowRules.
+type GetV0CityByCityNameWorkflowRulesParams struct {
+	// Formula Formula to describe. Default: every city formula that declares [metadata] rules_describe; when none does, every workflow formula.
+	Formula *string `form:"formula,omitempty" json:"formula,omitempty"`
 }
 
 // DeleteV0CityByCityNameWorkflowByWorkflowIdParams defines parameters for DeleteV0CityByCityNameWorkflowByWorkflowId.
@@ -20755,6 +20878,9 @@ type ClientInterface interface {
 	// GetV0CityByCityNameWaits request
 	GetV0CityByCityNameWaits(ctx context.Context, cityName string, params *GetV0CityByCityNameWaitsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetV0CityByCityNameWorkflowRules request
+	GetV0CityByCityNameWorkflowRules(ctx context.Context, cityName string, params *GetV0CityByCityNameWorkflowRulesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// DeleteV0CityByCityNameWorkflowByWorkflowId request
 	DeleteV0CityByCityNameWorkflowByWorkflowId(ctx context.Context, cityName string, workflowId string, params *DeleteV0CityByCityNameWorkflowByWorkflowIdParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -23236,6 +23362,18 @@ func (c *Client) GetV0CityByCityNameWaitById(ctx context.Context, cityName strin
 
 func (c *Client) GetV0CityByCityNameWaits(ctx context.Context, cityName string, params *GetV0CityByCityNameWaitsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetV0CityByCityNameWaitsRequest(c.Server, cityName, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetV0CityByCityNameWorkflowRules(ctx context.Context, cityName string, params *GetV0CityByCityNameWorkflowRulesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetV0CityByCityNameWorkflowRulesRequest(c.Server, cityName, params)
 	if err != nil {
 		return nil, err
 	}
@@ -33481,6 +33619,62 @@ func NewGetV0CityByCityNameWaitsRequest(server string, cityName string, params *
 	return req, nil
 }
 
+// NewGetV0CityByCityNameWorkflowRulesRequest generates requests for GetV0CityByCityNameWorkflowRules
+func NewGetV0CityByCityNameWorkflowRulesRequest(server string, cityName string, params *GetV0CityByCityNameWorkflowRulesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "cityName", cityName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v0/city/%s/workflow-rules", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Formula != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "formula", *params.Formula, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewDeleteV0CityByCityNameWorkflowByWorkflowIdRequest generates requests for DeleteV0CityByCityNameWorkflowByWorkflowId
 func NewDeleteV0CityByCityNameWorkflowByWorkflowIdRequest(server string, cityName string, workflowId string, params *DeleteV0CityByCityNameWorkflowByWorkflowIdParams) (*http.Request, error) {
 	var err error
@@ -34574,6 +34768,9 @@ type ClientWithResponsesInterface interface {
 
 	// GetV0CityByCityNameWaitsWithResponse request
 	GetV0CityByCityNameWaitsWithResponse(ctx context.Context, cityName string, params *GetV0CityByCityNameWaitsParams, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameWaitsResponse, error)
+
+	// GetV0CityByCityNameWorkflowRulesWithResponse request
+	GetV0CityByCityNameWorkflowRulesWithResponse(ctx context.Context, cityName string, params *GetV0CityByCityNameWorkflowRulesParams, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameWorkflowRulesResponse, error)
 
 	// DeleteV0CityByCityNameWorkflowByWorkflowIdWithResponse request
 	DeleteV0CityByCityNameWorkflowByWorkflowIdWithResponse(ctx context.Context, cityName string, workflowId string, params *DeleteV0CityByCityNameWorkflowByWorkflowIdParams, reqEditors ...RequestEditorFn) (*DeleteV0CityByCityNameWorkflowByWorkflowIdResponse, error)
@@ -38970,6 +39167,33 @@ func (r GetV0CityByCityNameWaitsResponse) StatusCode() int {
 	return 0
 }
 
+type GetV0CityByCityNameWorkflowRulesResponse struct {
+	Body                      []byte
+	HTTPResponse              *http.Response
+	JSON200                   *WorkflowRulesResponse
+	ApplicationproblemJSON400 *ErrorModel
+	ApplicationproblemJSON404 *ErrorModel
+	ApplicationproblemJSON422 *ErrorModel
+	ApplicationproblemJSON500 *ErrorModel
+	ApplicationproblemJSON503 *ErrorModel
+}
+
+// Status returns HTTPResponse.Status
+func (r GetV0CityByCityNameWorkflowRulesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetV0CityByCityNameWorkflowRulesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type DeleteV0CityByCityNameWorkflowByWorkflowIdResponse struct {
 	Body                      []byte
 	HTTPResponse              *http.Response
@@ -40922,6 +41146,15 @@ func (c *ClientWithResponses) GetV0CityByCityNameWaitsWithResponse(ctx context.C
 		return nil, err
 	}
 	return ParseGetV0CityByCityNameWaitsResponse(rsp)
+}
+
+// GetV0CityByCityNameWorkflowRulesWithResponse request returning *GetV0CityByCityNameWorkflowRulesResponse
+func (c *ClientWithResponses) GetV0CityByCityNameWorkflowRulesWithResponse(ctx context.Context, cityName string, params *GetV0CityByCityNameWorkflowRulesParams, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameWorkflowRulesResponse, error) {
+	rsp, err := c.GetV0CityByCityNameWorkflowRules(ctx, cityName, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetV0CityByCityNameWorkflowRulesResponse(rsp)
 }
 
 // DeleteV0CityByCityNameWorkflowByWorkflowIdWithResponse request returning *DeleteV0CityByCityNameWorkflowByWorkflowIdResponse
@@ -50968,6 +51201,67 @@ func ParseGetV0CityByCityNameWaitsResponse(rsp *http.Response) (*GetV0CityByCity
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetV0CityByCityNameWorkflowRulesResponse parses an HTTP response from a GetV0CityByCityNameWorkflowRulesWithResponse call
+func ParseGetV0CityByCityNameWorkflowRulesResponse(rsp *http.Response) (*GetV0CityByCityNameWorkflowRulesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetV0CityByCityNameWorkflowRulesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkflowRulesResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest ErrorModel

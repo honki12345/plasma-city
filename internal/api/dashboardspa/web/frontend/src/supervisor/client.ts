@@ -9,6 +9,7 @@ import {
   getV0CityByCityNameEvents,
   getV0CityByCityNameFormulasByName,
   getV0CityByCityNameFormulasFeed,
+  getV0CityByCityNameWorkflowRules,
   getV0CityByCityNameHealth,
   getV0CityByCityNameMail,
   getV0CityByCityNameMailThreadById,
@@ -57,6 +58,7 @@ import type {
   MailReplyInputBody,
   MailSendInputBody,
   FormulaDetailResponse,
+  WorkflowRulesResponse,
   MailListBody,
   Message,
   ListBodySessionResponse,
@@ -183,6 +185,7 @@ export interface SupervisorApi {
     name: string,
     query: GetV0CityByCityNameFormulasByNameData['query'],
   ): Promise<FormulaDetailResponse>;
+  workflowRules(cityName: string, formula?: string): Promise<WorkflowRulesResponse>;
   mutationHeaders(): Record<keyof typeof PC_MUTATION_HEADERS, string>;
 }
 
@@ -565,6 +568,16 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           query,
         }) as Promise<SupervisorResult<FormulaDetailResponse>>,
         'pc supervisor formula detail response was empty',
+      );
+    },
+    workflowRules(cityName, formula) {
+      return unwrapSupervisorResult<WorkflowRulesResponse>(
+        getV0CityByCityNameWorkflowRules({
+          client,
+          path: { cityName },
+          ...(formula === undefined ? {} : { query: { formula } }),
+        }) as Promise<SupervisorResult<WorkflowRulesResponse>>,
+        'pc supervisor workflow rules response was empty',
       );
     },
     mutationHeaders() {

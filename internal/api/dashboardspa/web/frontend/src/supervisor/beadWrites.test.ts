@@ -32,6 +32,7 @@ const baseApi: SupervisorApi = {
   closeBead: vi.fn(),
   beadComments: vi.fn(),
   reviewBead: vi.fn(),
+  workflowRules: vi.fn(),
   sling: vi.fn(),
   formulaFeed: vi.fn(),
   listMail: vi.fn(),
