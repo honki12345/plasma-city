@@ -1,0 +1,30 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "brandcheck",
+    srcs = ["brandcheck.go"],
+    importpath = "github.com/honki12345/plasma-city/internal/brandcheck",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "brandcheck_test",
+    srcs = [
+        "brandcheck_test.go",
+        "testenv_import_test.go",
+    ],
+    embed = [":brandcheck"],
+    deps = ["//internal/testenv"],
+)
+
+# --- bazel_repo_srcs (managed by tools/bazel/repo_tree.py) ---
+
+filegroup(
+    name = "bazel_repo_srcs",
+    srcs = glob(
+        ["**"],
+        allow_empty = True,
+        exclude = ["BUILD.bazel"],
+    ),
+    visibility = ["//visibility:public"],
+)

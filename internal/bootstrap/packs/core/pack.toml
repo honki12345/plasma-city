@@ -3,7 +3,7 @@
 #
 # This is the single builtin pack every city needs. `pc init` writes an
 # explicit pinned import for it into pack.toml and `pc doctor --fix` repairs a
-# missing include. It contributes the gc-* skills that teach agents how to
+# missing include. It contributes the pc-* skills that teach agents how to
 # use Plasma City, default worker prompts, core formulas such as mol-do-work
 # and mol-scoped-work, mechanical housekeeping orders (gate/orphan/wisp
 # sweeps, branch pruning, nudge relays, beads health), the check-binaries

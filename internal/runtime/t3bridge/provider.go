@@ -2607,7 +2607,7 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 		if err := p.dispatchTurnStart(threadID, prompt, providerName, modelName); err != nil {
 			return fail(err)
 		}
-		_ = p.dispatchActivity(threadID, "pc.prompt.sent", "GC startup prompt sent", map[string]interface{}{
+		_ = p.dispatchActivity(threadID, "pc.prompt.sent", "PC startup prompt sent", map[string]interface{}{
 			"textLength": len(prompt),
 		})
 	}
@@ -2620,7 +2620,7 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 		if err := p.dispatchTurnStart(threadID, nudgeText, providerName, modelName); err != nil {
 			return fail(err)
 		}
-		_ = p.dispatchActivity(threadID, "pc.nudge.sent", "GC nudge sent", map[string]interface{}{
+		_ = p.dispatchActivity(threadID, "pc.nudge.sent", "PC nudge sent", map[string]interface{}{
 			"source": func() string {
 				if cfg.Nudge != "" {
 					return "startup"
@@ -2656,7 +2656,7 @@ func (p *Provider) Stop(name string) error {
 	}
 
 	if p.isPersistentAgent(thread) {
-		p.recordStateChange(binding.ThreadID, "persistent-alive", "GC stop skipped (persistent agent)", map[string]interface{}{
+		p.recordStateChange(binding.ThreadID, "persistent-alive", "PC stop skipped (persistent agent)", map[string]interface{}{
 			"reason": "persistent agent not killed",
 		})
 		p.clearBridgeMeta(name)
@@ -2822,10 +2822,10 @@ func (p *Provider) RemoveMeta(name, key string) error {
 	}
 	switch key {
 	case "PC_DRAIN":
-		p.recordStateChange(binding.ThreadID, "active", "GC drain cleared", map[string]interface{}{"reason": "drain cleared"})
+		p.recordStateChange(binding.ThreadID, "active", "PC drain cleared", map[string]interface{}{"reason": "drain cleared"})
 	case "PC_DRAIN_ACK":
 		_ = removeMetaValue(name, "drained")
-		p.recordStateChange(binding.ThreadID, "active", "GC drain acknowledgment cleared", map[string]interface{}{"reason": "drain acknowledgment cleared"})
+		p.recordStateChange(binding.ThreadID, "active", "PC drain acknowledgment cleared", map[string]interface{}{"reason": "drain acknowledgment cleared"})
 	}
 	return nil
 }

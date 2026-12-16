@@ -252,7 +252,7 @@ func captureBDTraceCallers() []string {
 // invocation to the file pointed to by the PC_BD_TRACE_JSON env var. When
 // PC_BD_TRACE_JSON is unset the call is a no-op.
 //
-// Designed to capture every bd subprocess spawned by gas city
+// Designed to capture every bd subprocess spawned by Plasma City
 // application code (BdStore chokepoint, doctor checks, pc bd
 // passthrough, maintenance pack scripts, status-line scripts). Tag the
 // source so consumers can filter by call site when analyzing.

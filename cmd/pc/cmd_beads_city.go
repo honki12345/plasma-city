@@ -38,9 +38,9 @@ func newBeadsCityCmd(stdout, stderr io.Writer) *cobra.Command {
 		Short: "Manage canonical city endpoint topology",
 		Long: `Manage the canonical city endpoint topology for bd-backed beads stores.
 
-Use use-managed to make the city GC-managed again. Use use-external to pin the
+Use use-managed to make the city pc-managed again. Use use-external to pin the
 city to an external Dolt endpoint and rewrite inherited rig mirrors. Use
-migrate-proxied to move a legacy GC-managed city onto bd's proxied-server
+migrate-proxied to move a legacy pc-managed city onto bd's proxied-server
 topology.
 
 use-managed and use-external manage pc-owned endpoint topology only. They refuse
@@ -70,7 +70,7 @@ func newBeadsCityUseManagedCmd(stdout, stderr io.Writer) *cobra.Command {
 	var opts cityEndpointOptions
 	cmd := &cobra.Command{
 		Use:   "use-managed",
-		Short: "Set the city endpoint to GC-managed",
+		Short: "Set the city endpoint to pc-managed",
 		Args:  cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			if cmdBeadsCityUseManaged(opts, stdout, stderr) != 0 {
