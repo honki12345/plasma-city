@@ -2203,6 +2203,8 @@ func beadCopyDifference(want, got beads.Bead) string {
 		return fmt.Sprintf("await_id %q != %q", want.AwaitID, got.AwaitID)
 	case want.Timeout != got.Timeout:
 		return fmt.Sprintf("timeout %q != %q", want.Timeout, got.Timeout)
+	case want.ExternalRef != got.ExternalRef:
+		return fmt.Sprintf("external_ref %q != %q", want.ExternalRef, got.ExternalRef)
 	}
 	if diff := stringSetDifference("label", want.Labels, got.Labels); diff != "" {
 		return diff

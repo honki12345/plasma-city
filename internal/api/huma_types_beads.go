@@ -47,7 +47,8 @@ type BeadGetInput struct {
 // BeadDepsInput is the Huma input for GET /v0/city/{cityName}/bead/{id}/deps.
 type BeadDepsInput struct {
 	CityScope
-	ID string `path:"id" doc:"Bead ID."`
+	ID  string `path:"id" doc:"Bead ID."`
+	All bool   `query:"all" required:"false" doc:"Include closed children. Default false lists only open children, so a finished parent reads as having none; pass all=true to see the whole subtree."`
 }
 
 // BeadCreateInput is the Huma input for POST /v0/city/{cityName}/beads.
@@ -65,6 +66,7 @@ type BeadCreateInput struct {
 		Parent      string            `json:"parent,omitempty" doc:"Parent bead ID."`
 		Metadata    map[string]string `json:"metadata,omitempty" doc:"Metadata key-value pairs to set at create time."`
 		DeferUntil  *time.Time        `json:"defer_until,omitempty" doc:"Hide the bead from ready views until this time."`
+		ExternalRef string            `json:"external_ref,omitempty" doc:"External reference (PR URL, tracker key)."`
 	}
 }
 

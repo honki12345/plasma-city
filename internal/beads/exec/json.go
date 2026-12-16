@@ -31,6 +31,7 @@ type createRequest struct {
 	AwaitType   string            `json:"await_type,omitempty"`
 	AwaitID     string            `json:"await_id,omitempty"`
 	Timeout     string            `json:"timeout,omitempty"`
+	ExternalRef string            `json:"external_ref,omitempty"`
 }
 
 // updateRequest is the JSON wire format sent on stdin for update operations.
@@ -76,6 +77,7 @@ type beadWire struct {
 	AwaitType   string                     `json:"await_type,omitempty"`
 	AwaitID     string                     `json:"await_id,omitempty"`
 	Timeout     string                     `json:"timeout,omitempty"`
+	ExternalRef string                     `json:"external_ref,omitempty"`
 }
 
 // marshalCreate converts a Bead to JSON for the exec script's create operation.
@@ -98,6 +100,7 @@ func marshalCreate(b beads.Bead) ([]byte, error) {
 		AwaitType:   b.AwaitType,
 		AwaitID:     b.AwaitID,
 		Timeout:     b.Timeout,
+		ExternalRef: b.ExternalRef,
 	}
 	return json.Marshal(r)
 }

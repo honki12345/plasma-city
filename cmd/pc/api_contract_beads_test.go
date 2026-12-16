@@ -88,7 +88,7 @@ func contractBeadsFamily(t *testing.T, h *contractHarness) {
 		t.Fatalf("bead after patch/update = %s", contractBody(reread))
 	}
 
-	deps, err := c.GetV0CityByCityNameBeadByIdDepsWithResponse(ctx, city, root.Id)
+	deps, err := c.GetV0CityByCityNameBeadByIdDepsWithResponse(ctx, city, root.Id, nil)
 	expectStatus(t, "bead deps", deps, err, http.StatusOK)
 	if d := mustJSON(t, "bead deps", deps.JSON200, deps); !contractBeadListed(d.Children, childBead.Id) {
 		t.Fatalf("deps of %s missing child %s: %s", root.Id, childBead.Id, contractBody(deps))

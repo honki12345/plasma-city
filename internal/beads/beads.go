@@ -177,6 +177,9 @@ type Bead struct {
 	AwaitType string `json:"await_type,omitempty"`
 	AwaitID   string `json:"await_id,omitempty"`
 	Timeout   string `json:"timeout,omitempty"`
+	// ExternalRef is bd's external_ref column: a pointer to the work outside
+	// this ledger (a PR URL, "gh-9", an issue key). Opaque to the SDK.
+	ExternalRef string `json:"external_ref,omitempty"`
 	// IndefinitelyDeferred preserves bd's status-based indefinite deferral
 	// after richer statuses normalize to Plasma City's three-state model. Cache
 	// notifications restore status="deferred" on the event wire so another

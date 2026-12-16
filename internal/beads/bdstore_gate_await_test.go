@@ -96,6 +96,14 @@ func TestBdStoreGateAwaitRealBd(t *testing.T) {
 		t.Fatalf("stored await = %q/%q/%q, want human/approve/1h30m0s", got.AwaitType, got.AwaitID, got.Timeout)
 	}
 
+	withRef, err := store.Create(beads.Bead{Title: "has pr", ExternalRef: "https://github.com/example/repo/pull/7"})
+	if err != nil {
+		t.Fatalf("Create(external_ref): %v", err)
+	}
+	if refGot, err := store.Get(withRef.ID); err != nil || refGot.ExternalRef != "https://github.com/example/repo/pull/7" {
+		t.Fatalf("external_ref round trip = %q, %v", refGot.ExternalRef, err)
+	}
+
 	plan := &beads.GraphApplyPlan{Nodes: []beads.GraphApplyNode{
 		{Key: "work", Title: "Merge", Type: "task"},
 		{Key: "gate", Title: "Gate: human merge-ok", Type: "gate", AwaitType: "human", AwaitID: "merge-ok"},

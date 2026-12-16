@@ -214,6 +214,7 @@ func (w *beadWire) toBead() beads.Bead {
 		AwaitType:   w.AwaitType,
 		AwaitID:     w.AwaitID,
 		Timeout:     w.Timeout,
+		ExternalRef: w.ExternalRef,
 	}
 }
 

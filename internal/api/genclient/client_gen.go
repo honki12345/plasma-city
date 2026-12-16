@@ -1185,6 +1185,7 @@ type Bead struct {
 	Dependencies *[]Dep             `json:"dependencies,omitempty"`
 	Description  *string            `json:"description,omitempty"`
 	Ephemeral    *bool              `json:"ephemeral,omitempty"`
+	ExternalRef  *string            `json:"external_ref,omitempty"`
 	From         *string            `json:"from,omitempty"`
 	Id           string             `json:"id"`
 	IsBlocked    *bool              `json:"is_blocked,omitempty"`
@@ -1232,6 +1233,9 @@ type BeadCreateInputBody struct {
 
 	// Description Bead description.
 	Description *string `json:"description,omitempty"`
+
+	// ExternalRef External reference (PR URL, tracker key).
+	ExternalRef *string `json:"external_ref,omitempty"`
 
 	// Labels Bead labels.
 	Labels *[]string `json:"labels,omitempty"`
@@ -9408,6 +9412,12 @@ type PostV0CityByCityNameBeadByIdAssignParams struct {
 type PostV0CityByCityNameBeadByIdCloseParams struct {
 	// XGCRequest Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
 	XGCRequest string `json:"X-GC-Request"`
+}
+
+// GetV0CityByCityNameBeadByIdDepsParams defines parameters for GetV0CityByCityNameBeadByIdDeps.
+type GetV0CityByCityNameBeadByIdDepsParams struct {
+	// All Include closed children. Default false lists only open children, so a finished parent reads as having none; pass all=true to see the whole subtree.
+	All *bool `form:"all,omitempty" json:"all,omitempty"`
 }
 
 // PostV0CityByCityNameBeadByIdReopenParams defines parameters for PostV0CityByCityNameBeadByIdReopen.
@@ -20171,7 +20181,7 @@ type ClientInterface interface {
 	PostV0CityByCityNameBeadByIdClose(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdCloseParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetV0CityByCityNameBeadByIdDeps request
-	GetV0CityByCityNameBeadByIdDeps(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetV0CityByCityNameBeadByIdDeps(ctx context.Context, cityName string, id string, params *GetV0CityByCityNameBeadByIdDepsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PostV0CityByCityNameBeadByIdReopen request
 	PostV0CityByCityNameBeadByIdReopen(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdReopenParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -21035,8 +21045,8 @@ func (c *Client) PostV0CityByCityNameBeadByIdClose(ctx context.Context, cityName
 	return c.Client.Do(req)
 }
 
-func (c *Client) GetV0CityByCityNameBeadByIdDeps(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetV0CityByCityNameBeadByIdDepsRequest(c.Server, cityName, id)
+func (c *Client) GetV0CityByCityNameBeadByIdDeps(ctx context.Context, cityName string, id string, params *GetV0CityByCityNameBeadByIdDepsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetV0CityByCityNameBeadByIdDepsRequest(c.Server, cityName, id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -24578,7 +24588,7 @@ func NewPostV0CityByCityNameBeadByIdCloseRequest(server string, cityName string,
 }
 
 // NewGetV0CityByCityNameBeadByIdDepsRequest generates requests for GetV0CityByCityNameBeadByIdDeps
-func NewGetV0CityByCityNameBeadByIdDepsRequest(server string, cityName string, id string) (*http.Request, error) {
+func NewGetV0CityByCityNameBeadByIdDepsRequest(server string, cityName string, id string, params *GetV0CityByCityNameBeadByIdDepsParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -24608,6 +24618,28 @@ func NewGetV0CityByCityNameBeadByIdDepsRequest(server string, cityName string, i
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.All != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "all", *params.All, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
 	}
 
 	req, err := http.NewRequest("GET", queryURL.String(), nil)
@@ -33721,7 +33753,7 @@ type ClientWithResponsesInterface interface {
 	PostV0CityByCityNameBeadByIdCloseWithResponse(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdCloseParams, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameBeadByIdCloseResponse, error)
 
 	// GetV0CityByCityNameBeadByIdDepsWithResponse request
-	GetV0CityByCityNameBeadByIdDepsWithResponse(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameBeadByIdDepsResponse, error)
+	GetV0CityByCityNameBeadByIdDepsWithResponse(ctx context.Context, cityName string, id string, params *GetV0CityByCityNameBeadByIdDepsParams, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameBeadByIdDepsResponse, error)
 
 	// PostV0CityByCityNameBeadByIdReopenWithResponse request
 	PostV0CityByCityNameBeadByIdReopenWithResponse(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdReopenParams, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameBeadByIdReopenResponse, error)
@@ -38922,8 +38954,8 @@ func (c *ClientWithResponses) PostV0CityByCityNameBeadByIdCloseWithResponse(ctx 
 }
 
 // GetV0CityByCityNameBeadByIdDepsWithResponse request returning *GetV0CityByCityNameBeadByIdDepsResponse
-func (c *ClientWithResponses) GetV0CityByCityNameBeadByIdDepsWithResponse(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameBeadByIdDepsResponse, error) {
-	rsp, err := c.GetV0CityByCityNameBeadByIdDeps(ctx, cityName, id, reqEditors...)
+func (c *ClientWithResponses) GetV0CityByCityNameBeadByIdDepsWithResponse(ctx context.Context, cityName string, id string, params *GetV0CityByCityNameBeadByIdDepsParams, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameBeadByIdDepsResponse, error) {
+	rsp, err := c.GetV0CityByCityNameBeadByIdDeps(ctx, cityName, id, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}

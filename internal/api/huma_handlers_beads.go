@@ -678,8 +678,9 @@ func (s *Server) humaHandleBeadDeps(_ context.Context, input *BeadDepsInput) (*I
 		return nil, err
 	}
 	children, err := store.List(beads.ListQuery{
-		ParentID: id,
-		Sort:     beads.SortCreatedAsc,
+		ParentID:      id,
+		Sort:          beads.SortCreatedAsc,
+		IncludeClosed: input.All,
 	})
 	if err != nil {
 		return nil, apierr.Internal.Msg(err.Error())
@@ -716,6 +717,7 @@ func (s *Server) humaHandleBeadCreate(ctx context.Context, input *BeadCreateInpu
 				ParentID:    input.Body.Parent,
 				Metadata:    input.Body.Metadata,
 				DeferUntil:  input.Body.DeferUntil,
+				ExternalRef: input.Body.ExternalRef,
 			}
 			// The store follows from the bead, not from the request: an
 			// infrastructure-class body belongs in this city's class binding

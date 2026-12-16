@@ -59,6 +59,9 @@ func beadFromGen(g genclient.Bead) beads.Bead {
 	if g.Timeout != nil {
 		out.Timeout = *g.Timeout
 	}
+	if g.ExternalRef != nil {
+		out.ExternalRef = *g.ExternalRef
+	}
 	if g.Priority != nil {
 		p := int(*g.Priority)
 		out.Priority = &p
