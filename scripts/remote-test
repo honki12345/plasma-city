@@ -65,16 +65,22 @@ ssh -o BatchMode=yes "$host" bash -s -- "$remote_dir" "$image" "$target" >"$log"
 set -euo pipefail
 remote_dir="$1"; image="$2"; target="$3"
 # Build (once) a small image with the system packages the suite needs.
-test_image="plasma-city-test:${image#golang:}"
+test_image="plasma-city-test:${image#golang:}-v2"
 if ! docker image inspect "$test_image" >/dev/null 2>&1; then
-  printf 'FROM %s\nRUN apt-get update && apt-get install -y --no-install-recommends libicu-dev tmux jq && rm -rf /var/lib/apt/lists/*\n' "$image" \
+  # jq >= 1.7 (bookworm ships 1.6, which some script tests reject); a named
+  # user matching the host uid so whoami works; a writable /var/tmp.
+  printf '%s\n' \
+    "FROM $image" \
+    "RUN apt-get update && apt-get install -y --no-install-recommends libicu-dev && rm -rf /var/lib/apt/lists/*" \
+    "RUN curl -fsSL -o /usr/local/bin/jq https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-amd64 && chmod 0755 /usr/local/bin/jq && jq --version" \
+    "RUN groupadd -g $(id -g) plasma 2>/dev/null || true; useradd -m -u $(id -u) -g $(id -g) -s /bin/bash plasma && chmod 1777 /var/tmp" \
     | docker build -q -t "$test_image" - >/dev/null
 fi
 docker volume create plasma-city-gocache >/dev/null
 docker run --rm -v plasma-city-gocache:/cache "$test_image" chown "$(id -u):$(id -g)" /cache
 docker run --rm \
   -u "$(id -u):$(id -g)" \
-  -e HOME=/work/.home \
+  -e HOME=/work/.home -e USER=plasma -e LOGNAME=plasma \
   -e GOCACHE=/cache/go-build \
   -e GOMODCACHE=/cache/go-mod \
   -e GOFLAGS=-buildvcs=false \
@@ -83,6 +89,7 @@ docker run --rm \
   -w /work/src \
   --tmpfs /work/.home:exec,uid="$(id -u)",gid="$(id -g)" \
   --tmpfs /tmp:exec,size=8g \
+  --tmpfs /var/tmp:exec,mode=1777,size=8g \
   "$test_image" bash -euo pipefail -c '
     mkdir -p "$HOME/bin"; export PATH="$HOME/bin:$PATH"
     git config --global user.email test@plasma.local
