@@ -58,6 +58,17 @@ func CanonicalRunStatusForLane(lane RunLane, root *beads.Bead, startedCount int)
 			return CanonicalRunStatusSkipped
 		case beadmeta.OutcomeCanceled:
 			return CanonicalRunStatusCanceled
+		case "":
+			// The finalizer stamps every graph.v2 root it closes with an
+			// outcome, and cancel/delete stamp theirs. A graph.v2 root closed
+			// with none was closed by hand (`bd close`), ending the run before
+			// it finished: report it canceled, not completed. Older contracts
+			// close roots without an outcome on success, so they stay
+			// completed.
+			if strings.TrimSpace(root.Metadata[beadmeta.FormulaContractMetadataKey]) == beadmeta.FormulaContractGraphV2 {
+				return CanonicalRunStatusCanceled
+			}
+			return CanonicalRunStatusCompleted
 		default:
 			return CanonicalRunStatusCompleted
 		}
