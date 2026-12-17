@@ -58,6 +58,7 @@ export const ALLOWED_WORDS = new Set(
     'llm',
     'ci',
     'mayor',
+    'controller',
     'usd',
     'pid',
     'http',

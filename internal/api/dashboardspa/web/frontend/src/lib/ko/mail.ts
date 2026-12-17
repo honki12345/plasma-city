@@ -40,8 +40,10 @@ const ACTION_FAILED: Record<MailActionKey, string> = {
 };
 
 export const MAIL = {
-  /** 자동 점검(order)이 보낸 메일의 보낸 이("controller") 표시 이름. */
-  controllerSender: '도시 자동 점검',
+  /** 도시 관리 프로그램 controller(자동 점검 order가 보낸 메일)의 표시 이름 — 담당처럼 영어 이름 그대로. */
+  controllerSender: 'controller',
+  /** controller에 마우스를 올리면 보이는 설명. */
+  controllerHint: '도시 관리 프로그램(원래 있는 자동 점검) — AI 담당이 아님',
   /** 받는 사람이 운영자 메일함("human")일 때 표시 이름. */
   operatorRecipient: '나',
   title: NAV.mail,

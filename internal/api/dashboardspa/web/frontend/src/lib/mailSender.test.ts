@@ -23,7 +23,7 @@ describe('formatMailSender', () => {
     expect(formatMailSender('plasmacity/polecat-2')).toBe('plasmacity · polecat-2');
   });
   it('shows the controller identity as the automatic runs of the city', () => {
-    expect(formatMailSender('controller')).toBe('도시 자동 점검');
+    expect(formatMailSender('controller')).toBe('controller');
   });
   it('shows the operator mailbox recipient as the operator', () => {
     expect(formatMailRecipient('human')).toBe('나');

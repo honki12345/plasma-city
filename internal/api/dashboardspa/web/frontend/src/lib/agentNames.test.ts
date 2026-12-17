@@ -75,11 +75,11 @@ describe('resolveMailParty', () => {
       title: 'inbox.impl (inbox__impl-ca-wisp-ut53b)',
     });
   });
-  it('shows the operator as 나 and automatic runs as 도시 자동 점검', () => {
+  it('shows the operator as 나 and automatic runs as controller', () => {
     expect(resolveMailParty('human', BOOK)).toEqual({ label: '나', title: 'human' });
     expect(resolveMailParty('controller', BOOK)).toEqual({
-      label: '도시 자동 점검',
-      title: 'controller',
+      label: 'controller',
+      title: '도시 관리 프로그램(원래 있는 자동 점검) — AI 담당이 아님',
     });
   });
   it('leaves everything else as it was', () => {

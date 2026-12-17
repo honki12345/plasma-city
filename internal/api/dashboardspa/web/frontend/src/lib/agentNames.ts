@@ -116,14 +116,14 @@ export interface MailParty {
 
 /**
  * How a mail sender or recipient reads: the operator mailbox ("human") as
- * "나", the city's automatic runs as "도시 자동 점검", an agent by its name
+ * "나", the city's automatic runs as "controller" (with a hint that it is not an agent), an agent by its name
  * without the pack prefix, anything else as before (formatMailSender).
  */
 export function resolveMailParty(raw: string, book: AgentNameBook): MailParty {
   const trimmed = raw.trim();
   if (trimmed.length === 0) return { label: trimmed, title: null };
   if (isOperatorIdentity(trimmed)) return { label: MAIL.operatorRecipient, title: trimmed };
-  if (trimmed === CONTROLLER_MAIL_SENDER) return { label: MAIL.controllerSender, title: trimmed };
+  if (trimmed === CONTROLLER_MAIL_SENDER) return { label: MAIL.controllerSender, title: MAIL.controllerHint };
   const lower = trimmed.toLowerCase();
   for (const key of [lower, templateOfSessionName(lower), templateOfPoolMember(lower)]) {
     if (key === null) continue;
