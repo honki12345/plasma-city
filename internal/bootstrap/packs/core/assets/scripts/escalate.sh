@@ -165,6 +165,16 @@ if [ -n "$INCIDENT_STATE" ] && [ -e "$INCIDENT_STATE" ]; then
     fi
 fi
 
+# Automatic runs (controller-executed orders, no agent session) send as the
+# reserved "controller" identity so the inbox shows who sent it (대시보드:
+# 「도시 자동 점검」) instead of the default "human". Inside an agent session
+# pc's default sender (that session) is kept. The flag goes last so the
+# recipient, notify flag and subject keep their usual order in the command.
+if [ -z "${PC_SESSION_ID:-}${PC_ALIAS:-}${PC_AGENT:-}" ]; then
+    MAIL_FROM_ARGS="--from controller"
+else
+    MAIL_FROM_ARGS=""
+fi
 send_rc=0
 
 if command -v timeout >/dev/null 2>&1; then
@@ -172,8 +182,8 @@ if command -v timeout >/dev/null 2>&1; then
     # and before it wakes the recipient, so that line decides what a tripped
     # bound cost. Capture the code on the same line: `set -e` is active, so a
     # bare call would abort the script before the 124 check below could run.
-    # shellcheck disable=SC2086 # NOTIFY_ARGS is a controlled empty-or-one-flag string
-    SEND_OUTPUT=$(timeout "$ESCALATE_SEND_TIMEOUT_SECS" pc mail send "$RECIPIENT" $NOTIFY_ARGS -s "$SUBJECT" -m "$MESSAGE") || send_rc=$?
+    # shellcheck disable=SC2086 # MAIL_FROM_ARGS/NOTIFY_ARGS are controlled empty-or-one-flag strings
+    SEND_OUTPUT=$(timeout "$ESCALATE_SEND_TIMEOUT_SECS" pc mail send "$RECIPIENT" $NOTIFY_ARGS -s "$SUBJECT" -m "$MESSAGE" $MAIL_FROM_ARGS) || send_rc=$?
     if [ -n "$SEND_OUTPUT" ]; then
         printf '%s\n' "$SEND_OUTPUT"
     fi
@@ -195,8 +205,8 @@ if command -v timeout >/dev/null 2>&1; then
         esac
     fi
 else
-    # shellcheck disable=SC2086 # NOTIFY_ARGS is a controlled empty-or-one-flag string
-    pc mail send "$RECIPIENT" $NOTIFY_ARGS -s "$SUBJECT" -m "$MESSAGE" || send_rc=$?
+    # shellcheck disable=SC2086 # MAIL_FROM_ARGS/NOTIFY_ARGS are controlled empty-or-one-flag strings
+    pc mail send "$RECIPIENT" $NOTIFY_ARGS -s "$SUBJECT" -m "$MESSAGE" $MAIL_FROM_ARGS || send_rc=$?
 fi
 
 # Only a delivered escalation is recorded, so a failed send is retried by the

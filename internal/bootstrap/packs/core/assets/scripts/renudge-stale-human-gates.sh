@@ -57,6 +57,17 @@ __SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 . "$__SCRIPT_DIR/_bd_trace.sh" "renudge-stale-human-gates"
 
+# Automatic runs (controller-executed orders, no agent session) send as the
+# reserved "controller" identity so the inbox shows who sent it (대시보드:
+# 「도시 자동 점검」) instead of the default "human". Inside an agent session
+# pc's default sender (that session) is kept.
+if [ -z "${PC_SESSION_ID:-}${PC_ALIAS:-}${PC_AGENT:-}" ]; then
+    MAIL_FROM_ARGS="--from controller"
+else
+    MAIL_FROM_ARGS=""
+fi
+
+
 # jq is a hard dependency: it decodes the gate list and the re-fetched gate
 # record. Without it every re-nudge would be silently skipped. Fail loud.
 if ! command -v jq >/dev/null 2>&1; then
@@ -223,7 +234,8 @@ $DESC"
 
         # Loud-fail: record the re-nudge only on a delivered send, so an
         # undeliverable one surfaces and retries next sweep.
-        if pc mail send "$ADDRESSEE" -s "$SUBJECT" -m "$BODY" --notify >/dev/null 2>&1; then
+        # shellcheck disable=SC2086 # MAIL_FROM_ARGS is a controlled empty-or-flag string
+        if pc mail send "$ADDRESSEE" -s "$SUBJECT" -m "$BODY" --notify $MAIL_FROM_ARGS >/dev/null 2>&1; then
             STATE="$(echo "$STATE" | jq --arg k "$gate_id" --arg now "$NOW_ISO" '.[$k] = $now')"
             write_state
             RENUDGED=$((RENUDGED + 1))

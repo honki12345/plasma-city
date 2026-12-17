@@ -74,6 +74,19 @@ export const BEADS = {
 
   // 연결
   dependencies: '연결',
+  showAutoRecords: '자동 기록도 보기',
+  showSteps: '단계 카드도 보기',
+  showStepsHint:
+    '요청 카드 하나에서 순서표가 만든 단계 카드(단계 명세·범위 점검·마무리 등)도 함께 보입니다. 단계 흐름은 진행 화면에서 볼 수 있습니다.',
+  /** 요약 줄 끝에 붙는 숨긴 개수. 둘 다 0이면 빈 글자. */
+  hiddenNote: (steps: number, autoRecords: number): string => {
+    const parts: string[] = [];
+    if (steps > 0) parts.push(`단계 카드 ${steps}개`);
+    if (autoRecords > 0) parts.push(`자동 기록 ${autoRecords}개`);
+    return parts.length === 0 ? '' : `(${parts.join(', ')} 숨김)`;
+  },
+  showAutoRecordsHint:
+    '자동 점검 실행·담당 세션·메일처럼 도시가 스스로 남기는 일회성 기록도 함께 보입니다.',
   noDependencies: '연결이 없습니다.',
   /** 이 카드가 기다리는 앞 카드(needs = blocked by). */
   needs: '막힘',

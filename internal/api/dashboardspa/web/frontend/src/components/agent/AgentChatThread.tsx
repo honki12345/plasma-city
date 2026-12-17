@@ -1,6 +1,7 @@
 import { formatRelative } from '../../hooks/time';
 import { PROMPT_INJECTION_NOTICE } from '../../lib/constants';
 import { AGENT_DETAIL } from '../../lib/ko/agents';
+import { formatMailSender } from '../../lib/mailSender';
 import type { SupervisorMailItem } from '../../supervisor/mailReads';
 
 export function AgentChatThread({
@@ -41,7 +42,7 @@ export function AgentChatThread({
             <li key={m.id} className="space-y-2 pb-4 border-b border-rule last:border-0">
               <header className="flex items-baseline justify-between gap-3">
                 <div className="text-label uppercase tracking-wider text-fg-muted truncate">
-                  <span className="text-fg font-medium">{m.from}</span>
+                  <span className="text-fg font-medium">{formatMailSender(m.from)}</span>
                   <span className="mx-1.5 text-fg-faint">→</span>
                   <span>{m.to}</span>
                 </div>

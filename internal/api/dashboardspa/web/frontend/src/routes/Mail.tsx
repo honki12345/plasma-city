@@ -124,6 +124,31 @@ export function MailPage() {
     if (mailError) setError(mailError);
   }, [mailError]);
 
+  // The nav badge and this inbox read the same operator mailbox, but each on
+  // its own schedule. When the badge already counts a needs-you message this
+  // list has not loaded yet (it arrived after the page opened), re-read so the
+  // list and the badge never disagree.
+  const badgeMailIds = useMemo(
+    () =>
+      attention.byDomain.mail.items
+        .map((item) => /^mail:(.+):unread(?:-stale)?$/.exec(item.id)?.[1])
+        .filter((id): id is string => id !== undefined),
+    [attention.byDomain.mail.items],
+  );
+  // One re-read per set of missing ids: a message the list window/limit keeps
+  // out would otherwise refresh forever.
+  const catchUpAttemptRef = useRef<string>('');
+  useEffect(() => {
+    if (box !== 'inbox' || !viewingAs.isOperator || loading || mailData === undefined) return;
+    const loaded = new Set(items.map((mail) => mail.id));
+    const missing = badgeMailIds.filter((id) => !loaded.has(id));
+    if (missing.length === 0) return;
+    const attempt = missing.sort().join(',');
+    if (catchUpAttemptRef.current === attempt) return;
+    catchUpAttemptRef.current = attempt;
+    void refresh();
+  }, [badgeMailIds, box, items, loading, mailData, refresh, viewingAs.isOperator]);
+
   const [threadFor, setThreadFor] = useState<SupervisorMailItem | null>(null);
   const [threadItems, setThreadItems] = useState<SupervisorMailItem[]>([]);
   const [threadLoading, setThreadLoading] = useState(false);

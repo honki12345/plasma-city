@@ -28,6 +28,7 @@ import type {
 } from 'gas-city-dashboard-shared/pc-supervisor';
 import type { AgentPendingInteraction } from '../supervisor/agentPending';
 import { supervisorEventDetail, supervisorEventSignal } from '../supervisor/eventSignals';
+import { formatMailSender } from '../lib/mailSender';
 import {
   ATTENTION_DOMAINS,
   type AttentionContributor,
@@ -535,8 +536,8 @@ function deriveMailAttention(facts: MailAttentionFacts | undefined): readonly At
         id: `mail:${message.id}:${stale ? 'unread-stale' : 'unread'}`,
         title: message.subject,
         summary: stale
-          ? ATTENTION.mailFromUnreadFor(message.from, formatElapsed(staleAgeMs))
-          : ATTENTION.mailFrom(message.from),
+          ? ATTENTION.mailFromUnreadFor(formatMailSender(message.from), formatElapsed(staleAgeMs))
+          : ATTENTION.mailFrom(formatMailSender(message.from)),
         href: mailHref(message.id),
         updatedAt: message.created_at,
       }),

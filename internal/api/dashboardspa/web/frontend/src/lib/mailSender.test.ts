@@ -22,6 +22,9 @@ describe('formatMailSender', () => {
   it('handles a plain rig/agent path', () => {
     expect(formatMailSender('plasmacity/polecat-2')).toBe('plasmacity · polecat-2');
   });
+  it('shows the controller identity as the automatic runs of the city', () => {
+    expect(formatMailSender('controller')).toBe('도시 자동 점검');
+  });
   it('returns the basename when there is no parent segment', () => {
     expect(formatMailSender('/polecat-9')).toBe('polecat-9');
   });

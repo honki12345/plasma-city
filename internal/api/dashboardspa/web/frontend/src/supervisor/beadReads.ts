@@ -14,11 +14,17 @@ export interface SupervisorBeadList extends Omit<ListBodyBead, 'items' | 'total'
   upstream_total?: number;
   upstream_fetched: number;
   fetch_limit: number;
+  /** How many fetched beads the default view hid, by reason (board only). */
+  hidden?: { autoRecords: number; steps: number };
 }
 
 export interface ListSupervisorBeadsOptions {
   includeClosed?: boolean;
   includeBookkeeping?: boolean;
+  /** Also keep automatic records (wisps, order runs, sessions, mail); see isAutoRecordBead. */
+  includeAutoRecords?: boolean;
+  /** Also keep workflow step cards; see isWorkflowStepBead. */
+  includeSteps?: boolean;
   rigFilter?: string;
   limit?: number;
   city?: string;
@@ -54,6 +60,8 @@ export async function listSupervisorBeads(
   const rigFilter = options.rigFilter?.trim() ?? '';
   const includeClosed = options.includeClosed ?? false;
   const includeBookkeeping = options.includeBookkeeping ?? false;
+  const includeAutoRecords = options.includeAutoRecords ?? false;
+  const includeSteps = options.includeSteps ?? false;
   const baseQuery: NonNullable<GetV0CityByCityNameBeadsData['query']> = {
     limit,
     ...(includeClosed ? { all: true } : {}),
@@ -81,7 +89,24 @@ export async function listSupervisorBeads(
   const windowItems = uniqueById(list.items ?? []);
   const items = uniqueById([...windowItems, ...(inProgress?.items ?? [])]);
   const statusFiltered = includeClosed ? items : items.filter((bead) => bead.status !== 'closed');
-  const filtered = includeBookkeeping ? statusFiltered : statusFiltered.filter(defaultBeadFilter);
+  let hiddenAuto = 0;
+  let hiddenSteps = 0;
+  const filtered = includeBookkeeping
+    ? statusFiltered
+    : statusFiltered.filter((bead) => {
+        if (isBoardHumanGate(bead)) return true;
+        if (isAutoRecordBead(bead)) {
+          if (includeAutoRecords) return true;
+          hiddenAuto += 1;
+          return false;
+        }
+        if (!defaultBeadFilter(bead)) return false;
+        if (isWorkflowStepBead(bead) && !includeSteps) {
+          hiddenSteps += 1;
+          return false;
+        }
+        return true;
+      });
   const upstreamTotal = countAsNumber(list.total);
   return {
     items: filtered,
@@ -93,6 +118,7 @@ export async function listSupervisorBeads(
     // truncation notice precisely when window beads really were dropped.
     upstream_fetched: windowItems.length,
     fetch_limit: limit,
+    hidden: { autoRecords: hiddenAuto, steps: hiddenSteps },
   };
 }
 
@@ -158,8 +184,60 @@ function isBoardHumanGate(bead: SupervisorBead): boolean {
   return bead.title.startsWith('Gate: human');
 }
 
+// Labels the city puts on its own automatic records: an order (자동 점검)
+// run's tracking bead, and a session's bookkeeping bead.
+const AUTO_RECORD_LABELS: ReadonlySet<string> = new Set(['order-tracking', 'pc:session']);
+
+/**
+ * An automatic, one-off record rather than a work card: a wisp (ephemeral
+ * bead, `<prefix>-wisp-<id>`), an order-run tracking bead, a session or a
+ * mail message. These outnumber real cards by far (hundreds of order runs a
+ * day) and drown the board, so the board hides them unless the operator asks
+ * for them (「자동 기록도 보기」).
+ */
+export function isAutoRecordBead(bead: SupervisorBead): boolean {
+  if (bead.ephemeral === true) return true;
+  if (/-wisp-/.test(bead.id)) return true;
+  if (bead.issue_type === 'session' || bead.issue_type === 'message') return true;
+  return Array.isArray(bead.labels) && bead.labels.some((label) => AUTO_RECORD_LABELS.has(label));
+}
+
+// pc.kind values a formula stamps on the cards it creates under a workflow
+// root (one request can fan out to ~50 of them: step specs, scope checks,
+// retries, finalize …). The root itself is `workflow`.
+const WORKFLOW_STEP_KINDS: ReadonlySet<string> = new Set([
+  'step',
+  'spec',
+  'scope',
+  'scope-check',
+  'check',
+  'retry',
+  'retry-run',
+  'retry-eval',
+  'ralph',
+  'fanout',
+  'drain',
+  'cleanup',
+  'workflow-finalize',
+]);
+
+/**
+ * A card a formula created under a workflow root, rather than a request card
+ * (the workflow root or a card a person filed). The board shows request cards
+ * by default; step cards are behind 「단계 카드도 보기」 and live in the Runs view.
+ */
+export function isWorkflowStepBead(bead: SupervisorBead): boolean {
+  const metadata = bead.metadata ?? {};
+  const kind = metadata['pc.kind'];
+  if (kind === 'workflow') return false;
+  if (typeof kind === 'string' && WORKFLOW_STEP_KINDS.has(kind)) return true;
+  const root = metadata['pc.root_bead_id'];
+  return typeof root === 'string' && root.length > 0 && root !== bead.id;
+}
+
 function defaultBeadFilter(bead: SupervisorBead): boolean {
   if (isBoardHumanGate(bead)) return true;
+  if (isAutoRecordBead(bead)) return false;
   if (!ENGINEERING_BEAD_TYPES.has(bead.issue_type)) return false;
   if (Array.isArray(bead.labels) && bead.labels.some((label) => label.startsWith('pc:'))) {
     return false;

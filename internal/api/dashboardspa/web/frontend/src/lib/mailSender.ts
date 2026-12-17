@@ -4,10 +4,15 @@
 // as "rig · agent" (e.g. "gascity-packs · polecat-1"); pass clean aliases
 // through unchanged.
 import { canonicalRigLabel } from '../hooks/projectOf';
+import { MAIL } from './ko/mail';
+
+/** Reserved sender the city's automatic runs (orders) mail as; see pc mail send --from controller. */
+export const CONTROLLER_MAIL_SENDER = 'controller';
 
 export function formatMailSender(from: string): string {
   const raw = from.trim();
   if (raw.length === 0) return raw;
+  if (raw === CONTROLLER_MAIL_SENDER) return MAIL.controllerSender;
   if (!raw.includes('/') && !raw.includes('\\')) return raw;
 
   const parts = raw.split(/[\\/]/).filter((p) => p.length > 0);

@@ -88,6 +88,13 @@ export function BeadsPage() {
   // four status controls reading as one group while `closed` alone widens
   // the data scope.
   const [showClosed, setShowClosed] = useState(false);
+  // Automatic records (wisps: order runs, sessions, mail) are hidden by default
+  // so the board reads as real work; the operator can opt in. Like showClosed
+  // it parameterizes the fetch and the cache key.
+  const [showAutoRecords, setShowAutoRecords] = useState(false);
+  // Formula step cards (one request fans out to dozens) are hidden by default:
+  // the board shows request cards; the steps live in the Runs view.
+  const [showSteps, setShowSteps] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(selectedBeadParam);
   const [closing, setClosing] = useState<SupervisorBead | null>(null);
   const [actionInFlight, setActionInFlight] = useState<string | null>(null);
@@ -101,10 +108,12 @@ export function BeadsPage() {
   const [newAgent, setNewAgent] = useState('');
 
   const { data, loading, error, refresh } = useCachedData(
-    `beads:board:${cityCacheKey}:${rigFilter}:${showClosed ? 'all' : 'open'}`,
+    `beads:board:${cityCacheKey}:${rigFilter}:${showClosed ? 'all' : 'open'}:${showAutoRecords ? 'auto' : 'work'}:${showSteps ? 'steps' : 'requests'}`,
     () =>
       listSupervisorBeads({
         includeClosed: showClosed,
+        includeAutoRecords: showAutoRecords,
+        includeSteps: showSteps,
         ...(rigFilter === RIG_FILTER_ALL ? {} : { rigFilter }),
       }),
   );
@@ -357,8 +366,10 @@ export function BeadsPage() {
 
   const synopsis = useMemo(
     () =>
-      hasLoadedBoard ? buildSynopsis(filteredRows, totalShown, rigFilter) : BEADS.loadingBeads,
-    [filteredRows, hasLoadedBoard, totalShown, rigFilter],
+      hasLoadedBoard
+        ? buildSynopsis(filteredRows, totalShown, rigFilter, data?.hidden)
+        : BEADS.loadingBeads,
+    [filteredRows, hasLoadedBoard, totalShown, rigFilter, data?.hidden],
   );
 
   const isTruncated =
@@ -467,6 +478,32 @@ export function BeadsPage() {
             onToggle={toggleStatusChip}
             legend={BEADS.statusLegend}
           />
+          <label
+            className="inline-flex items-baseline gap-2 text-label uppercase tracking-wider text-fg-muted cursor-pointer hover:text-fg transition-colors duration-150 ease-out-quart"
+            title={BEADS.showAutoRecordsHint}
+          >
+            <input
+              type="checkbox"
+              checked={showAutoRecords}
+              onChange={(e) => setShowAutoRecords(e.target.checked)}
+              style={{ accentColor: 'oklch(var(--fg-muted))' }}
+              className="translate-y-[2px]"
+            />
+            <span>{BEADS.showAutoRecords}</span>
+          </label>
+          <label
+            className="inline-flex items-baseline gap-2 text-label uppercase tracking-wider text-fg-muted cursor-pointer hover:text-fg transition-colors duration-150 ease-out-quart"
+            title={BEADS.showStepsHint}
+          >
+            <input
+              type="checkbox"
+              checked={showSteps}
+              onChange={(e) => setShowSteps(e.target.checked)}
+              style={{ accentColor: 'oklch(var(--fg-muted))' }}
+              className="translate-y-[2px]"
+            />
+            <span>{BEADS.showSteps}</span>
+          </label>
           {dispatchRigOptions.length > 1 && (
             <label className="flex items-baseline gap-2 text-label">
               <span className="uppercase tracking-wider text-fg-muted">{BEADS.rig}</span>
@@ -682,8 +719,12 @@ function buildSynopsis(
   filtered: ReadonlyArray<SupervisorBead>,
   totalShown: number,
   rigFilter: string,
+  hidden?: { autoRecords: number; steps: number },
 ): string {
-  if (rigFilter !== RIG_FILTER_ALL && filtered.length === 0) return BEADS.noBeadsOnRig(rigFilter);
+  const hiddenNote = hidden === undefined ? '' : BEADS.hiddenNote(hidden.steps, hidden.autoRecords);
+  const withHidden = (text: string) => (hiddenNote === '' ? text : `${text} ${hiddenNote}`);
+  if (rigFilter !== RIG_FILTER_ALL && filtered.length === 0)
+    return withHidden(BEADS.noBeadsOnRig(rigFilter));
   const open = filtered.filter((bead) => bead.status === 'open').length;
   const inProgress = filtered.filter((bead) => bead.status === 'in_progress').length;
   const blocked = filtered.filter((bead) => bead.status === 'blocked').length;
@@ -691,9 +732,9 @@ function buildSynopsis(
   if (open > 0) parts.push(BEADS.synopsisCount('open', open));
   if (inProgress > 0) parts.push(BEADS.synopsisCount('in_progress', inProgress));
   if (blocked > 0) parts.push(BEADS.synopsisCount('blocked', blocked));
-  if (parts.length === 0) return BEADS.queueEmptyShort;
+  if (parts.length === 0) return withHidden(BEADS.queueEmptyShort);
   let summary = `${parts.join(', ')}.`;
   if (rigFilter !== RIG_FILTER_ALL) summary = `${rigFilter}: ${summary}`;
   if (totalShown > filtered.length) summary += ` ${BEADS.showingOf(filtered.length, totalShown)}`;
-  return summary;
+  return withHidden(summary);
 }

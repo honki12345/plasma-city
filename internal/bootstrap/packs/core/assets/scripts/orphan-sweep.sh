@@ -27,6 +27,17 @@ case "${BASH_SOURCE[0]}" in
 esac
 # shellcheck disable=SC1091
 . "$__SCRIPT_DIR/_bd_trace.sh" "orphan-sweep"
+
+# Automatic runs (controller-executed orders, no agent session) send as the
+# reserved "controller" identity so the inbox shows who sent it (대시보드:
+# 「도시 자동 점검」) instead of the default "human". Inside an agent session
+# pc's default sender (that session) is kept.
+if [ -z "${PC_SESSION_ID:-}${PC_ALIAS:-}${PC_AGENT:-}" ]; then
+    MAIL_FROM_ARGS="--from controller"
+else
+    MAIL_FROM_ARGS=""
+fi
+
 # shellcheck disable=SC1091
 . "$__SCRIPT_DIR/order_outcome.sh"
 
@@ -694,7 +705,8 @@ if [ "$ORPHANED" -gt 0 ] || [ "$UNVERIFIABLE" -gt 0 ] || [ "$PROTECTED" -gt 0 ];
         if [ "$PROTECTED" -gt 0 ]; then
             MAIL_SUMMARY="$MAIL_SUMMARY, 다른 도시·알 수 없는 담당이 잡은 ${PROTECTED}개는 그대로 두었습니다"
         fi
-        if ! pc mail send "$ESCALATION_TARGET" \
+        # shellcheck disable=SC2086 # MAIL_FROM_ARGS is a controlled empty-or-flag string
+        if ! pc mail send "$ESCALATION_TARGET" $MAIL_FROM_ARGS \
             -s "주인 없는 카드 ${ORPHANED}개 되돌림" \
             -m "$MAIL_SUMMARY.${PROTECTED_DETAIL:+
 $PROTECTED_DETAIL}
