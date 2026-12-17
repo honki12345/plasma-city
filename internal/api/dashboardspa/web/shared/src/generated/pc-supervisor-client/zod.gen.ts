@@ -9179,6 +9179,16 @@ export const zGetV0CityByCityNamePackTabsByIdPath = z.object({
  */
 export const zGetV0CityByCityNamePackTabsByIdResponse = zPackTabResponse;
 
+export const zListV0CityByCityNamePackTabsByIdDocumentPath = z.object({
+    cityName: z.string().min(1).regex(/\S/),
+    id: z.string()
+});
+
+/**
+ * HTML document
+ */
+export const zListV0CityByCityNamePackTabsByIdDocumentResponse = z.string();
+
 export const zGetV0CityByCityNamePacksPath = z.object({
     cityName: z.string().min(1).regex(/\S/)
 });

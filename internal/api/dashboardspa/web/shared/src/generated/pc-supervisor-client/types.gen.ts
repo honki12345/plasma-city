@@ -15950,6 +15950,56 @@ export type GetV0CityByCityNamePackTabsByIdResponses = {
 
 export type GetV0CityByCityNamePackTabsByIdResponse = GetV0CityByCityNamePackTabsByIdResponses[keyof GetV0CityByCityNamePackTabsByIdResponses];
 
+export type ListV0CityByCityNamePackTabsByIdDocumentData = {
+    body?: never;
+    path: {
+        /**
+         * City name.
+         */
+        cityName: string;
+        /**
+         * Tab id from /pack-tabs.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v0/city/{cityName}/pack-tabs/{id}/document';
+};
+
+export type ListV0CityByCityNamePackTabsByIdDocumentErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorModel;
+};
+
+export type ListV0CityByCityNamePackTabsByIdDocumentError = ListV0CityByCityNamePackTabsByIdDocumentErrors[keyof ListV0CityByCityNamePackTabsByIdDocumentErrors];
+
+export type ListV0CityByCityNamePackTabsByIdDocumentResponses = {
+    /**
+     * HTML document
+     */
+    200: string;
+};
+
+export type ListV0CityByCityNamePackTabsByIdDocumentResponse = ListV0CityByCityNamePackTabsByIdDocumentResponses[keyof ListV0CityByCityNamePackTabsByIdDocumentResponses];
+
 export type GetV0CityByCityNamePacksData = {
     body?: never;
     path: {
