@@ -690,8 +690,11 @@ func (p *Provider) Nudge(name string, content []runtime.ContentBlock) error {
 	}
 	if ps, err := p.api.programStatus(ctx, st.b.SessionID, st.b.BlockID); err == nil {
 		if root, ok := rootRecord(ps); ok && root.State == "blocked" && ownerIsForeground(root, st.proc) {
-			return fmt.Errorf("rex: nudge %q: %w (program reports blocked/%s)", name, runtime.ErrPendingInteraction, root.Kind)
+			return fmt.Errorf("rex: nudge %q: %w (program reports blocked/%s: %s); answer it with respond first", name, runtime.ErrPendingInteraction, root.Kind, root.Msg)
 		}
+	}
+	if screen, err := p.api.screenText(ctx, st.b.SessionID, st.b.BlockID); err == nil && parseSelector(screen) != nil {
+		return fmt.Errorf("rex: nudge %q: %w: a selector is on screen; answer it with respond first", name, runtime.ErrPendingInteraction)
 	}
 	if err := p.api.paste(ctx, st.b.SessionID, st.b.BlockID, text); err != nil {
 		return mapGone(err)

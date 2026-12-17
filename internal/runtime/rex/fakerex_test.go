@@ -35,6 +35,10 @@ type fakeRex struct {
 	// running count of reads, so a test can change the screen mid-sequence.
 	onFormat func(b *fakeBlock, n int)
 	formats  int
+	// onInput, when set, runs (under mu) after each key or paste event
+	// reaches a running block, so a test can model the program reacting
+	// (a menu closing on its number key, a question taking its answer).
+	onInput func(b *fakeBlock, event string)
 }
 
 type fakeSession struct {
@@ -59,6 +63,8 @@ type fakeBlock struct {
 	owner    *string
 	events   []string // "paste:<text>", "key:<key>/<mods>", "write:<text>"
 	cleared  int
+	// vtScreen, when set, answers format=vt (styled screen) reads.
+	vtScreen func() []string
 }
 
 func newFakeRex() *fakeRex {
@@ -294,11 +300,18 @@ func (f *fakeRex) dispatch(method string, in map[string]any) (any, error) {
 			b.events = append(b.events, "paste:"+text)
 			if b.exit == nil {
 				b.input += text
+				if f.onInput != nil {
+					f.onInput(b, "paste:"+text)
+				}
 			}
 		case "key":
 			key, mods := str(payload, "key"), str(payload, "mods")
 			b.events = append(b.events, "key:"+key+"/"+mods)
 			if b.exit != nil {
+				break
+			}
+			if f.onInput != nil {
+				f.onInput(b, "key:"+key+"/"+mods)
 				break
 			}
 			switch {
@@ -362,6 +375,9 @@ func (f *fakeRex) blockMethod(b *fakeBlock, method string, args map[string]any) 
 		if f.onFormat != nil {
 			f.onFormat(b, f.formats)
 		}
+		if format, _ := args["format"].(string); format == "vt" && b.vtScreen != nil {
+			return map[string]any{"content": strings.Join(b.vtScreen(), "\r\n")}, nil
+		}
 		content := strings.Join(b.screen, "\n")
 		if b.input != "" {
 			content += " " + b.input
@@ -384,6 +400,36 @@ func (f *fakeRex) blockMethod(b *fakeBlock, method string, args map[string]any) 
 		return map[string]any{"screen": "primary", "modes": []any{}}, nil
 	}
 	return nil, fmt.Errorf("fake rex: unknown block method %s", method)
+}
+
+// setBlocked stands in for the foreground program emitting
+// OSC 7501 state=blocked:kind=<kind>:msg=<msg> (Rex serves msg decoded).
+func (f *fakeRex) setBlocked(sessionID, blockID, kind, msg string) {
+	f.withBlock(sessionID, blockID, func(b *fakeBlock) {
+		b.status = []statusRecord{{
+			State:     "blocked",
+			Kind:      kind,
+			Msg:       msg,
+			App:       "claude-code",
+			UpdatedAt: time.Now().UTC().Format(time.RFC3339Nano),
+			Owner:     &statusOwner{PID: b.fgPID, Name: b.fgName},
+		}}
+	})
+}
+
+// setScreen replaces the block's screen and clears its input line.
+func (f *fakeRex) setScreen(sessionID, blockID, text string) {
+	f.withBlock(sessionID, blockID, func(b *fakeBlock) {
+		b.screen = strings.Split(text, "\n")
+		b.input = ""
+	})
+}
+
+// blockEvents returns the input events sent to a block so far.
+func (f *fakeRex) blockEvents(sessionID, blockID string) []string {
+	var out []string
+	f.withBlock(sessionID, blockID, func(b *fakeBlock) { out = append(out, b.events...) })
+	return out
 }
 
 // setStatus stands in for the block's foreground program emitting

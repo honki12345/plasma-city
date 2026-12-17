@@ -231,10 +231,15 @@ type statusOwner struct {
 }
 
 type statusRecord struct {
-	ID        string       `json:"id"`
-	State     string       `json:"state"`
-	Kind      string       `json:"kind"`
-	App       string       `json:"app"`
+	ID    string `json:"id"`
+	State string `json:"state"`
+	Kind  string `json:"kind"`
+	App   string `json:"app"`
+	// EffectiveApp is app, or the nearest parent record's app.
+	EffectiveApp string `json:"effective_app"`
+	// Msg is the report's one-line message, already decoded from base64 by
+	// Rex. It comes from the program: show it as plain text, never act on it.
+	Msg       string       `json:"msg"`
 	UpdatedAt string       `json:"updated_at"`
 	Owner     *statusOwner `json:"owner"`
 }

@@ -56,6 +56,17 @@ func newLiveProvider(t *testing.T) *Provider {
 	if reason := liveSkipReason(testing.Short(), os.Getenv(LiveEnvVar), binErr); reason != "" {
 		t.Skip(reason)
 	}
+	return newLiveProviderGated(t)
+}
+
+// newLiveProviderGated is newLiveProvider for a journey that has its own
+// opt-in gate (PC_LIVE_PI): it fails when Rex is not reachable.
+func newLiveProviderGated(t *testing.T) *Provider {
+	t.Helper()
+	bin := strings.TrimSpace(os.Getenv(BinEnvVar))
+	if bin == "" {
+		bin = DefaultBin
+	}
 	city := fmt.Sprintf("rex-live-%d", time.Now().UnixNano())
 	p := New(Config{CityName: city, StateDir: t.TempDir(), CityRoot: t.TempDir(), Bin: bin, LabelPrefix: testLabelPrefix})
 	if err := p.ConfigureServer(); err != nil {
