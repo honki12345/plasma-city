@@ -691,6 +691,163 @@ describe('workflow-aware stall check (plasma attention-stalled)', () => {
   });
 });
 
+describe('wait reason line (plasma wait-reason)', () => {
+  const ROOT = 'ca-root';
+  const root = bead({ id: ROOT, status: 'in_progress', metadata: { 'pc.kind': 'workflow' } });
+  const mail = (id: string, title: string, created_at: string) =>
+    bead({ id, title, issue_type: 'message', assignee: 'human', created_at });
+  const stepOf = (overrides: Partial<Bead>) =>
+    bead({
+      id: 'ca-step',
+      status: 'open',
+      updated_at: '2026-06-07T11:00:00.000Z',
+      ...overrides,
+      metadata: { 'pc.root_bead_id': ROOT, ...overrides.metadata },
+    });
+  function rowsOf(beads: readonly Bead[], context: readonly Bead[]) {
+    return selectBeadsNeedingAttention(
+      { beads, escalations: [], sessions: [session({})], context, contextComplete: true },
+      NOW,
+    );
+  }
+
+  it('held request card with a [결정] 한도초과 mail: 결정 · plain words · minutes, mail to open', () => {
+    const m = mail('ca-wisp-d', '[결정] 한도초과: ca-req PR #37', '2026-06-07T11:26:00.000Z');
+    const card = bead({
+      id: 'ca-req',
+      title: '메일 보냈으면 목록으로',
+      status: 'in_progress',
+      labels: ['hold:external'],
+      metadata: {
+        'pc.waiting_on': '훈기',
+        'inbox.decision': '한도초과',
+        'inbox.decision_mail': m.id,
+      },
+    });
+    expect(rowsOf([card], [card, m])).toEqual([
+      expect.objectContaining({
+        beadId: 'ca-req',
+        reason: 'waiting-human',
+        severity: 'watch',
+        summary: '결정 · 반복 한도 넘음, 다음 방법 고르기 · 34분째',
+        wait: { kind: 'decide', mailId: 'ca-wisp-d' },
+      }),
+    ]);
+  });
+
+  it('a step that asked 시안선택: 결정 — <단계> 단계', () => {
+    const m = mail('ca-wisp-q', '[결정] 시안선택: ca-step 무엇', '2026-06-07T11:00:00.000Z');
+    const step = stepOf({
+      title: '기획',
+      dependencies: [{ issue_id: 'ca-step', depends_on_id: m.id, type: 'blocks' }],
+      metadata: { 'inbox.asked': '시안선택', 'inbox.asked_mail': m.id },
+    });
+    const card = bead({
+      id: 'ca-req',
+      status: 'in_progress',
+      metadata: { 'inbox.workflow': ROOT },
+    });
+    expect(rowsOf([card, root], [card, root, step, m])).toEqual([
+      expect.objectContaining({
+        beadId: 'ca-req',
+        summary: '결정 · 시안 고르기 — 기획 단계 · 1시간째',
+        wait: { kind: 'decide', mailId: 'ca-wisp-q' },
+      }),
+    ]);
+  });
+
+  it('an approval waiting over two hours escalates (drawn as the long-wait mark)', () => {
+    const m = mail('ca-wisp-a', '핫픽스승인: ca-step PR #681', '2026-06-07T09:00:00.000Z');
+    const step = stepOf({
+      title: '핫픽스 병합',
+      dependencies: [{ issue_id: 'ca-step', depends_on_id: m.id, type: 'blocks' }],
+      metadata: { 'inbox.asked': '핫픽스승인', 'inbox.asked_mail': m.id },
+    });
+    const card = bead({
+      id: 'ca-req',
+      status: 'in_progress',
+      metadata: { 'inbox.workflow': ROOT },
+    });
+    expect(rowsOf([card, root], [card, root, step, m])).toEqual([
+      expect.objectContaining({
+        severity: 'attention',
+        summary: '승인 · 핫픽스 병합 승인 — 핫픽스 병합 단계 · 3시간째',
+        wait: { kind: 'approve', mailId: 'ca-wisp-a' },
+      }),
+    ]);
+  });
+
+  it('a [질문] mail on a child card: 질문 — 하위 카드', () => {
+    const m = mail('ca-wisp-i', '[질문] 입력부족: ca-req.1 첨부', '2026-06-07T11:50:00.000Z');
+    const child = bead({
+      id: 'ca-req.1',
+      parent: 'ca-req',
+      status: 'open',
+      metadata: { 'inbox.decision_mail': m.id },
+    });
+    const card = bead({ id: 'ca-req', status: 'in_progress' });
+    expect(rowsOf([card], [card, child, m])).toEqual([
+      expect.objectContaining({
+        summary: '질문 · 요청 내용 더 알려 주기 — 하위 카드 ca-req.1 · 10분째',
+        wait: { kind: 'question', mailId: 'ca-wisp-i' },
+      }),
+    ]);
+  });
+
+  it('a gh:pr gate: 자동 대기 with the PR, never escalates', () => {
+    const gate = bead({
+      id: 'ca-g',
+      issue_type: 'gate',
+      await_type: 'gh:pr',
+      await_id: 'https://github.com/o/r/pull/12',
+      created_at: '2026-06-07T08:00:00.000Z',
+    });
+    const step = stepOf({ title: '반영', metadata: { 'inbox.gate': 'ca-g' } });
+    const card = bead({
+      id: 'ca-req',
+      status: 'in_progress',
+      labels: ['hold:mayor'],
+      metadata: { 'inbox.workflow': ROOT },
+    });
+    expect(rowsOf([card, root], [card, root, step, gate])).toEqual([
+      expect.objectContaining({
+        severity: 'watch',
+        summary: '자동 대기 · PR o/r#12 병합 기다림 — 반영 단계 · 4시간째',
+        wait: { kind: 'auto' },
+      }),
+    ]);
+  });
+
+  it('another card first: 먼저 할 일', () => {
+    const step = stepOf({ title: '구현', metadata: { 'inbox.prereq': 'ca-x' } });
+    const card = bead({
+      id: 'ca-req',
+      status: 'in_progress',
+      labels: ['hold:external'],
+      metadata: { 'inbox.workflow': ROOT, 'pc.waiting_on': 'ca-x 먼저' },
+    });
+    expect(rowsOf([card, root], [card, root, step])).toEqual([
+      expect.objectContaining({
+        summary: '먼저 할 일 · ca-x 먼저 끝나야 함 — 구현 단계 · 1시간째',
+        wait: { kind: 'prereq' },
+      }),
+    ]);
+  });
+
+  it('nothing written down keeps the old who · how long line', () => {
+    const card = bead({
+      id: 'ca-req',
+      status: 'in_progress',
+      labels: ['hold:external'],
+      metadata: { 'pc.waiting_on': '훈기' },
+      updated_at: '2026-06-07T11:40:00.000Z',
+    });
+    const [row] = rowsOf([card], [card]);
+    expect(row?.summary).toBe('훈기 20분째 기다리는 중');
+    expect(row?.wait).toBeUndefined();
+  });
+});
+
 describe('elapsed phrasing for waiting / stalled (plasma attention-stalled)', () => {
   it('says minutes, not "1 hour", for a hold set three minutes ago', () => {
     const rows = select({

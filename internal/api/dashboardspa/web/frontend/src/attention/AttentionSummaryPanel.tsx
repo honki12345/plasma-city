@@ -21,7 +21,13 @@ export function AttentionSummaryPanel() {
             className="text-body text-fg flex items-baseline gap-3"
           >
             <AttentionTitle item={item} />
-            <span className={`text-label uppercase tracking-wider ${severityClass(item.severity)}`}>
+            <span
+              className={`text-label uppercase tracking-wider ${
+                item.waiting === true && item.severity === 'attention'
+                  ? 'text-late'
+                  : severityClass(item.severity)
+              }`}
+            >
               {attentionDomainLabel(item.domain)}
             </span>
           </li>
