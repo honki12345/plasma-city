@@ -177,7 +177,7 @@ func TestGenClientRoundTripMailSend(t *testing.T) {
 	body := "hello from round-trip"
 	mail := genclient.SendMailJSONRequestBody{
 		To:      "worker",
-		Subject: "round-trip smoke",
+		Subject: ptrStr("round-trip smoke"),
 		From:    &from,
 		Body:    &body,
 	}

@@ -1941,31 +1941,13 @@ export type MailSendInputBody = {
      */
     rig?: string;
     /**
-     * Message subject.
+     * Message subject. Empty: the start of the body now, replaced by a title the city's default provider writes from the body (like a new session's title).
      */
-    subject: string;
+    subject?: string;
     /**
      * Recipient name.
      */
     to: string;
-};
-
-export type MailSuggestSubjectInputBody = {
-    /**
-     * Mail body to summarize.
-     */
-    body: string;
-};
-
-export type MailSuggestSubjectOutputBody = {
-    /**
-     * ai when the city's default provider wrote it, cut when the body was shortened instead.
-     */
-    source: 'ai' | 'cut';
-    /**
-     * Suggested subject.
-     */
-    subject: string;
 };
 
 export type MaintenanceRunBody = {
@@ -14861,58 +14843,6 @@ export type GetV0CityByCityNameMailCountResponses = {
 };
 
 export type GetV0CityByCityNameMailCountResponse = GetV0CityByCityNameMailCountResponses[keyof GetV0CityByCityNameMailCountResponses];
-
-export type SuggestMailSubjectData = {
-    body: MailSuggestSubjectInputBody;
-    headers: {
-        /**
-         * Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
-         */
-        'X-GC-Request': string;
-    };
-    path: {
-        /**
-         * City name.
-         */
-        cityName: string;
-    };
-    query?: never;
-    url: '/v0/city/{cityName}/mail/suggest-subject';
-};
-
-export type SuggestMailSubjectErrors = {
-    /**
-     * Bad Request
-     */
-    400: ErrorModel;
-    /**
-     * Forbidden
-     */
-    403: ErrorModel;
-    /**
-     * Not Found
-     */
-    404: ErrorModel;
-    /**
-     * Unprocessable Entity
-     */
-    422: ErrorModel;
-    /**
-     * Internal Server Error
-     */
-    500: ErrorModel;
-};
-
-export type SuggestMailSubjectError = SuggestMailSubjectErrors[keyof SuggestMailSubjectErrors];
-
-export type SuggestMailSubjectResponses = {
-    /**
-     * OK
-     */
-    200: MailSuggestSubjectOutputBody;
-};
-
-export type SuggestMailSubjectResponse = SuggestMailSubjectResponses[keyof SuggestMailSubjectResponses];
 
 export type GetV0CityByCityNameMailThreadByIdData = {
     body?: never;

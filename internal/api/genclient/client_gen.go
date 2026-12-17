@@ -135,24 +135,6 @@ func (e EventRotateArchiveCompressionStatus) Valid() bool {
 	}
 }
 
-// Defines values for MailSuggestSubjectOutputBodySource.
-const (
-	Ai  MailSuggestSubjectOutputBodySource = "ai"
-	Cut MailSuggestSubjectOutputBodySource = "cut"
-)
-
-// Valid indicates whether the value is a known member of the MailSuggestSubjectOutputBodySource enum.
-func (e MailSuggestSubjectOutputBodySource) Valid() bool {
-	switch e {
-	case Ai:
-		return true
-	case Cut:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for RequestFailedPayloadOperation.
 const (
 	CityCreate     RequestFailedPayloadOperation = "city.create"
@@ -2662,30 +2644,12 @@ type MailSendInputBody struct {
 	// Rig Rig name.
 	Rig *string `json:"rig,omitempty"`
 
-	// Subject Message subject.
-	Subject string `json:"subject"`
+	// Subject Message subject. Empty: the start of the body now, replaced by a title the city's default provider writes from the body (like a new session's title).
+	Subject *string `json:"subject,omitempty"`
 
 	// To Recipient name.
 	To string `json:"to"`
 }
-
-// MailSuggestSubjectInputBody defines model for MailSuggestSubjectInputBody.
-type MailSuggestSubjectInputBody struct {
-	// Body Mail body to summarize.
-	Body string `json:"body"`
-}
-
-// MailSuggestSubjectOutputBody defines model for MailSuggestSubjectOutputBody.
-type MailSuggestSubjectOutputBody struct {
-	// Source ai when the city's default provider wrote it, cut when the body was shortened instead.
-	Source MailSuggestSubjectOutputBodySource `json:"source"`
-
-	// Subject Suggested subject.
-	Subject string `json:"subject"`
-}
-
-// MailSuggestSubjectOutputBodySource ai when the city's default provider wrote it, cut when the body was shortened instead.
-type MailSuggestSubjectOutputBodySource string
 
 // MaintenanceRunBody defines model for MaintenanceRunBody.
 type MaintenanceRunBody struct {
@@ -10091,12 +10055,6 @@ type GetV0CityByCityNameMailCountParams struct {
 	Rig *string `form:"rig,omitempty" json:"rig,omitempty"`
 }
 
-// SuggestMailSubjectParams defines parameters for SuggestMailSubject.
-type SuggestMailSubjectParams struct {
-	// XGCRequest Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
-	XGCRequest string `json:"X-GC-Request"`
-}
-
 // GetV0CityByCityNameMailThreadByIdParams defines parameters for GetV0CityByCityNameMailThreadById.
 type GetV0CityByCityNameMailThreadByIdParams struct {
 	// Rig Filter by rig.
@@ -10717,9 +10675,6 @@ type PostV0CityByCityNameFormulasByNamePreviewJSONRequestBody = FormulaPreviewBo
 
 // SendMailJSONRequestBody defines body for SendMail for application/json ContentType.
 type SendMailJSONRequestBody = MailSendInputBody
-
-// SuggestMailSubjectJSONRequestBody defines body for SuggestMailSubject for application/json ContentType.
-type SuggestMailSubjectJSONRequestBody = MailSuggestSubjectInputBody
 
 // ReplyMailJSONRequestBody defines body for ReplyMail for application/json ContentType.
 type ReplyMailJSONRequestBody = MailReplyInputBody
@@ -20669,11 +20624,6 @@ type ClientInterface interface {
 	// GetV0CityByCityNameMailCount request
 	GetV0CityByCityNameMailCount(ctx context.Context, cityName string, params *GetV0CityByCityNameMailCountParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// SuggestMailSubjectWithBody request with any body
-	SuggestMailSubjectWithBody(ctx context.Context, cityName string, params *SuggestMailSubjectParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	SuggestMailSubject(ctx context.Context, cityName string, params *SuggestMailSubjectParams, body SuggestMailSubjectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// GetV0CityByCityNameMailThreadById request
 	GetV0CityByCityNameMailThreadById(ctx context.Context, cityName string, id string, params *GetV0CityByCityNameMailThreadByIdParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -22240,30 +22190,6 @@ func (c *Client) SendMail(ctx context.Context, cityName string, params *SendMail
 
 func (c *Client) GetV0CityByCityNameMailCount(ctx context.Context, cityName string, params *GetV0CityByCityNameMailCountParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetV0CityByCityNameMailCountRequest(c.Server, cityName, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) SuggestMailSubjectWithBody(ctx context.Context, cityName string, params *SuggestMailSubjectParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSuggestMailSubjectRequestWithBody(c.Server, cityName, params, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) SuggestMailSubject(ctx context.Context, cityName string, params *SuggestMailSubjectParams, body SuggestMailSubjectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSuggestMailSubjectRequest(c.Server, cityName, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -28822,66 +28748,6 @@ func NewGetV0CityByCityNameMailCountRequest(server string, cityName string, para
 	return req, nil
 }
 
-// NewSuggestMailSubjectRequest calls the generic SuggestMailSubject builder with application/json body
-func NewSuggestMailSubjectRequest(server string, cityName string, params *SuggestMailSubjectParams, body SuggestMailSubjectJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewSuggestMailSubjectRequestWithBody(server, cityName, params, "application/json", bodyReader)
-}
-
-// NewSuggestMailSubjectRequestWithBody generates requests for SuggestMailSubject with any type of body
-func NewSuggestMailSubjectRequestWithBody(server string, cityName string, params *SuggestMailSubjectParams, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "cityName", cityName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v0/city/%s/mail/suggest-subject", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest("POST", queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	if params != nil {
-
-		var headerParam0 string
-
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-GC-Request", params.XGCRequest, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
-		}
-
-		req.Header.Set("X-GC-Request", headerParam0)
-
-	}
-
-	return req, nil
-}
-
 // NewGetV0CityByCityNameMailThreadByIdRequest generates requests for GetV0CityByCityNameMailThreadById
 func NewGetV0CityByCityNameMailThreadByIdRequest(server string, cityName string, id string, params *GetV0CityByCityNameMailThreadByIdParams) (*http.Request, error) {
 	var err error
@@ -34810,11 +34676,6 @@ type ClientWithResponsesInterface interface {
 	// GetV0CityByCityNameMailCountWithResponse request
 	GetV0CityByCityNameMailCountWithResponse(ctx context.Context, cityName string, params *GetV0CityByCityNameMailCountParams, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameMailCountResponse, error)
 
-	// SuggestMailSubjectWithBodyWithResponse request with any body
-	SuggestMailSubjectWithBodyWithResponse(ctx context.Context, cityName string, params *SuggestMailSubjectParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SuggestMailSubjectResponse, error)
-
-	SuggestMailSubjectWithResponse(ctx context.Context, cityName string, params *SuggestMailSubjectParams, body SuggestMailSubjectJSONRequestBody, reqEditors ...RequestEditorFn) (*SuggestMailSubjectResponse, error)
-
 	// GetV0CityByCityNameMailThreadByIdWithResponse request
 	GetV0CityByCityNameMailThreadByIdWithResponse(ctx context.Context, cityName string, id string, params *GetV0CityByCityNameMailThreadByIdParams, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameMailThreadByIdResponse, error)
 
@@ -37247,33 +37108,6 @@ func (r GetV0CityByCityNameMailCountResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetV0CityByCityNameMailCountResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-type SuggestMailSubjectResponse struct {
-	Body                      []byte
-	HTTPResponse              *http.Response
-	JSON200                   *MailSuggestSubjectOutputBody
-	ApplicationproblemJSON400 *ErrorModel
-	ApplicationproblemJSON403 *ErrorModel
-	ApplicationproblemJSON404 *ErrorModel
-	ApplicationproblemJSON422 *ErrorModel
-	ApplicationproblemJSON500 *ErrorModel
-}
-
-// Status returns HTTPResponse.Status
-func (r SuggestMailSubjectResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r SuggestMailSubjectResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -40702,23 +40536,6 @@ func (c *ClientWithResponses) GetV0CityByCityNameMailCountWithResponse(ctx conte
 		return nil, err
 	}
 	return ParseGetV0CityByCityNameMailCountResponse(rsp)
-}
-
-// SuggestMailSubjectWithBodyWithResponse request with arbitrary body returning *SuggestMailSubjectResponse
-func (c *ClientWithResponses) SuggestMailSubjectWithBodyWithResponse(ctx context.Context, cityName string, params *SuggestMailSubjectParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SuggestMailSubjectResponse, error) {
-	rsp, err := c.SuggestMailSubjectWithBody(ctx, cityName, params, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseSuggestMailSubjectResponse(rsp)
-}
-
-func (c *ClientWithResponses) SuggestMailSubjectWithResponse(ctx context.Context, cityName string, params *SuggestMailSubjectParams, body SuggestMailSubjectJSONRequestBody, reqEditors ...RequestEditorFn) (*SuggestMailSubjectResponse, error) {
-	rsp, err := c.SuggestMailSubject(ctx, cityName, params, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseSuggestMailSubjectResponse(rsp)
 }
 
 // GetV0CityByCityNameMailThreadByIdWithResponse request returning *GetV0CityByCityNameMailThreadByIdResponse
@@ -46566,67 +46383,6 @@ func ParseGetV0CityByCityNameMailCountResponse(rsp *http.Response) (*GetV0CityBy
 			return nil, err
 		}
 		response.ApplicationproblemJSON503 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseSuggestMailSubjectResponse parses an HTTP response from a SuggestMailSubjectWithResponse call
-func ParseSuggestMailSubjectResponse(rsp *http.Response) (*SuggestMailSubjectResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &SuggestMailSubjectResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest MailSuggestSubjectOutputBody
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest ErrorModel
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.ApplicationproblemJSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ErrorModel
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.ApplicationproblemJSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest ErrorModel
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.ApplicationproblemJSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
-		var dest ErrorModel
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.ApplicationproblemJSON422 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorModel
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.ApplicationproblemJSON500 = &dest
 
 	}
 

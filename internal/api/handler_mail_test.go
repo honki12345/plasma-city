@@ -409,7 +409,8 @@ func TestMailSendValidation(t *testing.T) {
 	state := newFakeState(t)
 	h := newTestCityHandler(t, state)
 
-	// Missing required fields (to, subject).
+	// Missing required field (to). Subject is optional: an empty one is
+	// filled from the body.
 	body := `{"from":"mayor"}`
 	req := newPostRequest(cityURL(state, "/mail"), bytes.NewBufferString(body))
 	rec := httptest.NewRecorder()
@@ -433,23 +434,16 @@ func TestMailSendValidation(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	// Each missing required field yields one entry in the errors array.
-	// Expect errors for both "to" and "subject" — Huma reports them with
-	// location "body" and the field name in the message.
-	var hasToErr, hasSubjectErr bool
+	// Huma reports the missing field with location "body" and the field
+	// name in the message.
+	var hasToErr bool
 	for _, e := range apiErr.Errors {
 		if strings.Contains(e.Message, "to") {
 			hasToErr = true
 		}
-		if strings.Contains(e.Message, "subject") {
-			hasSubjectErr = true
-		}
 	}
 	if !hasToErr {
 		t.Errorf("missing validation error for 'to' field; errors = %+v", apiErr.Errors)
-	}
-	if !hasSubjectErr {
-		t.Errorf("missing validation error for 'subject' field; errors = %+v", apiErr.Errors)
 	}
 }
 

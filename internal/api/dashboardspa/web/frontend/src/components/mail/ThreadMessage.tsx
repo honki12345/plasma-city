@@ -1,6 +1,8 @@
 import { StatusBadge } from '../StatusBadge';
 import { PROMPT_INJECTION_NOTICE } from '../../lib/constants';
 import { MailPartyName } from './MailPartyName';
+import { MailLinkedText } from './MailLinkedText';
+import { beadPrefixOf } from '../../lib/mailLinks';
 import { splitAttachments } from '../../lib/mailAttachments';
 import { MAIL_ATTACH } from '../../lib/ko/mail';
 import type { AttentionSeverity } from '../../attention/compose';
@@ -14,6 +16,7 @@ export function ThreadMessage({
   attentionSeverity?: AttentionSeverity | null;
 }) {
   const { text, images } = splitAttachments(message.body);
+  const beadPrefix = beadPrefixOf(message.id);
   return (
     <article
       {...attentionAttrs(attentionSeverity)}
@@ -29,10 +32,12 @@ export function ThreadMessage({
           {formatAbsolute(message.created_at)}
         </span>
       </header>
-      <p className="text-title font-semibold text-fg [overflow-wrap:anywhere]">{message.subject}</p>
+      <p className="text-title font-semibold text-fg [overflow-wrap:anywhere]">
+        <MailLinkedText text={message.subject} beadPrefix={beadPrefix} />
+      </p>
       <StatusBadge tone="warn" label={PROMPT_INJECTION_NOTICE} />
       <pre className="text-body whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed text-fg">
-        {text}
+        <MailLinkedText text={text} beadPrefix={beadPrefix} />
       </pre>
       {images.length > 0 && (
         <ul className="flex flex-wrap gap-3" aria-label={MAIL_ATTACH.inMail}>

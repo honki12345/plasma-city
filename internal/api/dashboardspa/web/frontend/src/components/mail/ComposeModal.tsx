@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { formatApiError } from '../../api/client';
 import {
   READ_ONLY_CONTROL_TITLE,
@@ -10,7 +10,7 @@ import { useViewingAs } from '../../contexts/ViewingAsContext';
 import { displayLabel } from '../../hooks/aliasPriority';
 import { stripPackPrefix } from '../../lib/agentNames';
 import { listSupervisorAgents } from '../../supervisor/agentReads';
-import { sendSupervisorMail, suggestSupervisorMailSubject } from '../../supervisor/mailWrites';
+import { sendSupervisorMail } from '../../supervisor/mailWrites';
 import { bodyWithAttachments, type MailAttachment } from '../../lib/mailAttachments';
 import { clearMailDraft, loadMailDraft, saveMailDraft } from '../../lib/mailDrafts';
 import { AttachmentDrop } from './AttachmentDrop';
@@ -65,20 +65,13 @@ interface ComposeModalProps {
   onClose: () => void;
   onSent: () => void;
   seed?: ComposeSeed | null;
-  /** Test seam. */
-  suggestSubject?: (body: string) => Promise<{ subject: string; source: string }>;
 }
-
-/** 본문이 이만큼 쌓이고 제목이 비어 있으면 제목을 제안한다. */
-const SUGGEST_MIN_BODY = 15;
-const SUGGEST_DEBOUNCE_MS = 1200;
 
 export function ComposeModal({
   open,
   onClose,
   onSent,
   seed = null,
-  suggestSubject = suggestSupervisorMailSubject,
 }: ComposeModalProps) {
   const draftKey = seed ? `forward:${seed.key}` : DRAFT_KEY;
   const { viewingAs } = useViewingAs();
@@ -95,9 +88,6 @@ export function ComposeModal({
   const [draftReady, setDraftReady] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [suggestion, setSuggestion] = useState<string | null>(null);
-  const [suggesting, setSuggesting] = useState(false);
-  const suggestSeq = useRef(0);
 
   useEffect(() => {
     if (!open) {
@@ -110,7 +100,6 @@ export function ComposeModal({
     setBody(draft?.body ?? seed?.body ?? '');
     setAttachments(draft?.attachments ?? seed?.attachments ?? []);
     setRestored(draft !== null);
-    setSuggestion(null);
     const draftHasPicked = (draft?.picked?.length ?? 0) > 0;
     if (draftHasPicked) setPicked(new Set(draft?.picked));
     else setPicked(new Set());
@@ -144,33 +133,6 @@ export function ComposeModal({
     saveMailDraft(draftKey, { to, subject, body, picked: [...picked], attachments });
   }, [open, draftReady, draftKey, to, subject, body, picked, attachments]);
 
-  const requestSuggestion = useCallback(
-    async (text: string) => {
-      const seq = ++suggestSeq.current;
-      setSuggesting(true);
-      try {
-        const res = await suggestSubject(text);
-        if (seq !== suggestSeq.current) return;
-        const next = res.subject.trim();
-        setSuggestion(next.length > 0 ? next : null);
-      } catch {
-        if (seq === suggestSeq.current) setSuggestion(null);
-      } finally {
-        if (seq === suggestSeq.current) setSuggesting(false);
-      }
-    },
-    [suggestSubject],
-  );
-
-  // 제목이 비어 있고 본문이 쌓이면, 쓰기를 잠깐 멈췄을 때 제목을 제안한다.
-  useEffect(() => {
-    if (!open || !draftReady || readOnly) return;
-    const text = body.trim();
-    if (subject.trim() !== '' || text.length < SUGGEST_MIN_BODY) return;
-    const t = setTimeout(() => void requestSuggestion(text), SUGGEST_DEBOUNCE_MS);
-    return () => clearTimeout(t);
-  }, [open, draftReady, readOnly, body, subject, requestSuggestion]);
-
   const discardDraft = useCallback(() => {
     clearMailDraft(draftKey);
     setTo('');
@@ -197,7 +159,7 @@ export function ComposeModal({
       for (const target of targets) {
         try {
           await sendSupervisorMail(
-            { to: target, subject, body: bodyWithAttachments(body, attachments) },
+            { to: target, subject: subject.trim(), body: bodyWithAttachments(body, attachments) },
             operatorWireAlias,
           );
           sentTo.push(target);
@@ -232,8 +194,7 @@ export function ComposeModal({
     !readOnly &&
     viewingAs.isOperator &&
     (picked.size > 0 || to.trim().length > 0) &&
-    subject.length > 0 &&
-    body.length > 0 &&
+    body.trim().length > 0 &&
     !sending;
 
   return (
@@ -325,46 +286,16 @@ export function ComposeModal({
             />
           </div>
         </Field>
-        <div className="space-y-1.5">
-          <Field label={MAIL_COMPOSE.subject} variant="form">
-            <input
-              type="text"
-              value={subject}
-              onChange={(e) => {
-                setSubject(e.target.value);
-                if (e.target.value === suggestion) setSuggestion(null);
-              }}
-              maxLength={200}
-              className="w-full bg-transparent border-0 border-b border-rule pb-1 text-body text-fg focus:border-accent focus:outline-none transition-colors"
-            />
-          </Field>
-          <div className="flex min-h-7 flex-wrap items-center gap-2">
-            {suggestion !== null && suggestion !== subject.trim() && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSubject(suggestion);
-                  setSuggestion(null);
-                }}
-                aria-label={MAIL_COMPOSE.applySuggestionLabel(suggestion)}
-                className="max-w-full truncate rounded-full border border-accent/60 bg-accent/10 px-3 py-0.5 text-caption text-accent hover:bg-accent/20"
-              >
-                ✨ {suggestion}
-              </button>
-            )}
-            {suggesting && <span className="text-caption text-fg-muted">{MAIL_COMPOSE.suggesting}</span>}
-            {!suggesting && body.trim().length > 0 && (
-              <button
-                type="button"
-                disabled={readOnly}
-                onClick={() => void requestSuggestion(body.trim())}
-                className="text-caption text-fg-muted hover:text-accent hover:underline disabled:opacity-50"
-              >
-                {suggestion === null ? MAIL_COMPOSE.suggest : MAIL_COMPOSE.suggestAgain}
-              </button>
-            )}
-          </div>
-        </div>
+        <Field label={MAIL_COMPOSE.subject} variant="form">
+          <input
+            type="text"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            maxLength={200}
+            placeholder={MAIL_COMPOSE.subjectAuto}
+            className="w-full bg-transparent border-0 border-b border-rule pb-1 text-body text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none transition-colors"
+          />
+        </Field>
         <AttachmentDrop attachments={attachments} onChange={setAttachments} disabled={readOnly}>
           <Field label={MAIL_COMPOSE.body} variant="form">
             <textarea
