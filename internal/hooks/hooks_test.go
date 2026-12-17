@@ -2034,7 +2034,7 @@ func TestInstallPiHookUsesCurrentExtensionAPI(t *testing.T) {
 		`pi.on("session_start"`,
 		`pi.on("session_compact"`,
 		`pi.on("before_agent_start"`,
-		"const PC_PI_HOOK_VERSION = 9",
+		"const PC_PI_HOOK_VERSION = 10",
 		"pc hook --inject",
 		`run(["prime", "--hook"], ctx.cwd, hookEnv(ctx, "SessionStart"))`,
 		`run(["prime", "--hook"], ctx.cwd, hookEnv(ctx, "PreCompact"))`,
@@ -2100,7 +2100,7 @@ func TestPiHookNeedsUpgradeComparesParsedVersion(t *testing.T) {
 // pc prime --hook
 // pc hook --inject
 // pc handoff --auto
-const PC_PI_HOOK_VERSION = 9;
+const PC_PI_HOOK_VERSION = 10;
 pendingPrimeContext = run(["prime", "--hook"], ctx.cwd, hookEnv(ctx, "SessionStart"));
 run(["hook", "--inject"], ctx.cwd);
 run(["handoff", "--auto", "context cycle"], ctx.cwd);
@@ -2112,8 +2112,8 @@ PC_HOOK_EVENT_NAME;
 stdio: ["ignore", "pipe", "inherit"];
 function providerSessionEnv(ctx) {}
 `)
-	stale := bytes.Replace(current, []byte("PC_PI_HOOK_VERSION = 9"), []byte("PC_PI_HOOK_VERSION = 8"), 1)
-	future := bytes.Replace(current, []byte("PC_PI_HOOK_VERSION = 9"), []byte("PC_PI_HOOK_VERSION = 10"), 1)
+	stale := bytes.Replace(current, []byte("PC_PI_HOOK_VERSION = 10"), []byte("PC_PI_HOOK_VERSION = 9"), 1)
+	future := bytes.Replace(current, []byte("PC_PI_HOOK_VERSION = 10"), []byte("PC_PI_HOOK_VERSION = 11"), 1)
 	missingStderrForward := bytes.Replace(current, []byte(`stdio: ["ignore", "pipe", "inherit"];
 `), nil, 1)
 	missingManagedHookMarkers := bytes.Replace(current, []byte(`PC_MANAGED_SESSION_HOOK;
