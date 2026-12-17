@@ -14,10 +14,17 @@
 # Runs as a cooldown sweep. Each run:
 #   1. Enumerates OPEN gates across HQ and every rig (`pc bd gate list` is
 #      open-only by default), keeping only await_type == "human" gates.
-#   2. For each human gate whose age exceeds PC_STALE_GATE_THRESHOLD and whose
-#      last re-nudge is older than PC_STALE_GATE_RENUDGE_INTERVAL, re-fetches
-#      the gate (the list projection omits assignee/metadata), re-verifies it
-#      is still an open human gate, resolves the addressee and re-notifies.
+#   2. For each human gate whose last reminder is older than
+#      PC_STALE_GATE_RENUDGE_INTERVAL (default 3h), re-fetches the gate,
+#      re-verifies it is still an open human gate and checks it is really the
+#      human's turn: a gate still waiting on an earlier step (an open blocking
+#      dependency) is skipped. The threshold (PC_STALE_GATE_THRESHOLD) counts
+#      from when the gate became the human's turn, not from its creation; a
+#      gate seen waiting that just freed up gets one immediate "승인할 차례"
+#      notice (the creation notify skips gates that are not the human's turn).
+#   3. Mails a Korean notice (what to approve, the request card, its PR, a
+#      dashboard link with the 승인 button) after archiving the earlier
+#      notices of the same gate, so the inbox keeps one current mail per gate.
 #
 # Addressee resolution (first non-empty wins), identical to the creation notify
 # so a gate is always re-nudged at the same address it was first notified:
@@ -56,6 +63,8 @@ set -euo pipefail
 __SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 . "$__SCRIPT_DIR/_bd_trace.sh" "renudge-stale-human-gates"
+# shellcheck source=_human_gate.sh disable=SC1091
+. "$__SCRIPT_DIR/_human_gate.sh"
 
 # Automatic runs (controller-executed orders, no agent session) send as the
 # reserved "controller" identity so the inbox shows who sent it (대시보드:
@@ -76,13 +85,16 @@ if ! command -v jq >/dev/null 2>&1; then
 fi
 
 CITY="${PC_CITY:-.}"
-# A human gate must be open at least this long before its FIRST staleness
-# re-nudge. Below this the creation notify already covered it; this avoids
-# double-notifying a freshly created gate.
+# A human gate must have been the human's turn (open AND no longer waiting on
+# an earlier step) at least this long before its FIRST reminder. The clock
+# starts when the gate became the human's turn, not when it was created: a
+# formula creates its approval gate up front, hours before the steps it waits
+# on finish, and reminding "it awaits you" then only misleads.
 THRESHOLD="${PC_STALE_GATE_THRESHOLD:-1h}"
-# Minimum time between successive re-nudges of the same gate ("repeating on the
-# interval"). A gate is re-nudged at most once per this window.
-RENUDGE_INTERVAL="${PC_STALE_GATE_RENUDGE_INTERVAL:-1h}"
+# Minimum time between successive reminders of the same gate. Each reminder
+# archives the previous notices of that gate, so the inbox keeps one current
+# mail per gate rather than a pile.
+RENUDGE_INTERVAL="${PC_STALE_GATE_RENUDGE_INTERVAL:-3h}"
 # Dedup entries older than this are pruned so the state file stays bounded.
 # Must exceed RENUDGE_INTERVAL (a live gate's entry is refreshed each re-nudge,
 # so it never ages past this; only a resolved gate's entry reaches it).
@@ -94,6 +106,10 @@ ESCALATION_RECIPIENT="${PC_ESCALATION_RECIPIENT:-human}"
 
 PACK_STATE_DIR="${PC_PACK_STATE_DIR:-${PC_CITY_RUNTIME_DIR:-$CITY/.pc/runtime}/packs/core}"
 STATE_FILE="$PACK_STATE_DIR/renudge-stale-human-gates-state.json"
+# Per-gate turn tracking: "<gate-id>" -> {"since": ISO the gate became the
+# human's turn, "blocked": ISO last seen still waiting on an earlier step,
+# "seen": ISO last observed}. Entries not observed for RETENTION are pruned.
+READY_FILE="$PACK_STATE_DIR/renudge-stale-human-gates-ready.json"
 mkdir -p "$PACK_STATE_DIR"
 
 # Convert a simple Go-style duration (Ns/Nm/Nh/Nd) to whole seconds.
@@ -145,6 +161,8 @@ fi
 # re-nudge). A missing or corrupt file resets to an empty object.
 STATE="$(cat "$STATE_FILE" 2>/dev/null || true)"
 echo "$STATE" | jq -e 'type == "object"' >/dev/null 2>&1 || STATE='{}'
+READY="$(cat "$READY_FILE" 2>/dev/null || true)"
+echo "$READY" | jq -e 'type == "object"' >/dev/null 2>&1 || READY='{}'
 
 # Atomic write of $STATE to disk: temp file in the same dir, then rename.
 # Called after EVERY successful send (not just once at exit) so a process
@@ -153,6 +171,9 @@ write_state() {
     __write_state_tmp="$(mktemp "$PACK_STATE_DIR/.renudge-stale-human-gates-state.XXXXXX")"
     printf '%s\n' "$STATE" > "$__write_state_tmp"
     mv -f "$__write_state_tmp" "$STATE_FILE"
+    __write_ready_tmp="$(mktemp "$PACK_STATE_DIR/.renudge-stale-human-gates-ready.XXXXXX")"
+    printf '%s\n' "$READY" > "$__write_ready_tmp"
+    mv -f "$__write_ready_tmp" "$READY_FILE"
 }
 
 RENUDGED=0
@@ -183,32 +204,61 @@ while IFS= read -r scope; do
     while IFS="$(printf '\t')" read -r gate_id created_at; do
         [ -n "$gate_id" ] || continue
 
-        # Age gate: only gates open past the staleness threshold.
-        created_epoch="$(iso_to_epoch "$created_at")"
-        [ -n "$created_epoch" ] || continue
-        age=$(( NOW_EPOCH - created_epoch ))
-        [ "$age" -ge "$THRESHOLD_S" ] || continue
+        [ -n "$created_at" ] || continue
 
-        # Cadence gate: skip if re-nudged within the interval. A missing entry
-        # (never re-nudged) is eligible immediately once past the threshold.
+        # Cadence gate: skip if reminded within the interval (cheap, before the
+        # re-fetch).
         last_iso="$(echo "$STATE" | jq -r --arg k "$gate_id" '.[$k] // ""' 2>/dev/null)"
         if [ -n "$last_iso" ]; then
             last_epoch="$(iso_to_epoch "$last_iso")"
             if [ -n "$last_epoch" ] && [ $(( NOW_EPOCH - last_epoch )) -lt "$RENUDGE_INTERVAL_S" ]; then
+                READY="$(echo "$READY" | jq --arg k "$gate_id" --arg now "$NOW_ISO" \
+                    'if has($k) then .[$k].seen = $now else . end')"
                 continue
             fi
         fi
 
-        # Re-fetch: the list projection omits assignee/metadata, and re-reading
-        # closes the tiny window where the gate resolved since the list. Confirm
-        # it is still an open human gate before sending.
-        GATE_JSON="$(pc bd show "$gate_id" ${RIG_ARG1:+"$RIG_ARG1" "$RIG_ARG2"} --json 2>/dev/null \
-            | jq -c 'if type == "array" then .[0] else . end' 2>/dev/null)" || continue
+        # Re-fetch via `pc bd show` (hg_show): the list projection omits
+        # assignee/metadata/dependencies,
+        # and re-reading closes the tiny window where the gate resolved since
+        # the list. Confirm it is still an open human gate before sending.
+        GATE_JSON="$(hg_show "$gate_id")"
         [ -n "$GATE_JSON" ] && [ "$GATE_JSON" != "null" ] || continue
         AWAIT_TYPE="$(printf '%s' "$GATE_JSON" | jq -r '.await_type // ""' 2>/dev/null)"
         STATUS="$(printf '%s' "$GATE_JSON" | jq -r '.status // ""' 2>/dev/null)"
         [ "$AWAIT_TYPE" = "human" ] || continue
         [ "$STATUS" = "open" ] || continue
+
+        # Not the human's turn yet: an earlier step it waits on is still open.
+        # Remember that we saw it waiting, so the moment it frees up gets one
+        # "your turn" notice, and do not remind.
+        WAITING="$(hg_gate_waiting_on "$GATE_JSON")"
+        if [ -n "$WAITING" ]; then
+            READY="$(echo "$READY" | jq --arg k "$gate_id" --arg now "$NOW_ISO" \
+                '.[$k] = {blocked: $now, seen: $now}')"
+            continue
+        fi
+
+        # The human's turn. Work out since when.
+        ENTRY="$(echo "$READY" | jq -c --arg k "$gate_id" '.[$k] // {}' 2>/dev/null)"
+        SINCE="$(printf '%s' "$ENTRY" | jq -r '.since // ""' 2>/dev/null)"
+        WAS_BLOCKED="$(printf '%s' "$ENTRY" | jq -r '.blocked // ""' 2>/dev/null)"
+        FIRST_TURN=0
+        if [ -z "$SINCE" ]; then
+            SINCE="$NOW_ISO"
+            # Seen waiting before and never reminded: it just became the human's
+            # turn, and the creation notify skipped it (it was not their turn
+            # then), so tell them now instead of waiting a threshold.
+            [ -n "$WAS_BLOCKED" ] && [ -z "$last_iso" ] && FIRST_TURN=1
+        fi
+        READY="$(echo "$READY" | jq --arg k "$gate_id" --arg since "$SINCE" --arg now "$NOW_ISO" \
+            '.[$k] = {since: $since, seen: $now}')"
+        since_epoch="$(iso_to_epoch "$SINCE")"
+        [ -n "$since_epoch" ] || since_epoch="$NOW_EPOCH"
+        turn_age=$(( NOW_EPOCH - since_epoch ))
+        if [ "$FIRST_TURN" -eq 0 ] && [ "$turn_age" -lt "$THRESHOLD_S" ]; then
+            continue
+        fi
 
         # Addressee: assignee -> pc.deferred_assignee -> escalation recipient.
         # Both null and empty-string count as "unset" (a stripped assignee can
@@ -218,21 +268,27 @@ while IFS= read -r scope; do
              | map(select(. != null and . != "")) | (.[0] // "")' 2>/dev/null)"
         [ -n "$ADDRESSEE" ] || ADDRESSEE="$ESCALATION_RECIPIENT"
 
-        TITLE="$(printf '%s' "$GATE_JSON" | jq -r '.title // ""' 2>/dev/null)"
-        DESC="$(printf '%s' "$GATE_JSON" | jq -r '.description // ""' 2>/dev/null)"
-        age_h=$(( age / 3600 ))
-        age_m=$(( (age % 3600) / 60 ))
+        BODY_DETAIL="$(hg_gate_mail_body "$GATE_JSON" "$gate_id" "$ADDRESSEE")"
+        LABEL="$(hg_gate_label "$GATE_JSON")"
+        TAIL="$(hg_gate_subject_tail "$GATE_JSON" "$gate_id")"
+        turn_h=$(( turn_age / 3600 ))
+        turn_m=$(( (turn_age % 3600) / 60 ))
+        if [ "$FIRST_TURN" -eq 1 ]; then
+            SUBJECT="승인할 차례: ${LABEL}${TAIL}"
+            BODY="앞 단계가 끝나 이제 승인할 차례입니다.
+$BODY_DETAIL"
+        else
+            if [ "$turn_h" -ge 1 ]; then turn_label="${turn_h}시간"; else turn_label="${turn_m}분"; fi
+            SUBJECT="승인 대기 ${turn_label}: ${LABEL}${TAIL}"
+            BODY="승인할 차례가 된 지 ${turn_h}시간 ${turn_m}분 지났습니다.
+$BODY_DETAIL"
+        fi
 
-        SUBJECT="다시 알림 — 사람 관문(승인)이 아직 열려 있음: $gate_id"
-        BODY="사람 관문(승인)이 ${age_h}시간 ${age_m}분째 처리되지 않고 기다리고 있습니다: $gate_id"
-        [ -n "$TITLE" ] && BODY="$BODY
-제목: $TITLE"
-        [ -n "$DESC" ] && BODY="$BODY
-$DESC"
-        BODY="$BODY
-처리 명령: pc bd gate resolve $gate_id"
+        # One current mail per gate: archive the earlier notices of this gate
+        # (creation notice, older reminders, the old English ones) first.
+        hg_archive_gate_mail "$ADDRESSEE" "$gate_id"
 
-        # Loud-fail: record the re-nudge only on a delivered send, so an
+        # Loud-fail: record the reminder only on a delivered send, so an
         # undeliverable one surfaces and retries next sweep.
         # shellcheck disable=SC2086 # MAIL_FROM_ARGS is a controlled empty-or-flag string
         if pc mail send "$ADDRESSEE" -s "$SUBJECT" -m "$BODY" --notify $MAIL_FROM_ARGS >/dev/null 2>&1; then
@@ -252,6 +308,8 @@ done < "$SCOPES_FILE"
 RETENTION_S="$(duration_to_seconds "$RETENTION")"
 STATE="$(echo "$STATE" | jq --argjson keep "$RETENTION_S" \
     'with_entries(select((now - (.value | fromdateiso8601)) <= $keep))')" || true
+READY="$(echo "$READY" | jq --argjson keep "$RETENTION_S" \
+    'with_entries(select((now - ((.value.seen // "1970-01-01T00:00:00Z") | fromdateiso8601)) <= $keep))')" || true
 
 write_state
 
