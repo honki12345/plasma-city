@@ -52,8 +52,6 @@ set -euo pipefail
 __SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 . "$__SCRIPT_DIR/_bd_trace.sh" "notify-on-human-gate-creation"
-# shellcheck source=_human_gate.sh disable=SC1091
-. "$__SCRIPT_DIR/_human_gate.sh"
 
 # Automatic runs (controller-executed orders, no agent session) send as the
 # reserved "controller" identity so the inbox shows who sent it (대시보드:
@@ -175,14 +173,6 @@ while IFS= read -r gate_id; do
     [ "$AWAIT_TYPE" = "human" ] || continue
     [ "$STATUS" = "open" ] || continue
 
-    # A formula creates its approval gate up front; while an earlier step it
-    # waits on is still open it is not the human's turn, so do not mail
-    # "awaits you" yet. Not recorded: renudge-stale-human-gates sends the
-    # "승인할 차례" notice when the gate frees up.
-    if [ -n "$(hg_gate_waiting_on "$GATE_JSON")" ]; then
-        continue
-    fi
-
     # Resolve the addressee: assignee -> pc.deferred_assignee -> escalation
     # recipient. Both null and empty-string are treated as "unset" (a stripped
     # assignee can land as "" rather than null), so an automated gate that
@@ -193,10 +183,17 @@ while IFS= read -r gate_id; do
          | map(select(. != null and . != "")) | (.[0] // "")' 2>/dev/null)"
     [ -n "$ADDRESSEE" ] || ADDRESSEE="$ESCALATION_RECIPIENT"
 
-    BODY_DETAIL="$(hg_gate_mail_body "$GATE_JSON" "$gate_id" "$ADDRESSEE")"
-    SUBJECT="승인할 차례: $(hg_gate_label "$GATE_JSON")$(hg_gate_subject_tail "$GATE_JSON" "$gate_id")"
-    BODY="사람이 승인해야 다음 단계로 넘어갑니다.
-$BODY_DETAIL"
+    TITLE="$(printf '%s' "$GATE_JSON" | jq -r '.title // ""' 2>/dev/null)"
+    DESC="$(printf '%s' "$GATE_JSON" | jq -r '.description // ""' 2>/dev/null)"
+
+    SUBJECT="사람 관문(승인) 대기: $gate_id"
+    BODY="새 사람 관문(승인)이 만들어져 처리를 기다리고 있습니다: $gate_id"
+    [ -n "$TITLE" ] && BODY="$BODY
+제목: $TITLE"
+    [ -n "$DESC" ] && BODY="$BODY
+$DESC"
+    BODY="$BODY
+처리 명령: pc bd gate resolve $gate_id"
 
     # `pc mail send --notify` mails the addressee and nudges them when they are
     # a real session; it skips the nudge for the "human" recipient natively.
