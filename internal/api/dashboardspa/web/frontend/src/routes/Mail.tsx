@@ -1028,9 +1028,12 @@ function MailSidePanel({
           type="button"
           onClick={onClose}
           aria-label={MAIL.closePanel}
-          className="text-title text-fg-muted hover:text-fg focus-mark leading-none"
+          title={MAIL.closePanel}
+          className="shrink-0 inline-flex h-9 w-9 items-center justify-center border border-rule bg-surface text-fg hover:bg-surface-tint focus-mark"
         >
-          ×
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M3 3l10 10M13 3L3 13" />
+          </svg>
         </button>
       </header>
       <div className="flex items-baseline gap-2 mb-6">{actions}</div>
