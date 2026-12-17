@@ -36,9 +36,9 @@
 # inference, k8s, Docker-in-Docker, mcp_agent_mail, herdr, the live pack
 # registry) are not run here; see AGENTS.md "Testing before merge".
 #
-# Load on the shared hosts: the container is capped at half the host's cores
-# (docker --cpus) and sharded phases run at most that many jobs at once
-# (fewer when memory or the current load is tight).
+# Load on the shared hosts: the container is pinned to half the host's cores
+# (docker --cpuset-cpus; three eighths or a quarter when the host is busy)
+# and runs one test job per two of those cores (fewer when memory is tight).
 #
 # What it does:
 #   1. git archive of the commit (HEAD by default; uncommitted changes are
@@ -139,7 +139,7 @@ printf '%s\n' "$changed" | host_cmd "cat > ~/${remote_dir}.scratch/changed.txt"
 set +e
 # ssh joins its arguments into one remote command line, so a space-separated
 # phase list would be split there; send it comma-separated instead.
-host_sh "$remote_dir" "$image" "${phases// /,}" 2>&1 <<'REMOTE' | tee "$log" | grep -a --line-buffered -E '^remote-test-(phase|select):'
+host_sh "$remote_dir" "$image" "${phases// /,}" 2>&1 <<'REMOTE' | tee "$log" | grep -a --line-buffered -E '^remote-test-(phase|select|jobs):'
 set -euo pipefail
 remote_dir="$1"; image="$2"; phases="$3"
 scratch="$HOME/${remote_dir}.scratch"
@@ -150,8 +150,20 @@ scratch="$HOME/${remote_dir}.scratch"
 # root-owned; set them to 1777 like the real ones. Removed after the run.
 vol_tmp="plasma-city-tmp-${remote_dir##*/}"
 vol_vartmp="plasma-city-vartmp-${remote_dir##*/}"
-# Shared host: use at most half its cores.
-half_cpus=$(( $(nproc) / 2 )); [ "$half_cpus" -ge 1 ] || half_cpus=1
+# Shared host: the container may use at most half its cores, fewer when
+# the host is already busy (load per core >= 1.5: three eighths; >= 2.5: a
+# quarter). This cap is what keeps the run from crowding other users out.
+# It is a cpuset (the last N cores), not a --cpus quota: a quota that runs
+# out stalls every thread for the rest of the 100 ms period, which breaks
+# the suite's timing assertions; on a cpuset we just share those cores.
+host_cpus=$(nproc)
+load_x100=$(awk -v n="$host_cpus" '{printf "%d", $1 * 100 / n}' /proc/loadavg)
+half_cpus=$(( host_cpus / 2 ))
+[ "$load_x100" -ge 150 ] && half_cpus=$(( host_cpus * 3 / 8 ))
+[ "$load_x100" -ge 250 ] && half_cpus=$(( host_cpus / 4 ))
+[ "$half_cpus" -ge 2 ] || half_cpus=2
+cpuset="$(( host_cpus - half_cpus ))-$(( host_cpus - 1 ))"
+host_load_note="host load ${load_x100}% of ${host_cpus} cores"
 # Build (once) a small image with the system packages the suite needs.
 test_image="plasma-city-test:${image#golang:}-v4"
 if ! docker image inspect "$test_image" >/dev/null 2>&1; then
@@ -186,28 +198,23 @@ make build
 
 module=$(go list -m)
 
-# Concurrent test jobs. The container is already capped at half the host's
-# cores (docker --cpus), so the job count only decides how much of that cap
-# we use: half of it normally, less when the host is busy (load per host
-# core >= 1: a quarter; >= 2: an eighth), never fewer than 2, and never more
-# than memory allows (scripts/test-local-job-count). The host's own
-# load-aware rule compares the whole host's load with our half and drops
-# to 2 on any busy day, which is what made the old runs slow.
-host_cpus=$(( PC_TEST_LOCAL_CPUS * 2 ))
-load_x100=$(awk -v n="$host_cpus" "{printf \"%d\", \$1 * 100 / n}" /proc/loadavg)
+# Concurrent test jobs. The host is protected by the container's cpuset
+# (sized from the host's load), so inside it the job count only has to fit
+# memory (2 GiB per job) and leave the cores some slack for timing-sensitive
+# tests: one job per two cores. LOCAL_TEST_JOBS overrides
+# scripts/test-local-job-count, whose own load rule compares the whole
+# host's load with our share and drops to 2 jobs on any busy day (what made
+# the old runs slow).
 jobs=$(( PC_TEST_LOCAL_CPUS / 2 ))
-[ "$load_x100" -ge 100 ] && jobs=$(( PC_TEST_LOCAL_CPUS / 4 ))
-[ "$load_x100" -ge 200 ] && jobs=$(( PC_TEST_LOCAL_CPUS / 8 ))
 mem_jobs=$(( $(awk "/MemAvailable/ {print \$2}" /proc/meminfo) / (2 * 1024 * 1024) ))
 [ "$mem_jobs" -lt "$jobs" ] && jobs=$mem_jobs
 [ "$jobs" -ge 2 ] || jobs=2
 export LOCAL_TEST_JOBS=$jobs
-echo "remote-test-jobs: ${jobs} (host load $((load_x100))% of ${host_cpus} cores)"
+echo "remote-test-jobs: ${jobs} (container cpuset ${PC_TEST_LOCAL_CPUS} cores; ${HOST_LOAD_NOTE})"
 # cmd/pc unit shards: the test binary is built once, so a shard costs no
-# link and more shards only even out the long tests.
+# link; two shards per job even out the long tests.
 cmd_pc_total=$(( jobs * 2 ))
 [ "$cmd_pc_total" -ge 6 ] || cmd_pc_total=6
-[ "$cmd_pc_total" -le 16 ] || cmd_pc_total=16
 
 # affected -> concrete phases. unit-pkgs.txt holds the non-cmd/pc packages.
 expanded=""
@@ -259,12 +266,18 @@ cmd_pc_unit() {
         GOPATH="$(go env GOPATH)" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOTMPDIR="$GOTMPDIR" \
         GOROOT="$(go env GOROOT)" GOFLAGS="$GOFLAGS" PC_FAST_UNIT=1 \
         PC_TEST_SHARD_INDEX="$SHARD" PC_TEST_SHARD_TOTAL="$TOTAL" \
-        timeout 25m "$BIN" -test.run "$regex" -test.count=1 -test.timeout 20m) >"$log" 2>&1; then
+        timeout 25m "$BIN" "-test.run=$regex" -test.count=1 -test.timeout=20m -test.v=true) >"$log" 2>&1; then
       echo "[cmd-pc-unit-$SHARD-of-$TOTAL] ok $(( $(date +%s) - t0 ))s"
     else
       echo "FAIL	github.com/honki12345/plasma-city/cmd/pc [shard $SHARD of $TOTAL]" >> "$log"
       echo "[cmd-pc-unit-$SHARD-of-$TOTAL] failed $(( $(date +%s) - t0 ))s; log: $log"; exit 1
     fi'
+  local st=$?
+  # Slowest top-level cmd/pc tests (for balancing shards and fixing tests).
+  grep -ahoE '^--- (PASS|FAIL): Test[A-Za-z0-9_]+ \([0-9.]+s\)' "$LOCAL_TEST_LOG_DIR"/*.log 2>/dev/null |
+    sed -E 's/^--- [A-Z]+: (Test[A-Za-z0-9_]+) \(([0-9.]+)s\)/\2 \1/' | sort -rn | head -15 |
+    sed 's/^/remote-test-slow: /' || true
+  return "$st"
 }
 
 # Each phase runs to completion even if an earlier one failed, and prints a
@@ -339,11 +352,12 @@ docker volume create "$vol_vartmp" >/dev/null
 docker run --rm -v "$vol_tmp:/t1" -v "$vol_vartmp:/t2" "$test_image" chmod 1777 /t1 /t2
 docker run --rm \
   --name "plasma-city-test-${remote_dir##*/}" \
-  --cpus "$half_cpus" \
+  --cpuset-cpus "$cpuset" \
   -u "$(id -u):$(id -g)" \
   -e HOME=/home/plasma -e USER=plasma -e LOGNAME=plasma \
   -e PHASES="$phases" \
   -e PC_TEST_LOCAL_CPUS="$half_cpus" \
+  -e HOST_LOAD_NOTE="$host_load_note" \
   -e GOCACHE=/cache/go-build \
   -e GOMODCACHE=/cache/go-mod \
   -e GOFLAGS=-buildvcs=false \
