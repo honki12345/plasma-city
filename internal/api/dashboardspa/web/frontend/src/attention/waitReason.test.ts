@@ -226,6 +226,112 @@ describe('waitReasonOf — gate kind last', () => {
   });
 });
 
+describe('waitReasonOf — wait gate card first (card-wait.sh wait.kind)', () => {
+  const waitGate = (kind: string, extra: Partial<Bead> = {}, meta: Record<string, string> = {}) =>
+    bead({
+      id: 'ca-g',
+      issue_type: 'gate',
+      title: `기다림: ${kind}`,
+      created_at: '2026-06-07T11:05:00.000Z',
+      ...extra,
+      metadata: { 'wait.kind': kind, 'wait.step': 'ca-step', 'wait.request': 'ca-req', ...meta },
+    });
+  const parked = (gate: Bead, metadata: Record<string, string> = {}) =>
+    bead({ id: 'ca-step', title: '조사', metadata: { 'inbox.gate': gate.id, ...metadata } });
+
+  it('a mail gate reads the verdict on the gate, opens the mail, since the gate', () => {
+    const m = mail('ca-wisp-q', '[질문] 저장소모름: ca-step 어느 저장소');
+    const gate = waitGate(
+      'mail',
+      { await_type: 'bead', await_id: m.id },
+      { 'wait.target': m.id, 'wait.verdict': '핫픽스승인' },
+    );
+    const step = parked(gate);
+    expect(waitReasonOf(CARD, [step], lookup([step, gate, m]))).toEqual(
+      expect.objectContaining({
+        kind: 'approve',
+        verdict: '핫픽스승인',
+        mailId: m.id,
+        step,
+        since: gate.created_at,
+      }),
+    );
+  });
+
+  it('a mail gate is not "another card first" even though it is a bead gate', () => {
+    const gate = waitGate(
+      'mail',
+      { await_type: 'bead', await_id: 'ca-wisp-x' },
+      { 'wait.target': 'ca-wisp-x', 'wait.reason': '입구 담당에게 물음' },
+    );
+    const step = bead({ id: 'ca-step', dependencies: [dep(gate.id)] });
+    expect(waitReasonOf(CARD, [step], lookup([step, gate]))).toEqual(
+      expect.objectContaining({
+        kind: 'question',
+        mailId: 'ca-wisp-x',
+        mailSubject: '입구 담당에게 물음',
+      }),
+    );
+  });
+
+  it('a mail gate without a verdict falls back to the mail tag', () => {
+    const m = mail('ca-wisp-d', '[결정] ca-step 안 고르기');
+    const gate = waitGate('mail', { await_type: 'bead', await_id: m.id }, { 'wait.target': m.id });
+    const step = parked(gate);
+    expect(waitReasonOf(CARD, [step], lookup([step, gate, m]))?.kind).toBe('decide');
+  });
+
+  it('the wait gate outranks a question written on another step', () => {
+    const gate = waitGate('pr', {
+      await_type: 'gh:pr',
+      await_id: 'https://github.com/o/r/pull/12',
+    });
+    const asked = bead({ id: 'ca-a', metadata: { 'inbox.asked': '정책결정' } });
+    expect(waitReasonOf(CARD, [parked(gate), asked], lookup([gate]))).toEqual(
+      expect.objectContaining({ kind: 'auto', gateType: 'gh:pr', gateTarget: 'o/r#12' }),
+    );
+  });
+
+  it('card → another card first (inbox.prereq names the request card, else the target)', () => {
+    const gate = waitGate(
+      'card',
+      { await_type: 'bead', await_id: 'ca-wf' },
+      { 'wait.target': 'ca-wf' },
+    );
+    expect(waitReasonOf(CARD, [parked(gate)], lookup([gate]))).toEqual(
+      expect.objectContaining({ kind: 'prereq', prereqId: 'ca-wf' }),
+    );
+    expect(
+      waitReasonOf(CARD, [parked(gate, { 'inbox.prereq': 'ca-x' })], lookup([gate]))?.prereqId,
+    ).toBe('ca-x');
+  });
+
+  it('timer → automatic, due at created + timeout', () => {
+    const gate = waitGate('timer', { await_type: 'timer', timeout: String(30 * 60 * 1e9) });
+    const due = new Date(Date.parse('2026-06-07T11:35:00.000Z'));
+    const hhmm = `${String(due.getHours()).padStart(2, '0')}:${String(due.getMinutes()).padStart(2, '0')}`;
+    expect(waitReasonOf(CARD, [parked(gate)], lookup([gate]))).toEqual(
+      expect.objectContaining({ kind: 'auto', gateType: 'timer', gateTarget: hhmm }),
+    );
+  });
+
+  it('ci → automatic, the run it waits for (a timer re-check underneath)', () => {
+    const gate = waitGate(
+      'ci',
+      { await_type: 'timer', timeout: String(15 * 60 * 1e9) },
+      { 'wait.target': 'https://github.com/o/r/actions/runs/4977' },
+    );
+    expect(waitReasonOf(CARD, [parked(gate)], lookup([gate]))).toEqual(
+      expect.objectContaining({ kind: 'auto', gateType: 'gh:run', gateTarget: 'o/r 4977' }),
+    );
+  });
+
+  it('a closed wait gate says nothing', () => {
+    const gate = waitGate('timer', { await_type: 'timer', status: 'closed' });
+    expect(waitReasonOf(CARD, [parked(gate)], lookup([gate]))).toBeNull();
+  });
+});
+
 describe('parseMailSubject', () => {
   it('reads tag and verdict, skipping Re:', () => {
     expect(parseMailSubject('[결정] 한도초과: ca-3suu 메일 (PR #37)')).toEqual(
