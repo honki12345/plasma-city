@@ -135,6 +135,10 @@ docker run --rm \
   --tmpfs /var/tmp:exec,mode=1777,size=8g \
   "$test_image" bash -euo pipefail -c '
     mkdir -p "$HOME/bin" "$GOTMPDIR"; export PATH="$HOME/bin:$PATH"
+    # scripts/test-local-parallel runs each shard under `bash -lc`; Debian
+    # /etc/profile resets PATH for login shells, which would drop Go and the
+    # dolt/bd in $HOME/bin. Restore this PATH from the login profile.
+    printf "export PATH=%q\n" "$PATH" > "$HOME/.bash_profile"
     git config --global user.email test@plasma.local
     git config --global user.name plasma-test
     git config --global init.defaultBranch main
