@@ -1355,6 +1355,9 @@ func clearRetryEphemera(meta map[string]string) {
 		beadmeta.ClosedByAttemptMetadataKey,
 		beadmeta.LastFailureClassMetadataKey,
 		beadmeta.RetrySessionRecycledMetadataKey,
+		// A deferred scope abort marks its still-open body; the next iteration
+		// cloned from that body must start un-aborted.
+		beadmeta.ScopeAbortedByMetadataKey,
 		"review.verdict",
 		"design_review.verdict",
 		"code_review.verdict",

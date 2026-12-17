@@ -959,6 +959,16 @@ violations are classified by retry evaluation as transient retries instead.
 The compiler writes `pc.on_fail = "abort_scope"` by default on check body
 members and nested retry children.
 
+A member that a worker has already claimed (neither open nor closed) when
+the abort runs is left to its worker: it is not skipped, and its own
+scope-check stays open. The abort then leaves the body open, marked
+`pc.scope_aborted_by`, instead of retrying a body close the store refuses
+while that member blocks it. When the claimed member closes — pass or
+fail — its scope-check closes the body with `pc.outcome = fail`. With
+several claimed members the last one to settle closes the body. A scope
+whose body carries that mark, or whose closed `abort_scope` member failed,
+never closes `pass`.
+
 **Workflow finalize.** When `workflow-finalize` becomes Ready, the
 orchestrator aggregates the outcomes of its blockers into a single
 pass/fail, closes the workflow root with that outcome (root first, so a

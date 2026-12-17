@@ -231,12 +231,18 @@ const (
 	RoutedToMetadataKey              = "pc.routed_to"
 	RunTargetMetadataKey             = "pc.run_target"
 	RuntimeVarsMetadataKey           = "pc.graphv2_vars.v1"
-	ScopeKindMetadataKey             = "pc.scope_kind"
-	ScopeNameMetadataKey             = "pc.scope_name"
-	ScopeRefMetadataKey              = "pc.scope_ref"
-	ScopeRoleMetadataKey             = "pc.scope_role"
-	SessionAffinityMetadataKey       = "pc.session_affinity"
-	SessionIDMetadataKey             = "pc.session_id"
+	// ScopeAbortedByMetadataKey marks an open scope body whose abort is already
+	// decided but whose close is deferred because a member was still claimed
+	// (in_progress) when the abort ran. The value is the bead that drove the
+	// abort. The claimed member's own scope-check, kept open by the abort,
+	// closes the body fail once that member settles (gastownhall/gascity#9507).
+	ScopeAbortedByMetadataKey  = "pc.scope_aborted_by"
+	ScopeKindMetadataKey       = "pc.scope_kind"
+	ScopeNameMetadataKey       = "pc.scope_name"
+	ScopeRefMetadataKey        = "pc.scope_ref"
+	ScopeRoleMetadataKey       = "pc.scope_role"
+	SessionAffinityMetadataKey = "pc.session_affinity"
+	SessionIDMetadataKey       = "pc.session_id"
 	// SessionIDCamelMetadataKey is the camelCase variant some bead writers stamp
 	// alongside the snake_case SessionIDMetadataKey; both are read when resolving a
 	// bead's session link.
@@ -576,6 +582,7 @@ var KnownMetadataKeys = []string{
 	RoutedToMetadataKey,
 	RunTargetMetadataKey,
 	RuntimeVarsMetadataKey,
+	ScopeAbortedByMetadataKey,
 	ScopeKindMetadataKey,
 	ScopeNameMetadataKey,
 	ScopeRefMetadataKey,

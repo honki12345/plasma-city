@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A scope abort no longer stalls on a parallel branch that is still
+  running.** When one `abort_scope` member failed while a sibling was claimed
+  (`in_progress`), the abort skipped the sibling's scope-check, then retried a
+  body close the store refused (`cannot close blocked issue`) until the
+  control was quarantined (`control.stalled`), and nothing re-checked the
+  scope once the sibling finished — so a check loop never minted its next
+  iteration. The abort now keeps the claimed sibling's scope-check, marks the
+  body `pc.scope_aborted_by`, and that scope-check closes the body `fail` when
+  the sibling settles (upstream gastownhall/gascity#9507).
+
 ### Removed
 
 - **tmux is gone; Rex is the only terminal runtime.** The tmux, `exec:<script>`,

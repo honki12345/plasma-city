@@ -452,7 +452,8 @@ func processScopeCheck(store beads.Store, bead beads.Bead, opts ProcessOptions) 
 			if err != nil {
 				return ControlResult{}, err
 			}
-			if err := closeScopeAsPassed(store, snapshot, subject, opts, bead.ID); err != nil {
+			result, err := settleCompletedScope(store, snapshot, subject, opts, bead.ID)
+			if err != nil {
 				return ControlResult{}, err
 			}
 			if err := tracePhaseErr(opts, bead.ID, "close-control", func() error {
@@ -460,7 +461,7 @@ func processScopeCheck(store beads.Store, bead beads.Bead, opts ProcessOptions) 
 			}); err != nil {
 				return ControlResult{}, fmt.Errorf("%s: completing retry-attempt control bead: %w", bead.ID, err)
 			}
-			return ControlResult{Processed: true, Action: "scope-pass"}, nil
+			return result, nil
 		}
 		if err := tracePhaseErr(opts, bead.ID, "close-control", func() error {
 			return setOutcomeAndClose(store, bead.ID, beadmeta.OutcomePass)
@@ -508,7 +509,8 @@ func processScopeCheck(store beads.Store, bead beads.Bead, opts ProcessOptions) 
 		if err != nil {
 			return ControlResult{}, err
 		}
-		if err := closeScopeAsPassed(store, snapshot, subject, opts, bead.ID); err != nil {
+		result, err := settleCompletedScope(store, snapshot, subject, opts, bead.ID)
+		if err != nil {
 			return ControlResult{}, err
 		}
 		if err := tracePhaseErr(opts, bead.ID, "close-control", func() error {
@@ -516,7 +518,7 @@ func processScopeCheck(store beads.Store, bead beads.Bead, opts ProcessOptions) 
 		}); err != nil {
 			return ControlResult{}, fmt.Errorf("%s: completing control bead: %w", bead.ID, err)
 		}
-		return ControlResult{Processed: true, Action: "scope-pass"}, nil
+		return result, nil
 	}
 	if err := tracePhaseErr(opts, bead.ID, "close-control", func() error {
 		return setOutcomeAndClose(store, bead.ID, beadmeta.OutcomePass)
@@ -586,6 +588,54 @@ func closeScopeAsPassed(store beads.Store, snapshot scopeSnapshot, subject beads
 	return nil
 }
 
+// settleCompletedScope closes a scope body once no member is left open. A
+// scope whose abort is already decided closes fail through abortScope: either
+// an earlier abort deferred its body close over a claimed member
+// (pc.scope_aborted_by), or a closed abort_scope member failed and the abort it
+// should have driven never completed. Any other scope closes pass. The caller
+// owns closing its own control bead.
+func settleCompletedScope(store beads.Store, snapshot scopeSnapshot, subject beads.Bead, opts ProcessOptions, traceID string) (ControlResult, error) {
+	if snapshot.body.Status != "closed" && snapshot.abortDecided() {
+		opts.tracef("scope-check bead=%s scope-abort-settle body=%s aborted_by=%q", traceID, snapshot.body.ID,
+			snapshot.body.Metadata[beadmeta.ScopeAbortedByMetadataKey])
+		skipped, err := abortScope(store, snapshot, opts, traceID)
+		if err != nil {
+			return ControlResult{}, err
+		}
+		return ControlResult{Processed: true, Action: "scope-fail", Skipped: skipped}, nil
+	}
+	if err := closeScopeAsPassed(store, snapshot, subject, opts, traceID); err != nil {
+		return ControlResult{}, err
+	}
+	return ControlResult{Processed: true, Action: "scope-pass"}, nil
+}
+
+// abortDecided reports whether the scope's outcome is already decided as
+// fail: its body carries pc.scope_aborted_by (an abort deferred its close over
+// a claimed member), or a closed abort_scope work member failed.
+func (s scopeSnapshot) abortDecided() bool {
+	if strings.TrimSpace(s.body.Metadata[beadmeta.ScopeAbortedByMetadataKey]) != "" {
+		return true
+	}
+	for _, member := range s.members {
+		if member.ID == s.body.ID || member.Status != "closed" {
+			continue
+		}
+		switch member.Metadata[beadmeta.ScopeRoleMetadataKey] {
+		case beadmeta.ScopeRoleBody, beadmeta.ScopeRoleTeardown, beadmeta.ScopeRoleControl:
+			continue
+		}
+		kind := member.Metadata[beadmeta.KindMetadataKey]
+		if kind == beadmeta.KindSpec || beadmeta.IsControlKind(kind) {
+			continue
+		}
+		if strings.TrimSpace(member.Metadata[beadmeta.OnFailMetadataKey]) == "abort_scope" && beadOutcomeFailed(member) {
+			return true
+		}
+	}
+	return false
+}
+
 // abortScope runs the shared convergence sequence for a scope whose subject
 // failed: skip any still-open members, propagate non-gc.* member metadata (e.g.
 // review.verdict) onto the scope body so diagnostics survive failure auto-close,
@@ -594,18 +644,45 @@ func closeScopeAsPassed(store beads.Store, snapshot scopeSnapshot, subject beads
 // ignored when skipping open members. The caller owns closing its own control
 // bead. This is the single implementation shared by processScopeCheck and
 // reconcileTerminalScopedMember.
+//
+// A member a worker has already claimed (in_progress) is neither skipped nor
+// closed under its worker, and the body cannot close while it still blocks the
+// body. So when the abort finds claimed members it keeps their scope-checks
+// open, marks the body pc.scope_aborted_by and returns without closing it: the
+// last claimed member's scope-check closes the body fail once that member
+// settles (settleCompletedScope). Before this, the abort tried the body close
+// anyway, the store refused it as blocked, the control burned its retry budget
+// into quarantine, and with the claimed member's scope-check already skipped
+// nothing re-checked the scope (gastownhall/gascity#9507).
 func abortScope(store beads.Store, snapshot scopeSnapshot, opts ProcessOptions, traceID string) (int, error) {
 	bodyID := snapshot.body.ID
-	skipped, err := tracePhase(opts, traceID, "skip-open-members", func() (int, error) {
-		return snapshot.skipOpenScopeMembers(store, traceID)
+	type skipResult struct {
+		skipped int
+		claimed []string
+	}
+	skip, err := tracePhase(opts, traceID, "skip-open-members", func() (skipResult, error) {
+		skipped, claimed, err := snapshot.skipOpenScopeMembers(store, traceID)
+		return skipResult{skipped: skipped, claimed: claimed}, err
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: aborting scope: %w", traceID, err)
 	}
+	skipped := skip.skipped
 	if err := tracePhaseErr(opts, traceID, "propagate-metadata", func() error {
 		return snapshot.propagateScopeMemberMetadata(store, bodyID)
 	}); err != nil {
 		return 0, fmt.Errorf("%s: propagating scope metadata: %w", traceID, err)
+	}
+	if len(skip.claimed) > 0 {
+		if strings.TrimSpace(snapshot.body.Metadata[beadmeta.ScopeAbortedByMetadataKey]) == "" {
+			if err := tracePhaseErr(opts, traceID, "mark-body-aborted", func() error {
+				return store.SetMetadata(bodyID, beadmeta.ScopeAbortedByMetadataKey, traceID)
+			}); err != nil {
+				return 0, fmt.Errorf("%s: marking deferred scope abort: %w", bodyID, err)
+			}
+		}
+		opts.tracef("scope-check bead=%s scope-abort-deferred body=%s claimed=%s", traceID, bodyID, strings.Join(skip.claimed, ","))
+		return skipped, nil
 	}
 	if err := tracePhaseErr(opts, traceID, "close-body-fail", func() error {
 		return setOutcomeAndClose(store, bodyID, beadmeta.OutcomeFail)
@@ -770,12 +847,17 @@ func (s scopeSnapshot) resolveScopeOutputJSON(subject beads.Bead) (string, error
 	return candidate, nil
 }
 
-func (s scopeSnapshot) skipOpenScopeMembers(store beads.Store, skipControlID string) (int, error) {
+// skipOpenScopeMembers closes the scope's open members as skipped. It leaves
+// claimed members (neither open nor closed) to their workers and keeps each
+// one's open scope-check out of the skip, so that scope-check re-drives the
+// scope when the member settles. It returns the number of members skipped and
+// the IDs of the claimed members whose scope-check it kept, in ID order.
+func (s scopeSnapshot) skipOpenScopeMembers(store beads.Store, skipControlID string) (int, []string, error) {
 	all := s.all
 	if !s.allComplete {
 		loaded, err := beads.DirectMembers(store, s.rootID)
 		if err != nil {
-			return 0, err
+			return 0, nil, err
 		}
 		all = loaded
 	}
@@ -814,6 +896,11 @@ func (s scopeSnapshot) skipOpenScopeMembers(store beads.Store, skipControlID str
 		}
 	}
 
+	claimed, err := s.holdClaimedMemberScopeChecks(store, skipControlID, pending)
+	if err != nil {
+		return 0, nil, err
+	}
+
 	skipped := 0
 	// Termination: nothing is ever added to pending below, and every round that
 	// does not return strictly shrinks it — a preserve deletes its member, a skip
@@ -824,7 +911,7 @@ func (s scopeSnapshot) skipOpenScopeMembers(store beads.Store, skipControlID str
 		ids := sortedPendingIDs(pending)
 		depsByID, err := loadDownDepsForScopeSkip(store, ids)
 		if err != nil {
-			return skipped, err
+			return skipped, claimed, err
 		}
 		preserved := 0
 		skippable := make([]string, 0, len(ids))
@@ -852,11 +939,11 @@ func (s scopeSnapshot) skipOpenScopeMembers(store beads.Store, skipControlID str
 			if preserved > 0 {
 				continue
 			}
-			return skipped, fmt.Errorf("unable to skip remaining scope members: %s", describeStuckScopeMembers(pending, depsByID))
+			return skipped, claimed, fmt.Errorf("unable to skip remaining scope members: %s", describeStuckScopeMembers(pending, depsByID))
 		}
 		closed, err := skipScopeMembers(store, skippable)
 		if err != nil {
-			return skipped + closed, err
+			return skipped + closed, claimed, err
 		}
 		for _, id := range skippable {
 			delete(pending, id)
@@ -864,7 +951,74 @@ func (s scopeSnapshot) skipOpenScopeMembers(store beads.Store, skipControlID str
 		skipped += closed
 	}
 
-	return skipped, nil
+	return skipped, claimed, nil
+}
+
+// holdClaimedMemberScopeChecks finds the scope's claimed work members — a
+// worker holds them, so they are neither open nor closed — and removes from
+// pending the open scope-check that waits on each, so the abort does not skip
+// it. That scope-check becomes ready when its member closes and settles the
+// scope then. A claimed member with no open scope-check left to wait on it
+// holds nothing. It returns the claimed member IDs it held, in ID order.
+func (s scopeSnapshot) holdClaimedMemberScopeChecks(store beads.Store, skipControlID string, pending map[string]beads.Bead) ([]string, error) {
+	claimed := make(map[string]struct{})
+	for _, member := range s.members {
+		if member.ID == skipControlID || member.ID == s.body.ID {
+			continue
+		}
+		if member.Status == "open" || member.Status == "closed" {
+			continue
+		}
+		kind := member.Metadata[beadmeta.KindMetadataKey]
+		if kind == beadmeta.KindSpec || kind == beadmeta.KindScope || beadmeta.IsControlKind(kind) {
+			continue
+		}
+		switch member.Metadata[beadmeta.ScopeRoleMetadataKey] {
+		case beadmeta.ScopeRoleBody, beadmeta.ScopeRoleTeardown, beadmeta.ScopeRoleControl:
+			continue
+		}
+		claimed[member.ID] = struct{}{}
+	}
+	if len(claimed) == 0 {
+		return nil, nil
+	}
+	var checkIDs []string
+	for _, id := range sortedPendingIDs(pending) {
+		candidate := pending[id]
+		if candidate.Metadata[beadmeta.KindMetadataKey] == beadmeta.KindScopeCheck &&
+			candidate.Metadata[beadmeta.ScopeRoleMetadataKey] == beadmeta.ScopeRoleControl {
+			checkIDs = append(checkIDs, id)
+		}
+	}
+	if len(checkIDs) == 0 {
+		return nil, nil
+	}
+	depsByID, err := loadDownDepsForScopeSkip(store, checkIDs)
+	if err != nil {
+		return nil, err
+	}
+	held := make(map[string]struct{})
+	for _, checkID := range checkIDs {
+		for _, dep := range depsByID[checkID] {
+			if dep.Type != "blocks" {
+				continue
+			}
+			if _, ok := claimed[dep.DependsOnID]; !ok {
+				continue
+			}
+			delete(pending, checkID)
+			held[dep.DependsOnID] = struct{}{}
+		}
+	}
+	if len(held) == 0 {
+		return nil, nil
+	}
+	ids := make([]string, 0, len(held))
+	for id := range held {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	return ids, nil
 }
 
 // describeStuckScopeMembers renders the members that are still pending after a
@@ -1524,14 +1678,11 @@ func reconcileTerminalScopedMemberWithOptions(store beads.Store, bead beads.Bead
 	if bodyAfter.Status == "closed" {
 		return ControlResult{}, nil
 	}
-	snapshot, err := loadScopeSnapshotWithBody(store, rootID, scopeRef, body)
+	snapshot, err := loadScopeSnapshotWithBody(store, rootID, scopeRef, bodyAfter)
 	if err != nil {
 		return ControlResult{}, fmt.Errorf("%s: loading scope snapshot for %s: %w", bead.ID, scopeRef, err)
 	}
-	if err := closeScopeAsPassed(store, snapshot, bead, opts, bead.ID); err != nil {
-		return ControlResult{}, err
-	}
-	return ControlResult{Processed: true, Action: "scope-pass"}, nil
+	return settleCompletedScope(store, snapshot, bead, opts, bead.ID)
 }
 
 func resolveBlockingSubjectID(store beads.Store, beadID string) (string, error) {
