@@ -684,7 +684,9 @@ func renderRigListFromAPI(fs fsys.FS, cityPath string, cr api.CachedRead[[]api.R
 		defaultBranch := rig.DefaultBranch
 		defaultSlingTarget := ""
 		var defaultSlingTargets []string
+		beadsStatus := ""
 		if cfgRig, ok := rigsByName[rig.Name]; ok {
+			beadsStatus = rigListBeadsStatus(fs, cfgRig)
 			path = cfgRig.Path
 			prefix = cfgRig.EffectivePrefix()
 			defaultBranch = cfgRig.EffectiveDefaultBranch()
@@ -700,7 +702,7 @@ func renderRigListFromAPI(fs fsys.FS, cityPath string, cr api.CachedRead[[]api.R
 			Running:             rig.RunningCount > 0,
 			DefaultSlingTarget:  defaultSlingTarget,
 			DefaultSlingTargets: defaultSlingTargets,
-			Beads:               rigBeadsStatus(fs, path),
+			Beads:               beadsStatusOr(beadsStatus, fs, path),
 		})
 	}
 
@@ -883,7 +885,7 @@ func doRigList(fs fsys.FS, cityPath string, jsonOutput bool, stdout, stderr io.W
 			Running:             running,
 			DefaultSlingTarget:  cfg.Rigs[i].DefaultSlingTarget,
 			DefaultSlingTargets: cfg.Rigs[i].DefaultSlingTargets,
-			Beads:               rigBeadsStatus(fs, cfg.Rigs[i].Path),
+			Beads:               rigListBeadsStatus(fs, cfg.Rigs[i]),
 		})
 	}
 
@@ -921,6 +923,23 @@ func rigHasRunningAgent(cfg *config.City, rigName string, sp runtime.Provider) b
 		}
 	}
 	return false
+}
+
+func beadsStatusOr(status string, fs fsys.FS, path string) string {
+	if status != "" {
+		return status
+	}
+	return rigBeadsStatus(fs, path)
+}
+
+// rigListBeadsStatus is rigBeadsStatus for a configured rig: a beads = "city"
+// rig reports "city" (its beads live in the city store, and its repository
+// must never be treated as a bead scope of its own).
+func rigListBeadsStatus(fs fsys.FS, rig config.Rig) string {
+	if rig.UsesCityBeads() {
+		return "city"
+	}
+	return rigBeadsStatus(fs, rig.Path)
 }
 
 // rigBeadsStatus returns a human-readable beads status for a directory.

@@ -37,7 +37,7 @@ core_rig_names() {
     if ! raw=$(cd "$CITY_ABS" && pc rig list --json 2>/dev/null); then
         return 1
     fi
-    printf '%s\n' "$raw" | jq -r '.rigs[]? | select((.hq // false) == false) | .name // empty' 2>/dev/null
+    printf '%s\n' "$raw" | jq -r '.rigs[]? | select((.hq // false) == false) | select((.beads // "") != "city") | .name // empty' 2>/dev/null
 }
 
 # scope_select <city|rig> [rig-name] makes a scope current. SCOPE_DB is left

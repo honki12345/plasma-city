@@ -125,6 +125,52 @@ func TestRunStage1MaterializesIntoRigScope(t *testing.T) {
 	}
 }
 
+// TestRunStage1SkipsCityBeadsRigScope confirms that a rig registered with
+// beads = "city" (pc rig add --no-beads) gets no stage-1 sink: the rig path is
+// someone else's checkout and nothing may be created inside it.
+func TestRunStage1SkipsCityBeadsRigScope(t *testing.T) {
+	clearGCEnv(t)
+	cityPath := t.TempDir()
+	t.Setenv("PC_HOME", t.TempDir())
+	rigPath := filepath.Join(t.TempDir(), "company-repo")
+	if err := os.MkdirAll(rigPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeSkillSource(t, filepath.Join(cityPath, "skills", "plan"))
+
+	cfg := &config.City{
+		PackSkillsDir: filepath.Join(cityPath, "skills"),
+		Session:       config.SessionConfig{Provider: "rex"},
+		Rigs:          []config.Rig{{Name: "company", Path: rigPath, Beads: "city"}},
+		Agents: []config.Agent{
+			{Name: "pi", Dir: "company", Provider: "pi"},
+			{Name: "polecat", Scope: "rig", Dir: "company", Provider: "claude"},
+			{Name: "mayor", Scope: "city", Provider: "claude"},
+		},
+	}
+
+	var stderr bytes.Buffer
+	if err := runStage1SkillMaterialization(cityPath, cfg, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	for _, sink := range []string{".agents", ".claude"} {
+		if _, err := os.Lstat(filepath.Join(rigPath, sink)); !os.IsNotExist(err) {
+			t.Errorf("beads=city rig got %s sink, lstat err=%v", sink, err)
+		}
+	}
+	entries, err := os.ReadDir(rigPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Errorf("beads=city rig path not empty: %v", entries)
+	}
+	// City-scoped agents still materialize at the city root.
+	if _, err := os.Lstat(filepath.Join(cityPath, ".claude", "skills", "plan")); err != nil {
+		t.Errorf("city sink missing: %v", err)
+	}
+}
+
 // TestRunStage1SkipsIneligibleRuntimes confirms k8s and acp
 // agents get no materialization even if their provider has a vendor
 // sink — the spec forbids populating skills for agents whose

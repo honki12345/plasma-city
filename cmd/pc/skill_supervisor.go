@@ -83,6 +83,15 @@ func runStage1SkillMaterialization(cityPath string, cfg *config.City, stderr io.
 		}
 
 		rigName := agentRigScopeName(agent, cfg.Rigs)
+		// A beads = "city" rig registers someone else's repository for
+		// per-bead worktrees only: nothing may be created inside it. Its
+		// scope root is that repository, so a stage-1 sink there would
+		// leave untracked .claude/skills or .agents/skills entries in the
+		// user's checkout. Sessions for such rigs run in per-bead
+		// worktrees, which stage 2 covers.
+		if rigName != "" && rigSharesCityBeads(cfg, rigName) {
+			continue
+		}
 		cityCat := loadCatalog(rigName)
 		desired := materialize.EffectiveSet(cityCat, agentCat)
 
