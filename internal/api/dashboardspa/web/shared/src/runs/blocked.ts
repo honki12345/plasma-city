@@ -38,20 +38,20 @@ export function selectBlockedRuns(blockedLanes: readonly RunLane[]): BlockedRun[
 /** Structural why-blocked phrase derived from the lane's own facts (ZFC). */
 export function blockedRunReason(lane: RunLane): string {
   const stageLabel = blockedStageLabel(lane);
-  if (stageLabel !== null) return `Blocked at ${stageLabel}`;
+  if (stageLabel !== null) return `${stageLabel} 단계에서 막힘`;
   const blockedSteps = lane.statusCounts['blocked'] ?? 0;
   if (blockedSteps > 0) {
-    return `${blockedSteps} blocked step${blockedSteps === 1 ? '' : 's'}`;
+    return `막힌 단계 ${blockedSteps}개`;
   }
-  return 'Blocked, awaiting operator';
+  return '막힘 · 훈기님 차례';
 }
 
 /** The single next step the operator takes to clear the block. */
 export function blockedRunRemedy(lane: RunLane): string {
   if (lane.activeAssignees.length === 0) {
-    return 'No worker assigned. Claim or dispatch one.';
+    return '맡은 담당이 없습니다. 직접 맡거나 담당에게 맡기세요.';
   }
-  return 'Open run detail to review the blocked step.';
+  return '진행 상세를 열어 막힌 단계를 확인하세요.';
 }
 
 function blockedStageLabel(lane: RunLane): string | null {

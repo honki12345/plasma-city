@@ -3,6 +3,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { FRAME } from './lib/ko/frame';
 
 vi.mock('./api/client', () => ({
   api: {
@@ -88,7 +89,7 @@ describe('App routes', () => {
       expect(screen.getByTestId('pathname').textContent).toBe(path);
     });
     expect(screen.queryByRole('heading', { name: 'Runs route' })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: FRAME.notFoundTitle })).toBeTruthy();
   });
 
   it('/runs still renders the run list route', async () => {

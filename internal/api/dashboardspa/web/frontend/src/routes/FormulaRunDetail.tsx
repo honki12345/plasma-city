@@ -25,6 +25,12 @@ import { useFormulaRunDetail } from '../hooks/useFormulaRunDetail';
 import { useEntityLinks } from '../hooks/useEntityLinks';
 import { getCached } from '../api/cache';
 import { getActiveCity } from '../api/cityBase';
+import { COMMON, NAV, runStatusLabel } from '../lib/ko/common';
+import {
+  RUN_DETAIL,
+  formulaDetailFailureLabel,
+  partialReasonLabel as partialReasonText,
+} from '../lib/ko/runs';
 
 const RUN_DETAIL_EVENT_PREFIXES = [PC_EVENT_PREFIX.bead, PC_EVENT_PREFIX.session] as const;
 const NO_EVENT_PREFIXES: readonly string[] = [];
@@ -146,15 +152,18 @@ export function FormulaRunDetailPage() {
   }, [warmRunSummary, runId]);
 
   const synopsis = detail
-    ? `${detail.progress.visibleNodeCount} nodes. ${summarizeNodeStatuses(detail.progress)}.`
+    ? RUN_DETAIL.synopsis(
+        detail.progress.visibleNodeCount,
+        summarizeNodeStatuses(detail.progress),
+      )
     : (initialLoading && !routeError) || unsupported || notFound
       ? undefined
-      : 'Formula run unavailable.';
+      : RUN_DETAIL.unavailable;
 
   return (
     <section>
       <PageHeader
-        title={detail?.title ?? 'Formula Run'}
+        title={detail?.title ?? RUN_DETAIL.title}
         synopsis={synopsis}
         meta={
           <>
@@ -162,7 +171,7 @@ export function FormulaRunDetailPage() {
               to="/runs"
               className="focus-mark text-label uppercase tracking-wider text-fg-muted hover:text-fg"
             >
-              Runs
+              {NAV.runs}
             </Link>
             {pageError && detail && (
               <span className="normal-case text-body text-accent" role="alert">
@@ -179,7 +188,7 @@ export function FormulaRunDetailPage() {
               onClick={() => void runDetail.refresh()}
               disabled={loading || Boolean(routeError)}
             >
-              {refreshing ? 'Refreshing' : 'Refresh'}
+              {refreshing ? COMMON.refreshing : COMMON.refresh}
             </Button>
           </>
         }
@@ -189,25 +198,22 @@ export function FormulaRunDetailPage() {
         skeletonLane ? (
           <>
             <StageLadder stages={skeletonLane.stages} label={skeletonLane.title} />
-            <p className="text-body text-fg-muted italic mt-8">Loading run detail.</p>
+            <p className="text-body text-fg-muted italic mt-8">{RUN_DETAIL.loadingDetail}</p>
           </>
         ) : warmingUnknownRun ? (
           <p className="text-body text-fg-muted italic" role="status">
-            This run may still be being recorded — new work can take a couple of minutes to appear —
-            or it may no longer exist.
+            {RUN_DETAIL.warmingUnknown}
           </p>
         ) : (
-          <p className="text-body text-fg-muted italic">Loading formula run.</p>
+          <p className="text-body text-fg-muted italic">{RUN_DETAIL.loadingRun}</p>
         )
       ) : unsupported ? (
         <p className="text-body text-fg-muted" role="status">
-          Detailed step view isn&rsquo;t available for this run (v1/wisp runs are list-only) — this
-          run appears in the run list only.
+          {RUN_DETAIL.unsupported}
         </p>
       ) : notFound ? (
         <p className="text-body text-fg-muted" role="status">
-          This run&rsquo;s detail snapshot was not found. It may be a v1/wisp run, a completed run
-          whose snapshot wasn&rsquo;t retained, or no longer available.
+          {RUN_DETAIL.notFound}
         </p>
       ) : pageError && !detail ? (
         <p className="text-body text-accent" role="alert">
@@ -269,10 +275,13 @@ function RunMetadata({ detail }: { detail: FormulaRunDetailData }) {
   return (
     <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
       <FormulaMeta formula={detail.formula} />
-      {formulaDetail !== null && <Meta label="Formula Detail" value={formulaDetail} />}
-      <Meta label="Root" value={detail.rootBeadId} />
-      <Meta label="Scope" value={`${detail.scopeKind}:${detail.scopeRef}`} />
-      <Meta label="Store" value={detail.resolvedRootStore || detail.rootStoreRef || 'unknown'} />
+      {formulaDetail !== null && <Meta label={RUN_DETAIL.metaFormulaDetail} value={formulaDetail} />}
+      <Meta label={RUN_DETAIL.metaRoot} value={detail.rootBeadId} />
+      <Meta label={RUN_DETAIL.metaScope} value={`${detail.scopeKind}:${detail.scopeRef}`} />
+      <Meta
+        label={RUN_DETAIL.metaStore}
+        value={detail.resolvedRootStore || detail.rootStoreRef || COMMON.unknown}
+      />
     </dl>
   );
 }
@@ -286,8 +295,7 @@ function Meta({ label, value }: { label: string; value: string }) {
   );
 }
 
-const TITLE_FALLBACK_TOOLTIP =
-  'name inferred from bead title — supervisor did not set pc.formula on this graph.v2 root';
+const TITLE_FALLBACK_TOOLTIP = RUN_DETAIL.titleFallbackTooltip;
 
 /**
  * Render the formula metadata cell with provenance.
@@ -302,15 +310,15 @@ const TITLE_FALLBACK_TOOLTIP =
  */
 function FormulaMeta({ formula }: { formula: FormulaRunDetailData['formula'] }) {
   if (formula.kind !== 'known') {
-    return <Meta label="Formula" value="metadata missing" />;
+    return <Meta label={COMMON.formula} value={RUN_DETAIL.metadataMissing} />;
   }
   switch (formula.source) {
     case 'metadata':
-      return <Meta label="Formula" value={formula.name} />;
+      return <Meta label={COMMON.formula} value={formula.name} />;
     case 'title_fallback':
       return (
         <div>
-          <dt className="text-label uppercase tracking-wider text-fg-faint">Formula</dt>
+          <dt className="text-label uppercase tracking-wider text-fg-faint">{COMMON.formula}</dt>
           <dd
             className="text-body text-warn break-all tnum"
             title={TITLE_FALLBACK_TOOLTIP}
@@ -318,7 +326,7 @@ function FormulaMeta({ formula }: { formula: FormulaRunDetailData['formula'] }) 
           >
             {formula.name}
             <span className="ml-2 text-label uppercase tracking-wider text-warn">
-              inferred from bead title
+              {RUN_DETAIL.inferredFromTitle}
             </span>
           </dd>
         </div>
@@ -335,16 +343,20 @@ function FormulaMeta({ formula }: { formula: FormulaRunDetailData['formula'] }) 
 
 function snapshotLabel(detail: FormulaRunDetailData): string {
   return detail.snapshotEventSeq.kind === 'known'
-    ? `v${detail.snapshotVersion} · seq ${detail.snapshotEventSeq.seq}`
-    : `v${detail.snapshotVersion}`;
+    ? RUN_DETAIL.snapshotSeq(detail.snapshotVersion, detail.snapshotEventSeq.seq)
+    : RUN_DETAIL.snapshot(detail.snapshotVersion);
 }
 
 function formulaDetailLabel(formulaDetail: FormulaRunDetailData['formulaDetail']): string | null {
-  if (formulaDetail.kind === 'available') return `available for ${formulaDetail.target}`;
+  if (formulaDetail.kind === 'available')
+    return RUN_DETAIL.formulaDetailAvailable(formulaDetail.target);
   if (formulaDetail.reason === 'missing_formula_metadata') return null;
   if (formulaDetail.reason === 'missing_run_target')
-    return `missing run target for ${formulaDetail.name}`;
-  return `${formulaDetail.failure} for ${formulaDetail.target}`;
+    return RUN_DETAIL.formulaDetailMissingTarget(formulaDetail.name);
+  return RUN_DETAIL.formulaDetailFailure(
+    formulaDetailFailureLabel(formulaDetail.failure),
+    formulaDetail.target,
+  );
 }
 
 function FormulaRunPartialNotice({ detail }: { detail: FormulaRunDetailData }) {
@@ -353,7 +365,7 @@ function FormulaRunPartialNotice({ detail }: { detail: FormulaRunDetailData }) {
   if (reasons.length === 0) return null;
   return (
     <p className="mt-5 text-label uppercase tracking-wider text-warn" role="status">
-      Partial run data: {partialReasonsLabel(reasons)}.
+      {RUN_DETAIL.partialData} {partialReasonsLabel(reasons)}.
     </p>
   );
 }
@@ -382,20 +394,7 @@ function partialReasonsLabel(reasons: readonly FormulaRunPartialReason[]): strin
 }
 
 function partialReasonLabel(reason: FormulaRunPartialReason): string {
-  switch (reason) {
-    case 'supervisor_snapshot_partial':
-      return 'supervisor snapshot is partial';
-    case 'runtime_bead_read_failed':
-      return 'runtime bead refresh failed';
-    case 'session_list_failed':
-      return 'session list failed';
-    case 'formula_detail_missing_formula_metadata':
-      return 'formula metadata is missing';
-    case 'formula_detail_missing_run_target':
-      return 'formula run target is missing';
-    case 'formula_detail_fetch_failed':
-      return 'formula detail fetch failed';
-  }
+  return partialReasonText(reason);
 }
 
 type ScopeParseResult =
@@ -406,7 +405,7 @@ function parseScope(search: URLSearchParams): ScopeParseResult {
   const rawKinds = search.getAll('scope_kind');
   const rawRefs = search.getAll('scope_ref');
   if (rawKinds.length > 1 || rawRefs.length > 1) {
-    return { ok: false, error: 'Invalid run scope query.' };
+    return { ok: false, error: RUN_DETAIL.invalidScope };
   }
 
   const rawKind = rawKinds[0];
@@ -418,14 +417,14 @@ function parseScope(search: URLSearchParams): ScopeParseResult {
   // failing closed here keeps a truncated deep link from loading the WRONG
   // (default city) run instead of erroring.
   if (rawKind === undefined || rawRef === undefined) {
-    return { ok: false, error: 'Invalid run scope query.' };
+    return { ok: false, error: RUN_DETAIL.invalidScope };
   }
 
   if (rawKind !== 'city' && rawKind !== 'rig') {
-    return { ok: false, error: 'Invalid run scope query.' };
+    return { ok: false, error: RUN_DETAIL.invalidScope };
   }
   if (!SCOPE_REF_RE.test(rawRef)) {
-    return { ok: false, error: 'Invalid run scope query.' };
+    return { ok: false, error: RUN_DETAIL.invalidScope };
   }
 
   return { ok: true, scope: { scopeKind: rawKind, scopeRef: rawRef } };
@@ -433,15 +432,15 @@ function parseScope(search: URLSearchParams): ScopeParseResult {
 
 function summarizeNodeStatuses(progress: FormulaRunProgress): string {
   const parts = [
-    statusSummaryPart(progress, ['active', 'running'], 'running'),
-    statusSummaryPart(progress, ['completed', 'done'], 'done'),
-    statusSummaryPart(progress, 'ready', 'ready'),
-    statusSummaryPart(progress, 'blocked', 'blocked'),
-    statusSummaryPart(progress, 'failed', 'failed'),
-    statusSummaryPart(progress, 'skipped', 'skipped'),
-    statusSummaryPart(progress, 'pending', 'pending'),
+    statusSummaryPart(progress, ['active', 'running'], runStatusLabel('running')),
+    statusSummaryPart(progress, ['completed', 'done'], runStatusLabel('done')),
+    statusSummaryPart(progress, 'ready', runStatusLabel('ready')),
+    statusSummaryPart(progress, 'blocked', runStatusLabel('blocked')),
+    statusSummaryPart(progress, 'failed', runStatusLabel('failed')),
+    statusSummaryPart(progress, 'skipped', runStatusLabel('skipped')),
+    statusSummaryPart(progress, 'pending', runStatusLabel('pending')),
   ].filter((part): part is string => part !== null);
-  return parts.length > 0 ? parts.join(', ') : 'No node status yet';
+  return parts.length > 0 ? parts.join(', ') : RUN_DETAIL.noNodeStatus;
 }
 
 function statusSummaryPart(
@@ -451,5 +450,5 @@ function statusSummaryPart(
 ): string | null {
   const keys: readonly RunNodeStatus[] = typeof statuses === 'string' ? [statuses] : statuses;
   const count = keys.reduce((sum, status) => sum + (progress.statusCounts[status] ?? 0), 0);
-  return count > 0 ? `${count} ${label}` : null;
+  return count > 0 ? RUN_DETAIL.statusPart(label, count) : null;
 }

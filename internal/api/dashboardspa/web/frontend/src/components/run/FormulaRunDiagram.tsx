@@ -1,4 +1,5 @@
 import type { RunDisplayNode, FormulaRunDetail } from 'gas-city-dashboard-shared';
+import { RUN_GRAPH } from '../../lib/ko/runs';
 import { FormulaRunNode } from './FormulaRunNode';
 
 interface FormulaRunDiagramProps {
@@ -17,16 +18,14 @@ export function FormulaRunDiagram({
 
   if (nodes.length === 0) {
     return (
-      <p className="text-body text-fg-muted italic">
-        No graph nodes have materialized for this formula run.
-      </p>
+      <p className="text-body text-fg-muted italic">{RUN_GRAPH.empty}</p>
     );
   }
 
   return (
-    <section aria-label="Formula run graph">
+    <section aria-label={RUN_GRAPH.region}>
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-title text-fg">Formula Graph</h2>
+        <h2 className="text-title text-fg">{RUN_GRAPH.heading}</h2>
       </div>
       <ol className="mt-5 space-y-3 relative">
         {nodes.map((node, index) => {

@@ -1,5 +1,6 @@
 import { formatRelative } from '../../hooks/time';
 import { PROMPT_INJECTION_NOTICE } from '../../lib/constants';
+import { AGENT_DETAIL } from '../../lib/ko/agents';
 import type { SupervisorMailItem } from '../../supervisor/mailReads';
 
 export function AgentChatThread({
@@ -16,7 +17,7 @@ export function AgentChatThread({
   return (
     <section className="mt-12">
       <header className="flex items-baseline justify-between mb-4">
-        <h2 className="text-label uppercase tracking-wider text-fg-faint">Chat thread</h2>
+        <h2 className="text-label uppercase tracking-wider text-fg-faint">{AGENT_DETAIL.chatHeading}</h2>
         <span className="text-label uppercase tracking-wider text-fg-faint tnum">
           {loading ? '·' : messages.length}
         </span>
@@ -25,14 +26,14 @@ export function AgentChatThread({
         <span className="text-accent">▲ {PROMPT_INJECTION_NOTICE}</span>
       </p>
       {loading ? (
-        <p className="text-body text-fg-muted italic">Loading messages.</p>
+        <p className="text-body text-fg-muted italic">{AGENT_DETAIL.loadingMessages}</p>
       ) : error !== null ? (
         <p className="text-body text-accent" role="alert">
           {error}
         </p>
       ) : messages.length === 0 ? (
         <p className="text-body text-fg-muted italic">
-          No messages between operator and this agent.
+          {AGENT_DETAIL.noMessages}
         </p>
       ) : (
         <ul className="space-y-6">

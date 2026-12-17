@@ -93,11 +93,11 @@ describe('RunMap historical expand-in-place (plasmacity-dashboard-l9q9)', () => 
     const lanes = makeLanes(7);
     renderHistory(lanes);
 
-    const section = screen.getByRole('region', { name: /historical runs/i });
+    const section = screen.getByRole('region', { name: '지난 진행' });
     expect(within(section).getAllByRole('listitem')).toHaveLength(5);
-    expect(screen.queryByText(/more not shown/i)).toBeNull();
+    expect(screen.queryByText(/표시 안 됨|more not shown/i)).toBeNull();
 
-    const toggle = within(section).getByRole('button', { name: /show 2 more/i });
+    const toggle = within(section).getByRole('button', { name: '2개 더 보기' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
@@ -105,11 +105,11 @@ describe('RunMap historical expand-in-place (plasmacity-dashboard-l9q9)', () => 
     const lanes = makeLanes(7);
     renderHistory(lanes);
 
-    const section = screen.getByRole('region', { name: /historical runs/i });
-    fireEvent.click(within(section).getByRole('button', { name: /show 2 more/i }));
+    const section = screen.getByRole('region', { name: '지난 진행' });
+    fireEvent.click(within(section).getByRole('button', { name: '2개 더 보기' }));
 
     expect(within(section).getAllByRole('listitem')).toHaveLength(7);
-    const collapse = within(section).getByRole('button', { name: /show fewer/i });
+    const collapse = within(section).getByRole('button', { name: '접기' });
     expect(collapse.getAttribute('aria-expanded')).toBe('true');
 
     fireEvent.click(collapse);
@@ -120,7 +120,7 @@ describe('RunMap historical expand-in-place (plasmacity-dashboard-l9q9)', () => 
     const lanes = makeLanes(5);
     renderHistory(lanes);
 
-    const section = screen.getByRole('region', { name: /historical runs/i });
+    const section = screen.getByRole('region', { name: '지난 진행' });
     expect(within(section).getAllByRole('listitem')).toHaveLength(5);
     expect(within(section).queryByRole('button')).toBeNull();
   });
@@ -179,9 +179,9 @@ describe('RunMap active expand-in-place (lane-cap expander)', () => {
     renderActive(lanes);
 
     expect(screen.getAllByRole('listitem')).toHaveLength(MAX_VISIBLE_ACTIVE_LANES);
-    expect(screen.queryByText(/more not shown/i)).toBeNull();
+    expect(screen.queryByText(/표시 안 됨|more not shown/i)).toBeNull();
 
-    const toggle = screen.getByRole('button', { name: /show 1 more runs/i });
+    const toggle = screen.getByRole('button', { name: '진행 1개 더 보기' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
@@ -190,10 +190,10 @@ describe('RunMap active expand-in-place (lane-cap expander)', () => {
     const lanes = makeActiveLanes(total);
     renderActive(lanes);
 
-    fireEvent.click(screen.getByRole('button', { name: /show 1 more runs/i }));
+    fireEvent.click(screen.getByRole('button', { name: '진행 1개 더 보기' }));
     expect(screen.getAllByRole('listitem')).toHaveLength(total);
 
-    const collapse = screen.getByRole('button', { name: /show fewer/i });
+    const collapse = screen.getByRole('button', { name: '접기' });
     expect(collapse.getAttribute('aria-expanded')).toBe('true');
 
     fireEvent.click(collapse);
@@ -232,7 +232,7 @@ describe('RunMap active expand-in-place (lane-cap expander)', () => {
     );
 
     // Label reads lanes.length - MAX_VISIBLE (2), NOT totalActive - MAX_VISIBLE.
-    expect(screen.getByRole('button', { name: /show 2 more runs/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '진행 2개 더 보기' })).toBeTruthy();
   });
 });
 
@@ -243,15 +243,15 @@ describe('RunMap historical recency-cap disclosure (plasmacity-dashboard-9w3k)',
     const lanes = makeLanes(50);
     renderHistory(lanes, 60);
 
-    const section = screen.getByRole('region', { name: /historical runs/i });
-    expect(within(section).getByText(/showing 50 most-recent of 60/i)).toBeTruthy();
+    const section = screen.getByRole('region', { name: '지난 진행' });
+    expect(within(section).getByText('전체 60개 중 최근 50개 표시')).toBeTruthy();
   });
 
   it('omits the disclosure when the full history fits the wire', () => {
     const lanes = makeLanes(7);
     renderHistory(lanes);
 
-    const section = screen.getByRole('region', { name: /historical runs/i });
-    expect(within(section).queryByText(/most-recent of/i)).toBeNull();
+    const section = screen.getByRole('region', { name: '지난 진행' });
+    expect(within(section).queryByText(/중 최근/)).toBeNull();
   });
 });

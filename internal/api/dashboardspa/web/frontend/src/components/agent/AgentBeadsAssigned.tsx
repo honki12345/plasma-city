@@ -1,3 +1,5 @@
+import { AGENT_DETAIL } from '../../lib/ko/agents';
+import { beadStatusLabel } from '../../lib/ko/common';
 import type { SupervisorBead } from '../../supervisor/beadReads';
 
 export function AgentBeadsAssigned({
@@ -14,7 +16,7 @@ export function AgentBeadsAssigned({
   return (
     <section className="mb-12">
       <header className="flex items-baseline justify-between mb-4">
-        <h2 className="text-label uppercase tracking-wider text-fg-faint">Beads assigned</h2>
+        <h2 className="text-label uppercase tracking-wider text-fg-faint">{AGENT_DETAIL.beadsHeading}</h2>
         <span className="text-label uppercase tracking-wider text-fg-faint tnum">
           {loading ? '·' : beads.length}
         </span>
@@ -24,9 +26,9 @@ export function AgentBeadsAssigned({
           {error}
         </p>
       ) : loading ? (
-        <p className="text-body text-fg-muted italic">Loading beads.</p>
+        <p className="text-body text-fg-muted italic">{AGENT_DETAIL.loadingBeads}</p>
       ) : beads.length === 0 ? (
-        <p className="text-body text-fg-muted italic">No beads assigned to this agent.</p>
+        <p className="text-body text-fg-muted italic">{AGENT_DETAIL.noBeads}</p>
       ) : (
         <ul className="space-y-2">
           {beads.map((b) => (
@@ -38,12 +40,12 @@ export function AgentBeadsAssigned({
                 type="button"
                 onClick={() => onSelect(b)}
                 className="text-body text-fg hover:text-accent truncate min-w-0 text-left focus-mark"
-                title={`Open ${b.id}`}
+                title={AGENT_DETAIL.openBeadTitle(b.id)}
               >
                 {b.title}
               </button>
               <span className="text-label uppercase tracking-wider text-fg-faint shrink-0">
-                {b.status}
+                {beadStatusLabel(b.status)}
               </span>
             </li>
           ))}

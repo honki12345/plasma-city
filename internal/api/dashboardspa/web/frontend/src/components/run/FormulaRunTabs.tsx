@@ -1,4 +1,5 @@
 import type { RunDisplayNode } from 'gas-city-dashboard-shared';
+import { RUN_SESSION } from '../../lib/ko/runs';
 import { RunNodeSessionPanel } from './RunNodeSessionPanel';
 
 interface FormulaRunTabsProps {
@@ -12,11 +13,11 @@ interface FormulaRunTabsProps {
  */
 export function FormulaRunTabs({ selectedNode }: FormulaRunTabsProps) {
   return (
-    <section aria-label="Run evidence">
+    <section aria-label={RUN_SESSION.evidence}>
       <div
         className="flex items-baseline gap-2 text-label"
         role="tablist"
-        aria-label="Run evidence views"
+        aria-label={RUN_SESSION.evidenceViews}
       >
         <button
           id="run-evidence-tab-session"
@@ -26,7 +27,7 @@ export function FormulaRunTabs({ selectedNode }: FormulaRunTabsProps) {
           aria-controls="run-evidence-panel"
           className="focus-mark rounded-sm px-0.5 uppercase tracking-wider text-fg font-semibold underline decoration-fg underline-offset-4"
         >
-          Session
+          {RUN_SESSION.sessionTab}
         </button>
       </div>
       <div

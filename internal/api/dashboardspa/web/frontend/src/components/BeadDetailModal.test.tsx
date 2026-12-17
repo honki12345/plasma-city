@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { useBeadDetail, type BeadDetailState } from '../hooks/useBeadDetail';
 import { useEntityLinks } from '../hooks/useEntityLinks';
+import { BEADS } from '../lib/ko/beads';
 import { BeadDetailModal } from './BeadDetailModal';
 
 vi.mock('../hooks/useBeadDetail', () => ({
@@ -42,7 +43,7 @@ describe('BeadDetailModal', () => {
 
     render(<BeadDetailModal open onClose={() => {}} beadId="pc-316879" />);
 
-    expect(screen.getByText(/resolved or removed/i)).toBeTruthy();
+    expect(screen.getByText(BEADS.notFound)).toBeTruthy();
     // Never the hard "Bead not found in the supervisor." error, and never the
     // maroon accent for what is an expected absence.
     expect(screen.queryByText(/not found in the supervisor/i)).toBeNull();

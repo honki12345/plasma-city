@@ -1,4 +1,5 @@
 import type { RunCensus } from 'gas-city-dashboard-shared';
+import { AMBIENT } from '../../lib/ko/home';
 
 // plasmacity-dashboard-kb3 PRD §4 line 1 — "the <1s pattern-match target".
 // Headline scale, tabular figures, interpunct separators. Deterministic
@@ -27,7 +28,7 @@ export function PhaseCensus({ census, waitingCount, failingCount }: PhaseCensusP
   // confidence. The denominator clause is suffixed to the failing clause
   // (where the trust anchor lives), not floated as a standalone clause.
   const showDenominator = census.unverifiable > 0;
-  const denominatorSuffix = showDenominator ? ` (of ${census.knownDenominator} known)` : '';
+  const denominatorSuffix = showDenominator ? AMBIENT.ofKnown(census.knownDenominator) : '';
 
   // The only .text-accent (maroon) on the page lives on the
   // StatusSentence's run-id token. The census's failing count uses
@@ -35,16 +36,16 @@ export function PhaseCensus({ census, waitingCount, failingCount }: PhaseCensusP
   // when the sentence's maroon token is present.
   const failingClause =
     failingCount === 0
-      ? `nothing failing${denominatorSuffix}`
-      : `${failingCount} failing${denominatorSuffix}`;
+      ? `${AMBIENT.nothingFailing}${denominatorSuffix}`
+      : `${AMBIENT.failing(failingCount)}${denominatorSuffix}`;
 
   return (
     <p className="text-title tnum text-fg" data-testid="phase-census">
-      <span>{census.totalInFlight} in flight</span>
+      <span>{AMBIENT.inFlight(census.totalInFlight)}</span>
       <span aria-hidden="true" className="mx-2 text-fg-faint">
         ·
       </span>
-      <span>{waitingCount} waiting</span>
+      <span>{AMBIENT.waiting(waitingCount)}</span>
       <span aria-hidden="true" className="mx-2 text-fg-faint">
         ·
       </span>

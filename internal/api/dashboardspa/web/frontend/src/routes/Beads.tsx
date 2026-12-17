@@ -18,6 +18,8 @@ import { StatusBadge } from '../components/StatusBadge';
 import { useNow } from '../contexts/NowContext';
 import { READ_ONLY_CONTROL_TITLE, ReadOnlyBadge, useReadOnly } from '../contexts/ReadOnlyContext';
 import { buildBeadGraph } from '../lib/beadGraph';
+import { beadStatusLabel } from '../lib/ko/common';
+import { BEADS } from '../lib/ko/beads';
 import { resolveRigName, rigNameOptions } from '../lib/rigNames';
 import { useCachedData } from '../hooks/useCachedData';
 import { useGcEventRefresh } from '../hooks/useGcEvents';
@@ -47,10 +49,10 @@ interface ActionMessage {
 }
 
 const BEAD_CHIPS: ReadonlyArray<FilterChip<SupervisorBead>> = [
-  { id: 'open', label: 'open', match: (b) => b.status === 'open' },
-  { id: 'in_progress', label: 'in progress', match: (b) => b.status === 'in_progress' },
-  { id: 'blocked', label: 'blocked', match: (b) => b.status === 'blocked' },
-  { id: CLOSED_CHIP_ID, label: 'closed', match: (b) => b.status === 'closed' },
+  { id: 'open', label: beadStatusLabel('open'), match: (b) => b.status === 'open' },
+  { id: 'in_progress', label: beadStatusLabel('in_progress'), match: (b) => b.status === 'in_progress' },
+  { id: 'blocked', label: beadStatusLabel('blocked'), match: (b) => b.status === 'blocked' },
+  { id: CLOSED_CHIP_ID, label: beadStatusLabel('closed'), match: (b) => b.status === 'closed' },
 ];
 
 const BEAD_SEARCH_FIELDS = (b: SupervisorBead): ReadonlyArray<string | undefined> => [
@@ -196,10 +198,10 @@ export function BeadsPage() {
       try {
         await closeSupervisorBead(bead.id);
         setClosing(null);
-        setActionMessage({ tone: 'ok', text: `Closed ${bead.id}.` });
+        setActionMessage({ tone: 'ok', text: BEADS.closedMessage(bead.id) });
         await refresh();
       } catch (err) {
-        setActionMessage({ tone: 'error', text: formatApiError(err, 'close failed') });
+        setActionMessage({ tone: 'error', text: formatApiError(err, BEADS.closeFailed) });
       } finally {
         setActionInFlight(null);
       }
@@ -252,12 +254,12 @@ export function BeadsPage() {
       });
       setActionMessage({
         tone: 'ok',
-        text: `Created ${result.bead.id} and slung to ${newAgent}.`,
+        text: BEADS.createdMessage(result.bead.id, newAgent),
       });
       setCreating(false);
       await refresh();
     } catch (err) {
-      setCreateError(formatApiError(err, 'create and sling failed'));
+      setCreateError(formatApiError(err, BEADS.createFailed));
     } finally {
       setCreateInFlight(false);
     }
@@ -320,7 +322,7 @@ export function BeadsPage() {
   const renderBeadActions = useCallback(
     (bead: SupervisorBead) => {
       const busy = actionInFlight !== null;
-      const actionLabel = actionInFlight === bead.id ? 'closing' : null;
+      const actionLabel = actionInFlight === bead.id ? BEADS.closing : null;
 
       const roTitle = readOnly ? READ_ONLY_CONTROL_TITLE : undefined;
 
@@ -341,7 +343,7 @@ export function BeadsPage() {
               setClosing(bead);
             }}
           >
-            Close
+            {BEADS.close}
           </Button>
         </div>
       );
@@ -350,7 +352,7 @@ export function BeadsPage() {
   );
 
   const synopsis = useMemo(
-    () => (hasLoadedBoard ? buildSynopsis(filteredRows, totalShown, rigFilter) : 'Loading beads.'),
+    () => (hasLoadedBoard ? buildSynopsis(filteredRows, totalShown, rigFilter) : BEADS.loadingBeads),
     [filteredRows, hasLoadedBoard, totalShown, rigFilter],
   );
 
@@ -362,7 +364,7 @@ export function BeadsPage() {
   return (
     <section>
       <PageHeader
-        title="Beads"
+        title={BEADS.title}
         synopsis={synopsis}
         meta={
           <>
@@ -387,7 +389,7 @@ export function BeadsPage() {
               </span>
             )}
             <span className="text-label uppercase tracking-wider text-fg-faint">
-              {showClosed ? 'All statuses' : 'Open work'}
+              {showClosed ? BEADS.allStatuses : BEADS.openWork}
             </span>
             {readOnly && <ReadOnlyBadge />}
             <Button
@@ -397,10 +399,14 @@ export function BeadsPage() {
               onClick={openCreateBead}
               disabled={readOnly || agents.loading || agentItems.length === 0}
             >
-              New bead
+              {BEADS.newBead}
             </Button>
             <Button size="sm" onClick={() => void refresh()} disabled={loading}>
-              {loading && !hasLoadedBoard ? 'Loading' : loading ? 'Refreshing' : 'Refresh'}
+              {loading && !hasLoadedBoard
+                ? BEADS.loading
+                : loading
+                  ? BEADS.refreshing
+                  : BEADS.refresh}
             </Button>
           </>
         }
@@ -411,19 +417,20 @@ export function BeadsPage() {
           <p className="text-warn">
             <StatusBadge
               tone="warn"
-              label={`Fetch window covered ${upstreamFetched} of ${upstreamTotal} store beads. Raise the fetch limit (currently ${fetchLimit ?? '?'}) if engineering work sits past the window.`}
+              label={BEADS.truncated(upstreamFetched, upstreamTotal, fetchLimit ?? '?')}
             />
           </p>
         )}
         {rigFilter !== RIG_FILTER_ALL && (
           <p>
-            Filtering by rig <span className="text-accent">{rigFilter}</span>.{' '}
+            {BEADS.rigFilterPrefix} <span className="text-accent">{rigFilter}</span>
+            {BEADS.rigFilterSuffix}{' '}
             <button
               type="button"
               onClick={() => setRigFilter(RIG_FILTER_ALL)}
               className="text-fg-muted hover:text-fg focus-mark underline decoration-dotted underline-offset-2 rounded-sm"
             >
-              Clear
+              {BEADS.clear}
             </button>
           </p>
         )}
@@ -443,28 +450,28 @@ export function BeadsPage() {
         <ListSearchBar
           value={filters.search}
           onChange={filters.setSearch}
-          placeholder="Search beads by id, title, label, assignee"
+          placeholder={BEADS.searchPlaceholder}
           matchCount={filters.totalMatches}
           totalCount={filteredRows.length}
-          ariaLabel="Search beads"
+          ariaLabel={BEADS.searchAria}
         />
         <div className="flex flex-wrap items-baseline gap-x-8 gap-y-3">
           <FilterChips
             chips={BEAD_CHIPS}
             activeIds={filters.activeChipIds}
             onToggle={toggleStatusChip}
-            legend="Status"
+            legend={BEADS.statusLegend}
           />
           {dispatchRigOptions.length > 1 && (
             <label className="flex items-baseline gap-2 text-label">
-              <span className="uppercase tracking-wider text-fg-muted">Rig</span>
+              <span className="uppercase tracking-wider text-fg-muted">{BEADS.rig}</span>
               <select
                 value={rigFilter}
                 onChange={(event) => setRigFilter(event.target.value)}
-                aria-label="Rig filter"
+                aria-label={BEADS.rigFilterAria}
                 className="text-label uppercase tracking-wider text-fg-muted bg-transparent border-0 focus-mark cursor-pointer hover:text-fg transition-colors duration-150 ease-out-quart"
               >
-                <option value={RIG_FILTER_ALL}>all rigs</option>
+                <option value={RIG_FILTER_ALL}>{BEADS.allRigs}</option>
                 {dispatchRigOptions.map((rig) => (
                   <option key={rig} value={rig}>
                     {rig}
@@ -477,12 +484,12 @@ export function BeadsPage() {
       </div>
 
       {!hasLoadedBoard && loading ? (
-        <p className="text-body text-fg-muted italic">Loading beads.</p>
+        <p className="text-body text-fg-muted italic">{BEADS.loadingBeads}</p>
       ) : matched.length === 0 ? (
         <p className="text-body text-fg-muted italic">
           {filters.search.length > 0 || filters.activeChipIds.size > 0
-            ? 'No beads match the current search or filter.'
-            : 'Nothing on the queue right now.'}
+            ? BEADS.noMatch
+            : BEADS.queueEmpty}
         </p>
       ) : (
         <div className="space-y-12">
@@ -518,7 +525,7 @@ export function BeadsPage() {
         onClose={() => {
           if (actionInFlight === null) setClosing(null);
         }}
-        title={closing ? `Close ${closing.id}` : 'Close bead'}
+        title={closing ? BEADS.closeTitle(closing.id) : BEADS.closeBead}
         caption={closing?.title}
         widthClass="max-w-xl"
         footer={
@@ -530,7 +537,7 @@ export function BeadsPage() {
               disabled={actionInFlight !== null}
               onClick={() => setClosing(null)}
             >
-              Cancel
+              {BEADS.cancel}
             </Button>
             <Button
               type="button"
@@ -542,13 +549,13 @@ export function BeadsPage() {
                 if (closing) void runClose(closing);
               }}
             >
-              Close bead
+              {BEADS.closeBead}
             </Button>
           </>
         }
       >
         <p className="text-body text-fg-muted">
-          Close this bead? It will be marked closed and drop out of the open queue.
+          {BEADS.closeConfirm}
         </p>
       </Modal>
 
@@ -557,8 +564,8 @@ export function BeadsPage() {
         onClose={() => {
           if (!createInFlight) setCreating(false);
         }}
-        title="New bead"
-        caption="Create and sling"
+        title={BEADS.newBead}
+        caption={BEADS.createAndSling}
         widthClass="max-w-2xl"
         footer={
           <>
@@ -569,7 +576,7 @@ export function BeadsPage() {
               disabled={createInFlight}
               onClick={() => setCreating(false)}
             >
-              Cancel
+              {BEADS.cancel}
             </Button>
             <Button
               type="submit"
@@ -583,7 +590,7 @@ export function BeadsPage() {
                 newAgent.trim().length === 0
               }
             >
-              {createInFlight ? 'Creating' : 'Create and sling'}
+              {createInFlight ? BEADS.creating : BEADS.createAndSling}
             </Button>
           </>
         }
@@ -602,7 +609,7 @@ export function BeadsPage() {
             </p>
           )}
           <label className="block space-y-2 text-body">
-            <span className="text-label uppercase tracking-wider text-fg-muted">Title</span>
+            <span className="text-label uppercase tracking-wider text-fg-muted">{BEADS.formTitle}</span>
             <input
               value={newTitle}
               onChange={(event) => setNewTitle(event.target.value)}
@@ -611,7 +618,7 @@ export function BeadsPage() {
             />
           </label>
           <label className="block space-y-2 text-body">
-            <span className="text-label uppercase tracking-wider text-fg-muted">Body</span>
+            <span className="text-label uppercase tracking-wider text-fg-muted">{BEADS.formBody}</span>
             <textarea
               value={newBody}
               onChange={(event) => setNewBody(event.target.value)}
@@ -621,13 +628,13 @@ export function BeadsPage() {
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block space-y-2 text-body">
-              <span className="text-label uppercase tracking-wider text-fg-muted">Rig</span>
+              <span className="text-label uppercase tracking-wider text-fg-muted">{BEADS.rig}</span>
               <select
                 value={newRig}
                 onChange={(event) => handleDispatchRigChange(event.target.value)}
                 className="w-full rounded-sm border border-rule bg-transparent px-3 py-2 text-body text-fg focus-mark"
               >
-                {dispatchRigOptions.length === 0 && <option value="">all rigs</option>}
+                {dispatchRigOptions.length === 0 && <option value="">{BEADS.allRigs}</option>}
                 {dispatchRigOptions.map((rig) => (
                   <option key={rig} value={rig}>
                     {rig}
@@ -636,7 +643,7 @@ export function BeadsPage() {
               </select>
             </label>
             <label className="block space-y-2 text-body">
-              <span className="text-label uppercase tracking-wider text-fg-muted">Agent</span>
+              <span className="text-label uppercase tracking-wider text-fg-muted">{BEADS.formAgent}</span>
               <select
                 value={newAgent}
                 onChange={(event) => setNewAgent(event.target.value)}
@@ -667,17 +674,17 @@ function buildSynopsis(
   totalShown: number,
   rigFilter: string,
 ): string {
-  if (rigFilter !== RIG_FILTER_ALL && filtered.length === 0) return `No beads on ${rigFilter}.`;
+  if (rigFilter !== RIG_FILTER_ALL && filtered.length === 0) return BEADS.noBeadsOnRig(rigFilter);
   const open = filtered.filter((bead) => bead.status === 'open').length;
   const inProgress = filtered.filter((bead) => bead.status === 'in_progress').length;
   const blocked = filtered.filter((bead) => bead.status === 'blocked').length;
   const parts: string[] = [];
-  if (open > 0) parts.push(`${open} open`);
-  if (inProgress > 0) parts.push(`${inProgress} in progress`);
-  if (blocked > 0) parts.push(`${blocked} blocked`);
-  if (parts.length === 0) return 'Nothing on the queue.';
+  if (open > 0) parts.push(BEADS.synopsisCount('open', open));
+  if (inProgress > 0) parts.push(BEADS.synopsisCount('in_progress', inProgress));
+  if (blocked > 0) parts.push(BEADS.synopsisCount('blocked', blocked));
+  if (parts.length === 0) return BEADS.queueEmptyShort;
   let summary = `${parts.join(', ')}.`;
   if (rigFilter !== RIG_FILTER_ALL) summary = `${rigFilter}: ${summary}`;
-  if (totalShown > filtered.length) summary += ` Showing ${filtered.length} of ${totalShown}.`;
+  if (totalShown > filtered.length) summary += ` ${BEADS.showingOf(filtered.length, totalShown)}`;
   return summary;
 }

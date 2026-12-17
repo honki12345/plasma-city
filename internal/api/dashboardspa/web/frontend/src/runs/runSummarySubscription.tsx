@@ -7,6 +7,7 @@ import {
 } from 'gas-city-dashboard-shared';
 import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { getActiveCity } from '../api/cityBase';
+import { RUNS } from '../lib/ko/runs';
 import { useCachedData } from '../hooks/useCachedData';
 import { useGcEventRefresh, type GcEventConnState } from '../hooks/useGcEvents';
 import {
@@ -85,7 +86,7 @@ export function useRunSummarySubscription(): RunSummarySubscription {
       (err): SourceState<RunSummary> => ({
         source: 'runs',
         status: 'error',
-        error: err instanceof Error ? err.message : 'formula runs unavailable',
+        error: err instanceof Error ? err.message : RUNS.unavailable,
       }),
     );
     if (result.status !== 'error') {
@@ -110,7 +111,7 @@ export function useRunSummarySubscription(): RunSummarySubscription {
       (err): SourceState<RunSummary> => ({
         source: 'runs',
         status: 'error',
-        error: err instanceof Error ? err.message : 'formula runs unavailable',
+        error: err instanceof Error ? err.message : RUNS.unavailable,
       }),
     );
     if (result.status !== 'error') {

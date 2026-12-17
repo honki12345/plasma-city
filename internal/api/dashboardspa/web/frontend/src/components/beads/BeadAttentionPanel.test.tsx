@@ -4,6 +4,7 @@ import type { AttentionItem } from '../../attention/compose';
 import { composeAttention } from '../../attention/compose';
 import { createAttentionContributors } from '../../attention/registry';
 import type { Bead } from 'gas-city-dashboard-shared/pc-supervisor';
+import { BEADS } from '../../lib/ko/beads';
 import { BeadAttentionPanel, beadIdFromHref } from './BeadAttentionPanel';
 
 afterEach(() => cleanup());
@@ -64,16 +65,16 @@ describe('BeadAttentionPanel (plasmacity-dashboard-2j8e.3)', () => {
       />,
     );
 
-    expect(screen.getByText('Needs you').textContent).toContain('(2)');
+    expect(screen.getByText(BEADS.needsYou).textContent).toContain('(2)');
     // The operator cannot be a bead assignee, so no row offers Claim — only Open.
     expect(screen.queryByRole('button', { name: 'Claim' })).toBeNull();
 
     const readyRow = screen.getByText('B-ready unclaimed').closest('li') as HTMLElement;
-    within(readyRow).getByRole('button', { name: 'Open' }).click();
+    within(readyRow).getByRole('button', { name: BEADS.open }).click();
     expect(onOpen).toHaveBeenCalledWith('B-ready');
 
     const escRow = screen.getByText('B-esc escalated').closest('li') as HTMLElement;
-    within(escRow).getByRole('button', { name: 'Open' }).click();
+    within(escRow).getByRole('button', { name: BEADS.open }).click();
     expect(onOpen).toHaveBeenCalledWith('B-esc');
   });
 
@@ -108,7 +109,7 @@ describe('BeadAttentionPanel (plasmacity-dashboard-2j8e.3)', () => {
 
     render(<BeadAttentionPanel items={summary.items} onOpen={noop} />);
 
-    expect(screen.getByText('Needs you').textContent).toContain(`(${navTotal})`);
-    expect(screen.getAllByRole('button', { name: 'Open' })).toHaveLength(navTotal);
+    expect(screen.getByText(BEADS.needsYou).textContent).toContain(`(${navTotal})`);
+    expect(screen.getAllByRole('button', { name: BEADS.open })).toHaveLength(navTotal);
   });
 });

@@ -278,8 +278,8 @@ describe('AmbientHomePage', () => {
     // R10 makes it zero since the calm city has no concern row to mark.
     assertAtMostOneMark(container);
     // Failing clause reads 'nothing failing'; denominator omitted when unverifiable=0.
-    expect(screen.getByTestId('phase-census-failing').textContent).toContain('nothing failing');
-    expect(screen.getByTestId('phase-census-failing').textContent).not.toContain('of');
+    expect(screen.getByTestId('phase-census-failing').textContent).toContain('실패 없음');
+    expect(screen.getByTestId('phase-census-failing').textContent).not.toContain('확인된');
   });
 
   it('surfaces the in-progress work count in the synopsis (plasmacity-dashboard-aw75)', async () => {
@@ -293,7 +293,7 @@ describe('AmbientHomePage', () => {
     mount();
     await waitFor(() => expect(screen.getByTestId('phase-census')).toBeTruthy());
 
-    expect(screen.getByText(/racoon-city, 0 active, 3 in progress/)).toBeTruthy();
+    expect(screen.getByText(/racoon-city, 진행 중인 순서표 0개, 진행 중 카드 3개/)).toBeTruthy();
   });
 
   it('omits the in-progress clause when the work source is unavailable', async () => {
@@ -304,8 +304,8 @@ describe('AmbientHomePage', () => {
     mount();
     await waitFor(() => expect(screen.getByTestId('phase-census')).toBeTruthy());
 
-    expect(screen.getByText(/racoon-city, 0 active$/)).toBeTruthy();
-    expect(screen.queryByText(/in progress/)).toBeNull();
+    expect(screen.getByText(/racoon-city, 진행 중인 순서표 0개$/)).toBeTruthy();
+    expect(screen.queryByText(/진행 중 카드/)).toBeNull();
   });
 
   it('appends "(of N known)" denominator when unverifiable > 0 (R5)', async () => {
@@ -326,7 +326,7 @@ describe('AmbientHomePage', () => {
     mount();
     await waitFor(() => expect(screen.getByTestId('phase-census')).toBeTruthy());
     expect(screen.getByTestId('phase-census-failing').textContent).toContain(
-      'nothing failing (of 2 known)',
+      '실패 없음 (확인된 2개 중)',
     );
   });
 
@@ -446,7 +446,7 @@ describe('AmbientHomePage', () => {
     await waitFor(() => expect(screen.getByTestId('phase-census')).toBeTruthy());
 
     // Failing reads 'nothing failing'; the calm lane never appears.
-    expect(screen.getByTestId('phase-census-failing').textContent).toContain('nothing failing');
+    expect(screen.getByTestId('phase-census-failing').textContent).toContain('실패 없음');
     expect(screen.queryByTestId('concern-row-calm')).toBeNull();
     expect(screen.getByTestId('concern-row-decide-me')).toBeTruthy();
     // One Mark Rule: a needsOperator row alone never paints maroon
@@ -486,7 +486,7 @@ describe('AmbientHomePage', () => {
     // The row survives the health-unavailable state.
     expect(screen.getByTestId('concern-row-blocked-no-sessions')).toBeTruthy();
     // And it is counted in the waiting census (synopsis "1 waiting").
-    expect(screen.getByTestId('phase-census').textContent).toContain('1 waiting');
+    expect(screen.getByTestId('phase-census').textContent).toContain('기다림 1');
   });
 
   it('renders a clear error when the runs source is in error state', async () => {

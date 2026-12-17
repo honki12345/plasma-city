@@ -186,13 +186,13 @@ describe('LiveSessionPeek (streaming)', () => {
     // Snapshot fetched and rendered.
     expect(await screen.findByText('snapshot turn body')).toBeTruthy();
     // While the stream opens, the badge reads "connecting".
-    expect(screen.getByText('connecting')).toBeTruthy();
+    expect(screen.getByText('연결 중')).toBeTruthy();
 
     // Open the stream -> badge flips to "live".
     const es = eventSources[0];
     expect(es).toBeDefined();
     act(() => es!.open());
-    expect(await screen.findByText('live')).toBeTruthy();
+    expect(await screen.findByText('실시간')).toBeTruthy();
 
     // A streamed 'turn' event appends without replacing the snapshot.
     act(() => es!.dispatch('turn', { role: 'assistant', text: 'streamed turn body' }));
@@ -203,7 +203,7 @@ describe('LiveSessionPeek (streaming)', () => {
   it('shows a snapshot badge and opens no EventSource when stream is false', async () => {
     render(<LiveSessionPeek sessionId="s1" stream={false} showBadge showCaption />);
     expect(await screen.findByText('snapshot turn body')).toBeTruthy();
-    expect(screen.getByText('snapshot')).toBeTruthy();
+    expect(screen.getByText('한 시점')).toBeTruthy();
     expect(eventSources).toHaveLength(0);
   });
 
@@ -213,9 +213,9 @@ describe('LiveSessionPeek (streaming)', () => {
     // drop it silently.
     render(<LiveSessionPeek sessionId="s1" stream={false} showBadge showCaption />);
     await screen.findByText('snapshot turn body');
-    const caption = screen.getByText(/turn\(s\)/);
-    expect(caption.textContent).toMatch(/1 turn\(s\)/);
-    expect(caption.textContent).toMatch(/captured/);
+    const caption = screen.getByText(/말 \d+개/);
+    expect(caption.textContent).toMatch(/말 1개/);
+    expect(caption.textContent).toMatch(/받은 때/);
   });
 });
 

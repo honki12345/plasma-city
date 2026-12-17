@@ -1,5 +1,6 @@
 import type { AgentNeedsYouAction, AgentNeedsYouReason } from 'gas-city-dashboard-shared';
 import type { StatusTone } from '../components/StatusBadge';
+import { ATTENTION } from '../lib/ko/attention';
 
 // plasmacity-dashboard-2j8e.4: UI copy for the agents "needs you" set. The reason
 // enum lives in shared (the SSOT selector); the words, action guidance, and
@@ -8,20 +9,11 @@ import type { StatusTone } from '../components/StatusBadge';
 // vocabulary stays in one place (DRY). Every reason carries a word, so the
 // signal survives the Greyscale Test (DESIGN.md §Status).
 
-const REASON_LABEL: Record<AgentNeedsYouReason, string> = {
-  'awaiting-input': 'awaiting input',
-  errored: 'errored',
-  'rate-limited': 'rate limited',
-  stalled: 'stalled',
-};
+const REASON_LABEL: Record<AgentNeedsYouReason, string> = ATTENTION.agentReason;
 
 // Imperative next step shown beside the row, mirroring the Runs blocked
 // "remedy" line. No em dashes (DESIGN.md §Don'ts).
-const ACTION_LABEL: Record<AgentNeedsYouAction, string> = {
-  respond: 'Respond to its prompt.',
-  reset: 'Reset the agent.',
-  nudge: 'Nudge it to resume.',
-};
+const ACTION_LABEL: Record<AgentNeedsYouAction, string> = ATTENTION.agentAction;
 
 // A direct ask or a hard failure earns the maroon (stuck) mark; a throttle or
 // a stall reads as caution (warn). StatusBadge pairs every tone with a glyph

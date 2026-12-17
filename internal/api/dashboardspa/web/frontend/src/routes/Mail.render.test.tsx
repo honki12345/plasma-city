@@ -5,7 +5,8 @@ import { invalidate } from '../api/cache';
 import { AttentionProvider } from '../attention/context';
 import type { AttentionContributor } from '../attention/compose';
 import { NowProvider } from '../contexts/NowContext';
-import { ReadOnlyProvider } from '../contexts/ReadOnlyContext';
+import { READ_ONLY_CONTROL_TITLE, ReadOnlyProvider } from '../contexts/ReadOnlyContext';
+import { MAIL, MAIL_COMPOSE } from '../lib/ko/mail';
 import { MailPage } from './Mail';
 
 interface FetchCall {
@@ -16,6 +17,7 @@ interface FetchCall {
 }
 
 const fetchCalls: FetchCall[] = [];
+const READ_ONLY_BADGE_TEXT = /^읽기 전용$/;
 
 // Stateful read-state overrides so a mark-read/unread POST is reflected by the
 // next mailbox GET — lets the bulk-mark tests assert the needs-you count (the
@@ -311,7 +313,7 @@ describe('MailPage supervisor reads', () => {
     await screen.findByText('direct supervisor inbox');
     // Two unread to:human (mayor + a polecat firehose message), but only the
     // mayor escalation needs the operator — the same count the nav badge shows.
-    expect(screen.getByText(/1 need you of 2 unread/)).toBeTruthy();
+    expect(screen.getByText(/안 읽음 2개 중 훈기님 차례 1개/)).toBeTruthy();
   });
 
   it('the needs-you chip surfaces operator escalations and hides the firehose (plasmacity-dashboard-2j8e.5)', async () => {
@@ -320,7 +322,7 @@ describe('MailPage supervisor reads', () => {
     await screen.findByText('direct supervisor inbox');
     expect(screen.getByText('worker firehose noise')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'needs you' }));
+    fireEvent.click(screen.getByRole('button', { name: MAIL.chipNeedsYou }));
 
     expect(screen.getByText('direct supervisor inbox')).toBeTruthy();
     expect(screen.queryByText('worker firehose noise')).toBeNull();
@@ -330,26 +332,26 @@ describe('MailPage supervisor reads', () => {
     renderMailPage();
 
     await screen.findByText('direct supervisor inbox');
-    fireEvent.change(screen.getByLabelText('Mail history limit'), {
+    fireEvent.change(screen.getByLabelText(MAIL.historyAria), {
       target: { value: '1000' },
     });
 
     expect(await screen.findByText('expanded history item')).toBeTruthy();
     expect(fetchCalls.map((call) => call.url)).toContain('/v0/city/test-city/mail?limit=1000');
-    expect((screen.getByLabelText('Mail history limit') as HTMLSelectElement).value).toBe('1000');
+    expect((screen.getByLabelText(MAIL.historyAria) as HTMLSelectElement).value).toBe('1000');
   });
 
   it('exposes a clock window filter without changing the generated supervisor history query', async () => {
     renderMailPage();
 
     await screen.findByText('direct supervisor inbox');
-    expect((screen.getByLabelText('Mail time window') as HTMLSelectElement).value).toBe('all');
+    expect((screen.getByLabelText(MAIL.windowAria) as HTMLSelectElement).value).toBe('all');
 
-    fireEvent.change(screen.getByLabelText('Mail time window'), {
+    fireEvent.change(screen.getByLabelText(MAIL.windowAria), {
       target: { value: '7d' },
     });
 
-    expect((screen.getByLabelText('Mail time window') as HTMLSelectElement).value).toBe('7d');
+    expect((screen.getByLabelText(MAIL.windowAria) as HTMLSelectElement).value).toBe('7d');
     expect(fetchCalls.map((call) => call.url)).toContain('/v0/city/test-city/mail?limit=100');
     expect(fetchCalls.some((call) => call.url.includes('since='))).toBe(false);
   });
@@ -384,11 +386,11 @@ describe('MailPage supervisor reads', () => {
   it('sends mail through the supervisor API instead of the dashboard write mirror', async () => {
     renderMailPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Compose' }));
-    fireEvent.change(screen.getByLabelText('To (alias)'), { target: { value: 'mayor' } });
-    fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'status' } });
-    fireEvent.change(screen.getByLabelText('Body'), { target: { value: 'all green' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL.compose }));
+    fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.to), { target: { value: 'mayor' } });
+    fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.subject), { target: { value: 'status' } });
+    fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.body), { target: { value: 'all green' } });
+    fireEvent.click(screen.getByRole('button', { name: MAIL_COMPOSE.send }));
 
     await screen.findByText('direct supervisor inbox');
     expect(fetchCalls).toContainEqual({
@@ -408,7 +410,7 @@ describe('MailPage supervisor reads', () => {
   it('offers an all-traffic mailbox mode without filtering out sent or non-operator mail', async () => {
     renderMailPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'All' }));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL.boxLabel('all') }));
 
     await screen.findByText('direct supervisor inbox');
     expect(screen.getByText('operator sent only')).toBeTruthy();
@@ -419,7 +421,7 @@ describe('MailPage supervisor reads', () => {
     renderMailPage();
 
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Mark read' }));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL.markRead }));
 
     await waitFor(() => {
       expect(fetchCalls).toContainEqual({
@@ -434,11 +436,11 @@ describe('MailPage supervisor reads', () => {
   it('marks read mail unread through the supervisor API', async () => {
     renderMailPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'All' }));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL.boxLabel('all') }));
     fireEvent.click(await screen.findByText('operator sent only'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Mark unread' }));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL.markUnread }));
 
-    await screen.findByRole('button', { name: 'Mark read' });
+    await screen.findByRole('button', { name: MAIL.markRead });
     await waitFor(() => {
       expect(fetchCalls).toContainEqual({
         method: 'POST',
@@ -453,7 +455,7 @@ describe('MailPage supervisor reads', () => {
     renderMailPage();
 
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Archive' }));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL.archive }));
 
     await waitFor(() => {
       expect(fetchCalls).toContainEqual({
@@ -469,10 +471,10 @@ describe('MailPage supervisor reads', () => {
     renderMailPage();
 
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
-    fireEvent.change(await screen.findByLabelText('Reply'), {
+    fireEvent.change(await screen.findByLabelText(MAIL.reply), {
       target: { value: 'got it' },
     });
-    fireEvent.click(await screen.findByRole('button', { name: 'Reply' }));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL.reply }));
 
     await waitFor(() => {
       expect(fetchCalls).toContainEqual({
@@ -492,11 +494,12 @@ describe('MailPage supervisor reads', () => {
 
     await screen.findByText('direct supervisor inbox');
 
-    const compose = screen.getByRole('button', { name: 'Compose' }) as HTMLButtonElement;
+    const compose = screen.getByRole('button', { name: MAIL.compose }) as HTMLButtonElement;
     expect(compose.disabled).toBe(true);
-    expect(compose.getAttribute('title')).toBe('Read-only mode: mutations are disabled');
+    expect(compose.getAttribute('title')).toBe(READ_ONLY_CONTROL_TITLE);
     // The affordance carries words, not just a dimmed control (DESIGN.md §States).
-    expect(screen.getByText('Read-only')).toBeTruthy();
+    // 배지 글자는 ReadOnlyContext 쪽 소관이라 한국어화 전후 둘 다 받는다.
+    expect(screen.getByText(READ_ONLY_BADGE_TEXT)).toBeTruthy();
   });
 
   it('disables the thread mark/archive/reply actions in read-only mode', async () => {
@@ -505,12 +508,12 @@ describe('MailPage supervisor reads', () => {
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
 
     expect(
-      (await screen.findByRole('button', { name: 'Mark read' })) as HTMLButtonElement,
+      (await screen.findByRole('button', { name: MAIL.markRead })) as HTMLButtonElement,
     ).toHaveProperty('disabled', true);
-    expect((screen.getByRole('button', { name: 'Archive' }) as HTMLButtonElement).disabled).toBe(
+    expect((screen.getByRole('button', { name: MAIL.archive }) as HTMLButtonElement).disabled).toBe(
       true,
     );
-    expect((screen.getByRole('button', { name: 'Reply' }) as HTMLButtonElement).disabled).toBe(
+    expect((screen.getByRole('button', { name: MAIL.reply }) as HTMLButtonElement).disabled).toBe(
       true,
     );
   });
@@ -520,10 +523,10 @@ describe('MailPage supervisor reads', () => {
 
     await screen.findByText('direct supervisor inbox');
 
-    expect((screen.getByRole('button', { name: 'Compose' }) as HTMLButtonElement).disabled).toBe(
+    expect((screen.getByRole('button', { name: MAIL.compose }) as HTMLButtonElement).disabled).toBe(
       false,
     );
-    expect(screen.queryByText('Read-only')).toBeNull();
+    expect(screen.queryByText(READ_ONLY_BADGE_TEXT)).toBeNull();
   });
 
   it('marks attention mail rows without filtering out non-attention mail', async () => {
@@ -587,26 +590,28 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
     renderMailPage();
     await screen.findByText('direct supervisor inbox');
 
-    const selectAll = screen.getByRole('checkbox', { name: 'select all mail' });
+    const selectAll = screen.getByRole('checkbox', { name: MAIL.selectAllAria });
     fireEvent.click(selectAll);
     // Both visible inbox rows (mayor escalation + polecat firehose) selected.
-    expect(screen.getByText('2 selected')).toBeTruthy();
+    expect(screen.getByText(MAIL.selected(2))).toBeTruthy();
 
     fireEvent.click(selectAll);
-    expect(screen.queryByText(/selected/)).toBeNull();
+    expect(screen.queryByText(/개 고름/)).toBeNull();
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /select mail: direct supervisor inbox/ }));
-    expect(screen.getByText('1 selected')).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: MAIL.selectMail('direct supervisor inbox') }),
+    );
+    expect(screen.getByText(MAIL.selected(1))).toBeTruthy();
     // Toggling a row checkbox must not open the thread modal (no Reply field).
-    expect(screen.queryByLabelText('Reply')).toBeNull();
+    expect(screen.queryByLabelText(MAIL.reply)).toBeNull();
   });
 
   it('bulk-marks the selected inbox mail read through the supervisor API', async () => {
     renderMailPage();
     await screen.findByText('direct supervisor inbox');
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'select all mail' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Mark read' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: MAIL.selectAllAria }));
+    fireEvent.click(screen.getByRole('button', { name: MAIL.markRead }));
 
     await waitFor(() => {
       expect(fetchCalls).toContainEqual({
@@ -626,11 +631,11 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
 
   it('bulk-marks the selected read mail unread, skipping already-unread rows (no second mark)', async () => {
     renderMailPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'All' }));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL.boxLabel('all') }));
     await screen.findByText('operator sent only');
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'select all mail' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Mark unread' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: MAIL.selectAllAria }));
+    fireEvent.click(screen.getByRole('button', { name: MAIL.markUnread }));
 
     await waitFor(() => {
       expect(fetchCalls).toContainEqual({
@@ -652,21 +657,21 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
 
   it('updates the needs-you count after a bulk mark-read (same selector as the nav badge)', async () => {
     renderMailPage();
-    await screen.findByText(/1 need you of 2 unread/);
+    await screen.findByText(/안 읽음 2개 중 훈기님 차례 1개/);
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'select all mail' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Mark read' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: MAIL.selectAllAria }));
+    fireEvent.click(screen.getByRole('button', { name: MAIL.markRead }));
 
     // After both inbox rows are marked read, the re-fetched mailbox has no
     // unread — the needs-you synopsis collapses to the all-read line.
-    expect(await screen.findByText(/all read/)).toBeTruthy();
+    expect(await screen.findByText(/모두 읽음/)).toBeTruthy();
   });
 
   it('offers no bulk selection in the sent box, which has no read-state concept', async () => {
     renderMailPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Sent' }));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL.boxLabel('sent') }));
     await waitFor(() => {
-      expect(screen.queryByRole('checkbox', { name: 'select all mail' })).toBeNull();
+      expect(screen.queryByRole('checkbox', { name: MAIL.selectAllAria })).toBeNull();
     });
   });
 
@@ -674,12 +679,12 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
     renderMailPage('/mail', { readOnly: true });
     await screen.findByText('direct supervisor inbox');
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'select all mail' }));
-    expect((screen.getByRole('button', { name: 'Mark read' }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    fireEvent.click(screen.getByRole('checkbox', { name: MAIL.selectAllAria }));
     expect(
-      (screen.getByRole('button', { name: 'Mark unread' }) as HTMLButtonElement).disabled,
+      (screen.getByRole('button', { name: MAIL.markRead }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: MAIL.markUnread }) as HTMLButtonElement).disabled,
     ).toBe(true);
   });
 });

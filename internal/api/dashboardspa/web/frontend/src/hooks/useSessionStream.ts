@@ -3,6 +3,7 @@ import type { MutableRefObject } from 'react';
 import { errorMessage } from 'gas-city-dashboard-shared';
 import { getActiveCity } from '../api/cityBase';
 import { reportClientError } from '../lib/clientErrorReporting';
+import { FRAME } from '../lib/ko/frame';
 import type { OutputTurn } from 'gas-city-dashboard-shared/pc-supervisor';
 import { supervisorApi } from '../supervisor/client';
 import {
@@ -123,7 +124,7 @@ export function useSessionStream(sessionId: string | null, stream: boolean): Ses
           reportSessionStreamError('load transcript', sessionId, err);
           setState({
             status: 'failed',
-            error: errorMessage(err) || 'Failed to load session.',
+            error: errorMessage(err) || FRAME.sessionLoadFailed,
             stream: { status: 'idle' },
           });
         }

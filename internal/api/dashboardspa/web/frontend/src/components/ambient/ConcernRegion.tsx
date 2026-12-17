@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { RunLane } from 'gas-city-dashboard-shared';
+import { AMBIENT } from '../../lib/ko/home';
 
 // plasmacity-dashboard-kb3 PRD §4 — "Concern region". Items needing a
 // decision materialize beneath the sentence on the same page via
@@ -59,9 +60,9 @@ function rowHref(lane: RunLane): string {
 function reasonLabel(reason: ConcernRow['reason']): string {
   switch (reason) {
     case 'needsOperator':
-      return 'needs you';
+      return AMBIENT.reason.needsOperator;
     case 'stalled':
-      return 'stalled';
+      return AMBIENT.reason.stalled;
     default: {
       const _exhaustive: never = reason;
       return _exhaustive;

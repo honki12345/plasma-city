@@ -1,6 +1,7 @@
 import type { AttentionItem } from '../../attention/compose';
 import { Button } from '../Button';
 import { StatusBadge } from '../StatusBadge';
+import { BEADS } from '../../lib/ko/beads';
 
 // plasmacity-dashboard-2j8e.3: the /beads "Needs you" section — the on-page
 // counterpart of the Beads nav badge. It renders the badge-counting attention
@@ -36,7 +37,7 @@ export function BeadAttentionPanel({ items, onOpen }: BeadAttentionPanelProps) {
   return (
     <section aria-labelledby="beads-attention-title" className="mb-8 space-y-3">
       <h2 id="beads-attention-title" className="text-label uppercase tracking-wider text-fg-muted">
-        Needs you <span className="tnum text-fg">({counted.length})</span>
+        {BEADS.needsYou} <span className="tnum text-fg">({counted.length})</span>
       </h2>
       <ul className="space-y-2">
         {counted.map((item) => {
@@ -58,7 +59,7 @@ export function BeadAttentionPanel({ items, onOpen }: BeadAttentionPanelProps) {
               {beadId !== null && (
                 <div className="flex items-center gap-2">
                   <Button type="button" size="sm" tone="quiet" onClick={() => onOpen(beadId)}>
-                    Open
+                    {BEADS.open}
                   </Button>
                 </div>
               )}

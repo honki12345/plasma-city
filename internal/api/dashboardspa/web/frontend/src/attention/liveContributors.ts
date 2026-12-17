@@ -12,6 +12,7 @@ import {
   supervisorApiForRequestBudget,
 } from '../supervisor/client';
 import { DEFAULT_MAIL_HISTORY_LIMIT, listSupervisorMail } from '../supervisor/mailReads';
+import { ATTENTION } from '../lib/ko/attention';
 import type { AttentionContributor } from './compose';
 import {
   createAttentionContributors,
@@ -130,11 +131,11 @@ async function fetchAgentsAttention(cityName: string | null): Promise<AgentsAtte
         sessions.items ?? [],
       );
     } catch (err) {
-      facts.pendingError = formatApiError(err, 'agent pending state unavailable');
+      facts.pendingError = formatApiError(err, ATTENTION.fallback.agentPending);
     }
     return facts;
   } catch (err) {
-    return { error: formatApiError(err, 'agent list unavailable') };
+    return { error: formatApiError(err, ATTENTION.fallback.agentList) };
   }
 }
 
@@ -176,7 +177,7 @@ export async function fetchBeadsAttention(
   const facts: BeadsAttentionFacts = { nowMs: Date.now(), decisionLabel };
   const cityUnavailable = reads.find(isCityUnavailableRead);
   if (cityUnavailable !== undefined && cityUnavailable.status === 'rejected') {
-    const error = formatApiError(cityUnavailable.reason, 'city unavailable');
+    const error = formatApiError(cityUnavailable.reason, ATTENTION.fallback.city);
     return {
       ...facts,
       cityUnavailable: true,
@@ -189,17 +190,17 @@ export async function fetchBeadsAttention(
     facts.items = list.value.items;
     facts.partial = list.value.partial === true;
   } else {
-    facts.error = formatApiError(list.reason, 'bead list unavailable');
+    facts.error = formatApiError(list.reason, ATTENTION.fallback.beadList);
   }
   if (decisions.status === 'fulfilled') {
     facts.decisions = decisions.value.items ?? [];
   } else {
-    facts.decisionsError = formatApiError(decisions.reason, 'decision queue unavailable');
+    facts.decisionsError = formatApiError(decisions.reason, ATTENTION.fallback.decisionQueue);
   }
   if (escalations.status === 'fulfilled') {
     facts.escalations = escalations.value.items ?? [];
   } else {
-    facts.escalationsError = formatApiError(escalations.reason, 'escalation queue unavailable');
+    facts.escalationsError = formatApiError(escalations.reason, ATTENTION.fallback.escalationQueue);
   }
   // Session-read failure — including a partial list, where a missing shard's
   // workers would read as sessionless — degrades silently: the selector then
@@ -296,7 +297,7 @@ async function fetchMailAttention(
     };
   } catch (err) {
     return {
-      error: formatApiError(err, 'mail list unavailable'),
+      error: formatApiError(err, ATTENTION.fallback.mailList),
     };
   }
 }
@@ -316,7 +317,7 @@ async function fetchActivityAttention(cityName: string | null): Promise<Activity
   if (deploys.status === 'fulfilled') {
     facts.deploys = deploys.value;
   } else {
-    facts.deploysError = formatApiError(deploys.reason, 'deploy activity unavailable');
+    facts.deploysError = formatApiError(deploys.reason, ATTENTION.fallback.deployActivity);
   }
 
   if (events.status === 'fulfilled') {
@@ -328,7 +329,7 @@ async function fetchActivityAttention(cityName: string | null): Promise<Activity
       }
     }
   } else {
-    facts.eventsError = formatApiError(events.reason, 'event history unavailable');
+    facts.eventsError = formatApiError(events.reason, ATTENTION.fallback.eventHistory);
   }
 
   return facts;
@@ -347,7 +348,7 @@ async function fetchHealthAttention(cityName: string | null): Promise<HealthAtte
   if (system.status === 'fulfilled') {
     facts.system = system.value;
   } else {
-    dashboardErrors.push(formatApiError(system.reason, 'dashboard health unavailable'));
+    dashboardErrors.push(formatApiError(system.reason, ATTENTION.fallback.dashboardHealth));
   }
 
   if (supervisor.status === 'fulfilled') {
@@ -355,14 +356,14 @@ async function fetchHealthAttention(cityName: string | null): Promise<HealthAtte
   } else {
     facts.supervisor = {
       status: 'unavailable',
-      error: formatApiError(supervisor.reason, 'supervisor health unavailable'),
+      error: formatApiError(supervisor.reason, ATTENTION.fallback.supervisorHealth),
     };
   }
 
   if (trend.status === 'fulfilled') {
     facts.trend = trend.value;
   } else {
-    dashboardErrors.push(formatApiError(trend.reason, 'dolt-noms trend unavailable'));
+    dashboardErrors.push(formatApiError(trend.reason, ATTENTION.fallback.doltTrend));
   }
 
   if (dashboardErrors.length > 0) {

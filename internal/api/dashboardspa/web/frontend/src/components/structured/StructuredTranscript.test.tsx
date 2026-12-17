@@ -48,12 +48,12 @@ describe('StructuredMessage header', () => {
     const header = container.querySelector('header');
     expect(header).not.toBeNull();
     const text = header!.textContent ?? '';
-    expect(text).toContain('assistant');
+    expect(text).toContain('담당');
     expect(text).toContain('claude');
     expect(text).toContain('opus');
     // Usage line comes verbatim from formatUsage — pin its presence here.
-    expect(text).toContain('tokens in 100 out 20 108/200000 1%');
-    expect(text).toContain('final');
+    expect(text).toContain('토큰 입력 100 출력 20 108/200000 1%');
+    expect(text).toContain('완료');
     expect(text).toContain('end_turn');
   });
 
@@ -62,9 +62,9 @@ describe('StructuredMessage header', () => {
       <StructuredMessage message={message({ role: 'user', status: 'final' })} />,
     );
     const text = container.querySelector('header')!.textContent ?? '';
-    expect(text).toContain('user');
+    expect(text).toContain('사용자');
     expect(text).not.toContain('parent ');
-    expect(text).not.toContain('tokens ');
+    expect(text).not.toContain('토큰 ');
   });
 });
 
@@ -85,14 +85,14 @@ describe('StructuredMessage body', () => {
     );
     const body = container.textContent ?? '';
     // The structured metadata renders.
-    expect(body).toContain('prompt: structured prompt text');
+    expect(body).toContain('요청: structured prompt text');
     // Every text block is suppressed when prompt metadata rendered (parity with
     // the old renderer's `(promptMetadata || systemEvent) && type==='text'` skip).
     expect(body).not.toContain('raw prompt with duplicated content');
     expect(body).not.toContain('also raw text');
     // Non-text blocks still render.
     expect(body).toContain('Read');
-    expect(body).toContain('file: x.ts');
+    expect(body).toContain('파일: x.ts');
   });
 
   it('does NOT suppress text blocks when the user_prompt yields no rows', () => {
@@ -135,11 +135,11 @@ describe('StructuredMessage body', () => {
       />,
     );
     const text = container.textContent ?? '';
-    expect(text).toContain('system');
-    expect(text).toContain('kind: error');
-    expect(text).toContain('category: usage_limit');
-    expect(text).toContain('code: usage_limit_exceeded');
-    expect(text).toContain("message: You've hit your usage limit.");
+    expect(text).toContain('시스템');
+    expect(text).toContain('종류: error');
+    expect(text).toContain('분류: usage_limit');
+    expect(text).toContain('코드: usage_limit_exceeded');
+    expect(text).toContain("메시지: You've hit your usage limit.");
   });
 });
 
@@ -153,12 +153,12 @@ describe('StructuredBlock dispatch', () => {
     const { container } = render(
       <StructuredBlock block={{ type: 'thinking', thinking: 'pondering' }} />,
     );
-    expect(container.textContent).toBe('[thinking] pondering');
+    expect(container.textContent).toBe('[생각] pondering');
   });
 
   it('renders a bare [thinking] marker when the text is absent', () => {
     const { container } = render(<StructuredBlock block={{ type: 'thinking' }} />);
-    expect(container.textContent).toBe('[thinking]');
+    expect(container.textContent).toBe('[생각]');
   });
 
   it('renders a tool_use block with name and input rows', () => {
@@ -170,16 +170,16 @@ describe('StructuredBlock dispatch', () => {
     const { container } = render(<StructuredBlock block={block} />);
     const text = container.textContent ?? '';
     expect(text).toContain('Bash');
-    expect(text).toContain('kind: command');
-    expect(text).toContain('command: npm test');
+    expect(text).toContain('종류: command');
+    expect(text).toContain('명령: npm test');
   });
 
   it('falls back to a "tool" label when the tool_use block has no name', () => {
     const { container } = render(
       <StructuredBlock block={{ type: 'tool_use', input: { kind: 'command', command: 'ls' } }} />,
     );
-    expect(container.textContent).toContain('tool');
-    expect(container.textContent).toContain('command: ls');
+    expect(container.textContent).toContain('도구');
+    expect(container.textContent).toContain('명령: ls');
   });
 
   it('renders an interaction block as the formatInteraction summary line', () => {
@@ -221,10 +221,10 @@ describe('ToolResultBlock', () => {
     const { container } = render(<StructuredBlock block={block} />);
     const text = container.textContent ?? '';
     expect(text).toContain('bash');
-    expect(text).toContain('result');
-    expect(text).toContain('command: npm test');
-    expect(text).toContain('stdout: ok');
-    expect(text).toContain('exit 0');
+    expect(text).toContain('결과');
+    expect(text).toContain('명령: npm test');
+    expect(text).toContain('표준 출력: ok');
+    expect(text).toContain('종료 코드 0');
   });
 
   it('renders a diff after the body for an edit result, classed per line', () => {
@@ -241,8 +241,8 @@ describe('ToolResultBlock', () => {
     const { container } = render(<StructuredBlock block={block} />);
     const text = container.textContent ?? '';
     // Body rows.
-    expect(text).toContain('old: old line');
-    expect(text).toContain('new: new line');
+    expect(text).toContain('바꾸기 전: old line');
+    expect(text).toContain('바꾼 뒤: new line');
     // The diff <pre> renders as colorized per-line spans.
     const spans = Array.from(container.querySelectorAll('span'));
     expect(spans.find((s) => s.textContent === '-old line')?.className).toContain('text-warn');
@@ -265,8 +265,8 @@ describe('ToolResultBlock', () => {
     const { container } = render(<StructuredBlock block={block} />);
     // The wrapping block carries the warn tone.
     expect(container.querySelector('.text-warn')).not.toBeNull();
-    expect(container.textContent).toContain('error result');
-    expect(container.textContent).toContain('error: boom');
+    expect(container.textContent).toContain('오류 결과');
+    expect(container.textContent).toContain('오류: boom');
   });
 
   it('renders a generic result body when the block has no structured payload', () => {
@@ -274,7 +274,7 @@ describe('ToolResultBlock', () => {
       <StructuredBlock block={{ type: 'tool_result', content: 'plain content' }} />,
     );
     const text = container.textContent ?? '';
-    expect(text).toContain('result');
+    expect(text).toContain('결과');
     expect(text).toContain('plain content');
   });
 });
@@ -289,9 +289,9 @@ describe('ImageBlock', () => {
     };
     const { container } = render(<StructuredBlock block={block} />);
     const text = container.textContent ?? '';
-    expect(text).toContain('file: screens/shot.png');
-    expect(text).toContain('url: data:image/png;base64,c2hvdA==');
-    expect(text).toContain('mime: image/png');
+    expect(text).toContain('파일: screens/shot.png');
+    expect(text).toContain('URL: data:image/png;base64,c2hvdA==');
+    expect(text).toContain('MIME: image/png');
 
     const img = container.querySelector('img');
     expect(img).not.toBeNull();
@@ -308,7 +308,7 @@ describe('ImageBlock', () => {
     const { container } = render(<StructuredBlock block={block} />);
 
     expect(container.querySelector('img')).toBeNull();
-    expect(container.textContent).toContain('url: https://attacker.example/tracker.png');
+    expect(container.textContent).toContain('URL: https://attacker.example/tracker.png');
   });
 
   it.each([
@@ -324,7 +324,7 @@ describe('ImageBlock', () => {
     const { container } = render(<StructuredBlock block={block} />);
 
     expect(container.querySelector('img')).toBeNull();
-    expect(container.textContent).toContain(`url: ${imageUrl}`);
+    expect(container.textContent).toContain(`URL: ${imageUrl}`);
   });
 
   it('renders a same-origin root-relative image URL', () => {
@@ -341,7 +341,7 @@ describe('ImageBlock', () => {
   it('omits the <img> when there is no image_url', () => {
     const { container } = render(<StructuredBlock block={{ type: 'image', file_path: 'a.png' }} />);
     expect(container.querySelector('img')).toBeNull();
-    expect(container.textContent).toContain('file: a.png');
+    expect(container.textContent).toContain('파일: a.png');
   });
 });
 
@@ -358,12 +358,12 @@ describe('PendingInteractionView', () => {
       />,
     );
     const text = container.textContent ?? '';
-    expect(text).toContain('pending');
-    expect(text).toContain('interaction');
-    expect(text).toContain('kind: approval');
-    expect(text).toContain('request: approval-stream');
-    expect(text).toContain('prompt: Approve streamed write?');
-    expect(text).toContain('options: Approve, Deny');
+    expect(text).toContain('대기');
+    expect(text).toContain('응답 요청');
+    expect(text).toContain('종류: approval');
+    expect(text).toContain('요청 ID: approval-stream');
+    expect(text).toContain('요청: Approve streamed write?');
+    expect(text).toContain('선택지: Approve, Deny');
   });
 });
 
@@ -390,12 +390,12 @@ describe('StructuredTranscript', () => {
       />,
     );
     const text = container.textContent ?? '';
-    expect(text).toContain('structured session');
-    expect(text).toContain('stream: stream-1');
+    expect(text).toContain('구조화 세션');
+    expect(text).toContain('스트림: stream-1');
     expect(text).toContain('first message');
 
     // History must precede the messages list in document order.
-    const historyIdx = text.indexOf('stream: stream-1');
+    const historyIdx = text.indexOf('스트림: stream-1');
     const messageIdx = text.indexOf('first message');
     expect(historyIdx).toBeGreaterThanOrEqual(0);
     expect(historyIdx).toBeLessThan(messageIdx);
@@ -410,7 +410,7 @@ describe('StructuredTranscript', () => {
         ]}
       />,
     );
-    expect(container.textContent).not.toContain('structured session');
+    expect(container.textContent).not.toContain('구조화 세션');
     const items = container.querySelectorAll('li');
     expect(items).toHaveLength(2);
     expect(within(items[0] as HTMLElement).getByText('alpha')).toBeTruthy();
@@ -430,9 +430,9 @@ describe('StructuredTranscript', () => {
     );
     const text = container.textContent ?? '';
     expect(text).toContain('narration');
-    expect(text).toContain('[thinking] reasoning');
+    expect(text).toContain('[생각] reasoning');
     expect(text).toContain('Read');
-    expect(text).toContain('file: x.ts');
+    expect(text).toContain('파일: x.ts');
     expect(text).toContain('file body');
     expect(container.querySelector('img')?.getAttribute('src')).toBe(
       'data:image/png;base64,aW1hZ2U=',

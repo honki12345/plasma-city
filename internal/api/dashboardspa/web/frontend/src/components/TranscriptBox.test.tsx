@@ -27,30 +27,30 @@ describe('TranscriptBox', () => {
   it('renders children in a scrollable collapsed pane with an expand button', () => {
     render(<TranscriptBox>transcript content</TranscriptBox>);
     expect(screen.getByText('transcript content')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /expand/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /크게 보기/ })).toBeTruthy();
   });
 
   it('opens an expanded overlay when expand is clicked', () => {
     render(<TranscriptBox>content</TranscriptBox>);
-    fireEvent.click(screen.getByRole('button', { name: /expand/i }));
-    expect(screen.getByRole('dialog', { name: /transcript/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /collapse/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /크게 보기/ }));
+    expect(screen.getByRole('dialog', { name: /대화 기록/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /접기/ })).toBeTruthy();
     // Content is still visible in the overlay.
     expect(screen.getByText('content')).toBeTruthy();
   });
 
   it('collapses back when the collapse button is clicked', () => {
     render(<TranscriptBox>content</TranscriptBox>);
-    fireEvent.click(screen.getByRole('button', { name: /expand/i }));
+    fireEvent.click(screen.getByRole('button', { name: /크게 보기/ }));
     expect(screen.queryByRole('dialog')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /collapse/i }));
+    fireEvent.click(screen.getByRole('button', { name: /접기/ }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('button', { name: /expand/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /크게 보기/ })).toBeTruthy();
   });
 
   it('collapses when the backdrop is clicked', () => {
     render(<TranscriptBox>content</TranscriptBox>);
-    fireEvent.click(screen.getByRole('button', { name: /expand/i }));
+    fireEvent.click(screen.getByRole('button', { name: /크게 보기/ }));
     // The backdrop has aria-hidden so we query by the element preceding the dialog.
     const backdrop = document.querySelector('[aria-hidden="true"]');
     expect(backdrop).not.toBeNull();
@@ -64,7 +64,7 @@ describe('TranscriptBox', () => {
     document.addEventListener('keydown', parentClose);
 
     render(<TranscriptBox>content</TranscriptBox>);
-    fireEvent.click(screen.getByRole('button', { name: /expand/i }));
+    fireEvent.click(screen.getByRole('button', { name: /크게 보기/ }));
     expect(screen.queryByRole('dialog')).toBeTruthy();
 
     // Dispatch Escape — the TranscriptBox capture handler should fire and
@@ -85,8 +85,8 @@ describe('TranscriptBox', () => {
     // opacity/scale synchronously rather than tweening in via rAF.
     stubMatchMedia(true);
     render(<TranscriptBox>content</TranscriptBox>);
-    fireEvent.click(screen.getByRole('button', { name: /expand/i }));
-    const dialog = screen.getByRole('dialog', { name: /transcript/i });
+    fireEvent.click(screen.getByRole('button', { name: /크게 보기/ }));
+    const dialog = screen.getByRole('dialog', { name: /대화 기록/ });
     expect(dialog.className).toContain('opacity-100');
     expect(dialog.className).toContain('scale-100');
     expect(dialog.className).toContain('motion-reduce:transition-none');

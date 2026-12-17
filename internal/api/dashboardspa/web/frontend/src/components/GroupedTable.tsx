@@ -2,6 +2,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { ProjectGroupHeader } from './ProjectGroupHeader';
 import { Table, type SortState, type TableColumn } from './Table';
 import type { ProjectGroup } from '../hooks/useListFilters';
+import { COMMON } from '../lib/ko/common';
 
 // GroupedTable renders one Table per project group with a header
 // disclosure, or a single italic empty-state line. Keeps the three
@@ -53,7 +54,7 @@ export function GroupedTable<T>({
               columns={columns}
               rows={group.rows}
               rowKey={rowKey}
-              empty={perProjectEmpty ?? 'No items.'}
+              empty={perProjectEmpty ?? COMMON.noItems}
               {...(onRowClick !== undefined ? { onRowClick } : {})}
               {...(rowProps !== undefined ? { rowProps } : {})}
               {...(initialSort !== undefined ? { initialSort } : {})}

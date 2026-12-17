@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { laneNeedsOperator } from 'gas-city-dashboard-shared';
 import type { RunLane } from 'gas-city-dashboard-shared';
+import { AMBIENT } from '../../lib/ko/home';
 
 // plasmacity-dashboard-kb3 PRD §4 line 2 — "the lean-in read".
 // Body scale, ≤70ch, prose assembled from structured facts:
@@ -29,11 +30,11 @@ export interface StatusSentenceProps {
 
 function formatAge(ageMs: number): string {
   const totalMin = Math.floor(ageMs / 60_000);
-  if (totalMin < 60) return `${totalMin} min`;
+  if (totalMin < 60) return AMBIENT.ageMinutes(totalMin);
   const hours = Math.floor(totalMin / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return AMBIENT.ageHours(hours);
   const days = Math.floor(hours / 24);
-  return `${days}d`;
+  return AMBIENT.ageDays(days);
 }
 
 function deepLinkHref(lane: RunLane): string | null {
@@ -70,22 +71,21 @@ function laneToken(lane: RunLane): string {
   return lane.title;
 }
 
-function pickConcernPhrasing(lane: RunLane): string {
+function pickConcernPhrasing(lane: RunLane, ageLabel: string): string {
   if (laneNeedsOperator(lane)) {
     // Grammatically-extensible: the duration clause "for N min" attaches
     // cleanly to "has been waiting on your decision". The earlier
     // present-tense form left "22 min" stranded. (Phase 4 LOW.)
-    return 'has been waiting on your decision for';
+    return AMBIENT.waitingOnYourDecision(ageLabel);
   }
-  return 'has waited on a review verdict for';
+  return AMBIENT.waitingOnReviewVerdict(ageLabel);
 }
 
 export function StatusSentence({ topConcern }: StatusSentenceProps) {
   const { lane, ageMs } = topConcern;
   const token = laneToken(lane);
   const href = deepLinkHref(lane);
-  const phrase = pickConcernPhrasing(lane);
-  const ageLabel = formatAge(ageMs);
+  const phrase = pickConcernPhrasing(lane, formatAge(ageMs));
 
   return (
     <p className="text-body text-fg max-w-[70ch] leading-relaxed" data-testid="status-sentence">
@@ -102,7 +102,7 @@ export function StatusSentence({ topConcern }: StatusSentenceProps) {
           {token}
         </Link>
       )}{' '}
-      {phrase} {ageLabel}.
+      {phrase}
     </p>
   );
 }

@@ -11,6 +11,8 @@ import { READ_ONLY_CONTROL_TITLE, useReadOnly } from '../contexts/ReadOnlyContex
 import { useViewingAs } from '../contexts/ViewingAsContext';
 import { displayLabel } from '../hooks/aliasPriority';
 import { useCachedData } from '../hooks/useCachedData';
+import { COMMON, NAV } from '../lib/ko/common';
+import { FRAME } from '../lib/ko/frame';
 import { supervisorApi } from '../supervisor/client';
 import { ALL_VIEWS } from '../views/registry';
 import { filterEnabledViews } from '../views/resolve';
@@ -48,11 +50,11 @@ const EXPLICIT_ROUTES: ReadonlyArray<NavRoute> = [
   // plasmacity-dashboard-kb3: Home is the L0 ambient page at `/`.
   // `end: true` so the NavLink active-state matches `/` exactly
   // (otherwise every nested route would also be 'active').
-  { to: '/', label: 'Home', end: true, order: 10 },
-  { to: '/agents', label: 'Agents', order: 20 },
-  { to: '/beads', label: 'Beads', order: 30 },
-  { to: '/runs', label: 'Runs', order: 40 },
-  { to: '/mail', label: 'Mail', order: 50 },
+  { to: '/', label: NAV.home, end: true, order: 10 },
+  { to: '/agents', label: NAV.agents, order: 20 },
+  { to: '/beads', label: NAV.beads, order: 30 },
+  { to: '/runs', label: NAV.runs, order: 40 },
+  { to: '/mail', label: NAV.mail, order: 50 },
 ];
 
 const NAV_ATTENTION_DOMAINS: Readonly<Record<string, AttentionDomain>> = {
@@ -139,7 +141,7 @@ export function Header() {
           </span>
           {showSwitcher ? (
             <label className="sr-only" htmlFor="city-switcher">
-              Switch city
+              {FRAME.switchCity}
             </label>
           ) : null}
           {showSwitcher ? (
@@ -156,24 +158,24 @@ export function Header() {
                   (plasmacity-dashboard-ux-stale-city-url-no-recovery). */}
               {!activeCityKnown && selectedCity !== '' ? (
                 <option value={selectedCity} disabled>
-                  {selectedCity} (unknown)
+                  {FRAME.unknownCityOption(selectedCity)}
                 </option>
               ) : null}
               {cityItems.map((c) => (
                 <option key={c.name} value={c.name}>
                   {c.name}
-                  {c.running ? '' : ' (stopped)'}
+                  {c.running ? '' : FRAME.stoppedCitySuffix}
                 </option>
               ))}
             </select>
           ) : (
             <span className="text-label uppercase tracking-wider text-fg-muted">
-              {selectedCity || 'city'}
+              {selectedCity || COMMON.city}
             </span>
           )}
           {showReadingAs && (
             <span className="text-label uppercase tracking-wider text-accent ml-3">
-              · reading as {displayLabel(viewingAs.alias, operatorAlias)}
+              {FRAME.readingAs(displayLabel(viewingAs.alias, operatorAlias))}
             </span>
           )}
           {readOnly && (
@@ -181,7 +183,7 @@ export function Header() {
               title={READ_ONLY_CONTROL_TITLE}
               className="text-label uppercase tracking-wider text-warn ml-3"
             >
-              · read-only
+              {FRAME.readOnlyTag}
             </span>
           )}
         </div>
@@ -222,10 +224,10 @@ export function Header() {
         <button
           type="button"
           onClick={toggle}
-          aria-label={`Switch to ${resolved === 'dark' ? 'light' : 'dark'} theme`}
+          aria-label={COMMON.switchTheme(resolved !== 'dark')}
           className="text-label uppercase tracking-wider text-fg-muted hover:text-fg transition-colors duration-150 ease-out-quart focus-mark"
         >
-          {resolved === 'dark' ? 'Light' : 'Dark'}
+          {resolved === 'dark' ? COMMON.light : COMMON.dark}
         </button>
       </div>
     </header>

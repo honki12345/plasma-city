@@ -3,6 +3,7 @@ import { resolveSessionForTarget } from 'gas-city-dashboard-shared';
 import type { BeadNode } from '../lib/beadGraph';
 import { useBeadDetail } from '../hooks/useBeadDetail';
 import { useEntityLinks } from '../hooks/useEntityLinks';
+import { BEADS } from '../lib/ko/beads';
 import type { SupervisorBead } from '../supervisor/beadReads';
 import type { SupervisorSession } from '../supervisor/sessionReads';
 import { BeadBody } from './BeadBody';
@@ -68,7 +69,7 @@ export function BeadDetailModal({
         {actions}
         {liveRunnable && (
           <Button size="sm" tone="quiet" onClick={() => setRunOpen(true)}>
-            View live run
+            {BEADS.viewLiveRun}
           </Button>
         )}
       </>
@@ -79,7 +80,7 @@ export function BeadDetailModal({
       <Modal
         open={open}
         onClose={onClose}
-        title={bead?.title ?? beadId ?? 'Bead'}
+        title={bead?.title ?? beadId ?? BEADS.bead}
         caption={
           bead ? (
             <span>
@@ -98,20 +99,17 @@ export function BeadDetailModal({
       >
         {notFound ? (
           <div className="space-y-2">
-            <p className="text-fg-muted">This decision was resolved or removed.</p>
-            <p className="text-fg-faint text-sm">
-              The bead it pointed to is no longer in the supervisor — it was likely closed or pruned
-              since this link was surfaced.
-            </p>
+            <p className="text-fg-muted">{BEADS.notFound}</p>
+            <p className="text-fg-faint text-sm">{BEADS.notFoundDetail}</p>
           </div>
         ) : error ? (
           <p className="text-accent" role="alert">
             {error}
           </p>
         ) : loading && bead === null ? (
-          <p className="text-fg-muted italic">Fetching bead.</p>
+          <p className="text-fg-muted italic">{BEADS.fetchingBead}</p>
         ) : bead === null ? (
-          <p className="text-fg-muted italic">No bead.</p>
+          <p className="text-fg-muted italic">{BEADS.noBead}</p>
         ) : (
           <div className="space-y-8">
             <BeadBody bead={bead} />

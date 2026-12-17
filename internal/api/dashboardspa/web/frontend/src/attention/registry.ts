@@ -18,6 +18,7 @@ import {
 import { elapsedSince, formatElapsed } from './elapsed';
 import { runDetailHref } from '../supervisor/runHref';
 import { agentNeedsYouReasonLabel } from './agentNeedsYou';
+import { ATTENTION } from '../lib/ko/attention';
 import type {
   AgentResponse,
   Bead,
@@ -252,7 +253,7 @@ function deriveRunsAttention(facts: RunsAttentionFacts | undefined): readonly At
     items.push(
       domainAttention('runs', {
         id: 'runs:unavailable',
-        title: 'Run data unavailable',
+        title: ATTENTION.runDataUnavailable,
         summary: facts.error,
         href: '/runs',
       }),
@@ -276,7 +277,7 @@ function deriveRunsAttention(facts: RunsAttentionFacts | undefined): readonly At
         'runs',
         {
           id: 'runs:partial',
-          title: 'Run list incomplete',
+          title: ATTENTION.runListIncomplete,
           href: '/runs',
         },
         freshness,
@@ -290,7 +291,7 @@ function deriveRunsAttention(facts: RunsAttentionFacts | undefined): readonly At
         'runs',
         {
           id: `runs:${lane.id}:health-unavailable`,
-          title: `${lane.title} health unavailable`,
+          title: ATTENTION.runHealthUnavailable(lane.title),
           summary: lane.health.error,
           href: runDetailHref(lane.id, lane.scope),
         },
@@ -308,7 +309,7 @@ function deriveRunsAttention(facts: RunsAttentionFacts | undefined): readonly At
     items.push(
       domainAttention('runs', {
         id: `runs:${run.id}:blocked`,
-        title: `${run.title} blocked`,
+        title: ATTENTION.runBlocked(run.title),
         summary: run.reason,
         href: runDetailHref(run.id, run.scope),
       }),
@@ -330,7 +331,7 @@ function deriveAgentsAttention(facts: AgentsAttentionFacts | undefined): readonl
     items.push(
       domainUnavailable('agents', {
         id: 'agents:unavailable',
-        title: 'Agent data unavailable',
+        title: ATTENTION.agentDataUnavailable,
         summary: facts.error,
         href: '/agents',
       }),
@@ -341,7 +342,7 @@ function deriveAgentsAttention(facts: AgentsAttentionFacts | undefined): readonl
     items.push(
       domainUnavailable('agents', {
         id: 'agents:partial',
-        title: 'Agent list incomplete',
+        title: ATTENTION.agentListIncomplete,
         href: '/agents',
       }),
     );
@@ -350,7 +351,7 @@ function deriveAgentsAttention(facts: AgentsAttentionFacts | undefined): readonl
     items.push(
       domainUnavailable('agents', {
         id: 'agents:pending-unavailable',
-        title: 'Agent pending state unavailable',
+        title: ATTENTION.agentPendingUnavailable,
         summary: facts.pendingError,
         href: '/agents',
       }),
@@ -386,7 +387,7 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
     items.push(
       domainAttention('beads', {
         id: 'beads:unavailable',
-        title: 'Bead data unavailable',
+        title: ATTENTION.beadDataUnavailable,
         summary: facts.error,
         href: '/beads',
       }),
@@ -396,7 +397,7 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
     items.push(
       domainWatch('beads', {
         id: 'beads:partial',
-        title: 'Bead list incomplete',
+        title: ATTENTION.beadListIncomplete,
         href: '/beads',
       }),
     );
@@ -405,7 +406,7 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
     items.push(
       domainAttention('beads', {
         id: 'beads:decisions-unavailable',
-        title: 'Decision queue unavailable',
+        title: ATTENTION.decisionQueueUnavailable,
         summary: facts.decisionsError,
         href: '/beads',
       }),
@@ -415,7 +416,7 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
     items.push(
       domainAttention('beads', {
         id: 'beads:escalations-unavailable',
-        title: 'Escalation queue unavailable',
+        title: ATTENTION.escalationQueueUnavailable,
         summary: facts.escalationsError,
         href: '/beads',
       }),
@@ -459,16 +460,7 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
 
 /** The glyph+word noun for a bead-attention reason (DESIGN.md §Status). */
 function beadAttentionWord(reason: BeadAttentionReason): string {
-  switch (reason) {
-    case 'escalated':
-      return 'escalated';
-    case 'stalled':
-      return 'stalled';
-    case 'waiting-human':
-      return 'waiting';
-    case 'ready-unclaimed':
-      return 'unclaimed';
-  }
+  return ATTENTION.beadReason[reason];
 }
 
 function beadHref(beadId: string): string {
@@ -513,7 +505,7 @@ function deriveMailAttention(facts: MailAttentionFacts | undefined): readonly At
     items.push(
       domainAttention('mail', {
         id: 'mail:unavailable',
-        title: 'Mail data unavailable',
+        title: ATTENTION.mailDataUnavailable,
         summary: facts.error,
         href: '/mail',
       }),
@@ -523,7 +515,7 @@ function deriveMailAttention(facts: MailAttentionFacts | undefined): readonly At
     items.push(
       domainWatch('mail', {
         id: 'mail:partial',
-        title: 'Mail list incomplete',
+        title: ATTENTION.mailListIncomplete,
         href: '/mail',
       }),
     );
@@ -543,8 +535,8 @@ function deriveMailAttention(facts: MailAttentionFacts | undefined): readonly At
         id: `mail:${message.id}:${stale ? 'unread-stale' : 'unread'}`,
         title: message.subject,
         summary: stale
-          ? `from ${message.from}, unread for ${formatElapsed(staleAgeMs)}`
-          : `from ${message.from}`,
+          ? ATTENTION.mailFromUnreadFor(message.from, formatElapsed(staleAgeMs))
+          : ATTENTION.mailFrom(message.from),
         href: mailHref(message.id),
         updatedAt: message.created_at,
       }),
@@ -568,7 +560,7 @@ function deriveActivityAttention(
     items.push(
       domainAttention('activity', {
         id: 'activity:deploys-unavailable',
-        title: 'Deploy data unavailable',
+        title: ATTENTION.deployDataUnavailable,
         summary: facts.deploysError,
         href: '/activity',
       }),
@@ -578,7 +570,7 @@ function deriveActivityAttention(
     items.push(
       domainWatch('activity', {
         id: 'activity:events-degraded',
-        title: 'Event stream degraded',
+        title: ATTENTION.eventStreamDegraded,
         summary: facts.eventsDegraded,
         href: '/activity',
       }),
@@ -588,7 +580,7 @@ function deriveActivityAttention(
     items.push(
       domainWatch('activity', {
         id: 'activity:events-unavailable',
-        title: 'Event history unavailable',
+        title: ATTENTION.eventHistoryUnavailable,
         summary: facts.eventsError,
         href: '/activity',
       }),
@@ -598,7 +590,7 @@ function deriveActivityAttention(
     items.push(
       domainWatch('activity', {
         id: 'activity:events-partial',
-        title: 'Event history incomplete',
+        title: ATTENTION.eventHistoryIncomplete,
         href: '/activity',
       }),
     );
@@ -611,7 +603,7 @@ function deriveActivityAttention(
     items.push(
       domainAttention('activity', {
         id: 'activity:failed-marker',
-        title: 'Deploy failed marker present',
+        title: ATTENTION.deployFailedMarker,
         href: '/activity',
       }),
     );
@@ -621,7 +613,7 @@ function deriveActivityAttention(
       items.push(
         domainAttention('activity', {
           id: `activity:deploy:${deploy.at}:failed`,
-          title: 'Deploy failed',
+          title: ATTENTION.deployFailed,
           summary: deploy.detail,
           href: '/activity',
           updatedAt: deploy.at,
@@ -631,7 +623,7 @@ function deriveActivityAttention(
       items.push(
         domainWatch('activity', {
           id: `activity:deploy:${deploy.at}:in-progress`,
-          title: 'Deploy in progress',
+          title: ATTENTION.deployInProgress,
           summary: deploy.detail,
           href: '/activity',
           updatedAt: deploy.at,
@@ -678,7 +670,7 @@ function deriveHealthAttention(facts: HealthAttentionFacts | undefined): readonl
     items.push(
       healthAttention({
         id: 'health:dashboard-health-unavailable',
-        title: 'Dashboard health unavailable',
+        title: ATTENTION.dashboardHealthUnavailable,
         summary: facts.dashboardError,
       }),
     );
@@ -695,7 +687,7 @@ function deriveHealthAttention(facts: HealthAttentionFacts | undefined): readonl
     items.push(
       healthWatch({
         id: 'health:dolt-noms-unavailable',
-        title: 'Dolt-noms trend unavailable',
+        title: ATTENTION.doltTrendUnavailable,
         summary: facts.trend.reason,
       }),
     );
@@ -712,7 +704,7 @@ function appendSupervisorAttention(
     items.push(
       healthAttention({
         id: 'health:supervisor-unreachable',
-        title: 'Supervisor unreachable',
+        title: ATTENTION.supervisorUnreachable,
         summary: supervisor.error,
       }),
     );
@@ -724,7 +716,7 @@ function appendSupervisorAttention(
     items.push(
       healthAttention({
         id: 'health:supervisor-not-ok',
-        title: `Supervisor ${data.status}`,
+        title: ATTENTION.supervisorStatus(data.status),
       }),
     );
   }
@@ -732,8 +724,8 @@ function appendSupervisorAttention(
     items.push(
       healthWatch({
         id: 'health:supervisor-city-missing',
-        title: 'Supervisor city missing',
-        summary: 'city was absent from generated supervisor health',
+        title: ATTENTION.supervisorCityMissing,
+        summary: ATTENTION.supervisorCityMissingDetail,
       }),
     );
   }
@@ -741,8 +733,8 @@ function appendSupervisorAttention(
     items.push(
       healthWatch({
         id: 'health:supervisor-version-missing',
-        title: 'Supervisor version missing',
-        summary: 'version was absent from generated supervisor health',
+        title: ATTENTION.supervisorVersionMissing,
+        summary: ATTENTION.supervisorVersionMissingDetail,
       }),
     );
   }
@@ -754,8 +746,8 @@ function appendDashboardProcessAttention(items: AttentionItem[], health: SystemH
     items.push(
       healthAttention({
         id: 'health:dashboard-process-starting',
-        title: 'Dashboard process just restarted',
-        summary: `${admin.uptime_sec}s uptime`,
+        title: ATTENTION.dashboardJustRestarted,
+        summary: ATTENTION.uptimeSeconds(admin.uptime_sec),
       }),
     );
   }
@@ -764,7 +756,7 @@ function appendDashboardProcessAttention(items: AttentionItem[], health: SystemH
     items.push(
       healthAttention({
         id: 'health:dashboard-process-rss-high',
-        title: 'Dashboard RSS high',
+        title: ATTENTION.dashboardRssHigh,
         summary: formatBytes(admin.rss.value),
       }),
     );
@@ -775,7 +767,7 @@ function appendDashboardProcessAttention(items: AttentionItem[], health: SystemH
     items.push(
       healthWatch({
         id: 'health:dashboard-process-rss-elevated',
-        title: 'Dashboard RSS elevated',
+        title: ATTENTION.dashboardRssElevated,
         summary: formatBytes(admin.rss.value),
       }),
     );
@@ -785,7 +777,7 @@ function appendDashboardProcessAttention(items: AttentionItem[], health: SystemH
     items.push(
       healthAttention({
         id: 'health:dashboard-process-heap-high',
-        title: 'Dashboard heap high',
+        title: ATTENTION.dashboardHeapHigh,
         summary: formatBytes(admin.heap_used_bytes),
       }),
     );
@@ -793,7 +785,7 @@ function appendDashboardProcessAttention(items: AttentionItem[], health: SystemH
     items.push(
       healthWatch({
         id: 'health:dashboard-process-heap-elevated',
-        title: 'Dashboard heap elevated',
+        title: ATTENTION.dashboardHeapElevated,
         summary: formatBytes(admin.heap_used_bytes),
       }),
     );
@@ -809,16 +801,16 @@ function appendHostAttention(items: AttentionItem[], health: SystemHealth): void
     items.push(
       healthAttention({
         id: 'health:memory-critical',
-        title: 'Host memory critical',
-        summary: `${Math.round(memoryRatio * 100)}% free`,
+        title: ATTENTION.hostMemoryCritical,
+        summary: ATTENTION.memoryFree(Math.round(memoryRatio * 100)),
       }),
     );
   } else if (memoryRatio !== null && memoryRatio < 0.1) {
     items.push(
       healthWatch({
         id: 'health:memory-low',
-        title: 'Host memory low',
-        summary: `${Math.round(memoryRatio * 100)}% free`,
+        title: ATTENTION.hostMemoryLow,
+        summary: ATTENTION.memoryFree(Math.round(memoryRatio * 100)),
       }),
     );
   }
@@ -831,16 +823,16 @@ function appendHostAttention(items: AttentionItem[], health: SystemHealth): void
     items.push(
       healthAttention({
         id: 'health:load-high',
-        title: 'Host load high',
-        summary: `${loadAverage.toFixed(2)} load across ${health.host.cpu_count} CPUs`,
+        title: ATTENTION.hostLoadHigh,
+        summary: ATTENTION.loadAcross(loadAverage.toFixed(2), health.host.cpu_count),
       }),
     );
   } else if (loadRatio !== null && loadRatio > 1) {
     items.push(
       healthWatch({
         id: 'health:load-elevated',
-        title: 'Host load elevated',
-        summary: `${loadAverage.toFixed(2)} load across ${health.host.cpu_count} CPUs`,
+        title: ATTENTION.hostLoadElevated,
+        summary: ATTENTION.loadAcross(loadAverage.toFixed(2), health.host.cpu_count),
       }),
     );
   }

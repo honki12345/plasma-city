@@ -21,6 +21,7 @@ import {
 import { ReadOnlyProvider, resolveReadOnly } from './contexts/ReadOnlyContext';
 import { ViewingAsProvider } from './contexts/ViewingAsContext';
 import { useCachedData } from './hooks/useCachedData';
+import { FRAME } from './lib/ko/frame';
 import { RunSummaryProvider, useRunSummary } from './runs/runSummarySubscription';
 import { ALL_VIEWS } from './views/registry';
 import { filterEnabledViews, resolveDefaultViewWithLogging } from './views/resolve';
@@ -192,8 +193,7 @@ function ConfigErrorBanner({ message }: { message: string }) {
       role="alert"
       className="mb-8 border border-warn/40 rounded-sm px-4 py-3 text-body text-fg-muted"
     >
-      <span className="text-warn">config unavailable:</span> {message} · some controls may be
-      disabled until it loads.
+      <span className="text-warn">{FRAME.configUnavailable}</span> {message} · {FRAME.configHint}
     </section>
   );
 }
@@ -202,9 +202,9 @@ function NotFoundPage() {
   return (
     <section aria-labelledby="not-found-title" className="space-y-3">
       <h1 id="not-found-title" className="text-5xl font-semibold tracking-tight text-fg">
-        Page not found
+        {FRAME.notFoundTitle}
       </h1>
-      <p className="text-title text-fg-muted">No dashboard route matches this path.</p>
+      <p className="text-title text-fg-muted">{FRAME.notFoundBody}</p>
     </section>
   );
 }

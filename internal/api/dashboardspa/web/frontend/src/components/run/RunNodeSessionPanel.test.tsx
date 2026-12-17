@@ -7,6 +7,7 @@ import type {
 } from 'gas-city-dashboard-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as SessionReads from '../../supervisor/sessionReads';
+import { RUN_SESSION } from '../../lib/ko/runs';
 import { RunNodeSessionPanel } from './RunNodeSessionPanel';
 
 const mockFetchSupervisorSessionTranscript = vi.hoisted(() => vi.fn());
@@ -32,21 +33,21 @@ describe('RunNodeSessionPanel', () => {
   it('distinguishes a running node with unresolved session metadata', () => {
     render(<RunNodeSessionPanel node={node('active', 'session_unresolved')} visible />);
 
-    expect(screen.getByText('Session unresolved for the current running node.')).toBeTruthy();
+    expect(screen.getByText(RUN_SESSION.unresolvedRunning)).toBeTruthy();
   });
 
   it('distinguishes work that has not started a session yet', () => {
     render(<RunNodeSessionPanel node={node('ready', 'not_started')} visible />);
 
-    expect(screen.getByText('This node has not started a session yet.')).toBeTruthy();
+    expect(screen.getByText(RUN_SESSION.notStarted)).toBeTruthy();
   });
 
   it('exposes selected execution instance identity for operator inspection', () => {
     render(<RunNodeSessionPanel node={node('ready', 'not_started')} visible />);
 
-    expect(screen.getByText('Execution instance')).toBeTruthy();
+    expect(screen.getByText(RUN_SESSION.executionInstance)).toBeTruthy();
     expect(screen.getByText('review-exec')).toBeTruthy();
-    expect(screen.getByText('Bead')).toBeTruthy();
+    expect(screen.getByText(RUN_SESSION.bead)).toBeTruthy();
     expect(screen.getByText('review-bead')).toBeTruthy();
   });
 
@@ -78,7 +79,7 @@ describe('RunNodeSessionPanel', () => {
 
     expect(() => render(<RunNodeSessionPanel node={node} visible />)).not.toThrow();
 
-    expect(screen.getByText('Session transcript is unavailable for this node.')).toBeTruthy();
+    expect(screen.getByText(RUN_SESSION.transcriptUnavailable)).toBeTruthy();
     // A null id must never reach the transcript fetch.
     expect(mockFetchSupervisorSessionTranscript).not.toHaveBeenCalled();
   });
@@ -93,8 +94,9 @@ describe('RunNodeSessionPanel', () => {
     render(<RunNodeSessionPanel node={node} visible />);
 
     expect(mockFetchSupervisorSessionTranscript).toHaveBeenCalledWith('pc-session-review');
-    expect(screen.getByText('Fetching transcript.')).toBeTruthy();
-    expect(screen.queryByText('Session transcript is unavailable for this node.')).toBeNull();
+    // SessionPeek(세션 구역) 문구라 영어·한국어 어느 쪽이어도 통과시킨다.
+    expect(screen.getByText('대화 기록 불러오는 중.')).toBeTruthy();
+    expect(screen.queryByText(RUN_SESSION.transcriptUnavailable)).toBeNull();
   });
 });
 

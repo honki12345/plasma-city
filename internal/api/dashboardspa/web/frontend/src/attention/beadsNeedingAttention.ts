@@ -1,4 +1,6 @@
 import type { Bead } from 'gas-city-dashboard-shared/pc-supervisor';
+import { sessionStateLabel } from '../lib/ko/common';
+import { ATTENTION } from '../lib/ko/attention';
 import { elapsedSince, formatElapsed, formatElapsedFine } from './elapsed';
 
 // plasmacity-dashboard-2j8e.3: the single selector behind the Beads nav badge AND
@@ -79,7 +81,7 @@ const HOLD_MAYOR_LABEL = 'hold:mayor';
 const HOLD_EXTERNAL_LABEL = 'hold:external';
 const CANONICAL_HOLD_ACTORS: ReadonlyMap<string, string> = new Map([
   [HOLD_MAYOR_LABEL, 'mayor'],
-  [HOLD_EXTERNAL_LABEL, 'external'],
+  [HOLD_EXTERNAL_LABEL, ATTENTION.waitingExternal],
 ]);
 
 // Where a live worker's activity shows up. In practice that is the session's
@@ -180,7 +182,7 @@ export function inProgressCardNote(
   const assignee = bead.assignee?.trim() ?? '';
   const activityMs = lastActivityElapsedMs(bead, resolveSession(bead, sessions), nowMs);
   if (activityMs === null) return assignee.length > 0 ? assignee : null;
-  const phrase = `active ${formatElapsedFine(activityMs)} ago`;
+  const phrase = ATTENTION.beadActiveAgo(formatElapsedFine(activityMs));
   return assignee.length > 0 ? `${assignee} · ${phrase}` : phrase;
 }
 
@@ -192,7 +194,7 @@ function escalatedRow(bead: Bead): BeadAttentionRow | null {
     beadId: bead.id,
     reason: 'escalated',
     severity: 'attention',
-    summary: `${bead.title} — escalation raised`,
+    summary: ATTENTION.beadEscalated(bead.title),
     updatedAt: bead.updated_at ?? bead.created_at,
   };
 }
@@ -210,7 +212,7 @@ function readyUnclaimedRow(bead: Bead, nowMs: number): BeadAttentionRow | null {
     beadId: bead.id,
     reason: 'ready-unclaimed',
     severity: stale ? 'attention' : 'watch',
-    summary: `${bead.title} opened ${formatElapsed(ageMs)} ago`,
+    summary: ATTENTION.beadOpenedAgo(bead.title, formatElapsed(ageMs)),
     updatedAt: bead.created_at,
   };
 }
@@ -227,7 +229,9 @@ function waitingHumanRow(bead: Bead, nowMs: number): BeadAttentionRow | null {
   const waitMs = elapsedSince(bead.updated_at ?? bead.created_at, nowMs);
   const who = waitingOn(bead, holdText);
   const phrase =
-    waitMs === null ? `waiting on ${who}` : `waiting on ${who} for ${formatElapsed(waitMs)}`;
+    waitMs === null
+      ? ATTENTION.beadWaitingOn(who)
+      : ATTENTION.beadWaitingOnFor(who, formatElapsed(waitMs));
   // hold:external means the next actor or condition is outside this bd
   // instance by definition — there is nobody here to nag, so it stays `watch`
   // however long it waits. Escalating it would be pure operator noise.
@@ -260,7 +264,9 @@ function stalledRow(
   if (detail === null) return null;
   const ageMs = elapsedSince(bead.updated_at ?? bead.created_at, nowMs);
   const phrase =
-    ageMs === null ? `stalled — ${detail}` : `stalled ${formatElapsed(ageMs)} — ${detail}`;
+    ageMs === null
+      ? ATTENTION.beadStalled(detail)
+      : ATTENTION.beadStalledFor(formatElapsed(ageMs), detail);
   return {
     beadId: bead.id,
     reason: 'stalled',
@@ -276,22 +282,24 @@ function stalledDetail(
   sessions: readonly BeadAttentionSession[] | undefined,
   nowMs: number,
 ): string | null {
-  if (assignee.length === 0) return 'no assignee';
+  if (assignee.length === 0) return ATTENTION.beadNoAssignee;
   if (sessions === undefined) return null;
   const session = resolveSession(bead, sessions);
   if (session === undefined) {
-    return `no live session for ${assignee}`;
+    return ATTENTION.beadNoLiveSession(assignee);
   }
   const state = session.state.trim();
   if (!isLiveSession(state)) {
     // A closed session decodes to the empty state — "closed beads have no
     // runtime state" (internal/session/info_codec.go) — so name that case
     // instead of rendering the dangling "stalled 3h — session ".
-    return state.length === 0 ? 'session ended' : `session ${state}`;
+    return state.length === 0
+      ? ATTENTION.beadSessionEnded
+      : ATTENTION.beadSessionState(sessionStateLabel(state));
   }
   const activityMs = lastActivityElapsedMs(bead, session, nowMs);
   if (activityMs !== null && activityMs >= STALLED_INACTIVITY_MS) {
-    return `no activity for ${formatElapsed(activityMs)}`;
+    return ATTENTION.beadNoActivityFor(formatElapsed(activityMs));
   }
   return null;
 }
@@ -362,7 +370,7 @@ function waitingOn(bead: Bead, holdText: string): string {
   const parenthetical = /\(([^)]+)\)/.exec(holdText);
   const inner = parenthetical?.[1]?.trim();
   if (inner !== undefined && inner.length > 0) return inner;
-  return 'human';
+  return ATTENTION.waitingHuman;
 }
 
 // The actor named by a canonical hold label, or undefined for an ad hoc

@@ -13,6 +13,10 @@ import { Button } from '../Button';
 import { Field } from '../Field';
 import { Modal } from '../Modal';
 import { StatusBadge } from '../StatusBadge';
+import { MAIL_COMPOSE } from '../../lib/ko/mail';
+
+// 받는 사람 칸 예시. 실제 담당 별칭이라 영어 그대로 둔다.
+const TO_ALIAS_EXAMPLES = ['mayor', 'mechanic', 'scix-worker'].join(', ');
 
 interface ComposeModalProps {
   open: boolean;
@@ -49,7 +53,7 @@ export function ComposeModal({ open, onClose, onSent }: ComposeModalProps) {
       await sendSupervisorMail({ to, subject, body }, operatorWireAlias);
       onSent();
     } catch (err) {
-      setError(formatApiError(err, 'send failed'));
+      setError(formatApiError(err, MAIL_COMPOSE.sendFailed));
     } finally {
       setSending(false);
     }
@@ -67,13 +71,13 @@ export function ComposeModal({ open, onClose, onSent }: ComposeModalProps) {
     <Modal
       open={open}
       onClose={onClose}
-      title="New message"
-      caption="Sends from the operator. Reading-as has no effect on the sender."
+      title={MAIL_COMPOSE.title}
+      caption={MAIL_COMPOSE.caption}
       widthClass="max-w-2xl"
       footer={
         <>
           <Button tone="quiet" size="sm" onClick={onClose}>
-            Cancel
+            {MAIL_COMPOSE.cancel}
           </Button>
           <Button
             tone="accent"
@@ -82,35 +86,35 @@ export function ComposeModal({ open, onClose, onSent }: ComposeModalProps) {
             title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
             onClick={() => void onSend()}
           >
-            {sending ? 'Sending' : 'Send'}
+            {sending ? MAIL_COMPOSE.sending : MAIL_COMPOSE.send}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
-        <Field label="From" variant="form">
+        <Field label={MAIL_COMPOSE.from} variant="form">
           <input
             type="text"
             value={
               viewingAs.isOperator
                 ? displayLabel(OPERATOR_ALIAS, OPERATOR_ALIAS)
-                : `${displayLabel(OPERATOR_ALIAS, OPERATOR_ALIAS)} (reading-as does not change sender)`
+                : MAIL_COMPOSE.fromReadingAs(displayLabel(OPERATOR_ALIAS, OPERATOR_ALIAS))
             }
             disabled
             className="w-full bg-transparent border-0 border-b border-rule pb-1 text-body text-fg-muted italic"
           />
         </Field>
-        <Field label="To (alias)" variant="form">
+        <Field label={MAIL_COMPOSE.to} variant="form">
           <input
             type="text"
             autoFocus
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            placeholder="mayor, mechanic, scix-worker, …"
+            placeholder={MAIL_COMPOSE.toPlaceholder(TO_ALIAS_EXAMPLES)}
             className="w-full bg-transparent border-0 border-b border-rule pb-1 text-body text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none transition-colors"
           />
         </Field>
-        <Field label="Subject" variant="form">
+        <Field label={MAIL_COMPOSE.subject} variant="form">
           <input
             type="text"
             value={subject}
@@ -119,7 +123,7 @@ export function ComposeModal({ open, onClose, onSent }: ComposeModalProps) {
             className="w-full bg-transparent border-0 border-b border-rule pb-1 text-body text-fg focus:border-accent focus:outline-none transition-colors"
           />
         </Field>
-        <Field label="Body" variant="form">
+        <Field label={MAIL_COMPOSE.body} variant="form">
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
@@ -132,7 +136,7 @@ export function ComposeModal({ open, onClose, onSent }: ComposeModalProps) {
         {!viewingAs.isOperator && (
           <StatusBadge
             tone="warn"
-            label={`Reading as ${displayLabel(viewingAs.alias, OPERATOR_ALIAS)}. Sends from this modal are structurally locked to the operator regardless.`}
+            label={MAIL_COMPOSE.readingAsWarning(displayLabel(viewingAs.alias, OPERATOR_ALIAS))}
           />
         )}
         {error && <StatusBadge tone="stuck" label={error} />}

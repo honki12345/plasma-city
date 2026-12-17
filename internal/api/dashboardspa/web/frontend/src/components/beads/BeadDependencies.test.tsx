@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DashboardBead, BeadStatus } from 'gas-city-dashboard-shared';
 import { buildBeadGraph } from '../../lib/beadGraph';
+import { BEADS } from '../../lib/ko/beads';
 import { BeadDependencies } from './BeadDependencies';
 
 // plasmacity-dashboard-14s1: the needs/blocks dependency view moved off the
@@ -38,7 +39,7 @@ describe('BeadDependencies', () => {
     // B needs A; both inside the window, so A resolves to a navigable row.
     const node = nodeFor('B', [bead('A', 'closed'), bead('B', 'open', { needs: ['A'] })]);
     render(<BeadDependencies node={node} onOpenBead={onOpenBead} />);
-    fireEvent.click(screen.getByTitle('Open A'));
+    fireEvent.click(screen.getByTitle(BEADS.openTitle('A')));
     expect(onOpenBead).toHaveBeenCalledWith('A');
   });
 
@@ -47,7 +48,7 @@ describe('BeadDependencies', () => {
     const node = nodeFor('A', [bead('A', 'closed'), bead('B', 'open', { needs: ['A'] })]);
     render(<BeadDependencies node={node} onOpenBead={onOpenBead} />);
     // A's downstream "blocks" set contains B.
-    fireEvent.click(screen.getByTitle('Open B'));
+    fireEvent.click(screen.getByTitle(BEADS.openTitle('B')));
     expect(onOpenBead).toHaveBeenCalledWith('B');
   });
 
@@ -65,13 +66,13 @@ describe('BeadDependencies', () => {
   it('marks an unresolved upstream edge with no navigation target', () => {
     const node = nodeFor('B', [bead('B', 'open', { needs: ['GHOST'] })]);
     render(<BeadDependencies node={node} onOpenBead={vi.fn()} />);
-    expect(screen.queryByTitle('Open GHOST')).toBeNull();
-    expect(screen.getByText('unresolved')).toBeTruthy();
+    expect(screen.queryByTitle(BEADS.openTitle('GHOST'))).toBeNull();
+    expect(screen.getByText(BEADS.unresolved)).toBeTruthy();
   });
 
   it('states plainly when there are no dependencies', () => {
     const node = nodeFor('A', [bead('A', 'open')]);
     render(<BeadDependencies node={node} />);
-    expect(screen.getByText(/no dependencies/i)).toBeTruthy();
+    expect(screen.getByText(BEADS.noDependencies)).toBeTruthy();
   });
 });

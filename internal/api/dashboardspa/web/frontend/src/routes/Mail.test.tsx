@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AgentPanel } from '../components/AgentPanel';
 import type { AliasBucket } from '../hooks/aliasPriority';
+import { AGENT_PANEL } from '../lib/ko/agents';
 
 // plasmacity-dashboard-5gg: Mail agent panel degraded-state footnote.
 //
@@ -46,8 +47,8 @@ describe('AgentPanel — degraded-state footnote', () => {
       sessionsUnavailable: false,
     });
     // Expand the panel to see the footnote region.
-    fireEvent.click(screen.getByRole('button', { name: /agents/i }));
-    expect(screen.queryByText(/agent list.*unavailable/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: AGENT_PANEL.toggleCollapsed }));
+    expect(screen.queryByText(/불러오지 못했습니다/)).toBeNull();
   });
 
   it('renders the "mail-derived aliases only" copy when sessionsUnavailable AND non-operator aliases are visible', () => {
@@ -56,12 +57,12 @@ describe('AgentPanel — degraded-state footnote', () => {
       { tier: 'active', aliases: ['mechanic', 'scix-worker'] },
     ];
     renderPanel({ buckets, sessionsUnavailable: true });
-    fireEvent.click(screen.getByRole('button', { name: /agents/i }));
+    fireEvent.click(screen.getByRole('button', { name: AGENT_PANEL.toggleCollapsed }));
     expect(
-      screen.getByText(/agent list unavailable; showing mail-derived aliases only/i),
+      screen.getByText(AGENT_PANEL.sessionsUnavailable),
     ).toBeTruthy();
     // The broader copy must NOT appear simultaneously.
-    expect(screen.queryByText(/agent list and mail history both unavailable/i)).toBeNull();
+    expect(screen.queryByText(AGENT_PANEL.bothUnavailable)).toBeNull();
   });
 
   it('renders the broader "agent list and mail history both unavailable" copy when only the operator entry is visible', () => {
@@ -69,11 +70,11 @@ describe('AgentPanel — degraded-state footnote', () => {
     // bucket is the operator-only 'you' tier.
     const buckets: AliasBucket[] = [{ tier: 'you', aliases: ['stephanie'] }];
     renderPanel({ buckets, sessionsUnavailable: true });
-    fireEvent.click(screen.getByRole('button', { name: /agents/i }));
-    expect(screen.getByText(/agent list and mail history both unavailable/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: AGENT_PANEL.toggleCollapsed }));
+    expect(screen.getByText(AGENT_PANEL.bothUnavailable)).toBeTruthy();
     // The narrower copy must NOT appear simultaneously — that's the
     // misleading-copy regression the bead flagged.
-    expect(screen.queryByText(/showing mail-derived aliases only/i)).toBeNull();
+    expect(screen.queryByText(AGENT_PANEL.sessionsUnavailable)).toBeNull();
   });
 
   it('does not render any degraded-state footnote while loading=true', () => {
@@ -81,8 +82,8 @@ describe('AgentPanel — degraded-state footnote', () => {
     // aliases" / "Loading more agents" instead of the terminal copy.
     const buckets: AliasBucket[] = [{ tier: 'you', aliases: ['stephanie'] }];
     renderPanel({ buckets, sessionsUnavailable: true, loading: true });
-    fireEvent.click(screen.getByRole('button', { name: /agents/i }));
-    expect(screen.queryByText(/agent list unavailable/i)).toBeNull();
-    expect(screen.queryByText(/agent list and mail history both unavailable/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: AGENT_PANEL.toggleCollapsed }));
+    expect(screen.queryByText(AGENT_PANEL.sessionsUnavailable)).toBeNull();
+    expect(screen.queryByText(AGENT_PANEL.bothUnavailable)).toBeNull();
   });
 });

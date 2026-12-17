@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { EntityLinkView, LinkNode, LinkNodeType } from 'gas-city-dashboard-shared';
 import { formatRelative } from '../hooks/time';
+import { BEADS } from '../lib/ko/beads';
 
 // Reusable "Related" section (R5). One component woven into the foot of
 // AgentDetail, FormulaRunDetail, and BeadDetailModal.
@@ -39,14 +40,7 @@ const GROUP_ORDER: LinkNodeType[] = [
   'order_run',
 ];
 
-const GROUP_LABEL: Record<LinkNodeType, string> = {
-  bead: 'Beads',
-  session: 'Sessions',
-  github_pr: 'Pull requests',
-  github_issue: 'Issues',
-  formula_run: 'Formula runs',
-  order_run: 'Order runs',
-};
+const GROUP_LABEL: Record<LinkNodeType, string> = BEADS.groups;
 
 export interface RelatedEntitiesProps {
   view: EntityLinkView | null;
@@ -73,11 +67,11 @@ export function RelatedEntities({ view, loading, error, now, onOpenBead }: Relat
   return (
     <section className="mt-12">
       <header className="flex items-baseline justify-between mb-4 gap-3">
-        <h2 className="text-label uppercase tracking-wider text-fg-faint">Related</h2>
+        <h2 className="text-label uppercase tracking-wider text-fg-faint">{BEADS.related}</h2>
         <div className="flex items-baseline gap-3 min-w-0">
           {view && view.asOf && (
             <span className="text-label uppercase tracking-wider text-fg-faint tnum shrink-0">
-              as of {formatRelative(view.asOf, now)}
+              {BEADS.asOf(formatRelative(view.asOf, now))}
             </span>
           )}
           <SummaryLine loading={loading} counts={counts} showMark={showMark} />
@@ -89,14 +83,14 @@ export function RelatedEntities({ view, loading, error, now, onOpenBead }: Relat
           {error}
         </p>
       ) : loading && view === null ? (
-        <p className="text-body text-fg-muted italic">Loading related entities.</p>
+        <p className="text-body text-fg-muted italic">{BEADS.relatedLoading}</p>
       ) : view === null || groups.length === 0 ? (
-        <p className="text-body text-fg-muted italic">No related entities.</p>
+        <p className="text-body text-fg-muted italic">{BEADS.relatedNone}</p>
       ) : (
         <>
           {view.partial && (
             <p className="text-label uppercase tracking-wider text-warn mb-4" role="status">
-              Partial: some sources did not load. Links may be incomplete.
+              {BEADS.relatedPartial}
             </p>
           )}
           <button
@@ -105,7 +99,7 @@ export function RelatedEntities({ view, loading, error, now, onOpenBead }: Relat
             className="text-label uppercase tracking-wider text-fg-faint hover:text-fg focus-mark mb-4"
             aria-expanded={expanded}
           >
-            {expanded ? 'Hide detail' : 'Show detail'}
+            {expanded ? BEADS.hideDetail : BEADS.showDetail}
           </button>
           {expanded && (
             <div className="space-y-8">
@@ -139,10 +133,10 @@ function SummaryLine({
     return <span className="text-label uppercase tracking-wider text-fg-faint">·</span>;
   }
   const parts: string[] = [];
-  if (counts.resolved > 0) parts.push(`${counts.resolved} resolved`);
-  if (counts.unresolved > 0) parts.push(`${counts.unresolved} unresolved`);
-  if (counts.candidates > 0) parts.push(`${counts.candidates} candidates`);
-  const text = parts.length > 0 ? parts.join(', ') : 'none';
+  if (counts.resolved > 0) parts.push(BEADS.resolvedCount(counts.resolved));
+  if (counts.unresolved > 0) parts.push(BEADS.unresolvedCount(counts.unresolved));
+  if (counts.candidates > 0) parts.push(BEADS.candidatesCount(counts.candidates));
+  const text = parts.length > 0 ? parts.join(', ') : BEADS.none;
   // The single aggregate maroon mark (One Mark Rule): the unresolved count
   // crossing the threshold is the one loud moment in this section.
   return (
@@ -189,7 +183,7 @@ function RelatedGroup({
         ))}
       </ul>
       {overflow > 0 && (
-        <p className="text-label uppercase tracking-wider text-fg-faint mt-2">+ {overflow} more</p>
+        <p className="text-label uppercase tracking-wider text-fg-faint mt-2">{BEADS.more(overflow)}</p>
       )}
     </div>
   );
@@ -256,7 +250,7 @@ function NodeLink({
         type="button"
         onClick={() => onOpenBead(node.ref)}
         className={className}
-        title={`Open ${node.ref}`}
+        title={BEADS.openTitle(node.ref)}
       >
         {label}
       </button>
@@ -287,9 +281,9 @@ function NodeLink({
 
 function unresolvedLabel(node: LinkNode): string {
   if (node.candidateCount !== undefined && node.candidateCount > 1) {
-    return `${node.candidateCount} candidates`;
+    return BEADS.candidates(node.candidateCount);
   }
-  return 'unresolved';
+  return BEADS.unresolved;
 }
 
 interface Summary {

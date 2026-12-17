@@ -11,16 +11,16 @@ export function elapsedSince(rawTimestamp: string | undefined, nowMs: number): n
   return ageMs >= 0 ? ageMs : null;
 }
 
-/** A coarse, operator-readable age phrase ("3h", "5d"). */
+/** A coarse, operator-readable age phrase ("3시간", "5일"). */
 export function formatElapsed(ageMs: number): string {
   const hours = Math.max(1, Math.round(ageMs / (60 * 60 * 1000)));
-  if (hours < 48) return `${hours}h`;
-  return `${Math.round(hours / 24)}d`;
+  if (hours < 48) return `${hours}시간`;
+  return `${Math.round(hours / 24)}일`;
 }
 
-/** Like formatElapsed but with minute resolution under an hour ("8m", "3h"). */
+/** Like formatElapsed but with minute resolution under an hour ("8분", "3시간"). */
 export function formatElapsedFine(ageMs: number): string {
   const minutes = Math.round(ageMs / (60 * 1000));
-  if (minutes < 60) return `${Math.max(1, minutes)}m`;
+  if (minutes < 60) return `${Math.max(1, minutes)}분`;
   return formatElapsed(ageMs);
 }

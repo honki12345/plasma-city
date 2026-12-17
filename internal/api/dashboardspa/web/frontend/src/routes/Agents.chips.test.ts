@@ -7,6 +7,7 @@ import {
   isVisibleUnderRunning,
   stateTone,
 } from './Agents';
+import { AGENTS } from '../lib/ko/agents';
 
 // plasmacity-dashboard-fgzf: the Agents view was reverted from the flat
 // sortable/filterable table (chips + sort + rig dropdown) to the older,
@@ -124,22 +125,22 @@ describe('buildAgentSynopsis', () => {
       mkAgent('detached'),
     ];
     const synopsis = buildAgentSynopsis(rows);
-    expect(synopsis).toContain('1 active');
-    expect(synopsis).toContain('2 idle');
-    expect(synopsis).toContain('1 detached');
+    expect(synopsis).toContain(AGENTS.synopsisPart('active', 1));
+    expect(synopsis).toContain(AGENTS.synopsisPart('idle', 2));
+    expect(synopsis).toContain(AGENTS.synopsisPart('detached', 1));
   });
 
   it('omits detached from the synopsis when there are no detached agents', () => {
     const rows: AgentResponse[] = [mkAgent('active'), mkAgent('asleep')];
-    expect(buildAgentSynopsis(rows)).not.toContain('detached');
+    expect(buildAgentSynopsis(rows)).not.toContain(AGENTS.synopsisPart('detached', 1).split(' ')[0]);
   });
 
   it('breaks suspended out as its own count', () => {
     const rows: AgentResponse[] = [mkAgent('active'), mkAgent('asleep', { suspended: true })];
-    expect(buildAgentSynopsis(rows)).toContain('1 suspended');
+    expect(buildAgentSynopsis(rows)).toContain(AGENTS.synopsisPart('suspended', 1));
   });
 
   it('returns the empty-state sentence when no rows', () => {
-    expect(buildAgentSynopsis([])).toBe('No agents configured.');
+    expect(buildAgentSynopsis([])).toBe(AGENTS.noneConfigured);
   });
 });

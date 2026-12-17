@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { BeadNode } from '../../lib/beadGraph';
 import type { BadgeSeverity } from '../../attention/compose';
 import { attentionListItemProps } from '../../attention/routeHighlight';
+import { BEADS } from '../../lib/ko/beads';
 
 // One bead on the board, in the editorial register: a typeset row, no card,
 // no side-stripe. Selection is carried by weight + a leading "▸" + a warm
@@ -70,7 +71,7 @@ export function BeadBoardRow({
         onClick={() => onSelect(bead.id)}
         className="text-left w-full focus-mark rounded-sm"
         aria-pressed={selected}
-        title={`Select ${bead.id}`}
+        title={BEADS.selectTitle(bead.id)}
       >
         <span className="flex items-baseline gap-2">
           <span className="text-fg-faint" aria-hidden="true">
@@ -89,13 +90,13 @@ export function BeadBoardRow({
           {bead.priority != null && <span className="tnum">P{bead.priority}</span>}
           {hasNeighbourhood && (
             <span className="tnum normal-case tracking-normal">
-              {depCount > 0 && `needs ${depCount}`}
+              {depCount > 0 && BEADS.needsCount(depCount)}
               {depCount > 0 && blockCount > 0 && ' · '}
-              {blockCount > 0 && `blocks ${blockCount}`}
+              {blockCount > 0 && BEADS.blocksCount(blockCount)}
             </span>
           )}
           {hasUnresolvedDeps && (
-            <span className="normal-case tracking-normal text-warn">unresolved</span>
+            <span className="normal-case tracking-normal text-warn">{BEADS.unresolved}</span>
           )}
         </span>
         {note !== null && note.length > 0 && (

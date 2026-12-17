@@ -18,6 +18,8 @@ import { useAbortableVisibleRefresh } from '../hooks/useAbortableVisibleRefresh'
 import { useEntityLinks } from '../hooks/useEntityLinks';
 import { useGcEventRefresh } from '../hooks/useGcEvents';
 import { reportClientError } from '../lib/clientErrorReporting';
+import { AGENTS, AGENT_DETAIL } from '../lib/ko/agents';
+import { sessionStateLabel } from '../lib/ko/common';
 import { listSupervisorBeadsAssignedTo, type SupervisorBead } from '../supervisor/beadReads';
 import { listSupervisorMail, type SupervisorMailItem } from '../supervisor/mailReads';
 import { listSupervisorSessions, type SupervisorSession } from '../supervisor/sessionReads';
@@ -70,7 +72,7 @@ export function AgentDetailPage() {
       setSessions(items ?? []);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'sessions failed');
+      setError(err instanceof Error ? err.message : AGENT_DETAIL.sessionsFailed);
     }
   }, []);
 
@@ -103,7 +105,7 @@ export function AgentDetailPage() {
       setBeadsError(null);
     } catch (err) {
       setBeads([]);
-      setBeadsError(formatApiError(err, 'assigned beads unavailable'));
+      setBeadsError(formatApiError(err, AGENT_DETAIL.assignedBeadsUnavailable));
       void reportClientError({
         component: 'AgentDetail',
         operation: 'refreshBeads',
@@ -219,7 +221,7 @@ export function AgentDetailPage() {
   if (sessions === null) {
     return (
       <section>
-        <PageHeader title="Agent" synopsis="Loading session list." />
+        <PageHeader title={AGENT_DETAIL.title} synopsis={AGENT_DETAIL.loadingSessions} />
       </section>
     );
   }
@@ -228,25 +230,25 @@ export function AgentDetailPage() {
     return (
       <section>
         <PageHeader
-          title="Agent"
+          title={AGENT_DETAIL.title}
           synopsis={
             <>
-              No session matches <code className="text-fg">{decoded}</code>.
+              <code className="text-fg">{decoded}</code>
+              {AGENT_DETAIL.noSessionAfter}
             </>
           }
           meta={
             <Button size="sm" tone="quiet" onClick={() => navigate('/agents')}>
-              ← Agents
+              {AGENT_DETAIL.back}
             </Button>
           }
         />
         <p className="text-body text-fg-muted max-w-prose">
-          The slug doesn't match any current session's session_name, alias, or id. Sessions are
-          listed at{' '}
+          {AGENT_DETAIL.slugHelpBefore}
           <Link to="/agents" className="text-accent hover:underline">
-            /agents
+            {AGENT_DETAIL.slugHelpLink}
           </Link>
-          .
+          {AGENT_DETAIL.slugHelpAfter}
         </p>
       </section>
     );
@@ -272,9 +274,9 @@ export function AgentDetailPage() {
           <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <StatusBadge
               tone={tone}
-              label={session.state}
-              {...(session.attached ? { trailing: 'att' } : {})}
-              {...(session.reason ? { title: `reason: ${session.reason}` } : {})}
+              label={sessionStateLabel(session.state)}
+              {...(session.attached ? { trailing: AGENTS.attachedTrailing } : {})}
+              {...(session.reason ? { title: AGENT_DETAIL.reasonTitle(session.reason) } : {})}
             />
             <span className="text-fg-faint">·</span>
             <code className="text-fg-muted">{session.template ?? '—'}</code>
@@ -286,14 +288,14 @@ export function AgentDetailPage() {
             )}
             <span className="text-fg-faint">·</span>
             <span className="text-fg-faint">
-              id <code className="text-fg-muted">{session.id}</code>
+              {AGENT_DETAIL.idLabel} <code className="text-fg-muted">{session.id}</code>
             </span>
           </span>
         }
         meta={
           <Link to="/agents">
             <Button size="sm" tone="quiet">
-              ← Agents
+              {AGENT_DETAIL.back}
             </Button>
           </Link>
         }

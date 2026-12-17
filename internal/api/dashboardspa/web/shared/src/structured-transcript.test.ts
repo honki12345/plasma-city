@@ -99,18 +99,18 @@ test('formatUsage renders the full token line in canonical order', () => {
     context_window_tokens: 200000,
     context_percent: 1,
   };
-  assert.equal(formatUsage(usage), 'tokens in 100 out 20 reason 7 cache 5 write 3 108/200000 1%');
+  assert.equal(formatUsage(usage), '토큰 입력 100 출력 20 추론 7 캐시 5 캐시 쓰기 3 108/200000 1%');
 });
 
 test('formatUsage skips zero token counts but keeps a defined zero percent', () => {
-  assert.equal(formatUsage({ input_tokens: 0, output_tokens: 20 }), 'tokens out 20');
-  assert.equal(formatUsage({ context_percent: 0 }), 'tokens 0%');
+  assert.equal(formatUsage({ input_tokens: 0, output_tokens: 20 }), '토큰 출력 20');
+  assert.equal(formatUsage({ context_percent: 0 }), '토큰 0%');
 });
 
 test('formatUsage requires both context_used and context_window for the pair', () => {
   assert.equal(
     formatUsage({ context_used_tokens: 108, context_window_tokens: 200000 }),
-    'tokens 108/200000',
+    '토큰 108/200000',
   );
   assert.equal(formatUsage({ context_used_tokens: 108 }), '');
 });

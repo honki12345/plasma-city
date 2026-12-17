@@ -64,7 +64,7 @@ describe('selectAgentsNeedingYou', () => {
   test('treats a detached agent as stalled', () => {
     const result = selectAgentsNeedingYou([agent({ name: 'lost', state: 'detached' })], []);
     assert.deepEqual(result, [
-      { name: 'lost', reason: 'stalled', detail: 'Detached from its session.', action: 'nudge' },
+      { name: 'lost', reason: 'stalled', detail: '세션에서 떨어졌습니다.', action: 'nudge' },
     ]);
   });
 
@@ -88,17 +88,17 @@ describe('selectAgentsNeedingYou', () => {
       [],
     );
     assert.deepEqual(result, [
-      { name: 'crashed', reason: 'errored', detail: 'Exited errored.', action: 'reset' },
+      { name: 'crashed', reason: 'errored', detail: 'errored 상태로 끝났습니다.', action: 'reset' },
       {
         name: 'throttled',
         reason: 'rate-limited',
-        detail: 'Throttled by a provider limit.',
+        detail: '모델 제공처 사용 한도에 걸렸습니다.',
         action: 'nudge',
       },
       {
         name: 'ghost',
         reason: 'stalled',
-        detail: 'Running with no live session.',
+        detail: '살아 있는 세션 없이 돌고 있습니다.',
         action: 'nudge',
       },
     ]);
@@ -109,6 +109,6 @@ describe('selectAgentsNeedingYou', () => {
       [agent({ name: 'mayor', state: 'active' })],
       [{ agentName: 'mayor' }],
     );
-    assert.equal(result[0]?.detail, 'Awaiting your decision.');
+    assert.equal(result[0]?.detail, '훈기님 결정을 기다립니다.');
   });
 });

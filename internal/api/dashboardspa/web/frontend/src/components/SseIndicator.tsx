@@ -1,4 +1,5 @@
 import type { GcEventConnState } from '../hooks/useGcEvents';
+import { FRAME } from '../lib/ko/frame';
 import { StatusBadge, type StatusTone } from './StatusBadge';
 
 // Live-connection indicator for views that subscribe to the supervisor city
@@ -19,11 +20,11 @@ export function SseIndicator({ state }: { state: GcEventConnState }) {
     state === 'open' ? 'ok' : state === 'connecting' || state === 'degraded' ? 'warn' : 'stuck';
   const label =
     state === 'open'
-      ? 'live'
+      ? FRAME.sseLive
       : state === 'connecting'
-        ? 'connecting'
+        ? FRAME.sseConnecting
         : state === 'degraded'
-          ? 'degraded'
-          : 'offline';
-  return <StatusBadge tone={tone} label={label} title={`SSE stream: ${state}`} className="w-28" />;
+          ? FRAME.sseDegraded
+          : FRAME.sseOffline;
+  return <StatusBadge tone={tone} label={label} title={FRAME.sseTitle(state)} className="w-28" />;
 }

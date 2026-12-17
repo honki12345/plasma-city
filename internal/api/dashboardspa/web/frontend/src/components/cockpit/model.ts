@@ -1,5 +1,6 @@
 import type { RunLane } from 'gas-city-dashboard-shared';
 import type { RunStatusCounts, UsageTotals } from 'gas-city-dashboard-shared/pc-supervisor';
+import { COCKPIT } from '../../lib/ko/home';
 import { runDetailHref } from '../../supervisor/runHref';
 
 const SEGMENT_FLOOR = 2;
@@ -39,10 +40,15 @@ export function pipelineWidths(values: readonly number[]): number[] {
 export function pipelineSegments(counts: RunStatusCounts | null): PipelineSegment[] {
   const safe = (value: unknown) => Math.floor(finiteNonNegative(value));
   return [
-    { key: 'pending', label: 'queued', count: safe(counts?.pending), href: '/runs' },
-    { key: 'active', label: 'running', count: safe(counts?.active), href: '/runs' },
-    { key: 'waiting', label: 'waiting', count: safe(counts?.waiting), href: '/runs' },
-    { key: 'canceling', label: 'stopping', count: safe(counts?.canceling), href: '/runs' },
+    { key: 'pending', label: COCKPIT.pipeline.pending, count: safe(counts?.pending), href: '/runs' },
+    { key: 'active', label: COCKPIT.pipeline.active, count: safe(counts?.active), href: '/runs' },
+    { key: 'waiting', label: COCKPIT.pipeline.waiting, count: safe(counts?.waiting), href: '/runs' },
+    {
+      key: 'canceling',
+      label: COCKPIT.pipeline.canceling,
+      count: safe(counts?.canceling),
+      href: '/runs',
+    },
   ];
 }
 

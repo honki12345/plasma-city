@@ -74,7 +74,7 @@ describe('StructuredLivePeek', () => {
     const { container } = render(<StructuredLivePeek sessionId="s1" stream />);
     const text = container.textContent ?? '';
     expect(text).toContain('hello world');
-    expect(text).toContain('stream: stream-1'); // history envelope
+    expect(text).toContain('스트림: stream-1'); // history envelope
     expect(mockUseSessionStream).not.toHaveBeenCalled(); // no conversation fallback
     // StructuredMessage is itself an <li>; the body must not double-wrap it.
     expect(container.querySelector('li li')).toBeNull();
@@ -96,7 +96,7 @@ describe('StructuredLivePeek', () => {
       },
     } satisfies StructuredStreamState);
     const { container } = render(<StructuredLivePeek sessionId="s1" stream />);
-    expect(container.textContent ?? '').toContain('request: req-9');
+    expect(container.textContent ?? '').toContain('요청 ID: req-9');
   });
 
   it('falls back to the conversation peek when structured is unavailable', () => {
@@ -109,7 +109,7 @@ describe('StructuredLivePeek', () => {
   it('shows a loading line while fetching', () => {
     mockUseStructured.mockReturnValue({ status: 'loading', stream: { status: 'connecting' } });
     const { getByText } = render(<StructuredLivePeek sessionId="s1" stream />);
-    expect(getByText('Fetching transcript.')).toBeTruthy();
+    expect(getByText('대화 기록 불러오는 중.')).toBeTruthy();
   });
 
   it('surfaces a load failure as an alert', () => {

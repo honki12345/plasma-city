@@ -2,6 +2,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FormulaRunDetailPage, runDetailNudgeRefresh } from './FormulaRunDetail';
+import { COMMON } from '../lib/ko/common';
+import { RUN_DETAIL, RUN_GRAPH, RUN_SESSION } from '../lib/ko/runs';
 import { invalidate, setCached } from '../api/cache';
 import { setActiveCity } from '../api/cityBase';
 import { NowProvider } from '../contexts/NowContext';
@@ -100,10 +102,10 @@ describe('FormulaRunDetailPage', () => {
 
     renderPage();
 
-    expect(screen.getAllByText(/^Loading formula run\.$/i)).toHaveLength(1);
-    const refreshButton = screen.getByRole('button', { name: /^refresh$/i }) as HTMLButtonElement;
+    expect(screen.getAllByText(RUN_DETAIL.loadingRun)).toHaveLength(1);
+    const refreshButton = screen.getByRole('button', { name: COMMON.refresh }) as HTMLButtonElement;
     expect(refreshButton.disabled).toBe(true);
-    expect(screen.queryByRole('button', { name: /^refreshing$/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: COMMON.refreshing })).toBeNull();
   });
 
   it('renders an optimistic stage-ladder skeleton from the snapshot lane while detail loads', async () => {
@@ -123,15 +125,15 @@ describe('FormulaRunDetailPage', () => {
 
     renderPage();
 
-    const ladder = await screen.findByRole('list', { name: /pending adoption run stages/i });
+    const ladder = await screen.findByRole('list', { name: /pending adoption run 단계/i });
     const stageRows = within(ladder)
       .getAllByRole('listitem')
       .map((item) => item.textContent?.replace(/\s+/g, ' ').trim());
     expect(stageRows).toEqual(['◆ Intake', '⬣ Implementation', '· Review']);
-    expect(screen.getByText(/^Loading run detail\.$/i)).toBeTruthy();
+    expect(screen.getByText(RUN_DETAIL.loadingDetail)).toBeTruthy();
     // The plain spinner is replaced by the skeleton, and the heavy detail
     // diagram has not rendered yet.
-    expect(screen.queryByText(/^Loading formula run\.$/i)).toBeNull();
+    expect(screen.queryByText(RUN_DETAIL.loadingRun)).toBeNull();
     expect(screen.queryByRole('heading', { name: /adopt pr #42/i })).toBeNull();
   });
 
@@ -155,8 +157,8 @@ describe('FormulaRunDetailPage', () => {
 
     renderPage();
 
-    expect(await screen.findByRole('list', { name: /pending adoption run stages/i })).toBeTruthy();
-    expect(screen.queryByText(/^Loading formula run\.$/i)).toBeNull();
+    expect(await screen.findByRole('list', { name: /pending adoption run 단계/i })).toBeTruthy();
+    expect(screen.queryByText(RUN_DETAIL.loadingRun)).toBeNull();
   });
 
   it('fires NO run-summary mount read on a cold cache, consuming a warm hit only (plasmacity-dashboard-i60u)', async () => {
@@ -182,8 +184,8 @@ describe('FormulaRunDetailPage', () => {
     renderPage();
 
     // Lightweight loading state, NOT the optimistic skeleton ladder.
-    expect(await screen.findByText(/^Loading formula run\.$/i)).toBeTruthy();
-    expect(screen.queryByRole('list', { name: /pending adoption run stages/i })).toBeNull();
+    expect(await screen.findByText(RUN_DETAIL.loadingRun)).toBeTruthy();
+    expect(screen.queryByRole('list', { name: /pending adoption run 단계/i })).toBeNull();
     // No heavy city-wide mount read (molecule history scan / city formula feed).
     const heavyReads = fetchUrls.filter(
       (url) => /[?&]type=molecule(&|$)/.test(url) || url.includes('/formulas/feed'),
@@ -205,9 +207,9 @@ describe('FormulaRunDetailPage', () => {
     renderPage();
     await screen.findByRole('heading', { name: /adopt pr #42/i });
 
-    expect(screen.getByText(/^metadata missing$/i)).toBeTruthy();
-    expect(screen.queryByText(/^Formula Detail$/i)).toBeNull();
-    expect(screen.queryByText(/partial run data/i)).toBeNull();
+    expect(screen.getByText(RUN_DETAIL.metadataMissing)).toBeTruthy();
+    expect(screen.queryByText(RUN_DETAIL.metaFormulaDetail)).toBeNull();
+    expect(screen.queryByText(/진행 데이터 일부만/)).toBeNull();
   });
 
   it('renders the dashboard-derived phase ladder from the run detail stages', async () => {
@@ -218,7 +220,7 @@ describe('FormulaRunDetailPage', () => {
     // ladder the RunMap lane shows, computed by the backend from this run's
     // own beads. The ladder is a labelled list whose stage words read in
     // greyscale (DESIGN.md "States have words").
-    const ladder = screen.getByRole('list', { name: /adopt pr #42 stages/i });
+    const ladder = screen.getByRole('list', { name: /adopt pr #42 단계/i });
     expect(ladder).toBeTruthy();
     const stageRows = within(ladder)
       .getAllByRole('listitem')
@@ -235,10 +237,10 @@ describe('FormulaRunDetailPage', () => {
   it('starts with no selected node and toggles exactly one selected node', async () => {
     renderPage();
     await screen.findByRole('heading', { name: /adopt pr #42/i });
-    expect(screen.getByText(/3 running, 1 done, 1 ready, 1 skipped/i)).toBeTruthy();
-    expect(screen.getByText(/v11 · seq 91/i)).toBeTruthy();
+    expect(screen.getByText(/실행 중 3, 끝남 1, 준비됨 1, 건너뜀 1/)).toBeTruthy();
+    expect(screen.getByText(/v11 · 순번 91/)).toBeTruthy();
     expect(screen.queryByRole('tab', { name: /diff/i })).toBeNull();
-    expect(screen.getByRole('tab', { name: /session/i }).getAttribute('aria-controls')).toBe(
+    expect(screen.getByRole('tab', { name: RUN_SESSION.sessionTab }).getAttribute('aria-controls')).toBe(
       'run-evidence-panel',
     );
     expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(
@@ -261,11 +263,11 @@ describe('FormulaRunDetailPage', () => {
     // Server-picked visible instance is the current iteration 2 (not-started),
     // so the default panel shows the not-started copy, not the historical
     // iteration 1 transcript.
-    await screen.findByText('This node has not started a session yet.');
+    await screen.findByText(RUN_SESSION.notStarted);
 
     fireEvent.click(screen.getByRole('button', { name: applyFixesName }));
     expect(nodePressed(applyFixesName)).toBe('false');
-    expect(screen.getByText(/select a node/i)).toBeTruthy();
+    expect(screen.getByText(RUN_SESSION.selectNode)).toBeTruthy();
   });
 
   it('renders the backend running-formula progress summary instead of deriving it in React', async () => {
@@ -282,7 +284,7 @@ describe('FormulaRunDetailPage', () => {
     renderPage();
     await screen.findByRole('heading', { name: /adopt pr #42/i });
 
-    expect(screen.getByText(/99 nodes\. 99 pending/i)).toBeTruthy();
+    expect(screen.getByText(/단계 99개\. 대기 99/)).toBeTruthy();
   });
 
   it('clears query-driven selection when the node query is removed', async () => {
@@ -294,7 +296,7 @@ describe('FormulaRunDetailPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /clear node query/i }));
 
     await waitFor(() => expect(nodePressed(reviewPipelineName)).toBe('false'));
-    expect(screen.getByText(/select a node/i)).toBeTruthy();
+    expect(screen.getByText(RUN_SESSION.selectNode)).toBeTruthy();
   });
 
   it('applies query-driven selection when refresh materializes the requested node', async () => {
@@ -302,11 +304,11 @@ describe('FormulaRunDetailPage', () => {
     renderPage('/runs/pc-adopt-pr-active?node=review-pipeline');
     await screen.findByRole('heading', { name: /adopt pr #42/i });
     expect(screen.queryByRole('button', { name: reviewPipelineName })).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: /session/i }));
-    expect(screen.getByText(/select a node/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: RUN_SESSION.sessionTab }));
+    expect(screen.getByText(RUN_SESSION.selectNode)).toBeTruthy();
 
     currentDetail = detail;
-    fireEvent.click(screen.getByRole('button', { name: /refresh/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^새로 고(침|치는 중)$/ }));
 
     await waitFor(() => expect(nodePressed(reviewPipelineName)).toBe('true'));
     await screen.findByText(/checking graph\.v2 node grouping/i);
@@ -328,7 +330,7 @@ describe('FormulaRunDetailPage', () => {
     });
 
     await screen.findByRole('heading', { name: /adopt pr #42 refreshed/i });
-    expect(screen.getByText(/v12 · seq 92/i)).toBeTruthy();
+    expect(screen.getByText(/v12 · 순번 92/)).toBeTruthy();
     // The pushed frame rendered with ZERO additional detail GET.
     expect(loadSupervisorFormulaRunDetail).toHaveBeenCalledTimes(1);
   });
@@ -449,9 +451,9 @@ describe('FormulaRunDetailPage', () => {
     renderPage();
 
     const status = await screen.findByRole('status');
-    expect(status.textContent).toMatch(/may still be being recorded/i);
-    expect(status.textContent).toMatch(/couple of minutes/i);
-    expect(status.textContent).toMatch(/may no longer exist/i);
+    expect(status.textContent).toMatch(/아직 기록되는 중일 수 있습니다/);
+    expect(status.textContent).toMatch(/몇 분/);
+    expect(status.textContent).toMatch(/더 이상 없는 진행일 수 있습니다/);
     // Interim, not terminal: no error alert while the poll is still running.
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -468,8 +470,8 @@ describe('FormulaRunDetailPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText(/^Loading formula run\.$/i)).toBeTruthy();
-    expect(screen.queryByText(/may still be being recorded/i)).toBeNull();
+    expect(await screen.findByText(RUN_DETAIL.loadingRun)).toBeTruthy();
+    expect(screen.queryByText(/아직 기록되는 중일 수 있습니다/)).toBeNull();
   });
 
   it('ignores city events whose pc metadata identifies another formula run', async () => {
@@ -506,7 +508,7 @@ describe('FormulaRunDetailPage', () => {
     renderPage('/runs/pc-adopt-pr-active?scope_kind=city');
 
     await screen.findByRole('alert');
-    expect(screen.getByText(/invalid run scope query/i)).toBeTruthy();
+    expect(screen.getByText(RUN_DETAIL.invalidScope)).toBeTruthy();
     expect(fetchUrls.some((url) => url.startsWith('/api/city/test-city/runs/'))).toBe(false);
   });
 
@@ -527,7 +529,7 @@ describe('FormulaRunDetailPage', () => {
     renderPage('/runs/pc-adopt-pr-active?scope_kind=workspace&scope_ref=racoon-city');
 
     await screen.findByRole('alert');
-    expect(screen.getByText(/invalid run scope query/i)).toBeTruthy();
+    expect(screen.getByText(RUN_DETAIL.invalidScope)).toBeTruthy();
     expect(fetchUrls.some((url) => url.startsWith('/api/city/test-city/runs/'))).toBe(false);
   });
 
@@ -535,7 +537,7 @@ describe('FormulaRunDetailPage', () => {
     renderPage('/runs/pc-adopt-pr-active?scope_kind=city&scope_kind=rig&scope_ref=racoon-city');
 
     await screen.findByRole('alert');
-    expect(screen.getByText(/invalid run scope query/i)).toBeTruthy();
+    expect(screen.getByText(RUN_DETAIL.invalidScope)).toBeTruthy();
     expect(fetchUrls.some((url) => url.startsWith('/api/city/test-city/runs/'))).toBe(false);
   });
 
@@ -546,9 +548,9 @@ describe('FormulaRunDetailPage', () => {
     openSessionTab();
     await screen.findByText(/checking graph\.v2 node grouping/i);
 
-    fireEvent.click(screen.getByRole('radio', { name: /iteration 1/i }));
+    fireEvent.click(screen.getByRole('radio', { name: RUN_SESSION.iteration(1) }));
     await screen.findByText(/found two issues/i);
-    expect(screen.getByText(/historical/i)).toBeTruthy();
+    expect(screen.getByText(RUN_SESSION.historical)).toBeTruthy();
   });
 
   it('keeps historical-only loop transcripts available without adding left-graph nodes', async () => {
@@ -557,7 +559,7 @@ describe('FormulaRunDetailPage', () => {
 
     expect(screen.queryByRole('button', { name: /old-only review/i })).toBeNull();
     openSessionTab();
-    await screen.findByText(/historical-only/i);
+    await screen.findByText(RUN_SESSION.historicalOnly);
     await screen.findByText(/found two issues/i);
     expect(requireCityEventSource()).toBeTruthy();
     expect(sessionEventSources()).toHaveLength(0);
@@ -578,7 +580,7 @@ describe('FormulaRunDetailPage', () => {
     await waitFor(() => expect(sessionEventSources()).toHaveLength(1));
     const stream = sessionEventSources()[0];
     stream?.open();
-    await screen.findByText(/^live$/i);
+    await screen.findByText(RUN_SESSION.streamLive);
 
     stream?.dispatch('turn', {
       role: 'assistant',
@@ -606,7 +608,7 @@ describe('FormulaRunDetailPage', () => {
 
     const stream = sessionEventSources()[0];
     stream?.open();
-    await screen.findByText(/^live$/i);
+    await screen.findByText(RUN_SESSION.streamLive);
     stream?.dispatch('turn', {
       session_id: 'pc-session-review-i2',
       template: 'runs.codex',
@@ -641,7 +643,7 @@ describe('FormulaRunDetailPage', () => {
     // apply-fixes defaults to the server-picked current iteration 2 (not-started),
     // so switching nodes shows the not-started copy — and must close the prior
     // review-pipeline stream.
-    await screen.findByText('This node has not started a session yet.');
+    await screen.findByText(RUN_SESSION.notStarted);
     await waitFor(() => expect(firstStream?.closed).toBe(true));
   });
 
@@ -654,9 +656,9 @@ describe('FormulaRunDetailPage', () => {
     // The server's visibleExecutionInstanceId points at the current iteration 2
     // instance (not the historical attached iteration 1 the old heuristic
     // surfaced), so the not-started current instance shows by default.
-    await screen.findByText('This node has not started a session yet.');
+    await screen.findByText(RUN_SESSION.notStarted);
 
-    fireEvent.click(screen.getByRole('radio', { name: /iteration 1/i }));
+    fireEvent.click(screen.getByRole('radio', { name: RUN_SESSION.iteration(1) }));
 
     await screen.findByText(/apply the iteration 1 review fixes/i);
   });
@@ -664,15 +666,15 @@ describe('FormulaRunDetailPage', () => {
   it('keeps the Session tab available so a selected node can explain unresolved sessions', async () => {
     renderPage();
     await screen.findByRole('heading', { name: /adopt pr #42/i });
-    expect((screen.getByRole('tab', { name: /session/i }) as HTMLButtonElement).disabled).toBe(
+    expect((screen.getByRole('tab', { name: RUN_SESSION.sessionTab }) as HTMLButtonElement).disabled).toBe(
       false,
     );
 
     fireEvent.click(screen.getByRole('button', { name: /pre-approval ci repair loop/i }));
 
     openSessionTab();
-    await screen.findByText(/session unresolved for this node/i);
-    const sessionTab = screen.getByRole('tab', { name: /session/i }) as HTMLButtonElement;
+    await screen.findByText(RUN_SESSION.unresolved);
+    const sessionTab = screen.getByRole('tab', { name: RUN_SESSION.sessionTab }) as HTMLButtonElement;
     expect(sessionTab.disabled).toBe(false);
     expect(sessionTab.getAttribute('aria-disabled')).toBeNull();
   });
@@ -687,12 +689,10 @@ describe('FormulaRunDetailPage', () => {
 
     renderPage();
 
-    await screen.findByText(
-      /detailed step view isn’t available for this run \(v1\/wisp runs are list-only\)/i,
-    );
-    expect(screen.getByText(/appears in the run list only/i)).toBeTruthy();
+    await screen.findByText(/단계별 상세를 볼 수 없습니다\(v1\/wisp 진행은 목록 전용\)/);
+    expect(screen.getByText(/진행 목록에서만 보입니다/)).toBeTruthy();
     // Not the generic dead-end, and not an error alert.
-    expect(screen.queryByText(/^formula run unavailable\.$/i)).toBeNull();
+    expect(screen.queryByText(RUN_DETAIL.unavailable)).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -708,11 +708,11 @@ describe('FormulaRunDetailPage', () => {
 
     renderPage();
 
-    await screen.findByText(/this run’s detail snapshot was not found/i);
+    await screen.findByText(/이 진행의 상세 스냅숏을 찾지 못했습니다/);
     // Does not over-claim v1.
-    expect(screen.queryByText(/v1\/wisp runs are list-only/i)).toBeNull();
+    expect(screen.queryByText(/v1\/wisp 진행은 목록 전용/)).toBeNull();
     // Not the generic dead-end, and not an error alert.
-    expect(screen.queryByText(/^formula run unavailable\.$/i)).toBeNull();
+    expect(screen.queryByText(RUN_DETAIL.unavailable)).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -740,7 +740,7 @@ describe('FormulaRunDetailPage', () => {
     renderPage();
 
     await screen.findByRole('heading', { name: /adopt pr #42/i });
-    expect(screen.getByText(/partial run data/i)).toBeTruthy();
+    expect(screen.getByText(/진행 데이터 일부만/)).toBeTruthy();
   });
 
   it('shows no-graph and selected-node-without-session empty states', async () => {
@@ -759,7 +759,7 @@ describe('FormulaRunDetailPage', () => {
     renderPage();
 
     await screen.findByRole('heading', { name: /adopt pr #42/i });
-    expect(screen.getByText(/no graph nodes have materialized/i)).toBeTruthy();
+    expect(screen.getByText(RUN_GRAPH.empty)).toBeTruthy();
 
     currentDetail = detail;
     cleanup();
@@ -768,7 +768,7 @@ describe('FormulaRunDetailPage', () => {
     await screen.findByRole('heading', { name: /adopt pr #42/i });
     fireEvent.click(screen.getByRole('button', { name: /pre-approval ci repair loop/i }));
     openSessionTab();
-    expect(screen.getByText(/session unresolved for this node/i)).toBeTruthy();
+    expect(screen.getByText(RUN_SESSION.unresolved)).toBeTruthy();
   });
 
   it('shows retry attempt tabs for multiple attempts in the selected execution context', async () => {
@@ -779,8 +779,8 @@ describe('FormulaRunDetailPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /rebase and local validation/i }));
     openSessionTab();
 
-    expect(screen.getByRole('radio', { name: /attempt 1/i })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /attempt 2/i })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: RUN_SESSION.attempt(1) })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: RUN_SESSION.attempt(2) })).toBeTruthy();
     await screen.findByText(/rebased cleanly/i);
   });
 });
@@ -949,7 +949,7 @@ function nodePressed(name: RegExp): string | null {
 }
 
 function openSessionTab(): void {
-  fireEvent.click(screen.getByRole('tab', { name: /session/i }));
+  fireEvent.click(screen.getByRole('tab', { name: RUN_SESSION.sessionTab }));
 }
 
 function requireCityEventSource(): FakeEventSource {

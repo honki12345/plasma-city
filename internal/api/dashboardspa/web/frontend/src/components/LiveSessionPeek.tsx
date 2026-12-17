@@ -6,7 +6,7 @@ import {
   type SessionStreamConnState,
   type SessionStreamProgress,
 } from '../hooks/useSessionStream';
-import { formatHumanSize } from '../lib/format';
+import { SESSION_PEEK, STREAM_BADGE } from '../lib/ko/session';
 import { SessionPeekContent } from './SessionPeek';
 import { StatusBadge, type StatusTone } from './StatusBadge';
 
@@ -49,9 +49,9 @@ export function LiveSessionPeek({
 
   const captionParts: string[] = [];
   if (showCaption && result) {
-    captionParts.push(`${result.turns.length} turn(s)`);
-    captionParts.push(formatHumanSize(result.total_chars, 'chars'));
-    captionParts.push(`captured ${formatRelative(result.captured_at, Date.now())}`);
+    captionParts.push(SESSION_PEEK.turnCount(result.turns.length));
+    captionParts.push(SESSION_PEEK.charCount(result.total_chars));
+    captionParts.push(SESSION_PEEK.captured(formatRelative(result.captured_at, Date.now())));
   }
 
   return (
@@ -61,7 +61,7 @@ export function LiveSessionPeek({
           <StatusBadge
             tone={badge.tone}
             label={badge.label}
-            title={`Session stream: ${sessionState.stream.status}`}
+            title={SESSION_PEEK.streamTitle(badge.label)}
             className="text-label uppercase tracking-wider"
           />
         </div>
@@ -84,15 +84,15 @@ export function streamBadge(stream: SessionStreamProgress | SessionStreamConnSta
   const status = typeof stream === 'string' ? stream : stream.status;
   switch (status) {
     case 'open':
-      return { tone: 'ok', label: 'live' };
+      return { tone: 'ok', label: STREAM_BADGE.open };
     case 'connecting':
-      return { tone: 'warn', label: 'connecting' };
+      return { tone: 'warn', label: STREAM_BADGE.connecting };
     case 'closed':
-      return { tone: 'stuck', label: 'offline' };
+      return { tone: 'stuck', label: STREAM_BADGE.closed };
     case 'degraded':
-      return { tone: 'warn', label: 'degraded' };
+      return { tone: 'warn', label: STREAM_BADGE.degraded };
     case 'idle':
-      return { tone: 'neutral', label: 'snapshot' };
+      return { tone: 'neutral', label: STREAM_BADGE.idle };
   }
 }
 

@@ -13,6 +13,7 @@ import type {
   SystemHealth,
 } from 'gas-city-dashboard-shared';
 import { supervisorApiForRequestBudget } from '../supervisor/client';
+import { HEALTH } from '../lib/ko/health';
 
 const mockCityHealth = vi.fn<(cityName: string) => Promise<HealthOutputBody>>();
 const mockSupervisorApiForRequestBudget = supervisorApiForRequestBudget as unknown as Mock;
@@ -125,14 +126,14 @@ describe('HealthPage', () => {
     mockCityHealth.mockResolvedValue(absentLocator());
 
     const { container } = renderPage();
-    await screen.findByRole('heading', { name: /^health$/i });
-    await screen.findByRole('heading', { name: /supervisor/i });
+    await screen.findByRole('heading', { name: HEALTH.title });
+    await screen.findByRole('heading', { name: HEALTH.sections.supervisor });
 
-    const cityValue = valueFor(container, 'City');
-    const versionValue = valueFor(container, 'Version');
+    const cityValue = valueFor(container, HEALTH.kv.city);
+    const versionValue = valueFor(container, HEALTH.kv.version);
 
-    expect(cityValue?.textContent).toBe('not reported by supervisor');
-    expect(versionValue?.textContent).toBe('not reported by supervisor');
+    expect(cityValue?.textContent).toBe(HEALTH.notReportedBySupervisor);
+    expect(versionValue?.textContent).toBe(HEALTH.notReportedBySupervisor);
     expect(cityValue?.className).toMatch(/text-warn/);
     expect(versionValue?.className).toMatch(/text-warn/);
   });
@@ -145,16 +146,18 @@ describe('HealthPage', () => {
     // reading the synopsis — the page-title 'Health' heading renders
     // even during the initial loading state, so anchoring on it could
     // race the fetch resolution on slow CI workers.
-    await screen.findByRole('heading', { name: /supervisor/i });
-    const heading = await screen.findByRole('heading', { name: /^health$/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.supervisor });
+    const heading = await screen.findByRole('heading', { name: HEALTH.title });
     const synopsis = synopsisFor(heading);
 
     expect(synopsis).not.toBeNull();
     // Structural assertion: between "Supervisor" and "uptime" there is
     // no " on " locator clause. Coupled to the synopsis shape, not the
     // exact copy.
-    expect(synopsis?.textContent ?? '').toMatch(/Supervisor healthy, uptime /);
-    expect(synopsis?.textContent ?? '').not.toMatch(/Supervisor healthy on /);
+    expect(synopsis?.textContent ?? '').toContain(
+      HEALTH.synopsis.supervisor(HEALTH.badge.healthy, '1시간'),
+    );
+    expect(synopsis?.textContent ?? '').not.toContain('demo-city');
   });
 
   it('renders city/version without warn tone and includes the locator clause when present', async () => {
@@ -167,11 +170,11 @@ describe('HealthPage', () => {
     // Same as the test above: wait for the Supervisor section heading
     // so the data has actually loaded before we query for the City /
     // Version Kvs the assertion reads.
-    await screen.findByRole('heading', { name: /supervisor/i });
-    const heading = await screen.findByRole('heading', { name: /^health$/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.supervisor });
+    const heading = await screen.findByRole('heading', { name: HEALTH.title });
 
-    const cityValue = valueFor(container, 'City');
-    const versionValue = valueFor(container, 'Version');
+    const cityValue = valueFor(container, HEALTH.kv.city);
+    const versionValue = valueFor(container, HEALTH.kv.version);
 
     expect(cityValue?.textContent).toBe('demo-city');
     expect(versionValue?.textContent).toBe('1.4.2');
@@ -185,7 +188,9 @@ describe('HealthPage', () => {
     // explicitly so the failure mode is "missing synopsis node" rather
     // than "positive match against an empty string".
     expect(synopsis).not.toBeNull();
-    expect(synopsis?.textContent ?? '').toMatch(/Supervisor healthy on demo-city, uptime /);
+    expect(synopsis?.textContent ?? '').toContain(
+      HEALTH.synopsis.supervisor(HEALTH.badge.healthy, '1시간', 'demo-city'),
+    );
   });
 
   it('reads city health via the generated supervisor client and status via the dashboard cached-status route', async () => {
@@ -195,7 +200,7 @@ describe('HealthPage', () => {
     // /status directly, and must NOT reintroduce a dashboard city-health mirror.
     renderPage();
 
-    await screen.findByRole('heading', { name: /supervisor/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.supervisor });
 
     expect(mockCityHealth).toHaveBeenCalledWith('test-city');
     expect(mockSupervisorApiForRequestBudget).toHaveBeenCalledWith(2500);
@@ -212,14 +217,14 @@ describe('HealthPage', () => {
 
     renderPage();
 
-    await screen.findByRole('heading', { name: /supervisor/i });
-    await screen.findByRole('heading', { name: /host/i });
-    await screen.findByRole('heading', { name: /diagnostics/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.supervisor });
+    await screen.findByRole('heading', { name: HEALTH.sections.host });
+    await screen.findByRole('heading', { name: HEALTH.sections.diagnostics });
 
     expect(screen.getByText('demo-city')).toBeTruthy();
     expect(screen.getByText('8')).toBeTruthy();
     expect(
-      screen.getAllByText(/Unavailable: supervisor status still loading\./i).length,
+      screen.getAllByText(HEALTH.unavailableNote(HEALTH.errors.supervisorStatusLoading)).length,
     ).toBeGreaterThan(0);
   });
 
@@ -228,12 +233,8 @@ describe('HealthPage', () => {
 
     renderPage();
 
-    await screen.findByRole('heading', { name: /host/i });
-    expect(
-      screen.getByText(
-        'Supervisor not reachable. The dashboard shell stays up; live data is stale.',
-      ),
-    ).toBeTruthy();
+    await screen.findByRole('heading', { name: HEALTH.sections.host });
+    expect(screen.getByText(HEALTH.supervisorUnreachable)).toBeTruthy();
     expect(screen.getByText('8')).toBeTruthy();
   });
 
@@ -242,9 +243,11 @@ describe('HealthPage', () => {
 
     renderPage();
 
-    await screen.findByRole('heading', { name: /host/i });
-    expect(screen.getByRole('heading', { name: /supervisor/i })).toBeTruthy();
-    expect(screen.getByText(/dolt-noms metric unavailable/i)).toBeTruthy();
+    await screen.findByRole('heading', { name: HEALTH.sections.host });
+    expect(screen.getByRole('heading', { name: HEALTH.sections.supervisor })).toBeTruthy();
+    expect(
+      screen.getByText(HEALTH.doltNomsUnavailable(HEALTH.doltNomsReason.sampleFailed)),
+    ).toBeTruthy();
   });
 
   it('keeps supervisor diagnostics visible when dashboard host health fails', async () => {
@@ -252,9 +255,9 @@ describe('HealthPage', () => {
 
     renderPage();
 
-    await screen.findByRole('heading', { name: /supervisor/i });
-    expect(screen.getByText(/dashboard host health unavailable/i)).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /diagnostics/i })).toBeTruthy();
+    await screen.findByRole('heading', { name: HEALTH.sections.supervisor });
+    expect(screen.getByText(/이 컴퓨터 상태 불러오지 못함/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: HEALTH.sections.diagnostics })).toBeTruthy();
   });
 
   it('renders unavailable values instead of non-finite or synthetic zero telemetry', async () => {
@@ -272,19 +275,19 @@ describe('HealthPage', () => {
     };
 
     const { container } = renderPage();
-    await screen.findByRole('heading', { name: /host/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.host });
 
-    const heading = screen.getByRole('heading', { name: /^health$/i });
+    const heading = screen.getByRole('heading', { name: HEALTH.title });
     const synopsis = synopsisFor(heading)?.textContent ?? '';
-    expect(synopsis).toContain('Memory unavailable');
+    expect(synopsis).toContain(HEALTH.synopsis.memoryUnavailable);
     expect(synopsis).not.toMatch(/NaN|Infinity/);
-    expect(valueFor(container, 'Memory free')?.textContent).toBe('n/a');
-    expect(valueFor(container, 'Host uptime')?.textContent).toBe('n/a');
-    expect(valueFor(container, 'RSS')?.textContent).toBe('n/a');
-    expect(valueFor(container, 'Load (1m, 5m, 15m)')?.textContent).toBe('0.42, 0.55, 0.61');
-    expect(screen.getByText('telemetry unavailable')).toBeTruthy();
-    expect(screen.queryByText(/dashboard host health unavailable/i)).toBeNull();
-    expect(container.textContent).not.toContain('0 B of 0 B');
+    expect(valueFor(container, HEALTH.kv.memoryFree)?.textContent).toBe(HEALTH.unavailableMetric);
+    expect(valueFor(container, HEALTH.kv.hostUptime)?.textContent).toBe(HEALTH.unavailableMetric);
+    expect(valueFor(container, HEALTH.kv.rss)?.textContent).toBe(HEALTH.unavailableMetric);
+    expect(valueFor(container, HEALTH.kv.load)?.textContent).toBe('0.42, 0.55, 0.61');
+    expect(screen.getByText(HEALTH.badge.telemetryUnavailable)).toBeTruthy();
+    expect(screen.queryByText(/이 컴퓨터 상태 불러오지 못함/)).toBeNull();
+    expect(container.textContent).not.toContain('0 B / 0 B');
   });
 
   it('renders an available zero-denominator memory sample as unavailable', async () => {
@@ -300,14 +303,14 @@ describe('HealthPage', () => {
     };
 
     const { container } = renderPage();
-    await screen.findByRole('heading', { name: /host/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.host });
 
-    const heading = screen.getByRole('heading', { name: /^health$/i });
+    const heading = screen.getByRole('heading', { name: HEALTH.title });
     const synopsis = synopsisFor(heading)?.textContent ?? '';
-    expect(synopsis).toContain('Memory unavailable');
-    expect(valueFor(container, 'Memory free')?.textContent).toBe('n/a');
+    expect(synopsis).toContain(HEALTH.synopsis.memoryUnavailable);
+    expect(valueFor(container, HEALTH.kv.memoryFree)?.textContent).toBe(HEALTH.unavailableMetric);
     expect(container.textContent).not.toMatch(/NaN|Infinity/);
-    expect(container.textContent).not.toContain('0 B of 0 B');
+    expect(container.textContent).not.toContain('0 B / 0 B');
   });
 
   it('contains malformed CPU, load, and admin metrics at the display boundary', async () => {
@@ -334,20 +337,20 @@ describe('HealthPage', () => {
     };
 
     const { container } = renderPage();
-    await screen.findByRole('heading', { name: /host/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.host });
 
-    const heading = screen.getByRole('heading', { name: /^health$/i });
+    const heading = screen.getByRole('heading', { name: HEALTH.title });
     const synopsis = synopsisFor(heading)?.textContent ?? '';
-    expect(synopsis).toContain('CPU/load unavailable');
-    expect(valueFor(container, 'CPUs')?.textContent).toBe('n/a');
-    expect(valueFor(container, 'Load (1m, 5m, 15m)')?.textContent).toBe('n/a');
-    expect(valueFor(container, 'PID')?.textContent).toBe('n/a');
-    expect(valueFor(container, 'Heap used')?.textContent).toBe('n/a');
+    expect(synopsis).toContain(HEALTH.synopsis.computeUnavailable);
+    expect(valueFor(container, HEALTH.kv.cpus)?.textContent).toBe(HEALTH.unavailableMetric);
+    expect(valueFor(container, HEALTH.kv.load)?.textContent).toBe(HEALTH.unavailableMetric);
+    expect(valueFor(container, HEALTH.kv.pid)?.textContent).toBe(HEALTH.unavailableMetric);
+    expect(valueFor(container, HEALTH.kv.heapUsed)?.textContent).toBe(HEALTH.unavailableMetric);
 
-    const adminSection = sectionFor('Admin process');
+    const adminSection = sectionFor(HEALTH.sections.admin);
     expect(adminSection).not.toBeNull();
-    expect(valueFor(adminSection!, 'Uptime')?.textContent).toBe('n/a');
-    expect(screen.getAllByText('telemetry unavailable').length).toBeGreaterThan(0);
+    expect(valueFor(adminSection!, HEALTH.kv.uptime)?.textContent).toBe(HEALTH.unavailableMetric);
+    expect(screen.getAllByText(HEALTH.badge.telemetryUnavailable).length).toBeGreaterThan(0);
     expect(container.textContent).not.toMatch(/NaN|Infinity/);
   });
 
@@ -366,17 +369,17 @@ describe('HealthPage', () => {
     };
 
     renderPage();
-    await screen.findByRole('heading', { name: /host/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.host });
 
-    const hostSection = sectionFor('Host');
+    const hostSection = sectionFor(HEALTH.sections.host);
     expect(hostSection).not.toBeNull();
-    expect(hostSection!.textContent).not.toContain('telemetry unavailable');
+    expect(hostSection!.textContent).not.toContain(HEALTH.badge.telemetryUnavailable);
 
     // Admin problems still surface in the Admin section, unchanged.
-    const adminSection = sectionFor('Admin process');
+    const adminSection = sectionFor(HEALTH.sections.admin);
     expect(adminSection).not.toBeNull();
-    expect(valueFor(adminSection!, 'PID')?.textContent).toBe('n/a');
-    expect(valueFor(adminSection!, 'Uptime')?.textContent).toBe('n/a');
+    expect(valueFor(adminSection!, HEALTH.kv.pid)?.textContent).toBe(HEALTH.unavailableMetric);
+    expect(valueFor(adminSection!, HEALTH.kv.uptime)?.textContent).toBe(HEALTH.unavailableMetric);
   });
 
   it('treats a just-started host with zero uptime as available, not telemetry-unavailable', async () => {
@@ -389,26 +392,26 @@ describe('HealthPage', () => {
     };
 
     renderPage();
-    await screen.findByRole('heading', { name: /host/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.host });
 
-    const hostSection = sectionFor('Host');
+    const hostSection = sectionFor(HEALTH.sections.host);
     expect(hostSection).not.toBeNull();
-    expect(hostSection!.textContent).not.toContain('telemetry unavailable');
+    expect(hostSection!.textContent).not.toContain(HEALTH.badge.telemetryUnavailable);
   });
 
   it('restores diagnostics from local probes plus the cached supervisor status', async () => {
     renderPage();
 
-    await screen.findByRole('heading', { name: /diagnostics/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.diagnostics });
 
-    expect(screen.getByText('Dolt usage')).toBeTruthy();
-    expect(screen.getByText('Beads usage')).toBeTruthy();
+    expect(screen.getByText(HEALTH.doltUsage)).toBeTruthy();
+    expect(screen.getByText(HEALTH.beadsUsage)).toBeTruthy();
     expect(screen.getByText('5')).toBeTruthy();
-    expect(screen.getByText('Dolt MB-per-row ratio')).toBeTruthy();
+    expect(screen.getByText(HEALTH.comparison.doltMbPerRow)).toBeTruthy();
     expect(screen.getByText('<= 1')).toBeTruthy();
     // Fresh data carries no stale marker — guards against the marker leaking
     // onto a healthy read (the negative contrast for the degraded test below).
-    expect(screen.queryAllByText(/showing the last sample/i)).toHaveLength(0);
+    expect(screen.queryAllByText(/마지막 표본 표시 중/)).toHaveLength(0);
   });
 
   it('shows cached status data plus a stale marker when the latest sample failed but a prior one exists', async () => {
@@ -420,16 +423,16 @@ describe('HealthPage', () => {
 
     renderPage();
 
-    await screen.findByRole('heading', { name: /diagnostics/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.diagnostics });
 
-    expect(screen.getByText('Dolt usage')).toBeTruthy();
-    expect(screen.getByText('Beads usage')).toBeTruthy();
-    expect(screen.getByText('Dolt MB-per-row ratio')).toBeTruthy();
-    expect(screen.queryAllByText(/supervisor status unavailable/i)).toHaveLength(0);
+    expect(screen.getByText(HEALTH.doltUsage)).toBeTruthy();
+    expect(screen.getByText(HEALTH.beadsUsage)).toBeTruthy();
+    expect(screen.getByText(HEALTH.comparison.doltMbPerRow)).toBeTruthy();
+    expect(screen.queryAllByText(/관리자\(supervisor\) 상태 불러오지 못함/)).toHaveLength(0);
     // The stale marker renders on each cached widget (Dolt usage, Beads usage,
     // Store thresholds), mirroring the rig-store-health "showing last sample".
     expect(
-      screen.getAllByText(/showing the last sample; refresh failed/i).length,
+      screen.getAllByText(/마지막 표본 표시 중 · 새로 고침 실패/).length,
     ).toBeGreaterThanOrEqual(3);
   });
 
@@ -438,11 +441,9 @@ describe('HealthPage', () => {
 
     renderPage();
 
-    await screen.findByRole('heading', { name: /diagnostics/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.diagnostics });
 
-    expect(screen.getAllByText(/supervisor status sample is warming up/i).length).toBeGreaterThan(
-      0,
-    );
+    expect(screen.getAllByText(/관리자\(supervisor\) 상태 표본 준비 중/).length).toBeGreaterThan(0);
   });
 
   it('surfaces the read-failed copy when a sample failed with no prior snapshot', async () => {
@@ -450,23 +451,25 @@ describe('HealthPage', () => {
 
     renderPage();
 
-    await screen.findByRole('heading', { name: /diagnostics/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.diagnostics });
 
-    expect(screen.getAllByText(/latest supervisor status read failed/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/관리자\(supervisor\) 최근 상태 읽기 실패/).length).toBeGreaterThan(
+      0,
+    );
   });
 
   it('surfaces per-rig bead-store health with a down rig flagged', async () => {
     const { container } = renderPage();
 
-    await screen.findByRole('heading', { name: /bead stores · per rig/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.rigStores });
 
     // Both rigs render; the down rig surfaces its dolt-down state.
     expect(screen.getByText('codeprobe')).toBeTruthy();
     expect(screen.getByText('geo')).toBeTruthy();
-    expect(screen.getByText('dolt down')).toBeTruthy();
-    expect(screen.getByText(/DOWN · 127\.0\.0\.1:29620/)).toBeTruthy();
+    expect(screen.getByText(HEALTH.badge.doltDown)).toBeTruthy();
+    expect(screen.getByText(HEALTH.rigStores.serverDown('127.0.0.1:29620'))).toBeTruthy();
     // The ok rig surfaces an up endpoint.
-    expect(screen.getByText(/up · 127\.0\.0\.1:29620/)).toBeTruthy();
+    expect(screen.getByText(HEALTH.rigStores.serverUp('127.0.0.1:29620'))).toBeTruthy();
 
     // Worst-first ordering: the down rig (geo) renders before the ok rig.
     const names = Array.from(container.querySelectorAll('span'))
@@ -480,15 +483,15 @@ describe('HealthPage', () => {
 
     renderPage();
 
-    await screen.findByRole('heading', { name: /supervisor/i });
-    await screen.findByRole('heading', { name: /bead stores · per rig/i });
-    expect(screen.getByText(/per-rig store health unavailable/i)).toBeTruthy();
+    await screen.findByRole('heading', { name: HEALTH.sections.supervisor });
+    await screen.findByRole('heading', { name: HEALTH.sections.rigStores });
+    expect(screen.getByText(/저장소 카드함 상태 불러오지 못함/)).toBeTruthy();
   });
 
   it('shows installed tool versions as a plain passthrough', async () => {
     const { container } = renderPage();
 
-    await screen.findByRole('heading', { name: /tool versions/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.toolVersions });
 
     // The panel reports each installed version with no floor, drift verdict, or
     // warn tone — pc owns any version policy, the dashboard only surfaces it.
@@ -513,10 +516,10 @@ describe('HealthPage', () => {
 
     const { container } = renderPage();
 
-    await screen.findByRole('heading', { name: /tool versions/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.toolVersions });
 
     const pc = toolRow(container, 'pc');
-    expect(pc?.textContent).toContain('unavailable');
+    expect(pc?.textContent).toContain(HEALTH.tools.probeUnavailable);
     expect(pc?.textContent).toContain('pc version probe failed: ENOENT');
   });
 
@@ -550,11 +553,17 @@ describe('HealthPage', () => {
       },
     });
 
-    await screen.findByRole('heading', { name: /dolt-noms/i });
+    await screen.findByRole('heading', { name: HEALTH.sections.doltNoms });
 
-    expect(sectionFor('Supervisor')?.getAttribute('data-attention-severity')).toBe('watch');
-    expect(sectionFor('Host')?.getAttribute('data-attention-severity')).toBe('attention');
-    expect(sectionFor('Dolt-noms · 24 h')?.getAttribute('data-attention-severity')).toBe('watch');
+    expect(sectionFor(HEALTH.sections.supervisor)?.getAttribute('data-attention-severity')).toBe(
+      'watch',
+    );
+    expect(sectionFor(HEALTH.sections.host)?.getAttribute('data-attention-severity')).toBe(
+      'attention',
+    );
+    expect(sectionFor(HEALTH.sections.doltNoms)?.getAttribute('data-attention-severity')).toBe(
+      'watch',
+    );
   });
 });
 

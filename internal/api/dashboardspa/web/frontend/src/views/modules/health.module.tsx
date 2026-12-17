@@ -4,12 +4,13 @@
 // navigates to /health, which is rare.
 
 import { lazy } from 'react';
+import { NAV } from '../../lib/ko/common';
 import type { FrontendViewDescriptor } from '../types';
 
 export const healthView: FrontendViewDescriptor = {
   id: 'health',
   kind: 'core',
   path: '/health',
-  nav: { label: 'Health', order: 60 },
+  nav: { label: NAV.health, order: 60 },
   element: lazy(() => import('../../routes/Health').then((m) => ({ default: m.HealthPage }))),
 };
