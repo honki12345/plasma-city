@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { PhasePathItem, PhaseStatus } from '../../workflowRules/runPath';
 import { RUN_RULES } from '../../lib/ko/runs';
 import { RunMiniFlow } from './RunMiniFlow';
+import { currentStepIds } from '../../workflowRules/runPath';
 
 function step(phase: string, status: PhaseStatus, extra: Partial<PhasePathItem> = {}): PhasePathItem {
   return {
@@ -70,5 +71,15 @@ describe('RunMiniFlow', () => {
   it('draws nothing without a path', () => {
     const { container } = render(<RunMiniFlow path={[]} label="x" />);
     expect(container.innerHTML).toBe('');
+  });
+
+  it('reads a helper or nested current step as the phase step it serves', () => {
+    expect(currentStepIds('implement-side')).toEqual(['implement-side', 'implement']);
+    expect(currentStepIds('gate:vr-loop.iteration.3.fix')).toEqual([
+      'vr-loop.iteration.3.fix',
+      'vr-loop.iteration.3',
+      'vr-loop.iteration',
+      'vr-loop',
+    ]);
   });
 });

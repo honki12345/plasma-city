@@ -91,15 +91,26 @@ function readGo(list: RuleList, verdict: string, action: RuleAction | null): GoR
   return action.goLabel ? { kind: 'label', text: action.goLabel } : null;
 }
 
+/** The step ids a `card.current` entry stands for: a gate's step, a helper
+ *  step's own step (`implement-side` → `implement`, so the side work shows on
+ *  the phase it serves) and the enclosing steps of a nested id
+ *  (`vr-loop.iteration.3.fix` → `vr-loop.iteration.3`, `vr-loop`). */
+export function currentStepIds(entry: string): string[] {
+  const id = entry.startsWith('gate:') ? entry.slice(5) : entry;
+  const out = [id];
+  if (id.endsWith('-side')) out.push(id.slice(0, -'-side'.length));
+  const parts = id.split('.');
+  for (let i = parts.length - 1; i > 0; i--) out.push(parts.slice(0, i).join('.'));
+  return out;
+}
+
 /** The card's path through the rule list's phases, one item per phase in order. */
 export function runRulePath(
   steps: readonly WorkflowRuleStep[],
   list: RuleList,
   card: WorkflowCard,
 ): PhasePathItem[] {
-  const current = new Set(
-    (card.current ?? []).map((c) => (c.startsWith('gate:') ? c.slice(5) : c)),
-  );
+  const current = new Set((card.current ?? []).flatMap((c) => currentStepIds(c)));
   const cardSteps = card.steps ?? [];
   const items = list.phases.map((phase): PhasePathItem => {
     const ids = phaseStepIds(steps, phase);
