@@ -8,10 +8,11 @@ import { PageHeader } from '../components/PageHeader';
 import { PartialDataNotice } from '../components/PartialDataNotice';
 import { SseIndicator } from '../components/SseIndicator';
 import { RunMap, RUNS_HISTORICAL_SECTION_ID } from '../components/run/RunMap';
+import { RulesFullView } from '../components/run/RulesFullView';
 import { useNow } from '../contexts/NowContext';
 import { formatRelative } from '../hooks/time';
 import { COMMON } from '../lib/ko/common';
-import { RUNS } from '../lib/ko/runs';
+import { RUNS, RUNS_VIEW } from '../lib/ko/runs';
 import { useRunSummary } from '../runs/runSummarySubscription';
 
 // /runs route (plasmacity-dashboard-0t6, made live in plasmacity-dashboard-bqn). The
@@ -27,6 +28,10 @@ import { useRunSummary } from '../runs/runSummarySubscription';
 const RUN_PHASE_GRAMMAR = RUNS.phaseGrammar;
 const HISTORY_QUERY_PARAM = 'history';
 const HISTORY_QUERY_VALUE = '1';
+// ?view=rules: the 「규칙 전체 보기」 sub-view (the pack's whole rule screen,
+// formerly its own header tab). Render-time only, like ?history=1.
+const VIEW_QUERY_PARAM = 'view';
+const RULES_VIEW_VALUE = 'rules';
 
 export function RunsPage() {
   const attention = useAttentionModel();
@@ -37,6 +42,18 @@ export function RunsPage() {
   // active + historical arrays, so the toggle does not trigger a fetch
   // and the shared run-summary subscription stays stable across modes.
   const showHistory = searchParams.get(HISTORY_QUERY_PARAM) === HISTORY_QUERY_VALUE;
+  const showRules = searchParams.get(VIEW_QUERY_PARAM) === RULES_VIEW_VALUE;
+  const setRulesView = useCallback(
+    (rules: boolean) => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (rules) next.set(VIEW_QUERY_PARAM, RULES_VIEW_VALUE);
+        else next.delete(VIEW_QUERY_PARAM);
+        return next;
+      });
+    },
+    [setSearchParams],
+  );
   const now = useNow();
   const runs = data ?? null;
   const runsData =
@@ -159,7 +176,30 @@ export function RunsPage() {
         }
       />
 
-      {data === undefined || runs === null ? (
+      <nav aria-label={RUNS_VIEW.switchAria} className="-mt-4 mb-8 flex gap-6 border-b border-rule">
+        {[false, true].map((rules) => {
+          const on = rules === showRules;
+          return (
+            <button
+              key={String(rules)}
+              type="button"
+              aria-current={on ? 'page' : undefined}
+              onClick={() => setRulesView(rules)}
+              className={`focus-mark -mb-px border-b-2 pb-2 text-body ${
+                on
+                  ? 'border-fg text-fg font-semibold'
+                  : 'border-transparent text-fg-muted hover:text-fg'
+              }`}
+            >
+              {rules ? RUNS_VIEW.rules : RUNS_VIEW.runs}
+            </button>
+          );
+        })}
+      </nav>
+
+      {showRules ? (
+        <RulesFullView />
+      ) : data === undefined || runs === null ? (
         <p className="text-body text-fg-muted italic">{RUNS.loadingRuns}</p>
       ) : (
         <RunMap

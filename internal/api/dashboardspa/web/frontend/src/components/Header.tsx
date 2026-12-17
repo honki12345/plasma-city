@@ -22,24 +22,12 @@ interface NavRoute {
   label: string;
   end?: boolean;
   order: number;
-  /** A tab a city pack provides (GET /pack-tabs); drawn with a dashed rule. */
-  pack?: boolean;
 }
 
-// Pack tabs sort after every built-in route, in the order the API lists them.
-const PACK_TAB_ORDER_BASE = 1000;
-
-/** Header nav entries for the pack tabs a city declares. */
-export function packTabRoutes(
-  tabs: ReadonlyArray<{ id: string; label: string }> | null | undefined,
-): NavRoute[] {
-  return (tabs ?? []).map((t, i) => ({
-    to: `/pack-tab/${encodeURIComponent(t.id)}`,
-    label: t.label || t.id,
-    order: PACK_TAB_ORDER_BASE + i,
-    pack: true,
-  }));
-}
+// Pack tabs (screens a city pack provides through a formula's [metadata]
+// dashboard_tab) are not header entries: they belong to the runs of that
+// formula and open from the 진행 tab's 「규칙 전체 보기」 (/runs?view=rules).
+// /pack-tab/:id stays reachable by URL.
 
 // Hand-maintained routes for the views that PR-A has NOT yet ported to
 // the modular registry. Each entry carries an explicit `order` so the
@@ -85,12 +73,6 @@ export function Header() {
   // city argument.
   const { data: cities } = useCachedData('cities', () => supervisorApi().listCities());
   const activeCity = getActiveCity();
-  // Pack tabs: screens a city pack provides through a formula's
-  // [metadata] dashboard_tab. Read once per city; the tab page itself
-  // re-reads its document on open and on refresh.
-  const { data: packTabs } = useCachedData(`pack-tabs:${activeCity ?? ''}`, async () =>
-    activeCity === null ? { tabs: [] } : supervisorApi().packTabs(activeCity),
-  );
   const cityItems = cities?.items ?? [];
   // The selected option value. Prefer the URL-derived active city, then the
   // backend's reported city, so the switcher never renders blank.
@@ -121,10 +103,8 @@ export function Header() {
     );
     // Spread already allocates a new mutable array, so .sort() in-place is
     // safe — no .slice() needed (PR-A Phase-4 TS M4).
-    return [...EXPLICIT_ROUTES, ...registry, ...packTabRoutes(packTabs?.tabs)].sort(
-      (a, b) => a.order - b.order,
-    );
-  }, [config?.enabledModules, packTabs?.tabs]);
+    return [...EXPLICIT_ROUTES, ...registry].sort((a, b) => a.order - b.order);
+  }, [config?.enabledModules]);
   const { pathname } = useLocation();
   // "Reading as" is a Mail-only concept — the value persists across views
   // (for AgentDetail's chat filter) but the header indicator only makes
@@ -197,13 +177,9 @@ export function Header() {
                   <NavLink
                     to={r.to}
                     end={r.end ?? false}
-                    {...(r.pack === true ? { 'data-pack-tab': 'true' } : {})}
                     className={({ isActive }) =>
                       [
                         'text-title transition-colors duration-150 ease-out-quart focus-mark',
-                        r.pack === true
-                          ? 'border border-dashed border-fg-muted/60 rounded-sm px-2'
-                          : '',
                         isActive
                           ? 'text-fg font-semibold'
                           : 'text-fg-muted font-medium hover:text-fg',

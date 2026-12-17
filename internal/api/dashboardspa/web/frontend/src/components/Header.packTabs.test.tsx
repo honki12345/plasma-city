@@ -5,7 +5,7 @@ import { setActiveCity } from '../api/cityBase';
 import { AttentionProvider } from '../attention/context';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { ViewingAsProvider } from '../contexts/ViewingAsContext';
-import { Header, packTabRoutes } from './Header';
+import { Header } from './Header';
 
 const packTabs = vi.fn(async (_city: string) => ({
   tabs: [
@@ -61,7 +61,7 @@ describe('Header pack tabs', () => {
     cleanup();
   });
 
-  it('adds one tab per /pack-tabs entry, with its label, linking to /pack-tab/:id', async () => {
+  it('does not put pack tabs in the menu — they open from 진행 「규칙 전체 보기」', async () => {
     render(
       <ThemeProvider>
         <ViewingAsProvider>
@@ -77,32 +77,11 @@ describe('Header pack tabs', () => {
       </ThemeProvider>,
     );
 
-    const link = await screen.findByRole('link', { name: '업무 진행 규칙' });
-    expect(link.getAttribute('href')).toBe('/pack-tab/routing-rules');
-    expect(link.getAttribute('data-pack-tab')).toBe('true');
-    expect(link.className).toContain('border-dashed');
-    expect(packTabs).toHaveBeenCalledWith('pack-city');
+    expect(await screen.findByRole('link', { name: '진행' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: '업무 진행 규칙' })).toBeNull();
+    expect(document.querySelector('a[href^="/pack-tab/"]')).toBeNull();
+    expect(packTabs).not.toHaveBeenCalled();
     // The workflow & rules view is hidden from the menu.
     expect(screen.queryByRole('link', { name: '워크플로·규칙' })).toBeNull();
-  });
-});
-
-describe('packTabRoutes', () => {
-  it('maps tabs after the built-in routes, escaping ids and falling back to the id', () => {
-    const routes = packTabRoutes([
-      { id: 'a b', label: '' },
-      { id: 'rules', label: 'Rules' },
-    ]);
-    expect(routes.map((r) => [r.to, r.label, r.pack])).toEqual([
-      ['/pack-tab/a%20b', 'a b', true],
-      ['/pack-tab/rules', 'Rules', true],
-    ]);
-    expect(routes[0]!.order).toBeGreaterThan(100);
-    expect(routes[0]!.order).toBeLessThan(routes[1]!.order);
-  });
-
-  it('is empty without tabs', () => {
-    expect(packTabRoutes(undefined)).toEqual([]);
-    expect(packTabRoutes(null)).toEqual([]);
   });
 });
