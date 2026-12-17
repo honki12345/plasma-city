@@ -4,6 +4,12 @@ import type { WorkflowRulesFormula } from 'gas-city-dashboard-shared/pc-supervis
 import { formatApiError } from '../../api/client';
 import { getActiveCity } from '../../api/cityBase';
 import { useVisibleRefresh } from '../../hooks/useVisibleRefresh';
+import {
+  LIVE_COALESCE_MS,
+  LIVE_FALLBACK_POLL_MS,
+  useRefreshOnChange,
+} from '../../hooks/liveRefresh';
+import { useOptionalRunSummary } from '../../runs/runSummarySubscription';
 import { RUN_RULES, ruleText } from '../../lib/ko/runs';
 import { supervisorApi } from '../../supervisor/client';
 import { parseRuleList } from '../../workflowRules/model';
@@ -68,7 +74,12 @@ export function RunRulesFlow({
   useEffect(() => {
     void load();
   }, [load]);
-  useVisibleRefresh(load, REFRESH_MS);
+  // Live: this run's card moves with bead changes, which the App-level
+  // run-summary subscription already follows (no extra stream on a page that
+  // already holds the run-detail stream); the poll is then only a safety net.
+  const runSummary = useOptionalRunSummary();
+  useRefreshOnChange(runSummary?.source, () => void load(), LIVE_COALESCE_MS.normal);
+  useVisibleRefresh(load, runSummary?.sseState === 'open' ? LIVE_FALLBACK_POLL_MS : REFRESH_MS);
 
   const rules = useMemo(() => parseRuleList(formula?.rules), [formula]);
   const card = useMemo(

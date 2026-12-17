@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setActiveCity } from '../api/cityBase';
@@ -7,6 +7,13 @@ import { AttentionProvider } from '../attention/context';
 import { createAttentionContributors } from '../attention/registry';
 import type { TypedEventStreamEnvelope } from 'gas-city-dashboard-shared/pc-supervisor';
 import { ACTIVITY } from '../lib/ko/activity';
+import { FRAME } from '../lib/ko/frame';
+import {
+  emitToAllFakeEventSources,
+  FakeEventSource,
+  fakeEventSources,
+  openAllFakeEventSources,
+} from '../test/fakeEventSource';
 import { ActivityPage } from './Activity';
 
 interface FetchCall {
@@ -250,6 +257,44 @@ describe('ActivityPage', () => {
     expect(await screen.findByText('stage: frontend')).toBeTruthy();
     expect(screen.getByText('wire activity route')).toBeTruthy();
     expect(screen.getAllByText(/사건 기록 불러오지 못함/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('ActivityPage live event log', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('re-reads the event log on a new city event, but not on the request audit line', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeEventSources.length = 0;
+    vi.stubGlobal('EventSource', FakeEventSource);
+    renderPage('/activity?mode=events');
+    await screen.findByText('session crashed while applying patch');
+    act(() => openAllFakeEventSources());
+    expect(await screen.findByText(FRAME.sseLive)).toBeTruthy();
+    const eventReads = () =>
+      fetchCalls.filter((call) => call.path === '/v0/city/test-city/events').length;
+    const before = eventReads();
+
+    act(() => emitToAllFakeEventSources({ type: 'supervisor.request', actor: 'supervisor' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(eventReads()).toBe(before);
+
+    act(() => emitToAllFakeEventSources({ type: 'bead.updated', actor: 'worker' }));
+    await waitFor(() => expect(eventReads()).toBe(before + 1));
+  });
+
+  it('opens no stream for the deploy and commit views', async () => {
+    fakeEventSources.length = 0;
+    vi.stubGlobal('EventSource', FakeEventSource);
+    renderPage('/activity?mode=commits');
+    await screen.findByRole('heading', { name: ACTIVITY.title });
+    expect(fakeEventSources).toHaveLength(0);
+    expect(screen.queryByText(FRAME.sseLive)).toBeNull();
   });
 });
 

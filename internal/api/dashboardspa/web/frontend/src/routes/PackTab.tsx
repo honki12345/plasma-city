@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { formatApiError } from '../api/client';
 import { getActiveCity } from '../api/cityBase';
+import { LivePackFrame } from '../components/LivePackFrame';
 import { PACK_TAB } from '../lib/ko/packTab';
 import { supervisorApi } from '../supervisor/client';
 
@@ -16,7 +17,8 @@ import { supervisorApi } from '../supervisor/client';
 // (CSP sandbox allow-scripts, nothing fetched), and the frame is sandboxed
 // with scripts but without same-origin, so the document gets an opaque
 // origin: no dashboard cookies, storage or API.
-// No polling: the document is read when the tab opens and on 새로고침.
+// No polling: the document is read when the tab opens, on 새로고침, and when
+// the city's beads change (LivePackFrame, at most every 30s).
 
 /** Sandbox flags for the pack document: scripts yes, same-origin never. */
 export const PACK_TAB_SANDBOX = 'allow-scripts';
@@ -81,13 +83,13 @@ export function PackTabPage() {
         </p>
       )}
       {src !== null && missing === null && (
-        <iframe
-          key={`${id}:${reload}`}
+        <LivePackFrame
+          frameKey={`${id}:${reload}`}
           title={label}
           src={src}
           sandbox={PACK_TAB_SANDBOX}
           onLoad={() => setLoading(false)}
-          className="block w-full flex-1 min-h-0 border-0 bg-white"
+          className="w-full flex-1 min-h-0 bg-white"
         />
       )}
     </section>

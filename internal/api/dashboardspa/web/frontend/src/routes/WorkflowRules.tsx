@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'r
 import { formatApiError } from '../api/client';
 import { getActiveCity } from '../api/cityBase';
 import { PageHeader } from '../components/PageHeader';
+import { SseIndicator } from '../components/SseIndicator';
 import { useVisibleRefresh } from '../hooks/useVisibleRefresh';
+import { LIVE_COALESCE_MS, LIVE_FALLBACK_POLL_MS, useRefreshOnChange } from '../hooks/liveRefresh';
+import { useOptionalRunSummary } from '../runs/runSummarySubscription';
 import { supervisorApi } from '../supervisor/client';
 import type {
   WorkflowCard,
@@ -74,7 +77,14 @@ export function WorkflowRulesPage() {
   useEffect(() => {
     void load();
   }, [load]);
-  useVisibleRefresh(load, REFRESH_MS);
+  // Live: cards move with bead changes. Follow the App-level run-summary
+  // subscription (already on bead.*, already coalesced) rather than opening
+  // another event stream; while it is open the poll is only a safety net.
+  const runSummary = useOptionalRunSummary();
+  const sseState = runSummary?.sseState ?? 'closed';
+  const live = sseState === 'open';
+  useRefreshOnChange(runSummary?.source, () => void load(), LIVE_COALESCE_MS.normal);
+  useVisibleRefresh(load, live ? LIVE_FALLBACK_POLL_MS : REFRESH_MS);
 
   const formula = useMemo(() => {
     if (formulas === null || formulas.length === 0) return null;
@@ -93,26 +103,31 @@ export function WorkflowRulesPage() {
         synopsis={
           formula === null
             ? '도시에 설치된 순서표(formula)와 팩이 내보내는 규칙 목록을 그립니다.'
-            : `${formula.name} · 진행 중 카드 ${openCards.length}장 · 5초마다 새로 읽음`
+            : `${formula.name} · 진행 중 카드 ${openCards.length}장 · ${
+                live ? '바뀌면 바로 반영' : '5초마다 새로 읽음'
+              }`
         }
         meta={
-          formulas !== null && formulas.length > 1 ? (
-            <label className="flex items-center gap-2">
-              <span className="text-fg-muted">순서표</span>
-              <select
-                aria-label="순서표 고르기"
-                className="bg-transparent border border-rule rounded-sm px-2 py-1 normal-case tracking-normal"
-                value={formula?.name ?? ''}
-                onChange={(e) => setPicked(e.target.value)}
-              >
-                {formulas.map((f) => (
-                  <option key={f.name} value={f.name}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null
+          <>
+            <SseIndicator state={sseState} />
+            {formulas !== null && formulas.length > 1 ? (
+              <label className="flex items-center gap-2">
+                <span className="text-fg-muted">순서표</span>
+                <select
+                  aria-label="순서표 고르기"
+                  className="bg-transparent border border-rule rounded-sm px-2 py-1 normal-case tracking-normal"
+                  value={formula?.name ?? ''}
+                  onChange={(e) => setPicked(e.target.value)}
+                >
+                  {formulas.map((f) => (
+                    <option key={f.name} value={f.name}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+          </>
         }
       />
 
@@ -131,7 +146,9 @@ export function WorkflowRulesPage() {
       {formula !== null && (
         <>
           {formula.description && (
-            <p className="text-body text-fg-muted whitespace-pre-line max-w-prose">{formula.description}</p>
+            <p className="text-body text-fg-muted whitespace-pre-line max-w-prose">
+              {formula.description}
+            </p>
           )}
           <Legend />
 
@@ -178,10 +195,12 @@ function Legend() {
         <span className="inline-block w-3 h-3 rounded-sm bg-[color:var(--wr-blue)]" /> 자동으로 진행
       </li>
       <li className="flex items-center gap-2">
-        <span className="inline-block w-3 h-3 rounded-sm bg-[color:var(--wr-orange)]" /> 사람이 정함(승인 관문)
+        <span className="inline-block w-3 h-3 rounded-sm bg-[color:var(--wr-orange)]" /> 사람이
+        정함(승인 관문)
       </li>
       <li className="flex items-center gap-2">
-        <span className="inline-block w-3 h-3 rounded-sm bg-[color:var(--wr-purple)]" /> 조건·반복 묶음
+        <span className="inline-block w-3 h-3 rounded-sm bg-[color:var(--wr-purple)]" /> 조건·반복
+        묶음
       </li>
       <li className="flex items-center gap-2">
         <span className="inline-block w-3 h-3 rounded-full border-2 border-[color:var(--wr-blue)] bg-[color:var(--wr-blue-soft)]" />{' '}
@@ -254,9 +273,7 @@ function StepBox({
   const gateCards = cardsAtGate(cards, step.id);
   return (
     <div className="flex flex-col items-stretch gap-1.5">
-      {step.gate && (
-        <GateBox gate={step.gate} rules={rules} step={step} cards={gateCards} />
-      )}
+      {step.gate && <GateBox gate={step.gate} rules={rules} step={step} cards={gateCards} />}
       <div
         className={`rounded-md border-2 p-3 min-w-[8.5rem] max-w-[22rem] space-y-1.5 ${
           isLoop
@@ -269,7 +286,9 @@ function StepBox({
       >
         <StepHead step={step} onPhase={onPhase} activePhase={activePhase} />
         {step.condition && (
-          <p className="text-label text-[color:var(--wr-purple)]">조건: {conditionText(step.condition)}</p>
+          <p className="text-label text-[color:var(--wr-purple)]">
+            조건: {conditionText(step.condition)}
+          </p>
         )}
         {isLoop && (
           <p className="text-label text-[color:var(--wr-purple)] font-semibold">
@@ -322,7 +341,9 @@ function StepHead({
   const link = stepRuleLink(step);
   return (
     <div className="space-y-0.5">
-      <p className={`${small ? 'text-body' : 'text-title'} font-semibold text-fg leading-tight`}>{step.title}</p>
+      <p className={`${small ? 'text-body' : 'text-title'} font-semibold text-fg leading-tight`}>
+        {step.title}
+      </p>
       {link && (
         <button
           type="button"
@@ -352,7 +373,9 @@ function GateBox({
   cards: WorkflowCard[];
 }) {
   const link = stepRuleLink(step);
-  const ruleGate = rules?.gates.find((g) => link && g.phase === link.phase && g.verdict === link.verdict);
+  const ruleGate = rules?.gates.find(
+    (g) => link && g.phase === link.phase && g.verdict === link.verdict,
+  );
   const human = gate.type === 'human';
   return (
     <div
@@ -363,7 +386,9 @@ function GateBox({
       }`}
       data-gate={step.id}
     >
-      <p className={`text-label font-semibold ${human ? 'text-[color:var(--wr-orange)]' : 'text-[color:var(--wr-purple)]'}`}>
+      <p
+        className={`text-label font-semibold ${human ? 'text-[color:var(--wr-orange)]' : 'text-[color:var(--wr-purple)]'}`}
+      >
         {human ? '사람 관문' : `관문 · ${gate.type}`}
       </p>
       <p className="text-body text-fg leading-tight">
@@ -441,7 +466,10 @@ function CardsTable({
               const last = [...(c.steps ?? [])].reverse().find((s) => s.verdict);
               const waiting = c.waiting === 'human';
               return (
-                <tr key={c.root} className={`border-b border-rule ${focus === c.root ? 'bg-surface-tint' : ''}`}>
+                <tr
+                  key={c.root}
+                  className={`border-b border-rule ${focus === c.root ? 'bg-surface-tint' : ''}`}
+                >
                   <td className="py-2 pr-4">
                     <span className="font-semibold text-fg">{c.card ?? c.root}</span>{' '}
                     <span className="text-fg-muted">{c.title}</span>
@@ -457,7 +485,9 @@ function CardsTable({
                   >
                     {cardPosition(formula, c)}
                   </td>
-                  <td className="py-2 pr-4 text-fg-muted">{c.attempt ? `${c.attempt}회차` : '-'}</td>
+                  <td className="py-2 pr-4 text-fg-muted">
+                    {c.attempt ? `${c.attempt}회차` : '-'}
+                  </td>
                   <td className="py-2 pr-4 text-fg-muted">{last ? `${last.verdict}` : '-'}</td>
                   <td className="py-2 text-right">
                     {c.status !== 'closed' && (
@@ -548,7 +578,11 @@ function RulesSection({
           </button>
         ))}
         <label className="ml-2 flex items-center gap-1.5 text-body text-fg-muted">
-          <input type="checkbox" checked={showCommon} onChange={(e) => onShowCommon(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={showCommon}
+            onChange={(e) => onShowCommon(e.target.checked)}
+          />
           모든 단계 공통 판정도 보기
         </label>
       </div>
@@ -576,7 +610,11 @@ function RulesSection({
                   </td>
                   <td className={`py-1.5 pr-4 font-semibold ${TONE_TEXT[tone]}`}>
                     {a?.name ?? r.action}
-                    {a && <span className="block text-label font-normal text-fg-muted">{a.goLabel}</span>}
+                    {a && (
+                      <span className="block text-label font-normal text-fg-muted">
+                        {a.goLabel}
+                      </span>
+                    )}
                   </td>
                   <td className="py-1.5 text-fg-muted">{r.note}</td>
                 </tr>
@@ -605,12 +643,20 @@ function RulesSection({
                 <tr key={a.id} className="border-b border-rule align-top">
                   <td className={`py-1.5 pr-4 font-semibold ${TONE_TEXT[actionTone(rules, a.id)]}`}>
                     {a.name}
-                    {a.note && <span className="block text-label font-normal text-fg-muted max-w-prose">{a.note}</span>}
+                    {a.note && (
+                      <span className="block text-label font-normal text-fg-muted max-w-prose">
+                        {a.note}
+                      </span>
+                    )}
                   </td>
                   <td className="py-1.5 pr-4 text-fg-muted">{a.goLabel}</td>
-                  <td className="py-1.5 pr-4 text-fg">{a.limit === null ? '-' : `카드당 ${a.limit}회`}</td>
+                  <td className="py-1.5 pr-4 text-fg">
+                    {a.limit === null ? '-' : `카드당 ${a.limit}회`}
+                  </td>
                   <td className="py-1.5 pr-4 text-fg-muted">{a.over || '-'}</td>
-                  <td className={`py-1.5 ${a.human ? 'text-[color:var(--wr-orange)] font-semibold' : 'text-fg-muted'}`}>
+                  <td
+                    className={`py-1.5 ${a.human ? 'text-[color:var(--wr-orange)] font-semibold' : 'text-fg-muted'}`}
+                  >
                     {a.human ? '예' : '아니오'}
                   </td>
                 </tr>
@@ -646,12 +692,16 @@ function RulesSection({
 
       {rules.pass.length > 0 && (
         <details className="space-y-2">
-          <summary className="text-body font-semibold text-fg cursor-pointer">통과 조건(있어야 할 근거)</summary>
+          <summary className="text-body font-semibold text-fg cursor-pointer">
+            통과 조건(있어야 할 근거)
+          </summary>
           <table className="w-full text-body mt-2">
             <tbody>
               {rules.pass.map((p) => (
                 <tr key={`${p.phase}|${p.change}`} className="border-b border-rule align-top">
-                  <td className="py-1.5 pr-4 font-semibold text-[color:var(--wr-blue)] w-20">{p.phase}</td>
+                  <td className="py-1.5 pr-4 font-semibold text-[color:var(--wr-blue)] w-20">
+                    {p.phase}
+                  </td>
                   <td className="py-1.5 pr-4 text-fg w-32">{p.change}</td>
                   <td className="py-1.5 text-fg-muted">{p.needs.join(' · ')}</td>
                 </tr>

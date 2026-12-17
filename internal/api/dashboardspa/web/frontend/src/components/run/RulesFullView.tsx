@@ -5,6 +5,7 @@ import { getActiveCity } from '../../api/cityBase';
 import { RUNS_VIEW } from '../../lib/ko/runs';
 import { PACK_TAB_SANDBOX } from '../../routes/PackTab';
 import { supervisorApi } from '../../supervisor/client';
+import { LivePackFrame } from '../LivePackFrame';
 import { VerdictDictionary } from './VerdictDictionary';
 
 // 「규칙 전체 보기」 inside the 진행 tab (/runs?view=rules). The whole rule
@@ -133,13 +134,13 @@ function RulesBoard() {
           {RUNS_VIEW.rulesLoading}
         </p>
       )}
-      <iframe
-        key={tab.id}
+      <LivePackFrame
+        frameKey={tab.id}
         title={tab.label}
         src={supervisorApi().packTabDocumentUrl(city, tab.id)}
         sandbox={PACK_TAB_SANDBOX}
         onLoad={() => setLoading(false)}
-        className="block w-full border border-rule bg-white h-[max(40rem,calc(100vh-16rem))]"
+        className="w-full border border-rule bg-white h-[max(40rem,calc(100vh-16rem))]"
       />
     </div>
   );

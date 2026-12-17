@@ -244,9 +244,24 @@ export function useRunSummarySubscription(): RunSummarySubscription {
       return;
     }
     const elapsed = Date.now() - lastRefreshAtRef.current;
-    if (elapsed < REFRESH_DEBOUNCE_MS) return;
+    if (elapsed < REFRESH_DEBOUNCE_MS) {
+      // Inside the floor: keep one trailing refresh at its edge instead of
+      // dropping the event — a burst's last change would otherwise wait for an
+      // unrelated later event to show up.
+      if (trailingTimerRef.current === null) {
+        trailingTimerRef.current = setTimeout(runRefresh, REFRESH_DEBOUNCE_MS - elapsed);
+      }
+      return;
+    }
     runRefresh();
   }, [runRefresh]);
+  useEffect(
+    () => () => {
+      if (trailingTimerRef.current !== null) clearTimeout(trailingTimerRef.current);
+      trailingTimerRef.current = null;
+    },
+    [],
+  );
 
   // Trailing edge: fire the queued refresh once the in-flight load settles. The
   // debounce floor still applies on this edge — a slung-pipeline burst becomes
@@ -277,6 +292,14 @@ const RunSummaryContext = createContext<RunSummarySubscription | null>(null);
 export function RunSummaryProvider({ children }: { children: ReactNode }) {
   const subscription = useRunSummarySubscription();
   return <RunSummaryContext.Provider value={subscription}>{children}</RunSummaryContext.Provider>;
+}
+
+/**
+ * The shared subscription when a RunSummaryProvider is mounted, else null — for
+ * panels that follow bead changes through it but also render standalone.
+ */
+export function useOptionalRunSummary(): RunSummarySubscription | null {
+  return useContext(RunSummaryContext);
 }
 
 export function useRunSummary(): RunSummarySubscription {

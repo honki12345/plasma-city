@@ -28,12 +28,18 @@ import {
   tokensPerMinute,
 } from '../components/cockpit/model';
 import { PageHeader } from '../components/PageHeader';
+import { SseIndicator } from '../components/SseIndicator';
 import { useCachedData } from '../hooks/useCachedData';
+import { useGcEventRefresh } from '../hooks/useGcEvents';
+import { LIVE_COALESCE_MS, LIVE_FALLBACK_POLL_MS } from '../hooks/liveRefresh';
 import { COCKPIT } from '../lib/ko/home';
 import { useRunSummary } from '../runs/runSummarySubscription';
 import { SUPERVISOR_REQUEST_TIMEOUT_MS, supervisorApi } from '../supervisor/client';
 
 const POLL_MS = 15_000;
+// Live: session.* moves the session and status readings, bead.* the status
+// (work counts) and run census. Usage has no event, so it keeps its poll.
+const HOME_EVENT_PREFIXES: ReadonlyArray<string> = ['session.', 'bead.'];
 const MAX_TRACE_SAMPLES = 48;
 const MAX_RINGS = 8;
 const SECONDS_PER_DAY = 86_400;
@@ -60,10 +66,35 @@ export function CockpitHomePage() {
   const runSummary = useRunSummary();
   const attention = useAttentionModel();
 
+  const dirtyRef = useRef({ sessions: false, beads: false });
+  const sseState = useGcEventRefresh(
+    HOME_EVENT_PREFIXES,
+    () => {
+      const dirty = dirtyRef.current;
+      dirtyRef.current = { sessions: false, beads: false };
+      // Paused instruments hold still; the poll picks up after resume.
+      if (pausedRef.current) return;
+      if (dirty.sessions) void sessionsState.refresh();
+      if (dirty.sessions || dirty.beads) void statusState.refresh();
+      if (dirty.beads) void runsState.refresh();
+    },
+    {
+      coalesceMs: LIVE_COALESCE_MS.normal,
+      matches: (event) => {
+        if (event.type.startsWith('session.')) dirtyRef.current.sessions = true;
+        else dirtyRef.current.beads = true;
+        return true;
+      },
+    },
+  );
+  // While the stream is open the event-driven readings only need a slow
+  // safety-net poll; a closed stream falls back to the old cadence.
+  const livePollMs = sseState === 'open' ? LIVE_FALLBACK_POLL_MS : POLL_MS;
+
   usePoll(usageState.refresh, usageState.loading, pausedRef);
-  usePoll(statusState.refresh, statusState.loading, pausedRef);
-  usePoll(runsState.refresh, runsState.loading, pausedRef);
-  usePoll(sessionsState.refresh, sessionsState.loading, pausedRef);
+  usePoll(statusState.refresh, statusState.loading, pausedRef, livePollMs);
+  usePoll(runsState.refresh, runsState.loading, pausedRef, livePollMs);
+  usePoll(sessionsState.refresh, sessionsState.loading, pausedRef, livePollMs);
 
   const usageReading = useFrozenWhilePaused(useReadingSnapshot(usageState, cityKey), paused);
   const statusReading = useFrozenWhilePaused(useReadingSnapshot(statusState, cityKey), paused);
@@ -326,14 +357,17 @@ export function CockpitHomePage() {
         title={COCKPIT.title}
         synopsis={synopsis}
         meta={
-          <button
-            type="button"
-            aria-pressed={paused}
-            onClick={() => setPaused((current) => !current)}
-            className="focus-mark min-h-6 border-b border-rule text-fg-muted hover:text-fg"
-          >
-            {paused ? COCKPIT.resumeInstruments : COCKPIT.pauseInstruments}
-          </button>
+          <>
+            <SseIndicator state={sseState} />
+            <button
+              type="button"
+              aria-pressed={paused}
+              onClick={() => setPaused((current) => !current)}
+              className="focus-mark min-h-6 border-b border-rule text-fg-muted hover:text-fg"
+            >
+              {paused ? COCKPIT.resumeInstruments : COCKPIT.pauseInstruments}
+            </button>
+          </>
         }
       />
 
@@ -471,6 +505,7 @@ function usePoll(
   refresh: () => Promise<void>,
   loading: boolean,
   pausedRef: MutableRefObject<boolean>,
+  pollMs: number = POLL_MS,
 ) {
   useEffect(() => {
     // A fixed interval can supersede every response that takes longer than the
@@ -489,24 +524,24 @@ function usePoll(
     function run() {
       timer = undefined;
       if (pausedRef.current) {
-        schedule(POLL_MS);
+        schedule(pollMs);
         return;
       }
 
       const pending = refresh();
       schedule(SUPERVISOR_REQUEST_TIMEOUT_MS);
       void pending.then(
-        () => schedule(POLL_MS),
-        () => schedule(POLL_MS),
+        () => schedule(pollMs),
+        () => schedule(pollMs),
       );
     }
 
-    schedule(loading ? SUPERVISOR_REQUEST_TIMEOUT_MS : POLL_MS);
+    schedule(loading ? SUPERVISOR_REQUEST_TIMEOUT_MS : pollMs);
     return () => {
       stopped = true;
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, [loading, pausedRef, refresh]);
+  }, [loading, pausedRef, pollMs, refresh]);
 }
 
 function useFrozenWhilePaused<T>(live: T, paused: boolean): T {
