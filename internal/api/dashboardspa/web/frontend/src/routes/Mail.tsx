@@ -255,7 +255,9 @@ export function MailPage() {
         label: MAIL.colFrom,
         sortable: true,
         sortValue: (r) => formatMailSender(r.from),
-        render: (r) => <span className="text-fg-muted">{formatMailSender(r.from)}</span>,
+        render: (r) => (
+          <span className="text-fg-muted whitespace-nowrap">{formatMailSender(r.from)}</span>
+        ),
         className: 'w-48',
       },
       {

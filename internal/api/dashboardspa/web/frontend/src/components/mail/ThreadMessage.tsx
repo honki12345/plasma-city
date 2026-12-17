@@ -44,10 +44,11 @@ function attentionAttrs(severity: AttentionSeverity | null): {
 function formatAbsolute(iso: string): string {
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return '·';
-  return new Date(ms).toLocaleString(undefined, {
+  return new Date(ms).toLocaleString('ko-KR', {
     month: 'short',
     day: 'numeric',
-    hour: 'numeric',
+    hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
   });
 }
