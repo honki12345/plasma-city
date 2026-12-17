@@ -27,6 +27,8 @@ const READ_ONLY_BADGE_TEXT = /^읽기 전용$/;
 // next mailbox GET — lets the bulk-mark tests assert the needs-you count (the
 // same selectOperatorActionableUnread the nav badge reads) actually updates.
 const markedRead = new Map<string, boolean>();
+// Archived (closed) mail beads drop out of every list read, like the server.
+const archived = new Set<string>();
 
 function applyReadState(item: Record<string, unknown>): Record<string, unknown> {
   const id = item.id as string;
@@ -141,7 +143,9 @@ function stubFetch() {
                   }),
                 ]
               : []),
-          ].map(applyReadState),
+          ]
+            .filter((item) => !archived.has(String(item.id)))
+            .map(applyReadState),
           total: withHistory ? 6 : 5,
         });
       }
@@ -244,7 +248,8 @@ function stubFetch() {
         return jsonResponse({ status: 'ok' });
       }
       if (url === '/v0/city/test-city/mail/mail-inbox/archive' && method === 'POST') {
-        return jsonResponse({ status: 'ok' });
+        archived.add('mail-inbox');
+        return jsonResponse({ status: 'archived' });
       }
       if (url === '/v0/city/test-city/mail/mail-inbox/reply' && method === 'POST') {
         return jsonResponse(
@@ -326,6 +331,7 @@ beforeEach(() => {
   fetchCalls.length = 0;
   extraInboxMail.length = 0;
   markedRead.clear();
+  archived.clear();
   invalidate('mail');
   stubFetch();
 });
@@ -521,6 +527,23 @@ describe('MailPage supervisor reads', () => {
     });
   });
 
+  it('marking read alone does not archive (only a reply closes the mail)', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL.markRead }));
+
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/mail/mail-inbox/read',
+        body: undefined,
+        gcRequest: 'dashboard',
+      });
+    });
+    expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/archive'))).toBe(false);
+  });
+
   it('archives mail through the supervisor API', async () => {
     renderMailPage();
 
@@ -575,16 +598,18 @@ describe('MailPage supervisor reads', () => {
         gcRequest: 'dashboard',
       });
     });
-    // The answered original is marked read with the existing read endpoint…
+    // The answered original is archived (closed) — not just marked read — so
+    // a card blocked on this mail becomes ready again…
     await waitFor(() => {
       expect(fetchCalls).toContainEqual({
         method: 'POST',
-        url: '/v0/city/test-city/mail/mail-inbox/read',
+        url: '/v0/city/test-city/mail/mail-inbox/archive',
         body: undefined,
         gcRequest: 'dashboard',
       });
     });
-    // …so it leaves the default "to answer" list (the opened pane stays).
+    expect(fetchCalls.some((c) => c.url === '/v0/city/test-city/mail/mail-inbox/read')).toBe(false);
+    // …and it leaves the default "to answer" list (the opened pane stays).
     await waitFor(() => {
       expect(
         screen.queryByRole('checkbox', { name: MAIL.selectMail('direct supervisor inbox') }),
