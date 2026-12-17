@@ -16,6 +16,7 @@ import {
   type BeadAttentionSession,
 } from './beadsNeedingAttention';
 import { elapsedSince, formatElapsed } from './elapsed';
+import { WAIT_KIND_RANK } from './waitReason';
 import { runDetailHref } from '../supervisor/runHref';
 import { agentNeedsYouReasonLabel } from './agentNeedsYou';
 import { ATTENTION } from '../lib/ko/attention';
@@ -110,6 +111,13 @@ export interface BeadsAttentionFacts {
    * checks instead of painting every in-progress bead stalled.
    */
   sessions?: readonly BeadAttentionSession[];
+  /**
+   * Every fetched not-closed bead (steps, child cards, mail) so request cards
+   * and workflow roots are judged by the step actually being worked.
+   */
+  context?: readonly Bead[];
+  /** `context` is the whole open set (window not truncated). */
+  contextComplete?: boolean;
   nowMs?: number;
   partial?: boolean;
   error?: string;
@@ -442,17 +450,24 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
       beads: generic,
       escalations: facts.escalations ?? [],
       ...(facts.sessions === undefined ? {} : { sessions: facts.sessions }),
+      ...(facts.context === undefined
+        ? {}
+        : { context: facts.context, contextComplete: facts.contextComplete === true }),
     },
     nowMs,
   )) {
     const builder = row.severity === 'attention' ? domainAttention : domainWatch;
+    const rank = row.wait === undefined ? undefined : WAIT_KIND_RANK[row.wait.kind];
     items.push(
       builder('beads', {
         id: `beads:${row.beadId}:${row.reason}`,
-        title: `${row.beadId} ${beadAttentionWord(row.reason)}`,
+        title: ATTENTION.beadRowTitle(row.beadId, row.beadTitle, beadAttentionWord(row.reason)),
         summary: row.summary,
         href: beadHref(row.beadId),
         updatedAt: row.updatedAt,
+        ...(row.reason === 'waiting-human' ? { waiting: true } : {}),
+        ...(rank === undefined ? {} : { rank }),
+        ...(row.wait?.mailId === undefined ? {} : { mailHref: mailHref(row.wait.mailId) }),
       }),
     );
   }

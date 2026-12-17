@@ -292,6 +292,10 @@ export async function fetchBeadsAttention(
   if (list.status === 'fulfilled') {
     facts.items = list.value.items;
     facts.partial = list.value.partial === true;
+    if (list.value.context !== undefined) {
+      facts.context = list.value.context;
+      facts.contextComplete = list.value.contextComplete === true && !facts.partial;
+    }
   } else {
     facts.error = formatApiError(list.reason, ATTENTION.fallback.beadList);
   }

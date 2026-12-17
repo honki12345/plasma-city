@@ -1,8 +1,8 @@
-# Gate evaluation is 100% mechanical — timer comparison and GitHub API
-# status decoding. No LLM judgment needed. The controller runs this
+# Gate evaluation is 100% mechanical — timer comparison, GitHub API
+# status decoding and awaited-bead status. No LLM judgment needed. The controller runs this
 # directly via exec instead of burning agent context.
 [order]
-description = "Evaluate and close pending gates (timer, GitHub)"
+description = "Evaluate and close pending gates (timer, GitHub, bead)"
 trigger = "cooldown"
 interval = "30s"
 exec = "$PACK_DIR/assets/scripts/gate-sweep.sh"

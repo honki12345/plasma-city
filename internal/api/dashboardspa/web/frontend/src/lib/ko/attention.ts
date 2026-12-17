@@ -29,8 +29,11 @@ export const ATTENTION = {
     'waiting-human': '기다림',
     'ready-unclaimed': '맡은 담당 없음',
   },
-  beadEscalated: (title: string) => `${title} · 도움 요청 올라옴`,
-  beadOpenedAgo: (title: string, age: string) => `${title} · ${age} 전에 열림`,
+  // 줄 제목: 카드 번호 옆에 카드 제목 앞부분, 끝에 이유 낱말. 제목이 비면 번호와 이유만.
+  beadRowTitle: (id: string, title: string, reason: string) =>
+    title.length > 0 ? `${id} ${title} · ${reason}` : `${id} ${reason}`,
+  beadEscalated: '도움 요청 올라옴',
+  beadOpenedAgo: (age: string) => `${age} 전에 열림`,
   beadActiveAgo: (age: string) => `${age} 전 활동`,
   beadWaitingOn: (who: string) => `${who} 기다리는 중`,
   beadWaitingOnFor: (who: string, age: string) => `${who} ${age}째 기다리는 중`,
@@ -41,8 +44,65 @@ export const ATTENTION = {
   beadSessionEnded: '세션 끝남',
   beadSessionState: (state: string) => `세션 ${state}`,
   beadNoActivityFor: (age: string) => `${age}째 활동 없음`,
+  // 요청 카드·워크플로 뿌리·부모 카드는 일하는 단계(하위) 카드를 보고 말한다.
+  // where = beadStepLabel(단계 카드 제목) 또는 beadChildLabel(하위 카드 번호)
+  beadStepLabel: (title: string) => `${title} 단계`,
+  beadChildLabel: (id: string) => `하위 카드 ${id}`,
+  beadStepNoAssignee: (where: string) => `${where} · 맡은 담당 없음`,
+  beadStepDetail: (where: string, detail: string) => `${where} · ${detail}`,
+  beadStepWaitingOn: (where: string, who: string) => `${where} · ${who} 기다리는 중`,
+  beadStepWaitingOnFor: (where: string, who: string, age: string) =>
+    `${where} · ${who} ${age}째 기다리는 중`,
+  beadWorkflowEnded: '순서표 끝남 · 카드 열린 채',
+  beadMailReplyFrom: (who: string) => `${who} 메일 답`,
   waitingHuman: '사람',
   waitingExternal: '외부',
+
+  // 기다림 줄 둘째 줄: 「<분류> · <무엇> — <어디> · <N분째>」 (attention/waitReason.ts가 분류)
+  waitKind: {
+    approve: '승인',
+    decide: '결정',
+    question: '질문',
+    auto: '자동 대기',
+    prereq: '먼저 할 일',
+    other: '기다림',
+  } as Record<string, string>,
+  // 규칙 팩 판정 이름(rules/rules.toml) → 쉬운 말. 없는 이름은 판정 이름 그대로 보인다.
+  waitVerdict: {
+    핫픽스승인: '핫픽스 병합 승인',
+    핫픽스병합: '핫픽스 병합 승인',
+    병합승인: '개발 브랜치 병합 승인',
+    개발병합: '개발 브랜치 병합 승인',
+    승인필요: '이 일을 해도 되는지 승인',
+    범위초과: '작업 범위 늘리기 승인',
+    시안선택: '시안 고르기',
+    정책결정: '정책 정하기',
+    한도초과: '반복 한도 넘음, 다음 방법 고르기',
+    선택필요: '여럿 중 고르기',
+    설계충돌: '서로 부딪히는 요구 정하기',
+    데이터오류: '데이터 고칠 범위 정하기',
+    로그없음: '다음 진단 방법 정하기',
+    역병합충돌: '역병합 충돌 처리 정하기',
+    입력부족: '요청 내용 더 알려 주기',
+    저장소모름: '어느 저장소인지 알려 주기',
+    재현권한: '재현할 권한 주기',
+    권한없음: '권한 주기',
+    작업차단: '사람만 풀 수 있는 막힘',
+    자료없음: '자료 찾아 주기',
+    전달불명: '요청이 갔는지 확인',
+    규칙없음: '규칙에 없는 판정 확인',
+  } as Record<string, string>,
+  waitGateTimer: (at: string | undefined) =>
+    at === undefined ? '시각 기다림' : `${at}에 다시 확인`,
+  waitGatePr: (pr: string | undefined) =>
+    pr === undefined ? 'PR 병합 기다림' : `PR ${pr} 병합 기다림`,
+  waitGateRun: (run: string | undefined) =>
+    run === undefined ? '자동 실행 끝나기 기다림' : `자동 실행 ${run} 끝나기 기다림`,
+  waitPrereq: (id: string | undefined) => (id === undefined ? '다른 카드' : `${id} 먼저 끝나야 함`),
+  waitLine: (kind: string, what: string, where: string | undefined, age: string | undefined) =>
+    `${kind} · ${what}${where === undefined ? '' : ` — ${where}`}${age === undefined ? '' : ` · ${age}째`}`,
+  waitOpenMail: '메일 열기',
+  waitLong: '2시간 넘게 기다림',
 
   // 진행
   runDataUnavailable: '진행 자료 불러오지 못함',
