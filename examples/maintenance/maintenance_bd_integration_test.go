@@ -564,7 +564,7 @@ func TestBackupOrderTakesOverALegacyBackupDestination(t *testing.T) {
 
 	doltPack := filepath.Join(repoRootForExamples(t), "examples", "bd", "dolt")
 	out, outcome := c.runOrder(t, filepath.Join(doltPack, "assets", "scripts", "mol-dog-backup.sh"), "PC_PACK_DIR="+doltPack)
-	if !strings.Contains(out, "synced: 1/1") {
+	if !strings.Contains(out, "동기화 1/1") {
 		t.Fatalf("backup order did not sync the legacy-backed scope:\n%s\noutcome: %s", out, outcome)
 	}
 	backups := c.bdIn(t, city, "sql", "--csv", "SELECT name, url FROM dolt_backups")
