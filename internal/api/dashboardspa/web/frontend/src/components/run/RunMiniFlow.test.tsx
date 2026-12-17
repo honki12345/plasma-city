@@ -87,10 +87,10 @@ describe('RunMiniFlow', () => {
     const path = [
       step('구현', 'done'),
       step('검증', 'current', { helper: 'fix', verdict: '테스트실패' }),
-      step('리뷰', 'current', { helper: 'fix' }),
+      step('리뷰', 'current', { helper: 'fix', verdict: '수정필수' }),
       step('반영', 'pending'),
     ];
     render(<RunMiniFlow path={path} label="x" />);
-    expect(screen.getByText(RUN_RULES.miniNow('검증·리뷰', '테스트실패', 'fix'))).toBeTruthy();
+    expect(screen.getByText(RUN_RULES.miniNow('검증·리뷰', '검증 테스트실패, 리뷰 수정필수', 'fix'))).toBeTruthy();
   });
 });

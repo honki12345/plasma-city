@@ -36,7 +36,18 @@ export function RunMiniFlow({ path, label }: { path: PhasePathItem[]; label: str
   const nowItems = path.filter((p) => p.status === 'current');
   const current =
     nowItems.length > 0
-      ? { ...nowItems[0]!, phase: nowItems.map((p) => p.phase).join('·') }
+      ? {
+          ...nowItems[0]!,
+          phase: nowItems.map((p) => p.phase).join('·'),
+          // 묶음(검증·리뷰)이면 판정을 단계마다: 「검증 전체통과, 리뷰 수정필수」.
+          verdict:
+            nowItems.length > 1
+              ? nowItems
+                  .filter((p) => p.verdict)
+                  .map((p) => `${p.phase} ${p.verdict}`)
+                  .join(', ')
+              : nowItems[0]!.verdict,
+        }
       : undefined;
   return (
     <div className="mt-3">
