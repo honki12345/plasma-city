@@ -1,4 +1,5 @@
 import { useMemo, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { FRAME } from '../lib/ko/frame';
 
 // Tables are typeset lists, not bordered grids. Column headers in
 // Label scale (uppercase, tracked), rows separated by a hairline
@@ -106,7 +107,7 @@ export function Table<T>({
           {sortedRows.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="py-10 text-center text-fg-muted italic">
-                {empty ?? 'No data'}
+                {empty ?? FRAME.noData}
               </td>
             </tr>
           ) : (

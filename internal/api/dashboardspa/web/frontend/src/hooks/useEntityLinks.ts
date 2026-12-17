@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { EntityLinkView } from 'gas-city-dashboard-shared';
 import { formatApiError } from '../api/client';
+import { FRAME } from '../lib/ko/frame';
 import { loadSupervisorEntityLinks } from '../supervisor/entityLinks';
 
 // Fetch the bead-ID linked view for a focus ref (plasmacity-dashboard-j4x).
@@ -37,7 +38,7 @@ export function useEntityLinks(ref: string | null): UseEntityLinks {
         if (!cancelled) setView(result);
       } catch (err) {
         if (cancelled) return;
-        setError(formatApiError(err, 'related entities failed'));
+        setError(formatApiError(err, FRAME.relatedLoadFailed));
         setView(null);
       } finally {
         if (!cancelled) setLoading(false);

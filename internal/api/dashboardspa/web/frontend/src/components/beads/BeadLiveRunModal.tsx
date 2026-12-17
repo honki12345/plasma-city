@@ -1,6 +1,7 @@
 import type { DashboardSession } from 'gas-city-dashboard-shared';
 import { LiveSessionPeek, isSessionStreamable } from '../LiveSessionPeek';
 import { Modal } from '../Modal';
+import { BEADS } from '../../lib/ko/beads';
 
 // Pop-out of a bead's live agent run (plasmacity-dashboard-6frc). Pure
 // composition over the same Modal + LiveSessionPeek the Agents-tab peek
@@ -26,10 +27,10 @@ export function BeadLiveRunModal({ open, onClose, session, beadTitle }: BeadLive
       title={beadTitle}
       caption={
         session === null
-          ? 'No live session resolved for this bead.'
+          ? BEADS.liveRunNoSession
           : streamable
-            ? "Live transcript from the supervisor's session stream."
-            : "Snapshot from the supervisor's transcript API."
+            ? BEADS.liveRunStream
+            : BEADS.liveRunSnapshot
       }
       widthClass="max-w-5xl"
     >

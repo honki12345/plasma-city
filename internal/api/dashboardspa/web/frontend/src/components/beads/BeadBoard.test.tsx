@@ -4,6 +4,7 @@ import type { BeadStatus } from 'gas-city-dashboard-shared';
 import type { SupervisorBead } from '../../supervisor/beadReads';
 import { buildBeadGraph } from '../../lib/beadGraph';
 import { assertAtMostOneMark } from '../../test/assertions/oneMarkRule';
+import { BEADS } from '../../lib/ko/beads';
 import { BeadBoard } from './BeadBoard';
 
 const scrollIntoView = vi.fn();
@@ -44,7 +45,7 @@ function renderBoard(
 describe('BeadBoard', () => {
   it('renders every status column as a labelled section', () => {
     renderBoard([bead('A', 'open')]);
-    for (const label of ['ready', 'open', 'in progress', 'blocked', 'done']) {
+    for (const label of Object.values(BEADS.columns)) {
       expect(screen.getByRole('region', { name: label })).toBeTruthy();
     }
   });
@@ -54,9 +55,9 @@ describe('BeadBoard', () => {
       bead('A', 'in_progress', { title: 'live one' }),
       bead('Z', 'closed', { title: 'finished one' }),
     ]);
-    const inProgress = screen.getByRole('region', { name: 'in progress' });
+    const inProgress = screen.getByRole('region', { name: BEADS.columns.in_progress });
     expect(within(inProgress).getByText('live one')).toBeTruthy();
-    const done = screen.getByRole('region', { name: 'done' });
+    const done = screen.getByRole('region', { name: BEADS.columns.done });
     expect(within(done).getByText('finished one')).toBeTruthy();
   });
 
@@ -71,14 +72,14 @@ describe('BeadBoard', () => {
     // `blocks 1`. The navigable tree itself moved to BeadDependencies — see
     // BeadDependencies.test — so the row only summarises the counts.
     renderBoard([bead('A', 'closed'), bead('B', 'open', { needs: ['A'] })]);
-    expect(screen.getByText(/needs 1/)).toBeTruthy();
-    expect(screen.getByText(/blocks 1/)).toBeTruthy();
+    expect(screen.getByText(BEADS.needsCount(1))).toBeTruthy();
+    expect(screen.getByText(BEADS.blocksCount(1))).toBeTruthy();
   });
 
   it('scrolls the selected bead row into view on initial deep-link selection', () => {
     renderBoard([bead('A', 'open', { title: 'deep linked bead' })], 'A');
 
-    expect(screen.getByTitle('Select A').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTitle(BEADS.selectTitle('A')).getAttribute('aria-pressed')).toBe('true');
     expect(scrollIntoView).toHaveBeenCalledWith({
       block: 'center',
       inline: 'nearest',
@@ -91,17 +92,17 @@ describe('BeadBoard', () => {
     // board row carries only the compact neighbourhood summary; the full
     // navigable dependency tree lives in the bead detail modal.
     renderBoard([bead('A', 'closed'), bead('B', 'open', { needs: ['A'] })], 'B', onSelect);
-    const ready = screen.getByRole('region', { name: 'ready' });
-    expect(within(ready).getByText(/needs 1/)).toBeTruthy();
-    expect(within(ready).queryByTitle('Select A')).toBeNull();
-    fireEvent.click(within(ready).getByTitle('Select B'));
+    const ready = screen.getByRole('region', { name: BEADS.columns.ready });
+    expect(within(ready).getByText(BEADS.needsCount(1))).toBeTruthy();
+    expect(within(ready).queryByTitle(BEADS.selectTitle('A'))).toBeNull();
+    fireEvent.click(within(ready).getByTitle(BEADS.selectTitle('B')));
     expect(onSelect).toHaveBeenCalledWith('B');
   });
 
   it('flags an unresolved upstream edge on the row summary', () => {
     renderBoard([bead('B', 'open', { needs: ['GHOST'] })], 'B');
-    expect(screen.queryByTitle('Select GHOST')).toBeNull();
-    expect(screen.getAllByText('unresolved').length).toBeGreaterThan(0);
+    expect(screen.queryByTitle(BEADS.selectTitle('GHOST'))).toBeNull();
+    expect(screen.getAllByText(BEADS.unresolved).length).toBeGreaterThan(0);
   });
 
   it('keeps the board to at most one maroon mark (the blocked count)', () => {
@@ -117,7 +118,7 @@ describe('BeadBoard', () => {
     // Greyscale Test: the status of a bead is readable from the column
     // heading it sits under, not from a per-row colour.
     renderBoard([bead('A', 'blocked', { title: 'stuck one' })]);
-    const blocked = screen.getByRole('region', { name: 'blocked' });
+    const blocked = screen.getByRole('region', { name: BEADS.columns.blocked });
     expect(within(blocked).getByText('stuck one')).toBeTruthy();
   });
 });

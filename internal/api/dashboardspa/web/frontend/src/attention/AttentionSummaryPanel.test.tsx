@@ -35,12 +35,12 @@ describe('AttentionSummaryPanel', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { name: 'Attention' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '훈기님 차례' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Run blocked' }).getAttribute('href')).toBe(
       '/city/test-city/runs',
     );
     expect(screen.getByText('Run stale')).toBeTruthy();
-    expect(screen.getByRole('link', { name: '2 more in Mail' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: '메일 2개 더' }).getAttribute('href')).toBe(
       '/city/test-city/mail',
     );
     expect(screen.queryByText('Mayor unread')).toBeNull();
@@ -69,7 +69,7 @@ describe('AttentionSummaryPanel', () => {
     );
 
     expect(screen.getByText('Formula run feed incomplete')).toBeTruthy();
-    const tag = screen.getByText('Runs');
+    const tag = screen.getByText('진행');
     expect(tag.className).toContain('text-fg-muted');
     expect(tag.className).not.toContain('text-warn');
     expect(tag.className).not.toContain('text-accent');

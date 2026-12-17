@@ -218,21 +218,19 @@ describe('<CockpitHomePage>', () => {
 
   it('renders real cockpit readings, canonical run states, and variable run progress', async () => {
     render(router(<CockpitHomePage />));
-    expect(await screen.findByRole('status', { name: 'model calls today: 42' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'queued: 2' })).toBeTruthy();
-    expect(
-      screen.getByRole('link', { name: 'deploy: stage 7 of 7, retry attempt 2' }),
-    ).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Worker: 65% context used' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'live feed: healthy, connected' })).toBeTruthy();
+    expect(await screen.findByRole('status', { name: '오늘 모델 호출: 42' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '대기: 2' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'deploy: 7단계 중 7단계, 재시도 2회차' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Worker: 맥락 65% 사용' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '실시간 소식: 정상, 연결됨' })).toBeTruthy();
   });
 
   it('renders the rolling last-24h token, invocation, and cost tiles', async () => {
     render(router(<CockpitHomePage />));
-    expect(await screen.findByRole('status', { name: 'tokens in: 300K' })).toBeTruthy();
-    expect(screen.getByRole('status', { name: 'tokens out: 41K' })).toBeTruthy();
-    expect(screen.getByRole('status', { name: 'model calls: 128' })).toBeTruthy();
-    expect(screen.getByRole('status', { name: 'est. cost: $3.75' })).toBeTruthy();
+    expect(await screen.findByRole('status', { name: '입력 토큰: 300K' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '출력 토큰: 41K' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '모델 호출: 128' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '추정 비용: $3.75' })).toBeTruthy();
   });
 
   it('surfaces last-24h totals when today and recent have reset to zero across midnight', async () => {
@@ -267,12 +265,12 @@ describe('<CockpitHomePage>', () => {
     render(router(<CockpitHomePage />));
 
     // today is amnesiac after the reset...
-    expect(await screen.findByRole('status', { name: 'model calls today: 0' })).toBeTruthy();
+    expect(await screen.findByRole('status', { name: '오늘 모델 호출: 0' })).toBeTruthy();
     // ...but the rolling 24h window still shows the real numbers.
-    expect(screen.getByRole('status', { name: 'tokens in: 300K' })).toBeTruthy();
-    expect(screen.getByRole('status', { name: 'tokens out: 41K' })).toBeTruthy();
-    expect(screen.getByRole('status', { name: 'model calls: 128' })).toBeTruthy();
-    expect(screen.getByRole('status', { name: 'est. cost: $1.49' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '입력 토큰: 300K' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '출력 토큰: 41K' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '모델 호출: 128' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '추정 비용: $1.49' })).toBeTruthy();
   });
 
   it('labels the last-24h tiles unavailable when usage cannot be read', async () => {
@@ -281,10 +279,10 @@ describe('<CockpitHomePage>', () => {
     render(router(<CockpitHomePage />));
 
     await waitFor(() =>
-      expect(screen.getByRole('status', { name: 'tokens in: unavailable' })).toBeTruthy(),
+      expect(screen.getByRole('status', { name: '입력 토큰: 읽을 수 없음' })).toBeTruthy(),
     );
-    expect(screen.getByRole('status', { name: 'model calls: unavailable' })).toBeTruthy();
-    expect(screen.getByRole('status', { name: 'est. cost: unavailable' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '모델 호출: 읽을 수 없음' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '추정 비용: 읽을 수 없음' })).toBeTruthy();
   });
 
   it('renders the whole cockpit when a skewed server or public-front proxy omits last_24h', async () => {
@@ -300,13 +298,13 @@ describe('<CockpitHomePage>', () => {
     render(router(<CockpitHomePage />));
 
     // The rest of the cockpit still mounts.
-    expect(await screen.findByRole('status', { name: 'model calls today: 42' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'live feed: healthy, connected' })).toBeTruthy();
+    expect(await screen.findByRole('status', { name: '오늘 모델 호출: 42' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '실시간 소식: 정상, 연결됨' })).toBeTruthy();
     // The 24h tiles degrade honestly instead of crashing.
-    expect(screen.getByRole('status', { name: 'tokens in: unavailable' })).toBeTruthy();
-    expect(screen.getByRole('status', { name: 'tokens out: unavailable' })).toBeTruthy();
-    expect(screen.getByRole('status', { name: 'model calls: unavailable' })).toBeTruthy();
-    expect(screen.getByRole('status', { name: 'est. cost: unavailable' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '입력 토큰: 읽을 수 없음' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '출력 토큰: 읽을 수 없음' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '모델 호출: 읽을 수 없음' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '추정 비용: 읽을 수 없음' })).toBeTruthy();
   });
 
   it('surfaces the unpriced-cost note when only the 24h window has unpriced calls', async () => {
@@ -320,8 +318,8 @@ describe('<CockpitHomePage>', () => {
 
     render(router(<CockpitHomePage />));
 
-    const odometer = await screen.findByRole('status', { name: 'model calls today: 42' });
-    expect(odometer.textContent).toContain('cost excludes unpriced model calls');
+    const odometer = await screen.findByRole('status', { name: '오늘 모델 호출: 42' });
+    expect(odometer.textContent).toContain('가격을 모르는 모델 호출은 비용에서 빠짐');
   });
 
   it('drives the rate dials off the 24h average when the live 5-minute window is empty', async () => {
@@ -344,19 +342,19 @@ describe('<CockpitHomePage>', () => {
     render(router(<CockpitHomePage />));
 
     // 2,809,000 tokens / 86,400 s * 60 = 1950.69/min -> "2K"; $24 / 24 h -> $1.00/hr.
-    expect(await screen.findByRole('link', { name: 'tokens / min: 2K' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'burn · $ / hr: $1.00' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: '분당 토큰: 2K' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '시간당 비용 · $: $1.00' })).toBeTruthy();
     // Both dials honestly declare the 24h basis instead of posing as a live rate.
-    expect(screen.getAllByText('24 h average')).toHaveLength(2);
+    expect(screen.getAllByText('24시간 평균')).toHaveLength(2);
   });
 
   it('keeps the live 5-minute window on the dials when recent has model activity', async () => {
     render(router(<CockpitHomePage />));
 
     // Default mock: recent 600 tokens / 300 s * 60 = 120/min; $0.50 * 3600/300 = $6.00/hr.
-    expect(await screen.findByRole('link', { name: 'tokens / min: 120' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'burn · $ / hr: $6.00' })).toBeTruthy();
-    expect(screen.queryByText('24 h average')).toBeNull();
+    expect(await screen.findByRole('link', { name: '분당 토큰: 120' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '시간당 비용 · $: $6.00' })).toBeTruthy();
+    expect(screen.queryByText('24시간 평균')).toBeNull();
   });
 
   it('marks the rate dials unavailable when neither the live nor the 24h window has activity', async () => {
@@ -369,8 +367,8 @@ describe('<CockpitHomePage>', () => {
 
     render(router(<CockpitHomePage />));
 
-    expect(await screen.findByRole('link', { name: 'tokens / min: unavailable' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'burn · $ / hr: unavailable' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: '분당 토큰: 읽을 수 없음' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '시간당 비용 · $: 읽을 수 없음' })).toBeTruthy();
   });
 
   it('marks the rate dials unavailable without crashing when a skewed server omits last_24h', async () => {
@@ -381,10 +379,10 @@ describe('<CockpitHomePage>', () => {
     render(router(<CockpitHomePage />));
 
     // The cockpit still mounts...
-    expect(await screen.findByRole('status', { name: 'model calls today: 42' })).toBeTruthy();
+    expect(await screen.findByRole('status', { name: '오늘 모델 호출: 42' })).toBeTruthy();
     // ...and the empty-live + absent-24h dials read unavailable rather than a fake 0.
-    expect(screen.getByRole('link', { name: 'tokens / min: unavailable' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'burn · $ / hr: unavailable' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '분당 토큰: 읽을 수 없음' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '시간당 비용 · $: 읽을 수 없음' })).toBeTruthy();
   });
 
   it('publishes a response slower than the poll cadence without starting an overlapping read', async () => {
@@ -412,7 +410,7 @@ describe('<CockpitHomePage>', () => {
       slowUsage.resolve(publishedUsage);
       await slowUsage.promise;
     });
-    expect(screen.getByRole('status', { name: 'model calls today: 84' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '오늘 모델 호출: 84' })).toBeTruthy();
 
     await act(() => vi.advanceTimersByTimeAsync(14_999));
     expect(mocks.cityUsage).toHaveBeenCalledTimes(1);
@@ -436,7 +434,7 @@ describe('<CockpitHomePage>', () => {
 
     render(router(<CockpitHomePage />));
     await act(async () => undefined);
-    expect(screen.getByRole('status', { name: 'model calls today: 42' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '오늘 모델 호출: 42' })).toBeTruthy();
 
     await act(() => vi.advanceTimersByTimeAsync(15_000));
     expect(mocks.cityUsage).toHaveBeenCalledTimes(2);
@@ -446,7 +444,7 @@ describe('<CockpitHomePage>', () => {
 
     await act(() => vi.advanceTimersByTimeAsync(1));
     expect(mocks.cityUsage).toHaveBeenCalledTimes(3);
-    expect(screen.getByRole('status', { name: 'model calls today: 126' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: '오늘 모델 호출: 126' })).toBeTruthy();
   });
 
   it('keeps instruments mounted and labels unavailable sources honestly', async () => {
@@ -461,13 +459,13 @@ describe('<CockpitHomePage>', () => {
     });
     render(router(<CockpitHomePage />));
     await waitFor(() =>
-      expect(screen.getByRole('status', { name: 'model calls today: unavailable' })).toBeTruthy(),
+      expect(screen.getByRole('status', { name: '오늘 모델 호출: 읽을 수 없음' })).toBeTruthy(),
     );
     expect(screen.getByTestId('pipeline')).toBeTruthy();
     expect(screen.getByTestId('context-meters')).toBeTruthy();
     expect(screen.getByTestId('run-rings')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'live feed: unknown, disconnected' })).toBeTruthy();
-    expect(screen.getAllByText(/unavailable/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: '실시간 소식: 알 수 없음, 끊김' })).toBeTruthy();
+    expect(screen.getAllByText(/읽을 수 없음|불러오지 못함/).length).toBeGreaterThan(0);
   });
 
   it('keeps partial usage provenance beside the available odometer reading', async () => {
@@ -480,7 +478,7 @@ describe('<CockpitHomePage>', () => {
 
     render(router(<CockpitHomePage />));
 
-    const odometer = await screen.findByRole('status', { name: 'model calls today: 42' });
+    const odometer = await screen.findByRole('status', { name: '오늘 모델 호출: 42' });
     expect(odometer.textContent).toContain('usage history exceeded the dashboard read limit');
   });
 
@@ -490,44 +488,44 @@ describe('<CockpitHomePage>', () => {
 
     render(router(<CockpitHomePage />));
 
-    const odometer = await screen.findByRole('status', { name: 'model calls today: 42' });
-    expect(odometer.textContent).toContain('usage recording is off');
+    const odometer = await screen.findByRole('status', { name: '오늘 모델 호출: 42' });
+    expect(odometer.textContent).toContain('사용량 기록 꺼짐');
   });
 
   it('does not present stale status-derived system readings as healthy', async () => {
     const first = render(router(<CockpitHomePage />));
-    expect(await screen.findByRole('link', { name: 'dolt store: healthy, healthy' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Dolt 카드함: 정상, 정상' })).toBeTruthy();
     first.unmount();
 
     mocks.cityStatus.mockRejectedValue(new Error('status refresh failed'));
     render(router(<CockpitHomePage />));
 
-    expect(await screen.findByText('city status is stale · refresh failed')).toBeTruthy();
+    expect(await screen.findByText('도시 상태 오래됨 · 새로 고침 실패')).toBeTruthy();
     expect(
       screen.getByRole('link', {
-        name: 'dolt store: unknown, stale · last reported healthy',
+        name: 'Dolt 카드함: 알 수 없음, 오래됨 · 마지막 보고 정상',
       }),
     ).toBeTruthy();
   });
 
   it('keeps stale status provenance latched while a retry is in flight', async () => {
     const first = render(router(<CockpitHomePage />));
-    expect(await screen.findByRole('link', { name: 'dolt store: healthy, healthy' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Dolt 카드함: 정상, 정상' })).toBeTruthy();
     first.unmount();
 
     vi.useFakeTimers();
     mocks.cityStatus.mockRejectedValueOnce(new Error('status refresh failed'));
     render(router(<CockpitHomePage />));
     await act(async () => undefined);
-    expect(screen.getByText('city status is stale · refresh failed')).toBeTruthy();
+    expect(screen.getByText('도시 상태 오래됨 · 새로 고침 실패')).toBeTruthy();
 
     mocks.cityStatus.mockImplementationOnce(() => new Promise(() => undefined));
     await act(() => vi.advanceTimersByTimeAsync(15_000));
 
-    expect(screen.getByText('city status is stale · refresh failed')).toBeTruthy();
+    expect(screen.getByText('도시 상태 오래됨 · 새로 고침 실패')).toBeTruthy();
     expect(
       screen.getByRole('link', {
-        name: 'dolt store: unknown, stale · last reported healthy',
+        name: 'Dolt 카드함: 알 수 없음, 오래됨 · 마지막 보고 정상',
       }),
     ).toBeTruthy();
   });
@@ -539,8 +537,8 @@ describe('<CockpitHomePage>', () => {
 
     render(router(<CockpitHomePage />));
 
-    expect(await screen.findByRole('link', { name: 'active sessions: 1' })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'active sessions: 99' })).toBeNull();
+    expect(await screen.findByRole('link', { name: '일하는 세션: 1' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: '일하는 세션: 99' })).toBeNull();
   });
 
   it('reports failed store maintenance when the size ratio is within threshold', async () => {
@@ -554,7 +552,7 @@ describe('<CockpitHomePage>', () => {
 
     expect(
       await screen.findByRole('link', {
-        name: 'dolt store: warning, maintenance failed',
+        name: 'Dolt 카드함: 주의, 정비 실패',
       }),
     ).toBeTruthy();
   });
@@ -571,7 +569,7 @@ describe('<CockpitHomePage>', () => {
 
     expect(
       await screen.findByRole('link', {
-        name: 'dolt store: unknown, partial · last reported maintenance failed',
+        name: 'Dolt 카드함: 알 수 없음, 일부만 받음 · 마지막 보고 정비 실패',
       }),
     ).toBeTruthy();
   });
@@ -580,20 +578,20 @@ describe('<CockpitHomePage>', () => {
     vi.useFakeTimers();
     const view = render(router(<CockpitHomePage />));
     await act(async () => undefined);
-    expect(screen.getByRole('link', { name: 'live feed: healthy, connected' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '실시간 소식: 정상, 연결됨' })).toBeTruthy();
     expect(mocks.cityUsage).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'pause instruments' }));
+    fireEvent.click(screen.getByRole('button', { name: '계기판 멈추기' }));
     mocks.runSummary.mockReturnValue({ ...availableRunSummary(), sseState: 'closed' });
     view.rerender(router(<CockpitHomePage />));
 
     await act(() => vi.advanceTimersByTimeAsync(120_000));
 
-    expect(screen.getByRole('button', { name: 'resume instruments' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'live feed: healthy, connected' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '계기판 다시 움직이기' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '실시간 소식: 정상, 연결됨' })).toBeTruthy();
     expect(mocks.cityUsage).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'resume instruments' }));
+    fireEvent.click(screen.getByRole('button', { name: '계기판 다시 움직이기' }));
     await act(() => vi.advanceTimersByTimeAsync(15_000));
     expect(mocks.cityUsage).toHaveBeenCalledTimes(2);
   });

@@ -115,7 +115,7 @@ describe('summarizeActiveWorkers', () => {
     ];
     const result = deriveActiveWorkers(sessions, []);
     expect(summarizeActiveWorkers(result)).toBe(
-      '9 workers active across plasmacity (3), scix_experiments (3), gascity-packs (2), zeldascension (1).',
+      '일하는 담당 9명: plasmacity (3), scix_experiments (3), gascity-packs (2), zeldascension (1).',
     );
   });
 
@@ -124,12 +124,12 @@ describe('summarizeActiveWorkers', () => {
       [session({ id: 'pc-1', template: 'polecat', rig: 'plasmacity' })],
       [],
     );
-    expect(summarizeActiveWorkers(result)).toBe('1 worker active across plasmacity (1).');
+    expect(summarizeActiveWorkers(result)).toBe('일하는 담당 1명: plasmacity (1).');
   });
 
   it('returns the calm empty-state sentence when no workers are active', () => {
     expect(summarizeActiveWorkers(deriveActiveWorkers([], []))).toBe(
-      'No workers active right now.',
+      '지금 일하는 담당이 없습니다.',
     );
   });
 });

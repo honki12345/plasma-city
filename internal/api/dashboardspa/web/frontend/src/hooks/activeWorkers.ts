@@ -1,7 +1,14 @@
 import { parseAssignee, IN_PROGRESS_STATUS } from 'gas-city-dashboard-shared';
 import type { SupervisorBead } from '../supervisor/beadReads';
 import type { SupervisorSession } from '../supervisor/sessionReads';
-import { canonicalRigLabel, cleanWorkerName, isWorkerSession, sessionProject } from './projectOf';
+import { WORK_IN_FLIGHT } from '../lib/ko/agents';
+import {
+  NO_RIG_PROJECT,
+  canonicalRigLabel,
+  cleanWorkerName,
+  isWorkerSession,
+  sessionProject,
+} from './projectOf';
 
 // Session-driven "Workers active" derivation.
 //
@@ -45,7 +52,10 @@ export interface ActiveWorkers {
 /** The clean rig label for a worker session (session rig basename, `-main`
  *  suffix stripped). */
 function rigOf(session: SupervisorSession): string {
-  return canonicalRigLabel(sessionProject(session).label);
+  const project = sessionProject(session);
+  // The residual no-rig bucket keeps its English key for grouping; show it in Korean.
+  if (project.key === NO_RIG_PROJECT) return WORK_IN_FLIGHT.noRig;
+  return canonicalRigLabel(project.label);
 }
 
 /** The clean worker role for a worker session. Prefer the template (the stable
@@ -121,8 +131,7 @@ export function deriveActiveWorkers(
  * Returns the empty-state sentence when no workers are active.
  */
 export function summarizeActiveWorkers(workers: ActiveWorkers): string {
-  if (workers.total === 0) return 'No workers active right now.';
-  const noun = workers.total === 1 ? 'worker' : 'workers';
+  if (workers.total === 0) return WORK_IN_FLIGHT.none;
   const groups = workers.byRig.map((g) => `${g.rig} (${g.count})`).join(', ');
-  return `${workers.total} ${noun} active across ${groups}.`;
+  return WORK_IN_FLIGHT.summary(workers.total, groups);
 }

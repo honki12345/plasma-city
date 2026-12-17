@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CityBootstrap } from './CityBootstrap';
+import { FRAME } from './lib/ko/frame';
 import type { CityInfo } from 'gas-city-dashboard-shared/pc-supervisor';
 
 // A lightweight App stand-in: the bootstrap test asserts that the router tree
@@ -95,7 +96,7 @@ describe('CityBootstrap', () => {
     render(<CityBootstrap />);
 
     expect(
-      await screen.findByText(/City .*ghost.* is not registered on this supervisor/),
+      await screen.findByText(/「ghost」 도시는 이 supervisor에 등록되어 있지 않습니다\./),
     ).toBeTruthy();
     const alphaLink = screen.getByRole('link', { name: 'alpha' });
     expect(alphaLink.getAttribute('href')).toBe('/city/alpha/');
@@ -118,11 +119,9 @@ describe('CityBootstrap', () => {
 
     render(<CityBootstrap />);
 
-    expect(
-      await screen.findByText('No cities are registered on this supervisor.'),
-    ).toBeTruthy();
+    expect(await screen.findByText(FRAME.noCities)).toBeTruthy();
     expect(screen.getByText('pc init ~/my-city')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /getting-started guide/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: FRAME.gettingStartedGuide })).toBeTruthy();
   });
 
   it('recovers from the error state via Retry without a full reload', async () => {
@@ -131,11 +130,11 @@ describe('CityBootstrap', () => {
 
     render(<CityBootstrap />);
 
-    expect(await screen.findByText('Could not load cities.')).toBeTruthy();
+    expect(await screen.findByText(FRAME.citiesLoadFailed)).toBeTruthy();
 
     // The next fetch succeeds; Retry must re-run it (not reload the page).
     listCities.mockResolvedValue({ items: [city('alpha')], total: 1 });
-    screen.getByRole('button', { name: 'Retry' }).click();
+    screen.getByRole('button', { name: FRAME.retry }).click();
 
     await waitFor(() => {
       expect(replaceSpy).toHaveBeenCalledWith('/city/alpha/');

@@ -29,6 +29,7 @@ import {
 } from '../components/cockpit/model';
 import { PageHeader } from '../components/PageHeader';
 import { useCachedData } from '../hooks/useCachedData';
+import { COCKPIT } from '../lib/ko/home';
 import { useRunSummary } from '../runs/runSummarySubscription';
 import { SUPERVISOR_REQUEST_TIMEOUT_MS, supervisorApi } from '../supervisor/client';
 
@@ -101,15 +102,15 @@ export function CockpitHomePage() {
     usage === undefined
       ? undefined
       : [
-          !usage.available ? 'usage recording is not local' : undefined,
-          usage.available && !usage.recording ? 'usage recording is off' : undefined,
+          !usage.available ? COCKPIT.usageNotLocal : undefined,
+          usage.available && !usage.recording ? COCKPIT.usageRecordingOff : undefined,
           usage.partial
-            ? usage.partial_reasons?.join(' · ') || 'usage estimate is partial'
+            ? usage.partial_reasons?.join(' · ') || COCKPIT.usageEstimatePartial
             : undefined,
           usage.today.unpriced > 0 ||
           usage.recent.unpriced > 0 ||
           (usage.last_24h?.unpriced ?? 0) > 0
-            ? 'cost excludes unpriced model calls'
+            ? COCKPIT.costExcludesUnpriced
             : undefined,
         ]
           .filter((note): note is string => note !== undefined)
@@ -126,7 +127,7 @@ export function CockpitHomePage() {
       : usage.recent.invocations > 0
         ? { totals: usage.recent, seconds: usage.recent_window_secs }
         : last24h !== undefined && last24h.invocations > 0
-          ? { totals: last24h, seconds: SECONDS_PER_DAY, basis: '24 h average' }
+          ? { totals: last24h, seconds: SECONDS_PER_DAY, basis: COCKPIT.rateBasis24h }
           : null;
   const recentTokens = rateWindow ? tokensPerMinute(rateWindow.totals, rateWindow.seconds) : null;
   const recentBurn = rateWindow ? burnPerHour(rateWindow.totals, rateWindow.seconds) : null;
@@ -169,43 +170,49 @@ export function CockpitHomePage() {
   const feedState: LampState = runProjection.sseState === 'open' ? 'healthy' : 'unknown';
   const statusStale = status !== undefined && statusReading.stale;
   const statusPartial = status?.partial === true;
-  const statusProvenance = statusStale ? 'stale' : statusPartial ? 'partial' : null;
+  const statusProvenance = statusStale
+    ? COCKPIT.provenance.stale
+    : statusPartial
+      ? COCKPIT.provenance.partial
+      : null;
   const lamps = [
     {
       key: 'feed',
-      label: 'live feed',
-      value:
-        runProjection.sseState === 'open' ? 'connected' : connectionLabel(runProjection.sseState),
+      label: COCKPIT.lamp.feed,
+      value: connectionLabel(runProjection.sseState),
       state: feedState,
       href: '/activity',
     },
     status === undefined
       ? {
           key: 'store',
-          label: 'dolt store',
-          value: 'unavailable',
+          label: COCKPIT.lamp.store,
+          value: COCKPIT.unavailable,
           state: 'unknown' as const,
           href: '/health',
         }
       : status.store_health === undefined
         ? {
             key: 'store',
-            label: 'dolt store',
-            value: 'not reported',
+            label: COCKPIT.lamp.store,
+            value: COCKPIT.notReported,
             state: 'unknown' as const,
             href: '/health',
           }
         : {
             key: 'store',
-            label: 'dolt store',
+            label: COCKPIT.lamp.store,
             value:
               statusProvenance === null
-                ? storeHealthLabel(status.store_health)
-                : `${statusProvenance} · last reported ${storeHealthLabel(status.store_health)}`,
+                ? COCKPIT.storeHealth[storeHealthKey(status.store_health)]
+                : COCKPIT.lastReported(
+                    statusProvenance,
+                    COCKPIT.storeHealth[storeHealthKey(status.store_health)],
+                  ),
             state:
               statusProvenance !== null
                 ? ('unknown' as const)
-                : storeHealthLabel(status.store_health) !== 'healthy'
+                : storeHealthKey(status.store_health) !== 'healthy'
                   ? ('warning' as const)
                   : ('healthy' as const),
             href: '/health',
@@ -213,18 +220,18 @@ export function CockpitHomePage() {
     status === undefined
       ? {
           key: 'mail',
-          label: 'mail',
-          value: 'unavailable',
+          label: COCKPIT.lamp.mail,
+          value: COCKPIT.unavailable,
           state: 'unknown' as const,
           href: '/mail',
         }
       : {
           key: 'mail',
-          label: 'mail',
+          label: COCKPIT.lamp.mail,
           value:
             statusProvenance === null
-              ? `${status.mail.unread} unread`
-              : `${statusProvenance} · last reported ${status.mail.unread} unread`,
+              ? COCKPIT.unread(status.mail.unread)
+              : COCKPIT.lastReported(statusProvenance, COCKPIT.unread(status.mail.unread)),
           state:
             statusProvenance !== null
               ? ('unknown' as const)
@@ -236,19 +243,23 @@ export function CockpitHomePage() {
     status === undefined
       ? {
           key: 'agents',
-          label: 'agents',
-          value: 'unavailable',
+          label: COCKPIT.lamp.agents,
+          value: COCKPIT.unavailable,
           state: 'unknown' as const,
           href: '/agents',
         }
       : {
           key: 'agents',
-          label: 'agents',
-          value: `${statusProvenance === null ? '' : `${statusProvenance} · last reported `}${
-            status.agents.quarantined > 0
-              ? `${status.agents.quarantined} quarantined`
-              : `${status.agents.running}/${status.agents.total} running`
-          }`,
+          label: COCKPIT.lamp.agents,
+          value: (() => {
+            const reading =
+              status.agents.quarantined > 0
+                ? COCKPIT.quarantined(status.agents.quarantined)
+                : COCKPIT.agentsRunning(status.agents.running, status.agents.total);
+            return statusProvenance === null
+              ? reading
+              : COCKPIT.lastReported(statusProvenance, reading);
+          })(),
           state:
             statusProvenance !== null
               ? ('unknown' as const)
@@ -259,7 +270,7 @@ export function CockpitHomePage() {
         },
   ];
 
-  const usageNote = readingNote(usageReading, 'usage', usageDomainNote);
+  const usageNote = readingNote(usageReading, COCKPIT.source.usage, usageDomainNote);
   // Rate dials say which window they read so a 24h-average fallback never
   // masquerades as a live-window rate.
   const rateNote =
@@ -268,41 +279,51 @@ export function CockpitHomePage() {
       .join(' · ') || undefined;
   const statusNote = readingNote(
     statusReading,
-    'city status',
-    status?.partial ? 'city status is partial' : undefined,
+    COCKPIT.source.cityStatus,
+    status?.partial ? COCKPIT.cityStatusPartial : undefined,
   );
   const runsNote = readingNote(
     runsReading,
-    'run states',
-    canonicalRuns?.partial ? 'run projection is partial' : undefined,
+    COCKPIT.source.runStates,
+    canonicalRuns?.partial ? COCKPIT.runProjectionPartial : undefined,
   );
   const sessionsNote = readingNote(
     sessionsReading,
-    'sessions',
-    sessions?.partial ? 'session list is partial' : undefined,
+    COCKPIT.source.sessions,
+    sessions?.partial ? COCKPIT.sessionListPartial : undefined,
   );
   const activeSessionsNote = activeSessionsFromStatus === undefined ? sessionsNote : statusNote;
   const ringsNote =
     richRuns === undefined
       ? runProjection.loading
-        ? 'loading run progress…'
-        : 'run progress unavailable'
+        ? COCKPIT.loadingRunProgress
+        : COCKPIT.runProgressUnavailable
       : richRuns.status === 'error'
-        ? 'run progress unavailable'
+        ? COCKPIT.runProgressUnavailable
         : richRuns.status === 'stale'
-          ? 'run progress is stale'
+          ? COCKPIT.runProgressStale
           : rings.length === 0
-            ? 'no runs in flight'
+            ? COCKPIT.noRunsInFlight
             : undefined;
 
-  const synopsis = `${city ?? 'city'} · ${formatCount(activeSessions)} active sessions · ${formatCount(
-    canonicalRuns?.status_counts.active,
-  )} running · ${usageAvailable ? formatCompact(usage.today.input_tokens + usage.today.output_tokens + usage.today.cache_read_tokens + usage.today.cache_creation_tokens) : '—'} tokens today`;
+  const synopsis = COCKPIT.synopsis(
+    city,
+    formatCount(activeSessions),
+    formatCount(canonicalRuns?.status_counts.active),
+    usageAvailable
+      ? formatCompact(
+          usage.today.input_tokens +
+            usage.today.output_tokens +
+            usage.today.cache_read_tokens +
+            usage.today.cache_creation_tokens,
+        )
+      : '—',
+  );
 
   return (
     <section>
       <PageHeader
-        title="Home"
+        title={COCKPIT.title}
         synopsis={synopsis}
         meta={
           <button
@@ -311,7 +332,7 @@ export function CockpitHomePage() {
             onClick={() => setPaused((current) => !current)}
             className="focus-mark min-h-6 border-b border-rule text-fg-muted hover:text-fg"
           >
-            {paused ? 'resume' : 'pause'} instruments
+            {paused ? COCKPIT.resumeInstruments : COCKPIT.pauseInstruments}
           </button>
         }
       />
@@ -323,8 +344,7 @@ export function CockpitHomePage() {
           samples={activitySamples}
           available={usageAvailable}
           note={
-            usageNote ??
-            (activitySamples.length === 0 ? 'waiting for the first usage sample' : undefined)
+            usageNote ?? (activitySamples.length === 0 ? COCKPIT.waitingFirstSample : undefined)
           }
         />
       </div>
@@ -334,18 +354,18 @@ export function CockpitHomePage() {
         data-testid="dial-grid"
       >
         <Odometer
-          label="model calls today"
+          label={COCKPIT.modelCallsToday}
           value={usageAvailable ? usage.today.invocations : null}
           note={
             usageAvailable
-              ? [`${formatUsd(usage.today.cost_usd_estimate)} estimated today`, usageNote]
+              ? [COCKPIT.estimatedToday(formatUsd(usage.today.cost_usd_estimate)), usageNote]
                   .filter((note): note is string => note !== undefined)
                   .join(' · ')
               : usageNote
           }
         />
         <Gauge
-          label="active sessions"
+          label={COCKPIT.activeSessions}
           value={activeSessions}
           max={Math.max(10, (activeSessions ?? 0) * 1.25)}
           formatted={formatCount(activeSessions)}
@@ -353,7 +373,7 @@ export function CockpitHomePage() {
           note={activeSessionsNote}
         />
         <Gauge
-          label="tokens / min"
+          label={COCKPIT.tokensPerMinute}
           value={recentTokens}
           max={Math.max(1_000, (recentTokens ?? 0) * 1.25)}
           formatted={recentTokens === null ? '—' : formatCompact(recentTokens)}
@@ -361,7 +381,7 @@ export function CockpitHomePage() {
           note={rateNote}
         />
         <Gauge
-          label="burn · $ / hr"
+          label={COCKPIT.burnPerHour}
           value={recentBurn}
           max={Math.max(10, (recentBurn ?? 0) * 1.25)}
           formatted={recentBurn === null ? '—' : formatUsd(recentBurn)}
@@ -372,32 +392,32 @@ export function CockpitHomePage() {
 
       <section className="mb-8" aria-labelledby="last24h-title">
         <h2 id="last24h-title" className="mb-2 text-label uppercase tracking-wider text-fg-faint">
-          last 24 hours
+          {COCKPIT.last24Hours}
         </h2>
         <div
           className="grid items-start justify-items-center gap-x-4 gap-y-4 [grid-template-columns:repeat(auto-fit,minmax(120px,1fr))]"
           data-testid="last24h-grid"
         >
           <StatTile
-            label="tokens in"
+            label={COCKPIT.tokensIn}
             value={
               usageAvailable && last24h !== undefined ? formatCompact(last24h.input_tokens) : null
             }
           />
           <StatTile
-            label="tokens out"
+            label={COCKPIT.tokensOut}
             value={
               usageAvailable && last24h !== undefined ? formatCompact(last24h.output_tokens) : null
             }
           />
           <StatTile
-            label="model calls"
+            label={COCKPIT.modelCalls}
             value={
               usageAvailable && last24h !== undefined ? formatCount(last24h.invocations) : null
             }
           />
           <StatTile
-            label="est. cost"
+            label={COCKPIT.estCost}
             value={
               usageAvailable && last24h !== undefined ? formatUsd(last24h.cost_usd_estimate) : null
             }
@@ -408,7 +428,7 @@ export function CockpitHomePage() {
 
       <section className="mb-8" aria-labelledby="run-state-title">
         <h2 id="run-state-title" className="mb-2 text-label uppercase tracking-wider text-fg-faint">
-          runs in flight · canonical state
+          {COCKPIT.runsInFlightCanonical}
         </h2>
         <PipelineBar segments={segments} available={canonicalRuns !== undefined} />
         {runsNote && <InstrumentNote>{runsNote}</InstrumentNote>}
@@ -417,11 +437,11 @@ export function CockpitHomePage() {
       <div className="grid grid-cols-1 gap-10 lg:[grid-template-columns:5fr_4fr_3fr]">
         <section aria-labelledby="context-title">
           <h2 id="context-title" className="mb-2 text-label uppercase tracking-wider text-fg-faint">
-            live session context
+            {COCKPIT.liveSessionContext}
           </h2>
           <ContextMeters meters={contextMeters} />
           {(sessionsNote || contextMeters.length === 0) && (
-            <InstrumentNote>{sessionsNote ?? 'no live session context reported'}</InstrumentNote>
+            <InstrumentNote>{sessionsNote ?? COCKPIT.noLiveSessionContext}</InstrumentNote>
           )}
         </section>
 
@@ -430,7 +450,7 @@ export function CockpitHomePage() {
             id="progress-title"
             className="mb-2 text-label uppercase tracking-wider text-fg-faint"
           >
-            formula run progress
+            {COCKPIT.formulaRunProgress}
           </h2>
           <RunRings runs={rings} />
           {ringsNote && <InstrumentNote>{ringsNote}</InstrumentNote>}
@@ -438,7 +458,7 @@ export function CockpitHomePage() {
 
         <section aria-labelledby="systems-title">
           <h2 id="systems-title" className="mb-2 text-label uppercase tracking-wider text-fg-faint">
-            systems
+            {COCKPIT.systems}
           </h2>
           <StatusLamps lamps={lamps} />
         </section>
@@ -533,20 +553,22 @@ function readingNote<T>(
   domainNote?: string,
 ): string | undefined {
   if (state.data === undefined) {
-    if (state.loading) return `loading ${label}…`;
-    return `${label} unavailable`;
+    if (state.loading) return COCKPIT.loadingSource(label);
+    return COCKPIT.sourceUnavailable(label);
   }
   if (state.stale) {
-    return `${label} is stale · refresh failed`;
+    return COCKPIT.sourceStale(label);
   }
   if (domainNote) return domainNote;
   return undefined;
 }
 
-function storeHealthLabel(storeHealth: NonNullable<StatusBody['store_health']>): string {
+function storeHealthKey(
+  storeHealth: NonNullable<StatusBody['store_health']>,
+): keyof typeof COCKPIT.storeHealth {
   const lastMaintenanceStatus = storeHealth.last_gc_status?.trim();
-  if (lastMaintenanceStatus && lastMaintenanceStatus !== 'success') return 'maintenance failed';
-  return storeHealth.warning ? 'maintenance overdue' : 'healthy';
+  if (lastMaintenanceStatus && lastMaintenanceStatus !== 'success') return 'maintenanceFailed';
+  return storeHealth.warning ? 'maintenanceOverdue' : 'healthy';
 }
 
 function NeedsYouStrip({
@@ -558,7 +580,7 @@ function NeedsYouStrip({
   if (!item) return null;
   const body = (
     <>
-      <span className="mr-2 uppercase tracking-wider">needs you</span>
+      <span className="mr-2 uppercase tracking-wider">{COCKPIT.needsYou}</span>
       <span className="text-fg">{item.title}</span>
     </>
   );
@@ -577,12 +599,14 @@ function NeedsYouStrip({
 
 function connectionLabel(state: string): string {
   switch (state) {
+    case 'open':
+      return COCKPIT.connection.open;
     case 'connecting':
-      return 'connecting';
+      return COCKPIT.connection.connecting;
     case 'degraded':
-      return 'degraded';
+      return COCKPIT.connection.degraded;
     default:
-      return 'disconnected';
+      return COCKPIT.connection.disconnected;
   }
 }
 

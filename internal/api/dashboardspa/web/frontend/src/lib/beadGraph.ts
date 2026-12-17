@@ -1,4 +1,5 @@
 import type { SupervisorBead } from '../supervisor/beadReads';
+import { BEADS } from './ko/beads';
 
 // Pure dependency-graph + kanban-column builder for the Beads board
 // (plasmacity-dashboard-6frc). The board is "part kanban, part dependency
@@ -26,11 +27,11 @@ export interface BoardColumn {
 
 /** Column order, left to right. The single source of truth for the board. */
 export const BOARD_COLUMNS: readonly BoardColumn[] = [
-  { id: 'ready', label: 'ready' },
-  { id: 'open', label: 'open' },
-  { id: 'in_progress', label: 'in progress' },
-  { id: 'blocked', label: 'blocked' },
-  { id: 'done', label: 'done' },
+  { id: 'ready', label: BEADS.columns.ready },
+  { id: 'open', label: BEADS.columns.open },
+  { id: 'in_progress', label: BEADS.columns.in_progress },
+  { id: 'blocked', label: BEADS.columns.blocked },
+  { id: 'done', label: BEADS.columns.done },
 ];
 
 /** A single upstream dependency edge, resolved against the fetched window. */

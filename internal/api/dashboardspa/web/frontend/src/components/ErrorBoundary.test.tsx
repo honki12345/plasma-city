@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FRAME } from '../lib/ko/frame';
 import { ErrorBoundary } from './ErrorBoundary';
 
 function BrokenChild(): never {
@@ -22,7 +23,7 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>,
     );
 
-    expect(screen.getByRole('alert').textContent).toContain('Dashboard view failed.');
+    expect(screen.getByRole('alert').textContent).toContain(FRAME.viewFailedTitle);
     expect(fetchSpy).toHaveBeenCalledWith(
       '/api/client-errors',
       expect.objectContaining({

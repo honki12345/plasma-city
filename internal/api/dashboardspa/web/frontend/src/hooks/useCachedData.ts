@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCached, getCachedFetchedAt, setCached } from '../api/cache';
+import { FRAME } from '../lib/ko/frame';
 
 interface UseCachedDataResult<T> {
   data: T | undefined;
@@ -112,7 +113,7 @@ export function useCachedData<T>(
         }
       } catch (err) {
         if (runIdRef.current === runId) {
-          setError(err instanceof Error ? err.message : 'failed to load');
+          setError(err instanceof Error ? err.message : FRAME.loadFailed);
           onErrorRef.current?.(err);
         }
       } finally {

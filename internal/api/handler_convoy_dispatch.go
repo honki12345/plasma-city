@@ -640,8 +640,16 @@ func workflowStores(state State) []workflowStoreInfo {
 		})
 	}
 
+	sharesCity := workflowCityBeadsRigs(state)
 	for _, rigName := range sortedRigNames(beadStores) {
 		if rigName == cityName {
+			continue
+		}
+		// A beads="city" rig keeps its beads in the city store, which is
+		// already listed above. Scanning it again under a rig ref repeats every
+		// read of the city store (a bd subprocess each on a bd-backed city) and
+		// would stamp the city's runs with a rig scope.
+		if sharesCity[rigName] {
 			continue
 		}
 		store := state.BeadStore(rigName)
@@ -732,6 +740,22 @@ func workflowStoreByRef(state State, ref string) (workflowStoreInfo, bool) {
 		}, true
 	}
 	return workflowStoreInfo{}, false
+}
+
+// workflowCityBeadsRigs names the rigs configured with beads = "city" (they
+// own no bead store; see config.Rig.UsesCityBeads).
+func workflowCityBeadsRigs(state State) map[string]bool {
+	cfg := state.Config()
+	if cfg == nil {
+		return nil
+	}
+	out := map[string]bool{}
+	for i := range cfg.Rigs {
+		if cfg.Rigs[i].UsesCityBeads() {
+			out[cfg.Rigs[i].Name] = true
+		}
+	}
+	return out
 }
 
 func (s *Server) workflowStores() []workflowStoreInfo {

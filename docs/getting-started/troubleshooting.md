@@ -638,22 +638,23 @@ retaining `pending_archive_push` so deferred commits are still pushed if
 ### Reading a `JSONL push failed [HIGH]` escalation
 
 When push mode is active and `git push` fails `PC_JSONL_MAX_PUSH_FAILURES`
-times in a row (default: 3), the default human escalation mailbox receives an
-`ESCALATION: JSONL push failed [HIGH]` message with a body shaped like:
+times in a row (default: 3), the default human escalation mailbox receives a
+`[도움 요청·높음] JSONL 푸시 실패` message (the Korean subject for
+"escalation · high: JSONL push failed") with a body shaped like:
 
 ```
-Order: jsonl-export
-Archive: /path/to/archive
-Consecutive failures: 3 (threshold: 3)
+자동 작업: jsonl-export
+보관 저장소: /path/to/archive
+연속 실패: 3번 (기준: 3번)
 
-Last git push stderr:
+마지막 git push stderr:
 <last ~20 lines of captured stderr from fetch / rebase / push>
 
-Remediation:
-- Check remote: git -C <archive> remote -v
-- Verify remote is reachable and credentials are valid
-- Temporarily suppress: export PC_JSONL_MAX_PUSH_FAILURES=99
-- See docs/getting-started/troubleshooting.md#jsonl-archive-push-failures
+조치 방법:
+- 원격 확인: git -C <archive> remote -v
+- 원격에 접속되는지, 인증 정보가 유효한지 확인
+- 잠시 알림 끄기: export PC_JSONL_MAX_PUSH_FAILURES=99
+- 자세한 내용: docs/getting-started/troubleshooting.md#jsonl-archive-push-failures
 ```
 
 Transient ref-update races are retried before the escalation counter is

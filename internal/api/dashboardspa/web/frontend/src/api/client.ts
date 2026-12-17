@@ -13,6 +13,7 @@ import type {
   FormulaRunDetail,
 } from 'gas-city-dashboard-shared';
 import { cityPath } from './cityBase';
+import { COMMON } from '../lib/ko/common';
 
 // Typed fetch client for the admin backend's API. Shares types with the
 // backend via the workspace 'gas-city-dashboard-shared' import so wire-shape
@@ -388,7 +389,10 @@ export interface ApiErrorParts {
   kind?: string;
 }
 
-export function apiErrorParts(err: unknown, fallback = 'request failed'): ApiErrorParts {
+export function apiErrorParts(
+  err: unknown,
+  fallback: string = COMMON.requestFailed,
+): ApiErrorParts {
   if (err instanceof ApiClientError) {
     const parts: ApiErrorParts = { message: err.message, status: err.status };
     if (err.kind !== undefined) parts.kind = err.kind;
@@ -398,7 +402,7 @@ export function apiErrorParts(err: unknown, fallback = 'request failed'): ApiErr
   return { message: fallback };
 }
 
-export function formatApiError(err: unknown, fallback = 'request failed'): string {
+export function formatApiError(err: unknown, fallback: string = COMMON.requestFailed): string {
   const parts = apiErrorParts(err, fallback);
   return parts.status === undefined ? parts.message : `${parts.status} ${parts.message}`;
 }

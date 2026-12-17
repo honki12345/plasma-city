@@ -1,3 +1,4 @@
+import { ATTENTION } from '../lib/ko/attention';
 import type { AttentionDomainSummary, BadgeSeverity } from './compose';
 
 export function NavAttentionIndicator({
@@ -9,11 +10,11 @@ export function NavAttentionIndicator({
 }) {
   const total = summary.attention + summary.watch;
   if (total === 0 || summary.severity === null) return null;
-  const itemWord = total === 1 ? 'item' : 'items';
+  const severityWord = ATTENTION.severityWord[summary.severity] ?? summary.severity;
 
   return (
     <span
-      aria-label={`${label}: ${total} ${summary.severity} ${itemWord}`}
+      aria-label={ATTENTION.navBadgeLabel(label, severityWord, total)}
       className={`ml-1 align-super text-[0.65rem] leading-none tnum ${severityClass(summary.severity)}`}
     >
       {total}

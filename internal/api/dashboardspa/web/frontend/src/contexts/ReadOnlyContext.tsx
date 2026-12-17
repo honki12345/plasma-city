@@ -1,5 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { StatusBadge } from '../components/StatusBadge';
+import { COMMON } from '../lib/ko/common';
+import { FRAME } from '../lib/ko/frame';
 
 // Server-enforced read-only posture surfaced to the SPA
 // (plasmacity-dashboard-uzhr). Read-only is set when the supervisor binds a
@@ -58,11 +60,11 @@ export function resolveReadOnly(
 
 /** Title/affordance copy for a control disabled by read-only mode. Colon, not
  *  an em dash, per DESIGN.md §"Don't use em dashes in UI copy". */
-export const READ_ONLY_CONTROL_TITLE = 'Read-only mode: mutations are disabled';
+export const READ_ONLY_CONTROL_TITLE: string = FRAME.readOnlyControlTitle;
 
 /** The single "Read-only" affordance badge shared by every disabled mutating
  *  control (DESIGN.md §States have words: a glyph + word, not color alone).
  *  Render behind a `readOnly &&` guard. */
 export function ReadOnlyBadge() {
-  return <StatusBadge tone="warn" label="Read-only" title={READ_ONLY_CONTROL_TITLE} />;
+  return <StatusBadge tone="warn" label={COMMON.readOnly} title={READ_ONLY_CONTROL_TITLE} />;
 }

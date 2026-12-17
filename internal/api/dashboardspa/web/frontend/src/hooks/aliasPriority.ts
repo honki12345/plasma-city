@@ -1,3 +1,5 @@
+import { ALIAS_TIER, OPERATOR_DISPLAY_NAME } from '../lib/ko/agents';
+
 // Identity-switcher prioritization rules + display-label mapping
 // (plasmacity-dashboard-e85).
 //
@@ -104,7 +106,7 @@ export function prioritizeAliases(input: PrioritizeAliasesInput): AliasBucket[] 
  * and resilient to a future operator rename.
  */
 export function displayLabel(alias: string, operator: string): string {
-  return alias === operator ? 'user' : alias;
+  return alias === operator ? OPERATOR_DISPLAY_NAME : alias;
 }
 
 /**
@@ -113,12 +115,12 @@ export function displayLabel(alias: string, operator: string): string {
 export function tierLabel(tier: AliasTier): string {
   switch (tier) {
     case 'you':
-      return 'You';
+      return ALIAS_TIER.you;
     case 'mayor':
-      return 'Mayor';
+      return ALIAS_TIER.mayor;
     case 'active':
-      return 'Active';
+      return ALIAS_TIER.active;
     case 'other':
-      return 'Other';
+      return ALIAS_TIER.other;
   }
 }

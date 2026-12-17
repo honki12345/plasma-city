@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useOperatorConfig } from '../contexts/OperatorConfigContext';
 import { displayLabel, tierLabel, type AliasBucket } from '../hooks/aliasPriority';
+import { AGENT_PANEL } from '../lib/ko/agents';
 
 // Shared rail shell for both panel states: full-width with a bottom rule on
 // mobile, fixed-width with a right-edge rule from sm up; only the sm width
@@ -70,16 +71,17 @@ export function AgentPanel({
           aria-expanded={false}
           className="text-label uppercase tracking-wider text-fg-muted hover:text-fg focus-mark rounded-sm"
         >
-          ▸ Agents
+          {AGENT_PANEL.toggleCollapsed}
         </button>
-        <div className="mt-4 text-label uppercase tracking-wider text-fg-faint">
-          {isOperator ? 'Reading as' : <span className="text-accent">▲ Reading as</span>}
-        </div>
         <div
-          className={`mt-1 text-body truncate ${isOperator ? 'text-fg' : 'text-accent font-medium'}`}
-          title={valueLabel}
+          className={`mt-4 text-body truncate ${isOperator ? 'text-fg' : 'text-accent font-medium'}`}
+          title={AGENT_PANEL.readingAs(valueLabel)}
         >
+          {isOperator ? null : '▲ '}
           {valueLabel}
+        </div>
+        <div className="mt-1 text-label uppercase tracking-wider text-fg-faint">
+          {AGENT_PANEL.readingAsCaption}
         </div>
         {!isOperator && (
           <>
@@ -88,10 +90,10 @@ export function AgentPanel({
               onClick={onReset}
               className="mt-3 block text-label uppercase tracking-wider text-fg-muted hover:text-fg focus-mark underline decoration-dotted underline-offset-2 rounded-sm"
             >
-              Back to operator
+              {AGENT_PANEL.backToOperator}
             </button>
             <p className="mt-2 text-label uppercase tracking-wider text-fg-faint italic">
-              Read-only. Sends go from the operator.
+              {AGENT_PANEL.readOnlyNote}
             </p>
           </>
         )}
@@ -107,14 +109,15 @@ export function AgentPanel({
         aria-expanded
         className="text-label uppercase tracking-wider text-fg-muted hover:text-fg focus-mark rounded-sm"
       >
-        ▾ Agents
+        {AGENT_PANEL.toggleExpanded}
       </button>
 
       <div className="mt-2 text-label uppercase tracking-wider text-fg-faint">
-        {isOperator ? 'Reading as' : <span className="text-accent">▲ Reading as</span>}{' '}
+        {isOperator ? null : <span className="text-accent">▲ </span>}
         <span className={`not-italic ${isOperator ? 'text-fg-muted' : 'text-accent'}`}>
           {valueLabel}
         </span>
+        {AGENT_PANEL.readingAsSuffix(valueLabel)}
       </div>
 
       <div className="mt-3 border-b border-rule pb-1">
@@ -122,8 +125,8 @@ export function AgentPanel({
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Find an agent"
-          aria-label="Find an agent"
+          placeholder={AGENT_PANEL.find}
+          aria-label={AGENT_PANEL.find}
           autoFocus
           className="w-full bg-transparent border-0 text-body text-fg placeholder:text-fg-faint focus:outline-none focus:ring-0 px-0 py-0.5"
         />
@@ -136,7 +139,7 @@ export function AgentPanel({
             whole list behind the slowest fetch. */}
         {filtered.length === 0 ? (
           <p className="text-label uppercase tracking-wider text-fg-faint italic">
-            {loading ? 'Loading aliases' : 'No agents match.'}
+            {loading ? AGENT_PANEL.loadingAliases : AGENT_PANEL.noneMatch}
           </p>
         ) : (
           filtered.map((bucket) => (
@@ -169,7 +172,7 @@ export function AgentPanel({
         )}
         {loading && filtered.length > 0 && (
           <p className="text-label uppercase tracking-wider text-fg-faint italic">
-            Loading more agents
+            {AGENT_PANEL.loadingMore}
           </p>
         )}
         {/* plasmacity-dashboard-xba: when supervisor sessions fails, the panel
@@ -191,11 +194,11 @@ export function AgentPanel({
           filtered.length > 0 &&
           (isOperatorOnly(filtered) ? (
             <p className="text-label uppercase tracking-wider text-fg-faint italic">
-              Agent list and mail history both unavailable.
+              {AGENT_PANEL.bothUnavailable}
             </p>
           ) : (
             <p className="text-label uppercase tracking-wider text-fg-faint italic">
-              Agent list unavailable; showing mail-derived aliases only.
+              {AGENT_PANEL.sessionsUnavailable}
             </p>
           ))}
       </div>
@@ -207,10 +210,10 @@ export function AgentPanel({
             onClick={onReset}
             className="block text-label uppercase tracking-wider text-fg-muted hover:text-fg focus-mark underline decoration-dotted underline-offset-2 rounded-sm"
           >
-            Back to operator
+            {AGENT_PANEL.backToOperator}
           </button>
           <p className="text-label uppercase tracking-wider text-fg-faint italic">
-            Read-only. Sends always go from the operator.
+            {AGENT_PANEL.readOnlyNoteAlways}
           </p>
         </div>
       )}

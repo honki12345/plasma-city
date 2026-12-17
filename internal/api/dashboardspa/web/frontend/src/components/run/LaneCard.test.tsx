@@ -166,7 +166,7 @@ describe('LaneCard historical-lane render', () => {
 
     // The phase label for a completed lane should not visually equate with
     // the active-lane register; quiet greyscale tone marks it as past-tense.
-    const label = screen.getByText('complete');
+    const label = screen.getByText('끝남');
     expect(label.className).toContain('text-fg-muted');
     expect(label.className).not.toContain('text-accent');
   });

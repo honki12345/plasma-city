@@ -6,6 +6,7 @@ import { NowProvider } from '../contexts/NowContext';
 import { setActiveCity } from '../api/cityBase';
 import type { SupervisorBead } from '../supervisor/beadReads';
 import type { SupervisorSession } from '../supervisor/sessionReads';
+import { WORK_IN_FLIGHT } from '../lib/ko/agents';
 
 // The "Workers active" section is SESSION-driven: it counts the live worker
 // sessions, groups them by rig for the calm summary, and best-effort attaches an
@@ -106,10 +107,13 @@ describe('WorkInFlight (Workers active)', () => {
       session({ id: 'pc-m', template: 'mayor', rig: '' }),
     ];
     renderSection([], sessions);
-    expect(screen.getByText('Workers active')).toBeTruthy();
+    expect(screen.getByText(WORK_IN_FLIGHT.heading)).toBeTruthy();
     expect(
       screen.getByText(
-        '9 workers active across plasmacity (3), scix_experiments (3), gascity-packs (2), zeldascension (1).',
+        WORK_IN_FLIGHT.summary(
+          9,
+          'plasmacity (3), scix_experiments (3), gascity-packs (2), zeldascension (1)',
+        ),
       ),
     ).toBeTruthy();
   });
@@ -154,7 +158,7 @@ describe('WorkInFlight (Workers active)', () => {
     ];
     renderSection([], sessions);
 
-    fireEvent.click(screen.getByRole('button', { name: /peek/i }));
+    fireEvent.click(screen.getByRole('button', { name: WORK_IN_FLIGHT.peek }));
 
     // The worker row carries session.id directly (no name→id remap), so the
     // peek must hit the transcript route for THAT exact session id.
@@ -180,7 +184,7 @@ describe('WorkInFlight (Workers active)', () => {
     // row label), distinct from that row's explicit Peek button — its accessible
     // name is the worker identity ("bravo · polecat"), not "Peek".
     const bravoLabel = screen.getByRole('button', { name: /bravo.*polecat/i });
-    expect(screen.getAllByRole('button', { name: /peek/i })).not.toContain(bravoLabel);
+    expect(screen.getAllByRole('button', { name: WORK_IN_FLIGHT.peek })).not.toContain(bravoLabel);
 
     fireEvent.click(bravoLabel);
 
@@ -201,7 +205,7 @@ describe('WorkInFlight (Workers active)', () => {
     const beads = [bead({ id: 'pc-5rarj', title: 'fix the thing', assignee: 'polecat-gc-335825' })];
     renderSection(beads, sessions);
 
-    fireEvent.click(screen.getByRole('button', { name: /peek/i }));
+    fireEvent.click(screen.getByRole('button', { name: WORK_IN_FLIGHT.peek }));
 
     // The peek caption links the worker's captured bead to its detail view.
     const beadLinks = await screen.findAllByRole('link', { name: /pc-5rarj/ });
@@ -210,7 +214,7 @@ describe('WorkInFlight (Workers active)', () => {
 
   it('renders no Peek control when there are no active workers', () => {
     renderSection([], [session({ id: 'pc-m', template: 'mayor', rig: '' })]);
-    expect(screen.queryByRole('button', { name: /peek/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: WORK_IN_FLIGHT.peek })).toBeNull();
   });
 
   it('shows the calm empty state when no workers are active', () => {
@@ -219,7 +223,7 @@ describe('WorkInFlight (Workers active)', () => {
       [bead({ id: 'pc-1', assignee: 'polecat-gc-1' })],
       [session({ id: 'pc-m', template: 'mayor', rig: '' })],
     );
-    expect(screen.getByText('No workers active right now.')).toBeTruthy();
+    expect(screen.getByText(WORK_IN_FLIGHT.none)).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
   });
 
@@ -229,14 +233,14 @@ describe('WorkInFlight (Workers active)', () => {
   // trustworthy. Distinguish a failed fetch from an in-flight one.
   it('renders explicit unavailable (not the all-clear) when the sessions fetch failed with no data', () => {
     renderSection([], [], { error: 'sessions backend unavailable' });
-    expect(screen.getByText('Worker status unavailable.')).toBeTruthy();
-    expect(screen.queryByText('No workers active right now.')).toBeNull();
+    expect(screen.getByText(WORK_IN_FLIGHT.unavailable)).toBeTruthy();
+    expect(screen.queryByText(WORK_IN_FLIGHT.none)).toBeNull();
   });
 
   it('renders a loading state (not the all-clear) while the initial sessions fetch is in flight', () => {
     renderSection([], [], { loading: true });
-    expect(screen.getByText('Checking worker status…')).toBeTruthy();
-    expect(screen.queryByText('No workers active right now.')).toBeNull();
+    expect(screen.getByText(WORK_IN_FLIGHT.checking)).toBeTruthy();
+    expect(screen.queryByText(WORK_IN_FLIGHT.none)).toBeNull();
   });
 
   it('keeps rendering stale workers when a re-fetch errors but prior data is retained', () => {
@@ -245,7 +249,7 @@ describe('WorkInFlight (Workers active)', () => {
     renderSection([], [session({ id: 'pc-1', template: 'polecat', rig: 'plasmacity' })], {
       error: 're-fetch failed',
     });
-    expect(screen.queryByText('Worker status unavailable.')).toBeNull();
-    expect(screen.getByText('1 worker active across plasmacity (1).')).toBeTruthy();
+    expect(screen.queryByText(WORK_IN_FLIGHT.unavailable)).toBeNull();
+    expect(screen.getByText(WORK_IN_FLIGHT.summary(1, 'plasmacity (1)'))).toBeTruthy();
   });
 });

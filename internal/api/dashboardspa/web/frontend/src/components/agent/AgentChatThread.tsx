@@ -1,5 +1,7 @@
 import { formatRelative } from '../../hooks/time';
 import { PROMPT_INJECTION_NOTICE } from '../../lib/constants';
+import { AGENT_DETAIL } from '../../lib/ko/agents';
+import { formatMailSender } from '../../lib/mailSender';
 import type { SupervisorMailItem } from '../../supervisor/mailReads';
 
 export function AgentChatThread({
@@ -16,7 +18,9 @@ export function AgentChatThread({
   return (
     <section className="mt-12">
       <header className="flex items-baseline justify-between mb-4">
-        <h2 className="text-label uppercase tracking-wider text-fg-faint">Chat thread</h2>
+        <h2 className="text-label uppercase tracking-wider text-fg-faint">
+          {AGENT_DETAIL.chatHeading}
+        </h2>
         <span className="text-label uppercase tracking-wider text-fg-faint tnum">
           {loading ? '·' : messages.length}
         </span>
@@ -25,22 +29,20 @@ export function AgentChatThread({
         <span className="text-accent">▲ {PROMPT_INJECTION_NOTICE}</span>
       </p>
       {loading ? (
-        <p className="text-body text-fg-muted italic">Loading messages.</p>
+        <p className="text-body text-fg-muted italic">{AGENT_DETAIL.loadingMessages}</p>
       ) : error !== null ? (
         <p className="text-body text-accent" role="alert">
           {error}
         </p>
       ) : messages.length === 0 ? (
-        <p className="text-body text-fg-muted italic">
-          No messages between operator and this agent.
-        </p>
+        <p className="text-body text-fg-muted italic">{AGENT_DETAIL.noMessages}</p>
       ) : (
         <ul className="space-y-6">
           {messages.map((m) => (
             <li key={m.id} className="space-y-2 pb-4 border-b border-rule last:border-0">
               <header className="flex items-baseline justify-between gap-3">
                 <div className="text-label uppercase tracking-wider text-fg-muted truncate">
-                  <span className="text-fg font-medium">{m.from}</span>
+                  <span className="text-fg font-medium">{formatMailSender(m.from)}</span>
                   <span className="mx-1.5 text-fg-faint">→</span>
                   <span>{m.to}</span>
                 </div>

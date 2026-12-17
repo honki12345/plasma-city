@@ -6,6 +6,7 @@ import { invalidate } from '../api/cache';
 import { AttentionProvider } from '../attention/context';
 import { createAttentionContributors } from '../attention/registry';
 import type { TypedEventStreamEnvelope } from 'gas-city-dashboard-shared/pc-supervisor';
+import { ACTIVITY } from '../lib/ko/activity';
 import { ActivityPage } from './Activity';
 
 interface FetchCall {
@@ -133,7 +134,7 @@ describe('ActivityPage', () => {
   it('loads supervisor events through the generated-client proxy and honors type deep links', async () => {
     renderPage('/activity?mode=events&type=session.crashed');
 
-    const table = await screen.findByRole('table', { name: /supervisor events/i });
+    const table = await screen.findByRole('table', { name: ACTIVITY.eventsTitle });
 
     expect(await within(table).findByText('session.crashed')).toBeTruthy();
     expect(await within(table).findByText('session crashed while applying patch')).toBeTruthy();
@@ -152,7 +153,7 @@ describe('ActivityPage', () => {
 
     renderPage('/activity?mode=events');
 
-    const table = await screen.findByRole('table', { name: /supervisor events/i });
+    const table = await screen.findByRole('table', { name: ACTIVITY.eventsTitle });
     expect(await within(table).findByText('audit fetch one')).toBeTruthy();
     expect(within(table).getByText('audit fetch two')).toBeTruthy();
     const keyWarnings = consoleError.mock.calls.filter((call) =>
@@ -184,11 +185,13 @@ describe('ActivityPage', () => {
   it('offers event window, type, and text filters and forwards them to supervisor reads', async () => {
     renderPage('/activity?mode=events&since=7d&type=session.crashed&q=patch');
 
-    const table = await screen.findByRole('table', { name: /supervisor events/i });
+    const table = await screen.findByRole('table', { name: ACTIVITY.eventsTitle });
 
-    expect((screen.getByLabelText('Event window') as HTMLSelectElement).value).toBe('7d');
-    expect((screen.getByLabelText('Event type') as HTMLInputElement).value).toBe('session.crashed');
-    expect((screen.getByLabelText('Search activity') as HTMLInputElement).value).toBe('patch');
+    expect((screen.getByLabelText(ACTIVITY.filterWindow) as HTMLSelectElement).value).toBe('7d');
+    expect((screen.getByLabelText(ACTIVITY.filterType) as HTMLInputElement).value).toBe(
+      'session.crashed',
+    );
+    expect((screen.getByLabelText(ACTIVITY.filterSearch) as HTMLInputElement).value).toBe('patch');
     expect(await within(table).findByText('session.crashed')).toBeTruthy();
     expect(within(table).queryByText('events.rotated')).toBeNull();
 
@@ -196,21 +199,21 @@ describe('ActivityPage', () => {
     expect(eventFetch?.query.get('type')).toBe('session.crashed');
     expect(eventFetch?.query.get('since')).toBe('7d');
 
-    fireEvent.change(screen.getByLabelText('Search activity'), {
+    fireEvent.change(screen.getByLabelText(ACTIVITY.filterSearch), {
       target: { value: 'archive' },
     });
-    expect(
-      await within(table).findByText('No supervisor events match these filters.'),
-    ).toBeTruthy();
+    expect(await within(table).findByText(ACTIVITY.eventsNoMatch)).toBeTruthy();
   });
 
   it('offers actor and severity filters while routing only supervisor-supported filters through the generated client', async () => {
     renderPage('/activity?mode=events&actor=rig-runner&signal=watch');
 
-    const table = await screen.findByRole('table', { name: /supervisor events/i });
+    const table = await screen.findByRole('table', { name: ACTIVITY.eventsTitle });
 
-    expect((screen.getByLabelText('Event actor') as HTMLInputElement).value).toBe('rig-runner');
-    expect((screen.getByLabelText('Signal severity') as HTMLSelectElement).value).toBe('watch');
+    expect((screen.getByLabelText(ACTIVITY.filterActor) as HTMLInputElement).value).toBe(
+      'rig-runner',
+    );
+    expect((screen.getByLabelText(ACTIVITY.filterSignal) as HTMLSelectElement).value).toBe('watch');
     expect(await within(table).findByText('session.suspended')).toBeTruthy();
     expect(within(table).queryByText('session.crashed')).toBeNull();
     expect(within(table).queryByText('events.rotated')).toBeNull();
@@ -235,7 +238,7 @@ describe('ActivityPage', () => {
 
     renderPage('/activity?mode=events');
 
-    expect(await screen.findByText(/event history incomplete/i)).toBeTruthy();
+    expect(await screen.findByText(new RegExp(ACTIVITY.eventsIncomplete))).toBeTruthy();
     expect(screen.getByText(/events truncated at archive boundary/i)).toBeTruthy();
   });
 
@@ -246,7 +249,7 @@ describe('ActivityPage', () => {
 
     expect(await screen.findByText('stage: frontend')).toBeTruthy();
     expect(screen.getByText('wire activity route')).toBeTruthy();
-    expect(screen.getAllByText(/event history unavailable/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/사건 기록 불러오지 못함/).length).toBeGreaterThan(0);
   });
 });
 

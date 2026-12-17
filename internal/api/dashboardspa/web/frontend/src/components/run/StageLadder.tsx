@@ -1,4 +1,5 @@
 import type { RunStage } from 'gas-city-dashboard-shared';
+import { STAGE_LADDER, phaseDisplayLabel } from '../../lib/ko/runs';
 
 // The dashboard-derived phase ladder rendered as a glyph + word row.
 // Extracted from LaneCard (plasmacity-dashboard-ud6j) so the run-detail view
@@ -37,15 +38,18 @@ interface StageLadderProps {
 export function StageLadder({ stages, label }: StageLadderProps) {
   if (stages.length === 0) return null;
   return (
-    <ol className="mt-2 flex items-baseline gap-x-2 flex-wrap" aria-label={`${label} stages`}>
+    <ol
+      className="mt-2 flex items-baseline gap-x-2 flex-wrap"
+      aria-label={STAGE_LADDER.aria(label)}
+    >
       {stages.map((stage) => (
         <li
           key={stage.key}
           className={`text-label uppercase tracking-wider ${STAGE_TONE[stage.status]}`}
-          title={`${stage.label}: ${stage.status}`}
+          title={STAGE_LADDER.stageTitle(phaseDisplayLabel(stage.label), stage.status)}
         >
           <span aria-hidden="true">{STAGE_GLYPH[stage.status]}</span>{' '}
-          <span className={STAGE_WORD_TONE[stage.status]}>{stage.label}</span>
+          <span className={STAGE_WORD_TONE[stage.status]}>{phaseDisplayLabel(stage.label)}</span>
         </li>
       ))}
     </ol>

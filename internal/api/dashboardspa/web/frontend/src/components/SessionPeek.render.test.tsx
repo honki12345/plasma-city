@@ -46,12 +46,12 @@ describe('SessionPeekContent — terminal control stripping', () => {
 
   it('shows an expand button for a non-empty transcript', () => {
     render(<SessionPeekContent loading={false} error={null} result={viewWithTurn('hello')} />);
-    expect(screen.getByRole('button', { name: /expand/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /크게 보기/ })).toBeTruthy();
   });
 
   it('does not show an expand button while loading', () => {
     render(<SessionPeekContent loading={true} error={null} result={null} />);
-    expect(screen.queryByRole('button', { name: /expand/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /크게 보기/ })).toBeNull();
   });
 
   it('colorizes the surviving SGR sequence via ansi_up classes', () => {

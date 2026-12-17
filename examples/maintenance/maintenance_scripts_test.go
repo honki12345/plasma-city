@@ -2759,7 +2759,7 @@ exit 0
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
-	if strings.Contains(gcLogText, "ESCALATION") {
+	if strings.Contains(gcLogText, "도움 요청") {
 		t.Fatalf("reaper fired false-positive escalation for message-type wisps above alert threshold:\n%s", gcLogText)
 	}
 	if !strings.Contains(gcLogText, "mail_wisps:600") {
@@ -2837,7 +2837,7 @@ exit 0
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
-	if strings.Contains(gcLogText, "ESCALATION") {
+	if strings.Contains(gcLogText, "도움 요청") {
 		t.Fatalf("reaper fired false-positive escalation for fresh non-message wisps above alert threshold:\n%s", gcLogText)
 	}
 }
@@ -2909,7 +2909,7 @@ exit 0
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
-	if !strings.Contains(gcLogText, "ESCALATION: Reaper anomalies detected [MEDIUM]") {
+	if !strings.Contains(gcLogText, "[도움 요청·보통] 정리 작업(reaper) 이상 감지") {
 		t.Fatalf("reaper did not fire reap-failure anomaly for non-message wisps above threshold:\n%s", gcLogText)
 	}
 	if !strings.Contains(gcLogText, "stale open wisps (threshold: 500, age: 24h)") {
@@ -2979,7 +2979,7 @@ exit 0
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
-	if !strings.Contains(gcLogText, "ESCALATION: Reaper anomalies detected [MEDIUM]") {
+	if !strings.Contains(gcLogText, "[도움 요청·보통] 정리 작업(reaper) 이상 감지") {
 		t.Fatalf("reaper did not fire mail backlog anomaly above mail threshold:\n%s", gcLogText)
 	}
 	if !strings.Contains(gcLogText, "open mail-wisps (mail threshold: 200)") {
@@ -3529,7 +3529,7 @@ exit 0
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
-	if !strings.Contains(gcLogText, "mail send human -s ESCALATION: Reaper anomalies detected [MEDIUM]") {
+	if !strings.Contains(gcLogText, "mail send human -s [도움 요청·보통] 정리 작업(reaper) 이상 감지") {
 		t.Fatalf("reaper did not send escalation mail for session-state prune failure:\n%s", gcLogText)
 	}
 	if !strings.Contains(gcLogText, "gm: terminal session-state prune failed: session prune exploded") {
@@ -3639,7 +3639,7 @@ exit 0
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
-	if !strings.Contains(gcLogText, "mail send human -s ESCALATION: Reaper anomalies detected [MEDIUM]") {
+	if !strings.Contains(gcLogText, "mail send human -s [도움 요청·보통] 정리 작업(reaper) 이상 감지") {
 		t.Fatalf("reaper did not send escalation mail for session-prune anomaly:\n%s", gcLogText)
 	}
 	if !strings.Contains(gcLogText, "gm: 1500 closed session beads pruned (pattern=gm-* threshold: 1000)") {
@@ -3684,7 +3684,7 @@ exit 0
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
-	if strings.Contains(gcLogText, "ESCALATION") {
+	if strings.Contains(gcLogText, "도움 요청") {
 		t.Fatalf("reaper escalated missing bd binary instead of degrading:\n%s", gcLogText)
 	}
 	if !strings.Contains(gcLogText, "sessions-pruned:0") {
@@ -3825,7 +3825,7 @@ exit 0
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
-	if strings.Contains(gcLogText, "ESCALATION") || strings.Contains(gcLogText, "count returned non-numeric") {
+	if strings.Contains(gcLogText, "도움 요청") || strings.Contains(gcLogText, "count returned non-numeric") {
 		t.Fatalf("reaper treated successful count stderr as an anomaly:\n%s", gcLogText)
 	}
 	if !strings.Contains(gcLogText, "closed_wisps:1") || !strings.Contains(gcLogText, "purged:1") {
@@ -3906,7 +3906,7 @@ exit 0
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
-	if strings.Contains(gcLogText, "ESCALATION") || strings.Contains(gcLogText, "stale issue query failed") {
+	if strings.Contains(gcLogText, "도움 요청") || strings.Contains(gcLogText, "stale issue query failed") {
 		t.Fatalf("reaper treated successful row-query stderr as an anomaly:\n%s", gcLogText)
 	}
 	if !strings.Contains(gcLogText, "closed:1") {
@@ -4849,7 +4849,7 @@ exit 0
 	if !strings.Contains(gcLogText, "closed:1") || !strings.Contains(gcLogText, "skipped_non_city_issues:1") {
 		t.Fatalf("reaper summary did not report city close and non-city skip:\n%s", gcLogText)
 	}
-	if strings.Contains(gcLogText, "mail send human -s ESCALATION") || strings.Contains(gcLogText, "non-city database") {
+	if strings.Contains(gcLogText, "mail send human -s [도움 요청") || strings.Contains(gcLogText, "non-city database") {
 		t.Fatalf("reaper escalated expected non-city stale issue skips:\n%s", gcLogText)
 	}
 }
@@ -5731,7 +5731,7 @@ exit 0
 	if err != nil {
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
-	if !strings.Contains(string(gcData), "SPAWN_STORM: bead ga-loop reset 1x") {
+	if !strings.Contains(string(gcData), "[세션 폭주] 카드 ga-loop 대기열 복귀 1번") {
 		t.Fatalf("pc log missing spawn storm notification:\n%s", gcData)
 	}
 }
@@ -5786,7 +5786,7 @@ exit 0
 	if err != nil {
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
-	if !strings.Contains(string(gcData), "SPAWN_STORM: bead ga-loop reset 1x") {
+	if !strings.Contains(string(gcData), "[세션 폭주] 카드 ga-loop 대기열 복귀 1번") {
 		t.Fatalf("pc log missing spawn storm notification:\n%s", gcData)
 	}
 }
@@ -6042,7 +6042,7 @@ exit 0
 	if err != nil {
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
-	if !strings.Contains(string(gcData), "SPAWN_STORM: bead ga-loop reset 1x") {
+	if !strings.Contains(string(gcData), "[세션 폭주] 카드 ga-loop 대기열 복귀 1번") {
 		t.Fatalf("pc log missing the attempted spawn storm notification:\n%s", gcData)
 	}
 }
@@ -6109,7 +6109,7 @@ exit 0
 	if err != nil {
 		t.Fatalf("ReadFile(pc log): %v", err)
 	}
-	if strings.Contains(string(gcData), "SPAWN_STORM:") {
+	if strings.Contains(string(gcData), "[세션 폭주]") {
 		t.Fatalf("alerted again at count 3 past threshold 2; the trigger is edge-triggered, not level-triggered\npc log:\n%s", gcData)
 	}
 }
@@ -7163,7 +7163,7 @@ func TestJsonlExportSkipsSpikeCheckBelowMinPrev(t *testing.T) {
 	if err != nil && !os.IsNotExist(err) {
 		t.Fatalf("ReadFile(mail log): %v", err)
 	}
-	if strings.Contains(string(mailData), "ESCALATION: JSONL spike") {
+	if strings.Contains(string(mailData), "[도움 요청·높음] JSONL 급변") {
 		t.Fatalf("spike escalation fired despite prev<MIN_PREV; mail log:\n%s", mailData)
 	}
 }
@@ -7188,7 +7188,7 @@ func TestJsonlExportSuppressesDropSpikeWhenDoltSourceCountHealthy(t *testing.T) 
 	if err != nil && !os.IsNotExist(err) {
 		t.Fatalf("ReadFile(mail log): %v", err)
 	}
-	if strings.Contains(string(mailData), "ESCALATION: JSONL spike") {
+	if strings.Contains(string(mailData), "[도움 요청·높음] JSONL 급변") {
 		t.Fatalf("spike escalation fired despite healthy Dolt source-of-truth count; mail log:\n%s", mailData)
 	}
 
@@ -7224,7 +7224,7 @@ func TestJsonlExportPreservesDropSpikeWhenDoltSourceCountAlsoShrank(t *testing.T
 	if err != nil && !os.IsNotExist(err) {
 		t.Fatalf("ReadFile(mail log): %v", err)
 	}
-	if !strings.Contains(string(mailData), "ESCALATION: JSONL spike") {
+	if !strings.Contains(string(mailData), "[도움 요청·높음] JSONL 급변") {
 		t.Fatalf("expected spike escalation when Dolt source-of-truth count also shrank; mail log:\n%s", mailData)
 	}
 
@@ -7262,7 +7262,7 @@ func TestJsonlExportCommitsOnHaltToAdvanceBaseline(t *testing.T) {
 	if err != nil && !os.IsNotExist(err) {
 		t.Fatalf("ReadFile(mail log): %v", err)
 	}
-	if !strings.Contains(string(mailData), "ESCALATION: JSONL spike") {
+	if !strings.Contains(string(mailData), "[도움 요청·높음] JSONL 급변") {
 		t.Fatalf("expected spike escalation as preconditions for the HALT-baseline test; mail log:\n%s", mailData)
 	}
 
@@ -7324,7 +7324,7 @@ func TestJsonlExportFirstRunWithDisabledFloorSkipsSpikeCheck(t *testing.T) {
 	runScript(t, coreScriptPath("jsonl-export.sh"), env)
 
 	// Should not have escalated (no prior baseline).
-	if mailData, _ := os.ReadFile(mailLog); strings.Contains(string(mailData), "ESCALATION: JSONL spike") {
+	if mailData, _ := os.ReadFile(mailLog); strings.Contains(string(mailData), "[도움 요청·높음] JSONL 급변") {
 		t.Fatalf("first run with disabled floor must not escalate; mail log:\n%s", mailData)
 	}
 	// Sanity: the success summary nudge fired (script reached the end).
@@ -7400,7 +7400,7 @@ func TestJsonlExportScrubTrueFiltersRowsWithoutDroppingWholePayload(t *testing.T
 	if err != nil && !os.IsNotExist(err) {
 		t.Fatalf("ReadFile(mail log): %v", err)
 	}
-	if strings.Contains(string(mailData), "ESCALATION: JSONL spike") {
+	if strings.Contains(string(mailData), "[도움 요청·높음] JSONL 급변") {
 		t.Fatalf("row-level scrub should preserve legitimate rows and avoid false spikes; mail log:\n%s", mailData)
 	}
 
@@ -7533,7 +7533,7 @@ func TestJsonlExportDeletedHeadBaselineSkipsPreviousCountLookup(t *testing.T) {
 
 	runScript(t, coreScriptPath("jsonl-export.sh"), env)
 
-	if mailData, _ := os.ReadFile(mailLog); strings.Contains(string(mailData), "ESCALATION: JSONL spike") {
+	if mailData, _ := os.ReadFile(mailLog); strings.Contains(string(mailData), "[도움 요청·높음] JSONL 급변") {
 		t.Fatalf("deleted HEAD baseline should behave like no baseline; mail log:\n%s", mailData)
 	}
 	gcData, err := os.ReadFile(gcLog)
@@ -7756,7 +7756,7 @@ func TestJsonlExportHaltMailFailurePersistsPendingAlertAndRetriesNextRun(t *test
 	if err != nil {
 		t.Fatalf("ReadFile(mail log): %v", err)
 	}
-	if !strings.Contains(string(mailData), "ESCALATION: JSONL spike") {
+	if !strings.Contains(string(mailData), "[도움 요청·높음] JSONL 급변") {
 		t.Fatalf("expected initial failed mail attempt to be logged, got:\n%s", mailData)
 	}
 
@@ -7777,7 +7777,7 @@ func TestJsonlExportHaltMailFailurePersistsPendingAlertAndRetriesNextRun(t *test
 	if err != nil {
 		t.Fatalf("ReadFile(mail log): %v", err)
 	}
-	if got := strings.Count(string(mailData), "ESCALATION: JSONL spike"); got != 2 {
+	if got := strings.Count(string(mailData), "[도움 요청·높음] JSONL 급변"); got != 2 {
 		t.Fatalf("expected one failed attempt and one retry delivery, got %d entries:\n%s", got, mailData)
 	}
 }
@@ -8830,7 +8830,7 @@ func TestJsonlExportRetriesPendingAlertFromBackupAfterPrimaryCorruption(t *testi
 	if err != nil {
 		t.Fatalf("ReadFile(mail log): %v", err)
 	}
-	if got := strings.Count(string(mailData), "ESCALATION: JSONL spike"); got != 2 {
+	if got := strings.Count(string(mailData), "[도움 요청·높음] JSONL 급변"); got != 2 {
 		t.Fatalf("expected failed attempt plus backup-backed retry, got %d entries:\n%s", got, mailData)
 	}
 
@@ -8867,7 +8867,7 @@ func TestJsonlExportRetriesPendingAlertWithoutReachableScopes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadFile(mail log): %v", err)
 	}
-	if got := strings.Count(string(mailData), "ESCALATION: JSONL spike"); got != 1 {
+	if got := strings.Count(string(mailData), "[도움 요청·높음] JSONL 급변"); got != 1 {
 		t.Fatalf("expected pending spike alert retry on empty-db run, got %d entries:\n%s", got, mailData)
 	}
 
@@ -8904,10 +8904,10 @@ func TestJsonlExportRetriesMultiplePendingAlertsWithoutReachableScopes(t *testin
 	if err != nil {
 		t.Fatalf("ReadFile(mail log): %v", err)
 	}
-	if got := strings.Count(string(mailData), "ESCALATION: JSONL spike"); got != 2 {
+	if got := strings.Count(string(mailData), "[도움 요청·높음] JSONL 급변"); got != 2 {
 		t.Fatalf("expected both pending spike alerts to retry, got %d entries:\n%s", got, mailData)
 	}
-	if !strings.Contains(string(mailData), "Database: alpha") || !strings.Contains(string(mailData), "Database: beta") {
+	if !strings.Contains(string(mailData), "데이터베이스: alpha") || !strings.Contains(string(mailData), "데이터베이스: beta") {
 		t.Fatalf("expected both pending spike alerts to be delivered, got:\n%s", mailData)
 	}
 
@@ -8993,7 +8993,7 @@ func TestJsonlExportLocalOnlyModeSkipsPushAndLogsMode(t *testing.T) {
 	}
 
 	mailData, _ := os.ReadFile(mailLog)
-	if strings.Contains(string(mailData), "JSONL push failed") {
+	if strings.Contains(string(mailData), "JSONL 푸시 실패") {
 		t.Fatalf("local-only mode must not trigger push-failure escalation; mail log:\n%s", mailData)
 	}
 
@@ -9238,7 +9238,7 @@ func TestJsonlExportLocalOnlyTransitionClearsStalePushFailureState(t *testing.T)
 
 	// No HIGH escalation should have fired during the transition itself.
 	mailContents, err := os.ReadFile(mailLog)
-	if err == nil && strings.Contains(string(mailContents), "ESCALATION: JSONL push failed [HIGH]") {
+	if err == nil && strings.Contains(string(mailContents), "[도움 요청·높음] JSONL 푸시 실패") {
 		t.Fatalf("local-only transition must not escalate; mail log:\n%s", mailContents)
 	}
 }
@@ -9294,7 +9294,7 @@ func TestJsonlExportLocalOnlyModeClearsStalePushFailureState(t *testing.T) {
 	}
 
 	mailContents, err := os.ReadFile(mailLog)
-	if err == nil && strings.Contains(string(mailContents), "ESCALATION: JSONL push failed [HIGH]") {
+	if err == nil && strings.Contains(string(mailContents), "[도움 요청·높음] JSONL 푸시 실패") {
 		t.Fatalf("local-only cleanup must not escalate; mail log:\n%s", mailContents)
 	}
 }
@@ -9382,7 +9382,7 @@ func TestJsonlExportModeTransitionFromPushToLocalOnlyRelogs(t *testing.T) {
 	}
 
 	mailData, _ := os.ReadFile(mailLog)
-	if strings.Contains(string(mailData), "JSONL push failed") {
+	if strings.Contains(string(mailData), "JSONL 푸시 실패") {
 		t.Fatalf("transition to local-only must not escalate; mail log:\n%s", mailData)
 	}
 
@@ -9429,12 +9429,12 @@ func TestJsonlExportPushFailureEscalationBodyIncludesStderrAndRemediation(t *tes
 	}
 	body := string(mailData)
 	wants := []string{
-		"ESCALATION: JSONL push failed",
-		"Order: jsonl-export",
-		"Archive: " + archiveRepo,
-		"Consecutive failures: 1 (threshold: 1)",
-		"Last git push stderr:",
-		"Remediation:",
+		"[도움 요청·높음] JSONL 푸시 실패",
+		"자동 작업: jsonl-export",
+		"보관 저장소: " + archiveRepo,
+		"연속 실패: 1번 (기준: 1번)",
+		"마지막 git push stderr:",
+		"조치 방법:",
 		"docs/getting-started/troubleshooting.md#jsonl-archive-push-failures",
 	}
 	for _, want := range wants {
@@ -9469,7 +9469,7 @@ func TestJsonlExportPushFailureEscalatesOncePerUnresolvedFailure(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadFile(mail log): %v", err)
 	}
-	if got := strings.Count(string(mailData), "ESCALATION: JSONL push failed [HIGH]"); got != 1 {
+	if got := strings.Count(string(mailData), "[도움 요청·높음] JSONL 푸시 실패"); got != 1 {
 		t.Fatalf("push failure must escalate once per unresolved failure, got %d mails:\n%s", got, mailData)
 	}
 

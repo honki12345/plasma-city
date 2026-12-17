@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { COCKPIT } from '../../lib/ko/home';
 import { pipelineWidths, type PipelineSegment, type RunRingModel } from './model';
 
 export function InstrumentNote({ children }: { children: ReactNode }) {
@@ -20,7 +21,7 @@ export function Odometer({
   return (
     <div
       role="status"
-      aria-label={`${label}: ${reading === null ? 'unavailable' : reading}`}
+      aria-label={COCKPIT.reading(label, reading)}
       className="min-w-36 text-center"
     >
       <div aria-hidden className="text-display leading-none tracking-[0.08em] text-fg tnum">
@@ -42,11 +43,7 @@ export function StatTile({
   note?: string | undefined;
 }) {
   return (
-    <div
-      role="status"
-      aria-label={`${label}: ${value === null ? 'unavailable' : value}`}
-      className="min-w-28 text-center"
-    >
+    <div role="status" aria-label={COCKPIT.reading(label, value)} className="min-w-28 text-center">
       <div aria-hidden className="text-title text-fg tnum">
         {value === null ? '—' : value}
       </div>
@@ -79,7 +76,7 @@ export function Gauge({
       <Link
         to={href}
         className="focus-mark inline-flex min-h-6 flex-col items-center no-underline"
-        aria-label={`${label}: ${value === null ? 'unavailable' : formatted}`}
+        aria-label={COCKPIT.reading(label, value === null ? null : formatted)}
       >
         <svg viewBox="0 0 160 112" width="160" height="112" aria-hidden>
           <path
@@ -140,16 +137,16 @@ export function ActivityTrace({
     .join(' ');
   const last = values.at(-1) ?? 0;
   const readingLabel = available
-    ? `recent model activity: ${last} invocation${last === 1 ? '' : 's'} in the current window`
-    : 'recent model activity: unavailable';
+    ? COCKPIT.recentActivityReading(last)
+    : COCKPIT.recentActivityUnavailable;
   return (
     <figure className="m-0" aria-label={`${readingLabel}${note ? `; ${note}` : ''}`}>
       <div className="mb-2 flex items-baseline justify-between gap-4">
         <figcaption className="text-label uppercase tracking-wider text-fg-faint">
-          recent model activity
+          {COCKPIT.recentModelActivity}
         </figcaption>
         <span className="text-label text-fg-muted tnum">
-          {samples.length > 1 ? `${samples.length} samples` : 'collecting samples'}
+          {samples.length > 1 ? COCKPIT.samples(samples.length) : COCKPIT.collectingSamples}
         </span>
       </div>
       <svg
@@ -182,10 +179,7 @@ export function PipelineBar({
 }) {
   const widths = pipelineWidths(segments.map((segment) => segment.count));
   return (
-    <div
-      aria-label={`runs in flight: ${available ? 'current' : 'unavailable'}`}
-      data-testid="pipeline"
-    >
+    <div aria-label={COCKPIT.pipelineReading(available)} data-testid="pipeline">
       <div className="flex h-3 gap-px overflow-hidden rounded-sm" aria-hidden>
         {segments.map((segment, index) => (
           <span
@@ -201,7 +195,7 @@ export function PipelineBar({
           <Link
             key={segment.key}
             to={segment.href}
-            aria-label={`${segment.label}: ${available ? segment.count : 'unavailable'}`}
+            aria-label={COCKPIT.reading(segment.label, available ? segment.count : null)}
             className="focus-mark inline-flex min-h-6 items-center gap-2 no-underline"
           >
             <span className="text-label uppercase tracking-wider text-fg-faint">
@@ -232,7 +226,7 @@ export function ContextMeters({ meters }: { meters: readonly ContextMeter[] }) {
             key={meter.id}
             to={meter.href}
             className="focus-mark inline-flex min-h-6 w-14 flex-col items-center no-underline"
-            aria-label={`${meter.label}: ${Math.round(value)}% context used`}
+            aria-label={COCKPIT.contextUsed(meter.label, Math.round(value))}
           >
             <span
               className="relative block h-28 w-10 overflow-hidden rounded-sm border border-rule"
@@ -261,13 +255,13 @@ export function RunRings({ runs }: { runs: readonly RunRingModel[] }) {
         const circumference = 2 * Math.PI * 28;
         const progress = Math.min(Math.max(run.stage / Math.max(run.totalStages, 1), 0), 1);
         const retry = run.attempt !== undefined && run.attempt > 1;
-        const retryLabel = retry ? `, retry attempt ${run.attempt}` : '';
+        const retryLabel = retry ? COCKPIT.retryAttempt(run.attempt ?? 0) : '';
         return (
           <Link
             key={run.id}
             to={run.href}
             className="focus-mark inline-flex min-h-6 w-20 flex-col items-center no-underline"
-            aria-label={`${run.label}: stage ${run.stage} of ${run.totalStages}${retryLabel}`}
+            aria-label={`${COCKPIT.stageOf(run.label, run.stage, run.totalStages)}${retryLabel}`}
           >
             <span className="relative block h-20 w-20" aria-hidden>
               <svg viewBox="0 0 72 72" width="80" height="80">
@@ -297,9 +291,9 @@ export function RunRings({ runs }: { runs: readonly RunRingModel[] }) {
                 </span>
                 <span
                   className={`w-full truncate ${retry ? 'text-warn' : 'text-fg-faint'}`}
-                  title={retry ? `retry ${run.attempt}` : run.stageWord}
+                  title={retry ? COCKPIT.retryShort(run.attempt ?? 0) : run.stageWord}
                 >
-                  {retry ? `retry ${run.attempt}` : run.stageWord}
+                  {retry ? COCKPIT.retryShort(run.attempt ?? 0) : run.stageWord}
                 </span>
               </span>
             </span>
@@ -328,7 +322,11 @@ export function StatusLamps({ lamps }: { lamps: readonly StatusLamp[] }) {
           key={lamp.key}
           to={lamp.href}
           className="focus-mark grid min-h-6 grid-cols-[12px_1fr] items-center gap-x-2 no-underline"
-          aria-label={`${lamp.label}: ${lamp.state}, ${lamp.value}`}
+          aria-label={COCKPIT.lampReading(
+            lamp.label,
+            COCKPIT.lampState[lamp.state] ?? lamp.state,
+            lamp.value,
+          )}
         >
           <span
             aria-hidden

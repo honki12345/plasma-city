@@ -371,6 +371,24 @@ describe('ViewingAsProvider — operator identity from runtime config (plasmacit
     expect(states.at(-1)).toEqual({ alias: 'stephanie', isOperator: true });
   });
 
+  it('opens on the operator mailbox when a stale user/human alias is stored', async () => {
+    for (const stale of ['user', 'human', 'HUMAN']) {
+      sessionStorage.clear();
+      sessionStorage.setItem('plasmacity.dashboard.viewingAs', stale);
+      const states: Array<{ alias: string; isOperator: boolean }> = [];
+      const { unmount } = render(
+        <OperatorConfigProvider operator={RESOLVED}>
+          <ViewingAsProvider>
+            <IdentityProbe onState={(s) => states.push(s)} />
+          </ViewingAsProvider>
+        </OperatorConfigProvider>,
+      );
+      await flushPromises();
+      expect(states.at(-1)).toEqual({ alias: 'stephanie', isOperator: true });
+      unmount();
+    }
+  });
+
   it('does not yank back an explicit impersonation chosen before /config resolves', async () => {
     sessionStorage.clear();
     sessionStorage.setItem('plasmacity.dashboard.viewingAs', 'mechanic');

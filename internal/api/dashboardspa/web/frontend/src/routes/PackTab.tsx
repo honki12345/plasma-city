@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { formatApiError } from '../api/client';
 import { getActiveCity } from '../api/cityBase';
+import { PACK_TAB } from '../lib/ko/packTab';
 import { supervisorApi } from '../supervisor/client';
 
 // A pack tab: one complete HTML document a pack's script prints, shown as is.
@@ -38,11 +39,11 @@ export function PackTabPage() {
       .then((res) => {
         if (!live) return;
         const tab = (res.tabs ?? []).find((t) => t.id === id);
-        if (tab === undefined) setMissing(`이 도시에 「${id}」 팩 탭이 없습니다.`);
+        if (tab === undefined) setMissing(PACK_TAB.missing(id));
         else setLabel(tab.label || id);
       })
       .catch((err: unknown) => {
-        if (live) setMissing(formatApiError(err, '팩 탭 목록을 불러오지 못했습니다'));
+        if (live) setMissing(formatApiError(err, PACK_TAB.listFailed));
       });
     return () => {
       live = false;
@@ -59,11 +60,11 @@ export function PackTabPage() {
     <section aria-label={label} className="flex flex-col flex-1 min-h-0">
       <div className="flex items-center gap-4 px-4 sm:px-6 lg:px-8 py-2 border-b border-rule">
         <h1 className="text-title font-semibold text-fg truncate">{label}</h1>
-        <span className="text-label uppercase tracking-wider text-fg-muted">pack</span>
+        <span className="text-label uppercase tracking-wider text-fg-muted">{PACK_TAB.kind}</span>
         <span className="flex-1" />
         {loading && missing === null && (
           <span className="text-label text-fg-muted" role="status">
-            불러오는 중…
+            {PACK_TAB.loading}
           </span>
         )}
         <button
@@ -71,7 +72,7 @@ export function PackTabPage() {
           onClick={() => setReload((n) => n + 1)}
           className="text-label uppercase tracking-wider text-fg-muted hover:text-fg focus-mark"
         >
-          새로고침
+          {PACK_TAB.refresh}
         </button>
       </div>
       {missing !== null && (

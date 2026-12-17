@@ -10,6 +10,8 @@ import { SseIndicator } from '../components/SseIndicator';
 import { RunMap, RUNS_HISTORICAL_SECTION_ID } from '../components/run/RunMap';
 import { useNow } from '../contexts/NowContext';
 import { formatRelative } from '../hooks/time';
+import { COMMON } from '../lib/ko/common';
+import { RUNS } from '../lib/ko/runs';
 import { useRunSummary } from '../runs/runSummarySubscription';
 
 // /runs route (plasmacity-dashboard-0t6, made live in plasmacity-dashboard-bqn). The
@@ -22,7 +24,7 @@ import { useRunSummary } from '../runs/runSummarySubscription';
 // The app-level NowProvider refreshes relative-time labels in lane cards; the
 // shared subscription's SSE path drives actual data updates.
 
-const RUN_PHASE_GRAMMAR = 'Phase grammar: intake, implementation, review, approval, finalization.';
+const RUN_PHASE_GRAMMAR = RUNS.phaseGrammar;
 const HISTORY_QUERY_PARAM = 'history';
 const HISTORY_QUERY_VALUE = '1';
 
@@ -74,18 +76,18 @@ export function RunsPage() {
     ? runs.status === 'fresh'
       ? null
       : runs.status === 'fixture'
-        ? 'fixture data'
+        ? RUNS.fixtureData
         : runs.status === 'error'
-          ? 'live data unavailable'
+          ? RUNS.liveUnavailable
           : runs.fetchedAt
-            ? `stale ${formatRelative(runs.fetchedAt, now)} ago`
-            : 'stale'
+            ? RUNS.staleAgo(formatRelative(runs.fetchedAt, now))
+            : RUNS.stale
     : null;
 
   return (
     <section>
       <PageHeader
-        title="Formula Runs"
+        title={RUNS.title}
         synopsis={synopsis}
         className="md:items-start"
         meta={
@@ -108,14 +110,10 @@ export function RunsPage() {
               <SseIndicator state={sseState} />
               <span>
                 {lanesPartial ? (
-                  <PartialDataNotice
-                    glyph="◐"
-                    label="runs partial"
-                    title="one or more rigs' recent runs were unavailable; the lane set may be incomplete"
-                  />
+                  <PartialDataNotice glyph="◐" label={RUNS.partial} title={RUNS.partialTitle} />
                 ) : (
                   <span aria-hidden="true" className="invisible normal-case text-body text-warn">
-                    runs partial
+                    {RUNS.partial}
                   </span>
                 )}
               </span>
@@ -136,17 +134,17 @@ export function RunsPage() {
                 {...(showHistory ? { 'aria-controls': RUNS_HISTORICAL_SECTION_ID } : {})}
                 aria-label={
                   showHistory
-                    ? 'Hide historical formula runs.'
+                    ? RUNS.hideHistoryAria
                     : totalHistorical === 0
-                      ? 'No completed formula runs in the current window.'
-                      : `Show ${totalHistorical} completed formula runs.`
+                      ? RUNS.noHistoryAria
+                      : RUNS.showHistoryAria(totalHistorical)
                 }
               >
                 {showHistory
-                  ? 'Hide history'
+                  ? RUNS.hideHistory
                   : totalHistorical > 0
-                    ? `Show history (${totalHistorical})`
-                    : 'Show history'}
+                    ? RUNS.showHistoryCount(totalHistorical)
+                    : RUNS.showHistory}
               </Button>
               <Button
                 size="sm"
@@ -154,7 +152,7 @@ export function RunsPage() {
                 onClick={() => void refresh()}
                 disabled={loading}
               >
-                {loading ? 'Refreshing' : 'Refresh'}
+                {loading ? COMMON.refreshing : COMMON.refresh}
               </Button>
             </div>
           </>
@@ -162,7 +160,7 @@ export function RunsPage() {
       />
 
       {data === undefined || runs === null ? (
-        <p className="text-body text-fg-muted italic">Loading formula runs.</p>
+        <p className="text-body text-fg-muted italic">{RUNS.loadingRuns}</p>
       ) : (
         <RunMap
           source={runs}
@@ -176,11 +174,11 @@ export function RunsPage() {
 }
 
 function runSynopsis(data: SourceState<RunSummary> | undefined): string {
-  if (data === undefined) return 'Loading formula run lanes.';
+  if (data === undefined) return RUNS.loadingLanes;
 
   if (data.status !== 'error') {
-    return `${data.data.totalActive} active runs across the supervisor's bead store. ${RUN_PHASE_GRAMMAR}`;
+    return `${RUNS.activeSynopsis(data.data.totalActive)} ${RUN_PHASE_GRAMMAR}`;
   }
 
-  return `Run counts unavailable: ${data.error}. ${RUN_PHASE_GRAMMAR}`;
+  return `${RUNS.countsUnavailable(data.error)} ${RUN_PHASE_GRAMMAR}`;
 }

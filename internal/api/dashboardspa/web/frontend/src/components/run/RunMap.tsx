@@ -7,6 +7,8 @@ import {
   type SourceState,
 } from 'gas-city-dashboard-shared';
 import type { BadgeSeverity } from '../../attention/compose';
+import { COMMON } from '../../lib/ko/common';
+import { RUN_MAP } from '../../lib/ko/runs';
 import { LaneCard } from './LaneCard';
 
 // Run phase-lane map (plasmacity-dashboard-0t6). Renders the snapshot's
@@ -30,9 +32,9 @@ interface RunMapProps {
 
 const COUNT_LABELS: Array<[keyof RunSummary['runCounts'], string]> = [
   ['prReview', 'PR'],
-  ['designReview', 'Design'],
-  ['bugfix', 'Bugfix'],
-  ['other', 'Other'],
+  ['designReview', RUN_MAP.countDesign],
+  ['bugfix', RUN_MAP.countBugfix],
+  ['other', RUN_MAP.countOther],
 ];
 
 const HISTORICAL_SECTION_ID = 'runs-historical-section';
@@ -50,7 +52,7 @@ export function RunMap({ source, now, showHistory, attentionSeverity }: RunMapPr
       <section>
         <CountsHeader summary={null} />
         <p className="mt-8 text-body text-fg-muted italic">
-          {`Run data unavailable: ${source.error}.`}
+          {RUN_MAP.dataUnavailable(source.error)}
         </p>
       </section>
     );
@@ -103,17 +105,12 @@ function ActiveSection({
     // not see the runs", not "there are no runs". Never present a degraded
     // read as an empty store; say so in words instead.
     if (summary.lanesPartial === true) {
-      return (
-        <p className="mt-8 text-body text-fg-muted italic">
-          Run sources were partially unavailable; the lane set may be incomplete.
-        </p>
-      );
+      return <p className="mt-8 text-body text-fg-muted italic">{RUN_MAP.sourcesPartial}</p>;
     }
     // Distinguish "nothing at all" from "nothing active but N completed".
-    const trailer = summary.totalHistorical > 0 ? ` (${summary.totalHistorical} completed.)` : '';
-    return (
-      <p className="mt-8 text-body text-fg-muted italic">{`No active formula runs.${trailer}`}</p>
-    );
+    const trailer =
+      summary.totalHistorical > 0 ? RUN_MAP.completedTrailer(summary.totalHistorical) : '';
+    return <p className="mt-8 text-body text-fg-muted italic">{`${RUN_MAP.noActive}${trailer}`}</p>;
   }
   const shown = expanded ? summary.lanes : summary.lanes.slice(0, MAX_VISIBLE_ACTIVE_LANES);
   // plasmacity-dashboard-7hek: organize active lanes by rig (the run-root store).
@@ -127,7 +124,9 @@ function ActiveSection({
       <div id={ACTIVE_LIST_ID}>
         {groups.map(({ rig, lanes }) => (
           <div key={rig} className="mt-6">
-            <h3 className="text-label uppercase tracking-wider text-fg-faint">{rigLabel(rig)}</h3>
+            <h3 className="text-label uppercase tracking-wider text-fg-faint">
+              {rig === CITY_GROUP ? COMMON.city : rigLabel(rig)}
+            </h3>
             <LaneList
               lanes={lanes}
               now={now}
@@ -145,8 +144,8 @@ function ActiveSection({
           className="mt-3 text-label uppercase tracking-wider text-fg-faint tnum hover:text-fg focus-mark"
         >
           {expanded
-            ? 'Show fewer'
-            : `Show ${summary.lanes.length - MAX_VISIBLE_ACTIVE_LANES} more runs`}
+            ? RUN_MAP.showFewer
+            : RUN_MAP.showMoreRuns(summary.lanes.length - MAX_VISIBLE_ACTIVE_LANES)}
         </button>
       )}
     </>
@@ -196,7 +195,7 @@ function groupLanesByRig(lanes: readonly RunLane[]): Array<{ rig: string; lanes:
     const rig =
       lane.scope.status === 'available' && lane.scope.kind === 'rig'
         ? lane.scope.rootStoreRef
-        : 'city';
+        : CITY_GROUP;
     let bucket = byRig.get(rig);
     if (bucket === undefined) {
       bucket = [];
@@ -207,6 +206,9 @@ function groupLanesByRig(lanes: readonly RunLane[]): Array<{ rig: string; lanes:
   }
   return order.map((rig) => ({ rig, lanes: byRig.get(rig) as RunLane[] }));
 }
+
+// 도시 범위 진행을 묶는 내부 키. 화면에는 COMMON.city로 보인다.
+const CITY_GROUP = 'city';
 
 function rigLabel(rig: string): string {
   return rig.replace(/^rig:/, '');
@@ -233,9 +235,9 @@ function BlockedSection({
   const detailById = new Map(selectBlockedRuns(summary.blockedLanes).map((run) => [run.id, run]));
   if (detailById.size === 0) return null;
   return (
-    <section aria-label="Blocked runs" className="mt-12">
+    <section aria-label={RUN_MAP.blockedRegion} className="mt-12">
       <h2 className="text-label uppercase tracking-wider text-fg-faint tnum">
-        Blocked ({detailById.size})
+        {RUN_MAP.blockedHeading(detailById.size)}
       </h2>
       <ol className="mt-3 divide-y divide-rule">
         {summary.blockedLanes.map((lane) => {
@@ -271,12 +273,12 @@ function HistoricalSection({
   const shown = expanded ? lanes : lanes.slice(0, HISTORICAL_PREVIEW);
 
   return (
-    <section id={HISTORICAL_SECTION_ID} aria-label="Historical runs" className="mt-12">
-      <h2 className="text-label uppercase tracking-wider text-fg-faint">Historical</h2>
+    <section id={HISTORICAL_SECTION_ID} aria-label={RUN_MAP.historicalRegion} className="mt-12">
+      <h2 className="text-label uppercase tracking-wider text-fg-faint">
+        {RUN_MAP.historicalHeading}
+      </h2>
       {lanes.length === 0 ? (
-        <p className="mt-3 text-body text-fg-muted italic">
-          No completed runs in the current window.
-        </p>
+        <p className="mt-3 text-body text-fg-muted italic">{RUN_MAP.noHistorical}</p>
       ) : (
         <>
           <LaneList
@@ -293,7 +295,7 @@ function HistoricalSection({
               aria-controls={HISTORICAL_LIST_ID}
               className="mt-3 text-label uppercase tracking-wider text-fg-faint tnum hover:text-fg focus-mark"
             >
-              {expanded ? 'Show fewer' : `Show ${lanes.length - HISTORICAL_PREVIEW} more`}
+              {expanded ? RUN_MAP.showFewer : RUN_MAP.showMore(lanes.length - HISTORICAL_PREVIEW)}
             </button>
           )}
           {/* plasmacity-dashboard-9w3k: the wire caps historicalLanes at
@@ -303,7 +305,7 @@ function HistoricalSection({
               section's "N more not shown" note (same typographic register). */}
           {summary.totalHistorical > lanes.length && (
             <p className="mt-3 text-label uppercase tracking-wider text-fg-faint tnum">
-              Showing {lanes.length} most-recent of {summary.totalHistorical}
+              {RUN_MAP.showingRecent(lanes.length, summary.totalHistorical)}
             </p>
           )}
         </>
@@ -323,11 +325,11 @@ function CountsHeader({ summary }: { summary: RunSummary | null }) {
   return (
     <header className="space-y-2">
       <div className="flex items-baseline gap-x-6 gap-y-2 flex-wrap">
-        <CountTile label="Active" value={total} tone="strong" />
+        <CountTile label={RUN_MAP.countActive} value={total} tone="strong" />
         {COUNT_LABELS.map(([key, label]) => (
           <CountTile key={key} label={label} value={summary?.runCounts[key] ?? 0} tone="muted" />
         ))}
-        {blocked > 0 && <CountTile label="Blocked" value={blocked} tone="muted" />}
+        {blocked > 0 && <CountTile label={RUN_MAP.countBlocked} value={blocked} tone="muted" />}
       </div>
     </header>
   );

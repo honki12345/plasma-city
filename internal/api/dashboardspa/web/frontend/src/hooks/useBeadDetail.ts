@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNow } from '../contexts/NowContext';
 import { fetchSupervisorBead, type SupervisorBead } from '../supervisor/beadReads';
+import { BEADS } from '../lib/ko/beads';
 import { SupervisorApiError } from '../supervisor/client';
 
 // Shared fetch state for a single bead's detail surface
@@ -86,5 +87,5 @@ function formatSupervisorError(err: unknown): string {
     return err.status === undefined ? err.message : `${err.status} ${err.message}`;
   }
   if (err instanceof Error) return err.message;
-  return 'fetch failed';
+  return BEADS.fetchFailed;
 }

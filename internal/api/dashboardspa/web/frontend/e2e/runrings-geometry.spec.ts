@@ -1,6 +1,7 @@
 import type { Page, TestInfo } from '@playwright/test';
 
 import { CITY_BASE } from './fixtures/expected';
+import { COCKPIT } from '../src/lib/ko/home';
 import { gotoCityRoute } from './support/renderGuards';
 import { expect, test } from './support/fixtures';
 
@@ -186,7 +187,7 @@ test.describe('cockpit run-ring geometry', () => {
     await injectWorstCaseRings(page);
     await gotoCityRoute(page, CITY_BASE, '');
 
-    const region = page.getByRole('region', { name: 'formula run progress' });
+    const region = page.getByRole('region', { name: COCKPIT.formulaRunProgress });
     await expect(region).toBeVisible();
     const rings = page.getByTestId('run-rings').getByRole('link');
     await expect(rings).toHaveCount(WORST_CASES.length);

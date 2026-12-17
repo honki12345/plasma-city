@@ -472,7 +472,7 @@ func TestMaintenanceOrdersOnRealBdTopologies(t *testing.T) {
 			if !c.bdSupportsPurgeWispsPlane(t) && !strings.Contains(outcome, "bd-purge-unsupported") {
 				t.Errorf("bd without wisps-plane purge must be declared, outcome = %s", outcome)
 			}
-			if gcLog, _ := os.ReadFile(c.gcLog); strings.Contains(string(gcLog), "ESCALATION") {
+			if gcLog, _ := os.ReadFile(c.gcLog); strings.Contains(string(gcLog), "도움 요청") {
 				for _, bad := range []string{"unreachable", "open child", "close failed"} {
 					if strings.Contains(string(gcLog), bad) {
 						t.Errorf("reaper escalated %q:\n%s", bad, gcLog)
@@ -628,7 +628,7 @@ func TestReaperOwnerProtectionOnRealBd(t *testing.T) {
 	if strings.Contains(string(calls), "close "+ids["mid"]+" ") {
 		t.Fatalf("reaper tried to close the mid wisp over its open (rejected) leaf:\n%s", calls)
 	}
-	if strings.Contains(string(calls), "ESCALATION") && strings.Contains(string(calls), ids["heldOverBlocked"]) {
+	if strings.Contains(string(calls), "도움 요청") && strings.Contains(string(calls), ids["heldOverBlocked"]) {
 		t.Fatalf("a held wisp was escalated:\n%s", calls)
 	}
 }

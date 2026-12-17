@@ -44,6 +44,8 @@ import {
   isPerRigDispatcherAgent,
 } from '../hooks/projectOf';
 import { agentSlug } from '../hooks/sessionSlug';
+import { AGENTS, agentActivityLabel } from '../lib/ko/agents';
+import { COMMON, sessionStateLabel } from '../lib/ko/common';
 
 // plasmacity-dashboard-ay6: the Agents view consumes the supervisor's
 // first-class /v0/city/{name}/agents roster. The previous implementation
@@ -205,10 +207,10 @@ export function AgentsPage() {
           action,
           request_id: pending.pending.request_id,
         });
-        setResponseMessage(`responded to ${pending.agentName}`);
+        setResponseMessage(AGENTS.respondedTo(pending.agentName));
         await pendingCache.refresh();
       } catch (err) {
-        setResponseError(err instanceof Error ? err.message : 'response failed');
+        setResponseError(err instanceof Error ? err.message : AGENTS.responseFailed);
       } finally {
         setResponding(null);
       }
@@ -257,16 +259,16 @@ export function AgentsPage() {
   );
   const rosterUnavailable = error !== null && rows.length === 0;
   const emptyMessage = rosterUnavailable
-    ? 'Agent roster unavailable.'
+    ? AGENTS.rosterUnavailable
     : rows.length === 0
-      ? 'No agents configured.'
-      : 'No agents match the current search or filter.';
+      ? AGENTS.noneConfigured
+      : AGENTS.noneMatch;
 
   const columns = useMemo<ReadonlyArray<TableColumn<SupervisorAgent>>>(
     () => [
       {
         key: 'name',
-        label: 'Agent',
+        label: AGENTS.colAgent,
         sortable: true,
         // Sort by the visible 'rig · agent' label so the column order matches.
         sortValue: (r) => agentRowLabel(r),
@@ -286,9 +288,7 @@ export function AgentsPage() {
           // AgentDetail resolves nothing — a distinct title tooltip and muted
           // color pre-empt the dead-end without disabling the link.
           const orphan = !r.session;
-          const linkTitle = orphan
-            ? `${r.name} — configured but not running; detail will show no live session`
-            : `Open drilldown for ${r.name}`;
+          const linkTitle = orphan ? AGENTS.orphanTitle(r.name) : AGENTS.openDetailTitle(r.name);
           const linkColor = orphan ? 'text-fg-muted' : 'text-fg';
           return (
             <div className="min-w-0">
@@ -312,22 +312,24 @@ export function AgentsPage() {
       },
       {
         key: 'state',
-        label: 'State',
+        label: AGENTS.colState,
         sortable: true,
         sortValue: (r) => r.state,
         render: (r) => (
           <StatusBadge
             tone={stateTone(r.state)}
-            label={r.state}
-            {...(r.session?.attached ? { trailing: 'att' } : {})}
-            {...(r.unavailable_reason ? { title: `unavailable: ${r.unavailable_reason}` } : {})}
+            label={sessionStateLabel(r.state)}
+            {...(r.session?.attached ? { trailing: AGENTS.attachedTrailing } : {})}
+            {...(r.unavailable_reason
+              ? { title: AGENTS.unavailableTitle(r.unavailable_reason) }
+              : {})}
           />
         ),
         className: 'w-32',
       },
       {
         key: 'activity',
-        label: 'Activity',
+        label: AGENTS.colActivity,
         sortable: true,
         sortValue: (r) => r.activity ?? '',
         render: (r) => {
@@ -335,7 +337,7 @@ export function AgentsPage() {
           if (pending !== undefined) {
             return (
               <div className="min-w-0">
-                <StatusBadge tone="stuck" label="needs you" />
+                <StatusBadge tone="stuck" label={AGENTS.needsYou} />
                 <p className="mt-1 truncate text-fg-muted" title={pending.pending.prompt}>
                   {pending.pending.prompt ?? pending.pending.kind}
                 </p>
@@ -343,14 +345,20 @@ export function AgentsPage() {
             );
           }
           return (
-            <span className="text-fg-muted">{r.activity ?? (r.running ? 'running' : '·')}</span>
+            <span className="text-fg-muted">
+              {r.activity !== undefined
+                ? agentActivityLabel(r.activity)
+                : r.running
+                  ? AGENTS.running
+                  : '·'}
+            </span>
           );
         },
         className: 'w-28',
       },
       {
         key: 'context',
-        label: 'Context',
+        label: AGENTS.colContext,
         sortable: true,
         // Sort by the value we DISPLAY, not the raw pc value — otherwise
         // mayor (raw 89%, effective 18%) would sort above a true-90%
@@ -366,7 +374,7 @@ export function AgentsPage() {
           // the operator can audit the dashboard against pc directly.
           const title =
             typeof r.context_pct === 'number' && r.context_pct !== pct
-              ? `pc reports ${r.context_pct}% against ${r.context_window ?? '?'}-token window; scaled to model's true window`
+              ? AGENTS.contextScaledTitle(r.context_pct, String(r.context_window ?? '?'))
               : undefined;
           return (
             <span
@@ -387,7 +395,7 @@ export function AgentsPage() {
       },
       {
         key: 'last_active',
-        label: 'Last active',
+        label: AGENTS.colLastActive,
         sortable: true,
         sortValue: (r) => r.session?.last_activity ?? '',
         render: (r) => {
@@ -418,8 +426,8 @@ export function AgentsPage() {
                     onClick={() => void handlePendingResponse(pending, 'approve')}
                   >
                     {responding?.sessionId === pending.sessionId && responding.action === 'approve'
-                      ? 'Approving'
-                      : 'Approve'}
+                      ? AGENTS.approving
+                      : AGENTS.approve}
                   </Button>
                   <Button
                     size="sm"
@@ -429,14 +437,14 @@ export function AgentsPage() {
                     onClick={() => void handlePendingResponse(pending, 'deny')}
                   >
                     {responding?.sessionId === pending.sessionId && responding.action === 'deny'
-                      ? 'Denying'
-                      : 'Deny'}
+                      ? AGENTS.denying
+                      : AGENTS.deny}
                   </Button>
                   <CopyAttachButton command={attachCommand(r.name)} />
                 </>
               )}
               <Button size="sm" tone="quiet" onClick={() => setPeekAlias(r.name)}>
-                Peek
+                {AGENTS.peek}
               </Button>
             </div>
           );
@@ -451,8 +459,8 @@ export function AgentsPage() {
   return (
     <section>
       <PageHeader
-        title="Agents"
-        synopsis={rosterUnavailable ? 'Agent roster unavailable.' : synopsis}
+        title={AGENTS.title}
+        synopsis={rosterUnavailable ? AGENTS.rosterUnavailable : synopsis}
         meta={
           <>
             <SseIndicator state={sseState} />
@@ -463,11 +471,11 @@ export function AgentsPage() {
             )}
             <PartialDataNotice
               show={data?.partial === true}
-              label="roster partial"
-              title={data?.partial_errors?.join('\n') ?? 'one or more agent backends unavailable'}
+              label={AGENTS.rosterPartial}
+              title={data?.partial_errors?.join('\n') ?? AGENTS.rosterPartialTitle}
             />
             <Button size="sm" onClick={() => void refresh()} disabled={loading}>
-              {loading ? 'Refreshing' : 'Refresh'}
+              {loading ? COMMON.refreshing : COMMON.refresh}
             </Button>
           </>
         }
@@ -487,7 +495,7 @@ export function AgentsPage() {
           sessions above. A calm section header (matching the "Workers active"
           style) keeps the two groups from bleeding into one. */}
       <header className="flex items-baseline justify-between border-b border-rule pb-2 mb-4">
-        <h2 className="text-headline text-fg">Available agents</h2>
+        <h2 className="text-headline text-fg">{AGENTS.availableHeading}</h2>
         <span className="text-label tnum text-fg-muted">{rows.length}</span>
       </header>
 
@@ -495,10 +503,10 @@ export function AgentsPage() {
         <ListSearchBar
           value={search}
           onChange={setSearch}
-          placeholder="Search agents by alias, rig, pool, provider"
+          placeholder={AGENTS.searchPlaceholder}
           matchCount={visibleRows.length}
           totalCount={rows.length}
-          ariaLabel="Search agents"
+          ariaLabel={AGENTS.searchAria}
         />
         <div className="flex items-baseline gap-6">
           <label className="inline-flex items-baseline gap-2 text-label uppercase tracking-wider text-fg-muted cursor-pointer hover:text-fg transition-colors duration-150 ease-out-quart">
@@ -512,18 +520,18 @@ export function AgentsPage() {
               style={{ accentColor: 'oklch(var(--fg-muted))' }}
               className="translate-y-[2px]"
             />
-            <span>running</span>
+            <span>{AGENTS.running}</span>
           </label>
           {rigOptions.length > 1 && (
             <label className="inline-flex items-baseline gap-2 text-label uppercase tracking-wider text-fg-muted">
-              <span>rig</span>
+              <span>{AGENTS.rigLabel}</span>
               <select
                 value={rigFilter}
                 onChange={(e) => setRigFilter(e.target.value)}
-                aria-label="Rig filter"
+                aria-label={AGENTS.rigFilterAria}
                 className="text-label uppercase tracking-wider text-fg-muted bg-transparent border-0 focus-mark cursor-pointer hover:text-fg transition-colors duration-150 ease-out-quart"
               >
-                <option value="">all rigs</option>
+                <option value="">{AGENTS.allRigs}</option>
                 {rigOptions.map((rig) => (
                   <option key={rig} value={rig}>
                     {rig}
@@ -557,7 +565,7 @@ export function AgentsPage() {
       <Modal
         open={peekAlias !== null}
         onClose={() => setPeekAlias(null)}
-        title={peekAgent?.name ?? peekAlias ?? 'Transcript'}
+        title={peekAgent?.name ?? peekAlias ?? AGENTS.transcript}
         caption={
           // SessionInfo on the supervisor side carries only name/attached/
           // last_activity — no session id — so we resolve agent.session.name
@@ -567,11 +575,11 @@ export function AgentsPage() {
           // invalid id and degrade to "invalid session id".
           peekAgent && peekAgent.session && !peekSessionId
             ? sessionsCache.loading
-              ? 'Resolving session…'
-              : `No live session matches "${peekAgent.session.name}".`
+              ? AGENTS.resolvingSession
+              : AGENTS.noLiveSession(peekAgent.session.name)
             : isAgentStreamable(peekAgent)
-              ? "Live transcript from the supervisor's session stream."
-              : "Snapshot from the supervisor's transcript API."
+              ? AGENTS.liveCaption
+              : AGENTS.snapshotCaption
         }
         widthClass="max-w-5xl"
       >
@@ -599,9 +607,9 @@ interface NeedsYouRow {
 function NeedsYouSection({ rows }: { rows: readonly NeedsYouRow[] }) {
   if (rows.length === 0) return null;
   return (
-    <section aria-label="Agents needing you" className="mb-10">
+    <section aria-label={AGENTS.needsYouAria} className="mb-10">
       <h2 className="text-label uppercase tracking-wider text-fg-faint tnum">
-        Needs you ({rows.length})
+        {AGENTS.needsYouHeading(rows.length)}
       </h2>
       <ol className="mt-3 divide-y divide-rule">
         {rows.map(({ need, label, slug }) => (
@@ -631,7 +639,8 @@ function NeedsYouSection({ rows }: { rows: readonly NeedsYouRow[] }) {
 
 function CopyAttachButton({ command }: { command: string }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  const label = state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : 'Copy attach';
+  const label =
+    state === 'copied' ? AGENTS.copied : state === 'failed' ? AGENTS.copyFailed : AGENTS.copyAttach;
 
   return (
     <Button
@@ -698,7 +707,7 @@ function stateBucket(agent: SupervisorAgent): SynopsisBucket {
 }
 
 export function buildAgentSynopsis(rows: ReadonlyArray<SupervisorAgent>): string {
-  if (rows.length === 0) return 'No agents configured.';
+  if (rows.length === 0) return AGENTS.noneConfigured;
   const counts = new Map<SynopsisBucket, number>();
   for (const r of rows) {
     const b = stateBucket(r);
@@ -711,11 +720,11 @@ export function buildAgentSynopsis(rows: ReadonlyArray<SupervisorAgent>): string
   const rateLimited = counts.get('rate-limited') ?? 0;
   const stuck = counts.get('stuck') ?? 0;
   const suspended = counts.get('suspended') ?? 0;
-  if (active > 0) parts.push(`${active} active`);
-  if (idle > 0) parts.push(`${idle} idle`);
-  if (detached > 0) parts.push(`${detached} detached`);
-  if (rateLimited > 0) parts.push(`${rateLimited} rate-limited`);
-  if (stuck > 0) parts.push(`${stuck} stuck`);
-  if (suspended > 0) parts.push(`${suspended} suspended`);
+  if (active > 0) parts.push(AGENTS.synopsisPart('active', active));
+  if (idle > 0) parts.push(AGENTS.synopsisPart('idle', idle));
+  if (detached > 0) parts.push(AGENTS.synopsisPart('detached', detached));
+  if (rateLimited > 0) parts.push(AGENTS.synopsisPart('rate-limited', rateLimited));
+  if (stuck > 0) parts.push(AGENTS.synopsisPart('stuck', stuck));
+  if (suspended > 0) parts.push(AGENTS.synopsisPart('suspended', suspended));
   return parts.join(', ') + '.';
 }

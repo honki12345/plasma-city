@@ -1,4 +1,6 @@
 import type { ChangeEvent } from 'react';
+import { COMMON } from '../lib/ko/common';
+import { FRAME } from '../lib/ko/frame';
 
 // A bare typeset search input. Border-b hairline, no box, no card
 // (Flat Page Rule). Placeholder reads as instruction, not decoration.
@@ -17,10 +19,10 @@ interface ListSearchBarProps {
 export function ListSearchBar({
   value,
   onChange,
-  placeholder = 'Search',
+  placeholder = COMMON.search,
   matchCount,
   totalCount,
-  ariaLabel = 'Search list',
+  ariaLabel = FRAME.searchListLabel,
 }: ListSearchBarProps) {
   const showCount =
     value.length > 0 && typeof matchCount === 'number' && typeof totalCount === 'number';

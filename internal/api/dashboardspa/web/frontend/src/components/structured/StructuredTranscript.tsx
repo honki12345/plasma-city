@@ -19,6 +19,7 @@ import {
 } from 'gas-city-dashboard-shared';
 import type { ReactNode } from 'react';
 import { formatClockTime } from '../../hooks/time';
+import { STRUCTURED, messageStatusLabel, transcriptRoleLabel } from '../../lib/ko/session';
 import { DiffView } from './DiffView.js';
 
 // React renderer for PR #3718's structured transcript. This layer produces ONLY
@@ -38,7 +39,7 @@ const ROLE_TONE: Record<string, string> = {
 
 function RoleLabel({ role }: { role: string }) {
   const tone = ROLE_TONE[roleClass(role)] ?? 'text-fg-faint';
-  return <span className={`text-label uppercase tracking-wider font-medium ${tone}`}>{role}</span>;
+  return <span className={`text-label uppercase tracking-wider font-medium ${tone}`}>{transcriptRoleLabel(role)}</span>;
 }
 
 // Small uppercase metadata chip used for the secondary header fields (provider,
@@ -84,21 +85,25 @@ function ToolBlock({
 /** History envelope block (rendered before the messages). Spec §4. */
 export function StructuredHistory({ history }: { history: SessionStructuredHistory }) {
   const rows = historyRows(history);
-  return <ToolBlock kind="history" label="structured session" body={rows.join('\n') || 'structured history'} />;
+  return <ToolBlock
+      kind={STRUCTURED.historyKind}
+      label={STRUCTURED.historyLabel}
+      body={rows.join('\n') || STRUCTURED.historyEmpty}
+    />;
 }
 
 /** User-prompt metadata block. Renders nothing when there are no rows. Spec §2. */
 export function UserPromptMetadata({ prompt }: { prompt: SessionStructuredUserPrompt }) {
   const rows = userPromptRows(prompt);
   if (rows.length === 0) return null;
-  return <ToolBlock kind="user" label="prompt" body={rows.join('\n')} />;
+  return <ToolBlock kind={STRUCTURED.userKind} label={STRUCTURED.promptLabel} body={rows.join('\n')} />;
 }
 
 /** System-event metadata block. Renders nothing when there are no rows. Spec §3. */
 export function SystemEventMetadata({ event }: { event: SessionStructuredSystemEvent }) {
   const rows = systemEventRows(event);
   if (rows.length === 0) return null;
-  return <ToolBlock kind="system" label="event" body={rows.join('\n')} />;
+  return <ToolBlock kind={STRUCTURED.systemKind} label={STRUCTURED.eventLabel} body={rows.join('\n')} />;
 }
 
 /** `tool_use` block: a `tool` chip with the tool name plus the input `<pre>`. Spec §7. */
@@ -109,7 +114,11 @@ export function ToolUseBlock({
 }) {
   const rows = block.input !== undefined ? toolInputRows(block.input) : [];
   return (
-    <ToolBlock kind="tool" label={block.name !== undefined && block.name !== '' ? block.name : 'tool'} body={rows.join('\n')} />
+    <ToolBlock
+      kind={STRUCTURED.toolKind}
+      label={block.name !== undefined && block.name !== '' ? block.name : STRUCTURED.toolFallback}
+      body={rows.join('\n')}
+    />
   );
 }
 
@@ -123,7 +132,7 @@ export function ToolResultBlock({
   return (
     <ToolBlock
       kind={kind}
-      label={block.is_error === true ? 'error result' : 'result'}
+      label={block.is_error === true ? STRUCTURED.errorResult : STRUCTURED.result}
       body={body}
       isError={block.is_error === true}
     >
@@ -141,10 +150,10 @@ export function ImageBlock({
   const rows = imageRows(block);
   const imageUrl = renderableImageUrl(block.image_url);
   return (
-    <ToolBlock kind="image" label="block" body={rows.join('\n') || 'image'}>
+    <ToolBlock kind={STRUCTURED.imageKind} label={STRUCTURED.imageLabel} body={rows.join('\n') || STRUCTURED.imageFallback}>
       {typeof imageUrl === 'string' && imageUrl !== '' && (
         <img
-          alt={block.file_path !== undefined && block.file_path !== '' ? block.file_path : 'image'}
+          alt={block.file_path !== undefined && block.file_path !== '' ? block.file_path : STRUCTURED.imageFallback}
           src={imageUrl}
           className="block max-w-full max-h-56 mt-2 rounded"
         />
@@ -181,7 +190,7 @@ export function PendingInteractionView({ pending }: { pending: PendingInteractio
   return (
     <div className="space-y-2 border-b border-rule pb-3">
       <RoleLabel role="system" />
-      <ToolBlock kind="interaction" label="pending" body={rows.join('\n')} />
+      <ToolBlock kind={STRUCTURED.interactionKind} label={STRUCTURED.pendingLabel} body={rows.join('\n')} />
     </div>
   );
 }
@@ -198,7 +207,7 @@ export function StructuredBlock({ block }: { block: SessionStructuredBlock }) {
     case 'thinking':
       return (
         <pre className="text-body whitespace-pre-wrap leading-relaxed overflow-x-auto text-fg-muted italic">
-          {block.thinking !== undefined && block.thinking !== '' ? `[thinking] ${block.thinking}` : '[thinking]'}
+          {block.thinking !== undefined && block.thinking !== '' ? STRUCTURED.thinkingWith(block.thinking) : STRUCTURED.thinking}
         </pre>
       );
     case 'tool_use':
@@ -258,7 +267,7 @@ export function StructuredMessage({ message }: { message: SessionStructuredMessa
           <HeaderMeta>{assistantMetadata.model}</HeaderMeta>
         )}
         {usage !== '' && <HeaderMeta>{usage}</HeaderMeta>}
-		<HeaderMeta>{message.status}</HeaderMeta>
+        <HeaderMeta>{messageStatusLabel(message.status)}</HeaderMeta>
         {assistantMetadata?.stop_reason !== undefined && assistantMetadata.stop_reason !== '' && (
           <HeaderMeta>{assistantMetadata.stop_reason}</HeaderMeta>
         )}

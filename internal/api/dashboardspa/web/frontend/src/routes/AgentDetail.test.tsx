@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { NowProvider } from '../contexts/NowContext';
 import { reportClientError } from '../lib/clientErrorReporting';
 import { AgentDetailPage } from './AgentDetail';
+import { AGENT_DETAIL } from '../lib/ko/agents';
 
 vi.mock('../api/client', () => ({
   ApiClientError: class extends Error {
@@ -141,7 +142,7 @@ describe('AgentDetailPage error reporting', () => {
       });
     });
     expect(await screen.findByText('beads unavailable')).toBeTruthy();
-    expect(screen.queryByText('Loading beads.')).toBeNull();
+    expect(screen.queryByText(AGENT_DETAIL.loadingBeads)).toBeNull();
   });
 
   it('uses supervisor SSE rather than visible polling for session and bead refreshes', async () => {

@@ -81,6 +81,56 @@ describe('supervisor bead reads', () => {
     expect(result.upstream_total).toBe(4);
   });
 
+  it('hides automatic records and workflow step cards by default and counts them', async () => {
+    const listBeads = vi.fn(async () => ({
+      items: [
+        bead({ id: 'ca-req', issue_type: 'task', metadata: { 'pc.kind': 'workflow' } }),
+        bead({ id: 'ca-filed', issue_type: 'bug' }),
+        bead({ id: 'ca-step', issue_type: 'task', metadata: { 'pc.root_bead_id': 'ca-req' } }),
+        bead({ id: 'ca-spec', issue_type: 'task', metadata: { 'pc.kind': 'spec' } }),
+        bead({
+          id: 'ca-fin',
+          issue_type: 'task',
+          metadata: { 'pc.kind': 'workflow-finalize', 'pc.root_bead_id': 'ca-req' },
+        }),
+        bead({
+          id: 'ca-gate',
+          issue_type: 'gate',
+          await_type: 'human',
+          metadata: { 'pc.root_bead_id': 'ca-req' },
+        }),
+        bead({ id: 'ca-wisp-run', issue_type: 'task', labels: ['exec', 'order-tracking'] }),
+        bead({ id: 'ca-mail', issue_type: 'task', ephemeral: true }),
+      ],
+      total: 8,
+    }));
+    setSupervisorApiForTests({ ...baseApi, listBeads });
+
+    const result = await listSupervisorBeads();
+    expect(result.items.map((item) => item.id)).toEqual(['ca-req', 'ca-filed', 'ca-gate']);
+    expect(result.hidden).toEqual({ autoRecords: 2, steps: 3 });
+
+    const withSteps = await listSupervisorBeads({ includeSteps: true });
+    expect(withSteps.items.map((item) => item.id)).toEqual([
+      'ca-req',
+      'ca-filed',
+      'ca-step',
+      'ca-spec',
+      'ca-fin',
+      'ca-gate',
+    ]);
+
+    const withAuto = await listSupervisorBeads({ includeAutoRecords: true });
+    expect(withAuto.items.map((item) => item.id)).toEqual([
+      'ca-req',
+      'ca-filed',
+      'ca-gate',
+      'ca-wisp-run',
+      'ca-mail',
+    ]);
+    expect(withAuto.hidden).toEqual({ autoRecords: 0, steps: 3 });
+  });
+
   it('keeps human gates on the board but not other gates', async () => {
     const listBeads = vi.fn(async () => ({
       items: [

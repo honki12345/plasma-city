@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { isPoolWorkerSender, selectOperatorActionableUnread } from 'gas-city-dashboard-shared';
 import { formatApiError } from '../api/client';
@@ -10,7 +10,6 @@ import { Button } from '../components/Button';
 import { FilterChips } from '../components/FilterChips';
 import { GroupedTable } from '../components/GroupedTable';
 import { ListSearchBar } from '../components/ListSearchBar';
-import { Modal } from '../components/Modal';
 import { PageHeader } from '../components/PageHeader';
 import { type TableColumn } from '../components/Table';
 import { AgentPanel } from '../components/AgentPanel';
@@ -25,6 +24,7 @@ import { displayLabel } from '../hooks/aliasPriority';
 import { useListFilters, type FilterChip } from '../hooks/useListFilters';
 import { mailProject } from '../hooks/projectOf';
 import { formatRelative } from '../hooks/time';
+import { MAIL } from '../lib/ko/mail';
 import {
   DEFAULT_MAIL_HISTORY_LIMIT,
   DEFAULT_MAIL_HISTORY_WINDOW,
@@ -43,11 +43,16 @@ import {
   replySupervisorMail,
 } from '../supervisor/mailWrites';
 
+/** Body for a list row: newlines folded so two wrapped lines show as much as possible. */
+function mailPreview(body: string): string {
+  return body.replace(/\s+/g, ' ').trim();
+}
+
 // Mail chips operate on read-state. "Sent" box has no unread concept;
 // the chips still render but their match predicates are box-aware.
 const MAIL_CHIPS: ReadonlyArray<FilterChip<SupervisorMailItem>> = [
-  { id: 'unread', label: 'unread', match: (m) => !m.read },
-  { id: 'read', label: 'read', match: (m) => m.read },
+  { id: 'unread', label: MAIL.chipUnread, match: (m) => !m.read },
+  { id: 'read', label: MAIL.chipRead, match: (m) => m.read },
 ];
 
 // plasmacity-dashboard-2j8e.5: the operator's "needs you" filter — unread mail
@@ -56,7 +61,7 @@ const MAIL_CHIPS: ReadonlyArray<FilterChip<SupervisorMailItem>> = [
 // (it is the operator's signal); composed ahead of the read-state chips.
 const NEEDS_YOU_CHIP: FilterChip<SupervisorMailItem> = {
   id: 'needs-you',
-  label: 'needs you',
+  label: MAIL.chipNeedsYou,
   match: (m) => !m.read && !isPoolWorkerSender(m.from),
 };
 
@@ -123,6 +128,31 @@ export function MailPage() {
     if (mailError) setError(mailError);
   }, [mailError]);
 
+  // The nav badge and this inbox read the same operator mailbox, but each on
+  // its own schedule. When the badge already counts a needs-you message this
+  // list has not loaded yet (it arrived after the page opened), re-read so the
+  // list and the badge never disagree.
+  const badgeMailIds = useMemo(
+    () =>
+      attention.byDomain.mail.items
+        .map((item) => /^mail:(.+):unread(?:-stale)?$/.exec(item.id)?.[1])
+        .filter((id): id is string => id !== undefined),
+    [attention.byDomain.mail.items],
+  );
+  // One re-read per set of missing ids: a message the list window/limit keeps
+  // out would otherwise refresh forever.
+  const catchUpAttemptRef = useRef<string>('');
+  useEffect(() => {
+    if (box !== 'inbox' || !viewingAs.isOperator || loading || mailData === undefined) return;
+    const loaded = new Set(items.map((mail) => mail.id));
+    const missing = badgeMailIds.filter((id) => !loaded.has(id));
+    if (missing.length === 0) return;
+    const attempt = missing.sort().join(',');
+    if (catchUpAttemptRef.current === attempt) return;
+    catchUpAttemptRef.current = attempt;
+    void refresh();
+  }, [badgeMailIds, box, items, loading, mailData, refresh, viewingAs.isOperator]);
+
   const [threadFor, setThreadFor] = useState<SupervisorMailItem | null>(null);
   const [threadItems, setThreadItems] = useState<SupervisorMailItem[]>([]);
   const [threadLoading, setThreadLoading] = useState(false);
@@ -157,7 +187,7 @@ export function MailPage() {
         );
         setThreadItems(data.items);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'thread failed');
+        setError(err instanceof Error ? err.message : MAIL.threadFailed);
       } finally {
         setThreadLoading(false);
       }
@@ -214,7 +244,7 @@ export function MailPage() {
         }
         await refresh();
       } catch (err) {
-        setError(formatApiError(err, `${action} failed`));
+        setError(formatApiError(err, MAIL.actionFailed(action)));
       } finally {
         setActionInFlight(null);
       }
@@ -226,31 +256,35 @@ export function MailPage() {
     () => [
       {
         key: 'from',
-        label: 'From',
+        label: MAIL.colFrom,
         sortable: true,
         sortValue: (r) => formatMailSender(r.from),
-        render: (r) => <span className="text-fg-muted">{formatMailSender(r.from)}</span>,
-        className: 'w-48',
+        render: (r) => (
+          <span className="text-fg-muted whitespace-nowrap">{formatMailSender(r.from)}</span>
+        ),
+        className: 'w-36',
       },
       {
         key: 'subject',
-        label: 'Subject',
+        label: MAIL.colSubject,
         sortable: true,
         sortValue: (r) => r.subject,
         render: (r) => (
           <div className="min-w-0">
-            <p className={`truncate ${r.read ? 'text-fg-muted' : 'text-fg font-medium'}`}>
+            <p
+              className={`line-clamp-2 [overflow-wrap:anywhere] ${r.read ? 'text-fg-muted' : 'text-fg font-medium'}`}
+            >
               {r.subject}
             </p>
-            <p className="text-label uppercase tracking-wider text-fg-faint mt-1 truncate">
-              {r.body.split('\n')[0] ?? ''}
+            <p className="text-label text-fg-faint mt-1 line-clamp-2 [overflow-wrap:anywhere]">
+              {mailPreview(r.body)}
             </p>
           </div>
         ),
       },
       {
         key: 'created_at',
-        label: 'When',
+        label: MAIL.colWhen,
         sortable: true,
         sortValue: (r) => r.created_at,
         render: (r) => (
@@ -279,19 +313,18 @@ export function MailPage() {
   );
 
   const synopsis = useMemo(() => {
-    const noun = box === 'all' ? 'all mail' : box === 'inbox' ? 'inbox' : 'sent';
-    if (items.length === 0) return `${capitalize(noun)} empty for ${aliasLabel}.`;
+    if (items.length === 0) return MAIL.synopsisEmpty(box, aliasLabel);
     const unread = box === 'sent' ? 0 : items.filter((m) => !m.read).length;
     if (box === 'inbox' && viewingAs.isOperator) {
       // Foreground the needs-you count and name the folded pool-worker firehose
       // (unread − needsYou) so the smaller badge number is legible, not a mystery.
-      if (unread === 0) return `${items.length} in inbox, all read.`;
+      if (unread === 0) return MAIL.synopsisInboxAllRead(items.length);
       return needsYou > 0
-        ? `${items.length} in inbox, ${needsYou} need you of ${unread} unread.`
-        : `${items.length} in inbox, ${unread} unread, none need you.`;
+        ? MAIL.synopsisInboxNeedsYou(items.length, needsYou, unread)
+        : MAIL.synopsisInboxNoneNeedYou(items.length, unread);
     }
-    if (unread > 0) return `${items.length} in ${noun}, ${unread} unread.`;
-    return `${items.length} in ${noun}.`;
+    if (unread > 0) return MAIL.synopsisUnread(box, items.length, unread);
+    return MAIL.synopsisCount(box, items.length);
   }, [box, items, aliasLabel, needsYou, viewingAs.isOperator]);
 
   // The operator gets the needs-you chip ahead of the read-state chips; other
@@ -353,7 +386,7 @@ export function MailPage() {
         );
         setSelectedIds(new Set<string>());
       } catch (err) {
-        setError(formatApiError(err, `bulk mark ${read ? 'read' : 'unread'} failed`));
+        setError(formatApiError(err, MAIL.bulkFailed(read)));
       } finally {
         setBulkInFlight(null);
         // Re-read so the table, the needs-you synopsis, and the nav badge all
@@ -376,7 +409,7 @@ export function MailPage() {
           checked={selectedIds.has(r.id)}
           onChange={() => toggleSelect(r.id)}
           onClick={(e) => e.stopPropagation()}
-          aria-label={`select mail: ${r.subject}`}
+          aria-label={MAIL.selectMail(r.subject)}
         />
       ),
     }),
@@ -410,7 +443,7 @@ export function MailPage() {
   return (
     <section>
       <PageHeader
-        title="Mail"
+        title={MAIL.title}
         synopsis={synopsis}
         meta={
           <>
@@ -428,14 +461,14 @@ export function MailPage() {
                 readOnly
                   ? READ_ONLY_CONTROL_TITLE
                   : viewingAs.isOperator
-                    ? 'Compose a new message (sends as the operator)'
-                    : 'Switch back to the operator to compose'
+                    ? MAIL.composeTitle
+                    : MAIL.composeSwitchBack
               }
             >
-              Compose
+              {MAIL.compose}
             </Button>
             <Button size="sm" onClick={() => void refresh()} disabled={loading}>
-              {loading ? 'Refreshing' : 'Refresh'}
+              {loading ? MAIL.refreshing : MAIL.refresh}
             </Button>
           </>
         }
@@ -463,10 +496,10 @@ export function MailPage() {
             <ListSearchBar
               value={filters.search}
               onChange={filters.setSearch}
-              placeholder="Search mail by sender, subject, rig"
+              placeholder={MAIL.searchPlaceholder}
               matchCount={filters.totalMatches}
               totalCount={items.length}
-              ariaLabel="Search mail"
+              ariaLabel={MAIL.searchAria}
             />
             {visibleChips.length > 0 && (
               <div className="flex items-baseline justify-between gap-4 flex-wrap">
@@ -474,7 +507,7 @@ export function MailPage() {
                   chips={visibleChips}
                   activeIds={filters.activeChipIds}
                   onToggle={filters.toggleChip}
-                  legend="Read state"
+                  legend={MAIL.readStateLegend}
                 />
                 <MailHistoryControls
                   limit={historyLimit}
@@ -519,84 +552,82 @@ export function MailPage() {
             rowProps={rowProps}
             emptyMessage={
               filters.search.length > 0 || filters.activeChipIds.size > 0
-                ? 'No messages match the current search or filter.'
-                : `${box === 'inbox' ? 'Inbox' : 'Sent'} empty for ${aliasLabel}.`
+                ? MAIL.noMatch
+                : MAIL.boxEmpty(box, aliasLabel)
             }
-            perProjectEmpty="No messages in this project."
+            perProjectEmpty={MAIL.perProjectEmpty}
             initialSort={{ key: 'created_at', dir: 'desc' }}
           />
         </div>
-      </div>
 
-      <Modal
-        open={threadFor !== null}
-        onClose={() => setThreadFor(null)}
-        title={threadFor?.subject ?? 'Thread'}
-        caption={`Reading as ${aliasLabel}, ${threadItems.length} message(s)`}
-        widthClass="max-w-3xl"
-        footer={
-          threadFor === null ? null : (
-            <>
-              <Button
-                tone="quiet"
-                size="sm"
-                title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                disabled={readOnly || actionInFlight !== null}
-                onClick={() => void runMailAction(threadFor.read ? 'unread' : 'read')}
-              >
-                {threadFor.read ? 'Mark unread' : 'Mark read'}
-              </Button>
-              <Button
-                tone="quiet"
-                size="sm"
-                title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                disabled={readOnly || actionInFlight !== null}
-                onClick={() => void runMailAction('archive')}
-              >
-                {actionInFlight === 'archive' ? 'Archiving' : 'Archive'}
-              </Button>
-              <Button
-                tone="accent"
-                size="sm"
-                title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                disabled={replyDisabled}
-                onClick={() => void runMailAction('reply')}
-              >
-                {actionInFlight === 'reply' ? 'Replying' : 'Reply'}
-              </Button>
-            </>
-          )
-        }
-      >
-        <div className="space-y-6">
-          {threadLoading ? (
-            <p className="text-fg-muted italic">Loading thread.</p>
-          ) : threadItems.length === 0 && threadFor ? (
-            <ThreadMessage message={threadFor} attentionSeverity={mailSeverity(threadFor)} />
-          ) : (
-            <ol className="space-y-6">
-              {threadItems.map((m) => (
-                <li key={m.id}>
-                  <ThreadMessage message={m} attentionSeverity={mailSeverity(m)} />
-                </li>
-              ))}
-            </ol>
-          )}
-          {threadFor !== null && (
-            <Field label="Reply" variant="form">
-              <textarea
-                value={replyBody}
-                onChange={(e) => setReplyBody(e.target.value)}
-                rows={5}
-                maxLength={16 * 1024}
-                title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                disabled={readOnly || !viewingAs.isOperator}
-                className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y disabled:opacity-50"
-              />
-            </Field>
-          )}
-        </div>
-      </Modal>
+        {threadFor !== null && (
+          <MailSidePanel
+            message={threadFor}
+            caption={MAIL.threadCaption(aliasLabel, threadItems.length)}
+            onClose={() => setThreadFor(null)}
+            actions={
+              <>
+                <Button
+                  tone="quiet"
+                  size="sm"
+                  title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                  disabled={readOnly || actionInFlight !== null}
+                  onClick={() => void runMailAction(threadFor.read ? 'unread' : 'read')}
+                >
+                  {threadFor.read ? MAIL.markUnread : MAIL.markRead}
+                </Button>
+                <Button
+                  tone="quiet"
+                  size="sm"
+                  title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                  disabled={readOnly || actionInFlight !== null}
+                  onClick={() => void runMailAction('archive')}
+                >
+                  {actionInFlight === 'archive' ? MAIL.archiving : MAIL.archive}
+                </Button>
+              </>
+            }
+          >
+            <div className="space-y-6">
+              {threadLoading ? (
+                <p className="text-fg-muted italic">{MAIL.loadingThread}</p>
+              ) : threadItems.length === 0 ? (
+                <ThreadMessage message={threadFor} attentionSeverity={mailSeverity(threadFor)} />
+              ) : (
+                <ol className="space-y-6" aria-label={MAIL.threadHistory}>
+                  {threadItems.map((m) => (
+                    <li key={m.id}>
+                      <ThreadMessage message={m} attentionSeverity={mailSeverity(m)} />
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <Field label={MAIL.reply} variant="form">
+                <textarea
+                  value={replyBody}
+                  onChange={(e) => setReplyBody(e.target.value)}
+                  rows={5}
+                  maxLength={16 * 1024}
+                  title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                  disabled={readOnly || !viewingAs.isOperator}
+                  className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y disabled:opacity-50"
+                />
+              </Field>
+              <div className="flex justify-end">
+                <Button
+                  tone="accent"
+                  size="sm"
+                  title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                  disabled={replyDisabled}
+                  onClick={() => void runMailAction('reply')}
+                >
+                  {actionInFlight === 'reply' ? MAIL.replying : MAIL.replySend}
+                </Button>
+              </div>
+            </div>
+          </MailSidePanel>
+        )}
+      </div>
 
       <ComposeModal
         open={composing}
@@ -622,7 +653,7 @@ function BoxTabs({ box, onChange }: { box: MailBox; onChange: (b: MailBox) => vo
             box === b ? 'text-fg font-semibold' : 'text-fg-muted hover:text-fg'
           }`}
         >
-          {b === 'all' ? 'All' : capitalize(b)}
+          {MAIL.boxLabel(b)}
         </button>
       ))}
     </div>
@@ -661,7 +692,7 @@ function MailSelectionBar({
     <div
       className="flex items-baseline justify-between gap-4 flex-wrap border-b border-rule pb-3"
       role="region"
-      aria-label="bulk mail selection"
+      aria-label={MAIL.bulkRegion}
     >
       <label className="flex items-baseline gap-2 text-label uppercase tracking-wider text-fg-muted cursor-pointer">
         <input
@@ -670,9 +701,9 @@ function MailSelectionBar({
           className="h-3.5 w-3.5 translate-y-[2px] cursor-pointer accent-fg focus-mark"
           checked={allSelected}
           onChange={onToggleAll}
-          aria-label="select all mail"
+          aria-label={MAIL.selectAllAria}
         />
-        <span>{someSelected ? `${selectedCount} selected` : 'Select all'}</span>
+        <span>{someSelected ? MAIL.selected(selectedCount) : MAIL.selectAll}</span>
       </label>
       {someSelected && (
         <div className="flex items-baseline gap-3">
@@ -684,7 +715,7 @@ function MailSelectionBar({
             disabled={readOnly || busy}
             title={title}
           >
-            {bulkInFlight === 'read' ? 'Marking' : 'Mark read'}
+            {bulkInFlight === 'read' ? MAIL.marking : MAIL.markRead}
           </Button>
           <Button
             size="sm"
@@ -693,7 +724,7 @@ function MailSelectionBar({
             disabled={readOnly || busy}
             title={title}
           >
-            {bulkInFlight === 'unread' ? 'Marking' : 'Mark unread'}
+            {bulkInFlight === 'unread' ? MAIL.marking : MAIL.markUnread}
           </Button>
         </div>
       )}
@@ -715,9 +746,9 @@ function MailHistoryControls({
   return (
     <div className="flex items-baseline gap-3 flex-wrap">
       <label className="flex items-baseline gap-2 text-label uppercase tracking-wider text-fg-muted">
-        <span>Window</span>
+        <span>{MAIL.window}</span>
         <select
-          aria-label="Mail time window"
+          aria-label={MAIL.windowAria}
           value={window}
           onChange={(e) => onWindowChange(toMailHistoryWindow(e.target.value))}
           className="bg-transparent border border-rule rounded-sm px-2 py-1 text-label uppercase tracking-wider text-fg-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40"
@@ -730,16 +761,16 @@ function MailHistoryControls({
         </select>
       </label>
       <label className="flex items-baseline gap-2 text-label uppercase tracking-wider text-fg-muted">
-        <span>History</span>
+        <span>{MAIL.history}</span>
         <select
-          aria-label="Mail history limit"
+          aria-label={MAIL.historyAria}
           value={limit}
           onChange={(e) => onLimitChange(toMailHistoryLimit(e.target.value))}
           className="bg-transparent border border-rule rounded-sm px-2 py-1 text-label uppercase tracking-wider text-fg-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40"
         >
           {MAIL_HISTORY_LIMITS.map((historyLimit) => (
             <option key={historyLimit} value={historyLimit}>
-              Recent {historyLimit}
+              {MAIL.recent(historyLimit)}
             </option>
           ))}
         </select>
@@ -762,9 +793,7 @@ function toMailHistoryWindow(value: string): MailHistoryWindow {
 }
 
 function mailWindowLabel(window: MailHistoryWindow): string {
-  if (window === '24h') return 'Last 24h';
-  if (window === '7d') return 'Last 7d';
-  return 'All time';
+  return MAIL.windowLabel(window);
 }
 
 function normalizeSelectedMessageParam(value: string | null): string | null {
@@ -772,6 +801,53 @@ function normalizeSelectedMessageParam(value: string | null): string | null {
   return clean && clean.length > 0 ? clean : null;
 }
 
-function capitalize(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
+/**
+ * The opened thread, beside the list instead of over it: the list stays
+ * visible (and clickable) while the operator reads and answers.
+ */
+function MailSidePanel({
+  message,
+  caption,
+  onClose,
+  actions,
+  children,
+}: {
+  message: SupervisorMailItem;
+  caption: string;
+  onClose: () => void;
+  actions: ReactNode;
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <aside
+      aria-label={MAIL.sidePanel}
+      className="w-full lg:w-[30rem] shrink-0 border-t border-rule pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+    >
+      <header className="flex items-start justify-between gap-3 mb-4">
+        <div className="min-w-0">
+          <h2 className="text-headline font-semibold text-fg [overflow-wrap:anywhere]">
+            {message.subject}
+          </h2>
+          <p className="text-label text-fg-faint mt-1">{caption}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={MAIL.closePanel}
+          className="text-title text-fg-muted hover:text-fg focus-mark leading-none"
+        >
+          ×
+        </button>
+      </header>
+      <div className="flex items-baseline gap-2 mb-6">{actions}</div>
+      {children}
+    </aside>
+  );
 }

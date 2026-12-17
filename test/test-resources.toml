@@ -10,8 +10,8 @@ version = 2
 [[audit_baseline]]
 scope = "all"
 resource = "subprocess"
-baseline_calls = 655
-baseline_files = 183
+baseline_calls = 656
+baseline_files = 184
 reported_calls = 495
 reported_files = 135
 owner_bead = "ga-cp3hwi"
@@ -51,8 +51,8 @@ expires = "2026-12-31"
 [[debt]]
 scope = "untagged"
 resource = "subprocess"
-baseline_calls = 456
-baseline_files = 123
+baseline_calls = 457
+baseline_files = 124
 reported_calls = 380
 reported_files = 98
 owner_bead = "ga-cp3hwi"
@@ -208,6 +208,17 @@ expires = "2026-12-31"
 # top-level Go test identity. Only matching resources lexically inside that
 # declaration leave the Small-debt census; helper bodies and sibling tests do
 # not inherit a source exemption.
+[[medium]]
+package_dir = "internal/bootstrap/packs/core"
+package_name = "core"
+owner = "TestPiNotifierUnderNode"
+resources = ["subprocess"]
+owner_bead = "ga-cp3hwi"
+invariant = "the Pi extension notifier proof is a checked Medium subprocess owner"
+resource_owner = "node is confined to TestPiNotifierUnderNode, which exists to execute the shipped pc-hooks.js under node with a fake Pi API and a fake pc in temp dirs: the notifier is JavaScript, so only a real node run proves it delivers nudges, mail and routed work"
+migration_target = "P0.4b"
+expires = "2026-12-31"
+
 [[medium]]
 package_dir = "internal/api"
 package_name = "api"

@@ -57,6 +57,17 @@ __SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 . "$__SCRIPT_DIR/_bd_trace.sh" "renudge-stale-human-gates"
 
+# Automatic runs (controller-executed orders, no agent session) send as the
+# reserved "controller" identity so the inbox shows who sent it (대시보드:
+# 「도시 자동 점검」) instead of the default "human". Inside an agent session
+# pc's default sender (that session) is kept.
+if [ -z "${PC_SESSION_ID:-}${PC_ALIAS:-}${PC_AGENT:-}" ]; then
+    MAIL_FROM_ARGS="--from controller"
+else
+    MAIL_FROM_ARGS=""
+fi
+
+
 # jq is a hard dependency: it decodes the gate list and the re-fetched gate
 # record. Without it every re-nudge would be silently skipped. Fail loud.
 if ! command -v jq >/dev/null 2>&1; then
@@ -212,18 +223,19 @@ while IFS= read -r scope; do
         age_h=$(( age / 3600 ))
         age_m=$(( (age % 3600) / 60 ))
 
-        SUBJECT="Reminder — human gate still open: $gate_id"
-        BODY="Human gate $gate_id has been open and unresolved for ${age_h}h${age_m}m and still awaits you."
+        SUBJECT="다시 알림 — 사람 관문(승인)이 아직 열려 있음: $gate_id"
+        BODY="사람 관문(승인)이 ${age_h}시간 ${age_m}분째 처리되지 않고 기다리고 있습니다: $gate_id"
         [ -n "$TITLE" ] && BODY="$BODY
-Title: $TITLE"
+제목: $TITLE"
         [ -n "$DESC" ] && BODY="$BODY
 $DESC"
         BODY="$BODY
-Resolve with: pc bd gate resolve $gate_id"
+승인하려면: pc bd gate resolve $gate_id"
 
         # Loud-fail: record the re-nudge only on a delivered send, so an
         # undeliverable one surfaces and retries next sweep.
-        if pc mail send "$ADDRESSEE" -s "$SUBJECT" -m "$BODY" --notify >/dev/null 2>&1; then
+        # shellcheck disable=SC2086 # MAIL_FROM_ARGS is a controlled empty-or-flag string
+        if pc mail send "$ADDRESSEE" -s "$SUBJECT" -m "$BODY" --notify $MAIL_FROM_ARGS >/dev/null 2>&1; then
             STATE="$(echo "$STATE" | jq --arg k "$gate_id" --arg now "$NOW_ISO" '.[$k] = $now')"
             write_state
             RENUDGED=$((RENUDGED + 1))

@@ -468,13 +468,17 @@ func convoyStoreCandidatesWithProvider(cfg *config.City, cityPath, beadID string
 		candidates = append(candidates, dir)
 	}
 	if cfg != nil {
-		if rd := rigDirForBead(cfg, beadID); rd != "" {
+		if rd := rigDirForBead(cfg, beadID); rd != "" && !rigDirSharesCityBeads(cfg, rd) {
 			add(resolveStoreScopeRoot(cityPath, rd))
 		}
 	}
 	add(cityPath)
 	if cfg != nil {
-		for _, rig := range cfg.Rigs {
+		// A beads="city" rig owns no store (its beads are the city store's,
+		// added above). Opening its directory as a store fails with "no beads
+		// database found", and the destructive sweeps refuse the whole
+		// operation when one candidate cannot be scanned.
+		for _, rig := range storeOwningRigs(cfg.Rigs) {
 			if strings.TrimSpace(rig.Path) == "" {
 				continue
 			}
@@ -482,6 +486,17 @@ func convoyStoreCandidatesWithProvider(cfg *config.City, cityPath, beadID string
 		}
 	}
 	return candidates
+}
+
+// rigDirSharesCityBeads reports whether dir is the path of a rig configured
+// with beads = "city".
+func rigDirSharesCityBeads(cfg *config.City, dir string) bool {
+	for i := range cfg.Rigs {
+		if cfg.Rigs[i].Path == dir {
+			return cfg.Rigs[i].UsesCityBeads()
+		}
+	}
+	return false
 }
 
 type convoyStoreView struct {

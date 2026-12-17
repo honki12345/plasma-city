@@ -8,6 +8,10 @@ import { invalidate } from '../api/cache';
 import { NowProvider } from '../contexts/NowContext';
 import { ReadOnlyProvider } from '../contexts/ReadOnlyContext';
 import { resetSupervisorApiForTests } from '../supervisor/client';
+import { AGENTS } from '../lib/ko/agents';
+import { ATTENTION } from '../lib/ko/attention';
+import { COMMON } from '../lib/ko/common';
+import { FRAME } from '../lib/ko/frame';
 
 // Regression tests for two bugs that shipped with the ay6 Agents-view rewrite
 // (PR #45, surfaced post-deploy):
@@ -279,7 +283,7 @@ describe('AgentsPage (post-ay6 regressions)', () => {
 
     // The running checkbox is the only filter control, and it boots checked.
     const runningCheckbox = await screen.findByRole<HTMLInputElement>('checkbox', {
-      name: /running/i,
+      name: AGENTS.running,
     });
     expect(runningCheckbox.checked).toBe(true);
 
@@ -318,8 +322,8 @@ describe('AgentsPage (post-ay6 regressions)', () => {
     // Fail-safe invariant (R6/R15/R16): a genuine fetch failure must surface an
     // explicit unavailable state, never a false all-clear empty roster.
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(container.textContent).toContain('Agent roster unavailable.');
-    expect(container.textContent).not.toContain('No agents configured.');
+    expect(container.textContent).toContain(AGENTS.rosterUnavailable);
+    expect(container.textContent).not.toContain(AGENTS.noneConfigured);
   });
 
   it('Peek resolves agent.session.name -> session.id via direct supervisor sessions and fetches the right transcript', async () => {
@@ -334,7 +338,7 @@ describe('AgentsPage (post-ay6 regressions)', () => {
     // Wait for the row to load.
     await screen.findByRole('link', { name: /mayor/i });
 
-    const peekButton = await screen.findByRole('button', { name: /peek/i });
+    const peekButton = await screen.findByRole('button', { name: AGENTS.peek });
     fireEvent.click(peekButton);
 
     // The peek modal must hit supervisor transcript for pc-2568 — NOT
@@ -367,12 +371,12 @@ describe('AgentsPage (post-ay6 regressions)', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('needs you')).toBeTruthy();
+    expect(await screen.findByText(AGENTS.needsYou)).toBeTruthy();
     // The prompt shows in both the "Needs you" section and the roster row.
     expect(within(screen.getByRole('table')).getByText('Approve deployment?')).toBeTruthy();
     expect(fetchUrls()).toContain('/v0/city/test-city/session/pc-2568/pending');
 
-    fireEvent.click(screen.getByRole('button', { name: /copy attach/i }));
+    fireEvent.click(screen.getByRole('button', { name: AGENTS.copyAttach }));
 
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith('pc agent attach mayor');
@@ -388,11 +392,11 @@ describe('AgentsPage (post-ay6 regressions)', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('needs you')).toBeTruthy();
+    expect(await screen.findByText(AGENTS.needsYou)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: /deny/i }));
+    fireEvent.click(screen.getByRole('button', { name: AGENTS.deny }));
 
-    await screen.findByText('responded to mayor');
+    await screen.findByText(AGENTS.respondedTo('mayor'));
 
     expect(fetchCalls).toContainEqual({
       url: '/v0/city/test-city/session/pc-2568/respond',
@@ -420,13 +424,13 @@ describe('AgentsPage (post-ay6 regressions)', () => {
     const table = await screen.findByRole('table');
     expect(within(table).getByText('Approve deployment?')).toBeTruthy();
 
-    const approve = screen.getByRole('button', { name: /approve/i }) as HTMLButtonElement;
-    const deny = screen.getByRole('button', { name: /deny/i }) as HTMLButtonElement;
+    const approve = screen.getByRole('button', { name: AGENTS.approve }) as HTMLButtonElement;
+    const deny = screen.getByRole('button', { name: AGENTS.deny }) as HTMLButtonElement;
     expect(approve.disabled).toBe(true);
     expect(deny.disabled).toBe(true);
-    expect(approve.getAttribute('title')).toBe('Read-only mode: mutations are disabled');
+    expect(approve.getAttribute('title')).toBe(FRAME.readOnlyControlTitle);
     // The affordance carries words, not just a dimmed control (DESIGN.md §States).
-    expect(screen.getByText('Read-only')).toBeTruthy();
+    expect(screen.getByText(COMMON.readOnly)).toBeTruthy();
 
     // The disabled control must not reach the supervisor respond mutation.
     fireEvent.click(deny);
@@ -462,7 +466,7 @@ describe('AgentsPage (post-ay6 regressions)', () => {
     expect(orphanTitle).not.toBe(mayorTitle);
     // The orphan title must mention the missing-session situation so
     // the operator understands why the drilldown will be empty.
-    expect(orphanTitle.toLowerCase()).toMatch(/not running|no live session|configured/);
+    expect(orphanTitle.toLowerCase()).toMatch(/실행 중이 아님|살아 있는 세션이 없습니다/);
   });
 
   it('marks rows that match composed agent attention without hiding other agents', async () => {
@@ -508,14 +512,14 @@ describe('AgentsPage (post-ay6 regressions)', () => {
       </MemoryRouter>,
     );
 
-    const section = within(await screen.findByRole('region', { name: /agents needing you/i }));
+    const section = within(await screen.findByRole('region', { name: AGENTS.needsYouAria }));
     // The header count is the same selectAgentsNeedingYou the nav badge counts;
     // only mayor (a pending ask) needs the operator here.
-    expect(section.getByRole('heading', { name: /needs you \(1\)/i })).toBeTruthy();
+    expect(section.getByRole('heading', { name: AGENTS.needsYouHeading(1) })).toBeTruthy();
     // Reason word (survives the greyscale test), the prompt, and the next step.
-    expect(section.getByText('awaiting input')).toBeTruthy();
+    expect(section.getByText(ATTENTION.agentReason['awaiting-input'])).toBeTruthy();
     expect(section.getByText('Approve deployment?')).toBeTruthy();
-    expect(section.getByText('Respond to its prompt.')).toBeTruthy();
+    expect(section.getByText(ATTENTION.agentAction.respond)).toBeTruthy();
     // The asleep orphan is calm; it must never appear in the needs-you list.
     expect(section.queryByText(/control-dispatcher/i)).toBeNull();
   });
@@ -525,7 +529,7 @@ describe('AgentsPage (post-ay6 regressions)', () => {
 // assert on non-running agents (orphans/asleep) uncheck it to reveal the
 // full roster, mirroring the operator toggling the checkbox.
 async function showAllAgents(): Promise<void> {
-  const runningCheckbox = await screen.findByRole('checkbox', { name: /running/i });
+  const runningCheckbox = await screen.findByRole('checkbox', { name: AGENTS.running });
   fireEvent.click(runningCheckbox);
 }
 

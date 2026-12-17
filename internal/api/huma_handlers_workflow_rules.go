@@ -361,18 +361,28 @@ func (l *limitedBuffer) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+// workflowRuleRunsPerFormula caps how many runs the view shows per formula.
+const workflowRuleRunsPerFormula = 30
+
 // workflowRuleRuns groups workflow runs by formula name with each run's
 // per-step state, newest first, capped per formula.
+//
+// The order and the cap depend only on the root (open before closed, then
+// newest first), so they are applied to the roots BEFORE any per-run read:
+// a run that would be cut never costs a store round trip. The per-run reads
+// that remain are batched per store (see buildWorkflowCards) — on a bd-backed
+// city every read is a bd subprocess, and the per-step DepList/Get walk this
+// replaced cost ~60 of them per stalled card (calabii, 2026-12-17: 30-47 s).
 func (s *Server) workflowRuleRuns() (map[string][]WorkflowCard, []string) {
-	const perFormula = 30
-	out := map[string][]WorkflowCard{}
 	var errs []string
 	seen := map[string]bool{}
+	byName := map[string][]workflowRunCandidate{}
 	for _, info := range workflowStores(s.state) {
 		if info.store == nil {
 			continue
 		}
-		roots, err := beads.HandlesFor(info.store).Live.List(beads.ListQuery{
+		live := beads.HandlesFor(info.store).Live
+		roots, err := live.List(beads.ListQuery{
 			Metadata:      map[string]string{beadmeta.KindMetadataKey: "workflow"},
 			IncludeClosed: true,
 			TierMode:      beads.TierBoth,
@@ -387,27 +397,74 @@ func (s *Server) workflowRuleRuns() (map[string][]WorkflowCard, []string) {
 				continue
 			}
 			seen[root.ID] = true
-			card, err := workflowCardFor(beads.HandlesFor(info.store).Live, root)
-			if err != nil {
-				errs = append(errs, root.ID+": "+err.Error())
+			byName[name] = append(byName[name], workflowRunCandidate{
+				storeRef: info.ref,
+				store:    info.store,
+				live:     live,
+				root:     root,
+				name:     name,
+			})
+		}
+	}
+	names := make([]string, 0, len(byName))
+	for name, cands := range byName {
+		names = append(names, name)
+		sort.SliceStable(cands, func(i, j int) bool {
+			return workflowRunLess(cands[i].root.Status, workflowRunStartedAt(cands[i].root),
+				cands[j].root.Status, workflowRunStartedAt(cands[j].root))
+		})
+	}
+	sort.Strings(names)
+
+	out := map[string][]WorkflowCard{}
+	next := map[string]int{}
+	// A run whose read fails is reported and skipped, and the next one in
+	// order takes its place, so rounds continue until every formula has its
+	// cap or runs out of candidates.
+	for {
+		var batch []workflowRunCandidate
+		for _, name := range names {
+			cands := byName[name]
+			for need := workflowRuleRunsPerFormula - len(out[name]); need > 0 && next[name] < len(cands); need-- {
+				batch = append(batch, cands[next[name]])
+				next[name]++
+			}
+		}
+		if len(batch) == 0 {
+			break
+		}
+		cards, cardErrs := buildWorkflowCards(batch)
+		for i, cand := range batch {
+			if cardErrs[i] != nil {
+				errs = append(errs, cand.root.ID+": "+cardErrs[i].Error())
 				continue
 			}
-			out[name] = append(out[name], card)
+			out[cand.name] = append(out[cand.name], cards[i])
 		}
 	}
 	for name, cards := range out {
 		sort.SliceStable(cards, func(i, j int) bool {
-			if (cards[i].Status == "closed") != (cards[j].Status == "closed") {
-				return cards[j].Status == "closed"
-			}
-			return cards[i].StartedAt > cards[j].StartedAt
+			return workflowRunLess(cards[i].Status, cards[i].StartedAt, cards[j].Status, cards[j].StartedAt)
 		})
-		if len(cards) > perFormula {
-			cards = cards[:perFormula]
-		}
 		out[name] = cards
 	}
 	return out, errs
+}
+
+// workflowRunLess orders runs open before closed, then newest first.
+func workflowRunLess(statusI, startedI, statusJ, startedJ string) bool {
+	if (statusI == "closed") != (statusJ == "closed") {
+		return statusJ == "closed"
+	}
+	return startedI > startedJ
+}
+
+// workflowRunStartedAt is the card's StartedAt for a root.
+func workflowRunStartedAt(root beads.Bead) string {
+	if root.CreatedAt.IsZero() {
+		return ""
+	}
+	return root.CreatedAt.UTC().Format(time.RFC3339)
 }
 
 // authoredStepID maps a compiled step ref back to the authored step id:
@@ -436,18 +493,27 @@ func authoredStepID(formulaName, ref string) (string, bool) {
 	return last, false
 }
 
-func workflowCardFor(store beads.LiveReader, root beads.Bead) (WorkflowCard, error) {
-	name := strings.TrimSpace(root.Metadata[beadmeta.FormulaNameMetadataKey])
-	// Read live: the view's whole point is where each card is right now, and a
-	// cached read lags worker closes on a busy city.
-	members, err := store.List(beads.ListQuery{
-		Metadata:      map[string]string{beadmeta.RootBeadIDMetadataKey: root.ID},
+// workflowCardReader is what assembling a card reads besides its members: a
+// bead by id and a bead's down dependencies. beads.LiveReader satisfies it;
+// buildWorkflowCards hands in a lookup that answers from batched reads first.
+type workflowCardReader interface {
+	Get(id string) (beads.Bead, error)
+	DepList(id, direction string) ([]beads.Dep, error)
+}
+
+// workflowCardMembers lists every bead of a run. Read live: the view's whole
+// point is where each card is right now, and a cached read lags worker closes
+// on a busy city.
+func workflowCardMembers(store beads.LiveReader, rootID string) ([]beads.Bead, error) {
+	return store.List(beads.ListQuery{
+		Metadata:      map[string]string{beadmeta.RootBeadIDMetadataKey: rootID},
 		IncludeClosed: true,
 		TierMode:      beads.TierBoth,
 	})
-	if err != nil {
-		return WorkflowCard{}, err
-	}
+}
+
+func workflowCardFor(store workflowCardReader, root beads.Bead, members []beads.Bead) WorkflowCard {
+	name := strings.TrimSpace(root.Metadata[beadmeta.FormulaNameMetadataKey])
 	card := WorkflowCard{
 		Root:    root.ID,
 		Title:   root.Title,
@@ -457,9 +523,7 @@ func workflowCardFor(store beads.LiveReader, root beads.Bead) (WorkflowCard, err
 		Steps:   []WorkflowCardStep{},
 		Vars:    map[string]string{},
 	}
-	if !root.CreatedAt.IsZero() {
-		card.StartedAt = root.CreatedAt.UTC().Format(time.RFC3339)
-	}
+	card.StartedAt = workflowRunStartedAt(root)
 	if !root.UpdatedAt.IsZero() {
 		card.UpdatedAt = root.UpdatedAt.UTC().Format(time.RFC3339)
 	}
@@ -558,11 +622,11 @@ func workflowCardFor(store beads.LiveReader, root beads.Bead) (WorkflowCard, err
 		card.Current = append(card.Current, k)
 	}
 	sort.Strings(card.Current)
-	return card, nil
+	return card
 }
 
 // onlyBlockedBy reports whether id's sole open blocker is gateID.
-func onlyBlockedBy(store beads.LiveReader, id, gateID string) bool {
+func onlyBlockedBy(store workflowCardReader, id, gateID string) bool {
 	deps, err := store.DepList(id, "down")
 	if err != nil {
 		return false
@@ -583,7 +647,7 @@ func onlyBlockedBy(store beads.LiveReader, id, gateID string) bool {
 	return gated
 }
 
-func hasOpenBlocker(store beads.LiveReader, id string) bool {
+func hasOpenBlocker(store workflowCardReader, id string) bool {
 	deps, err := store.DepList(id, "down")
 	if err != nil {
 		return false

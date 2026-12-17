@@ -56,7 +56,7 @@ describe('FormulaRunNode', () => {
       />,
     );
 
-    expect(screen.getByText(/retry · attempt 2\/3 · running attempt 2/i)).toBeTruthy();
+    expect(screen.getByText('재시도 · 회차 2/3 · 지금 2회차 실행 중')).toBeTruthy();
   });
 
   it('uses product language for run-level construct labels', () => {
@@ -64,11 +64,11 @@ describe('FormulaRunNode', () => {
       <FormulaRunNode node={nodeFor('run-root')} selected={false} onToggle={vi.fn()} />,
     );
 
-    expect(screen.getByText(/^run root$/i)).toBeTruthy();
+    expect(screen.getByText(/^진행 시작점$/)).toBeTruthy();
 
     rerender(<FormulaRunNode node={nodeFor('run-finalize')} selected={false} onToggle={vi.fn()} />);
 
-    expect(screen.getByText(/^finalize$/i)).toBeTruthy();
+    expect(screen.getByText(/^마무리$/)).toBeTruthy();
   });
 
   it('marks selected state visually without rendering selected as node copy', () => {
@@ -78,6 +78,7 @@ describe('FormulaRunNode', () => {
     expect(button.getAttribute('aria-pressed')).toBe('true');
     expect(button.classList.contains('ring-2')).toBe(true);
     expect(screen.queryByText(/^selected$/i)).toBeNull();
+    expect(screen.queryByText(/^선택됨$/)).toBeNull();
   });
 });
 

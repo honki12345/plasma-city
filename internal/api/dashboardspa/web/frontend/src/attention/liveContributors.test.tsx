@@ -607,7 +607,7 @@ describe('useLiveAttentionContributors', () => {
     view.rerender(<LiveBeadAttentionPanel key="new-city" />);
 
     expect(await screen.findByText('New city decision')).toBeTruthy();
-    expect(screen.getByText('Needs you').textContent).toContain('(1)');
+    expect(screen.getByText('훈기님 차례').textContent).toContain('(1)');
 
     await act(async () => {
       oldAll.resolve({
@@ -667,7 +667,7 @@ describe('useLiveAttentionContributors', () => {
     expect(screen.queryByText(/Old city ready work/)).toBeNull();
     expect(screen.queryByText(/Old city escalation/)).toBeNull();
     expect(screen.getByText('New city decision')).toBeTruthy();
-    expect(screen.getByText('Needs you').textContent).toContain('(1)');
+    expect(screen.getByText('훈기님 차례').textContent).toContain('(1)');
   });
 
   it('suppresses an obsolete retry after unmount', async () => {

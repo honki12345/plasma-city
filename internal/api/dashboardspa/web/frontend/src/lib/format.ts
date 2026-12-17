@@ -20,7 +20,7 @@ export function formatDateTime(value: Date | string): string {
 
 export function formatHumanSize(value: number, unit: 'bytes' | 'chars' = 'bytes'): string {
   if (!Number.isFinite(value) || value < 0) return MISSING_MARK;
-  if (value < KB) return unit === 'chars' ? `${value} chars` : `${value} B`;
+  if (value < KB) return unit === 'chars' ? `${value}자` : `${value} B`;
   if (value < MB) return `${(value / KB).toFixed(1)} KB`;
   if (value < GB) return `${(value / MB).toFixed(1)} MB`;
   return `${(value / GB).toFixed(2)} GB`;

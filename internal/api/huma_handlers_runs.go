@@ -142,6 +142,10 @@ func (s *Server) humaHandleRunsList(ctx context.Context, input *RunsListInput) (
 		return nil, runProjectionUnavailable(err)
 	}
 	summary, censusLanes := runproj.BuildRunSummaryWithAllLanes(fold.beads)
+	if live, changed := s.withLiveRunRoots(fold.beads, runFoldNonTerminalIDs(fold.beads, censusLanes)); changed {
+		fold.beads = live
+		summary, censusLanes = runproj.BuildRunSummaryWithAllLanes(fold.beads)
+	}
 	byID := beadsByID(fold.beads)
 	startedByRun := countStartedMembersByRun(fold.beads, censusLanes)
 
@@ -238,6 +242,7 @@ func (s *Server) humaHandleRunGet(ctx context.Context, input *RunGetInput) (*Run
 		return nil, apierr.RunNotFound.Msgf("run not found: %s", input.RunID)
 	}
 	s.forgetRunProjectionMiss(ctx, input.RunID)
+	fold.beads, lane = s.liveRunLane(fold.beads, lane, input.RunID)
 	return &RunGetOutput{Body: laneToRun(lane, beadsByID(fold.beads), countStartedMembers(fold.beads, lane.ID))}, nil
 }
 
@@ -263,6 +268,7 @@ func (s *Server) humaHandleRunSteps(ctx context.Context, input *RunStepsInput) (
 		return nil, apierr.RunNotFound.Msgf("run not found: %s", input.RunID)
 	}
 	s.forgetRunProjectionMiss(ctx, input.RunID)
+	fold.beads, lane = s.liveRunLane(fold.beads, lane, input.RunID)
 
 	// Derive the run's canonical lifecycle status exactly as laneToRun/deriveRunStatus
 	// do (root-terminality wins over lingering members), then clamp each step through

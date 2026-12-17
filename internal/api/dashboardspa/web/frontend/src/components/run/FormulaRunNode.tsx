@@ -1,4 +1,6 @@
 import type { RunConstructKind, RunDisplayNode, RunNodeStatus } from 'gas-city-dashboard-shared';
+import { runStatusLabel } from '../../lib/ko/common';
+import { RUN_GRAPH, constructKindLabel } from '../../lib/ko/runs';
 
 interface FormulaRunNodeProps {
   node: RunDisplayNode;
@@ -6,17 +8,19 @@ interface FormulaRunNodeProps {
   onToggle: (nodeId: string) => void;
 }
 
+// 화면 글자는 common.ts runStatusLabel과 같은 말. active는 running으로, completed는
+// done으로 묶어 보인다(예전부터 같은 말로 보이던 쌍).
 const STATUS_LABEL: Record<RunNodeStatus, string> = {
-  pending: 'pending',
-  ready: 'ready',
-  running: 'running',
-  active: 'running',
-  done: 'done',
-  completed: 'done',
-  failed: 'failed',
-  blocked: 'blocked',
-  skipped: 'skipped',
-  canceled: 'canceled',
+  pending: runStatusLabel('pending'),
+  ready: runStatusLabel('ready'),
+  running: runStatusLabel('running'),
+  active: runStatusLabel('running'),
+  done: runStatusLabel('done'),
+  completed: runStatusLabel('done'),
+  failed: runStatusLabel('failed'),
+  blocked: runStatusLabel('blocked'),
+  skipped: runStatusLabel('skipped'),
+  canceled: runStatusLabel('canceled'),
 };
 
 export function FormulaRunNode({ node, selected, onToggle }: FormulaRunNodeProps) {
@@ -24,11 +28,14 @@ export function FormulaRunNode({ node, selected, onToggle }: FormulaRunNodeProps
   const statusClass = statusClassFor(node.status);
   const history =
     node.iterationSummary.kind === 'stacked'
-      ? `${node.iterationSummary.iterationCount} iterations, showing ${node.iterationSummary.visibleIteration}`
+      ? RUN_GRAPH.iterationHistory(
+          node.iterationSummary.iterationCount,
+          node.iterationSummary.visibleIteration,
+        )
       : null;
   const attemptLabel =
     node.attemptSummary.kind === 'tracked' && node.attemptSummary.badge.kind === 'bounded'
-      ? ` · attempt ${node.attemptSummary.badge.label}${activeAttemptLabel(node)}`
+      ? `${RUN_GRAPH.attempt(node.attemptSummary.badge.label)}${activeAttemptLabel(node)}`
       : '';
 
   return (
@@ -56,7 +63,7 @@ export function FormulaRunNode({ node, selected, onToggle }: FormulaRunNodeProps
       </div>
       {history && (
         <p className="mt-2 text-label uppercase tracking-wider text-fg-faint tnum">
-          stacked history: {history}
+          {RUN_GRAPH.stackedHistory} {history}
         </p>
       )}
       {node.controlBadges.length > 0 && (
@@ -77,29 +84,12 @@ export function FormulaRunNode({ node, selected, onToggle }: FormulaRunNodeProps
 
 function activeAttemptLabel(node: RunDisplayNode): string {
   return node.attemptSummary.kind === 'tracked' && node.attemptSummary.active.kind === 'running'
-    ? ` · running attempt ${node.attemptSummary.active.value}`
+    ? RUN_GRAPH.runningAttempt(node.attemptSummary.active.value)
     : '';
 }
 
 function constructLabel(constructKind: RunConstructKind): string {
-  switch (constructKind) {
-    case 'run-root':
-      return 'run root';
-    case 'run-finalize':
-      return 'finalize';
-    case 'step':
-    case 'retry':
-    case 'check-loop':
-    case 'scope':
-    case 'condition':
-    case 'fanout':
-    case 'expansion':
-    case 'scope-check':
-    case 'spec':
-    case 'control':
-    case 'unknown':
-      return constructKind.replace(/-/g, ' ');
-  }
+  return constructKindLabel(constructKind);
 }
 
 function shapeClassFor(constructKind: RunConstructKind): string {

@@ -9,6 +9,8 @@ import {
   summarizeActiveWorkers,
   type ActiveWorker,
 } from '../hooks/activeWorkers';
+import { WORK_IN_FLIGHT } from '../lib/ko/agents';
+import { sessionStateLabel } from '../lib/ko/common';
 import { Button } from './Button';
 import { Modal } from './Modal';
 import { LiveSessionPeek } from './LiveSessionPeek';
@@ -79,7 +81,7 @@ function WorkerRow({
             type="button"
             onClick={() => onPeek(session.id)}
             className="group text-left cursor-pointer focus-mark"
-            title={`Open ${rig} · ${worker.worker} transcript`}
+            title={WORK_IN_FLIGHT.openTranscriptTitle(`${rig} · ${worker.worker}`)}
           >
             <span className="font-medium group-hover:text-accent">{rig}</span>
             <span className="text-fg-faint" aria-hidden="true">
@@ -92,7 +94,7 @@ function WorkerRow({
             <Link
               to={`/beads?bead=${encodeURIComponent(bead.id)}`}
               className="hover:text-accent focus-mark"
-              title={`Open ${bead.id}`}
+              title={WORK_IN_FLIGHT.openBeadTitle(bead.id)}
             >
               <span className="text-fg-faint" aria-hidden="true">
                 {' '}
@@ -104,7 +106,7 @@ function WorkerRow({
           )}
         </div>
         <div className="flex items-baseline gap-3 shrink-0">
-          <StatusBadge tone={tone} label={session.state} />
+          <StatusBadge tone={tone} label={sessionStateLabel(session.state)} />
           <span className="tnum text-fg-muted w-10 text-right">
             {formatRelative(session.last_active, now)}
           </span>
@@ -113,7 +115,7 @@ function WorkerRow({
               SessionInfo carries only the name). Peek opens that session's
               transcript in the shared LiveSessionPeek modal. */}
           <Button size="sm" tone="quiet" onClick={() => onPeek(session.id)}>
-            Peek
+            {WORK_IN_FLIGHT.peek}
           </Button>
         </div>
       </div>
@@ -170,21 +172,21 @@ export function WorkInFlight({
   const countLabel = sessionsUnavailable || sessionsPending ? '—' : active.total;
 
   return (
-    <section className="mb-10" aria-label="Workers active">
+    <section className="mb-10" aria-label={WORK_IN_FLIGHT.heading}>
       <header className="flex items-baseline justify-between border-b border-rule pb-2 mb-4">
-        <h2 className="text-headline text-fg">Workers active</h2>
+        <h2 className="text-headline text-fg">{WORK_IN_FLIGHT.heading}</h2>
         <span className="text-label tnum text-fg-muted">{countLabel}</span>
       </header>
       {sessionsUnavailable ? (
         <p className="text-body text-fg-muted" role="status">
-          Worker status unavailable.
+          {WORK_IN_FLIGHT.unavailable}
         </p>
       ) : sessionsPending ? (
         <p className="text-body text-fg-muted" role="status">
-          Checking worker status…
+          {WORK_IN_FLIGHT.checking}
         </p>
       ) : active.total === 0 ? (
-        <p className="text-body text-fg-muted">No workers active right now.</p>
+        <p className="text-body text-fg-muted">{WORK_IN_FLIGHT.none}</p>
       ) : (
         <>
           <p className="text-body text-fg-muted mb-4">{summary}</p>
@@ -204,7 +206,7 @@ export function WorkInFlight({
       <Modal
         open={peekWorker !== null}
         onClose={() => setPeekSessionId(null)}
-        title={peekWorker ? `${peekWorker.rig} · ${peekWorker.worker}` : 'Transcript'}
+        title={peekWorker ? `${peekWorker.rig} · ${peekWorker.worker}` : WORK_IN_FLIGHT.transcript}
         caption={
           peekWorker?.bead ? (
             // Surface the worker's captured bead beside the peek so its work
@@ -212,13 +214,13 @@ export function WorkInFlight({
             <Link
               to={`/beads?bead=${encodeURIComponent(peekWorker.bead.id)}`}
               className="text-fg-muted hover:text-accent focus-mark"
-              title={`Open ${peekWorker.bead.id}`}
+              title={WORK_IN_FLIGHT.openBeadTitle(peekWorker.bead.id)}
             >
               <span className="tnum">{peekWorker.bead.id}</span>
               <span>: {peekWorker.bead.title}</span>
             </Link>
           ) : (
-            "Live transcript from the supervisor's session stream."
+            WORK_IN_FLIGHT.liveCaption
           )
         }
         widthClass="max-w-5xl"

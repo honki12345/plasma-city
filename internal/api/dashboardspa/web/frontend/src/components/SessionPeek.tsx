@@ -3,6 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 import type { OutputTurn } from 'gas-city-dashboard-shared/pc-supervisor';
 import { formatClockTime, formatRelative, formatShortDate } from '../hooks/time';
 import { PROMPT_INJECTION_NOTICE } from '../lib/constants';
+import { SESSION_PEEK, transcriptRoleLabel } from '../lib/ko/session';
 import { stripTerminalControls } from '../lib/stripTerminalControls';
 import type { SessionTranscriptView } from '../supervisor/sessionReads';
 import { TranscriptBox } from './TranscriptBox';
@@ -18,6 +19,9 @@ import { TranscriptBox } from './TranscriptBox';
 // embeds an ISO timestamp in the first ~120 chars; large turn bodies past
 // this are treated as content, not metadata.
 const TIMESTAMP_SEARCH_WINDOW = 512;
+
+// Shell command shown verbatim in the truncation note (a command name, not prose).
+const FULL_PEEK_COMMAND = 'pc session peek';
 
 // ISO 8601 with required seconds component, optional fractional seconds,
 // optional zone (Z or ±HH:MM). Requires the `T` separator so a bare date
@@ -60,7 +64,7 @@ interface SessionPeekContentProps {
 
 export function SessionPeekContent({ loading, error, result, caption }: SessionPeekContentProps) {
   if (loading && result === null) {
-    return <p className="text-fg-muted italic">Fetching transcript.</p>;
+    return <p className="text-fg-muted italic">{SESSION_PEEK.fetching}</p>;
   }
   if (error) {
     return (
@@ -71,7 +75,7 @@ export function SessionPeekContent({ loading, error, result, caption }: SessionP
   }
   if (!result) return null;
   if (result.turns.length === 0) {
-    return <p className="text-fg-muted italic">No turns in this session yet.</p>;
+    return <p className="text-fg-muted italic">{SESSION_PEEK.noTurns}</p>;
   }
 
   // One `now` per render keeps every turn's relative timestamp consistent
@@ -101,9 +105,9 @@ export function SessionPeekContent({ loading, error, result, caption }: SessionP
         </ol>
         {result.truncated && (
           <p className="text-label uppercase tracking-wider text-fg-faint italic">
-            Some turns truncated at the per-turn or total cap. Run{' '}
-            <code className="text-fg-muted">pc session peek</code> in a terminal for the full
-            transcript.
+            {SESSION_PEEK.truncatedBefore}
+            <code className="text-fg-muted">{FULL_PEEK_COMMAND}</code>
+            {SESSION_PEEK.truncatedAfter}
           </p>
         )}
       </div>
@@ -180,7 +184,7 @@ function RoleLabel({ role }: { role: string }) {
   const tone = roleTone(role);
   return (
     <span className={`text-label uppercase tracking-wider font-medium ${tone}`}>
-      {role.replace(/_/g, ' ')}
+      {transcriptRoleLabel(role)}
     </span>
   );
 }

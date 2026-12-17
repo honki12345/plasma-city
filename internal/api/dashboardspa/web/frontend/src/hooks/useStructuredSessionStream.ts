@@ -14,6 +14,7 @@ import type {
 } from 'gas-city-dashboard-shared';
 import { activeCityOrThrow } from '../api/cityBase';
 import { reportClientError } from '../lib/clientErrorReporting';
+import { FRAME } from '../lib/ko/frame';
 import { supervisorApi } from '../supervisor/client';
 import { fetchStructuredTranscript } from '../supervisor/sessionReads';
 import type { SessionStreamProgress } from './useSessionStream';
@@ -248,7 +249,7 @@ export function useStructuredSessionStream(
         reportStructuredStreamError('load structured transcript', sessionId, err);
         setState({
           status: 'failed',
-          error: errorMessage(err) || 'Failed to load session.',
+          error: errorMessage(err) || FRAME.sessionLoadFailed,
           stream: { status: 'idle' },
         });
       },

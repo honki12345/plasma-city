@@ -165,7 +165,7 @@ describe('stalled in-progress detection (gp-6xd)', () => {
         beadId: 'B-doing',
         reason: 'stalled',
         severity: 'attention',
-        summary: expect.stringContaining('no assignee'),
+        summary: expect.stringContaining('담당 없음'),
       }),
     ]);
   });
@@ -178,7 +178,7 @@ describe('stalled in-progress detection (gp-6xd)', () => {
     expect(rows[0]).toEqual(
       expect.objectContaining({
         reason: 'stalled',
-        summary: expect.stringContaining('no live session for worker-ci-1'),
+        summary: expect.stringContaining('worker-ci-1의 살아 있는 세션 없음'),
       }),
     );
   });
@@ -191,7 +191,7 @@ describe('stalled in-progress detection (gp-6xd)', () => {
     expect(rows[0]).toEqual(
       expect.objectContaining({
         reason: 'stalled',
-        summary: expect.stringContaining('session dead'),
+        summary: expect.stringContaining('세션 dead'),
       }),
     );
   });
@@ -207,10 +207,10 @@ describe('stalled in-progress detection (gp-6xd)', () => {
     expect(rows[0]).toEqual(
       expect.objectContaining({
         reason: 'stalled',
-        summary: expect.stringContaining('session ended'),
+        summary: expect.stringContaining('세션 끝남'),
       }),
     );
-    expect(rows[0]?.summary).not.toMatch(/session\s*$/);
+    expect(rows[0]?.summary).not.toMatch(/세션\s*$/);
   });
 
   // `state` is free-form with no enum upstream, and the sibling reader
@@ -229,7 +229,7 @@ describe('stalled in-progress detection (gp-6xd)', () => {
     expect(rows[0]).toEqual(
       expect.objectContaining({
         reason: 'stalled',
-        summary: expect.stringContaining('no activity'),
+        summary: expect.stringContaining('활동 없음'),
       }),
     );
   });
@@ -304,7 +304,7 @@ describe('waiting-on-human detection (gp-6xd)', () => {
         beadId: 'B-held',
         reason: 'waiting-human',
         severity: 'watch',
-        summary: expect.stringContaining('waiting on Taylor+Afik'),
+        summary: expect.stringMatching(/^Taylor\+Afik .*기다리는 중/),
       }),
     ]);
   });
@@ -325,14 +325,14 @@ describe('waiting-on-human detection (gp-6xd)', () => {
         }),
       ],
     });
-    expect(rows[0]?.summary).toContain('waiting on Afik');
+    expect(rows[0]?.summary).toMatch(/^Afik .*기다리는 중/);
   });
 
   it('falls back to "human" when the hold names nobody', () => {
     const rows = select({
       beads: [held({ metadata: { 'pc.founder_gate': 'design signoff' } })],
     });
-    expect(rows[0]?.summary).toContain('waiting on human');
+    expect(rows[0]?.summary).toMatch(/^사람 .*기다리는 중/);
   });
 
   it('recognizes a hold: label as a waiting marker', () => {
@@ -350,7 +350,7 @@ describe('waiting-on-human detection (gp-6xd)', () => {
     expect(rows[0]).toEqual(
       expect.objectContaining({
         reason: 'waiting-human',
-        summary: expect.stringContaining('waiting on Taylor'),
+        summary: expect.stringMatching(/^Taylor .*기다리는 중/),
       }),
     );
   });
@@ -374,14 +374,14 @@ describe('waiting-on-human detection (gp-6xd)', () => {
     expect(rows[0]).toEqual(
       expect.objectContaining({
         reason: 'waiting-human',
-        summary: expect.stringContaining('waiting on mayor'),
+        summary: expect.stringMatching(/^mayor .*기다리는 중/),
       }),
     );
   });
 
   it('names external for the canonical hold:external label', () => {
     const rows = select({ beads: [heldByLabel('hold:external')] });
-    expect(rows[0]?.summary).toContain('waiting on external');
+    expect(rows[0]?.summary).toMatch(/^외부 .*기다리는 중/);
   });
 
   it('never escalates hold:external — the next actor is outside this bd instance', () => {
@@ -422,7 +422,7 @@ describe('waiting-on-human detection (gp-6xd)', () => {
       expect.objectContaining({
         beadId: 'B-gate',
         reason: 'waiting-human',
-        summary: expect.stringContaining('waiting on Taylor'),
+        summary: expect.stringMatching(/^Taylor .*기다리는 중/),
       }),
     ]);
   });
@@ -435,7 +435,7 @@ describe('inProgressCardNote (gp-6xd)', () => {
       [session({ last_active: '2026-06-07T11:52:00.000Z' })],
       NOW,
     );
-    expect(note).toBe('worker-ci-1 · active 8m ago');
+    expect(note).toBe('worker-ci-1 · 8분 전 활동');
   });
 
   it('shows the stalled reason when the session is gone', () => {
@@ -448,8 +448,8 @@ describe('inProgressCardNote (gp-6xd)', () => {
       [],
       NOW,
     );
-    expect(note).toContain('stalled');
-    expect(note).toContain('no live session');
+    expect(note).toContain('멈춤');
+    expect(note).toContain('살아 있는 세션 없음');
   });
 
   it('shows the waiting reason for a checkpoint-held bead', () => {
@@ -463,7 +463,7 @@ describe('inProgressCardNote (gp-6xd)', () => {
       [session({})],
       NOW,
     );
-    expect(note).toContain('waiting on Afik');
+    expect(note).toMatch(/^Afik .*기다리는 중/);
   });
 
   it('returns null for beads that are not in progress', () => {

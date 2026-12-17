@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { NAV } from '../lib/ko/common';
 import { ALL_VIEWS } from './registry';
 
 describe('views/registry', () => {
@@ -13,7 +14,7 @@ describe('views/registry', () => {
     expect(activity?.kind).toBe('core');
     expect(activity?.path).toBe('/activity');
     expect(activity?.nav).not.toBeNull();
-    expect(activity?.nav?.label).toBe('Activity');
+    expect(activity?.nav?.label).toBe(NAV.activity);
   });
 
   it('keeps the workflow & rules route but hides it from the menu', () => {
@@ -38,7 +39,7 @@ describe('views/registry', () => {
     expect(health?.kind).toBe('core');
     expect(health?.path).toBe('/health');
     expect(health?.nav).not.toBeNull();
-    expect(health?.nav?.label).toBe('Health');
+    expect(health?.nav?.label).toBe(NAV.health);
   });
 
   it('every view exposes a renderable element (React.lazy result)', () => {

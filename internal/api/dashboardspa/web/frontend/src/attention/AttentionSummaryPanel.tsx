@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
+import { ATTENTION } from '../lib/ko/attention';
 import { useAttentionModel } from './context';
 import { attentionDomainHref, attentionDomainLabel } from './labels';
 import type { AttentionItem, AttentionSeverity } from './compose';
@@ -11,7 +12,7 @@ export function AttentionSummaryPanel() {
   return (
     <section aria-labelledby="attention-summary-title" className="space-y-3">
       <h2 id="attention-summary-title" className="text-headline font-semibold text-fg">
-        Attention
+        {ATTENTION.panelTitle}
       </h2>
       <ul className="space-y-2">
         {attention.topItems.map((item) => (
@@ -32,7 +33,7 @@ export function AttentionSummaryPanel() {
             <Fragment key={group.domain}>
               {index > 0 && ' · '}
               <Link to={attentionDomainHref(group.domain)} className="hover:text-fg focus-mark">
-                {group.total} more in {attentionDomainLabel(group.domain)}
+                {ATTENTION.moreIn(group.total, attentionDomainLabel(group.domain))}
               </Link>
             </Fragment>
           ))}
