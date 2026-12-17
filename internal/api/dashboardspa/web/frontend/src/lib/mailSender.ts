@@ -9,6 +9,15 @@ import { MAIL } from './ko/mail';
 /** Reserved sender the city's automatic runs (orders) mail as; see pc mail send --from controller. */
 export const CONTROLLER_MAIL_SENDER = 'controller';
 
+/**
+ * A recipient for display. `human` is the operator mailbox agents and
+ * automatic runs write to, so it reads as the operator. (Senders keep the raw
+ * `human`: older automatic mail was sent under that default identity.)
+ */
+export function formatMailRecipient(to: string): string {
+  return to.trim().toLowerCase() === 'human' ? MAIL.operatorRecipient : formatMailSender(to);
+}
+
 export function formatMailSender(from: string): string {
   const raw = from.trim();
   if (raw.length === 0) return raw;

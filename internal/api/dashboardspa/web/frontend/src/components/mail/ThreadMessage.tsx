@@ -1,6 +1,6 @@
 import { StatusBadge } from '../StatusBadge';
 import { PROMPT_INJECTION_NOTICE } from '../../lib/constants';
-import { formatMailSender } from '../../lib/mailSender';
+import { formatMailRecipient, formatMailSender } from '../../lib/mailSender';
 import type { AttentionSeverity } from '../../attention/compose';
 import type { SupervisorMailItem } from '../../supervisor/mailReads';
 
@@ -20,7 +20,7 @@ export function ThreadMessage({
         <div className="text-label uppercase tracking-wider text-fg-muted truncate">
           <span className="text-fg font-medium">{formatMailSender(message.from)}</span>
           <span className="mx-1.5 text-fg-faint">→</span>
-          <span>{formatMailSender(message.to)}</span>
+          <span>{formatMailRecipient(message.to)}</span>
         </div>
         <span className="text-label uppercase tracking-wider text-fg-faint tnum">
           {formatAbsolute(message.created_at)}

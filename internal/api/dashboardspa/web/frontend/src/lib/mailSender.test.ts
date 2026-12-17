@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMailSender } from './mailSender';
+import { formatMailRecipient, formatMailSender } from './mailSender';
 
 describe('formatMailSender', () => {
   it('passes clean aliases through', () => {
@@ -24,6 +24,10 @@ describe('formatMailSender', () => {
   });
   it('shows the controller identity as the automatic runs of the city', () => {
     expect(formatMailSender('controller')).toBe('도시 자동 점검');
+  });
+  it('shows the operator mailbox recipient as the operator', () => {
+    expect(formatMailRecipient('human')).toBe('훈기님');
+    expect(formatMailRecipient('mayor')).toBe('mayor');
   });
   it('returns the basename when there is no parent segment', () => {
     expect(formatMailSender('/polecat-9')).toBe('polecat-9');

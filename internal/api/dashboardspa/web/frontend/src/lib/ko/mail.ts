@@ -37,6 +37,8 @@ const ACTION_FAILED: Record<MailActionKey, string> = {
 export const MAIL = {
   /** 자동 점검(order)이 보낸 메일의 보낸 이("controller") 표시 이름. */
   controllerSender: '도시 자동 점검',
+  /** 받는 사람이 운영자 메일함("human")일 때 표시 이름. */
+  operatorRecipient: '훈기님',
   title: NAV.mail,
   boxLabel: (box: MailBoxKey): string => BOX_LABEL[box],
 
