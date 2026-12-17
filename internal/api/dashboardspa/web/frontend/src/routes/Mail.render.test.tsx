@@ -322,6 +322,7 @@ function mail(overrides: Record<string, unknown>): Record<string, unknown> {
 }
 
 beforeEach(() => {
+  window.localStorage.clear();
   fetchCalls.length = 0;
   extraInboxMail.length = 0;
   markedRead.clear();
@@ -534,6 +535,24 @@ describe('MailPage supervisor reads', () => {
         gcRequest: 'dashboard',
       });
     });
+  });
+
+  it('keeps a half-written reply when the mail is closed and opened again', async () => {
+    window.localStorage.clear();
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    fireEvent.change(await screen.findByLabelText(MAIL.reply), { target: { value: '쓰던 답장' } });
+
+    // 실수로 창을 닫았다가(Esc) 다시 연다.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByLabelText(MAIL.reply)).toBeNull());
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+
+    await waitFor(() =>
+      expect((screen.getByLabelText(MAIL.reply) as HTMLTextAreaElement).value).toBe('쓰던 답장'),
+    );
+    window.localStorage.clear();
   });
 
   it('replies to a thread through the supervisor API as the operator', async () => {

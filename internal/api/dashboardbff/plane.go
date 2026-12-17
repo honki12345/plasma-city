@@ -191,6 +191,7 @@ func (p *Plane) registerRoutes() {
 	p.registerRunDetail()
 	p.registerRunDetailStream()
 	p.registerEvidence()
+	p.registerMailAttachments()
 }
 
 // resolveCityPath validates a city name and resolves its host root path. It

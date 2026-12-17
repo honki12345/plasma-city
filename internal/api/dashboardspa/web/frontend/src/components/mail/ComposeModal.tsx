@@ -11,16 +11,21 @@ import { displayLabel } from '../../hooks/aliasPriority';
 import { stripPackPrefix } from '../../lib/agentNames';
 import { listSupervisorAgents } from '../../supervisor/agentReads';
 import { sendSupervisorMail } from '../../supervisor/mailWrites';
+import { bodyWithAttachments, type MailAttachment } from '../../lib/mailAttachments';
+import { clearMailDraft, loadMailDraft, saveMailDraft } from '../../lib/mailDrafts';
+import { AttachmentDrop } from './AttachmentDrop';
 import { Button } from '../Button';
 import { Field } from '../Field';
 import { Modal } from '../Modal';
 import { StatusBadge } from '../StatusBadge';
-import { MAIL_COMPOSE } from '../../lib/ko/mail';
+import { MAIL_COMPOSE, MAIL_DRAFT } from '../../lib/ko/mail';
 
 /** 체크박스에 올리는 담당: 규칙 팩(inbox)의 담당만. 도시 안쪽 담당(core.*)은 메일 받는 곳이 아니다. */
 const RECIPIENT_PACK = 'inbox';
 /** 처음에 체크해 두는 담당(늘 떠 있어 바로 읽는 입구). */
 const DEFAULT_RECIPIENT_LABEL = 'mayor';
+/** 새 메일 쓰던 내용을 보존하는 키. */
+const DRAFT_KEY = 'compose';
 
 interface Recipient {
   /** 메일 받는 사람 값(담당 이름 전체, 예 inbox.mayor). */
@@ -64,18 +69,39 @@ export function ComposeModal({ open, onClose, onSent }: ComposeModalProps) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
+  const [attachments, setAttachments] = useState<MailAttachment[]>([]);
+  const [restored, setRestored] = useState(false);
+  /** 창을 연 뒤 쓰던 내용을 불러오기 전에는 저장하지 않는다(빈 값으로 덮지 않게). */
+  const [draftReady, setDraftReady] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setDraftReady(false);
+      return;
+    }
+    const draft = loadMailDraft(DRAFT_KEY);
+    setTo(draft?.to ?? '');
+    setSubject(draft?.subject ?? '');
+    setBody(draft?.body ?? '');
+    setAttachments(draft?.attachments ?? []);
+    setRestored(draft !== null);
+    const draftHasPicked = draft?.picked !== undefined;
+    if (draftHasPicked) setPicked(new Set(draft?.picked));
+    else setPicked(new Set());
+    setError(null);
+    setDraftReady(true);
     let alive = true;
     loadRecipients()
       .then((list) => {
         if (!alive) return;
         setRecipients(list);
+        // 쓰던 내용에 고른 담당이 있으면 그대로 두고, 없을 때만 mayor를 기본으로.
+        if (draftHasPicked) return;
         const first = list.find((r) => r.label === DEFAULT_RECIPIENT_LABEL);
-        setPicked(first === undefined ? new Set() : new Set([first.template]));
+        // 목록을 읽는 사이 사람이 이미 고른 게 있으면 덮지 않는다.
+        if (first !== undefined) setPicked((prev) => (prev.size > 0 ? prev : new Set([first.template])));
       })
       .catch(() => {
         // 목록을 못 읽어도 직접 입력으로 보낼 수 있다.
@@ -86,15 +112,20 @@ export function ComposeModal({ open, onClose, onSent }: ComposeModalProps) {
     };
   }, [open]);
 
+  // 쓰는 대로 이 브라우저에 보존한다(실수로 창을 닫아도 다시 열면 그대로).
   useEffect(() => {
-    if (!open) {
-      setPicked(new Set());
-      setTo('');
-      setSubject('');
-      setBody('');
-      setError(null);
-    }
-  }, [open]);
+    if (!open || !draftReady) return;
+    saveMailDraft(DRAFT_KEY, { to, subject, body, picked: [...picked], attachments });
+  }, [open, draftReady, to, subject, body, picked, attachments]);
+
+  const discardDraft = useCallback(() => {
+    clearMailDraft(DRAFT_KEY);
+    setTo('');
+    setSubject('');
+    setBody('');
+    setAttachments([]);
+    setRestored(false);
+  }, []);
 
   const onSend = useCallback(async () => {
     // Defense-in-depth: the disabled Send button already blocks this, but a
@@ -112,7 +143,10 @@ export function ComposeModal({ open, onClose, onSent }: ComposeModalProps) {
       // 받는 사람마다 기존 보내기를 한 번씩 부른다.
       for (const target of targets) {
         try {
-          await sendSupervisorMail({ to: target, subject, body }, operatorWireAlias);
+          await sendSupervisorMail(
+            { to: target, subject, body: bodyWithAttachments(body, attachments) },
+            operatorWireAlias,
+          );
           sentTo.push(target);
         } catch (err) {
           failed.push(target);
@@ -120,6 +154,13 @@ export function ComposeModal({ open, onClose, onSent }: ComposeModalProps) {
         }
       }
       if (failed.length === 0) {
+        clearMailDraft(DRAFT_KEY);
+        setTo('');
+        setSubject('');
+        setBody('');
+        setAttachments([]);
+        setPicked(new Set());
+        setRestored(false);
         onSent();
       } else {
         // 일부만 갔으면 어디로 갔고 어디가 실패했는지 보여 준다. 간 곳은 체크를 풀어 다시 보내도 중복이 없게 한다.
@@ -132,7 +173,7 @@ export function ComposeModal({ open, onClose, onSent }: ComposeModalProps) {
     } finally {
       setSending(false);
     }
-  }, [body, onSent, picked, readOnly, subject, to, operatorWireAlias]);
+  }, [attachments, body, onSent, picked, readOnly, subject, to, operatorWireAlias]);
 
   const canSend =
     !readOnly &&
@@ -226,15 +267,25 @@ export function ComposeModal({ open, onClose, onSent }: ComposeModalProps) {
             className="w-full bg-transparent border-0 border-b border-rule pb-1 text-body text-fg focus:border-accent focus:outline-none transition-colors"
           />
         </Field>
-        <Field label={MAIL_COMPOSE.body} variant="form">
-          <textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            rows={10}
-            maxLength={16 * 1024}
-            className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y"
-          />
-        </Field>
+        <AttachmentDrop attachments={attachments} onChange={setAttachments} disabled={readOnly}>
+          <Field label={MAIL_COMPOSE.body} variant="form">
+            <textarea
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              rows={10}
+              maxLength={16 * 1024}
+              className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y"
+            />
+          </Field>
+        </AttachmentDrop>
+        {restored && (
+          <div className="flex items-center gap-3 text-caption text-fg-muted">
+            <span>{MAIL_DRAFT.restored}</span>
+            <button type="button" className="text-accent hover:underline" onClick={discardDraft}>
+              {MAIL_DRAFT.discard}
+            </button>
+          </div>
+        )}
         {readOnly && <ReadOnlyBadge />}
         {!viewingAs.isOperator && (
           <StatusBadge
