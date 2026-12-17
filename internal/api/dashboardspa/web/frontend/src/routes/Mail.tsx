@@ -40,20 +40,12 @@ import {
   archiveSupervisorMail,
   markSupervisorMailRead,
   markSupervisorMailUnread,
-  deliverReplyToRecipient,
   replySupervisorMail,
-  type ReplyDelivery,
 } from '../supervisor/mailWrites';
 
 /** Body for a list row: newlines folded so two wrapped lines show as much as possible. */
 function mailPreview(body: string): string {
   return body.replace(/\s+/g, ' ').trim();
-}
-
-/** Senders that are not an agent session (the operator inbox, automatic runs). */
-function isAgentMailbox(from: string): boolean {
-  const lower = from.trim().toLowerCase();
-  return lower !== '' && lower !== 'human' && lower !== 'controller' && lower !== 'user';
 }
 
 // Mail chips operate on read-state. "Sent" box has no unread concept;
@@ -166,7 +158,6 @@ export function MailPage() {
   const [threadLoading, setThreadLoading] = useState(false);
   const openedMessageParam = useRef<string | null>(null);
   const [replyBody, setReplyBody] = useState('');
-  const [replyDelivery, setReplyDelivery] = useState<ReplyDelivery | null>(null);
   const [actionInFlight, setActionInFlight] = useState<MailAction | null>(null);
 
   const [composing, setComposing] = useState(false);
@@ -216,11 +207,6 @@ export function MailPage() {
     void openThread(selectedMessage);
   }, [items, openThread, selectedMessageParam]);
 
-  // A new thread starts without the previous reply's delivery note.
-  useEffect(() => {
-    setReplyDelivery(null);
-  }, [threadFor?.id]);
-
   const runMailAction = useCallback(
     async (action: MailAction) => {
       const message = threadFor;
@@ -246,12 +232,6 @@ export function MailPage() {
           if (body.length === 0) return;
           await replySupervisorMail(message, { body }, operator.operatorWireAlias);
           setReplyBody('');
-          setReplyDelivery({ kind: 'checking' });
-          setReplyDelivery(
-            isAgentMailbox(message.from)
-              ? await deliverReplyToRecipient(message.from)
-              : { kind: 'no-session' },
-          );
           if (message.thread_id) {
             const data = await fetchSupervisorMailThread(
               message.thread_id,
@@ -633,8 +613,7 @@ export function MailPage() {
                   className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y disabled:opacity-50"
                 />
               </Field>
-              <div className="flex items-baseline justify-between gap-4 flex-wrap">
-                <ReplyDeliveryNote delivery={replyDelivery} />
+              <div className="flex justify-end">
                 <Button
                   tone="accent"
                   size="sm"
@@ -870,20 +849,5 @@ function MailSidePanel({
       <div className="flex items-baseline gap-2 mb-6">{actions}</div>
       {children}
     </aside>
-  );
-}
-
-function ReplyDeliveryNote({ delivery }: { delivery: ReplyDelivery | null }) {
-  if (delivery === null) return <span />;
-  const tone =
-    delivery.kind === 'delivered' || delivery.kind === 'waking'
-      ? 'text-ok'
-      : delivery.kind === 'sleeping' || delivery.kind === 'unknown'
-        ? 'text-warn'
-        : 'text-fg-muted';
-  return (
-    <p role="status" className={`text-body ${tone} [overflow-wrap:anywhere]`}>
-      {MAIL.replyDelivery(delivery)}
-    </p>
   );
 }

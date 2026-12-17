@@ -223,28 +223,6 @@ function stubFetch() {
           201,
         );
       }
-      if (url.startsWith('/v0/city/test-city/sessions')) {
-        return jsonResponse({
-          items: [
-            {
-              id: 'sess-mayor',
-              alias: 'mayor',
-              session_name: 'mayor',
-              title: 'mayor',
-              template: 'mayor',
-              provider: 'pi',
-              state: 'asleep',
-              running: false,
-              attached: false,
-              created_at: '2026-06-01T09:00:00Z',
-            },
-          ],
-          total: 1,
-        });
-      }
-      if (url === '/v0/city/test-city/session/sess-mayor/wake' && method === 'POST') {
-        return jsonResponse({ status: 'ok', id: 'sess-mayor' });
-      }
       throw new Error(`unexpected fetch: ${url}`);
     }),
   );
@@ -509,18 +487,6 @@ describe('MailPage supervisor reads', () => {
         gcRequest: 'dashboard',
       });
     });
-    // The recipient (mayor) is asleep, so the reply wakes its session and says so.
-    await waitFor(() => {
-      expect(fetchCalls).toContainEqual({
-        method: 'POST',
-        url: '/v0/city/test-city/session/sess-mayor/wake',
-        body: undefined,
-        gcRequest: 'dashboard',
-      });
-    });
-    expect(
-      await screen.findByText(MAIL.replyDelivery({ kind: 'waking', session: 'mayor' })),
-    ).toBeTruthy();
   });
 
   it('disables Compose and surfaces a read-only affordance in read-only mode', async () => {

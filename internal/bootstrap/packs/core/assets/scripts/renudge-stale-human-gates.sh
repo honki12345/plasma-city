@@ -230,7 +230,7 @@ while IFS= read -r scope; do
         [ -n "$DESC" ] && BODY="$BODY
 $DESC"
         BODY="$BODY
-처리 명령: pc bd gate resolve $gate_id"
+승인하려면: pc bd gate resolve $gate_id"
 
         # Loud-fail: record the re-nudge only on a delivered send, so an
         # undeliverable one surfaces and retries next sweep.

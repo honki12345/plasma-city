@@ -3,15 +3,6 @@
 
 import { COMMON, NAV } from './common';
 
-/** supervisor/mailWrites ReplyDelivery와 같은 모양(사전이 화면 코드를 가져오지 않게 따로 둠). */
-export type ReplyDeliveryView =
-  | { kind: 'checking' }
-  | { kind: 'delivered'; session: string }
-  | { kind: 'waking'; session: string }
-  | { kind: 'sleeping'; session: string; reason: string }
-  | { kind: 'no-session' }
-  | { kind: 'unknown'; reason: string };
-
 type MailBoxKey = 'inbox' | 'sent' | 'all';
 type MailWindowKey = '24h' | '7d' | 'all';
 type MailActionKey = 'archive' | 'read' | 'reply' | 'unread';
@@ -117,23 +108,6 @@ export const MAIL = {
   threadHistory: '주고받은 메일',
   sidePanel: '열어 본 메일',
   closePanel: '메일 닫기',
-  /** 답장을 보낸 뒤 받는 담당에게 전달됐는지. */
-  replyDelivery: (d: ReplyDeliveryView): string => {
-    switch (d.kind) {
-      case 'checking':
-        return '답장을 보냈습니다. 받는 담당 상태 확인 중…';
-      case 'delivered':
-        return `담당에게 전달됨 — ${d.session} 깨어 있음, 다음 차례에 읽습니다.`;
-      case 'waking':
-        return `담당이 자고 있어 깨우는 중 — ${d.session}이(가) 깨어나면 바로 읽습니다.`;
-      case 'sleeping':
-        return `대기 중(담당 자는 중) — ${d.session}을(를) 깨우지 못했습니다: ${d.reason}`;
-      case 'no-session':
-        return '답장을 보냈습니다. 이 이름의 담당 세션이 지금 없어 받은 메일함에 남아 있습니다.';
-      case 'unknown':
-        return `답장을 보냈습니다. 담당 상태를 확인하지 못했습니다: ${d.reason}`;
-    }
-  },
   actionFailed: (action: MailActionKey): string => ACTION_FAILED[action],
 } as const;
 

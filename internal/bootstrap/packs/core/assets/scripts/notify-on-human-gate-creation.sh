@@ -193,7 +193,7 @@ while IFS= read -r gate_id; do
     [ -n "$DESC" ] && BODY="$BODY
 $DESC"
     BODY="$BODY
-처리 명령: pc bd gate resolve $gate_id"
+승인하려면: pc bd gate resolve $gate_id"
 
     # `pc mail send --notify` mails the addressee and nudges them when they are
     # a real session; it skips the nudge for the "human" recipient natively.

@@ -33,7 +33,6 @@ import {
   postV0CityByCityNameMailByIdRead,
   replyMail as postSupervisorMailReply,
   respondSession as postSupervisorSessionRespond,
-  postV0CityByCityNameSessionByIdWake as postSupervisorSessionWake,
   sendMail as postSupervisorMail,
 } from 'gas-city-dashboard-shared/pc-supervisor';
 import type {
@@ -73,7 +72,6 @@ import type {
   PostV0CityByCityNameMailByIdReadData,
   ReplyMailData,
   RespondSessionResponse,
-  PostV0CityByCityNameSessionByIdWakeResponse,
   RunsCensusOutputBody,
   SessionTranscriptGetResponse,
   SessionPendingResponse,
@@ -176,8 +174,6 @@ export interface SupervisorApi {
     sessionId: string,
     body: SessionRespondInputBody,
   ): Promise<RespondSessionResponse>;
-  /** Ask a sleeping/stopped session to start again (POST /session/{id}/wake). */
-  wakeSession(cityName: string, sessionId: string): Promise<PostV0CityByCityNameSessionByIdWakeResponse>;
   sessionTranscript(
     cityName: string,
     sessionId: string,
@@ -550,16 +546,6 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           body,
         }) as Promise<SupervisorResult<RespondSessionResponse>>,
         'pc supervisor session respond response was empty',
-      );
-    },
-    wakeSession(cityName, sessionId) {
-      return unwrapSupervisorResult<PostV0CityByCityNameSessionByIdWakeResponse>(
-        postSupervisorSessionWake({
-          client,
-          path: { cityName, id: sessionId },
-          headers: PC_MUTATION_HEADERS,
-        }) as Promise<SupervisorResult<PostV0CityByCityNameSessionByIdWakeResponse>>,
-        'pc supervisor session wake response was empty',
       );
     },
     sessionTranscript(cityName, sessionId, format) {
