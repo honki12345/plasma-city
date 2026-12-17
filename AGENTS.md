@@ -458,18 +458,85 @@ and would otherwise restore user Git configuration through the preserved
 ## Testing before merge (Plasma City)
 
 Plasma City does **not** wait on GitHub Actions. Merges are gated on a test
-run on our own machines, recorded in the PR:
+run of **the tests the change affects**, on our own machines, recorded in the
+PR. The full suite runs once a night instead of on every PR.
 
 1. Commit your change (the run must match a commit).
-2. Run the suite on a Linux build host or locally:
-   - `scripts/remote-test --pr <N>` — copies HEAD to `calabii` (or
-     `--host calabii-02`), runs `make build && make test-mac` in a pinned Go
-     container, and posts a PASS/FAIL table (commit, host, command, time) as a
-     PR comment. About 7 minutes. Add `--target test-cmd-gc-process` for the
-     `cmd/pc` process suite.
-   - Or on the Mac: `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR) make test-mac`,
-     then paste the same facts (commit SHA, command, host, PASS) into the PR.
+2. `scripts/remote-test --pr <N>` — copies HEAD to `calabii` (or
+   `--host calabii-02`), runs `make build`, picks the affected packages with
+   `scripts/affected-packages` (diff against the merge-base with
+   `origin/plasma-main`: packages whose test binaries link a changed
+   package, testdata/go:embed owners, tree-scanning ratchets, tests that
+   build `pc`), runs their unit tests (`make test-mac` on that set, plus the
+   `cmd/pc` unit tests in 6 shards when `cmd/pc` is affected) in a pinned Go
+   container, and posts a PASS/FAIL table with the selected packages as a
+   PR comment. A build or harness change (`go.mod`, `Makefile`, `deps.env`,
+   `scripts/lib/`, the shard runners) selects the whole unit lane; a change
+   no package depends on runs `make test-mac`.
+   - `--unit` runs the whole `make test-mac` (the former default, ~5 min).
+   - `--full` runs unit, the `cmd/pc` process suite
+     (`make test-cmd-gc-process-parallel`) and every integration shard
+     (`make test-integration-shards-parallel`). About an hour; it is the
+     nightly run, use it by hand only when you want that coverage before a
+     merge.
+   - `--target <make-target>` runs one target instead (e.g.
+     `--target test-cmd-gc-process`).
+   - Or on the Mac: `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR) go test -count=1
+     $(git diff --name-only origin/plasma-main... | scripts/affected-packages)`
+     (or `make test-mac` when it prints `ALL`), then paste the same facts
+     (commit SHA, command, host, PASS) into the PR.
 3. Merge once the PR shows a PASS for its head commit. No approval wait.
+   A run whose only failures are the pre-existing ones listed in
+   `scripts/remote-test-known-failures` reports
+   `PASS (known failures only: ...)` and counts as a pass; any other
+   failure blocks the merge.
+
+**Nightly full run.** `scripts/nightly-full-test run` runs
+`scripts/remote-test --full` on `origin/plasma-main` on calabii at 03:00 KST
+(user systemd `plasma-nightly-full.timer`; results in `~/plasma-nightly/`).
+A failure, or a night with no result, opens a GitHub issue labelled
+`nightly-fail` (or comments on the open one) via
+`scripts/nightly-full-test report`; a later pass closes it. Fix a
+`nightly-fail` issue before merging more work into the area it names.
+Failures listed below as pre-existing are known and tracked separately.
+
+calabii and calabii-02 are shared company servers: run one `remote-test` at
+a time per host and do not add load on purpose. The script caps the
+container at half the host's cores and the sharded phases at that many jobs
+(fewer when memory or load is tight).
+
+Not run by `remote-test` (they need a service outside the container):
+
+- `test-acceptance-c`, `test-tutorial-goldens`, `test-worker-inference` —
+  real model inference through a Rex server and provider credentials.
+- Rex live suites (`PC_REX_LIVE_TESTS`) and `test-herdr-live` — a running
+  Rex / herdr server; Plasma City never starts or stops the user's Rex.
+- `test-k8s`, `test-docker` — a Kubernetes cluster / Docker-in-Docker.
+- `test-mcp-mail` — an mcp_agent_mail server.
+- `test-pack-registry-live` — the live gascity-packs registry (network).
+- `test-openclaw-bridge` — installs from the npm registry (network).
+- `test-chaos-dolt` — opt-in 45-minute chaos run, not a merge gate.
+
+Pre-existing failures (fail on `plasma-main` as of 2026-12-17, `1642a91da`;
+not caused by the PR under test, fix separately; the machine-readable list is
+`scripts/remote-test-known-failures`, remove a line when its test is fixed):
+
+- `cmd/pc` `TestReadyResultSchemaDescribesTheEmittedArray` —
+  `schemas/ready/result.schema.json` lacks `await_id`, `await_type`,
+  `external_ref`, `timeout`.
+- `cmd/pc` `TestAPIContractSuite` — 8 API operations without contract
+  coverage or waiver.
+- `cmd/pc` `TestEmittingClassStoreKeepsEveryEngineCapability` — the
+  emitting class store drops `AddComment`/`Comments`.
+- `cmd/pc` (integration tag) `TestCapstoneIntegrationRealMinter` —
+  `pc.routed_to` not set through the real-minter path.
+- `test/dashport` `TestAnchorRunProjection`, `TestCompletedRunProjection` —
+  run detail returns 422 "run is not a graph.v2 run".
+
+Slow under shared-host load (re-run the shard once before treating as a
+regression): review-formulas `TestReviewLoopApprovesInIterationTwoWithBodyRetry`
+and `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash`,
+`TestHumaBinary_SessionMessageAsync`, `TestGraphWorkflowFailureRunsCleanup`.
 
 `.github/workflows/ci.yml` runs only on manual dispatch; do not block a merge
 on it. A known flake (`internal/productmetrics`

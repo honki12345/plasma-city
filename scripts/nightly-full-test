@@ -1,0 +1,177 @@
+#!/usr/bin/env bash
+# nightly-full-test — the once-a-day full Plasma City run (unit + cmd/pc
+# process suite + integration shards) on origin/plasma-main, and the GitHub
+# issue that reports a failure.
+#
+# Pre-merge runs test only what a change affects (scripts/remote-test
+# default); this run is what catches everything else.
+#
+# Usage:
+#   scripts/nightly-full-test run [--host local]
+#       On the build host, from its timer: update ~/plasma-nightly/repo to
+#       origin/plasma-main, run `scripts/remote-test --full` there, and keep
+#       the result in ~/plasma-nightly/results/<date>/ (latest -> newest).
+#       Then tries `report` (works only where gh may write issues).
+#   scripts/nightly-full-test report [--from <ssh-host>|local]
+#       Read the latest result (over ssh, or locally) and, on a failure or a
+#       missed run, open an issue labelled nightly-fail (or comment on the
+#       open one). A pass after a failure comments and closes it. Each
+#       result is reported once.
+#
+# Installed (2026-12-17):
+#   calabii  ~/.config/systemd/user/plasma-nightly-full.{service,timer}
+#            OnCalendar 18:00 UTC (03:00 KST); runs
+#            `git show origin/plasma-main:scripts/nightly-full-test | bash -s run`
+#            from ~/plasma-nightly/repo, so the script on plasma-main is used.
+#   Mac Studio  ~/Library/LaunchAgents/com.plasmacity.nightly-report.plist,
+#            07:00 KST: `report --from calabii` (calabii's gh account can
+#            only read this repository, so issues are written from the Mac).
+set -euo pipefail
+
+repo_slug="honki12345/plasma-city"
+repo_url="https://github.com/${repo_slug}.git"
+state="${PLASMA_NIGHTLY_DIR:-$HOME/plasma-nightly}"
+label="nightly-fail"
+# A result older than this means the nightly run did not happen.
+max_age_hours=30
+
+cmd="${1:-}"; shift || true
+
+run() {
+  local host=local
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --host) host="$2"; shift 2 ;;
+      *) echo "nightly-full-test: unknown argument $1" >&2; exit 2 ;;
+    esac
+  done
+  mkdir -p "$state/results"
+  exec 9>"$state/lock"
+  if ! flock -n 9; then
+    echo "nightly-full-test: another run holds $state/lock" >&2
+    exit 0
+  fi
+  if [ ! -d "$state/repo/.git" ]; then
+    git clone -q --filter=blob:none "$repo_url" "$state/repo"
+  fi
+  git -C "$state/repo" fetch -q origin plasma-main
+  git -C "$state/repo" checkout -q --detach origin/plasma-main
+  local sha day out started status
+  sha=$(git -C "$state/repo" rev-parse HEAD)
+  day=$(TZ=Asia/Seoul date +%F)
+  out="$state/results/$day"
+  rm -rf "$out"; mkdir -p "$out"
+  started=$(date +%s)
+  printf '%s\n' "$sha" > "$out/sha"
+  printf '%s\n' "$started" > "$out/started"
+  set +e
+  (cd "$state/repo" && REMOTE_TEST_SUMMARY_FILE="$out/summary.md" \
+    scripts/remote-test --full --host "$host" --rev "$sha") > "$out/output.log" 2>&1
+  status=$?
+  set -e
+  printf '%s\n' "$status" > "$out/status"
+  cp "/tmp/plasma-remote-test-${sha:0:9}-full.log" "$out/full.log" 2>/dev/null || true
+  rm -f "/tmp/plasma-remote-test-${sha:0:9}-full.log"
+  [ -s "$out/summary.md" ] || tail -n 80 "$out/output.log" > "$out/summary.md"
+  ln -sfn "$out" "$state/latest"
+  # Keep two weeks of results.
+  find "$state/results" -mindepth 1 -maxdepth 1 -type d -mtime +14 -exec rm -rf {} + 2>/dev/null || true
+  echo "nightly-full-test: ${sha:0:9} status ${status} in $(( $(date +%s) - started ))s -> $out"
+  # Works only where gh may label issues; elsewhere the Mac reports.
+  (report --from local) || true
+}
+
+# Read a file of the latest result, locally or over ssh.
+latest_file() {
+  if [ "$from" = local ]; then
+    cat "$state/latest/$1" 2>/dev/null || true
+  else
+    ssh -o BatchMode=yes "$from" "cat ~/plasma-nightly/latest/$1 2>/dev/null" || true
+  fi
+}
+mark_reported() {
+  if [ "$from" = local ]; then
+    date +%s > "$state/latest/reported"
+  else
+    ssh -o BatchMode=yes "$from" "date +%s > ~/plasma-nightly/latest/reported"
+  fi
+}
+
+report() {
+  from=local
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --from) from="$2"; shift 2 ;;
+      *) echo "nightly-full-test: unknown argument $1" >&2; exit 2 ;;
+    esac
+  done
+  local can
+  can=$(gh api "repos/${repo_slug}" -q '.permissions.triage' 2>/dev/null || echo false)
+  if [ "$can" != true ]; then
+    echo "nightly-full-test: gh here cannot label issues on ${repo_slug}; report from a machine that can" >&2
+    exit 3
+  fi
+
+  local sha status started reported summary age_h title body open
+  sha=$(latest_file sha); status=$(latest_file status)
+  started=$(latest_file started); reported=$(latest_file reported)
+  summary=$(latest_file summary.md)
+  age_h=999
+  [ -n "$started" ] && age_h=$(( ($(date +%s) - started) / 3600 ))
+
+  if [ -n "$started" ] && [ -z "$status" ] && [ "$age_h" -lt 4 ]; then
+    echo "nightly-full-test: the run started ${age_h}h ago is still going"
+    exit 0
+  fi
+  open=$(gh issue list -R "$repo_slug" --label "$label" --state open --json number -q '.[0].number' 2>/dev/null || true)
+
+  if [ "$age_h" -ge "$max_age_hours" ] || [ -z "$status" ]; then
+    # The run did not happen (timer, host or clone trouble).
+    title="야간 전체 시험이 돌지 않음 ($(TZ=Asia/Seoul date +%F))"
+    body="밤 전체 시험(\`scripts/nightly-full-test run\`, ${from})의 최근 결과가 ${age_h}시간 전 것이거나 끝나지 않았습니다. 서버 타이머(\`systemctl --user status plasma-nightly-full.timer\`)와 \`~/plasma-nightly/\`를 확인하세요."
+    if [ -n "$open" ]; then
+      gh issue comment "$open" -R "$repo_slug" --body "$body" >/dev/null
+    else
+      gh label create "$label" -R "$repo_slug" --color B60205 --description "nightly full test run failed" >/dev/null 2>&1 || true
+      gh issue create -R "$repo_slug" --label "$label" --title "$title" --body "$body" >/dev/null
+    fi
+    echo "nightly-full-test: reported a missed run"
+    exit 0
+  fi
+
+  if [ -n "$reported" ]; then
+    echo "nightly-full-test: ${sha:0:9} already reported"
+    exit 0
+  fi
+
+  if [ "$status" = 0 ]; then
+    if [ -n "$open" ]; then
+      gh issue comment "$open" -R "$repo_slug" --body "밤 전체 시험이 \`${sha}\`에서 통과해 닫습니다.
+
+${summary}" >/dev/null
+      gh issue close "$open" -R "$repo_slug" >/dev/null
+    fi
+    mark_reported
+    echo "nightly-full-test: ${sha:0:9} PASS"
+    exit 0
+  fi
+
+  title="야간 전체 시험 실패: plasma-main ${sha:0:9} ($(TZ=Asia/Seoul date +%F))"
+  body="밤 전체 시험(\`scripts/remote-test --full\`, ${from})이 \`origin/plasma-main\` \`${sha}\`에서 실패했습니다. AGENTS.md의 기존 실패 목록에 없는 실패는 고칠 일감입니다. 전체 기록: ${from}:~/plasma-nightly/latest/full.log
+
+${summary}"
+  if [ -n "$open" ]; then
+    gh issue comment "$open" -R "$repo_slug" --body "$body" >/dev/null
+    echo "nightly-full-test: ${sha:0:9} FAIL, commented on #${open}"
+  else
+    gh label create "$label" -R "$repo_slug" --color B60205 --description "nightly full test run failed" >/dev/null 2>&1 || true
+    gh issue create -R "$repo_slug" --label "$label" --title "$title" --body "$body"
+  fi
+  mark_reported
+}
+
+case "$cmd" in
+  run) run "$@" ;;
+  report) report "$@" ;;
+  *) sed -n '2,26p' "$0"; exit 2 ;;
+esac

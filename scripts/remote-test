@@ -1,119 +1,464 @@
 #!/usr/bin/env bash
-# remote-test — run the Plasma City test suite on a Linux build host
-# (default: calabii) inside a pinned Go container, then print a summary
-# block suitable for pasting into a PR comment.
+# remote-test — run Plasma City tests on a Linux build host (default:
+# calabii) inside a pinned Go container, then print a summary block
+# suitable for pasting into a PR comment.
 #
-# Plasma City does not wait on GitHub Actions. Run this (or the local
-# equivalent) and record the result in the PR before merging.
+# Plasma City does not wait on GitHub Actions. Run this before merging and
+# record the result in the PR (--pr posts it).
 #
 # Usage:
-#   scripts/remote-test                 # calabii, make test-mac (all except cmd/pc)
-#   scripts/remote-test --host calabii-02
-#   scripts/remote-test --target test-cmd-gc-process
-#   scripts/remote-test --pr 12         # also post the summary as a PR comment
+#   scripts/remote-test --pr 12            # pre-merge: tests the change affects
+#   scripts/remote-test --unit             # the whole unit lane (make test-mac)
+#   scripts/remote-test --full             # unit + cmd/pc process suite +
+#                                          # integration shards (nightly/manual)
+#   scripts/remote-test --target test-cmd-gc-process   # one make target
+#   scripts/remote-test --host calabii-02  # another host; `local` runs here
+#   scripts/remote-test --rev origin/plasma-main       # test another commit
+#   scripts/remote-test --base <rev>       # diff base for the affected set
+#                                          # (default: merge-base with
+#                                          # origin/plasma-main)
+#
+# Modes (each phase is one command; a failing phase does not stop the next):
+#   affected (default)  scripts/affected-packages picks the packages whose
+#                unit tests the diff can reach (go list test deps, testdata,
+#                go:embed, tree-scanning ratchets, pc-binary consumers):
+#                  unit         make test-mac on the selected non-cmd/pc
+#                               packages
+#                  cmd-pc-unit  the cmd/pc unit tests in 6 shards, only when
+#                               cmd/pc is selected
+#                A build or harness change (go.mod, Makefile, scripts/lib, ...)
+#                selects everything; no selectable change runs `make test-mac`.
+#   --unit       make test-mac (all but cmd/pc; the former default)
+#   --full       unit, cmd-pc (make test-cmd-gc-process-parallel) and
+#                integration (make test-integration-shards-parallel). About an
+#                hour; runs nightly from scripts/nightly-full-test.
+# Suites that need a service outside the container (Rex server, real model
+# inference, k8s, Docker-in-Docker, mcp_agent_mail, herdr, the live pack
+# registry) are not run here; see AGENTS.md "Testing before merge".
+#
+# Load on the shared hosts: the container is pinned to half the host's cores
+# (docker --cpuset-cpus; three eighths or a quarter when the host is busy)
+# and runs one test job per two of those cores (fewer when memory is tight).
 #
 # What it does:
-#   1. git archive of HEAD (committed state only; uncommitted changes are
+#   1. git archive of the commit (HEAD by default; uncommitted changes are
 #      refused so the result always matches a real commit)
-#   2. copies it to ~/plasma-city-test/<sha> on the host
-#   3. runs `make build` and `make <target>` in golang:<go.mod version>
-#      with dolt/bd installed from deps.env (SHA-256 verified) and cached
-#      Go module/build volumes, so repeat runs are fast
-#   4. prints a summary; with --pr posts it via gh
+#   2. copies it to ~/plasma-city-test/<sha>-<mode> on the host
+#   3. runs `make build` and the phases in golang:<go.mod version> with
+#      dolt/bd installed from deps.env (SHA-256 verified) and cached Go
+#      module/build volumes, so repeat runs are fast
+#   4. prints a summary (per-phase result and time); with --pr posts it via gh
 set -euo pipefail
 
 host=calabii
-target=test-mac
+mode=affected
+target=""
 pr=""
 keep=0
+rev=HEAD
+base=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --host) host="$2"; shift 2 ;;
-    --target) target="$2"; shift 2 ;;
+    --target) target="$2"; mode=target; shift 2 ;;
+    --full) mode=full; shift ;;
+    --unit) mode=unit; shift ;;
+    --affected) mode=affected; shift ;;
+    --rev) rev="$2"; shift 2 ;;
+    --base) base="$2"; shift 2 ;;
     --pr) pr="$2"; shift 2 ;;
     --keep) keep=1; shift ;;
-    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,50p' "$0"; exit 0 ;;
     *) echo "remote-test: unknown argument $1" >&2; exit 2 ;;
   esac
 done
 
+case "$mode" in
+  affected) phases="affected" ;;
+  unit) phases="unit" ;;
+  full) phases="unit cmd-pc integration" ;;
+  target) phases="target:${target}" ;;
+esac
+
+self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 
-if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+if [ "$rev" = HEAD ] && [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "remote-test: commit your changes first (the result must match a commit)" >&2
   exit 2
 fi
 
-sha=$(git rev-parse HEAD)
+sha=$(git rev-parse --verify "${rev}^{commit}")
 short=${sha:0:9}
-branch=$(git rev-parse --abbrev-ref HEAD)
-go_version=$(awk '/^go /{print $2; exit}' go.mod)
+if [ "$rev" = HEAD ]; then
+  branch=$(git rev-parse --abbrev-ref HEAD)
+else
+  branch="$rev"
+fi
+go_version=$(git show "${sha}:go.mod" | awk '/^go /{print $2; exit}')
 image="golang:${go_version}-bookworm"
-remote_dir="plasma-city-test/${short}"
-log="/tmp/plasma-remote-test-${short}.log"
+remote_dir="plasma-city-test/${short}-${mode}"
+log="/tmp/plasma-remote-test-${short}-${mode}.log"
 
-echo "remote-test: ${branch}@${short} -> ${host} (${image}, make ${target})"
+changed=""
+if [ "$mode" = affected ]; then
+  if [ -z "$base" ]; then
+    git fetch -q origin plasma-main 2>/dev/null || true
+    base=$(git merge-base "$sha" origin/plasma-main)
+  fi
+  base=$(git rev-parse --verify "${base}^{commit}")
+  changed=$(git diff --name-only --no-renames "$base" "$sha")
+fi
+
+# Run a command, or a script on stdin, on the host (or here with --host local).
+host_cmd() {
+  if [ "$host" = local ]; then bash -c "$1"; else ssh -o BatchMode=yes "$host" "$1"; fi
+}
+host_sh() {
+  if [ "$host" = local ]; then bash -s -- "$@"; else ssh -o BatchMode=yes "$host" bash -s -- "$@"; fi
+}
+
+echo "remote-test: ${branch}@${short} -> ${host} (${image}, mode: ${mode})"
+if [ "$mode" = affected ]; then
+  echo "remote-test: affected by $(printf '%s' "$changed" | grep -c . || true) changed file(s) since ${base:0:9}"
+fi
 start=$(date +%s)
 
-ssh -o BatchMode=yes "$host" "rm -rf ~/${remote_dir} && mkdir -p ~/${remote_dir}"
-git archive --format=tar HEAD | ssh -o BatchMode=yes "$host" "tar -x -C ~/${remote_dir}"
+# The suite writes tens of GB of temp cities (GOTMPDIR under ~, /tmp and
+# /var/tmp volumes under docker's root). On a nearly full shared disk it
+# fails with ENOSPC and crowds out everyone else, so refuse to start below
+# REMOTE_TEST_MIN_FREE_GB (default 30) on either filesystem.
+min_free_gb="${REMOTE_TEST_MIN_FREE_GB:-30}"
+free_gb=$(host_cmd "df -P -BG ~ \$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /) | awk 'NR > 1 {gsub(\"G\", \"\", \$4); print \$4}' | sort -n | head -1")
+if [ -n "$free_gb" ] && [ "$free_gb" -lt "$min_free_gb" ]; then
+  echo "remote-test: ${host} has only ${free_gb}G free (< ${min_free_gb}G); use another --host" >&2
+  exit 3
+fi
+
+# The scratch dir holds GOTMPDIR, shard logs and the runner's own helper
+# scripts; 0755 so no ancestor is group-writable (the managed-dolt permission
+# tests refuse such ancestors). /tmp and /var/tmp are per-run docker volumes.
+host_cmd "rm -rf ~/${remote_dir} ~/${remote_dir}.scratch && mkdir -p ~/${remote_dir} ~/${remote_dir}.scratch/gotmp ~/${remote_dir}.scratch/logs ~/${remote_dir}.scratch/bin && chmod 0755 ~/${remote_dir}.scratch ~/${remote_dir}.scratch/gotmp ~/${remote_dir}.scratch/logs ~/${remote_dir}.scratch/bin"
+git archive --format=tar "$sha" | host_cmd "tar -x -C ~/${remote_dir}"
+# The selector comes from this checkout, not the commit under test, so a
+# branch cut before it existed still gets it.
+host_cmd "cat > ~/${remote_dir}.scratch/bin/affected-packages && chmod 0755 ~/${remote_dir}.scratch/bin/affected-packages" < "${self_dir}/affected-packages"
+printf '%s\n' "$changed" | host_cmd "cat > ~/${remote_dir}.scratch/changed.txt"
 
 set +e
-ssh -o BatchMode=yes "$host" bash -s -- "$remote_dir" "$image" "$target" >"$log" 2>&1 <<'REMOTE'
+# ssh joins its arguments into one remote command line, so a space-separated
+# phase list would be split there; send it comma-separated instead.
+host_sh "$remote_dir" "$image" "${phases// /,}" 2>&1 <<'REMOTE' | tee "$log" | grep -a --line-buffered -E '^remote-test-(phase|select|jobs):'
 set -euo pipefail
-remote_dir="$1"; image="$2"; target="$3"
+remote_dir="$1"; image="$2"; phases="$3"
+scratch="$HOME/${remote_dir}.scratch"
+# /tmp and /var/tmp: the full suite writes well over 8 GB of temp cities
+# (tmpfs overflowed), and productmetrics/managed-dolt tests accept a
+# world-writable sticky ancestor only when root owns it, so a bind-mounted
+# user dir does not work either. Per-run docker volumes are disk-backed and
+# root-owned; set them to 1777 like the real ones. Removed after the run.
+vol_tmp="plasma-city-tmp-${remote_dir##*/}"
+vol_vartmp="plasma-city-vartmp-${remote_dir##*/}"
+# Shared host: the container may use at most half its cores, fewer when
+# the host is already busy (load per core >= 1.5: three eighths; >= 2.5: a
+# quarter). This cap is what keeps the run from crowding other users out.
+# It is a cpuset (the last N cores), not a --cpus quota: a quota that runs
+# out stalls every thread for the rest of the 100 ms period, which breaks
+# the suite's timing assertions; on a cpuset we just share those cores.
+host_cpus=$(nproc)
+load_x100=$(awk -v n="$host_cpus" '{printf "%d", $1 * 100 / n}' /proc/loadavg)
+half_cpus=$(( host_cpus / 2 ))
+[ "$load_x100" -ge 150 ] && half_cpus=$(( host_cpus * 3 / 8 ))
+[ "$load_x100" -ge 250 ] && half_cpus=$(( host_cpus / 4 ))
+[ "$half_cpus" -ge 2 ] || half_cpus=2
+cpuset="$(( host_cpus - half_cpus ))-$(( host_cpus - 1 ))"
+host_load_note="host load ${load_x100}% of ${host_cpus} cores"
 # Build (once) a small image with the system packages the suite needs.
-test_image="plasma-city-test:${image#golang:}-v3"
+test_image="plasma-city-test:${image#golang:}-v4"
 if ! docker image inspect "$test_image" >/dev/null 2>&1; then
   # jq >= 1.7 in /usr/bin (bookworm ships 1.6; some tests pin PATH to
-  # /usr/bin:/bin), nc for the dolt connected-branch probe; a named
-  # user matching the host uid so whoami works; a writable /var/tmp.
+  # /usr/bin:/bin), nc for the dolt connected-branch probe; lsof (pc init
+  # requires it), acl/attr/psmisc for the managed-dolt permission and
+  # process tests; a named user matching the host uid so whoami works; a
+  # writable /var/tmp.
   printf '%s\n' \
     "FROM $image" \
-    "RUN apt-get update && apt-get install -y --no-install-recommends libicu-dev netcat-openbsd && rm -rf /var/lib/apt/lists/*" \
+    "RUN apt-get update && apt-get install -y --no-install-recommends libicu-dev netcat-openbsd lsof acl attr psmisc && rm -rf /var/lib/apt/lists/*" \
     "RUN curl -fsSL -o /usr/bin/jq https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-amd64 && chmod 0755 /usr/bin/jq && jq --version" \
     "RUN groupadd -g $(id -g) plasma 2>/dev/null || true; useradd -m -u $(id -u) -g $(id -g) -s /bin/bash plasma && chmod 1777 /var/tmp" \
     | docker build -q -t "$test_image" - >/dev/null
 fi
+# The container script: phases, the affected selection, failure listing.
+cat > "$scratch/run.sh" <<'INNER'
+set -euo pipefail
+mkdir -p "$HOME/bin" "$GOTMPDIR"; export PATH="$HOME/bin:$PATH"
+# scripts/test-local-parallel runs each shard under `bash -lc`; Debian
+# /etc/profile resets PATH for login shells, which would drop Go and the
+# dolt/bd in $HOME/bin. Restore this PATH from the login profile.
+printf "export PATH=%q\n" "$PATH" > "$HOME/.bash_profile"
+git config --global user.email test@plasma.local
+git config --global user.name plasma-test
+git config --global init.defaultBranch main
+git init -q . && git add -A >/dev/null 2>&1 && git commit -qm snapshot >/dev/null 2>&1 || true
+set -a; . ./deps.env; set +a
+DOLT_INSTALL_BIN_DIR="$HOME/bin" .github/scripts/install-dolt-archive.sh "$DOLT_VERSION" >/dev/null
+BD_INSTALL_BIN_DIR="$HOME/bin" .github/scripts/install-bd-archive.sh "$BD_VERSION" >/dev/null
+make build
+
+module=$(go list -m)
+
+# Concurrent test jobs. The host is protected by the container's cpuset
+# (sized from the host's load), so inside it the job count only has to fit
+# memory (2 GiB per job) and leave the cores some slack for timing-sensitive
+# tests: one job per two cores. LOCAL_TEST_JOBS overrides
+# scripts/test-local-job-count, whose own load rule compares the whole
+# host's load with our share and drops to 2 jobs on any busy day (what made
+# the old runs slow).
+jobs=$(( PC_TEST_LOCAL_CPUS / 2 ))
+mem_jobs=$(( $(awk "/MemAvailable/ {print \$2}" /proc/meminfo) / (2 * 1024 * 1024) ))
+[ "$mem_jobs" -lt "$jobs" ] && jobs=$mem_jobs
+[ "$jobs" -ge 2 ] || jobs=2
+export LOCAL_TEST_JOBS=$jobs
+echo "remote-test-jobs: ${jobs} (container cpuset ${PC_TEST_LOCAL_CPUS} cores; ${HOST_LOAD_NOTE})"
+# cmd/pc unit shards: the test binary is built once, so a shard costs no
+# link; two shards per job even out the long tests.
+cmd_pc_total=$(( jobs * 2 ))
+[ "$cmd_pc_total" -ge 6 ] || cmd_pc_total=6
+
+# affected -> concrete phases. unit-pkgs.txt holds the non-cmd/pc packages.
+expanded=""
+for phase in ${PHASES//,/ }; do
+  if [ "$phase" != affected ]; then expanded="$expanded $phase"; continue; fi
+  t0=$(date +%s)
+  if ! sel=$(/work/scratch/bin/affected-packages < /work/scratch/changed.txt); then
+    echo "remote-test: affected-packages failed; running the whole unit lane" >&2
+    sel=ALL
+  fi
+  t1=$(date +%s)
+  if [ "$sel" = ALL ]; then
+    echo "remote-test-select: ALL $((t1 - t0)) build or test-harness change: whole unit lane"
+    expanded="$expanded unit cmd-pc-unit"
+  elif [ -z "$sel" ]; then
+    echo "remote-test-select: NONE $((t1 - t0)) no selectable change: make test-mac"
+    expanded="$expanded unit"
+  else
+    printf '%s\n' "$sel" | grep -vx "${module}/cmd/pc" > /work/scratch/unit-pkgs.txt || true
+    n=$(grep -c . /work/scratch/unit-pkgs.txt || true)
+    pc=0; printf '%s\n' "$sel" | grep -qx "${module}/cmd/pc" && pc=1
+    echo "remote-test-select: SOME $((t1 - t0)) ${n} package(s)$([ "$pc" -eq 1 ] && echo " + cmd/pc")"
+    printf '%s\n' "$sel" | sed "s#^${module}/##" | sed 's/^/remote-test-selected: /'
+    [ "$n" -gt 0 ] && expanded="$expanded unit-affected"
+    [ "$pc" -eq 1 ] && expanded="$expanded cmd-pc-unit"
+  fi
+done
+
+# cmd/pc unit tests (PC_FAST_UNIT=1), the same tests `make test-fast-parallel`
+# runs. scripts/test-go-test-shard links the 2-3 GB test binary twice per
+# shard (-list, then -run); here it is built once and every shard runs that
+# binary with its slice of the test list (same modulo split), in the
+# package directory, under the same scrubbed environment.
+cmd_pc_unit() {
+  local bin=/work/scratch/cmd-pc.test gitcfg
+  gitcfg=$(scripts/test-gitconfig-path)
+  local t0; t0=$(date +%s)
+  if ! go test -c -o "$bin" ./cmd/pc; then
+    echo "FAIL	github.com/honki12345/plasma-city/cmd/pc [build failed]"; return 1
+  fi
+  (cd cmd/pc && "$bin" -test.list '^Test') | grep '^Test' > /work/scratch/cmd-pc-tests.txt
+  echo "cmd/pc test binary built in $(( $(date +%s) - t0 ))s; $(wc -l < /work/scratch/cmd-pc-tests.txt) tests in ${cmd_pc_total} shards, ${jobs} at once"
+  seq 1 "$cmd_pc_total" | xargs -P "$jobs" -I{} env SHARD={} TOTAL="$cmd_pc_total" BIN="$bin" GITCFG="$gitcfg" bash -c '
+    log="$LOCAL_TEST_LOG_DIR/cmd-pc-unit-$SHARD-of-$TOTAL.log"
+    regex="^($(awk -v s="$SHARD" -v t="$TOTAL" "(NR - 1) % t == s - 1" /work/scratch/cmd-pc-tests.txt | paste -sd"|" -))\$"
+    t0=$(date +%s)
+    if (cd cmd/pc && env -i PATH="$PATH" HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" SHELL=/bin/bash \
+        GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$GITCFG" LANG=C.UTF-8 TMPDIR=/var/tmp \
+        GOPATH="$(go env GOPATH)" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOTMPDIR="$GOTMPDIR" \
+        GOROOT="$(go env GOROOT)" GOFLAGS="$GOFLAGS" PC_FAST_UNIT=1 \
+        PC_TEST_SHARD_INDEX="$SHARD" PC_TEST_SHARD_TOTAL="$TOTAL" \
+        timeout 25m "$BIN" "-test.run=$regex" -test.count=1 -test.timeout=20m -test.v=true) >"$log" 2>&1; then
+      echo "[cmd-pc-unit-$SHARD-of-$TOTAL] ok $(( $(date +%s) - t0 ))s"
+    else
+      echo "FAIL	github.com/honki12345/plasma-city/cmd/pc [shard $SHARD of $TOTAL]" >> "$log"
+      echo "[cmd-pc-unit-$SHARD-of-$TOTAL] failed $(( $(date +%s) - t0 ))s; log: $log"; exit 1
+    fi'
+  local st=$?
+  # Slowest top-level cmd/pc tests (for balancing shards and fixing tests).
+  grep -ahoE '^--- (PASS|FAIL): Test[A-Za-z0-9_]+ \([0-9.]+s\)' "$LOCAL_TEST_LOG_DIR"/*.log 2>/dev/null |
+    sed -E 's/^--- [A-Z]+: (Test[A-Za-z0-9_]+) \(([0-9.]+)s\)/\2 \1/' | sort -rn | head -15 |
+    sed 's/^/remote-test-slow: /' || true
+  return "$st"
+}
+
+# The selected non-cmd/pc packages through `make test-mac` (same env and
+# flags, -p=4). One invocation: splitting it into concurrent groups put the
+# heavy packages (internal/beads, internal/storebinding*) on the cores at
+# the same time as the cmd/pc shards and they hit the 15m package timeout.
+unit_affected() {
+  local st=0
+  make test-mac "MAC_UNIT_PKGS=$(tr '\n' ' ' < /work/scratch/unit-pkgs.txt)" || st=$?
+  # Slowest packages of this run, from go-test-observable's JSON log.
+  cat /var/tmp/plasmacity-test-mac.jsonl.* 2>/dev/null |
+    jq -r 'select((.Action == "pass" or .Action == "fail") and (.Test == null) and (.Elapsed != null)) | "\(.Elapsed) \(.Package)"' 2>/dev/null |
+    sed "s#${module}/##" | sort -rn | head -10 | sed 's/^/remote-test-slowpkg: /' || true
+  return "$st"
+}
+
+# Each phase runs to completion even if an earlier one failed, and prints a
+# "remote-test-phase:" line the caller turns into the summary. Shard logs go
+# under /work/scratch/logs so failing tests can be listed; test binaries are
+# built under /work/scratch/gotmp. HOME is the passwd home of the plasma user
+# (pc supervisor refuses a HOME that differs).
+overall=0
+run_phase() {
+  local phase="$1" st t0 t1 show logdir
+  local -a cmd
+  case "$phase" in
+    unit) cmd=(make test-mac); show="make test-mac" ;;
+    unit-affected)
+      cmd=(unit_affected)
+      show="make test-mac MAC_UNIT_PKGS=<$(grep -c . /work/scratch/unit-pkgs.txt) packages>" ;;
+    cmd-pc-unit) cmd=(cmd_pc_unit); show="cmd/pc unit tests, ${cmd_pc_total} shards" ;;
+    cmd-pc) cmd=(make test-cmd-gc-process-parallel); show="make test-cmd-gc-process-parallel" ;;
+    integration) cmd=(make test-integration-shards-parallel); show="make test-integration-shards-parallel" ;;
+    target:*) cmd=(make "${phase#target:}"); show="make ${phase#target:}" ;;
+    *) echo "remote-test: unknown phase $phase" >&2; return 2 ;;
+  esac
+  logdir="/work/scratch/logs/${phase%%:*}"
+  mkdir -p "$logdir"
+  t0=$(date +%s)
+  echo "=== remote-test phase ${phase}: ${show}"
+  export LOCAL_TEST_LOG_DIR="$logdir"
+  if "${cmd[@]}"; then st=0; else st=$?; fi
+  t1=$(date +%s)
+  if [ "$st" -ne 0 ]; then
+    # Parallel runners print only the head of a failing shard log; list
+    # every failing test from the full shard logs.
+    grep -ahE -- "^--- FAIL|^FAIL[[:space:]]|^panic: test timed out" "$logdir"/*.log 2>/dev/null | sort -u || true
+    # The runner echoes only the first 240 lines of a failing shard (its
+    # test list); keep the end of each failing shard log, where go test
+    # prints the failure output.
+    for f in "$logdir"/*.log; do
+      [ -e "$f" ] || continue
+      if grep -aqE -- "^--- FAIL|^FAIL[[:space:]]|^panic:" "$f"; then
+        echo "--- remote-test shard log tail: ${f##*/}"
+        grep -avE "^  Test[A-Za-z0-9_]+$" "$f" | tail -n 400
+      fi
+    done
+  fi
+  echo "remote-test-phase: ${phase} ${st} $((t1 - t0)) ${show}"
+  return "$st"
+}
+
+# The affected unit phases are independent: run them at the same time (each
+# into its own output, printed when it ends) so the cmd/pc build overlaps
+# the package tests. Other phases run one after another.
+declare -a bg_pids=() bg_outs=()
+for phase in $expanded; do
+  case "$phase" in
+    unit-affected|cmd-pc-unit)
+      out="/work/scratch/phase-${phase}.out"
+      run_phase "$phase" > "$out" 2>&1 &
+      bg_pids+=("$!"); bg_outs+=("$out") ;;
+    *) run_phase "$phase" || overall=1 ;;
+  esac
+done
+for i in "${!bg_pids[@]}"; do
+  wait "${bg_pids[$i]}" || overall=1
+  cat "${bg_outs[$i]}"
+done
+exit "$overall"
+INNER
 docker volume create plasma-city-gocache >/dev/null
 docker run --rm -v plasma-city-gocache:/cache "$test_image" chown "$(id -u):$(id -g)" /cache
+docker volume create "$vol_tmp" >/dev/null
+docker volume create "$vol_vartmp" >/dev/null
+docker run --rm -v "$vol_tmp:/t1" -v "$vol_vartmp:/t2" "$test_image" chmod 1777 /t1 /t2
 docker run --rm \
+  --name "plasma-city-test-${remote_dir##*/}" \
+  --cpuset-cpus "$cpuset" \
   -u "$(id -u):$(id -g)" \
-  -e HOME=/work/.home -e USER=plasma -e LOGNAME=plasma \
+  -e HOME=/home/plasma -e USER=plasma -e LOGNAME=plasma \
+  -e PHASES="$phases" \
+  -e PC_TEST_LOCAL_CPUS="$half_cpus" \
+  -e HOST_LOAD_NOTE="$host_load_note" \
   -e GOCACHE=/cache/go-build \
   -e GOMODCACHE=/cache/go-mod \
   -e GOFLAGS=-buildvcs=false \
+  -e GOTMPDIR=/work/scratch/gotmp \
   -v "$HOME/${remote_dir}:/work/src" \
+  -v "$scratch:/work/scratch" \
   -v plasma-city-gocache:/cache \
   -w /work/src \
-  --tmpfs /work/.home:exec,uid="$(id -u)",gid="$(id -g)" \
-  --tmpfs /tmp:exec,size=8g \
-  --tmpfs /var/tmp:exec,mode=1777,size=8g \
-  "$test_image" bash -euo pipefail -c '
-    mkdir -p "$HOME/bin"; export PATH="$HOME/bin:$PATH"
-    git config --global user.email test@plasma.local
-    git config --global user.name plasma-test
-    git config --global init.defaultBranch main
-    git init -q . && git add -A >/dev/null 2>&1 && git commit -qm snapshot >/dev/null 2>&1 || true
-    set -a; . ./deps.env; set +a
-    DOLT_INSTALL_BIN_DIR="$HOME/bin" .github/scripts/install-dolt-archive.sh "$DOLT_VERSION" >/dev/null
-    BD_INSTALL_BIN_DIR="$HOME/bin" .github/scripts/install-bd-archive.sh "$BD_VERSION" >/dev/null
-    make build
-    make '"$target"'
-  '
+  -v "$vol_tmp:/tmp" \
+  -v "$vol_vartmp:/var/tmp" \
+  --tmpfs /home/plasma:exec,mode=0755,uid="$(id -u)",gid="$(id -g)" \
+  "$test_image" bash /work/scratch/run.sh
 REMOTE
-status=$?
+status=${PIPESTATUS[0]}
 set -e
 
 elapsed=$(( $(date +%s) - start ))
 if [ "$keep" -eq 0 ]; then
-  ssh -o BatchMode=yes "$host" "rm -rf ~/${remote_dir}" || true
+  # Tests leave read-only dirs (Go module copies) under the scratch temp dirs.
+  host_cmd "chmod -R u+w ~/${remote_dir} ~/${remote_dir}.scratch 2>/dev/null; rm -rf ~/${remote_dir} ~/${remote_dir}.scratch; docker volume rm -f plasma-city-tmp-${short}-${mode} plasma-city-vartmp-${short}-${mode} >/dev/null" || true
 fi
 
-fails=$(grep -E -- '^--- FAIL|^FAIL\s' "$log" | sort -u | head -20 || true)
-result=$([ "$status" -eq 0 ] && echo "PASS" || echo "FAIL (exit ${status})")
+fails=$(grep -aE -- '^--- FAIL|^FAIL\s|^panic: test timed out' "$log" | sort -u | head -60 || true)
+phase_rows=$(grep -aE '^remote-test-phase:' "$log" | while read -r _ name st secs cmd; do
+  res=$([ "$st" -eq 0 ] && echo PASS || echo "FAIL (exit ${st})")
+  printf '| %s | `%s` | %s | %dm %ds |\n' "$name" "$cmd" "$res" $((secs / 60)) $((secs % 60))
+done)
+[ -n "$phase_rows" ] || phase_rows="| (none) | setup or \`make build\` failed; see log | FAIL | - |"
+# A run whose only failures are listed in scripts/remote-test-known-failures
+# (failing on plasma-main, tracked separately) passes. Anything else - an
+# unlisted test, a build failure, a timeout, a panic, a phase that failed
+# without a failing test - keeps it failing.
+known_only=0
+if [ "$status" -ne 0 ]; then
+  known_list=$(git show "${sha}:scripts/remote-test-known-failures" 2>/dev/null || cat "${self_dir}/remote-test-known-failures" 2>/dev/null || true)
+  known_list=$(printf '%s\n' "$known_list" | grep -E '^Test' || true)
+  failed_top=$(grep -aoE -- '^--- FAIL: Test[A-Za-z0-9_]+ ' "$log" | awk '{print $3}' | sort -u || true)
+  unknown=$(comm -23 <(printf '%s\n' "$failed_top" | grep . || true) <(printf '%s\n' "$known_list" | sort -u) || true)
+  hard=$(grep -aE -- '\[build failed\]|^panic: |no space left on device|^remote-test: unknown phase' "$log" | head -1 || true)
+  phase_fail_without_test=0
+  # Every failing phase must show at least one failing test.
+  while read -r _ name st _; do
+    [ "$st" -eq 0 ] && continue
+    awk -v n="$name" '$0 ~ "^=== remote-test phase " n ":" {p=1; next} /^remote-test-phase:/ {p=0} p && /^--- FAIL: Test/ {f=1} END {exit !f}' "$log" ||
+      phase_fail_without_test=1
+  done < <(grep -aE '^remote-test-phase:' "$log")
+  if [ -n "$failed_top" ] && [ -z "$unknown" ] && [ -z "$hard" ] && [ "$phase_fail_without_test" -eq 0 ]; then
+    known_only=1
+    status=0
+  fi
+fi
+if [ "$known_only" -eq 1 ]; then
+  result="PASS (known failures only: $(printf '%s' "$failed_top" | tr '\n' ' '))"
+else
+  result=$([ "$status" -eq 0 ] && echo "PASS" || echo "FAIL (exit ${status})")
+fi
+
+selection_row=""
+selected_block=""
+if [ "$mode" = affected ]; then
+  sel_line=$(grep -a -m1 '^remote-test-select:' "$log" || true)
+  sel_desc=$(printf '%s' "$sel_line" | cut -d' ' -f4-)
+  nchanged=$(printf '%s' "$changed" | grep -c . || true)
+  selection_row="| selection | ${nchanged} file(s) changed since \`${base:0:9}\` → ${sel_desc:-?} |"
+  selected=$(grep -a '^remote-test-selected:' "$log" | sed 's/^remote-test-selected: //' || true)
+  if [ -n "$selected" ]; then
+    selected_block="
+
+<details><summary>selected packages</summary>
+
+\`\`\`
+${selected}
+\`\`\`
+</details>"
+  fi
+fi
 
 summary=$(cat <<EOF
 ### remote-test: ${result}
@@ -122,10 +467,16 @@ summary=$(cat <<EOF
 |---|---|
 | commit | \`${sha}\` (${branch}) |
 | host | \`${host}\` · \`${image}\` |
-| command | \`make build && make ${target}\` |
-| time | $((elapsed / 60))m $((elapsed % 60))s |
+| mode | ${mode} (${phases}) |
+${selection_row:+${selection_row}
+}| time | $((elapsed / 60))m $((elapsed % 60))s (total, incl. copy and \`make build\`) |
+
+| phase | command | result | time |
+|---|---|---|---|
+${phase_rows}
 EOF
 )
+summary="${summary}${selected_block}"
 if [ -n "$fails" ]; then
   summary="${summary}
 
@@ -141,6 +492,9 @@ echo
 echo "$summary"
 echo
 echo "full log: $log"
+if [ -n "${REMOTE_TEST_SUMMARY_FILE:-}" ]; then
+  printf '%s\n' "$summary" > "$REMOTE_TEST_SUMMARY_FILE"
+fi
 
 if [ -n "$pr" ]; then
   printf '%s\n' "$summary" | gh pr comment "$pr" --body-file - >/dev/null

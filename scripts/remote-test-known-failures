@@ -1,0 +1,17 @@
+# Top-level tests that fail on plasma-main and are tracked separately
+# (AGENTS.md "Testing before merge"). scripts/remote-test reports a run whose
+# only failures are listed here as "PASS (known failures only)". Remove a line
+# when its test is fixed; never add one to get a PR merged.
+#
+# cmd/pc: schemas/ready/result.schema.json lacks await_id, await_type,
+# external_ref, timeout.
+TestReadyResultSchemaDescribesTheEmittedArray
+# cmd/pc: 8 API operations without contract coverage or waiver.
+TestAPIContractSuite
+# cmd/pc: the emitting class store drops AddComment/Comments.
+TestEmittingClassStoreKeepsEveryEngineCapability
+# cmd/pc (integration tag): pc.routed_to not set through the real-minter path.
+TestCapstoneIntegrationRealMinter
+# test/dashport: run detail returns 422 "run is not a graph.v2 run".
+TestAnchorRunProjection
+TestCompletedRunProjection
