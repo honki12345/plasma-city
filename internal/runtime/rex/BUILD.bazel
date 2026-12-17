@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "client.go",
         "idle.go",
+        "interaction.go",
         "keys.go",
         "launch.go",
         "process.go",
@@ -26,7 +27,9 @@ go_test(
     srcs = [
         "conformance_test.go",
         "fakerex_test.go",
+        "interaction_test.go",
         "live_claude_test.go",
+        "live_pi_test.go",
         "live_test.go",
         "provider_test.go",
         "testenv_import_test.go",

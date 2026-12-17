@@ -95,6 +95,93 @@ To run agents on a remote Linux machine, use a remote Rex server:
 > — on the machine that runs Plasma City, not on the remote host. Fixing this
 > is out of scope for the tmux removal.
 
+## Dialogs that wait for you
+
+When an agent stops on a dialog, Plasma City reports it as a **pending
+interaction** (`GET /v0/city/{city}/session/{id}/pending`, the dashboard's
+*needs you* badge on the Agents page) and lets you answer it remotely
+(`POST .../session/{id}/respond`, the dashboard's *Approve* / *Deny*
+buttons).
+
+- **The program says what is pending.** Rex keeps the newest
+  [Program Status Protocol](https://www.superlogical.com/rex/docs/build/program-status)
+  (OSC 7501) report of each tab. A `state=blocked` report made by the tab's
+  current program is reported as pending: `kind=permission` as an
+  `approval`, `kind=question` as a `question`, `kind=auth` as `auth`, with the
+  report's message as the prompt. A stale report left by a program that has
+  since exited is ignored. With no report, a selector at the bottom of the
+  tab still counts as a pending question.
+- **Answers pick options by label, never by position:**
+  - `approve` picks `Yes`, or `Trust (this session only)` on Pi's
+    project-trust prompt (trust is granted for that run only; Pi's
+    `trust.json` is not changed);
+  - `deny` picks `No`, `Do not trust (this session only)` or `Cancel`;
+  - `{"action": "select", "text": "<option label>"}` picks any option;
+  - a text input takes `{"action": "text", "text": "…"}`.
+
+  The cursor is moved to the option and checked on screen before Enter is
+  pressed; if no single option matches, nothing is sent. Pass the
+  `request_id` you got from `pending`: if another dialog is showing by then,
+  the answer is refused instead of landing on it. A login (`auth`) is never
+  answered remotely; answer it in the Rex app.
+- While something is pending, nudges are refused (typing into a dialog could
+  pick one of its options); `--delivery=wait-idle` queues them until it is
+  answered.
+
+**Pi.** Pi reports every dialog it opens over OSC 7501. It has no per-tool
+permission prompt. The dialogs it can open are its startup *Trust project
+folder?* prompt — which Plasma City's Pi agents skip by running with
+`--approve` (`args_append = ["--approve"]`) — a *Session cwd does not exist*
+prompt when a resumed session's folder is gone, a provider login, and
+whatever selectors or inputs Pi extensions open. With `--approve`, a Pi
+agent normally never waits on a dialog.
+
+## Interrupting a Pi turn
+
+`pc session submit <id> "…" --intent interrupt_now` (and the dashboard's
+*Stop* followed by a new message) on a Pi agent stops the agent, removes the
+interrupted turn from Pi's session transcript, starts Pi again in the same
+tab on the same session, and delivers only the new message. The interrupted
+request is not answered afterwards. This takes about as long as a Pi start
+(tens of seconds); Pi has no in-place cancel that would make the next message
+safe to type.
+
+## Idle sleep
+
+Rex reports activity but not whether you are looking at a tab, so the Rex
+runtime supports **time-based idle sleep only**:
+
+- An agent's last activity is the newer of its last OSC 7501 report
+  (`working` counts as active right now) and the last change of its screen.
+  `sleep_after_idle` counts from there. A sleeping agent's tab is closed and
+  its session wakes again on demand (work, a message, `pc session pin`).
+- **Whether you are watching is not detected.** Rex does not always assign a
+  tab you merely have open to your client, so Plasma City cannot tell an
+  agent you are reading from an abandoned one.
+- Because of that, idle sleep applies to **non-interactive agents**
+  (`attach = false`) only. For interactive agents (the default) it is turned
+  off and `pc config explain` shows `interactive_capability_insufficient`;
+  `[session_sleep]` interactive values have no effect on Rex.
+- Pool workers whose prompt runs `pc hook --claim --drain-ack` already end
+  themselves when there is no work; idle sleep is for agents that stay up
+  between turns.
+- Recommended: `sleep_after_idle = "30m"` for background Pi agents
+  (`attach = false`), the same as `[session_sleep] non_interactive`. Go no
+  lower than `"10m"`: a long tool call can leave the screen quiet for minutes,
+  and Pi reports `working` only while its run is active. Use `"off"` for
+  agents you want to keep warm.
+
+```toml
+[session_sleep]
+non_interactive = "30m"
+
+[[agent]]
+name = "worker"
+provider = "pi"
+attach = false
+sleep_after_idle = "30m"   # per agent, overrides [session_sleep]
+```
+
 ## Key names
 
 Nudges and `pc session` key sends use the familiar tmux-style key names
