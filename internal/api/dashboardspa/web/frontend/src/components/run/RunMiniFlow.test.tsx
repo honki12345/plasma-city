@@ -91,6 +91,6 @@ describe('RunMiniFlow', () => {
       step('반영', 'pending'),
     ];
     render(<RunMiniFlow path={path} label="x" />);
-    expect(screen.getByText(RUN_RULES.miniNow('검증·리뷰', '검증 테스트실패, 리뷰 수정필수', 'fix'))).toBeTruthy();
+    expect(screen.getByText(RUN_RULES.miniNow('검증·리뷰', '검증 테스트실패, 리뷰 수정필수', RUN_RULES.miniHelper.fix))).toBeTruthy();
   });
 });

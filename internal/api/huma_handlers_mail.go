@@ -709,3 +709,17 @@ func (s *Server) humaHandleMailDelete(ctx context.Context, input *MailDeleteInpu
 	resp.Body.Status = "deleted"
 	return resp, nil
 }
+
+// humaHandleMailSuggestSubject suggests a subject for a mail body with the
+// city's default provider (the same one-shot call that names new sessions),
+// falling back to the shortened body. Read-only: nothing is stored.
+func (s *Server) humaHandleMailSuggestSubject(_ context.Context, input *MailSuggestSubjectInput) (*MailSuggestSubjectOutput, error) {
+	out := &MailSuggestSubjectOutput{}
+	subject, byAI := suggestMailSubject(s.resolveTitleProvider(), input.Body.Body, s.state.CityPath())
+	out.Body.Subject = subject
+	out.Body.Source = "cut"
+	if byAI {
+		out.Body.Source = "ai"
+	}
+	return out, nil
+}

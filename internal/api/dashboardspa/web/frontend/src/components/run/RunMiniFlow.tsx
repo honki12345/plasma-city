@@ -94,7 +94,11 @@ export function RunMiniFlow({ path, label }: { path: PhasePathItem[]; label: str
       </ol>
       {current !== undefined && (
         <p className="mt-1 text-label text-fg-muted">
-          {RUN_RULES.miniNow(current.phase, current.verdict, current.helper)}
+          {RUN_RULES.miniNow(
+            current.phase,
+            current.verdict,
+            current.helper ? RUN_RULES.miniHelper[current.helper] : undefined,
+          )}
         </p>
       )}
     </div>

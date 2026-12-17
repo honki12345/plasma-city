@@ -37,6 +37,35 @@ func generateAndSetTitle(store beads.SessionStore, beadID string, provider *conf
 // Falls back to truncating the message if the provider doesn't support
 // PrintArgs or the subprocess fails.
 func generateTitle(provider *config.ResolvedProvider, message, workDir string) string {
+	return generateTitleWithPrompt(provider, titlePrompt, message, workDir, titleGenerateTimeout)
+}
+
+// mailSubjectPrompt asks for a mail subject in the body's language (the
+// dashboard's 「제목 제안」).
+// mailSubjectTimeout is longer than the session-title one: an agent CLI such as
+// Pi takes 15-20s to start and answer once, and the person is waiting on it.
+const mailSubjectTimeout = 30 * time.Second
+
+const mailSubjectPrompt = `Write a short subject line for the following mail body, in the same language as the body (Korean body → Korean subject, about 10-30 characters). Name the concrete thing being asked or reported. Output ONLY the subject text, no quotes, nothing else.
+Body: `
+
+// suggestMailSubject returns a subject for a mail body and whether the
+// provider produced it (false = the body was cut short instead).
+func suggestMailSubject(provider *config.ResolvedProvider, body, workDir string) (string, bool) {
+	body = strings.TrimSpace(body)
+	if body == "" {
+		return "", false
+	}
+	cut := truncateTitle(body)
+	got := strings.TrimSpace(generateTitleWithPrompt(provider, mailSubjectPrompt, body, workDir, mailSubjectTimeout))
+	got = strings.Trim(strings.SplitN(got, "\n", 2)[0], " \"'「」")
+	if got == "" || got == cut {
+		return cut, false
+	}
+	return got, true
+}
+
+func generateTitleWithPrompt(provider *config.ResolvedProvider, prompt, message, workDir string, timeout time.Duration) string {
 	if provider == nil || len(provider.PrintArgs) == 0 {
 		return truncateTitle(message)
 	}
@@ -48,9 +77,9 @@ func generateTitle(provider *config.ResolvedProvider, message, workDir string) s
 		args = append(args, modelArgs...)
 	}
 	args = append(args, provider.PrintArgs...)
-	args = append(args, titlePrompt+message)
+	args = append(args, prompt+message)
 
-	ctx, cancel := context.WithTimeout(context.Background(), titleGenerateTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, provider.Command, args...)

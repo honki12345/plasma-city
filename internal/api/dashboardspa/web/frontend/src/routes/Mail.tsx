@@ -17,6 +17,7 @@ import { ComposeModal } from '../components/mail/ComposeModal';
 import { MailPartyName } from '../components/mail/MailPartyName';
 import { ThreadMessage } from '../components/mail/ThreadMessage';
 import { AttachmentDrop } from '../components/mail/AttachmentDrop';
+import type { ComposeSeed } from '../components/mail/ComposeModal';
 import { bodyWithAttachments, type MailAttachment } from '../lib/mailAttachments';
 import { clearMailDraft, loadMailDraft, saveMailDraft } from '../lib/mailDrafts';
 import { useAgentNames } from '../contexts/AgentNamesContext';
@@ -31,7 +32,7 @@ import { useGcEventRefresh } from '../hooks/useGcEvents';
 import { isMailEvent, LIVE_COALESCE_MS, MAIL_EVENT_PREFIXES } from '../hooks/liveRefresh';
 import { mailProject } from '../hooks/projectOf';
 import { formatRelative } from '../hooks/time';
-import { MAIL } from '../lib/ko/mail';
+import { MAIL, MAIL_FORWARD } from '../lib/ko/mail';
 import {
   DEFAULT_MAIL_HISTORY_LIMIT,
   DEFAULT_MAIL_HISTORY_WINDOW,
@@ -205,6 +206,8 @@ export function MailPage() {
   const [actionInFlight, setActionInFlight] = useState<MailAction | null>(null);
 
   const [composing, setComposing] = useState(false);
+  /** 전달로 연 새 메일 창의 원 메일 내용(null = 그냥 새 메일). */
+  const [forwardSeed, setForwardSeed] = useState<ComposeSeed | null>(null);
 
   // Bulk read-state selection (plasmacity-dashboard-mp3g). Lives in component
   // state only; switching mailbox or reading-as identity clears it (different
@@ -730,6 +733,18 @@ export function MailPage() {
                     tone="quiet"
                     size="sm"
                     title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                    disabled={readOnly || !viewingAs.isOperator}
+                    onClick={() => {
+                      setForwardSeed(forwardSeedFor(threadFor));
+                      setComposing(true);
+                    }}
+                  >
+                    {MAIL_FORWARD.button}
+                  </Button>
+                  <Button
+                    tone="quiet"
+                    size="sm"
+                    title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
                     disabled={readOnly || actionInFlight !== null}
                     onClick={() => void runMailAction('archive')}
                   >
@@ -788,9 +803,14 @@ export function MailPage() {
 
       <ComposeModal
         open={composing}
-        onClose={() => setComposing(false)}
+        seed={forwardSeed}
+        onClose={() => {
+          setComposing(false);
+          setForwardSeed(null);
+        }}
         onSent={() => {
           setComposing(false);
+          setForwardSeed(null);
           // The mail.sent event also re-reads; this covers a closed stream.
           if (box !== 'inbox') void refresh();
         }}
@@ -1017,4 +1037,23 @@ function MailSidePanel({
       {children}
     </aside>
   );
+}
+
+/** 전달할 메일을 새 메일 창의 처음 내용으로: 「전달: 제목」, 본문 위에 원 메일 머리말. */
+export function forwardSeedFor(mail: SupervisorMailItem): ComposeSeed {
+  const when = Number.isFinite(Date.parse(mail.created_at))
+    ? new Date(mail.created_at).toLocaleString('ko-KR', { hourCycle: 'h23' })
+    : mail.created_at;
+  const body = [
+    '',
+    '',
+    MAIL_FORWARD.header,
+    MAIL_FORWARD.from(mail.from),
+    MAIL_FORWARD.to(mail.to),
+    MAIL_FORWARD.at(when),
+    MAIL_FORWARD.subjectLine(mail.subject),
+    '',
+    mail.body,
+  ].join('\n');
+  return { key: mail.id, subject: MAIL_FORWARD.subject(mail.subject), body };
 }
