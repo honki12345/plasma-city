@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useSearchParams } from 'react-router-dom';
 import { isPoolWorkerSender, selectOperatorActionableUnread } from 'gas-city-dashboard-shared';
 import { formatApiError } from '../api/client';
-import { formatMailSender } from '../lib/mailSender';
 import { useCachedData } from '../hooks/useCachedData';
 import { useAttentionModel } from '../attention/context';
 import { attentionDataProps, resourceAttentionSeverity } from '../attention/routeHighlight';
@@ -15,7 +14,9 @@ import { SseIndicator } from '../components/SseIndicator';
 import { type TableColumn } from '../components/Table';
 import { AgentPanel } from '../components/AgentPanel';
 import { ComposeModal } from '../components/mail/ComposeModal';
+import { MailPartyName } from '../components/mail/MailPartyName';
 import { ThreadMessage } from '../components/mail/ThreadMessage';
+import { useAgentNames } from '../contexts/AgentNamesContext';
 import { Field } from '../components/Field';
 import { useNow } from '../contexts/NowContext';
 import { useOperatorConfig } from '../contexts/OperatorConfigContext';
@@ -134,6 +135,13 @@ export function MailPage() {
     () => listSupervisorMail(box, viewingAs.alias, operator, historyLimit, historyWindow, now),
   );
   const items = useMemo(() => mailData?.items ?? [], [mailData]);
+  // Agents by name without the pack prefix ("reviewer") in the sender column
+  // and thread; a sender session the name book has not seen yet re-reads it.
+  const mailIdentities = useMemo(
+    () => [...new Set(items.flatMap((m) => [m.from, m.to]))].sort(),
+    [items],
+  );
+  const { party: mailParty } = useAgentNames(mailIdentities);
   const answered = useMemo<ReadonlySet<string>>(
     () => new Set(mailData?.answered_ids ?? []),
     [mailData],
@@ -335,10 +343,8 @@ export function MailPage() {
         key: 'from',
         label: MAIL.colFrom,
         sortable: true,
-        sortValue: (r) => formatMailSender(r.from),
-        render: (r) => (
-          <span className="text-fg-muted whitespace-nowrap">{formatMailSender(r.from)}</span>
-        ),
+        sortValue: (r) => mailParty(r.from).label,
+        render: (r) => <MailPartyName raw={r.from} className="text-fg-muted whitespace-nowrap" />,
         className: 'w-36 whitespace-nowrap',
       },
       {
@@ -375,7 +381,7 @@ export function MailPage() {
         align: 'right',
       },
     ],
-    [now],
+    [mailParty, now],
   );
 
   const aliasLabel = useMemo(
@@ -417,11 +423,23 @@ export function MailPage() {
   // between inbox and sent (different mental models). The operator inbox
   // opens on "to answer" only; the all box and the read chip still show
   // answered mail.
+  // Search also matches the shown sender / recipient ("reviewer", "나") and
+  // the full name behind it ("inbox.reviewer").
+  const mailSearchOf = useCallback(
+    (m: SupervisorMailItem) => [
+      ...MAIL_SEARCH_FIELDS(m),
+      ...[m.from, m.to].flatMap((raw) => {
+        const party = mailParty(raw);
+        return [party.label, party.title];
+      }),
+    ],
+    [mailParty],
+  );
   const filters = useListFilters<SupervisorMailItem>({
     viewKey: `mail:${box}`,
     rows: items,
     projectOf: mailProject,
-    searchOf: MAIL_SEARCH_FIELDS,
+    searchOf: mailSearchOf,
     chips: mailChips,
     initialActiveChipIds: box === 'inbox' && viewingAs.isOperator ? [NEEDS_YOU_CHIP_ID] : [],
   });

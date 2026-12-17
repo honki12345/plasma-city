@@ -167,7 +167,11 @@ export interface SupervisorApi {
     afterCursor?: string,
     format?: SessionStreamFormat,
   ): string;
-  listSessions(cityName: string): Promise<ListBodySessionResponse>;
+  /**
+   * Every session in the city. `state` filters by session state; "all" adds
+   * closed sessions to the open ones (the default lists open sessions only).
+   */
+  listSessions(cityName: string, state?: string): Promise<ListBodySessionResponse>;
   sessionPending(cityName: string, sessionId: string): Promise<SessionPendingResponse>;
   respondSession(
     cityName: string,
@@ -491,7 +495,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         Object.keys(query).length > 0 ? query : undefined,
       );
     },
-    async listSessions(cityName) {
+    async listSessions(cityName, state) {
       // The dashboard session views want every session. Walk the keyset pages
       // until the server stops minting next_cursor and merge them, so a fleet
       // larger than one server-cap page is fully listed instead of silently
@@ -508,7 +512,11 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           getV0CityByCityNameSessions({
             client,
             path: { cityName },
-            query: cursor === undefined ? { limit: 1000 } : { limit: 1000, cursor },
+            query: {
+              limit: 1000,
+              ...(cursor === undefined ? {} : { cursor }),
+              ...(state === undefined ? {} : { state }),
+            },
           }) as Promise<SupervisorResult<ListBodySessionResponse>>,
           'pc supervisor sessions response was empty',
         );

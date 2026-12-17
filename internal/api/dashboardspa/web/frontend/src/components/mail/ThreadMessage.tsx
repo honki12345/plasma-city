@@ -1,6 +1,6 @@
 import { StatusBadge } from '../StatusBadge';
 import { PROMPT_INJECTION_NOTICE } from '../../lib/constants';
-import { formatMailRecipient } from '../../lib/mailSender';
+import { MailPartyName } from './MailPartyName';
 import type { AttentionSeverity } from '../../attention/compose';
 import type { SupervisorMailItem } from '../../supervisor/mailReads';
 
@@ -18,9 +18,9 @@ export function ThreadMessage({
     >
       <header className="flex items-baseline justify-between gap-3">
         <div className="text-label uppercase tracking-wider text-fg-muted min-w-0 [overflow-wrap:anywhere]">
-          <span className="text-fg font-medium">{formatMailRecipient(message.from)}</span>
+          <MailPartyName raw={message.from} className="text-fg font-medium" />
           <span className="mx-1.5 text-fg-faint">→</span>
-          <span>{formatMailRecipient(message.to)}</span>
+          <MailPartyName raw={message.to} />
         </div>
         <span className="text-label uppercase tracking-wider text-fg-faint tnum">
           {formatAbsolute(message.created_at)}
