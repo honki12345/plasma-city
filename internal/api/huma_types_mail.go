@@ -134,3 +134,19 @@ type MailCountOutput struct {
 		PartialErrors []string `json:"partial_errors,omitempty" doc:"Per-provider errors when partial is true."`
 	}
 }
+
+// MailSuggestSubjectInput is the Huma input for POST /v0/city/{cityName}/mail/suggest-subject.
+type MailSuggestSubjectInput struct {
+	CityScope
+	Body struct {
+		Body string `json:"body" doc:"Mail body to summarize." minLength:"1" maxLength:"16384"`
+	}
+}
+
+// MailSuggestSubjectOutput is the suggested subject.
+type MailSuggestSubjectOutput struct {
+	Body struct {
+		Subject string `json:"subject" doc:"Suggested subject."`
+		Source  string `json:"source" doc:"ai when the city's default provider wrote it, cut when the body was shortened instead." enum:"ai,cut"`
+	}
+}

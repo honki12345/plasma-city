@@ -10,6 +10,7 @@ const agentsMock = vi.hoisted(() => vi.fn());
 
 vi.mock('../../supervisor/mailWrites', () => ({
   sendSupervisorMail: sendMock,
+  suggestSupervisorMailSubject: vi.fn(async () => ({ subject: '', source: 'cut' })),
 }));
 vi.mock('../../supervisor/agentReads', () => ({
   listSupervisorAgents: agentsMock,
@@ -191,5 +192,62 @@ describe('ComposeModal recipients', () => {
     fireEvent.click(screen.getByRole('button', { name: MAIL_COMPOSE.send }));
     await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
     expect(sendMock.mock.calls[0]?.[0].body).toBe('봐 주세요\n\n첨부: /c/.pc/mail-attachments/x.png');
+  });
+
+  it('suggests a subject from the body after a pause and uses it when clicked', async () => {
+    const suggest = vi.fn(async () => ({ subject: '탭 줄 여백 확인 요청', source: 'ai' }));
+    render(
+      <ReadOnlyProvider readOnly={false}>
+        <ComposeModal open onClose={vi.fn()} onSent={vi.fn()} suggestSubject={suggest} />
+      </ReadOnlyProvider>,
+    );
+    fireEvent.change(await screen.findByLabelText(MAIL_COMPOSE.body), {
+      target: { value: '탭 줄 위아래 여백이 너무 넓어 보여요. 확인 부탁드려요.' },
+    });
+    const chip = await screen.findByRole(
+      'button',
+      { name: MAIL_COMPOSE.applySuggestionLabel('탭 줄 여백 확인 요청') },
+      { timeout: 3000 },
+    );
+    expect(suggest).toHaveBeenCalledTimes(1);
+    fireEvent.click(chip);
+    expect((screen.getByLabelText(MAIL_COMPOSE.subject) as HTMLInputElement).value).toBe(
+      '탭 줄 여백 확인 요청',
+    );
+    expect(screen.queryByRole('button', { name: /제안한 제목 쓰기/ })).toBeNull();
+  });
+
+  it('does not suggest while a subject is already written', async () => {
+    const suggest = vi.fn(async () => ({ subject: 'x', source: 'ai' }));
+    render(
+      <ReadOnlyProvider readOnly={false}>
+        <ComposeModal open onClose={vi.fn()} onSent={vi.fn()} suggestSubject={suggest} />
+      </ReadOnlyProvider>,
+    );
+    fireEvent.change(await screen.findByLabelText(MAIL_COMPOSE.subject), { target: { value: '내 제목' } });
+    fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.body), {
+      target: { value: '본문이 충분히 길게 쓰여 있는 경우입니다.' },
+    });
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(suggest).not.toHaveBeenCalled();
+  });
+
+  it('opens a forward with the original mail and no default recipient', async () => {
+    render(
+      <ReadOnlyProvider readOnly={false}>
+        <ComposeModal
+          open
+          onClose={vi.fn()}
+          onSent={vi.fn()}
+          seed={{ key: 'm9', subject: '전달: 원 제목', body: '\n\n---------- 전달한 메일 ----------\n원 본문' }}
+          suggestSubject={vi.fn(async () => ({ subject: 'x', source: 'cut' }))}
+        />
+      </ReadOnlyProvider>,
+    );
+    expect((await screen.findByLabelText(MAIL_COMPOSE.subject) as HTMLInputElement).value).toBe('전달: 원 제목');
+    expect((screen.getByLabelText(MAIL_COMPOSE.body) as HTMLTextAreaElement).value).toContain('원 본문');
+    await screen.findByRole('checkbox', { name: /mayor/ });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getAllByRole('checkbox').filter((c) => (c as HTMLInputElement).checked)).toHaveLength(0);
   });
 });

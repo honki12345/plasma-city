@@ -8,7 +8,7 @@ import { AgentNamesProvider } from '../contexts/AgentNamesContext';
 import { NowProvider } from '../contexts/NowContext';
 import { buildAgentNameBook } from '../lib/agentNames';
 import { READ_ONLY_CONTROL_TITLE, ReadOnlyProvider } from '../contexts/ReadOnlyContext';
-import { MAIL, MAIL_COMPOSE } from '../lib/ko/mail';
+import { MAIL, MAIL_COMPOSE, MAIL_FORWARD } from '../lib/ko/mail';
 import { MailPage } from './Mail';
 
 interface FetchCall {
@@ -576,6 +576,21 @@ describe('MailPage supervisor reads', () => {
       expect((screen.getByLabelText(MAIL.reply) as HTMLTextAreaElement).value).toBe('쓰던 답장'),
     );
     window.localStorage.clear();
+  });
+
+  it('forwards the opened mail: 전달 opens a new mail with the original quoted', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL_FORWARD.button }));
+
+    expect(
+      ((await screen.findByLabelText(MAIL_COMPOSE.subject)) as HTMLInputElement).value,
+    ).toBe('전달: direct supervisor inbox');
+    const body = (screen.getByLabelText(MAIL_COMPOSE.body) as HTMLTextAreaElement).value;
+    expect(body).toContain(MAIL_FORWARD.header);
+    expect(body).toContain(MAIL_FORWARD.from('mayor'));
+    expect(body).toContain('inbox preview');
   });
 
   it('replies to a thread through the supervisor API as the operator', async () => {

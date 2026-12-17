@@ -69,3 +69,10 @@ export async function replySupervisorMail(
 function mailActionQuery(message: MailActionTarget): { rig: string } | undefined {
   return message.rig === undefined || message.rig.length === 0 ? undefined : { rig: message.rig };
 }
+
+/** A subject for a mail body (the city's default model, or the body cut short). */
+export async function suggestSupervisorMailSubject(
+  body: string,
+): Promise<{ subject: string; source: string }> {
+  return supervisorApi().suggestMailSubject(activeCityOrThrow('suggest mail subject'), body);
+}

@@ -34,6 +34,7 @@ import {
   replyMail as postSupervisorMailReply,
   respondSession as postSupervisorSessionRespond,
   sendMail as postSupervisorMail,
+  suggestMailSubject as postSuggestMailSubject,
 } from 'gas-city-dashboard-shared/pc-supervisor';
 import type {
   Bead,
@@ -138,6 +139,7 @@ export interface SupervisorApi {
     query?: NonNullable<GetV0CityByCityNameFormulasFeedData['query']>,
   ): Promise<FormulaFeedBody>;
   sendMail(cityName: string, body: MailSendInputBody): Promise<Message>;
+  suggestMailSubject(cityName: string, body: string): Promise<{ subject: string; source: string }>;
   mailThread(cityName: string, threadId: string): Promise<MailListBody>;
   markMailRead(
     cityName: string,
@@ -411,6 +413,17 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           ...(query === undefined ? {} : { query }),
         }) as Promise<SupervisorResult<FormulaFeedBody>>,
         'pc supervisor formula feed response was empty',
+      );
+    },
+    suggestMailSubject(cityName, body) {
+      return unwrapSupervisorResult<{ subject: string; source: string }>(
+        postSuggestMailSubject({
+          client,
+          path: { cityName },
+          headers: PC_MUTATION_HEADERS,
+          body: { body },
+        }) as Promise<SupervisorResult<{ subject: string; source: string }>>,
+        'pc supervisor mail subject suggestion response was empty',
       );
     },
     sendMail(cityName, body) {

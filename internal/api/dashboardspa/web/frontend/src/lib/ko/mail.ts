@@ -124,6 +124,11 @@ export const MAIL = {
 /** 새 메일 창(components/mail/ComposeModal.tsx). */
 export const MAIL_COMPOSE = {
   title: '새 메일',
+  forwardTitle: '전달',
+  suggest: '제목 제안 받기',
+  suggestAgain: '다른 제목 제안',
+  suggesting: '제목 만드는 중…',
+  applySuggestionLabel: (subject: string) => `제안한 제목 쓰기: ${subject}`,
   caption: '내 이름으로 보냅니다. 다른 담당 메일함을 보고 있어도 보낸 사람은 바뀌지 않습니다.',
   cancel: COMMON.cancel,
   send: COMMON.send,
@@ -150,7 +155,7 @@ export const MAIL_ATTACH = {
   hint: '사진을 끌어다 놓거나 붙여넣기(⌘V)해도 됩니다',
   dropHere: '여기에 놓으면 첨부됩니다',
   uploading: '올리는 중…',
-  onlyImages: '사진(png·jpg·gif·webp)만 첨부할 수 있습니다',
+  onlyImages: '사진 파일만 첨부할 수 있습니다',
   uploadFailed: '사진 올리기 실패',
   listLabel: '첨부한 사진',
   remove: '빼기',
@@ -162,4 +167,15 @@ export const MAIL_ATTACH = {
 export const MAIL_DRAFT = {
   restored: '쓰던 내용을 불러왔습니다',
   discard: '쓰던 내용 지우기',
+} as const;
+
+/** 메일 전달(routes/Mail.tsx → ComposeModal). */
+export const MAIL_FORWARD = {
+  button: '전달',
+  subject: (subject: string) => (subject.startsWith('전달: ') ? subject : `전달: ${subject}`),
+  header: '---------- 전달한 메일 ----------',
+  from: (who: string) => `보낸 사람: ${who}`,
+  to: (who: string) => `받는 사람: ${who}`,
+  at: (when: string) => `날짜: ${when}`,
+  subjectLine: (subject: string) => `제목: ${subject}`,
 } as const;
