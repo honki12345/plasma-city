@@ -1387,6 +1387,7 @@ describe('supervisor client wrapper', () => {
       listSessions: vi.fn(),
       sessionPending: vi.fn(),
       respondSession: vi.fn(),
+      wakeSession: vi.fn(),
       mailThread: vi.fn(),
       sendMail: vi.fn(),
       createBead: vi.fn(),

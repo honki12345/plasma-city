@@ -326,14 +326,14 @@ test.describe('dashboard render smoke over the seeded corpus', () => {
     // The seeded operator↔agent thread carries two messages (a handoff and the
     // agent's reply). Open it from the "All" box (the operator-scoped Inbox hides
     // the agent-addressed rows), then assert BOTH bodies render in the thread
-    // modal — proof the /mail/thread/{id} read projected the whole thread, not a
+    // side panel — proof the /mail/thread/{id} read projected the whole thread, not a
     // single row. Both thread rows share the subject, so click the first.
     await page.getByRole('button', { name: MAIL.boxLabel('all'), exact: true }).click();
     await page
       .getByRole('row', { name: new RegExp(OPERATOR_MAIL_SUBJECT) })
       .first()
       .click();
-    const thread = page.getByRole('dialog');
+    const thread = page.getByRole('complementary', { name: MAIL.sidePanel });
     await expect(thread.getByRole('heading', { name: OPERATOR_MAIL_SUBJECT })).toBeVisible();
     await expect(thread.getByText(OPERATOR_MAIL_BODY)).toBeVisible();
     await expect(thread.getByText(AGENT_REPLY_BODY)).toBeVisible();

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { isPoolWorkerSender, selectOperatorActionableUnread } from 'gas-city-dashboard-shared';
 import { formatApiError } from '../api/client';
@@ -10,7 +10,6 @@ import { Button } from '../components/Button';
 import { FilterChips } from '../components/FilterChips';
 import { GroupedTable } from '../components/GroupedTable';
 import { ListSearchBar } from '../components/ListSearchBar';
-import { Modal } from '../components/Modal';
 import { PageHeader } from '../components/PageHeader';
 import { type TableColumn } from '../components/Table';
 import { AgentPanel } from '../components/AgentPanel';
@@ -41,8 +40,21 @@ import {
   archiveSupervisorMail,
   markSupervisorMailRead,
   markSupervisorMailUnread,
+  deliverReplyToRecipient,
   replySupervisorMail,
+  type ReplyDelivery,
 } from '../supervisor/mailWrites';
+
+/** Body for a list row: newlines folded so two wrapped lines show as much as possible. */
+function mailPreview(body: string): string {
+  return body.replace(/\s+/g, ' ').trim();
+}
+
+/** Senders that are not an agent session (the operator inbox, automatic runs). */
+function isAgentMailbox(from: string): boolean {
+  const lower = from.trim().toLowerCase();
+  return lower !== '' && lower !== 'human' && lower !== 'controller' && lower !== 'user';
+}
 
 // Mail chips operate on read-state. "Sent" box has no unread concept;
 // the chips still render but their match predicates are box-aware.
@@ -154,6 +166,7 @@ export function MailPage() {
   const [threadLoading, setThreadLoading] = useState(false);
   const openedMessageParam = useRef<string | null>(null);
   const [replyBody, setReplyBody] = useState('');
+  const [replyDelivery, setReplyDelivery] = useState<ReplyDelivery | null>(null);
   const [actionInFlight, setActionInFlight] = useState<MailAction | null>(null);
 
   const [composing, setComposing] = useState(false);
@@ -203,6 +216,11 @@ export function MailPage() {
     void openThread(selectedMessage);
   }, [items, openThread, selectedMessageParam]);
 
+  // A new thread starts without the previous reply's delivery note.
+  useEffect(() => {
+    setReplyDelivery(null);
+  }, [threadFor?.id]);
+
   const runMailAction = useCallback(
     async (action: MailAction) => {
       const message = threadFor;
@@ -228,6 +246,12 @@ export function MailPage() {
           if (body.length === 0) return;
           await replySupervisorMail(message, { body }, operator.operatorWireAlias);
           setReplyBody('');
+          setReplyDelivery({ kind: 'checking' });
+          setReplyDelivery(
+            isAgentMailbox(message.from)
+              ? await deliverReplyToRecipient(message.from)
+              : { kind: 'no-session' },
+          );
           if (message.thread_id) {
             const data = await fetchSupervisorMailThread(
               message.thread_id,
@@ -267,11 +291,13 @@ export function MailPage() {
         sortValue: (r) => r.subject,
         render: (r) => (
           <div className="min-w-0">
-            <p className={`truncate ${r.read ? 'text-fg-muted' : 'text-fg font-medium'}`}>
+            <p
+              className={`line-clamp-2 [overflow-wrap:anywhere] ${r.read ? 'text-fg-muted' : 'text-fg font-medium'}`}
+            >
               {r.subject}
             </p>
-            <p className="text-label uppercase tracking-wider text-fg-faint mt-1 truncate">
-              {r.body.split('\n')[0] ?? ''}
+            <p className="text-label text-fg-faint mt-1 line-clamp-2 [overflow-wrap:anywhere]">
+              {mailPreview(r.body)}
             </p>
           </div>
         ),
@@ -553,77 +579,76 @@ export function MailPage() {
             initialSort={{ key: 'created_at', dir: 'desc' }}
           />
         </div>
-      </div>
 
-      <Modal
-        open={threadFor !== null}
-        onClose={() => setThreadFor(null)}
-        title={threadFor?.subject ?? MAIL.threadTitle}
-        caption={MAIL.threadCaption(aliasLabel, threadItems.length)}
-        widthClass="max-w-3xl"
-        footer={
-          threadFor === null ? null : (
-            <>
-              <Button
-                tone="quiet"
-                size="sm"
-                title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                disabled={readOnly || actionInFlight !== null}
-                onClick={() => void runMailAction(threadFor.read ? 'unread' : 'read')}
-              >
-                {threadFor.read ? MAIL.markUnread : MAIL.markRead}
-              </Button>
-              <Button
-                tone="quiet"
-                size="sm"
-                title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                disabled={readOnly || actionInFlight !== null}
-                onClick={() => void runMailAction('archive')}
-              >
-                {actionInFlight === 'archive' ? MAIL.archiving : MAIL.archive}
-              </Button>
-              <Button
-                tone="accent"
-                size="sm"
-                title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                disabled={replyDisabled}
-                onClick={() => void runMailAction('reply')}
-              >
-                {actionInFlight === 'reply' ? MAIL.replying : MAIL.reply}
-              </Button>
-            </>
-          )
-        }
-      >
-        <div className="space-y-6">
-          {threadLoading ? (
-            <p className="text-fg-muted italic">{MAIL.loadingThread}</p>
-          ) : threadItems.length === 0 && threadFor ? (
-            <ThreadMessage message={threadFor} attentionSeverity={mailSeverity(threadFor)} />
-          ) : (
-            <ol className="space-y-6">
-              {threadItems.map((m) => (
-                <li key={m.id}>
-                  <ThreadMessage message={m} attentionSeverity={mailSeverity(m)} />
-                </li>
-              ))}
-            </ol>
-          )}
-          {threadFor !== null && (
-            <Field label={MAIL.reply} variant="form">
-              <textarea
-                value={replyBody}
-                onChange={(e) => setReplyBody(e.target.value)}
-                rows={5}
-                maxLength={16 * 1024}
-                title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                disabled={readOnly || !viewingAs.isOperator}
-                className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y disabled:opacity-50"
-              />
-            </Field>
-          )}
-        </div>
-      </Modal>
+        {threadFor !== null && (
+          <MailSidePanel
+            message={threadFor}
+            caption={MAIL.threadCaption(aliasLabel, threadItems.length)}
+            onClose={() => setThreadFor(null)}
+            actions={
+              <>
+                <Button
+                  tone="quiet"
+                  size="sm"
+                  title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                  disabled={readOnly || actionInFlight !== null}
+                  onClick={() => void runMailAction(threadFor.read ? 'unread' : 'read')}
+                >
+                  {threadFor.read ? MAIL.markUnread : MAIL.markRead}
+                </Button>
+                <Button
+                  tone="quiet"
+                  size="sm"
+                  title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                  disabled={readOnly || actionInFlight !== null}
+                  onClick={() => void runMailAction('archive')}
+                >
+                  {actionInFlight === 'archive' ? MAIL.archiving : MAIL.archive}
+                </Button>
+              </>
+            }
+          >
+            <div className="space-y-6">
+              {threadLoading ? (
+                <p className="text-fg-muted italic">{MAIL.loadingThread}</p>
+              ) : threadItems.length === 0 ? (
+                <ThreadMessage message={threadFor} attentionSeverity={mailSeverity(threadFor)} />
+              ) : (
+                <ol className="space-y-6" aria-label={MAIL.threadHistory}>
+                  {threadItems.map((m) => (
+                    <li key={m.id}>
+                      <ThreadMessage message={m} attentionSeverity={mailSeverity(m)} />
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <Field label={MAIL.reply} variant="form">
+                <textarea
+                  value={replyBody}
+                  onChange={(e) => setReplyBody(e.target.value)}
+                  rows={5}
+                  maxLength={16 * 1024}
+                  title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                  disabled={readOnly || !viewingAs.isOperator}
+                  className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y disabled:opacity-50"
+                />
+              </Field>
+              <div className="flex items-baseline justify-between gap-4 flex-wrap">
+                <ReplyDeliveryNote delivery={replyDelivery} />
+                <Button
+                  tone="accent"
+                  size="sm"
+                  title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                  disabled={replyDisabled}
+                  onClick={() => void runMailAction('reply')}
+                >
+                  {actionInFlight === 'reply' ? MAIL.replying : MAIL.replySend}
+                </Button>
+              </div>
+            </div>
+          </MailSidePanel>
+        )}
+      </div>
 
       <ComposeModal
         open={composing}
@@ -795,4 +820,70 @@ function mailWindowLabel(window: MailHistoryWindow): string {
 function normalizeSelectedMessageParam(value: string | null): string | null {
   const clean = value?.trim();
   return clean && clean.length > 0 ? clean : null;
+}
+
+/**
+ * The opened thread, beside the list instead of over it: the list stays
+ * visible (and clickable) while the operator reads and answers.
+ */
+function MailSidePanel({
+  message,
+  caption,
+  onClose,
+  actions,
+  children,
+}: {
+  message: SupervisorMailItem;
+  caption: string;
+  onClose: () => void;
+  actions: ReactNode;
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <aside
+      aria-label={MAIL.sidePanel}
+      className="w-full lg:w-[30rem] shrink-0 border-t border-rule pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+    >
+      <header className="flex items-start justify-between gap-3 mb-4">
+        <div className="min-w-0">
+          <h2 className="text-headline font-semibold text-fg [overflow-wrap:anywhere]">
+            {message.subject}
+          </h2>
+          <p className="text-label text-fg-faint mt-1">{caption}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={MAIL.closePanel}
+          className="text-title text-fg-muted hover:text-fg focus-mark leading-none"
+        >
+          ×
+        </button>
+      </header>
+      <div className="flex items-baseline gap-2 mb-6">{actions}</div>
+      {children}
+    </aside>
+  );
+}
+
+function ReplyDeliveryNote({ delivery }: { delivery: ReplyDelivery | null }) {
+  if (delivery === null) return <span />;
+  const tone =
+    delivery.kind === 'delivered' || delivery.kind === 'waking'
+      ? 'text-ok'
+      : delivery.kind === 'sleeping' || delivery.kind === 'unknown'
+        ? 'text-warn'
+        : 'text-fg-muted';
+  return (
+    <p role="status" className={`text-body ${tone} [overflow-wrap:anywhere]`}>
+      {MAIL.replyDelivery(delivery)}
+    </p>
+  );
 }

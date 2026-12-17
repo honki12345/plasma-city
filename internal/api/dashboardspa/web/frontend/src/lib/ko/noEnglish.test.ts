@@ -191,7 +191,10 @@ function scanSource(file: string, src: string, allStrings: boolean): Hit[] {
     } else if (allStrings) {
       const t = literalText(n);
       if (t !== null && !ts.isImportDeclaration(n.parent) && !ts.isLiteralTypeNode(n.parent)) {
-        if (!(ts.isPropertyAssignment(n.parent) && n.parent.name === n)) add(n, t);
+        const isKey = ts.isPropertyAssignment(n.parent) && n.parent.name === n;
+        // switch (d.kind) { case 'waking': … } labels are internal keys, not copy.
+        const isCaseLabel = ts.isCaseClause(n.parent) && n.parent.expression === n;
+        if (!isKey && !isCaseLabel) add(n, t);
       }
     }
     ts.forEachChild(n, visit);

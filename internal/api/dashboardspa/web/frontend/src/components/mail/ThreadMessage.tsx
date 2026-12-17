@@ -17,7 +17,7 @@ export function ThreadMessage({
       className="space-y-3 pb-4 border-b border-rule last:border-0"
     >
       <header className="flex items-baseline justify-between gap-3">
-        <div className="text-label uppercase tracking-wider text-fg-muted truncate">
+        <div className="text-label uppercase tracking-wider text-fg-muted min-w-0 [overflow-wrap:anywhere]">
           <span className="text-fg font-medium">{formatMailSender(message.from)}</span>
           <span className="mx-1.5 text-fg-faint">→</span>
           <span>{formatMailRecipient(message.to)}</span>
@@ -26,9 +26,9 @@ export function ThreadMessage({
           {formatAbsolute(message.created_at)}
         </span>
       </header>
-      <p className="text-title font-semibold text-fg">{message.subject}</p>
+      <p className="text-title font-semibold text-fg [overflow-wrap:anywhere]">{message.subject}</p>
       <StatusBadge tone="warn" label={PROMPT_INJECTION_NOTICE} />
-      <pre className="text-body whitespace-pre-wrap leading-relaxed text-fg overflow-x-auto">
+      <pre className="text-body whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed text-fg">
         {message.body}
       </pre>
     </article>

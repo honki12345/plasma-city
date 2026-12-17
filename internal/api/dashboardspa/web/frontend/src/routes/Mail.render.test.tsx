@@ -223,6 +223,28 @@ function stubFetch() {
           201,
         );
       }
+      if (url.startsWith('/v0/city/test-city/sessions')) {
+        return jsonResponse({
+          items: [
+            {
+              id: 'sess-mayor',
+              alias: 'mayor',
+              session_name: 'mayor',
+              title: 'mayor',
+              template: 'mayor',
+              provider: 'pi',
+              state: 'asleep',
+              running: false,
+              attached: false,
+              created_at: '2026-06-01T09:00:00Z',
+            },
+          ],
+          total: 1,
+        });
+      }
+      if (url === '/v0/city/test-city/session/sess-mayor/wake' && method === 'POST') {
+        return jsonResponse({ status: 'ok', id: 'sess-mayor' });
+      }
       throw new Error(`unexpected fetch: ${url}`);
     }),
   );
@@ -474,7 +496,7 @@ describe('MailPage supervisor reads', () => {
     fireEvent.change(await screen.findByLabelText(MAIL.reply), {
       target: { value: 'got it' },
     });
-    fireEvent.click(await screen.findByRole('button', { name: MAIL.reply }));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL.replySend }));
 
     await waitFor(() => {
       expect(fetchCalls).toContainEqual({
@@ -487,6 +509,18 @@ describe('MailPage supervisor reads', () => {
         gcRequest: 'dashboard',
       });
     });
+    // The recipient (mayor) is asleep, so the reply wakes its session and says so.
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/session/sess-mayor/wake',
+        body: undefined,
+        gcRequest: 'dashboard',
+      });
+    });
+    expect(
+      await screen.findByText(MAIL.replyDelivery({ kind: 'waking', session: 'mayor' })),
+    ).toBeTruthy();
   });
 
   it('disables Compose and surfaces a read-only affordance in read-only mode', async () => {
@@ -513,9 +547,9 @@ describe('MailPage supervisor reads', () => {
     expect((screen.getByRole('button', { name: MAIL.archive }) as HTMLButtonElement).disabled).toBe(
       true,
     );
-    expect((screen.getByRole('button', { name: MAIL.reply }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect(
+      (screen.getByRole('button', { name: MAIL.replySend }) as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 
   it('keeps Compose active when the dashboard is writable', async () => {
@@ -602,7 +636,7 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
       screen.getByRole('checkbox', { name: MAIL.selectMail('direct supervisor inbox') }),
     );
     expect(screen.getByText(MAIL.selected(1))).toBeTruthy();
-    // Toggling a row checkbox must not open the thread modal (no Reply field).
+    // Toggling a row checkbox must not open the thread panel (no Reply field).
     expect(screen.queryByLabelText(MAIL.reply)).toBeNull();
   });
 

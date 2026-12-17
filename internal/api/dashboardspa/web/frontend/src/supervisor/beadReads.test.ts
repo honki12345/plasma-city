@@ -46,6 +46,7 @@ const baseApi: SupervisorApi = {
   listSessions: vi.fn(),
   sessionPending: vi.fn(),
   respondSession: vi.fn(),
+  wakeSession: vi.fn(),
   sessionTranscript: vi.fn(),
   workflowRun: vi.fn(),
   formulaDetail: vi.fn(),
