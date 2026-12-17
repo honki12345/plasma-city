@@ -258,6 +258,40 @@ describe('useRunSummarySubscription / RunSummaryProvider (plasmacity-dashboard-2
     expect(screen.getByTestId('page').textContent).toBe('fresh:1');
   });
 
+  it('refreshes at the floor edge for an event inside the debounce floor (no dropped last change)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(
+        <RunSummaryProvider>
+          <Consumer label="badge" />
+        </RunSummaryProvider>,
+      );
+      await waitFor(() => expect(mockFull).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(screen.getByTestId('badge').textContent).toBe('fresh:0'));
+
+      // One event refreshes at once...
+      await act(async () => {
+        lastHookCall.onMatch?.();
+      });
+      await waitFor(() => expect(mockActive).toHaveBeenCalledTimes(1));
+
+      // ...and the burst's last change, inside the 10s floor, is not dropped:
+      // it lands when the floor ends, with no later event needed.
+      mockActive.mockResolvedValue(buildRunSource('fresh', 1));
+      await act(async () => {
+        lastHookCall.onMatch?.();
+      });
+      expect(mockActive).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      await waitFor(() => expect(screen.getByTestId('badge').textContent).toBe('fresh:1'));
+      expect(mockActive).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps the last-good summary as stale when a refresh errors (no blank on transient timeout)', async () => {
     // The /runs UX bug: first paint renders lanes, then a background refresh
     // times out under city load and used to OVERWRITE the good render with the

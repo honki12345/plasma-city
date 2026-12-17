@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { HealthPage } from './Health';
@@ -14,6 +14,13 @@ import type {
 } from 'gas-city-dashboard-shared';
 import { supervisorApiForRequestBudget } from '../supervisor/client';
 import { HEALTH } from '../lib/ko/health';
+import { FRAME } from '../lib/ko/frame';
+import {
+  emitToAllFakeEventSources,
+  FakeEventSource,
+  fakeEventSources,
+  openAllFakeEventSources,
+} from '../test/fakeEventSource';
 
 const mockCityHealth = vi.fn<(cityName: string) => Promise<HealthOutputBody>>();
 const mockSupervisorApiForRequestBudget = supervisorApiForRequestBudget as unknown as Mock;
@@ -22,6 +29,9 @@ vi.mock('../supervisor/client', () => ({
   supervisorApiForRequestBudget: vi.fn(() => ({
     cityHealth: mockCityHealth,
   })),
+  supervisorApi: () => ({
+    cityEventStreamUrl: (city: string) => `/v0/city/${city}/events/stream`,
+  }),
 }));
 
 // plasmacity-dashboard-e0hh: coverage for the absent supervisor.city /
@@ -564,6 +574,32 @@ describe('HealthPage', () => {
     expect(sectionFor(HEALTH.sections.doltNoms)?.getAttribute('data-attention-severity')).toBe(
       'watch',
     );
+  });
+});
+
+describe('HealthPage live readings', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('re-reads the supervisor readings on a controller event, not on the request audit line', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeEventSources.length = 0;
+    vi.stubGlobal('EventSource', FakeEventSource);
+    renderPage();
+    await waitFor(() => expect(mockCityHealth).toHaveBeenCalledTimes(1));
+    act(() => openAllFakeEventSources());
+    expect(await screen.findByText(FRAME.sseLive)).toBeTruthy();
+
+    act(() => emitToAllFakeEventSources({ type: 'supervisor.request' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(mockCityHealth).toHaveBeenCalledTimes(1);
+
+    act(() => emitToAllFakeEventSources({ type: 'controller.stopped' }));
+    await waitFor(() => expect(mockCityHealth).toHaveBeenCalledTimes(2));
   });
 });
 

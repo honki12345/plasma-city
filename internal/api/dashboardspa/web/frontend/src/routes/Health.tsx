@@ -17,6 +17,7 @@ import { useAttentionModel } from '../attention/context';
 import { attentionSectionProps, prefixedAttentionSeverity } from '../attention/routeHighlight';
 import { Button } from '../components/Button';
 import { PageHeader } from '../components/PageHeader';
+import { SseIndicator } from '../components/SseIndicator';
 import { StatusBadge, type StatusTone } from '../components/StatusBadge';
 import type {
   HealthOutputBody,
@@ -26,6 +27,8 @@ import type {
 } from 'gas-city-dashboard-shared/pc-supervisor';
 import { useCachedData } from '../hooks/useCachedData';
 import { useVisibleRefresh } from '../hooks/useVisibleRefresh';
+import { useGcEventRefresh } from '../hooks/useGcEvents';
+import { HEALTH_EVENT_PREFIXES, isHealthEvent, LIVE_COALESCE_MS } from '../hooks/liveRefresh';
 import { formatHumanSize } from '../lib/format';
 import { formatShortDate } from '../hooks/time';
 import { supervisorApiForRequestBudget } from '../supervisor/client';
@@ -130,6 +133,20 @@ export function HealthPage() {
   const adminAttention = prefixedAttentionSeverity(attention, 'health', ['health:dashboard-']);
   const doltNomsAttention = prefixedAttentionSeverity(attention, 'health', ['health:dolt-noms-']);
 
+  // Live: supervisor, controller, store and provider events re-read the
+  // supervisor-side readings at once instead of waiting for the 30s poll. The
+  // host machine readings and tool versions have no event and stay on the poll.
+  const sseState = useGcEventRefresh(
+    HEALTH_EVENT_PREFIXES,
+    () => {
+      void refreshSupervisorHealth();
+      void refreshSupervisorStatus();
+      void refreshRigStoreHealth();
+      void refreshDoltNomsTrend();
+    },
+    { coalesceMs: LIVE_COALESCE_MS.heavy, matches: isHealthEvent },
+  );
+
   useVisibleRefresh(refresh, 30_000);
 
   return (
@@ -139,6 +156,7 @@ export function HealthPage() {
         synopsis={hasAnyData ? buildSynopsis(health, supervisor) : HEALTH.readingSynopsis}
         meta={
           <>
+            <SseIndicator state={sseState} />
             {error && (
               <span className="normal-case text-body text-accent" role="alert">
                 {error}

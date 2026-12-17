@@ -8,6 +8,12 @@ import { BeadAttentionPanel } from '../components/beads/BeadAttentionPanel';
 import type { OperatorConfig } from '../contexts/OperatorConfigContext';
 import type * as SupervisorClient from '../supervisor/client';
 import { SupervisorApiError } from '../supervisor/client';
+import {
+  emitToAllFakeEventSources,
+  FakeEventSource,
+  fakeEventSources,
+  openAllFakeEventSources,
+} from '../test/fakeEventSource';
 import { composeAttention } from './compose';
 import {
   fetchBeadsAttention,
@@ -65,6 +71,7 @@ const mockSupervisorApi = vi.hoisted(() => ({
   listMail: vi.fn(),
   listSessions: vi.fn(),
   sessionPending: vi.fn(),
+  cityEventStreamUrl: vi.fn((city: string) => `/v0/city/${city}/events/stream`),
 }));
 
 vi.mock('../api/client', () => ({
@@ -765,6 +772,41 @@ describe('useLiveAttentionContributors', () => {
     const items = composeAttention(contributors).byDomain.beads.items;
     return <BeadAttentionPanel items={items} onOpen={() => undefined} />;
   }
+
+  it('keeps the header badge live: a mail event re-reads the mailbox, other bead churn the bead reads only', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeEventSources.length = 0;
+    vi.stubGlobal('EventSource', FakeEventSource);
+    try {
+      const { result } = renderHook(() => useLiveAttentionContributors(testOperator, undefined));
+      await waitFor(() => expect(composeAttention(result.current).byDomain.mail.attention).toBe(1));
+      act(() => openAllFakeEventSources());
+      expect(fakeEventSources).toHaveLength(1);
+
+      const mailReads = mockSupervisorApi.listMail.mock.calls.length;
+      const beadReads = mockSupervisorApi.listBeads.mock.calls.length;
+      act(() =>
+        emitToAllFakeEventSources({
+          type: 'bead.updated',
+          payload: { bead: { id: 'B-1', issue_type: 'task' } },
+        }),
+      );
+      await waitFor(() =>
+        expect(mockSupervisorApi.listBeads.mock.calls.length).toBeGreaterThan(beadReads),
+      );
+      expect(mockSupervisorApi.listMail.mock.calls.length).toBe(mailReads);
+
+      // The operator answered elsewhere: the next mailbox read has nothing unread.
+      mockSupervisorApi.listMail.mockResolvedValue({ total: 0, items: [] });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2_600);
+      });
+      act(() => emitToAllFakeEventSources({ type: 'mail.marked_read', subject: 'M-1' }));
+      await waitFor(() => expect(composeAttention(result.current).byDomain.mail.attention).toBe(0));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 function deferred<T>() {

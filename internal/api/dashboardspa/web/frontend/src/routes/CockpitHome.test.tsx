@@ -4,6 +4,14 @@ import type { UsageBody } from 'gas-city-dashboard-shared/pc-supervisor';
 import { MemoryRouter } from 'react-router-dom';
 import type { RunSummarySubscription } from '../runs/runSummarySubscription';
 import { invalidate } from '../api/cache';
+import { FRAME } from '../lib/ko/frame';
+import { COCKPIT } from '../lib/ko/home';
+import {
+  emitToAllFakeEventSources,
+  FakeEventSource,
+  fakeEventSources,
+  openAllFakeEventSources,
+} from '../test/fakeEventSource';
 import { CockpitHomePage } from './CockpitHome';
 
 const mocks = vi.hoisted(() => ({
@@ -21,6 +29,7 @@ vi.mock('../supervisor/client', () => ({
     cityStatus: mocks.cityStatus,
     runCensus: mocks.runCensus,
     listSessions: mocks.listSessions,
+    cityEventStreamUrl: (city: string) => `/v0/city/${city}/events/stream`,
   }),
 }));
 
@@ -223,6 +232,54 @@ describe('<CockpitHomePage>', () => {
     expect(screen.getByRole('link', { name: 'deploy: 7단계 중 7단계, 재시도 2회차' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Worker: 맥락 65% 사용' })).toBeTruthy();
     expect(screen.getByRole('link', { name: '실시간 소식: 정상, 연결됨' })).toBeTruthy();
+  });
+
+  it('follows the event stream: a session event re-reads sessions and status, a bead event status and runs', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeEventSources.length = 0;
+    vi.stubGlobal('EventSource', FakeEventSource);
+    try {
+      render(router(<CockpitHomePage />));
+      await screen.findByRole('status', { name: '오늘 모델 호출: 42' });
+      act(() => openAllFakeEventSources());
+      expect(await screen.findByText(FRAME.sseLive)).toBeTruthy();
+      const before = {
+        sessions: mocks.listSessions.mock.calls.length,
+        status: mocks.cityStatus.mock.calls.length,
+        runs: mocks.runCensus.mock.calls.length,
+        usage: mocks.cityUsage.mock.calls.length,
+      };
+
+      act(() => emitToAllFakeEventSources({ type: 'session.woke', subject: 's1' }));
+      await waitFor(() => expect(mocks.listSessions.mock.calls.length).toBe(before.sessions + 1));
+      expect(mocks.cityStatus.mock.calls.length).toBe(before.status + 1);
+      expect(mocks.runCensus.mock.calls.length).toBe(before.runs);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5_100);
+      });
+      act(() =>
+        emitToAllFakeEventSources({ type: 'bead.updated', payload: { bead: { id: 'b' } } }),
+      );
+      await waitFor(() => expect(mocks.runCensus.mock.calls.length).toBe(before.runs + 1));
+      expect(mocks.cityStatus.mock.calls.length).toBe(before.status + 2);
+      expect(mocks.listSessions.mock.calls.length).toBe(before.sessions + 1);
+      // Usage has no event; it stays on its own poll.
+      expect(mocks.cityUsage.mock.calls.length).toBe(before.usage);
+
+      // Paused instruments hold still.
+      fireEvent.click(screen.getByRole('button', { name: COCKPIT.pauseInstruments }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5_100);
+      });
+      act(() => emitToAllFakeEventSources({ type: 'session.stopped', subject: 's1' }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(mocks.listSessions.mock.calls.length).toBe(before.sessions + 1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('renders the rolling last-24h token, invocation, and cost tiles', async () => {

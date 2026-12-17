@@ -11,6 +11,7 @@ import { FilterChips } from '../components/FilterChips';
 import { GroupedTable } from '../components/GroupedTable';
 import { ListSearchBar } from '../components/ListSearchBar';
 import { PageHeader } from '../components/PageHeader';
+import { SseIndicator } from '../components/SseIndicator';
 import { type TableColumn } from '../components/Table';
 import { AgentPanel } from '../components/AgentPanel';
 import { ComposeModal } from '../components/mail/ComposeModal';
@@ -22,6 +23,8 @@ import { READ_ONLY_CONTROL_TITLE, ReadOnlyBadge, useReadOnly } from '../contexts
 import { useViewingAs } from '../contexts/ViewingAsContext';
 import { displayLabel } from '../hooks/aliasPriority';
 import { useListFilters, type FilterChip } from '../hooks/useListFilters';
+import { useGcEventRefresh } from '../hooks/useGcEvents';
+import { isMailEvent, LIVE_COALESCE_MS, MAIL_EVENT_PREFIXES } from '../hooks/liveRefresh';
 import { mailProject } from '../hooks/projectOf';
 import { formatRelative } from '../hooks/time';
 import { MAIL } from '../lib/ko/mail';
@@ -184,6 +187,11 @@ export function MailPage() {
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [bulkInFlight, setBulkInFlight] = useState<'read' | 'unread' | null>(null);
 
+  // The opened thread, read by the live re-read below through a ref so the
+  // stream callback stays the same while mails are opened and closed.
+  const threadForRef = useRef<SupervisorMailItem | null>(null);
+  threadForRef.current = threadFor;
+
   const openThread = useCallback(
     async (mail: SupervisorMailItem) => {
       setThreadFor(mail);
@@ -220,6 +228,50 @@ export function MailPage() {
     openedMessageParam.current = selectedMessageParam;
     void openThread(selectedMessage);
   }, [items, openThread, selectedMessageParam]);
+
+  // Live: a mail.* event (sent, replied, read, archived, deleted) or a bead.*
+  // event on a message bead re-reads the list — and with it the needs-you
+  // count — and the opened thread. The thread is re-read in place: no loading
+  // swap, no reply reset, so the side panel keeps its scroll and the reply
+  // being typed. The header badge follows through its own subscription
+  // (attention/liveContributors).
+  const refreshOpenThread = useCallback(async () => {
+    const message = threadForRef.current;
+    if (message === null || !message.thread_id) return;
+    try {
+      const data = await fetchSupervisorMailThread(
+        message.thread_id,
+        viewingAs.alias,
+        operator,
+        historyLimit,
+      );
+      // The operator may have opened another mail while this read was out.
+      if (threadForRef.current?.id !== message.id) return;
+      setThreadItems(data.items);
+    } catch {
+      // A failed background re-read keeps what is shown; the next event or the
+      // refresh button tries again.
+    }
+  }, [historyLimit, viewingAs.alias, operator]);
+  const sseState = useGcEventRefresh(
+    MAIL_EVENT_PREFIXES,
+    () => {
+      void refresh();
+      void refreshOpenThread();
+    },
+    { matches: isMailEvent, coalesceMs: LIVE_COALESCE_MS.quick },
+  );
+
+  // Carry a re-read's read state onto the opened mail, so its read/unread
+  // button follows a mark made elsewhere (another tab, an agent, the CLI).
+  useEffect(() => {
+    const current = threadForRef.current;
+    if (current === null) return;
+    const fresh = items.find((mail) => mail.id === current.id);
+    if (fresh !== undefined && fresh.read !== current.read) {
+      setThreadFor((prev) => (prev?.id === fresh.id ? { ...prev, read: fresh.read } : prev));
+    }
+  }, [items]);
 
   const runMailAction = useCallback(
     async (action: MailAction) => {
@@ -477,6 +529,7 @@ export function MailPage() {
         synopsis={synopsis}
         meta={
           <>
+            <SseIndicator state={sseState} />
             {error && (
               <span className="normal-case text-body text-accent" role="alert">
                 {error}
@@ -673,7 +726,8 @@ export function MailPage() {
         onClose={() => setComposing(false)}
         onSent={() => {
           setComposing(false);
-          if (box === 'sent') void refresh();
+          // The mail.sent event also re-reads; this covers a closed stream.
+          if (box !== 'inbox') void refresh();
         }}
       />
     </section>

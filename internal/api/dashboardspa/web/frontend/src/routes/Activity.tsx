@@ -7,11 +7,14 @@ import { useAttentionModel } from '../attention/context';
 import { attentionRowProps, resourceAttentionSeverity } from '../attention/routeHighlight';
 import { Button } from '../components/Button';
 import { PageHeader } from '../components/PageHeader';
+import { SseIndicator } from '../components/SseIndicator';
 import { StatusBadge, type StatusTone } from '../components/StatusBadge';
 import type { TypedEventStreamEnvelope } from 'gas-city-dashboard-shared/pc-supervisor';
 import { formatClockTime, formatShortDate } from '../hooks/time';
 import { useCachedData } from '../hooks/useCachedData';
 import { useVisibleRefresh } from '../hooks/useVisibleRefresh';
+import { useGcEventRefresh, type GcEventEnvelope } from '../hooks/useGcEvents';
+import { isSelfInducedEvent, LIVE_COALESCE_MS } from '../hooks/liveRefresh';
 import { ACTIVITY } from '../lib/ko/activity';
 import {
   DEFAULT_EVENT_WINDOW,
@@ -76,7 +79,16 @@ export function ActivityPage() {
     fetchActivityBundle(mode, eventType, eventActor, eventWindow, eventSignal, textFilter),
   );
 
-  useVisibleRefresh(refresh, 30_000);
+  // Live: while the event log is on screen, a new city event matching the
+  // filters re-reads it. The log is a whole-window list, so a burst re-reads
+  // at most once per heavy window. Deploys and commits are not city events and
+  // keep the 30s poll; the events-only view, fed by the stream, polls slowly.
+  const sseState = useGcEventRefresh(eventsVisible ? [eventType ?? ''] : [], () => void refresh(), {
+    coalesceMs: LIVE_COALESCE_MS.heavy,
+    matches: (event) =>
+      activityEventMatches(event, { type: eventType, actor: eventActor, signal: eventSignal }),
+  });
+  useVisibleRefresh(refresh, mode === 'events' && sseState === 'open' ? 120_000 : 30_000);
 
   return (
     <section>
@@ -85,6 +97,7 @@ export function ActivityPage() {
         synopsis={activitySynopsis(mode, eventType)}
         meta={
           <>
+            {eventsVisible && <SseIndicator state={sseState} />}
             {error && (
               <span className="normal-case text-body text-accent" role="alert">
                 {error}
@@ -147,6 +160,31 @@ export function ActivityPage() {
       </div>
     </section>
   );
+}
+
+/**
+ * Whether a streamed event belongs in the event log as filtered. The text
+ * filter is left to the re-read (it searches rendered fields). The
+ * supervisor's per-request audit line is skipped unless asked for by type:
+ * the re-read itself emits one.
+ */
+export function activityEventMatches(
+  event: GcEventEnvelope,
+  filter: { type: string | null; actor: string | null; signal: EventSignalFilter },
+): boolean {
+  if (filter.type !== null) {
+    if (event.type !== filter.type) return false;
+  } else if (isSelfInducedEvent(event)) {
+    return false;
+  }
+  if (filter.actor !== null && event.actor !== filter.actor) return false;
+  if (
+    filter.signal !== 'all' &&
+    supervisorEventSignal(event as unknown as TypedEventStreamEnvelope) !== filter.signal
+  ) {
+    return false;
+  }
+  return true;
 }
 
 async function fetchActivityBundle(

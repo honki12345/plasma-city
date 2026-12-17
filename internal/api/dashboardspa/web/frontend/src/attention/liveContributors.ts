@@ -1,9 +1,18 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { type RunSummary, type SourceState } from 'gas-city-dashboard-shared';
 import { api, formatApiError } from '../api/client';
 import { getActiveCity } from '../api/cityBase';
 import { type OperatorConfig } from '../contexts/OperatorConfigContext';
 import { useCachedData } from '../hooks/useCachedData';
+import { useGcEventRefresh, type GcEventEnvelope } from '../hooks/useGcEvents';
+import {
+  isHealthEvent,
+  isMailEvent,
+  isSelfInducedEvent,
+  useThrottledCallback,
+} from '../hooks/liveRefresh';
+import { supervisorEventSignal } from '../supervisor/eventSignals';
+import type { TypedEventStreamEnvelope } from 'gas-city-dashboard-shared/pc-supervisor';
 import { listAgentPendingInteractions } from '../supervisor/agentPending';
 import { listSupervisorBeads } from '../supervisor/beadReads';
 import {
@@ -36,6 +45,56 @@ const HEALTH_ATTENTION_SUPERVISOR_TIMEOUT_MS = 2_500;
 const BEADS_ATTENTION_CITY_RETRY_DELAYS_MS = [250, 500, 1_000, 2_000] as const;
 const BEADS_ATTENTION_CITY_REVALIDATE_DELAY_MS = 5_000;
 const CITY_NOT_FOUND_CODE = 'city-not-found';
+
+// Live badge: one event subscription for the whole header (every stream is a
+// browser connection), sorted per event into the domains it touches; each
+// domain re-reads at most once per its window. Mail is one small list and
+// follows quickly; the bead and agent reads fan out, so they get wider windows.
+const ATTENTION_EVENT_PREFIXES: ReadonlyArray<string> = [
+  'mail.',
+  'bead.',
+  'session.',
+  'agent.',
+  'order.failed',
+  'request.failed',
+  'pc.store.',
+  'supervisor.',
+  'events.',
+  'controller.',
+  'control.',
+  'city.',
+  'storage.',
+  'beads.',
+  'provider.',
+  'emergency.',
+];
+const ATTENTION_REFRESH_MIN_MS = {
+  mail: 0,
+  agents: 10_000,
+  beads: 15_000,
+  activity: 10_000,
+  health: 15_000,
+} as const;
+type AttentionLiveDomain = keyof typeof ATTENTION_REFRESH_MIN_MS;
+
+/** Which attention reads an event makes stale. */
+export function attentionDomainsForEvent(event: GcEventEnvelope): AttentionLiveDomain[] {
+  if (isSelfInducedEvent(event)) return [];
+  const domains: AttentionLiveDomain[] = [];
+  if (isMailEvent(event)) {
+    domains.push('mail');
+  } else if (event.type.startsWith('bead.')) {
+    domains.push('beads');
+  }
+  if (event.type.startsWith('session.') || event.type.startsWith('agent.')) {
+    domains.push('agents');
+  }
+  if (supervisorEventSignal(event as unknown as TypedEventStreamEnvelope) !== 'event') {
+    domains.push('activity');
+  }
+  if (isHealthEvent(event)) domains.push('health');
+  return domains;
+}
 
 export function useLiveAttentionContributors(
   operator: OperatorConfig,
@@ -71,6 +130,50 @@ export function useLiveAttentionContributors(
   );
   const beadsData = beads.data;
   const refreshBeads = beads.refresh;
+
+  const refreshMailLive = useThrottledCallback(
+    () => void mail.refresh(),
+    ATTENTION_REFRESH_MIN_MS.mail,
+  );
+  const refreshAgentsLive = useThrottledCallback(
+    () => void agents.refresh(),
+    ATTENTION_REFRESH_MIN_MS.agents,
+  );
+  const refreshBeadsLive = useThrottledCallback(
+    () => void beads.refresh(),
+    ATTENTION_REFRESH_MIN_MS.beads,
+  );
+  const refreshActivityLive = useThrottledCallback(
+    () => void activity.refresh(),
+    ATTENTION_REFRESH_MIN_MS.activity,
+  );
+  const refreshHealthLive = useThrottledCallback(
+    () => void health.refresh(),
+    ATTENTION_REFRESH_MIN_MS.health,
+  );
+  const dirtyRef = useRef(new Set<AttentionLiveDomain>());
+  const flushDirty = useCallback(() => {
+    const dirty = dirtyRef.current;
+    dirtyRef.current = new Set();
+    if (dirty.has('mail')) refreshMailLive();
+    if (dirty.has('agents')) refreshAgentsLive();
+    if (dirty.has('beads')) refreshBeadsLive();
+    if (dirty.has('activity')) refreshActivityLive();
+    if (dirty.has('health')) refreshHealthLive();
+  }, [
+    refreshActivityLive,
+    refreshAgentsLive,
+    refreshBeadsLive,
+    refreshHealthLive,
+    refreshMailLive,
+  ]);
+  useGcEventRefresh(cityName === null ? [] : ATTENTION_EVENT_PREFIXES, flushDirty, {
+    matches: (event) => {
+      const domains = attentionDomainsForEvent(event);
+      for (const domain of domains) dirtyRef.current.add(domain);
+      return domains.length > 0;
+    },
+  });
 
   useEffect(() => {
     if (beadsData?.cityUnavailable !== true) return;

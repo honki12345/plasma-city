@@ -10,6 +10,8 @@ import { PhaseCensus } from '../components/ambient/PhaseCensus';
 import { StatusSentence } from '../components/ambient/StatusSentence';
 import { useCachedData } from '../hooks/useCachedData';
 import { useFaviconSignal } from '../hooks/useFaviconSignal';
+import { useGcEventRefresh } from '../hooks/useGcEvents';
+import { LIVE_COALESCE_MS } from '../hooks/liveRefresh';
 import { useStaleness, type StalenessResult } from '../hooks/useStaleness';
 import { COMMON } from '../lib/ko/common';
 import { AMBIENT } from '../lib/ko/home';
@@ -27,6 +29,8 @@ import { loadSupervisorRunSummaryMountSource } from '../supervisor/runSummary';
 // R10 (PRD §4 withholding contract): / NEVER lists a healthy in-flight
 // run. The concern predicate is the gate; the sentence and the region
 // both consume it.
+
+const AMBIENT_EVENT_PREFIXES: ReadonlyArray<string> = ['bead.', 'session.'];
 
 function pickTopConcern(
   lanes: readonly RunLane[],
@@ -190,11 +194,24 @@ function AmbientBody({ fresh, cityName, cycleKey, workInProgress }: BodyProps) {
 
 export function AmbientHomePage() {
   const cityName = getActiveCity();
-  const { data, loading, error } = useCachedData(
+  const { data, loading, error, refresh } = useCachedData(
     `runs:summary:${cityName ?? 'no-city'}`,
     loadSupervisorRunSummaryMountSource,
   );
   const work = useCachedData(`home:work:${cityName ?? 'no-city'}`, fetchHomeWorkInProgress);
+  // Live: run lanes and the in-progress count move with bead and session
+  // events. Both reads fan out, so a burst re-reads at most once per window.
+  const refreshWork = work.refresh;
+  // No connection badge here: the ambient home keeps a single accent mark
+  // (the stalled run id), and a disconnected badge would be a second one.
+  useGcEventRefresh(
+    AMBIENT_EVENT_PREFIXES,
+    () => {
+      void refresh();
+      void refreshWork();
+    },
+    { coalesceMs: LIVE_COALESCE_MS.heavy },
+  );
 
   const fresh = readFresh(data);
   // cycleKey advances per run-source generation (drives R8 hysteresis);
