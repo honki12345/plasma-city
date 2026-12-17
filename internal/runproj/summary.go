@@ -128,9 +128,14 @@ func buildAllRunLanes(beadList []beads.Bead, feedScopes map[string]RunFeedScope)
 		laneIssues = append(laneIssues, groupIssues...)
 	}
 
+	origins := originTitles(issues)
 	sortedLanes := make([]RunLane, 0, len(runRootIDs))
 	for _, rootID := range runRootIDs {
-		sortedLanes = append(sortedLanes, runLane(rootID, groups[rootID], feedScopes))
+		lane := runLane(rootID, groups[rootID], feedScopes)
+		if t := origins[rootID]; t != "" {
+			lane.Title = t
+		}
+		sortedLanes = append(sortedLanes, lane)
 	}
 	sort.SliceStable(sortedLanes, func(i, j int) bool {
 		return compareLanes(sortedLanes[i], sortedLanes[j]) < 0
@@ -431,6 +436,26 @@ func runFormulaName(formula RunLaneFormula) (string, bool) {
 		return formula.Name, true
 	}
 	return "", false
+}
+
+// originWorkflowMetadataKey is the metadata key an intake card carries to point
+// at the workflow run it started (value: the run's root bead id).
+const originWorkflowMetadataKey = "inbox.workflow"
+
+// originTitles maps a run root id to the title of the request card that started
+// it. A workflow root is titled after its formula (every run reads
+// "inbox-card"), so a list of runs cannot be told apart; the request card's
+// title says what each run is about. Closed-or-open makes no difference.
+func originTitles(issues []runIssue) map[string]string {
+	out := map[string]string{}
+	for _, i := range issues {
+		root := stringValue(i.metadata[originWorkflowMetadataKey])
+		if root == "" || root == i.id || i.title == "" {
+			continue
+		}
+		out[root] = i.title
+	}
+	return out
 }
 
 // displayTitle resolves a lane's display title. Port of TS displayTitle.

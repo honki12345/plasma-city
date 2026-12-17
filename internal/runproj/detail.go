@@ -170,7 +170,19 @@ func BuildRunDetailWithSessionsAndFormula(beadList []beads.Bead, runID string, s
 	if err != nil {
 		return FormulaRunDetail{}, err
 	}
-	return enrichFormulaRun(snap, RunSessions{Live: sessions}, formulaDetail.toInput(), fetchFailure)
+	detail, err := enrichFormulaRun(snap, RunSessions{Live: sessions}, formulaDetail.toInput(), fetchFailure)
+	if err != nil {
+		return detail, err
+	}
+	// Title the run after the request card that started it, like the run list.
+	all := make([]runIssue, len(beadList))
+	for i := range beadList {
+		all[i] = fromBead(beadList[i])
+	}
+	if t := originTitles(all)[detail.RootBeadID]; t != "" {
+		detail.Title = t
+	}
+	return detail, nil
 }
 
 // RunFormulaTargetForRun resolves the compiled-formula name, preview target, and

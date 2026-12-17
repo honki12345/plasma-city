@@ -18,8 +18,10 @@ func BuildRunLane(beadList []beads.Bead, rootID string) (RunLane, bool) {
 		return RunLane{}, false
 	}
 	var group []runIssue
+	var all []runIssue
 	for i := range beadList {
 		issue := fromBead(beadList[i])
+		all = append(all, issue)
 		if runRootID(issue) == rootID {
 			group = append(group, issue)
 		}
@@ -27,5 +29,9 @@ func BuildRunLane(beadList []beads.Bead, rootID string) (RunLane, bool) {
 	if len(group) == 0 || isDanglingRootGroup(rootID, group) || !isRunGroup(rootID, group) {
 		return RunLane{}, false
 	}
-	return runLane(rootID, group, map[string]RunFeedScope{}), true
+	lane := runLane(rootID, group, map[string]RunFeedScope{})
+	if t := originTitles(all)[rootID]; t != "" {
+		lane.Title = t
+	}
+	return lane, true
 }
