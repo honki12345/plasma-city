@@ -16,6 +16,20 @@ export interface SupervisorBeadList extends Omit<ListBodyBead, 'items' | 'total'
   fetch_limit: number;
   /** How many fetched beads the default view hid, by reason (board only). */
   hidden?: { autoRecords: number; steps: number };
+  /**
+   * Every fetched not-closed bead BEFORE the view filter — workflow step
+   * cards, child cards and mail included. The "needs you" stall check reads
+   * it to judge a request card by the step that is actually being worked
+   * (see beadsNeedingAttention workflow context). Same reads, nothing extra
+   * fetched.
+   */
+  context?: SupervisorBead[];
+  /**
+   * The window leg returned every bead the store reports (no truncation), so a
+   * bead id missing from `context` can be read as closed. When false, a
+   * dependency on an unseen bead is unknown, not satisfied.
+   */
+  contextComplete?: boolean;
 }
 
 export interface ListSupervisorBeadsOptions {
@@ -119,6 +133,8 @@ export async function listSupervisorBeads(
     upstream_fetched: windowItems.length,
     fetch_limit: limit,
     hidden: { autoRecords: hiddenAuto, steps: hiddenSteps },
+    context: items.filter((bead) => bead.status !== 'closed'),
+    contextComplete: upstreamTotal !== undefined && windowItems.length >= upstreamTotal,
   };
 }
 
