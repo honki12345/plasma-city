@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { PC_EVENT_PREFIX } from 'gas-city-dashboard-shared';
 import { formatApiError } from '../api/client';
 import { getActiveCity } from '../api/cityBase';
@@ -20,6 +20,7 @@ import { READ_ONLY_CONTROL_TITLE, ReadOnlyBadge, useReadOnly } from '../contexts
 import { buildBeadGraph } from '../lib/beadGraph';
 import { beadStatusLabel } from '../lib/ko/common';
 import { BEADS } from '../lib/ko/beads';
+import { REQUESTS } from '../lib/ko/requests';
 import { resolveRigName, rigNameOptions } from '../lib/rigNames';
 import { useCachedData } from '../hooks/useCachedData';
 import { useGcEventRefresh } from '../hooks/useGcEvents';
@@ -439,6 +440,14 @@ export function BeadsPage() {
       />
 
       <div className="space-y-2 mb-6 text-body text-fg-muted max-w-prose">
+        <p>
+          <Link
+            to="/beads"
+            className="underline underline-offset-2 hover:text-fg focus-mark rounded-sm"
+          >
+            ← {REQUESTS.backToRequests}
+          </Link>
+        </p>
         {isTruncated && (
           <p className="text-warn">
             <StatusBadge

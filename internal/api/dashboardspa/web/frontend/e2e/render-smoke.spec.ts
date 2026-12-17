@@ -149,7 +149,8 @@ test.describe('dashboard render smoke over the seeded corpus', () => {
   });
 
   test('beads renders the seeded work bead', async ({ page }) => {
-    await gotoCityRoute(page, CITY_BASE, '/beads');
+    // The cards tab opens by request; the kanban these checks read is ?view=board.
+    await gotoCityRoute(page, CITY_BASE, '/beads?view=board');
     await expect(page.getByRole('heading', { name: BEADS.title, level: 1 })).toBeVisible();
     // Exact id match so 'work-1' cannot be satisfied by a longer id substring.
     await expect(page.getByText(WORK_BEAD_ID, { exact: true }).first()).toBeVisible();
@@ -291,7 +292,8 @@ test.describe('dashboard render smoke over the seeded corpus', () => {
   });
 
   test('beads reveals the completed run closed step', async ({ page }) => {
-    await gotoCityRoute(page, CITY_BASE, '/beads');
+    // The cards tab opens by request; the kanban these checks read is ?view=board.
+    await gotoCityRoute(page, CITY_BASE, '/beads?view=board');
     await expect(page.getByRole('heading', { name: BEADS.title, level: 1 })).toBeVisible();
     // Closed beads are hidden by default; the "closed" status chip widens the
     // fetch (all=true) and narrows the board to closed rows. The completed run
@@ -417,7 +419,8 @@ test.describe('dashboard render smoke over the seeded corpus', () => {
   });
 
   test('bead detail modal renders dependencies and closes cleanly', async ({ page }) => {
-    await gotoCityRoute(page, CITY_BASE, '/beads');
+    // The cards tab opens by request; the kanban these checks read is ?view=board.
+    await gotoCityRoute(page, CITY_BASE, '/beads?view=board');
     await expect(page.getByRole('heading', { name: BEADS.title, level: 1 })).toBeVisible();
     // Open the seeded review step, which "needs" the preflight step. Its row button
     // is anchored by title so the click is unambiguous.
