@@ -102,14 +102,16 @@ remote_dir="$1"; image="$2"; phases="$3"
 # Shared host: use at most half its cores.
 half_cpus=$(( $(nproc) / 2 )); [ "$half_cpus" -ge 1 ] || half_cpus=1
 # Build (once) a small image with the system packages the suite needs.
-test_image="plasma-city-test:${image#golang:}-v3"
+test_image="plasma-city-test:${image#golang:}-v4"
 if ! docker image inspect "$test_image" >/dev/null 2>&1; then
   # jq >= 1.7 in /usr/bin (bookworm ships 1.6; some tests pin PATH to
-  # /usr/bin:/bin), nc for the dolt connected-branch probe; a named
-  # user matching the host uid so whoami works; a writable /var/tmp.
+  # /usr/bin:/bin), nc for the dolt connected-branch probe; lsof (pc init
+  # requires it), acl/attr/psmisc for the managed-dolt permission and
+  # process tests; a named user matching the host uid so whoami works; a
+  # writable /var/tmp.
   printf '%s\n' \
     "FROM $image" \
-    "RUN apt-get update && apt-get install -y --no-install-recommends libicu-dev netcat-openbsd && rm -rf /var/lib/apt/lists/*" \
+    "RUN apt-get update && apt-get install -y --no-install-recommends libicu-dev netcat-openbsd lsof acl attr psmisc && rm -rf /var/lib/apt/lists/*" \
     "RUN curl -fsSL -o /usr/bin/jq https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-amd64 && chmod 0755 /usr/bin/jq && jq --version" \
     "RUN groupadd -g $(id -g) plasma 2>/dev/null || true; useradd -m -u $(id -u) -g $(id -g) -s /bin/bash plasma && chmod 1777 /var/tmp" \
     | docker build -q -t "$test_image" - >/dev/null
@@ -170,6 +172,16 @@ docker run --rm \
         # Parallel runners print only the head of a failing shard log; list
         # every failing test from the full shard logs.
         grep -hE -- "^--- FAIL|^FAIL[[:space:]]|^panic: test timed out" "$logdir"/*.log 2>/dev/null | sort -u || true
+        # The runner echoes only the first 240 lines of a failing shard (its
+        # test list); keep the end of each failing shard log, where go test
+        # prints the failure output.
+        for f in "$logdir"/*.log; do
+          [ -e "$f" ] || continue
+          if grep -qE -- "^--- FAIL|^FAIL[[:space:]]|^panic:" "$f"; then
+            echo "--- remote-test shard log tail: ${f##*/}"
+            grep -vE "^  Test[A-Za-z0-9_]+$" "$f" | tail -n 400
+          fi
+        done
       fi
       echo "remote-test-phase: ${phase} ${st} $((t1 - t0)) ${cmd}"
     done
