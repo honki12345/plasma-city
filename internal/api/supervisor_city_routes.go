@@ -317,6 +317,9 @@ func (sm *SupervisorMux) registerCityRoutes() {
 	cityGet(sm, "/formulas/feed", (*Server).humaHandleFormulaFeed, errorStatuses(http.StatusBadRequest, http.StatusNotFound, http.StatusServiceUnavailable))
 	// Workflow & rules view: formula shape + pack rule list + live card positions.
 	cityGet(sm, "/workflow-rules", (*Server).humaHandleWorkflowRules, errorStatuses(http.StatusBadRequest, http.StatusNotFound, http.StatusServiceUnavailable))
+	// Pack tabs: formula-declared HTML screens shown as dashboard tabs.
+	cityGet(sm, "/pack-tabs", (*Server).humaHandlePackTabs, errorStatuses(http.StatusBadRequest, http.StatusNotFound, http.StatusServiceUnavailable))
+	cityGet(sm, "/pack-tabs/{id}", (*Server).humaHandlePackTab, errorStatuses(http.StatusBadRequest, http.StatusNotFound, http.StatusServiceUnavailable))
 	// Backwards-compatible workflow aliases.
 	cityGet(sm, "/workflow/{workflow_id}", (*Server).humaHandleWorkflowGet, errorStatuses(http.StatusBadRequest, http.StatusNotFound))
 	cityDelete(sm, "/workflow/{workflow_id}", (*Server).humaHandleWorkflowDelete, errorStatuses(http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound))

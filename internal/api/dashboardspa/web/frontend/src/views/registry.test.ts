@@ -16,6 +16,12 @@ describe('views/registry', () => {
     expect(activity?.nav?.label).toBe('Activity');
   });
 
+  it('keeps the workflow & rules route but hides it from the menu', () => {
+    const wr = ALL_VIEWS.find((v) => v.id === 'workflow-rules');
+    expect(wr?.path).toBe('/workflow-rules');
+    expect(wr?.nav).toBeNull();
+  });
+
   it('has no duplicate ids', () => {
     const ids = ALL_VIEWS.map((v) => v.id);
     expect(new Set(ids).size).toBe(ids.length);

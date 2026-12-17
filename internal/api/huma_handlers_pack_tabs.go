@@ -1,0 +1,225 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/formula"
+)
+
+// Pack tabs: a pack can hand the dashboard a whole screen of its own. A
+// formula declares, in its [metadata], a script that prints one complete
+// HTML document; the dashboard adds a header tab per declaration and shows
+// the document in a sandboxed iframe. The supervisor never interprets the
+// HTML — it only finds the declarations and runs the script on request.
+// The contract is documented in docs/guides/workflow-rules-view.md.
+
+// Formula-level [metadata] keys declaring a pack tab.
+const (
+	packTabScriptMetadataKey = "dashboard_tab"
+	packTabLabelMetadataKey  = "dashboard_tab_label"
+	packTabIDMetadataKey     = "dashboard_tab_id"
+)
+
+// packTabTimeout bounds one render of a pack tab script.
+const packTabTimeout = 10 * time.Second
+
+// packTabMaxBytes caps the HTML document the API will relay.
+const packTabMaxBytes = 2 << 20
+
+// PackTabsInput is the Huma input for GET /v0/city/{cityName}/pack-tabs.
+type PackTabsInput struct {
+	CityScope
+}
+
+// PackTab is one dashboard tab a city formula declares.
+type PackTab struct {
+	ID      string `json:"id" doc:"Tab id (dashboard_tab_id, default the formula name)."`
+	Label   string `json:"label" doc:"Tab label (dashboard_tab_label, default the id)."`
+	Formula string `json:"formula" doc:"Formula that declares the tab."`
+	Script  string `json:"script" doc:"Resolved script path; empty when the declared path does not resolve."`
+}
+
+// PackTabsResponse is the body of GET /v0/city/{cityName}/pack-tabs.
+type PackTabsResponse struct {
+	Tabs []PackTab `json:"tabs"`
+}
+
+// PackTabInput is the Huma input for GET /v0/city/{cityName}/pack-tabs/{id}.
+type PackTabInput struct {
+	CityScope
+	ID string `path:"id" doc:"Tab id from /pack-tabs."`
+}
+
+// PackTabResponse is the body of GET /v0/city/{cityName}/pack-tabs/{id}.
+type PackTabResponse struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	HTML  string `json:"html" doc:"The HTML document the script printed; empty on error."`
+	Error string `json:"error,omitempty" doc:"Why the document is missing (script not found, failed, timed out, too large)."`
+}
+
+// packTabDecl is a pack tab with the raw declared script path.
+type packTabDecl struct {
+	PackTab
+	raw string
+}
+
+func (s *Server) humaHandlePackTabs(_ context.Context, _ *PackTabsInput) (*struct {
+	Body PackTabsResponse
+}, error,
+) {
+	decls, err := s.packTabDecls()
+	if err != nil {
+		return nil, err
+	}
+	resp := PackTabsResponse{Tabs: make([]PackTab, 0, len(decls))}
+	for _, d := range decls {
+		resp.Tabs = append(resp.Tabs, d.PackTab)
+	}
+	return &struct {
+		Body PackTabsResponse
+	}{Body: resp}, nil
+}
+
+func (s *Server) humaHandlePackTab(ctx context.Context, input *PackTabInput) (*struct {
+	Body PackTabResponse
+}, error,
+) {
+	decls, err := s.packTabDecls()
+	if err != nil {
+		return nil, err
+	}
+	id := strings.TrimSpace(input.ID)
+	for _, d := range decls {
+		if d.ID != id {
+			continue
+		}
+		resp := PackTabResponse{ID: d.ID, Label: d.Label}
+		if d.Script == "" {
+			resp.Error = packTabScriptMetadataKey + " " + d.raw + ": not found in any formula layer"
+		} else if out, err := s.runPackScript(ctx, d.Script, packTabTimeout, packTabMaxBytes); err != nil {
+			resp.Error = packTabScriptMetadataKey + " failed: " + err.Error()
+		} else {
+			resp.HTML = string(out)
+		}
+		return &struct {
+			Body PackTabResponse
+		}{Body: resp}, nil
+	}
+	return nil, apierr.FormulaNotFound.Msg("pack tab " + id + " not found")
+}
+
+// packTabDecls lists every city formula that declares [metadata]
+// dashboard_tab, sorted by label then id. Duplicate ids keep the first
+// formula by name.
+func (s *Server) packTabDecls() ([]packTabDecl, error) {
+	cfg := s.state.Config()
+	if cfg == nil {
+		return nil, apierr.ServiceUnavailable.Msg("config is unavailable")
+	}
+	paths := cfg.FormulaLayers.City
+	parser := formula.NewParser(paths...).SetSource(formula.SourceFromEnv())
+	names := discoverFormulaNamesFromSource(parser.Source(), paths)
+	sort.Strings(names)
+	seen := map[string]bool{}
+	var out []packTabDecl
+	for _, name := range names {
+		raw, err := parser.LoadByName(name)
+		if err != nil {
+			continue
+		}
+		f, err := parser.Resolve(raw)
+		if err != nil {
+			continue
+		}
+		script := metadataString(f.Metadata, packTabScriptMetadataKey)
+		if script == "" {
+			continue
+		}
+		id := metadataString(f.Metadata, packTabIDMetadataKey)
+		if id == "" {
+			id = f.Formula
+		}
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		label := metadataString(f.Metadata, packTabLabelMetadataKey)
+		if label == "" {
+			label = id
+		}
+		out = append(out, packTabDecl{
+			PackTab: PackTab{
+				ID:      id,
+				Label:   label,
+				Formula: f.Formula,
+				Script:  resolveRulesDescribePath(paths, f.Source, script),
+			},
+			raw: script,
+		})
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Label != out[j].Label {
+			return out[i].Label < out[j].Label
+		}
+		return out[i].ID < out[j].ID
+	})
+	return out, nil
+}
+
+func metadataString(meta map[string]any, key string) string {
+	v, ok := meta[key].(string)
+	if !ok {
+		return ""
+	}
+	return strings.TrimSpace(v)
+}
+
+// errPackScriptTooLarge reports output past the relay cap.
+var errPackScriptTooLarge = errors.New("output exceeds the size limit")
+
+// runPackScript runs a resolved pack script the way rules_describe runs:
+// working directory the script's own, city runtime environment (PC_CITY
+// etc.), no stdin, a timeout, and an output cap. Output past the cap is an
+// error rather than a silent truncation.
+func (s *Server) runPackScript(ctx context.Context, script string, timeout time.Duration, maxBytes int) ([]byte, error) {
+	cctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	cmd := exec.CommandContext(cctx, script)
+	cmd.Dir = filepath.Dir(script)
+	cmd.Env = append(os.Environ(), citylayout.CityRuntimeEnv(s.state.CityPath())...)
+	cmd.WaitDelay = time.Second
+	var stdout, stderr bytes.Buffer
+	out := &limitedBuffer{buf: &stdout, max: maxBytes + 1}
+	cmd.Stdout = out
+	cmd.Stderr = &limitedBuffer{buf: &stderr, max: 4096}
+	err := cmd.Run()
+	if cctx.Err() == context.DeadlineExceeded {
+		return nil, fmt.Errorf("timed out after %s", timeout)
+	}
+	if err != nil {
+		msg := strings.TrimSpace(stderr.String())
+		if msg == "" {
+			msg = strings.TrimSpace(stdout.String())
+		}
+		if len(msg) > 300 {
+			msg = msg[:300]
+		}
+		return nil, errors.New(err.Error() + ": " + msg)
+	}
+	if stdout.Len() > maxBytes {
+		return nil, fmt.Errorf("%w (%d bytes)", errPackScriptTooLarge, maxBytes)
+	}
+	return stdout.Bytes(), nil
+}

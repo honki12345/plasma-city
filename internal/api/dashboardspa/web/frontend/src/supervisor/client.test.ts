@@ -1105,6 +1105,36 @@ describe('supervisor client wrapper', () => {
     );
   });
 
+  it('lists pack tabs and reads one pack tab document for a city', async () => {
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+      const url = requestedUrl(input);
+      const body = url.endsWith('/pack-tabs')
+        ? { tabs: [{ id: 'routing-rules', label: 'Rules', formula: 'card-flow', script: '/x' }] }
+        : { id: 'routing-rules', label: 'Rules', html: '<!doctype html><p>hi</p>' };
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+    const api = createSupervisorApi({
+      baseUrl: 'http://pc-supervisor.test',
+      fetch: fetchSpy as typeof fetch,
+    });
+
+    await expect(api.packTabs('test-city')).resolves.toMatchObject({
+      tabs: [{ id: 'routing-rules' }],
+    });
+    await expect(api.packTab('test-city', 'routing-rules')).resolves.toMatchObject({
+      html: '<!doctype html><p>hi</p>',
+    });
+    expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
+      'http://pc-supervisor.test/v0/city/test-city/pack-tabs',
+    );
+    expect(requestedUrl(fetchSpy.mock.calls[1]?.[0])).toBe(
+      'http://pc-supervisor.test/v0/city/test-city/pack-tabs/routing-rules',
+    );
+  });
+
   it('normalizes supervisor error responses', async () => {
     const fetchSpy = vi.fn(
       async () =>
@@ -1362,6 +1392,8 @@ describe('supervisor client wrapper', () => {
       beadComments: vi.fn(),
       reviewBead: vi.fn(),
       workflowRules: vi.fn(),
+      packTabs: vi.fn(),
+      packTab: vi.fn(),
       sling: vi.fn(),
       cityEventStreamUrl: vi.fn(() => '/pc-supervisor/v0/city/test-city/events/stream'),
       sessionStreamUrl: vi.fn(() => '/pc-supervisor/v0/city/test-city/session/pc-session-1/stream'),

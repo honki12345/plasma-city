@@ -38,6 +38,9 @@ const MailPage = lazy(() => import('./routes/Mail').then((m) => ({ default: m.Ma
 const FormulaRunDetailPage = lazy(() =>
   import('./routes/FormulaRunDetail').then((m) => ({ default: m.FormulaRunDetailPage })),
 );
+const PackTabPage = lazy(() =>
+  import('./routes/PackTab').then((m) => ({ default: m.PackTabPage })),
+);
 const RunsPage = lazy(() => import('./routes/Runs').then((m) => ({ default: m.RunsPage })));
 
 export function App() {
@@ -160,6 +163,8 @@ function RoutedMain({
           <Route path="/runs" element={<RunsPage />} />
           <Route path="/runs/:runId" element={<FormulaRunDetailPage />} />
           <Route path="/mail" element={<MailPage />} />
+          {/* Pack tabs: HTML screens a city pack provides (GET /pack-tabs). */}
+          <Route path="/pack-tab/:id" element={<PackTabPage />} />
           {/* Modular-dashboard registry routes, filtered by the
               backend's enabledModules set. A disabled module's path
               is absent so deep-link bookmarks surface the operator's

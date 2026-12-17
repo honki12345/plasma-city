@@ -10,6 +10,8 @@ import {
   getV0CityByCityNameFormulasByName,
   getV0CityByCityNameFormulasFeed,
   getV0CityByCityNameWorkflowRules,
+  getV0CityByCityNamePackTabs,
+  getV0CityByCityNamePackTabsById,
   getV0CityByCityNameHealth,
   getV0CityByCityNameMail,
   getV0CityByCityNameMailThreadById,
@@ -59,6 +61,8 @@ import type {
   MailSendInputBody,
   FormulaDetailResponse,
   WorkflowRulesResponse,
+  PackTabsResponse,
+  PackTabResponse,
   MailListBody,
   Message,
   ListBodySessionResponse,
@@ -186,6 +190,8 @@ export interface SupervisorApi {
     query: GetV0CityByCityNameFormulasByNameData['query'],
   ): Promise<FormulaDetailResponse>;
   workflowRules(cityName: string, formula?: string): Promise<WorkflowRulesResponse>;
+  packTabs(cityName: string): Promise<PackTabsResponse>;
+  packTab(cityName: string, id: string): Promise<PackTabResponse>;
   mutationHeaders(): Record<keyof typeof PC_MUTATION_HEADERS, string>;
 }
 
@@ -578,6 +584,24 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           ...(formula === undefined ? {} : { query: { formula } }),
         }) as Promise<SupervisorResult<WorkflowRulesResponse>>,
         'pc supervisor workflow rules response was empty',
+      );
+    },
+    packTabs(cityName) {
+      return unwrapSupervisorResult<PackTabsResponse>(
+        getV0CityByCityNamePackTabs({
+          client,
+          path: { cityName },
+        }) as Promise<SupervisorResult<PackTabsResponse>>,
+        'pc supervisor pack tabs response was empty',
+      );
+    },
+    packTab(cityName, id) {
+      return unwrapSupervisorResult<PackTabResponse>(
+        getV0CityByCityNamePackTabsById({
+          client,
+          path: { cityName, id },
+        }) as Promise<SupervisorResult<PackTabResponse>>,
+        'pc supervisor pack tab response was empty',
       );
     },
     mutationHeaders() {
