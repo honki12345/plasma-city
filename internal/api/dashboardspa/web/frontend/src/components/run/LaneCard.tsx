@@ -7,6 +7,9 @@ import { beadStatusLabel } from '../../lib/ko/common';
 import { RUN_MAP, phaseDisplayLabel } from '../../lib/ko/runs';
 import { runDetailHref } from '../../supervisor/runHref';
 import { StageLadder } from './StageLadder';
+import { RunMiniFlow } from './RunMiniFlow';
+import type { PhasePathItem } from '../../workflowRules/runPath';
+import { useRunRulePath } from '../../workflowRules/useRunRulePaths';
 
 // Per-lane typographic row. No card chrome — vertical rhythm carries the
 // hierarchy, hairline dividers separate lanes at the RunMap level.
@@ -25,6 +28,8 @@ interface LaneCardProps {
    * do) rather than just "blocked". Derived by selectBlockedRuns.
    */
   blocked?: { reason: string; remedy: string };
+  /** This run's path through its pack's phases, when its formula has a rule list. */
+  rulePath?: PhasePathItem[] | undefined;
 }
 
 /**
@@ -46,7 +51,9 @@ function phaseLabelTone(phase: RunLane['phase']): 'text-accent' | 'text-fg-muted
   return 'text-fg';
 }
 
-export function LaneCard({ lane, now, attentionSeverity = null, blocked }: LaneCardProps) {
+export function LaneCard({ lane, now, attentionSeverity = null, blocked, rulePath }: LaneCardProps) {
+  const fromList = useRunRulePath(lane.id);
+  const path = rulePath ?? fromList;
   const statusEntries = Object.entries(lane.statusCounts).sort((a, b) =>
     statusSortKey(a[0]).localeCompare(statusSortKey(b[0])),
   );
@@ -110,7 +117,11 @@ export function LaneCard({ lane, now, attentionSeverity = null, blocked }: LaneC
         </div>
       )}
 
-      <StageLadder stages={lane.stages} label={lane.title} />
+      {path !== undefined && path.length > 0 ? (
+        <RunMiniFlow path={path} label={lane.title} />
+      ) : (
+        <StageLadder stages={lane.stages} label={lane.title} />
+      )}
 
       <div className="mt-2 flex items-baseline gap-x-4 gap-y-1 flex-wrap text-label">
         <span className="text-fg-faint tnum" title={RUN_MAP.rootBead}>

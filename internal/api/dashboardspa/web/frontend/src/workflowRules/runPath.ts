@@ -28,6 +28,8 @@ export interface PhasePathItem {
   goes: GoReading | null;
   /** The phase the card actually reached next ('' if none yet). */
   next: string;
+  /** On the current phase: the helper step running now ('fix' = 고치는 중, 'side' = 곁가지 조사), if any. */
+  helper?: string;
 }
 
 export type GoReading =
@@ -91,15 +93,51 @@ function readGo(list: RuleList, verdict: string, action: RuleAction | null): GoR
   return action.goLabel ? { kind: 'label', text: action.goLabel } : null;
 }
 
+/** The step ids a `card.current` entry stands for: a gate's step, a helper
+ *  step's own step (`implement-side` → `implement`, so the side work shows on
+ *  the phase it serves) and the enclosing steps of a nested id
+ *  (`vr-loop.iteration.3.fix` → `vr-loop.iteration.3`, `vr-loop`). */
+export function currentStepIds(entry: string): string[] {
+  const id = entry.startsWith('gate:') ? entry.slice(5) : entry;
+  const out = [id];
+  if (id.endsWith('-side')) out.push(id.slice(0, -'-side'.length));
+  const parts = id.split('.');
+  for (let i = parts.length - 1; i > 0; i--) out.push(parts.slice(0, i).join('.'));
+  return out;
+}
+
+/** Adds each step's enclosing steps (formula `parent`), so a step inside a
+ *  loop — e.g. the fix step of the 검증·리뷰 loop — marks the loop's phases. */
+function withParents(steps: readonly WorkflowRuleStep[], ids: string[]): string[] {
+  const out = [...ids];
+  for (const id of ids) {
+    let parent = (steps.find((st) => st.id === id) as { parent?: string } | undefined)?.parent;
+    for (let guard = 0; parent && guard < 8; guard++) {
+      out.push(parent);
+      parent = (steps.find((st) => st.id === parent) as { parent?: string } | undefined)?.parent;
+    }
+  }
+  return out;
+}
+
 /** The card's path through the rule list's phases, one item per phase in order. */
 export function runRulePath(
   steps: readonly WorkflowRuleStep[],
   list: RuleList,
   card: WorkflowCard,
 ): PhasePathItem[] {
+  // A current step that is itself a phase step marks only its phase; a helper
+  // step (고치기·곁가지) that belongs to no phase marks the loop it sits in.
+  const phaseIds = new Set(list.phases.flatMap((ph) => phaseStepIds(steps, ph)));
   const current = new Set(
-    (card.current ?? []).map((c) => (c.startsWith('gate:') ? c.slice(5) : c)),
+    (card.current ?? []).flatMap((c) => {
+      const ids = currentStepIds(c);
+      return ids.some((id) => phaseIds.has(id)) ? ids : withParents(steps, ids);
+    }),
   );
+  const helperNow = (card.current ?? [])
+    .map((c) => steps.find((st) => st.id === currentStepIds(c)[0])?.metadata?.['inbox.helper'])
+    .find((h): h is string => typeof h === 'string' && h !== '');
   const cardSteps = card.steps ?? [];
   const items = list.phases.map((phase): PhasePathItem => {
     const ids = phaseStepIds(steps, phase);
@@ -133,6 +171,7 @@ export function runRulePath(
       action,
       goes: verdict ? readGo(list, verdict, action) : null,
       next: '',
+      ...(helperNow !== undefined && ids.some((id) => current.has(id)) ? { helper: helperNow } : {}),
     };
   });
   // The phase actually reached next: the first later phase that is not
