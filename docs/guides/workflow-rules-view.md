@@ -6,6 +6,10 @@ description: How the dashboard draws a formula as a workflow and how a pack expo
 The dashboard's **워크플로·규칙** (workflow & rules) page draws, for each
 workflow formula installed in the city:
 
+> The page is no longer in the header menu; it stays reachable at
+> `/workflow-rules`. A pack that wants its own screen in the menu provides a
+> [pack tab](#pack-tabs) instead.
+
 - the authored steps as a flow — order (`needs`), `condition`, check/retry
   loops with their `max_attempts`, `[steps.gate]` gates, and teardown steps;
 - a rule table that the formula's pack exports (phase × verdict → action);
@@ -102,3 +106,63 @@ when nothing is in progress, the open steps with no open blockers. A human
 gate counts as the current position once the step it guards has no other open
 blocker. The verdict column shows the step bead's `inbox.judgement`, `verdict`
 or `review.verdict` metadata, whichever is set.
+
+## Pack tabs
+
+A pack can put a screen of its own into the dashboard header: one complete
+HTML document that a pack script prints. The dashboard adds one tab per
+declaration (dashed outline, label as declared) at `/pack-tab/<id>` and shows
+the document there in a sandboxed iframe that fills the space under the
+header and scrolls inside itself.
+
+### Declaring a tab
+
+In the formula's `[metadata]`:
+
+```toml
+[metadata]
+dashboard_tab = "../assets/ui/ruleboard.sh"  # prints one HTML document
+dashboard_tab_label = "업무 진행 규칙"          # header label (default: the id)
+dashboard_tab_id = "routing-rules"           # URL id (default: the formula name)
+```
+
+Every city-layer formula that declares `dashboard_tab` contributes a tab; when
+two declare the same id, the formula whose name sorts first wins. The path
+resolves exactly like `rules_describe`: `../assets/...` through the formula
+layers (a higher layer can shadow it), anything else relative to the formula
+file.
+
+### Script contract
+
+- Run by the supervisor with the city runtime environment (`PC_CITY`,
+  `PC_CITY_PATH`, ...), working directory the script's own, no stdin.
+- Print one complete HTML document to stdout and exit 0.
+- 10 second timeout, 2 MiB output cap. Past either, or on a non-zero exit,
+  the tab shows the reason (`error`, including the first part of stderr)
+  instead of the document.
+- Run each time the tab is opened and on its 새로고침 (refresh) button. The
+  dashboard does not poll, so a script that reads its rules from disk shows
+  edits on the next open without restarting the city.
+- The dashboard frames `GET .../pack-tabs/{id}/document` in
+  `<iframe sandbox="allow-scripts">` (no `allow-same-origin`), and that
+  response carries its own policy: `Content-Security-Policy: sandbox
+  allow-scripts; default-src 'none'; script-src 'unsafe-inline';
+  style-src 'unsafe-inline'; img-src data:; font-src data:`. Inline scripts
+  and styles work; the document has an opaque origin and cannot fetch
+  anything, so it has no access to dashboard cookies, storage or API. Put
+  everything the screen needs into the document itself.
+
+### API
+
+- `GET /v0/city/{cityName}/pack-tabs` →
+  `{"tabs":[{"id","label","formula","script"}]}` — every declared tab;
+  `script` is the resolved path (empty when the declared path does not
+  resolve). Always a list, empty when no formula declares a tab.
+- `GET /v0/city/{cityName}/pack-tabs/{id}` → `{"id","label","html","error"}`
+  — runs the script. A script failure is still `200` with `error` set and
+  `html` empty; an unknown id is `404`.
+- `GET /v0/city/{cityName}/pack-tabs/{id}/document` → the document itself
+  (`text/html`, with the sandbox policy above). On a script failure, a short
+  HTML page with the reason. This is what the dashboard tab frames: a
+  `srcdoc` frame would inherit the dashboard's strict policy and block the
+  pack's inline scripts.

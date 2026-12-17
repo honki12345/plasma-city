@@ -1117,6 +1117,24 @@ export const zPackListBody = z.object({
     packs: z.array(zPackResponse).nullable()
 });
 
+export const zPackTab = z.object({
+    formula: z.string(),
+    id: z.string(),
+    label: z.string(),
+    script: z.string()
+});
+
+export const zPackTabResponse = z.object({
+    error: z.string().optional(),
+    html: z.string(),
+    id: z.string(),
+    label: z.string()
+});
+
+export const zPackTabsResponse = z.object({
+    tabs: z.array(zPackTab).nullable()
+});
+
 export const zPaginationInfo = z.object({
     has_newer_messages: z.boolean().optional(),
     has_older_messages: z.boolean(),
@@ -9141,6 +9159,35 @@ export const zGetV0CityByCityNameOrdersHistoryQuery = z.object({
  * OK
  */
 export const zGetV0CityByCityNameOrdersHistoryResponse = zOrderHistoryListBody;
+
+export const zGetV0CityByCityNamePackTabsPath = z.object({
+    cityName: z.string().min(1).regex(/\S/)
+});
+
+/**
+ * OK
+ */
+export const zGetV0CityByCityNamePackTabsResponse = zPackTabsResponse;
+
+export const zGetV0CityByCityNamePackTabsByIdPath = z.object({
+    cityName: z.string().min(1).regex(/\S/),
+    id: z.string()
+});
+
+/**
+ * OK
+ */
+export const zGetV0CityByCityNamePackTabsByIdResponse = zPackTabResponse;
+
+export const zListV0CityByCityNamePackTabsByIdDocumentPath = z.object({
+    cityName: z.string().min(1).regex(/\S/),
+    id: z.string()
+});
+
+/**
+ * HTML document
+ */
+export const zListV0CityByCityNamePackTabsByIdDocumentResponse = z.string();
 
 export const zGetV0CityByCityNamePacksPath = z.object({
     cityName: z.string().min(1).regex(/\S/)

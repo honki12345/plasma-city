@@ -29,6 +29,7 @@ vi.mock('./supervisor/client', () => ({
     // missing method.
     listSessions: vi.fn(async () => ({ items: [], total: 0 })),
     listBeads: vi.fn(async () => ({ items: [], total: 0 })),
+    packTabs: vi.fn(async () => ({ tabs: [] })),
   }),
 }));
 

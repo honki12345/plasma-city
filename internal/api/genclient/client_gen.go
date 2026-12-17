@@ -3007,6 +3007,37 @@ type PackResponse struct {
 	Version *string `json:"version,omitempty"`
 }
 
+// PackTab defines model for PackTab.
+type PackTab struct {
+	// Formula Formula that declares the tab.
+	Formula string `json:"formula"`
+
+	// Id Tab id (dashboard_tab_id, default the formula name).
+	Id string `json:"id"`
+
+	// Label Tab label (dashboard_tab_label, default the id).
+	Label string `json:"label"`
+
+	// Script Resolved script path; empty when the declared path does not resolve.
+	Script string `json:"script"`
+}
+
+// PackTabResponse defines model for PackTabResponse.
+type PackTabResponse struct {
+	// Error Why the document is missing (script not found, failed, timed out, too large).
+	Error *string `json:"error,omitempty"`
+
+	// Html The HTML document the script printed; empty on error.
+	Html  string `json:"html"`
+	Id    string `json:"id"`
+	Label string `json:"label"`
+}
+
+// PackTabsResponse defines model for PackTabsResponse.
+type PackTabsResponse struct {
+	Tabs *[]PackTab `json:"tabs"`
+}
+
 // PaginationInfo defines model for PaginationInfo.
 type PaginationInfo struct {
 	HasNewerMessages       *bool   `json:"has_newer_messages,omitempty"`
@@ -20651,6 +20682,15 @@ type ClientInterface interface {
 	// GetV0CityByCityNameOrdersHistory request
 	GetV0CityByCityNameOrdersHistory(ctx context.Context, cityName string, params *GetV0CityByCityNameOrdersHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetV0CityByCityNamePackTabs request
+	GetV0CityByCityNamePackTabs(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetV0CityByCityNamePackTabsById request
+	GetV0CityByCityNamePackTabsById(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListV0CityByCityNamePackTabsByIdDocument request
+	ListV0CityByCityNamePackTabsByIdDocument(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetV0CityByCityNamePacks request
 	GetV0CityByCityNamePacks(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -22390,6 +22430,42 @@ func (c *Client) GetV0CityByCityNameOrdersFeed(ctx context.Context, cityName str
 
 func (c *Client) GetV0CityByCityNameOrdersHistory(ctx context.Context, cityName string, params *GetV0CityByCityNameOrdersHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetV0CityByCityNameOrdersHistoryRequest(c.Server, cityName, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetV0CityByCityNamePackTabs(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetV0CityByCityNamePackTabsRequest(c.Server, cityName)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetV0CityByCityNamePackTabsById(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetV0CityByCityNamePackTabsByIdRequest(c.Server, cityName, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListV0CityByCityNamePackTabsByIdDocument(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListV0CityByCityNamePackTabsByIdDocumentRequest(c.Server, cityName, id)
 	if err != nil {
 		return nil, err
 	}
@@ -29846,6 +29922,122 @@ func NewGetV0CityByCityNameOrdersHistoryRequest(server string, cityName string, 
 	return req, nil
 }
 
+// NewGetV0CityByCityNamePackTabsRequest generates requests for GetV0CityByCityNamePackTabs
+func NewGetV0CityByCityNamePackTabsRequest(server string, cityName string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "cityName", cityName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v0/city/%s/pack-tabs", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetV0CityByCityNamePackTabsByIdRequest generates requests for GetV0CityByCityNamePackTabsById
+func NewGetV0CityByCityNamePackTabsByIdRequest(server string, cityName string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "cityName", cityName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v0/city/%s/pack-tabs/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListV0CityByCityNamePackTabsByIdDocumentRequest generates requests for ListV0CityByCityNamePackTabsByIdDocument
+func NewListV0CityByCityNamePackTabsByIdDocumentRequest(server string, cityName string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "cityName", cityName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v0/city/%s/pack-tabs/%s/document", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetV0CityByCityNamePacksRequest generates requests for GetV0CityByCityNamePacks
 func NewGetV0CityByCityNamePacksRequest(server string, cityName string) (*http.Request, error) {
 	var err error
@@ -34542,6 +34734,15 @@ type ClientWithResponsesInterface interface {
 	// GetV0CityByCityNameOrdersHistoryWithResponse request
 	GetV0CityByCityNameOrdersHistoryWithResponse(ctx context.Context, cityName string, params *GetV0CityByCityNameOrdersHistoryParams, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameOrdersHistoryResponse, error)
 
+	// GetV0CityByCityNamePackTabsWithResponse request
+	GetV0CityByCityNamePackTabsWithResponse(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*GetV0CityByCityNamePackTabsResponse, error)
+
+	// GetV0CityByCityNamePackTabsByIdWithResponse request
+	GetV0CityByCityNamePackTabsByIdWithResponse(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*GetV0CityByCityNamePackTabsByIdResponse, error)
+
+	// ListV0CityByCityNamePackTabsByIdDocumentWithResponse request
+	ListV0CityByCityNamePackTabsByIdDocumentWithResponse(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*ListV0CityByCityNamePackTabsByIdDocumentResponse, error)
+
 	// GetV0CityByCityNamePacksWithResponse request
 	GetV0CityByCityNamePacksWithResponse(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*GetV0CityByCityNamePacksResponse, error)
 
@@ -37393,6 +37594,86 @@ func (r GetV0CityByCityNameOrdersHistoryResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetV0CityByCityNameOrdersHistoryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetV0CityByCityNamePackTabsResponse struct {
+	Body                      []byte
+	HTTPResponse              *http.Response
+	JSON200                   *PackTabsResponse
+	ApplicationproblemJSON400 *ErrorModel
+	ApplicationproblemJSON404 *ErrorModel
+	ApplicationproblemJSON422 *ErrorModel
+	ApplicationproblemJSON500 *ErrorModel
+	ApplicationproblemJSON503 *ErrorModel
+}
+
+// Status returns HTTPResponse.Status
+func (r GetV0CityByCityNamePackTabsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetV0CityByCityNamePackTabsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetV0CityByCityNamePackTabsByIdResponse struct {
+	Body                      []byte
+	HTTPResponse              *http.Response
+	JSON200                   *PackTabResponse
+	ApplicationproblemJSON400 *ErrorModel
+	ApplicationproblemJSON404 *ErrorModel
+	ApplicationproblemJSON422 *ErrorModel
+	ApplicationproblemJSON500 *ErrorModel
+	ApplicationproblemJSON503 *ErrorModel
+}
+
+// Status returns HTTPResponse.Status
+func (r GetV0CityByCityNamePackTabsByIdResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetV0CityByCityNamePackTabsByIdResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListV0CityByCityNamePackTabsByIdDocumentResponse struct {
+	Body                      []byte
+	HTTPResponse              *http.Response
+	ApplicationproblemJSON400 *ErrorModel
+	ApplicationproblemJSON404 *ErrorModel
+	ApplicationproblemJSON422 *ErrorModel
+	ApplicationproblemJSON500 *ErrorModel
+	ApplicationproblemJSON503 *ErrorModel
+}
+
+// Status returns HTTPResponse.Status
+func (r ListV0CityByCityNamePackTabsByIdDocumentResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListV0CityByCityNamePackTabsByIdDocumentResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -40433,6 +40714,33 @@ func (c *ClientWithResponses) GetV0CityByCityNameOrdersHistoryWithResponse(ctx c
 		return nil, err
 	}
 	return ParseGetV0CityByCityNameOrdersHistoryResponse(rsp)
+}
+
+// GetV0CityByCityNamePackTabsWithResponse request returning *GetV0CityByCityNamePackTabsResponse
+func (c *ClientWithResponses) GetV0CityByCityNamePackTabsWithResponse(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*GetV0CityByCityNamePackTabsResponse, error) {
+	rsp, err := c.GetV0CityByCityNamePackTabs(ctx, cityName, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetV0CityByCityNamePackTabsResponse(rsp)
+}
+
+// GetV0CityByCityNamePackTabsByIdWithResponse request returning *GetV0CityByCityNamePackTabsByIdResponse
+func (c *ClientWithResponses) GetV0CityByCityNamePackTabsByIdWithResponse(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*GetV0CityByCityNamePackTabsByIdResponse, error) {
+	rsp, err := c.GetV0CityByCityNamePackTabsById(ctx, cityName, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetV0CityByCityNamePackTabsByIdResponse(rsp)
+}
+
+// ListV0CityByCityNamePackTabsByIdDocumentWithResponse request returning *ListV0CityByCityNamePackTabsByIdDocumentResponse
+func (c *ClientWithResponses) ListV0CityByCityNamePackTabsByIdDocumentWithResponse(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*ListV0CityByCityNamePackTabsByIdDocumentResponse, error) {
+	rsp, err := c.ListV0CityByCityNamePackTabsByIdDocument(ctx, cityName, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListV0CityByCityNamePackTabsByIdDocumentResponse(rsp)
 }
 
 // GetV0CityByCityNamePacksWithResponse request returning *GetV0CityByCityNamePacksResponse
@@ -47139,6 +47447,182 @@ func ParseGetV0CityByCityNameOrdersHistoryResponse(rsp *http.Response) (*GetV0Ci
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetV0CityByCityNamePackTabsResponse parses an HTTP response from a GetV0CityByCityNamePackTabsWithResponse call
+func ParseGetV0CityByCityNamePackTabsResponse(rsp *http.Response) (*GetV0CityByCityNamePackTabsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetV0CityByCityNamePackTabsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PackTabsResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetV0CityByCityNamePackTabsByIdResponse parses an HTTP response from a GetV0CityByCityNamePackTabsByIdWithResponse call
+func ParseGetV0CityByCityNamePackTabsByIdResponse(rsp *http.Response) (*GetV0CityByCityNamePackTabsByIdResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetV0CityByCityNamePackTabsByIdResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PackTabResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListV0CityByCityNamePackTabsByIdDocumentResponse parses an HTTP response from a ListV0CityByCityNamePackTabsByIdDocumentWithResponse call
+func ParseListV0CityByCityNamePackTabsByIdDocumentResponse(rsp *http.Response) (*ListV0CityByCityNamePackTabsByIdDocumentResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListV0CityByCityNamePackTabsByIdDocumentResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest ErrorModel
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {

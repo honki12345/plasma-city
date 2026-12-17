@@ -33,6 +33,9 @@ const baseApi: SupervisorApi = {
   beadComments: vi.fn(),
   reviewBead: vi.fn(),
   workflowRules: vi.fn(),
+  packTabs: vi.fn(),
+  packTab: vi.fn(),
+  packTabDocumentUrl: vi.fn(),
   sling: vi.fn(),
   formulaFeed: vi.fn(),
   listMail: vi.fn(),
@@ -113,7 +116,11 @@ describe('supervisor bead writes', () => {
       issue_type: 'task',
       created_at: '2026-06-01T00:00:00Z',
     }));
-    const sling = vi.fn(async () => ({ status: 'slung' as const, bead: 'td-new-1', target: 'mayor' }));
+    const sling = vi.fn(async () => ({
+      status: 'slung' as const,
+      bead: 'td-new-1',
+      target: 'mayor',
+    }));
     setSupervisorApiForTests({ ...baseApi, createBead, sling });
 
     await expect(
@@ -150,7 +157,11 @@ describe('supervisor bead writes', () => {
       issue_type: 'task',
       created_at: '2026-06-01T00:00:00Z',
     }));
-    const sling = vi.fn(async () => ({ status: 'slung' as const, bead: 'td-new-1', target: 'mayor' }));
+    const sling = vi.fn(async () => ({
+      status: 'slung' as const,
+      bead: 'td-new-1',
+      target: 'mayor',
+    }));
     const closeBead = vi.fn(async () => ({ status: 'closed' }));
     setSupervisorApiForTests({
       ...baseApi,

@@ -2347,6 +2347,42 @@ export type PackResponse = {
     version?: string;
 };
 
+export type PackTab = {
+    /**
+     * Formula that declares the tab.
+     */
+    formula: string;
+    /**
+     * Tab id (dashboard_tab_id, default the formula name).
+     */
+    id: string;
+    /**
+     * Tab label (dashboard_tab_label, default the id).
+     */
+    label: string;
+    /**
+     * Resolved script path; empty when the declared path does not resolve.
+     */
+    script: string;
+};
+
+export type PackTabResponse = {
+    /**
+     * Why the document is missing (script not found, failed, timed out, too large).
+     */
+    error?: string;
+    /**
+     * The HTML document the script printed; empty on error.
+     */
+    html: string;
+    id: string;
+    label: string;
+};
+
+export type PackTabsResponse = {
+    tabs: Array<PackTab> | null;
+};
+
 export type PaginationInfo = {
     has_newer_messages?: boolean;
     has_older_messages: boolean;
@@ -15817,6 +15853,152 @@ export type GetV0CityByCityNameOrdersHistoryResponses = {
 };
 
 export type GetV0CityByCityNameOrdersHistoryResponse = GetV0CityByCityNameOrdersHistoryResponses[keyof GetV0CityByCityNameOrdersHistoryResponses];
+
+export type GetV0CityByCityNamePackTabsData = {
+    body?: never;
+    path: {
+        /**
+         * City name.
+         */
+        cityName: string;
+    };
+    query?: never;
+    url: '/v0/city/{cityName}/pack-tabs';
+};
+
+export type GetV0CityByCityNamePackTabsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorModel;
+};
+
+export type GetV0CityByCityNamePackTabsError = GetV0CityByCityNamePackTabsErrors[keyof GetV0CityByCityNamePackTabsErrors];
+
+export type GetV0CityByCityNamePackTabsResponses = {
+    /**
+     * OK
+     */
+    200: PackTabsResponse;
+};
+
+export type GetV0CityByCityNamePackTabsResponse = GetV0CityByCityNamePackTabsResponses[keyof GetV0CityByCityNamePackTabsResponses];
+
+export type GetV0CityByCityNamePackTabsByIdData = {
+    body?: never;
+    path: {
+        /**
+         * City name.
+         */
+        cityName: string;
+        /**
+         * Tab id from /pack-tabs.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v0/city/{cityName}/pack-tabs/{id}';
+};
+
+export type GetV0CityByCityNamePackTabsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorModel;
+};
+
+export type GetV0CityByCityNamePackTabsByIdError = GetV0CityByCityNamePackTabsByIdErrors[keyof GetV0CityByCityNamePackTabsByIdErrors];
+
+export type GetV0CityByCityNamePackTabsByIdResponses = {
+    /**
+     * OK
+     */
+    200: PackTabResponse;
+};
+
+export type GetV0CityByCityNamePackTabsByIdResponse = GetV0CityByCityNamePackTabsByIdResponses[keyof GetV0CityByCityNamePackTabsByIdResponses];
+
+export type ListV0CityByCityNamePackTabsByIdDocumentData = {
+    body?: never;
+    path: {
+        /**
+         * City name.
+         */
+        cityName: string;
+        /**
+         * Tab id from /pack-tabs.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v0/city/{cityName}/pack-tabs/{id}/document';
+};
+
+export type ListV0CityByCityNamePackTabsByIdDocumentErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorModel;
+};
+
+export type ListV0CityByCityNamePackTabsByIdDocumentError = ListV0CityByCityNamePackTabsByIdDocumentErrors[keyof ListV0CityByCityNamePackTabsByIdDocumentErrors];
+
+export type ListV0CityByCityNamePackTabsByIdDocumentResponses = {
+    /**
+     * HTML document
+     */
+    200: string;
+};
+
+export type ListV0CityByCityNamePackTabsByIdDocumentResponse = ListV0CityByCityNamePackTabsByIdDocumentResponses[keyof ListV0CityByCityNamePackTabsByIdDocumentResponses];
 
 export type GetV0CityByCityNamePacksData = {
     body?: never;

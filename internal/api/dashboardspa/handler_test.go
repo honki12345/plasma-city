@@ -91,6 +91,9 @@ func TestCSPPinsInlineScriptHash(t *testing.T) {
 	if !strings.Contains(csp, "'sha256-") {
 		t.Errorf("CSP script-src does not pin an inline-script hash: %q", csp)
 	}
+	if !strings.Contains(csp, "frame-src 'self'") {
+		t.Errorf("CSP must allow same-origin frames for pack tabs: %q", csp)
+	}
 	if !strings.Contains(csp, "frame-ancestors 'none'") {
 		t.Errorf("CSP missing frame-ancestors 'none': %q", csp)
 	}

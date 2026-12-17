@@ -24,6 +24,7 @@ vi.mock('../supervisor/client', () => ({
       items: [{ name: 'test-city', path: '/srv/test-city', running: true }],
       total: 1,
     })),
+    packTabs: vi.fn(async () => ({ tabs: [] })),
   }),
 }));
 
