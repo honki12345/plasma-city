@@ -185,8 +185,29 @@ BD_INSTALL_BIN_DIR="$HOME/bin" .github/scripts/install-bd-archive.sh "$BD_VERSIO
 make build
 
 module=$(go list -m)
-cmd_pc_total=6
-jobs=$(scripts/test-local-job-count 2>/dev/null || echo 2)
+
+# Concurrent test jobs. The container is already capped at half the host's
+# cores (docker --cpus), so the job count only decides how much of that cap
+# we use: half of it normally, less when the host is busy (load per host
+# core >= 1: a quarter; >= 2: an eighth), never fewer than 2, and never more
+# than memory allows (scripts/test-local-job-count). The host's own
+# load-aware rule compares the whole host's load with our half and drops
+# to 2 on any busy day, which is what made the old runs slow.
+host_cpus=$(( PC_TEST_LOCAL_CPUS * 2 ))
+load_x100=$(awk -v n="$host_cpus" "{printf \"%d\", \$1 * 100 / n}" /proc/loadavg)
+jobs=$(( PC_TEST_LOCAL_CPUS / 2 ))
+[ "$load_x100" -ge 100 ] && jobs=$(( PC_TEST_LOCAL_CPUS / 4 ))
+[ "$load_x100" -ge 200 ] && jobs=$(( PC_TEST_LOCAL_CPUS / 8 ))
+mem_jobs=$(( $(awk "/MemAvailable/ {print \$2}" /proc/meminfo) / (2 * 1024 * 1024) ))
+[ "$mem_jobs" -lt "$jobs" ] && jobs=$mem_jobs
+[ "$jobs" -ge 2 ] || jobs=2
+export LOCAL_TEST_JOBS=$jobs
+echo "remote-test-jobs: ${jobs} (host load $((load_x100))% of ${host_cpus} cores)"
+# cmd/pc unit shards: the test binary is built once, so a shard costs no
+# link and more shards only even out the long tests.
+cmd_pc_total=$(( jobs * 2 ))
+[ "$cmd_pc_total" -ge 6 ] || cmd_pc_total=6
+[ "$cmd_pc_total" -le 16 ] || cmd_pc_total=16
 
 # affected -> concrete phases. unit-pkgs.txt holds the non-cmd/pc packages.
 expanded=""
@@ -215,15 +236,35 @@ for phase in ${PHASES//,/ }; do
   fi
 done
 
-# cmd/pc unit tests (PC_FAST_UNIT=1) in shards, at most $jobs at once.
+# cmd/pc unit tests (PC_FAST_UNIT=1), the same tests `make test-fast-parallel`
+# runs. scripts/test-go-test-shard links the 2-3 GB test binary twice per
+# shard (-list, then -run); here it is built once and every shard runs that
+# binary with its slice of the test list (same modulo split), in the
+# package directory, under the same scrubbed environment.
 cmd_pc_unit() {
-  seq 1 "$cmd_pc_total" | xargs -P "$jobs" -I{} bash -c '
-    i={}; log="$1/cmd-pc-unit-$i-of-$2.log"
-    if PC_FAST_UNIT=1 GO_TEST_COUNT=1 GO_TEST_TIMEOUT=20m ./scripts/test-go-test-shard ./cmd/pc "$i" "$2" >"$log" 2>&1; then
-      echo "[cmd-pc-unit-$i-of-$2] ok"
+  local bin=/work/scratch/cmd-pc.test gitcfg
+  gitcfg=$(scripts/test-gitconfig-path)
+  local t0; t0=$(date +%s)
+  if ! go test -c -o "$bin" ./cmd/pc; then
+    echo "FAIL	github.com/honki12345/plasma-city/cmd/pc [build failed]"; return 1
+  fi
+  (cd cmd/pc && "$bin" -test.list '^Test') | grep '^Test' > /work/scratch/cmd-pc-tests.txt
+  echo "cmd/pc test binary built in $(( $(date +%s) - t0 ))s; $(wc -l < /work/scratch/cmd-pc-tests.txt) tests in ${cmd_pc_total} shards, ${jobs} at once"
+  seq 1 "$cmd_pc_total" | xargs -P "$jobs" -I{} env SHARD={} TOTAL="$cmd_pc_total" BIN="$bin" GITCFG="$gitcfg" bash -c '
+    log="$LOCAL_TEST_LOG_DIR/cmd-pc-unit-$SHARD-of-$TOTAL.log"
+    regex="^($(awk -v s="$SHARD" -v t="$TOTAL" "(NR - 1) % t == s - 1" /work/scratch/cmd-pc-tests.txt | paste -sd"|" -))\$"
+    t0=$(date +%s)
+    if (cd cmd/pc && env -i PATH="$PATH" HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" SHELL=/bin/bash \
+        GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$GITCFG" LANG=C.UTF-8 TMPDIR=/var/tmp \
+        GOPATH="$(go env GOPATH)" GOCACHE="$GOCACHE" GOMODCACHE="$GOMODCACHE" GOTMPDIR="$GOTMPDIR" \
+        GOROOT="$(go env GOROOT)" GOFLAGS="$GOFLAGS" PC_FAST_UNIT=1 \
+        PC_TEST_SHARD_INDEX="$SHARD" PC_TEST_SHARD_TOTAL="$TOTAL" \
+        timeout 25m "$BIN" -test.run "$regex" -test.count=1 -test.timeout 20m) >"$log" 2>&1; then
+      echo "[cmd-pc-unit-$SHARD-of-$TOTAL] ok $(( $(date +%s) - t0 ))s"
     else
-      echo "[cmd-pc-unit-$i-of-$2] failed; log: $log"; exit 1
-    fi' _ "$LOCAL_TEST_LOG_DIR" "$cmd_pc_total"
+      echo "FAIL	github.com/honki12345/plasma-city/cmd/pc [shard $SHARD of $TOTAL]" >> "$log"
+      echo "[cmd-pc-unit-$SHARD-of-$TOTAL] failed $(( $(date +%s) - t0 ))s; log: $log"; exit 1
+    fi'
 }
 
 # Each phase runs to completion even if an earlier one failed, and prints a
@@ -232,7 +273,9 @@ cmd_pc_unit() {
 # built under /work/scratch/gotmp. HOME is the passwd home of the plasma user
 # (pc supervisor refuses a HOME that differs).
 overall=0
-for phase in $expanded; do
+run_phase() {
+  local phase="$1" st t0 t1 show logdir
+  local -a cmd
   case "$phase" in
     unit) cmd=(make test-mac); show="make test-mac" ;;
     unit-affected)
@@ -242,14 +285,14 @@ for phase in $expanded; do
     cmd-pc) cmd=(make test-cmd-gc-process-parallel); show="make test-cmd-gc-process-parallel" ;;
     integration) cmd=(make test-integration-shards-parallel); show="make test-integration-shards-parallel" ;;
     target:*) cmd=(make "${phase#target:}"); show="make ${phase#target:}" ;;
-    *) echo "remote-test: unknown phase $phase" >&2; exit 2 ;;
+    *) echo "remote-test: unknown phase $phase" >&2; return 2 ;;
   esac
   logdir="/work/scratch/logs/${phase%%:*}"
   mkdir -p "$logdir"
   t0=$(date +%s)
   echo "=== remote-test phase ${phase}: ${show}"
   export LOCAL_TEST_LOG_DIR="$logdir"
-  if "${cmd[@]}"; then st=0; else st=$?; overall=1; fi
+  if "${cmd[@]}"; then st=0; else st=$?; fi
   t1=$(date +%s)
   if [ "$st" -ne 0 ]; then
     # Parallel runners print only the head of a failing shard log; list
@@ -267,6 +310,25 @@ for phase in $expanded; do
     done
   fi
   echo "remote-test-phase: ${phase} ${st} $((t1 - t0)) ${show}"
+  return "$st"
+}
+
+# The affected unit phases are independent: run them at the same time (each
+# into its own output, printed when it ends) so the cmd/pc build overlaps
+# the package tests. Other phases run one after another.
+declare -a bg_pids=() bg_outs=()
+for phase in $expanded; do
+  case "$phase" in
+    unit-affected|cmd-pc-unit)
+      out="/work/scratch/phase-${phase}.out"
+      run_phase "$phase" > "$out" 2>&1 &
+      bg_pids+=("$!"); bg_outs+=("$out") ;;
+    *) run_phase "$phase" || overall=1 ;;
+  esac
+done
+for i in "${!bg_pids[@]}"; do
+  wait "${bg_pids[$i]}" || overall=1
+  cat "${bg_outs[$i]}"
 done
 exit "$overall"
 INNER
