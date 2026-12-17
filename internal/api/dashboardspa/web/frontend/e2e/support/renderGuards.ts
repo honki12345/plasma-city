@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { FRAME } from '../../src/lib/ko/frame';
 import { CLIENT_ERROR_ENDPOINT, ERROR_BOUNDARY_TEXT } from '../fixtures/expected';
 
 /**
@@ -58,7 +59,7 @@ export async function assertNoErrorBoundary(page: Page): Promise<void> {
  * resolve the active city and mount the router (CityBootstrap fetches /v0/cities
  * then mounts under the /city/{name} basename). `suffix` is the in-app path
  * (e.g. '/runs', '/runs/run-anchor', '' for home). It leaves a trailing check
- * that the bootstrap "Resolving city…" shell is gone.
+ * that the bootstrap "resolving city" shell is gone.
  */
 export async function gotoCityRoute(page: Page, cityBase: string, suffix: string): Promise<void> {
   // Trailing slash on the bare base so CityBootstrap parses the city segment
@@ -66,5 +67,5 @@ export async function gotoCityRoute(page: Page, cityBase: string, suffix: string
   // redirect.
   const path = suffix === '' ? `${cityBase}/` : `${cityBase}${suffix}`;
   await page.goto(path);
-  await expect(page.getByText('Resolving city…')).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText(FRAME.resolvingCity)).toHaveCount(0, { timeout: 15_000 });
 }

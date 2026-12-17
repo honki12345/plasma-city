@@ -2,6 +2,7 @@ import { cleanup, render, screen, fireEvent, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EntityLinkView } from 'gas-city-dashboard-shared';
+import { BEADS } from '../lib/ko/beads';
 import { RelatedEntities, isStale } from './RelatedEntities';
 import { assertExactlyOneMark } from '../test/assertions/oneMarkRule';
 
@@ -99,11 +100,11 @@ function renderRelated(v: EntityLinkView, onOpenBead = vi.fn()) {
 describe('RelatedEntities (R5/R6/RK3)', () => {
   it('renders groups under tracked labels with no card container', () => {
     const { container } = renderRelated(view());
-    fireEvent.click(screen.getByRole('button', { name: /show detail/i }));
-    expect(screen.getByRole('heading', { name: /related/i })).toBeTruthy();
-    expect(screen.getByText(/^Beads$/)).toBeTruthy();
-    expect(screen.getByText(/^Sessions$/)).toBeTruthy();
-    expect(screen.getByText(/^Pull requests$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: BEADS.showDetail }));
+    expect(screen.getByRole('heading', { name: BEADS.related })).toBeTruthy();
+    expect(screen.getByText(BEADS.groups.bead)).toBeTruthy();
+    expect(screen.getByText(BEADS.groups.session)).toBeTruthy();
+    expect(screen.getByText(BEADS.groups.github_pr)).toBeTruthy();
     // No card / chip / left-stripe class anywhere in the section (DESIGN.md).
     const html = container.innerHTML;
     expect(html).not.toMatch(/\bcard\b/);
@@ -156,7 +157,7 @@ describe('RelatedEntities (R5/R6/RK3)', () => {
       ],
     });
     const { container } = renderRelated(v);
-    fireEvent.click(screen.getByRole('button', { name: /show detail/i }));
+    fireEvent.click(screen.getByRole('button', { name: BEADS.showDetail }));
     // One Mark Rule (DESIGN.md): three unresolved links cross the
     // threshold → exactly one aggregate maroon. The exact-1 claim is
     // load-bearing — a broken aggregation that paints zero maroon must
@@ -166,16 +167,16 @@ describe('RelatedEntities (R5/R6/RK3)', () => {
 
   it('clicking a resolved bead row invokes the open handler', () => {
     const { onOpenBead } = renderRelated(view());
-    fireEvent.click(screen.getByRole('button', { name: /show detail/i }));
+    fireEvent.click(screen.getByRole('button', { name: BEADS.showDetail }));
     fireEvent.click(screen.getByRole('button', { name: /child bead/i }));
     expect(onOpenBead).toHaveBeenCalledWith('child');
   });
 
   it('R6: an unresolved PR row shows "unresolved" and an outbound link', () => {
     renderRelated(view());
-    fireEvent.click(screen.getByRole('button', { name: /show detail/i }));
-    const prGroup = screen.getByText(/^Pull requests$/).closest('div')!;
-    expect(within(prGroup).getByText(/unresolved/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: BEADS.showDetail }));
+    const prGroup = screen.getByText(BEADS.groups.github_pr).closest('div')!;
+    expect(within(prGroup).getByText(BEADS.unresolved)).toBeTruthy();
     const link = within(prGroup).getByRole('link');
     expect(link.getAttribute('href')).toBe('https://github.com/o/r/pull/42');
   });
@@ -191,7 +192,7 @@ describe('RelatedEntities (R5/R6/RK3)', () => {
         />
       </MemoryRouter>,
     );
-    expect(screen.getByText(/no related entities/i)).toBeTruthy();
+    expect(screen.getByText(BEADS.relatedNone)).toBeTruthy();
   });
 });
 

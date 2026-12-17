@@ -1,5 +1,6 @@
 import { useStructuredSessionStream, type StructuredStreamState } from '../hooks/useStructuredSessionStream';
 import { PROMPT_INJECTION_NOTICE } from '../lib/constants';
+import { SESSION_PEEK } from '../lib/ko/session';
 import { LiveSessionPeek, streamBadge } from './LiveSessionPeek';
 import { StatusBadge } from './StatusBadge';
 import { TranscriptBox } from './TranscriptBox';
@@ -43,7 +44,7 @@ export function StructuredLivePeek({ sessionId, stream, showBadge = true }: Stru
           <StatusBadge
             tone={badge.tone}
             label={badge.label}
-            title={`Session stream: ${state.stream.status}`}
+            title={SESSION_PEEK.streamTitle(badge.label)}
             className="text-label uppercase tracking-wider"
           />
         </div>
@@ -55,7 +56,7 @@ export function StructuredLivePeek({ sessionId, stream, showBadge = true }: Stru
 
 function StructuredPeekBody({ state }: { state: StructuredStreamState }) {
   if (state.status === 'loading') {
-    return <p className="text-fg-muted italic">Fetching transcript.</p>;
+    return <p className="text-fg-muted italic">{SESSION_PEEK.fetching}</p>;
   }
   if (state.status === 'failed') {
     return (
@@ -68,7 +69,7 @@ function StructuredPeekBody({ state }: { state: StructuredStreamState }) {
 
   const { result } = state;
   if (result.items.length === 0 && result.history === null) {
-    return <p className="text-fg-muted italic">No structured transcript yet.</p>;
+    return <p className="text-fg-muted italic">{SESSION_PEEK.noStructured}</p>;
   }
 
   return (

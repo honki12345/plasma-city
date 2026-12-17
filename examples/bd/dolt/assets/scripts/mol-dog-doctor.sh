@@ -44,8 +44,12 @@ ADVISORY_STATE_FILE="${PC_DOCTOR_ADVISORY_STATE_FILE:-$DOLT_STATE_DIR/doctor-adv
 # that overrides escalate.sh with a different recipient makes the sweep a
 # harmless no-op. The CRITICAL "server unreachable" escalation uses a different
 # subject and is never matched by the prefix, so outage mail is never swept.
-ADVISORY_SUBJECT="Dolt health advisory [MEDIUM]"
-ADVISORY_SUBJECT_PREFIX="Dolt health advisory"
+# ADVISORY_LEGACY_SUBJECT_PREFIX is the English subject older releases sent;
+# it is swept too, so a standing advisory from before the translation does not
+# stay open beside the new one.
+ADVISORY_SUBJECT="Dolt 상태 주의 [보통]"
+ADVISORY_SUBJECT_PREFIX="Dolt 상태 주의"
+ADVISORY_LEGACY_SUBJECT_PREFIX="Dolt health advisory"
 ADVISORY_RECIPIENT="${PC_ESCALATION_RECIPIENT:-human}"
 
 dolt_sql() {
@@ -130,8 +134,8 @@ send_escalation() {
 PROBE_START_MS=$(now_ms)
 if ! dolt_sql -q "SELECT active_branch()" >/dev/null 2>&1; then
     if send_escalation \
-        "ESCALATION: Dolt server unreachable on port $PORT [CRITICAL]" \
-        "Doctor probe failed: server did not respond to active_branch() query."; then
+        "[도움 요청·긴급] Dolt 서버 응답 없음 (포트 $PORT)" \
+        "상태 점검(doctor) 실패: 서버가 active_branch() 질의에 응답하지 않았습니다."; then
         dolt_notify_done "doctor — server: UNREACHABLE (escalated)"
         echo "doctor: server unreachable on port $PORT (escalated)"
     else
@@ -144,7 +148,7 @@ PROBE_END_MS=$(now_ms)
 LATENCY_MS=$((PROBE_END_MS - PROBE_START_MS))
 LATENCY_WARN=""
 if latency_should_warn "$LATENCY_MS" "$LATENCY_WARN_MS"; then
-    LATENCY_WARN=" [WARN: latency ${LATENCY_MS}ms >= threshold ${LATENCY_WARN_MS}ms]"
+    LATENCY_WARN=" [주의: 응답 지연 ${LATENCY_MS}ms, 기준 ${LATENCY_WARN_MS}ms 이상]"
 fi
 
 # --- Step 2: Check resource conditions ---
@@ -154,7 +158,7 @@ CONN_COUNT=$(dolt_sql -r csv -q "SELECT COUNT(*) FROM information_schema.PROCESS
 CONN_WARN=""
 CONN_WARN_AT=$(( (CONN_MAX * CONN_WARN_PCT) / 100 ))
 if [ "${CONN_COUNT:-0}" -ge "$CONN_WARN_AT" ]; then
-    CONN_WARN=" [WARN: ${CONN_COUNT} connections >= ${CONN_WARN_PCT}% of max ${CONN_MAX}]"
+    CONN_WARN=" [주의: 연결 ${CONN_COUNT}개, 최대 ${CONN_MAX}개의 ${CONN_WARN_PCT}% 이상]"
 fi
 
 # Disk usage of Dolt data directory.
@@ -169,7 +173,7 @@ ORPHANS=$(printf '%s\n' "$USER_DBS" | grep -iE "$ORPHAN_PATTERNS" || true)
 ORPHAN_COUNT=$(printf '%s\n' "$ORPHANS" | awk 'NF {count++} END {print count + 0}')
 ORPHAN_WARN=""
 if [ "${ORPHAN_COUNT:-0}" -gt 0 ]; then
-    ORPHAN_WARN=" [WARN: $ORPHAN_COUNT orphan DBs detected — run pc dolt cleanup]"
+    ORPHAN_WARN=" [주의: 주인 없는 DB ${ORPHAN_COUNT}개 발견 — pc dolt cleanup 실행]"
 fi
 
 # Backup freshness: check newest backup artifact per database.
@@ -187,7 +191,7 @@ for db in $USER_DBS; do
         if (cd "$db_dir" && run_bounded 30 dolt backup 2>/dev/null | awk '{print $1}' | grep -qx "${db}-backup"); then
             BACKUP_ELIGIBLE_DBS="$BACKUP_ELIGIBLE_DBS $db"
         else
-            append_backup_stale "$db backup remote missing"
+            append_backup_stale "$db 백업 원격 없음"
         fi
     fi
 done
@@ -196,24 +200,24 @@ BACKUP_ELIGIBLE_DBS=$(printf '%s\n' "$BACKUP_ELIGIBLE_DBS" | tr ' ' '\n' | grep 
 BACKUP_STALE=""
 if [ -n "$BACKUP_ELIGIBLE_DBS" ]; then
     if [ ! -d "$BACKUP_ARTIFACT_DIR" ]; then
-        BACKUP_STALE=" [WARN: backup artifact dir missing]"
+        BACKUP_STALE=" [주의: 백업 파일 폴더 없음]"
     else
         NOW_S=$(date +%s)
         for db in $BACKUP_ELIGIBLE_DBS; do
             NEWEST_BACKUP_MTIME=$(newest_backup_mtime_for_db "$db")
             if [ "$NEWEST_BACKUP_MTIME" -le 0 ]; then
-                append_backup_stale "$db backup missing"
+                append_backup_stale "$db 백업 없음"
                 continue
             fi
             BACKUP_AGE=$((NOW_S - NEWEST_BACKUP_MTIME))
             if [ "$BACKUP_AGE" -gt "$BACKUP_STALE_S" ]; then
-                append_backup_stale "$db backup is $((BACKUP_AGE / 3600))h old"
+                append_backup_stale "$db 백업이 $((BACKUP_AGE / 3600))시간 지남"
             fi
         done
     fi
 fi
 if [ -n "$BACKUP_STALE_ITEMS" ]; then
-    BACKUP_STALE="$BACKUP_STALE [WARN: backup freshness: $BACKUP_STALE_ITEMS]"
+    BACKUP_STALE="$BACKUP_STALE [주의: 백업 최신 여부: $BACKUP_STALE_ITEMS]"
 fi
 
 # --- Step 3: Compose report and escalate if critical ---
@@ -237,12 +241,13 @@ if [ -n "$WARNINGS" ]; then
         # lands. If the send below then fails, the sig stays unrecorded and the
         # next tick retries both the sweep (a no-op) and the send.
         advisory_archive_superseded "$ADVISORY_SUBJECT_PREFIX" "$ADVISORY_RECIPIENT"
+        advisory_archive_superseded "$ADVISORY_LEGACY_SUBJECT_PREFIX" "$ADVISORY_RECIPIENT"
         if send_escalation \
             "$ADVISORY_SUBJECT" \
-            "Latency: ${LATENCY_MS}ms${LATENCY_WARN}
-Connections: ${CONN_COUNT}/${CONN_MAX}${CONN_WARN}
-Disk: ${DISK_USAGE}
-Orphan DBs: ${ORPHAN_COUNT}${ORPHAN_WARN}${BACKUP_STALE}"; then
+            "응답 지연: ${LATENCY_MS}ms${LATENCY_WARN}
+연결: ${CONN_COUNT}/${CONN_MAX}${CONN_WARN}
+디스크: ${DISK_USAGE}
+주인 없는 DB: ${ORPHAN_COUNT}${ORPHAN_WARN}${BACKUP_STALE}"; then
             advisory_record "$ADVISORY_SIG" "$ADVISORY_STATE_FILE"
         fi
     fi
@@ -253,6 +258,7 @@ else
     # future condition re-alerts.
     if [ -f "$ADVISORY_STATE_FILE" ]; then
         advisory_archive_superseded "$ADVISORY_SUBJECT_PREFIX" "$ADVISORY_RECIPIENT"
+        advisory_archive_superseded "$ADVISORY_LEGACY_SUBJECT_PREFIX" "$ADVISORY_RECIPIENT"
     fi
     advisory_clear "$ADVISORY_STATE_FILE"
 fi

@@ -64,9 +64,9 @@ export function parsePendingInteraction(data: unknown): PendingInteraction | nul
 
 /** First non-empty line of the prompt, trimmed for a one-line title. */
 function promptTitle(prompt: string | undefined): string {
-  if (prompt === undefined) return 'agent awaiting your decision';
+  if (prompt === undefined) return '담당이 훈기님 결정을 기다림';
   const firstLine = prompt.split('\n', 1)[0]?.trim() ?? '';
-  return firstLine.length > 0 ? firstLine : 'agent awaiting your decision';
+  return firstLine.length > 0 ? firstLine : '담당이 훈기님 결정을 기다림';
 }
 
 export interface PendingAlertContext {

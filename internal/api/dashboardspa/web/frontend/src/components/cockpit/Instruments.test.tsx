@@ -10,30 +10,31 @@ import {
   StatTile,
   StatusLamps,
 } from './Instruments';
+import { COCKPIT } from '../../lib/ko/home';
 
 describe('cockpit instruments', () => {
   afterEach(() => cleanup());
 
   it('exposes the odometer reading in the accessibility tree', () => {
-    render(<Odometer label="model calls today" value={42} note="$1.20 estimated" />);
-    expect(screen.getByRole('status', { name: 'model calls today: 42' })).toBeTruthy();
+    render(<Odometer label="오늘 모델 호출" value={42} note="$1.20 추정" />);
+    expect(screen.getByRole('status', { name: '오늘 모델 호출: 42' })).toBeTruthy();
   });
 
   it('announces a stat tile reading and falls back to unavailable without inventing zero', () => {
-    const { rerender } = render(<StatTile label="tokens in" value="300K" note="24h estimate" />);
-    const tile = screen.getByRole('status', { name: 'tokens in: 300K' });
+    const { rerender } = render(<StatTile label="입력 토큰" value="300K" note="24시간 추정" />);
+    const tile = screen.getByRole('status', { name: '입력 토큰: 300K' });
     expect(tile.textContent).toContain('300K');
-    expect(tile.textContent).toContain('24h estimate');
+    expect(tile.textContent).toContain('24시간 추정');
 
-    rerender(<StatTile label="tokens in" value={null} />);
-    const empty = screen.getByRole('status', { name: 'tokens in: unavailable' });
+    rerender(<StatTile label="입력 토큰" value={null} />);
+    const empty = screen.getByRole('status', { name: '입력 토큰: 읽을 수 없음' });
     expect(empty.textContent).toContain('—');
   });
 
   it('keeps the full gauge scale inside its SVG viewport', () => {
     const { container } = render(
       <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
-        <Gauge label="active sessions" value={2} max={10} formatted="2" href="/agents" />
+        <Gauge label="일하는 세션" value={2} max={10} formatted="2" href="/agents" />
       </MemoryRouter>,
     );
     const svg = container.querySelector('svg');
@@ -60,43 +61,41 @@ describe('cockpit instruments', () => {
       <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <PipelineBar
           segments={[
-            { key: 'pending', label: 'queued', count: 2, href: '/runs' },
-            { key: 'active', label: 'running', count: 1, href: '/runs' },
+            { key: 'pending', label: COCKPIT.pipeline.pending, count: 2, href: '/runs' },
+            { key: 'active', label: COCKPIT.pipeline.active, count: 1, href: '/runs' },
           ]}
         />
       </MemoryRouter>,
     );
     expect(screen.getAllByTestId('pipeline-track-segment')).toHaveLength(2);
     expect(screen.getAllByRole('link')).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'queued: 2' }).className).toContain('min-h-6');
+    expect(screen.getByRole('link', { name: '대기: 2' }).className).toContain('min-h-6');
   });
 
   it('announces unavailable traces and pipeline counts without inventing zero readings', () => {
     render(
       <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
-        <ActivityTrace samples={[]} available={false} note="usage unavailable" />
+        <ActivityTrace samples={[]} available={false} note="사용량 불러오지 못함" />
         <PipelineBar
           available={false}
           segments={[
-            { key: 'pending', label: 'queued', count: 0, href: '/runs' },
-            { key: 'active', label: 'running', count: 0, href: '/runs' },
+            { key: 'pending', label: COCKPIT.pipeline.pending, count: 0, href: '/runs' },
+            { key: 'active', label: COCKPIT.pipeline.active, count: 0, href: '/runs' },
           ]}
         />
       </MemoryRouter>,
     );
 
-    expect(
-      screen.getByRole('figure', { name: /recent model activity: unavailable/i }),
-    ).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'queued: unavailable' }).textContent).toContain('—');
+    expect(screen.getByRole('figure', { name: /최근 모델 활동: 읽을 수 없음/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '대기: 읽을 수 없음' }).textContent).toContain('—');
   });
 
   it('keeps a partial activity reading available while announcing its provenance', () => {
-    render(<ActivityTrace samples={[2]} available note="usage estimate is partial" />);
+    render(<ActivityTrace samples={[2]} available note="사용량 추정이 일부만 있음" />);
 
     expect(
       screen.getByRole('figure', {
-        name: /recent model activity: 2 invocations in the current window; usage estimate is partial/i,
+        name: '최근 모델 활동: 지금 구간 호출 2회; 사용량 추정이 일부만 있음',
       }),
     ).toBeTruthy();
   });
@@ -119,9 +118,7 @@ describe('cockpit instruments', () => {
         />
       </MemoryRouter>,
     );
-    expect(
-      screen.getByRole('link', { name: 'Deploy: stage 7 of 7, retry attempt 3' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Deploy: 7단계 중 7단계, 재시도 3회차' })).toBeTruthy();
   });
 
   it('announces lamp health without relying on color', () => {
@@ -131,15 +128,15 @@ describe('cockpit instruments', () => {
           lamps={[
             {
               key: 'store',
-              label: 'store',
-              value: 'maintenance overdue',
+              label: 'Dolt 카드함',
+              value: '정비 밀림',
               state: 'warning',
               href: '/health',
             },
             {
               key: 'feed',
-              label: 'live feed',
-              value: 'disconnected',
+              label: '실시간 소식',
+              value: '끊김',
               state: 'unknown',
               href: '/activity',
             },
@@ -147,7 +144,7 @@ describe('cockpit instruments', () => {
         />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: 'store: warning, maintenance overdue' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'live feed: unknown, disconnected' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Dolt 카드함: 주의, 정비 밀림' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '실시간 소식: 알 수 없음, 끊김' })).toBeTruthy();
   });
 });

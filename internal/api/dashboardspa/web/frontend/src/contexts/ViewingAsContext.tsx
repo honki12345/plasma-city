@@ -117,11 +117,30 @@ interface ViewingAsContextValue {
 
 const Context = createContext<ViewingAsContextValue | null>(null);
 
-function readStored(operator: string): string {
+/**
+ * Aliases that all name the operator's own mailbox: the display alias, the pc
+ * mail-wire alias agents and automatic runs address (`human`), and the legacy
+ * `user` label. A stale stored value like `user` used to open the Mail tab on
+ * an empty "user" inbox while the nav badge counted `to:human` mail; folding
+ * them to the operator keeps the list and the badge on the same mailbox.
+ */
+export function isOperatorMailbox(alias: string, operator: string, wireAlias: string): boolean {
+  const lower = alias.trim().toLowerCase();
+  return (
+    lower === operator.toLowerCase() ||
+    lower === wireAlias.toLowerCase() ||
+    lower === 'human' ||
+    lower === 'user'
+  );
+}
+
+function readStored(operator: string, wireAlias: string): string {
   const stored = readBrowserStorage('sessionStorage', STORAGE_KEY, COMPONENT);
   if (stored.status === 'found') {
     const raw = stored.value;
-    if (raw.length > 0 && raw.length <= 64) return raw;
+    if (raw.length > 0 && raw.length <= 64) {
+      return isOperatorMailbox(raw, operator, wireAlias) ? operator : raw;
+    }
   }
   return operator;
 }
@@ -140,8 +159,8 @@ export function ViewingAsProvider({ children }: { children: ReactNode }) {
   // into the mail read below, which maps the operator's display alias to the
   // wire alias the supervisor addresses mail to/from.
   const operatorConfig = useOperatorConfig();
-  const { operatorAlias: OPERATOR } = operatorConfig;
-  const [alias, setAliasState] = useState<string>(() => readStored(OPERATOR));
+  const { operatorAlias: OPERATOR, operatorWireAlias: WIRE } = operatorConfig;
+  const [alias, setAliasState] = useState<string>(() => readStored(OPERATOR, WIRE));
   // OPERATOR is the neutral fallback ('operator') until /config resolves, then
   // flips to the real operator alias. The lazy `alias` initializer ran with the
   // fallback, so re-sync it when OPERATOR transitions — but only if the user
@@ -168,10 +187,11 @@ export function ViewingAsProvider({ children }: { children: ReactNode }) {
 
   const setAlias = useCallback(
     (next: string) => {
-      setAliasState(next);
-      writeStored(next, OPERATOR);
+      const resolved = isOperatorMailbox(next, OPERATOR, WIRE) ? OPERATOR : next;
+      setAliasState(resolved);
+      writeStored(resolved, OPERATOR);
     },
-    [OPERATOR],
+    [OPERATOR, WIRE],
   );
 
   const resetToOperator = useCallback(() => {
@@ -333,9 +353,9 @@ export function ViewingAsProvider({ children }: { children: ReactNode }) {
     const prev = prevOperatorRef.current;
     prevOperatorRef.current = OPERATOR;
     if (prev !== OPERATOR && alias === prev) {
-      setAliasState(readStored(OPERATOR));
+      setAliasState(readStored(OPERATOR, WIRE));
     }
-  }, [OPERATOR, alias]);
+  }, [OPERATOR, WIRE, alias]);
 
   const aliasBuckets = useMemo(
     () =>

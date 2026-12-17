@@ -18,6 +18,17 @@ __SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 . "$__SCRIPT_DIR/_bd_trace.sh" "spawn-storm-detect"
 
+# Automatic runs (controller-executed orders, no agent session) send as the
+# reserved "controller" identity so the inbox shows who sent it (대시보드:
+# 「도시 자동 점검」) instead of the default "human". Inside an agent session
+# pc's default sender (that session) is kept.
+if [ -z "${PC_SESSION_ID:-}${PC_ALIAS:-}${PC_AGENT:-}" ]; then
+    MAIL_FROM_ARGS="--from controller"
+else
+    MAIL_FROM_ARGS=""
+fi
+
+
 CITY="${PC_CITY:-.}"
 PACK_STATE_DIR="${PC_PACK_STATE_DIR:-${PC_CITY_RUNTIME_DIR:-$CITY/.pc/runtime}/packs/core}"
 LEDGER="$PACK_STATE_DIR/spawn-storm-counts.json"
@@ -69,15 +80,16 @@ while IFS= read -r bead_id; do
     if [ "$NEW" -eq "$THRESHOLD" ]; then
         TITLE_JSON=$(pc bd show "$bead_id" --json 2>/dev/null || true)
         TITLE=$(echo "$TITLE_JSON" | jq -r 'if type == "array" then (.[0].title // "unknown") else "unknown" end' 2>/dev/null || echo "unknown")
-        if ! pc mail send "$ESCALATION_TARGET" \
-            -s "SPAWN_STORM: bead $bead_id reset ${NEW}x" \
-            -m "Bead $bead_id ($TITLE) has been reset to pool $NEW times (threshold: $THRESHOLD).
-This likely indicates a polecat crash loop on this specific work.
+        # shellcheck disable=SC2086 # MAIL_FROM_ARGS is a controlled empty-or-flag string
+        if ! pc mail send "$ESCALATION_TARGET" $MAIL_FROM_ARGS \
+            -s "[세션 폭주] 카드 $bead_id 대기열 복귀 ${NEW}번" \
+            -m "카드가 대기열(pool)로 ${NEW}번 되돌아갔습니다 (기준: ${THRESHOLD}번): $bead_id ($TITLE)
+이 작업을 맡은 polecat 세션이 반복해서 죽고 있을 가능성이 큽니다.
 
-Recommended actions:
-- Inspect the bead: pc bd show $bead_id --json
-- Check rejection history: metadata.rejection_reason
-- Consider quarantining the bead or investigating the root cause." \
+권장 조치:
+- 카드 확인: pc bd show $bead_id --json
+- 반려 기록 확인: metadata.rejection_reason
+- 카드를 격리하거나 근본 원인을 조사하세요." \
             --dedup "spawn-storm:$bead_id" \
             2>/dev/null; then
             # Do not swallow an undeliverable alert — a vanished storm alert

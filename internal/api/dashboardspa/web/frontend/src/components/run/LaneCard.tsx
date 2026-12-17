@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import type { BadgeSeverity } from '../../attention/compose';
 import { attentionListItemProps } from '../../attention/routeHighlight';
 import { formatRelative } from '../../hooks/time';
+import { beadStatusLabel } from '../../lib/ko/common';
+import { RUN_MAP, phaseDisplayLabel } from '../../lib/ko/runs';
 import { runDetailHref } from '../../supervisor/runHref';
 import { StageLadder } from './StageLadder';
 
@@ -58,17 +60,17 @@ export function LaneCard({ lane, now, attentionSeverity = null, blocked }: LaneC
     >
       <div className="flex items-baseline justify-between gap-4">
         <span className={`text-label uppercase tracking-wider ${phaseLabelTone(lane.phase)}`}>
-          {lane.phaseLabel}
+          {phaseDisplayLabel(lane.phaseLabel)}
           {lane.stale && (
             <span
               className="ml-2 text-fg-faint"
               title={
                 lane.staleSince
-                  ? `no activity since ${lane.staleSince}`
-                  : 'no recent activity'
+                  ? RUN_MAP.noActivitySince(lane.staleSince)
+                  : RUN_MAP.noRecentActivity
               }
             >
-              · stale
+              {RUN_MAP.staleMark}
             </span>
           )}
         </span>
@@ -111,19 +113,19 @@ export function LaneCard({ lane, now, attentionSeverity = null, blocked }: LaneC
       <StageLadder stages={lane.stages} label={lane.title} />
 
       <div className="mt-2 flex items-baseline gap-x-4 gap-y-1 flex-wrap text-label">
-        <span className="text-fg-faint tnum" title="run root bead">
+        <span className="text-fg-faint tnum" title={RUN_MAP.rootBead}>
           {lane.id}
         </span>
         {lane.activeAssignees.length > 0 && (
           <span className="text-fg-muted lowercase tracking-normal">
-            <span className="uppercase tracking-wider text-fg-faint">on </span>
+            <span className="uppercase tracking-wider text-fg-faint">{RUN_MAP.assignedTo} </span>
             {lane.activeAssignees.join(', ')}
           </span>
         )}
         {statusEntries.length > 0 && (
           <span className="text-fg-faint uppercase tracking-wider tnum tabular-nums">
             {statusEntries
-              .map(([status, count]) => `${count} ${status.replace(/_/g, ' ')}`)
+              .map(([status, count]) => `${beadStatusLabel(status)} ${count}`)
               .join(' · ')}
           </span>
         )}

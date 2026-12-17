@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BeadsPage } from './Beads';
+import { BEADS } from '../lib/ko/beads';
+import { beadStatusLabel } from '../lib/ko/common';
 import { setActiveCity } from '../api/cityBase';
 import { invalidate } from '../api/cache';
 import { NowProvider } from '../contexts/NowContext';
@@ -129,13 +131,13 @@ describe('BeadsPage', () => {
   it('renders the kanban board by default with no board/list compatibility switch', async () => {
     renderPage();
 
-    await screen.findByRole('heading', { name: /^beads$/i });
+    await screen.findByRole('heading', { name: BEADS.title });
     const board = await screen.findByRole('region', { name: PROJECT });
 
     expect(board).not.toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: /view/i })).toBeNull();
-    expect(screen.getByRole('button', { name: /new bead/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: BEADS.newBead })).toBeTruthy();
   });
 
   it('requests direct supervisor current engineering beads without type fan-out or closed history', async () => {
@@ -165,7 +167,7 @@ describe('BeadsPage', () => {
       expect(query.has('all')).toBe(false);
     }
 
-    fireEvent.click(screen.getByRole('button', { name: /^closed$/i }));
+    fireEvent.click(screen.getByRole('button', { name: beadStatusLabel('closed') }));
 
     // Activating `closed` flips the data scope, forcing exactly one fresh
     // read (window + in-progress leg) whose window now carries all=true
@@ -180,7 +182,7 @@ describe('BeadsPage', () => {
     // Deactivating `closed` must revert to an open-only fetch — otherwise the
     // chip would read inactive while the board silently keeps scanning closed
     // history (the showClosed/chip desync this dual-state wiring must avoid).
-    fireEvent.click(screen.getByRole('button', { name: /^closed$/i }));
+    fireEvent.click(screen.getByRole('button', { name: beadStatusLabel('closed') }));
     await waitFor(() => expect(beadQueries.length).toBe(6));
     const reopenedQuery = beadQueries.at(-2);
     expect(reopenedQuery?.has('all')).toBe(false);
@@ -191,7 +193,7 @@ describe('BeadsPage', () => {
     renderPage();
 
     await screen.findByText('Sample bead');
-    fireEvent.change(screen.getByLabelText(/rig filter/i), {
+    fireEvent.change(screen.getByLabelText(BEADS.rigFilterAria), {
       target: { value: 'east' },
     });
 
@@ -208,10 +210,10 @@ describe('BeadsPage', () => {
     renderPage();
 
     await screen.findByText('Sample bead');
-    const select = (await screen.findByLabelText(/rig filter/i)) as HTMLSelectElement;
+    const select = (await screen.findByLabelText(BEADS.rigFilterAria)) as HTMLSelectElement;
     const optionLabels = Array.from(select.options).map((option) => option.textContent ?? '');
 
-    expect(optionLabels).toEqual(['all rigs', 'east', 'west']);
+    expect(optionLabels).toEqual([BEADS.allRigs, 'east', 'west']);
     for (const label of optionLabels) {
       expect(label).not.toContain('/home/ds');
       expect(label).not.toContain('plasmacity-main');
@@ -226,7 +228,7 @@ describe('BeadsPage', () => {
   it('deep-links to and selects a bead from the bead query param', async () => {
     renderPage('/beads?bead=plasmacity-0001');
 
-    const selected = await screen.findByTitle('Select plasmacity-0001');
+    const selected = await screen.findByTitle(BEADS.selectTitle('plasmacity-0001'));
     expect(selected.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('heading', { name: 'Sample bead' })).toBeTruthy();
     expect(within(screen.getByRole('dialog')).getByText('plasmacity-0001')).toBeTruthy();
@@ -236,18 +238,18 @@ describe('BeadsPage', () => {
     renderPage();
 
     await screen.findByText('Sample bead');
-    fireEvent.click(screen.getByRole('button', { name: /new bead/i }));
+    fireEvent.click(screen.getByRole('button', { name: BEADS.newBead }));
 
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText(/title/i), {
+    fireEvent.change(within(dialog).getByLabelText(BEADS.formTitle), {
       target: { value: 'Route failing work' },
     });
-    fireEvent.change(within(dialog).getByLabelText(/body/i), {
+    fireEvent.change(within(dialog).getByLabelText(BEADS.formBody), {
       target: { value: 'Please investigate the failed deployment.' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: /create and sling/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: BEADS.createAndSling }));
 
-    expect(await screen.findByText(/created plasmacity-0002 and slung to mayor/i)).toBeTruthy();
+    expect(await screen.findByText(BEADS.createdMessage('plasmacity-0002', 'mayor'))).toBeTruthy();
     expect(supervisorWrites).toEqual([
       {
         method: 'POST',
@@ -278,17 +280,19 @@ describe('BeadsPage', () => {
     expect(within(detailDialog).queryByRole('button', { name: /^claim$/i })).toBeNull();
 
     const closeButton = within(detailDialog)
-      .getAllByRole('button', { name: /^close$/i })
-      .find((button) => button.textContent?.trim() === 'Close');
+      .getAllByRole('button', { name: BEADS.close })
+      .find((button) => button.textContent?.trim() === BEADS.close);
     expect(closeButton).toBeTruthy();
     fireEvent.click(closeButton as HTMLButtonElement);
 
-    const closeDialog = await screen.findByRole('heading', { name: /close plasmacity-0001/i });
+    const closeDialog = await screen.findByRole('heading', {
+      name: BEADS.closeTitle('plasmacity-0001'),
+    });
     const modal = closeDialog.closest('[role="dialog"]');
     expect(modal).toBeTruthy();
-    fireEvent.click(within(modal as HTMLElement).getByRole('button', { name: /close bead/i }));
+    fireEvent.click(within(modal as HTMLElement).getByRole('button', { name: BEADS.closeBead }));
 
-    await screen.findByText(/closed plasmacity-0001/i);
+    await screen.findByText(BEADS.closedMessage('plasmacity-0001'));
     await waitFor(() => {
       expect(supervisorWrites).toEqual([
         {

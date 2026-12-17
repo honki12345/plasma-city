@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { readBrowserStorage, writeBrowserStorage } from '../../lib/browserStorage';
+import { AMBIENT } from '../../lib/ko/home';
 
 const STORAGE_KEY = 'plasmacity:home-intro-dismissed';
 const COMPONENT = 'FirstRunNote';
@@ -26,18 +27,13 @@ export function FirstRunNote() {
 
   return (
     <aside className="mt-6 max-w-[70ch]" data-testid="first-run-note">
-      <p className="text-body text-fg-muted">
-        New here? This page is the ambient home for a Plasma City workspace: a calm census of the
-        formula runs in flight. Healthy work stays quiet by design; the page speaks up only when a
-        run needs an operator decision. The full record lives in Agents, Beads, Runs, and Mail
-        above.
-      </p>
+      <p className="text-body text-fg-muted">{AMBIENT.firstRunNote}</p>
       <button
         type="button"
         onClick={onDismiss}
         className="mt-2 text-label uppercase tracking-wider text-fg-muted hover:text-fg transition-colors duration-150 ease-out-quart focus-mark"
       >
-        Dismiss
+        {AMBIENT.dismiss}
       </button>
     </aside>
   );

@@ -27,6 +27,17 @@ case "${BASH_SOURCE[0]}" in
 esac
 # shellcheck disable=SC1091
 . "$__SCRIPT_DIR/_bd_trace.sh" "orphan-sweep"
+
+# Automatic runs (controller-executed orders, no agent session) send as the
+# reserved "controller" identity so the inbox shows who sent it (대시보드:
+# 「도시 자동 점검」) instead of the default "human". Inside an agent session
+# pc's default sender (that session) is kept.
+if [ -z "${PC_SESSION_ID:-}${PC_ALIAS:-}${PC_AGENT:-}" ]; then
+    MAIL_FROM_ARGS="--from controller"
+else
+    MAIL_FROM_ARGS=""
+fi
+
 # shellcheck disable=SC1091
 . "$__SCRIPT_DIR/order_outcome.sh"
 
@@ -687,17 +698,25 @@ if [ "$ORPHANED" -gt 0 ] || [ "$UNVERIFIABLE" -gt 0 ] || [ "$PROTECTED" -gt 0 ];
         echo "$PROTECTED_DETAIL"
     fi
     if [ "$ORPHANED" -gt 0 ]; then
-        if ! pc mail send "$ESCALATION_TARGET" \
-            -s "orphan-sweep: reset $ORPHANED orphaned beads" \
-            -m "$SUMMARY${PROTECTED_DETAIL:+
+        MAIL_SUMMARY="주인 없는 카드 ${ORPHANED}개를 되돌렸습니다"
+        if [ "$UNVERIFIABLE" -gt 0 ]; then
+            MAIL_SUMMARY="$MAIL_SUMMARY, 확인할 수 없는 ${UNVERIFIABLE}개는 건너뛰었습니다"
+        fi
+        if [ "$PROTECTED" -gt 0 ]; then
+            MAIL_SUMMARY="$MAIL_SUMMARY, 다른 도시·알 수 없는 담당이 잡은 ${PROTECTED}개는 그대로 두었습니다"
+        fi
+        # shellcheck disable=SC2086 # MAIL_FROM_ARGS is a controlled empty-or-flag string
+        if ! pc mail send "$ESCALATION_TARGET" $MAIL_FROM_ARGS \
+            -s "주인 없는 카드 ${ORPHANED}개 되돌림" \
+            -m "$MAIL_SUMMARY.${PROTECTED_DETAIL:+
 $PROTECTED_DETAIL}
 
-orphan-sweep resets in-progress beads whose assignee has no live session or
-known agent, and only once pc agent is-foreign vouches for the assignee as
-this city's own; claims it cannot vouch for are kept, and any kept this pass
-are listed above. Each reset bead now carries a one-line cause note (see its
-history). Repeated resets of the same bead may indicate a stuck or
-misidentified live session -- inspect via pc bd show <id> --json." \
+주인 없는 카드 정리(orphan-sweep)는 담당의 살아 있는 세션이나 알려진 담당이
+없는 진행 중 카드를, pc agent is-foreign 으로 그 담당이 이 도시 소속임을 확인한
+뒤에만 되돌립니다. 확인할 수 없는 담당의 카드는 그대로 두며, 이번에 그대로 둔
+카드는 위에 적었습니다. 되돌린 카드마다 원인 한 줄이 남아 있습니다(카드 기록 참고).
+같은 카드가 거듭 되돌려지면 멈춘 세션이나 잘못 식별된 세션일 수 있습니다 --
+pc bd show <id> --json 으로 확인하세요." \
             2>/dev/null; then
             # Do not swallow an undeliverable summary — a vanished escalation
             # is invisible. Surfacing it requires a non-zero exit (see below).

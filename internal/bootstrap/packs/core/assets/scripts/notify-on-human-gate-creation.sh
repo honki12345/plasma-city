@@ -53,6 +53,17 @@ __SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 . "$__SCRIPT_DIR/_bd_trace.sh" "notify-on-human-gate-creation"
 
+# Automatic runs (controller-executed orders, no agent session) send as the
+# reserved "controller" identity so the inbox shows who sent it (대시보드:
+# 「도시 자동 점검」) instead of the default "human". Inside an agent session
+# pc's default sender (that session) is kept.
+if [ -z "${PC_SESSION_ID:-}${PC_ALIAS:-}${PC_AGENT:-}" ]; then
+    MAIL_FROM_ARGS="--from controller"
+else
+    MAIL_FROM_ARGS=""
+fi
+
+
 # jq is a hard dependency: it decodes the event stream and the gate bead
 # record. Without it every notification would be silently skipped. Fail loud.
 if ! command -v jq >/dev/null 2>&1; then
@@ -175,20 +186,21 @@ while IFS= read -r gate_id; do
     TITLE="$(printf '%s' "$GATE_JSON" | jq -r '.title // ""' 2>/dev/null)"
     DESC="$(printf '%s' "$GATE_JSON" | jq -r '.description // ""' 2>/dev/null)"
 
-    SUBJECT="Human gate awaiting you: $gate_id"
-    BODY="A human gate ($gate_id) was created and awaits your resolution."
+    SUBJECT="사람 관문(승인) 대기: $gate_id"
+    BODY="새 사람 관문(승인)이 만들어져 처리를 기다리고 있습니다: $gate_id"
     [ -n "$TITLE" ] && BODY="$BODY
-Title: $TITLE"
+제목: $TITLE"
     [ -n "$DESC" ] && BODY="$BODY
 $DESC"
     BODY="$BODY
-Resolve with: pc bd gate resolve $gate_id"
+승인하려면: pc bd gate resolve $gate_id"
 
     # `pc mail send --notify` mails the addressee and nudges them when they are
     # a real session; it skips the nudge for the "human" recipient natively.
     # Loud-fail: on an undeliverable send, surface it and do NOT record the
     # gate as notified, so the next sweep retries.
-    if pc mail send "$ADDRESSEE" -s "$SUBJECT" -m "$BODY" --notify >/dev/null 2>&1; then
+    # shellcheck disable=SC2086 # MAIL_FROM_ARGS is a controlled empty-or-flag string
+    if pc mail send "$ADDRESSEE" -s "$SUBJECT" -m "$BODY" --notify $MAIL_FROM_ARGS >/dev/null 2>&1; then
         STATE="$(echo "$STATE" | jq --arg k "$gate_id" --arg now "$NOW" '.[$k] = $now')"
         NOTIFIED=$((NOTIFIED + 1))
     else

@@ -17,12 +17,12 @@ describe('FirstRunNote', () => {
   it('shows the orientation note on a first visit', () => {
     render(<FirstRunNote />);
     expect(screen.getByTestId('first-run-note')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '닫기' })).toBeTruthy();
   });
 
   it('hides after dismiss and stays hidden on the next mount', () => {
     const first = render(<FirstRunNote />);
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }));
     expect(screen.queryByTestId('first-run-note')).toBeNull();
     first.unmount();
 

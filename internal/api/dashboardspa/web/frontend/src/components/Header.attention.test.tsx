@@ -56,10 +56,10 @@ describe('Header attention indicators', () => {
       contributor('activity', [item('activity-1', 'activity', 'attention')]),
     ]);
 
-    expect((await screen.findByLabelText('Runs: 2 attention items')).textContent).toBe('2');
-    expect(screen.getByLabelText('Mail: 1 watch item').textContent).toBe('1');
-    expect(screen.getByLabelText('Activity: 1 attention item').textContent).toBe('1');
-    expect(screen.queryByLabelText(/Agents:/)).toBeNull();
+    expect((await screen.findByLabelText('진행: 살필 것 2개')).textContent).toBe('2');
+    expect(screen.getByLabelText('메일: 지켜볼 것 1개').textContent).toBe('1');
+    expect(screen.getByLabelText('활동: 살필 것 1개').textContent).toBe('1');
+    expect(screen.queryByLabelText(/담당:/)).toBeNull();
   });
 });
 

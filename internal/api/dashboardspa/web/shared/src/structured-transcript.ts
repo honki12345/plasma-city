@@ -295,11 +295,11 @@ function appendUsagePart(parts: string[], label: string, value: number | undefin
 export function formatUsage(usage: SessionStructuredUsage | undefined): string {
   if (usage === undefined) return '';
   const parts: string[] = [];
-  appendUsagePart(parts, 'in', usage.input_tokens);
-  appendUsagePart(parts, 'out', usage.output_tokens);
-  appendUsagePart(parts, 'reason', usage.reasoning_tokens);
-  appendUsagePart(parts, 'cache', usage.cache_read_tokens);
-  appendUsagePart(parts, 'write', usage.cache_creation_tokens);
+  appendUsagePart(parts, '입력', usage.input_tokens);
+  appendUsagePart(parts, '출력', usage.output_tokens);
+  appendUsagePart(parts, '추론', usage.reasoning_tokens);
+  appendUsagePart(parts, '캐시', usage.cache_read_tokens);
+  appendUsagePart(parts, '캐시 쓰기', usage.cache_creation_tokens);
   const contextUsed = usage.context_used_tokens;
   const contextWindow = usage.context_window_tokens;
   if (contextUsed !== undefined && contextWindow !== undefined) {
@@ -307,5 +307,5 @@ export function formatUsage(usage: SessionStructuredUsage | undefined): string {
   }
   const contextPercent = usage.context_percent;
   if (contextPercent !== undefined) parts.push(`${contextPercent}%`);
-  return parts.length > 0 ? `tokens ${parts.join(' ')}` : '';
+  return parts.length > 0 ? `토큰 ${parts.join(' ')}` : '';
 }

@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { COMMON } from '../lib/ko/common';
 
 interface ModalProps {
   open: boolean;
@@ -59,7 +60,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={COMMON.close}
             className="text-fg-muted hover:text-fg transition-colors duration-150 ease-out-quart focus-mark text-lg leading-none px-1"
           >
             ×

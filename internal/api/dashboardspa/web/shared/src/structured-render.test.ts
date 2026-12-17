@@ -84,7 +84,7 @@ test('formatArgument renders name: value, defaulting name and inlining non-strin
     formatArgument({ name: 'Select rollout scope', value: 'All providers' }),
     'Select rollout scope: All providers',
   );
-  assert.equal(formatArgument({ value: 'x' }), 'argument: x');
+  assert.equal(formatArgument({ value: 'x' }), '인자: x');
   assert.equal(formatArgument({ name: 'count', value: 5 }), 'count: 5');
   assert.equal(formatArgument('plain'), 'plain');
 });
@@ -110,10 +110,10 @@ test('formatInteraction joins kind/state/request/action/prompt/options filtered'
 });
 
 test('formatInteraction defaults the kind to "interaction" and drops empty parts', () => {
-  assert.equal(formatInteraction({ type: 'interaction' }), 'interaction');
+  assert.equal(formatInteraction({ type: 'interaction' }), '응답 요청');
   assert.equal(
     formatInteraction({ type: 'interaction', interaction: { state: 'pending' } }),
-    'interaction pending',
+    '응답 요청 pending',
   );
 });
 
@@ -134,11 +134,11 @@ test('userPromptRows renders prompt, opened files, uploaded files, and selection
     selections: [{ text: 'const answer = 42;' }],
   };
   assert.deepEqual(userPromptRows(prompt), [
-    'prompt: Please inspect this.',
-    'opened files: /tmp/project/src/app.ts',
-    'uploaded files:',
+    '요청: Please inspect this.',
+    '열린 파일: /tmp/project/src/app.ts',
+    '올린 파일:',
     'diagram.png (12 KB, image/png): /tmp/uploads/diagram.png'.replace(/^/, '- '),
-    'selections:',
+    '선택한 부분:',
     '- const answer = 42;',
   ]);
 });
@@ -148,7 +148,7 @@ test('userPromptRows renders an uploaded file with a preview suffix and no path'
     userPromptRows({
       uploaded_files: [{ original_name: 'note.txt', preview_url: 'https://ex/p' }],
     }),
-    ['uploaded files:', '- note.txt preview: https://ex/p'],
+    ['올린 파일:', '- note.txt 미리보기: https://ex/p'],
   );
 });
 
@@ -166,10 +166,10 @@ test('systemEventRows renders kind/category/code/message in order', () => {
     message: "You've hit your usage limit.",
   };
   assert.deepEqual(systemEventRows(event), [
-    'kind: error',
-    'category: usage_limit',
-    'code: usage_limit_exceeded',
-    "message: You've hit your usage limit.",
+    '종류: error',
+    '분류: usage_limit',
+    '코드: usage_limit_exceeded',
+    "메시지: You've hit your usage limit.",
   ]);
 });
 
@@ -193,21 +193,21 @@ test('historyRows renders stream/generation/continuity/tail/diagnostics in order
     diagnostics: [{ code: 'partial_history', count: 2, message: 'older entries compacted' }],
   };
   assert.deepEqual(historyRows(history), [
-    'stream: stream-open-code-1',
-    'provider session: provider-session-99',
-    'generation: generation-1',
-    'observed: 2026-04-18T20:00:00Z',
-    'cursor: entry-42',
-    'continuity: compacted',
-    'branches: yes',
-    'note: compacted transcript',
-    'activity: in-turn',
-    'last entry: entry-42',
-    'open tools: tool-open',
-    'pending: approval-1',
-    'degraded: yes',
-    'degraded reason: reader recovering',
-    'diagnostic: code: partial_history, count: 2, message: older entries compacted',
+    '스트림: stream-open-code-1',
+    '제공자 세션: provider-session-99',
+    '세대: generation-1',
+    '관측 시각: 2026-04-18T20:00:00Z',
+    '커서: entry-42',
+    '연속성: compacted',
+    '갈래: 있음',
+    '메모: compacted transcript',
+    '활동: in-turn',
+    '마지막 항목: entry-42',
+    '열린 도구: tool-open',
+    '대기: approval-1',
+    '불안정: 예',
+    '불안정 이유: reader recovering',
+    '진단: 코드: partial_history, 개수: 2, 메시지: older entries compacted',
   ]);
 });
 
@@ -220,11 +220,11 @@ test('historyRows includes a zero compaction count (appendNumber keeps zero)', (
     tail_state: { activity: 'idle' },
   };
   assert.deepEqual(historyRows(history), [
-    'stream: s',
-    'generation: g',
-    'continuity: continuous',
-    'compactions: 0',
-    'activity: idle',
+    '스트림: s',
+    '세대: g',
+    '연속성: continuous',
+    '압축 횟수: 0',
+    '활동: idle',
   ]);
 });
 
@@ -238,10 +238,10 @@ test('toolInputRows renders fields in the appendField order', () => {
     patch: '*** Update File: src/app.ts',
   };
   assert.deepEqual(toolInputRows(input), [
-    'kind: patch',
-    'file: src/app.ts',
-    'language: typescript',
-    'patch: *** Update File: src/app.ts',
+    '종류: patch',
+    '파일: src/app.ts',
+    '언어: typescript',
+    '패치: *** Update File: src/app.ts',
   ]);
 });
 
@@ -254,10 +254,10 @@ test('toolInputRows renders plan steps and stdin linked command', () => {
       steps: [{ step: 'Add plan DTO', status: 'in_progress' }],
     }),
     [
-      'kind: plan',
-      'plan: Expose typed plan data without HTML.',
-      'explanation: Keep clients provider-neutral.',
-      'steps:',
+      '종류: plan',
+      '계획: Expose typed plan data without HTML.',
+      '설명: Keep clients provider-neutral.',
+      '단계:',
       '- [in_progress] Add plan DTO',
     ],
   );
@@ -268,7 +268,7 @@ test('toolInputRows renders plan steps and stdin linked command', () => {
       text: 'hello\n',
       linked_command: 'claude --resume',
     }),
-    ['kind: stdin', 'task: 42', 'linked command: claude --resume', 'text: hello\n'],
+    ['종류: stdin', '작업: 42', '연결된 명령: claude --resume', '글: hello\n'],
   );
 });
 
@@ -286,9 +286,9 @@ test('toolInputRows renders typed todos and arguments', () => {
       ],
     }),
     [
-      'kind: todo',
-      'todos:',
-      '- [in_progress] Normalize typed todos priority high (Normalizing typed todos)',
+      '종류: todo',
+      '할 일:',
+      '- [in_progress] Normalize typed todos 우선순위 high (Normalizing typed todos)',
     ],
   );
   assert.deepEqual(
@@ -299,7 +299,7 @@ test('toolInputRows renders typed todos and arguments', () => {
         { name: 'b', value: '2' },
       ],
     }),
-    ['kind: arguments', 'a: 1', 'b: 2'],
+    ['종류: arguments', 'a: 1', 'b: 2'],
   );
 });
 
@@ -337,19 +337,19 @@ test('toolResultSections bash renders command/task/stdout lines/timestamp and to
   assert.equal(
     sections.body,
     [
-      'kind: bash',
-      'error category: command_failure',
-      'error: npm ERR! test failed',
-      'user reason: stopped by user',
-      'command: npm test',
-      'task: shell-123',
-      'task status: completed',
-      'stdout: tests passed',
-      'stderr: warn',
-      'stdout lines: 1',
-      'stderr lines: 1',
-      'timestamp: 2026-06-01T00:00:02Z',
-      'exit 0',
+      '종류: bash',
+      '오류 종류: command_failure',
+      '오류: npm ERR! test failed',
+      '사용자 사유: stopped by user',
+      '명령: npm test',
+      '작업: shell-123',
+      '작업 상태: completed',
+      '표준 출력: tests passed',
+      '표준 오류: warn',
+      '표준 출력 줄 수: 1',
+      '표준 오류 줄 수: 1',
+      '시각: 2026-06-01T00:00:02Z',
+      '종료 코드 0',
     ].join('\n'),
   );
 });
@@ -368,7 +368,7 @@ test('toolResultSections python renders code/stdout/stderr/exit', () => {
   assert.equal(sections.kind, 'python');
   assert.equal(
     sections.body,
-    'kind: python\ncode: print(1)\nstdout: out\nstderr: err\nexit 0\ntruncated',
+    '종류: python\n코드: print(1)\n표준 출력: out\n표준 오류: err\n종료 코드 0\n잘림',
   );
 });
 
@@ -377,7 +377,7 @@ test('toolResultSections stdin renders task/content/text', () => {
     resultBlock({ kind: 'stdin', task_id: '42', content: 'sent' }),
   );
   assert.equal(sections.kind, 'stdin');
-  assert.equal(sections.body, 'kind: stdin\ntask: 42\ncontent: sent');
+  assert.equal(sections.body, '종류: stdin\n작업: 42\n내용: sent');
 });
 
 test('toolResultSections edit renders fields plus a diff from patch_hunks', () => {
@@ -407,15 +407,15 @@ test('toolResultSections edit renders fields plus a diff from patch_hunks', () =
   assert.equal(
     sections.body,
     [
-      'kind: edit',
-      'file: src/app.ts',
-      'language: typescript',
-      'old: old line',
-      'new: new line',
+      '종류: edit',
+      '파일: src/app.ts',
+      '언어: typescript',
+      '바꾸기 전: old line',
+      '바꾼 뒤: new line',
       // original_file carries a trailing newline; appendField preserves it verbatim.
-      'original file: export const message = "old line";\n',
-      'replace all: false',
-      'user modified: false',
+      '원래 파일: export const message = "old line";\n',
+      '모두 바꾸기: false',
+      '사용자 수정: false',
     ].join('\n'),
   );
   assert.equal(sections.diff, '*** Update File: src/app.ts\n@@ -1 +1 @@\n- old line\n+ new line');
@@ -435,8 +435,8 @@ test('toolResultSections places appendToolError in the shared preamble for any k
     }),
   );
   assert.equal(sections.kind, 'read');
-  assert.match(sections.body, /error category: file_error/);
-  assert.match(sections.body, /error: no such file/);
+  assert.match(sections.body, /오류 종류: file_error/);
+  assert.match(sections.body, /오류: no such file/);
 });
 
 test('toolResultSections edit prefers an explicit patch string over hunks', () => {
@@ -457,7 +457,7 @@ test('toolResultSections read renders content and numeric line fields', () => {
     }),
   );
   assert.equal(sections.kind, 'read');
-  assert.equal(sections.body, 'kind: read\ncontent: file body\nstart: 1\nlines: 10\ntotal: 100');
+  assert.equal(sections.body, '종류: read\n내용: file body\n시작 줄: 1\n줄 수: 10\n전체 줄 수: 100');
 });
 
 test('toolResultSections write renders the body and a patch diff', () => {
@@ -473,7 +473,7 @@ test('toolResultSections write renders the body and a patch diff', () => {
   assert.equal(sections.kind, 'write');
   assert.equal(
     sections.body,
-    'kind: write\nfile: notes.txt\nlanguage: text\ncontent: wrote notes.txt\nlines: 1',
+    '종류: write\n파일: notes.txt\n언어: text\n내용: wrote notes.txt\n줄 수: 1',
   );
   assert.equal(sections.diff, '');
 });
@@ -494,13 +494,13 @@ test('toolResultSections fetch renders url/status/bytes/duration', () => {
   assert.equal(
     sections.body,
     [
-      'kind: fetch',
-      'url: https://example.com/spec',
-      'status: 200',
-      'status text: OK',
-      'bytes: 4096',
-      'duration ms: 83',
-      'content: Fetched structured spec content.',
+      '종류: fetch',
+      'URL: https://example.com/spec',
+      '상태 코드: 200',
+      '상태 문구: OK',
+      '바이트: 4096',
+      '걸린 시간(ms): 83',
+      '내용: Fetched structured spec content.',
     ].join('\n'),
   );
 });
@@ -530,11 +530,11 @@ test('toolResultSections todo renders old/new todo lists', () => {
   assert.equal(
     sections.body,
     [
-      'kind: todo',
-      'content: todos updated',
-      'old todos:',
+      '종류: todo',
+      '내용: todos updated',
+      '이전 할 일:',
       '- [in_progress] Normalize typed todos (Normalizing typed todos)',
-      'new todos:',
+      '새 할 일:',
       '- [completed] Normalize typed todos (Normalizing typed todos)',
     ].join('\n'),
   );
@@ -551,7 +551,7 @@ test('toolResultSections plan renders plan/explanation/steps', () => {
   assert.equal(sections.kind, 'plan');
   assert.equal(
     sections.body,
-    'kind: plan\nplan: Expose typed plan data without HTML.\ncontent: plan captured',
+    '종류: plan\n계획: Expose typed plan data without HTML.\n내용: plan captured',
   );
 });
 
@@ -581,16 +581,16 @@ test('toolResultSections question renders questions/options/answer/answers', () 
   assert.equal(
     sections.body,
     [
-      'kind: question',
-      'question: Select rollout scope',
-      'questions:',
-      '- Scope | Select rollout scope | multi-select',
-      '  options: All providers | Validate first-class and graceful providers; Claude only | Narrow smoke test',
-      'options: All providers, Claude only',
-      'answer: All providers',
-      'answers:',
+      '종류: question',
+      '질문: Select rollout scope',
+      '질문 목록:',
+      '- Scope | Select rollout scope | 여러 개 선택',
+      '  선택지: All providers | Validate first-class and graceful providers; Claude only | Narrow smoke test',
+      '선택지: All providers, Claude only',
+      '답: All providers',
+      '답 목록:',
       '- Select rollout scope: All providers',
-      'content: question answered',
+      '내용: question answered',
     ].join('\n'),
   );
 });
@@ -614,16 +614,16 @@ test('toolResultSections task renders task fields and total tool calls', () => {
   assert.equal(
     sections.body,
     [
-      'kind: task',
-      'task: task-123',
-      'task type: subagent',
-      'task status: completed',
-      'description: Run delegated check',
-      'total duration ms: 1234',
-      'total tokens: 321',
-      'total tool calls: 4',
-      'output: delegated check passed',
-      'exit 0',
+      '종류: task',
+      '작업: task-123',
+      '작업 종류: subagent',
+      '작업 상태: completed',
+      '설명: Run delegated check',
+      '전체 걸린 시간(ms): 1234',
+      '전체 토큰: 321',
+      '전체 도구 호출: 4',
+      '출력: delegated check passed',
+      '종료 코드 0',
     ].join('\n'),
   );
 });
@@ -648,16 +648,16 @@ test('toolResultSections grep renders count mode with files/counts/results/limit
   assert.equal(
     sections.body,
     [
-      'kind: grep',
-      'files: README.md, src/app.ts',
-      'mode: count',
-      'counts:',
+      '종류: grep',
+      '파일: README.md, src/app.ts',
+      '방식: count',
+      '개수:',
       '- README.md: 2',
       '- src/app.ts: 5',
-      'content: README.md:2\nsrc/app.ts:5\n',
-      'files: 2',
-      'results: 7',
-      'applied limit: 100',
+      '내용: README.md:2\nsrc/app.ts:5\n',
+      '파일 수: 2',
+      '결과 수: 7',
+      '적용 한도: 100',
     ].join('\n'),
   );
 });
@@ -684,14 +684,14 @@ test('toolResultSections search renders result items', () => {
   assert.equal(
     sections.body,
     [
-      'kind: search',
-      'files: https://example.com/provider-format',
-      'query: structured tool result formats',
-      'mode: query',
-      'result items:',
+      '종류: search',
+      '파일: https://example.com/provider-format',
+      '검색어: structured tool result formats',
+      '방식: query',
+      '결과 항목:',
       '- Provider format notes | https://example.com/provider-format | Typed provider-neutral search item.',
-      'content: https://example.com/provider-format: Provider format notes\n',
-      'results: 1',
+      '내용: https://example.com/provider-format: Provider format notes\n',
+      '결과 수: 1',
     ].join('\n'),
   );
 });
@@ -710,11 +710,11 @@ test('toolResultSections glob renders files/duration and truncated flag', () => 
   assert.equal(
     sections.body,
     [
-      'kind: glob',
-      'files: internal/api/session_structured_types.go',
-      'files: 1',
-      'duration ms: 27',
-      'truncated',
+      '종류: glob',
+      '파일: internal/api/session_structured_types.go',
+      '파일 수: 1',
+      '걸린 시간(ms): 27',
+      '잘림',
     ].join('\n'),
   );
 });
@@ -724,7 +724,7 @@ test('toolResultSections generic fallback appends inline value when only kind re
     resultBlock({ kind: 'mystery', foo: 'bar' } as unknown as SessionStructuredToolResult),
   );
   assert.equal(sections.kind, 'mystery');
-  assert.equal(sections.body, 'kind: mystery\n{"kind":"mystery","foo":"bar"}');
+  assert.equal(sections.body, '종류: mystery\n{"kind":"mystery","foo":"bar"}');
   assert.equal(sections.diff, '');
 });
 
@@ -736,17 +736,17 @@ test('toolResultSections generic fallback renders common content/stdout when pre
       exit_code: 1,
     } as unknown as SessionStructuredToolResult),
   );
-  assert.equal(sections.body, 'kind: unknownkind\ncontent: plain content\nexit 1');
+  assert.equal(sections.body, '종류: unknownkind\n내용: plain content\n종료 코드 1');
 });
 
 test('toolResultSections with no structured payload uses block.content', () => {
   assert.deepEqual(toolResultSections({ type: 'tool_result', content: 'raw string' }), {
-    kind: 'result',
+    kind: '도구',
     body: 'raw string',
     diff: '',
   });
   assert.deepEqual(toolResultSections({ type: 'tool_result' }), {
-    kind: 'result',
+    kind: '도구',
     body: '',
     diff: '',
   });
@@ -762,7 +762,7 @@ test('imageRows renders file/url/mime rows', () => {
       image_url: 'https://example.com/shot.png',
       mime_type: 'image/png',
     }),
-    ['file: screens/shot.png', 'url: https://example.com/shot.png', 'mime: image/png'],
+    ['파일: screens/shot.png', 'URL: https://example.com/shot.png', 'MIME: image/png'],
   );
   assert.deepEqual(imageRows({ type: 'image' }), []);
 });
@@ -777,17 +777,17 @@ test('pendingRows renders kind/request/prompt/options', () => {
     options: ['Accept', 'Reject'],
   };
   assert.deepEqual(pendingRows(pending), [
-    'kind: approval',
-    'request: approval-stream',
-    'prompt: Approve streamed write?',
-    'options: Accept, Reject',
+    '종류: approval',
+    '요청 ID: approval-stream',
+    '요청: Approve streamed write?',
+    '선택지: Accept, Reject',
   ]);
 });
 
 test('pendingRows omits absent optional fields', () => {
   assert.deepEqual(pendingRows({ kind: 'approval', request_id: 'r-1' }), [
-    'kind: approval',
-    'request: r-1',
+    '종류: approval',
+    '요청 ID: r-1',
   ]);
 });
 

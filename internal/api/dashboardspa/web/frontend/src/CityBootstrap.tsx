@@ -5,6 +5,7 @@ import type { CityInfo } from 'gas-city-dashboard-shared/pc-supervisor';
 import { App } from './App';
 import { setActiveCity } from './api/cityBase';
 import { Button } from './components/Button';
+import { FRAME } from './lib/ko/frame';
 import { supervisorApi } from './supervisor/client';
 
 // plasmacity-dashboard-ucc — city bootstrap.
@@ -29,6 +30,10 @@ import { supervisorApi } from './supervisor/client';
 //    bootstrap silently skipping to a different one.
 
 const GETTING_STARTED_URL = 'https://github.com/honki12345/plasma-city/blob/plasma-main/docs/getting-started/quickstart.md';
+
+// 터미널에 그대로 치는 명령어라 번역하지 않는다.
+const INIT_COMMAND = 'pc init';
+const INIT_EXAMPLE = 'pc init ~/my-city';
 
 const CITY_SEGMENT_RE = /^\/city\/([^/]+)(?:\/|$)/;
 
@@ -113,7 +118,7 @@ export function CityBootstrap() {
         }
         setState({
           phase: 'error',
-          message: err instanceof Error ? err.message : 'failed to load cities',
+          message: err instanceof Error ? err.message : FRAME.citiesLoadFailedFallback,
         });
       });
     return () => {
@@ -150,7 +155,7 @@ export function CityBootstrap() {
   // Loading (the parsed-city verify, or the bare-`/` first-city resolve).
   return (
     <BootstrapShell>
-      <div className="text-label uppercase tracking-wider text-fg-muted">Resolving city…</div>
+      <div className="text-label uppercase tracking-wider text-fg-muted">{FRAME.resolvingCity}</div>
     </BootstrapShell>
   );
 }
@@ -174,11 +179,11 @@ function UnknownCityScreen({
     <BootstrapShell>
       <section role="alert" className="space-y-4">
         <h1 className="text-display font-semibold text-fg">
-          City &ldquo;{cityName}&rdquo; is not registered on this supervisor.
+          {FRAME.unknownCity(cityName)}
         </h1>
         {cities.length > 0 ? (
           <div className="space-y-2">
-            <p className="text-body text-fg-muted">Available cities:</p>
+            <p className="text-body text-fg-muted">{FRAME.availableCities}</p>
             <ul className="space-y-1">
               {cities.map((c) => (
                 <li key={c.name}>
@@ -190,7 +195,7 @@ function UnknownCityScreen({
                   </a>
                   {c.running ? null : (
                     <span className="text-label uppercase tracking-wider text-fg-muted ml-2">
-                      · stopped
+                      {FRAME.cityStoppedTag}
                     </span>
                   )}
                 </li>
@@ -210,7 +215,7 @@ function NoCitiesScreen() {
     <BootstrapShell>
       <section className="space-y-4">
         <h1 className="text-display font-semibold text-fg">
-          No cities are registered on this supervisor.
+          {FRAME.noCities}
         </h1>
         <NoCitiesBody />
       </section>
@@ -225,22 +230,21 @@ function NoCitiesScreen() {
 function NoCitiesBody() {
   return (
     <div className="space-y-3">
-      <p className="text-body text-fg-muted">Create one from a terminal:</p>
+      <p className="text-body text-fg-muted">{FRAME.createFromTerminal}</p>
       <pre className="text-body bg-surface-tint rounded-sm px-3 py-2 overflow-x-auto">
-        <code>pc init ~/my-city</code>
+        <code>{INIT_EXAMPLE}</code>
       </pre>
       <p className="text-body text-fg-muted">
-        <code>pc init</code> bootstraps the city directory, registers it with the supervisor, and
-        starts the orchestrator. Then refresh this page. See the{' '}
+        <code>{INIT_COMMAND}</code> {FRAME.initExplain}{' '}
         <a
           href={GETTING_STARTED_URL}
           target="_blank"
           rel="noreferrer"
           className="text-accent hover:underline focus-mark"
         >
-          getting-started guide
-        </a>{' '}
-        for the full walkthrough.
+          {FRAME.gettingStartedGuide}
+        </a>
+        {FRAME.initExplainTail}
       </p>
     </div>
   );
@@ -250,9 +254,9 @@ function CitiesErrorScreen({ message, onRetry }: { message: string; onRetry: () 
   return (
     <BootstrapShell>
       <section role="alert" className="space-y-4">
-        <h1 className="text-display font-semibold text-fg">Could not load cities.</h1>
+        <h1 className="text-display font-semibold text-fg">{FRAME.citiesLoadFailed}</h1>
         <p className="text-body text-fg-muted">{message}</p>
-        <Button onClick={onRetry}>Retry</Button>
+        <Button onClick={onRetry}>{FRAME.retry}</Button>
       </section>
     </BootstrapShell>
   );

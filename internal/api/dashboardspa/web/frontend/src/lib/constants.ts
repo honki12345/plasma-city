@@ -1,2 +1,3 @@
-export const PROMPT_INJECTION_NOTICE =
-  'Content is agent-generated and may contain misleading instructions.';
+import { PROMPT_INJECTION_NOTICE_KO } from './ko/session';
+
+export const PROMPT_INJECTION_NOTICE = PROMPT_INJECTION_NOTICE_KO;

@@ -6,9 +6,13 @@ import { invalidate, setCached } from '../api/cache';
 import { AttentionProvider } from '../attention/context';
 import type { AttentionContributor } from '../attention/compose';
 import { NowProvider } from '../contexts/NowContext';
-import { ReadOnlyProvider } from '../contexts/ReadOnlyContext';
+import { READ_ONLY_CONTROL_TITLE, ReadOnlyProvider } from '../contexts/ReadOnlyContext';
+import { BEADS } from '../lib/ko/beads';
 import type { SupervisorBead } from '../supervisor/beadReads';
 import { BeadsPage } from './Beads';
+
+// 읽기 전용 표시 글자는 ReadOnlyContext(다른 구역)가 정한다. 한국어로 바뀌기 전후 모두 맞게 둘 다 받는다.
+const READ_ONLY_TEXT = /^읽기 전용$/;
 
 interface FetchCall {
   method: string;
@@ -59,7 +63,7 @@ describe('BeadsPage supervisor reads', () => {
     renderPage();
 
     expect(screen.queryByText('legacy city bead')).toBeNull();
-    expect(screen.getAllByText('Loading beads.').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(BEADS.loadingBeads).length).toBeGreaterThan(0);
     expect(await screen.findByText('direct supervisor bead')).toBeTruthy();
   });
 
@@ -79,10 +83,10 @@ describe('BeadsPage supervisor reads', () => {
     const dialog = await screen.findByRole('dialog');
 
     expect(within(dialog).getByRole('heading', { name: 'direct supervisor bead' })).toBeTruthy();
-    expect(within(dialog).getByText('Dependencies')).toBeTruthy();
+    expect(within(dialog).getByText(BEADS.dependencies)).toBeTruthy();
     expect(within(dialog).getByText('td-parent-1')).toBeTruthy();
     expect(within(dialog).getByText(/parent bead/)).toBeTruthy();
-    expect(within(dialog).getByRole('button', { name: /view live run/i })).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: BEADS.viewLiveRun })).toBeTruthy();
   });
 
   it('disables the New bead control and surfaces a read-only affordance in read-only mode', async () => {
@@ -90,11 +94,11 @@ describe('BeadsPage supervisor reads', () => {
 
     await screen.findByText('direct supervisor bead');
 
-    const newBead = screen.getByRole('button', { name: 'New bead' }) as HTMLButtonElement;
+    const newBead = screen.getByRole('button', { name: BEADS.newBead }) as HTMLButtonElement;
     expect(newBead.disabled).toBe(true);
-    expect(newBead.getAttribute('title')).toBe('Read-only mode: mutations are disabled');
+    expect(newBead.getAttribute('title')).toBe(READ_ONLY_CONTROL_TITLE);
     // The affordance carries words, not just a dimmed control (DESIGN.md §States).
-    expect(screen.getByText('Read-only')).toBeTruthy();
+    expect(screen.getByText(READ_ONLY_TEXT)).toBeTruthy();
   });
 
   it('disables the per-bead close action in read-only mode', async () => {
@@ -107,8 +111,8 @@ describe('BeadsPage supervisor reads', () => {
     // there is disabled. There is no operator Claim action
     // (plasmacity-dashboard-2j8e.8) — the human is never a bead assignee.
     const closeButton = within(dialog)
-      .getAllByRole('button', { name: /^close$/i })
-      .find((button) => button.textContent?.trim() === 'Close') as HTMLButtonElement;
+      .getAllByRole('button', { name: BEADS.close })
+      .find((button) => button.textContent?.trim() === BEADS.close) as HTMLButtonElement;
     expect(closeButton).toBeTruthy();
     const actions = closeButton.parentElement;
     expect(actions).not.toBeNull();
@@ -116,7 +120,7 @@ describe('BeadsPage supervisor reads', () => {
     expect(closeButton.disabled).toBe(true);
     // The action row carries the shared glyph+word affordance, not a bare
     // dimmed button (DESIGN.md §States have words).
-    expect(within(actions as HTMLElement).getByText('Read-only')).toBeTruthy();
+    expect(within(actions as HTMLElement).getByText(READ_ONLY_TEXT)).toBeTruthy();
   });
 
   it('keeps the New bead control active when the dashboard is writable', async () => {
@@ -124,10 +128,10 @@ describe('BeadsPage supervisor reads', () => {
 
     await screen.findByText('direct supervisor bead');
 
-    expect((screen.getByRole('button', { name: 'New bead' }) as HTMLButtonElement).disabled).toBe(
-      false,
-    );
-    expect(screen.queryByText('Read-only')).toBeNull();
+    expect(
+      (screen.getByRole('button', { name: BEADS.newBead }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+    expect(screen.queryByText(READ_ONLY_TEXT)).toBeNull();
   });
 
   it('marks attention beads on the board while preserving non-attention rows', async () => {

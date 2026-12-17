@@ -58,11 +58,11 @@ describe('PackTabPage', () => {
     expect(document.querySelector('iframe')).toBeNull();
   });
 
-  it('reloads the frame on 새로고침 (a fresh frame, so a fresh script run)', async () => {
+  it('reloads the frame on 새로 고침 (a fresh frame, so a fresh script run)', async () => {
     renderAt('/pack-tab/routing-rules');
 
     const first = await screen.findByTitle('업무 진행 규칙');
-    fireEvent.click(screen.getByRole('button', { name: '새로고침' }));
+    fireEvent.click(screen.getByRole('button', { name: '새로 고침' }));
     const second = await screen.findByTitle('업무 진행 규칙');
     expect(second).not.toBe(first);
     expect(second.getAttribute('src')).toBe(first.getAttribute('src'));

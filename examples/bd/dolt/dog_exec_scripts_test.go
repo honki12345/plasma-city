@@ -5334,16 +5334,16 @@ func TestPhantomDBScriptEscalatesAndPreservesAllDatabases(t *testing.T) {
 		t.Fatalf("read pc log: %v", err)
 	}
 	gcLog := string(gcLogData)
-	if !strings.Contains(gcLog, "unservable database directories") {
+	if !strings.Contains(gcLog, "열 수 없는 데이터베이스 폴더") {
 		t.Fatalf("escalation should use neutral unservable wording:\n%s", gcLog)
 	}
-	if !strings.Contains(gcLog, "Phantoms missing noms/manifest: 1 phantom") {
+	if !strings.Contains(gcLog, "noms/manifest가 없는 유령 폴더: 1 phantom") {
 		t.Fatalf("escalation should report phantom directories separately:\n%s", gcLog)
 	}
-	if !strings.Contains(gcLog, "Retired replacement directories: 1 orders.replaced-20260509T010203Z") {
+	if !strings.Contains(gcLog, "교체 후 남은 옛 폴더: 1 orders.replaced-20260509T010203Z") {
 		t.Fatalf("escalation should report retired replacements separately:\n%s", gcLog)
 	}
-	if !strings.Contains(gcLog, "mail send human -s ESCALATION: Unservable Dolt databases detected [HIGH]") {
+	if !strings.Contains(gcLog, "mail send human -s [도움 요청·높음] 열 수 없는 Dolt 데이터베이스 발견") {
 		t.Fatalf("phantom-db escalation must use the generic default recipient:\n%s", gcLog)
 	}
 	if strings.Contains(gcLog, "phantom database(s)") {
@@ -5445,10 +5445,10 @@ exit 0
 	if err != nil {
 		t.Fatalf("read pc log: %v", err)
 	}
-	if !strings.Contains(string(gcLog), "archive backup is") {
+	if !strings.Contains(string(gcLog), "archive 백업이") {
 		t.Fatalf("doctor did not report stale archive backup artifact, log:\n%s", gcLog)
 	}
-	if strings.Contains(string(gcLog), "prod backup is") {
+	if strings.Contains(string(gcLog), "prod 백업이") {
 		t.Fatalf("fresh prod backup should not be reported stale, log:\n%s", gcLog)
 	}
 }
@@ -5554,10 +5554,10 @@ exit 0
 	if err != nil {
 		t.Fatalf("read pc log: %v", err)
 	}
-	if !strings.Contains(string(gcLog), "archive backup remote missing") {
+	if !strings.Contains(string(gcLog), "archive 백업 원격 없음") {
 		t.Fatalf("doctor did not warn about archive's missing <db>-backup remote (#3176 coverage gap):\n%s", gcLog)
 	}
-	if !strings.Contains(string(gcLog), "prod backup missing") {
+	if !strings.Contains(string(gcLog), "prod 백업 없음") {
 		t.Fatalf("doctor did not warn about prod (eligible: has prod-backup remote, no artifact); scope filter should not exclude it:\n%s", gcLog)
 	}
 }
@@ -5599,7 +5599,7 @@ exit 0
 	if err != nil {
 		t.Fatalf("read pc log: %v", err)
 	}
-	if !strings.Contains(string(gcLog), "Orphan DBs: 2") {
+	if !strings.Contains(string(gcLog), "주인 없는 DB: 2") {
 		t.Fatalf("doctor advisory should report orphan count, log:\n%s", gcLog)
 	}
 }
@@ -5657,10 +5657,10 @@ exit 0
 	if err != nil {
 		t.Fatalf("read pc log: %v", err)
 	}
-	if !strings.Contains(string(gcLog), "prod backup missing") {
+	if !strings.Contains(string(gcLog), "prod 백업 없음") {
 		t.Fatalf("doctor should not credit prod_dev backup to prod, log:\n%s", gcLog)
 	}
-	if strings.Contains(string(gcLog), "prod_dev backup") {
+	if strings.Contains(string(gcLog), "prod_dev 백업") {
 		t.Fatalf("fresh prod_dev backup should not be reported stale, log:\n%s", gcLog)
 	}
 }
@@ -5782,10 +5782,10 @@ exit 0
 	if err != nil {
 		t.Fatalf("read pc log: %v", err)
 	}
-	if !strings.Contains(string(gcLog), "Dolt health advisory") {
+	if !strings.Contains(string(gcLog), "Dolt 상태 주의") {
 		t.Fatalf("advisory mail did not fire; latency-WARN should have triggered, log:\n%s", gcLog)
 	}
-	if !strings.Contains(string(gcLog), "mail send human -s Dolt health advisory [MEDIUM]") {
+	if !strings.Contains(string(gcLog), "mail send human -s Dolt 상태 주의 [보통]") {
 		t.Fatalf("advisory escalation must use the generic default recipient, log:\n%s", gcLog)
 	}
 }
@@ -5829,7 +5829,11 @@ func readDogGCLog(t *testing.T, gcLogPath string) string {
 	return string(data)
 }
 
-const dogAdvisorySweepInvocation = "mail archive --to human --subject-prefix Dolt health advisory --limit 100"
+const dogAdvisorySweepInvocation = "mail archive --to human --subject-prefix Dolt 상태 주의 --limit 100"
+
+// dogAdvisoryLegacySweepInvocation sweeps advisories sent under the English
+// subject older releases used, so one from before the translation is archived too.
+const dogAdvisoryLegacySweepInvocation = "mail archive --to human --subject-prefix Dolt health advisory --limit 100"
 
 // TestDoctorScriptAdvisorySweepPrecedesFreshSend asserts that a fresh advisory
 // send is preceded by a superseded-advisory sweep, so the mailbox converges to
@@ -5853,7 +5857,7 @@ func TestDoctorScriptAdvisorySweepPrecedesFreshSend(t *testing.T) {
 	}
 	gcLog := readDogGCLog(t, gcLogPath)
 	sweepAt := strings.Index(gcLog, dogAdvisorySweepInvocation)
-	sendAt := strings.Index(gcLog, "mail send human -s Dolt health advisory [MEDIUM]")
+	sendAt := strings.Index(gcLog, "mail send human -s Dolt 상태 주의 [보통]")
 	if sweepAt < 0 {
 		t.Fatalf("advisory send did not sweep superseded advisories, log:\n%s", gcLog)
 	}
@@ -5862,6 +5866,9 @@ func TestDoctorScriptAdvisorySweepPrecedesFreshSend(t *testing.T) {
 	}
 	if sweepAt > sendAt {
 		t.Fatalf("sweep must precede the fresh send (or it would archive the new advisory), log:\n%s", gcLog)
+	}
+	if legacyAt := strings.Index(gcLog, dogAdvisoryLegacySweepInvocation); legacyAt < 0 || legacyAt > sendAt {
+		t.Fatalf("the old English advisory subject must be swept before the fresh send, log:\n%s", gcLog)
 	}
 }
 
@@ -5892,6 +5899,9 @@ func TestDoctorScriptHealthySweepsRecordedAdvisory(t *testing.T) {
 	gcLog := readDogGCLog(t, gcLogPath)
 	if !strings.Contains(gcLog, dogAdvisorySweepInvocation) {
 		t.Fatalf("healthy transition with a recorded advisory must sweep it, log:\n%s", gcLog)
+	}
+	if !strings.Contains(gcLog, dogAdvisoryLegacySweepInvocation) {
+		t.Fatalf("healthy transition must also sweep advisories under the old English subject, log:\n%s", gcLog)
 	}
 	if strings.Contains(gcLog, "mail send") {
 		t.Fatalf("healthy run must not send mail, log:\n%s", gcLog)
@@ -5983,10 +5993,10 @@ exit 1
 	if err != nil {
 		t.Fatalf("read pc log: %v", err)
 	}
-	if !strings.Contains(string(gcLog), "ESCALATION: Dolt server unreachable") {
+	if !strings.Contains(string(gcLog), "[도움 요청·긴급] Dolt 서버 응답 없음") {
 		t.Fatalf("unreachable escalation mail did not fire, log:\n%s", gcLog)
 	}
-	if !strings.Contains(string(gcLog), "mail send human -s ESCALATION: Dolt server unreachable") {
+	if !strings.Contains(string(gcLog), "mail send human -s [도움 요청·긴급] Dolt 서버 응답 없음") {
 		t.Fatalf("unreachable escalation must use the generic default recipient, log:\n%s", gcLog)
 	}
 }

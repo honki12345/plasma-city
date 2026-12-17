@@ -80,19 +80,16 @@ describe('blockedRunReason — why-blocked', () => {
         },
       }),
     );
-    assert.equal(reason, 'Blocked at Review');
+    assert.equal(reason, 'Review 단계에서 막힘');
   });
 
   test('falls back to the blocked-step count when no stage resolved', () => {
-    assert.equal(blockedRunReason(lane({ statusCounts: { blocked: 2 } })), '2 blocked steps');
-    assert.equal(blockedRunReason(lane({ statusCounts: { blocked: 1 } })), '1 blocked step');
+    assert.equal(blockedRunReason(lane({ statusCounts: { blocked: 2 } })), '막힌 단계 2개');
+    assert.equal(blockedRunReason(lane({ statusCounts: { blocked: 1 } })), '막힌 단계 1개');
   });
 
   test('uses a generic phrase when neither stage nor a blocked step is known', () => {
-    assert.equal(
-      blockedRunReason(lane({ statusCounts: { open: 1 } })),
-      'Blocked, awaiting operator',
-    );
+    assert.equal(blockedRunReason(lane({ statusCounts: { open: 1 } })), '막힘 · 훈기님 차례');
   });
 });
 
@@ -100,14 +97,14 @@ describe('blockedRunRemedy — how-to-unblock', () => {
   test('tells the operator to dispatch when no worker is assigned', () => {
     assert.equal(
       blockedRunRemedy(lane({ activeAssignees: [] })),
-      'No worker assigned. Claim or dispatch one.',
+      '맡은 담당이 없습니다. 직접 맡거나 담당에게 맡기세요.',
     );
   });
 
   test('points to the run detail when a worker is assigned', () => {
     assert.equal(
       blockedRunRemedy(lane({ activeAssignees: ['claude-1'] })),
-      'Open run detail to review the blocked step.',
+      '진행 상세를 열어 막힌 단계를 확인하세요.',
     );
   });
 });

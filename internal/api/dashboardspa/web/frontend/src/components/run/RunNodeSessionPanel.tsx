@@ -1,6 +1,7 @@
 import type { RunDisplayNode, RunExecutionInstance } from 'gas-city-dashboard-shared';
 import { useEffect, useMemo, useState } from 'react';
 import { useSessionStream, type SessionStreamProgress } from '../../hooks/useSessionStream';
+import { RUN_SESSION } from '../../lib/ko/runs';
 import { SessionPeekContent } from '../SessionPeek';
 import { StatusBadge, type StatusTone } from '../StatusBadge';
 
@@ -22,7 +23,7 @@ export function RunNodeSessionPanel({ node, visible }: RunNodeSessionPanelProps)
   }, [node?.id, defaultInstance]);
 
   if (!node) {
-    return <p className="text-body text-fg-muted italic">Select a node to inspect its session.</p>;
+    return <p className="text-body text-fg-muted italic">{RUN_SESSION.selectNode}</p>;
   }
   if (instances.length === 0) {
     return <p className="text-body text-fg-muted italic">{sessionUnavailableCopy(node)}</p>;
@@ -45,7 +46,7 @@ export function RunNodeSessionPanel({ node, visible }: RunNodeSessionPanelProps)
         <h3 className="text-body font-semibold text-fg">{node.title}</h3>
         {(node.historicalOnly || selected?.historical) && (
           <span className="text-label uppercase tracking-wider text-fg-faint">
-            {node.historicalOnly ? 'historical-only' : 'historical'}
+            {node.historicalOnly ? RUN_SESSION.historicalOnly : RUN_SESSION.historical}
           </span>
         )}
       </div>
@@ -53,13 +54,16 @@ export function RunNodeSessionPanel({ node, visible }: RunNodeSessionPanelProps)
         <div
           className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-label"
           role="radiogroup"
-          aria-label="Iterations"
+          aria-label={RUN_SESSION.iterations}
         >
-          <span className="uppercase tracking-wider text-fg-faint">Iterations</span>
+          <span className="uppercase tracking-wider text-fg-faint">{RUN_SESSION.iterations}</span>
           {iterationGroups.map((group) => {
             const instance = group.instances.at(-1);
             if (!instance) return null;
-            const label = group.iteration === 'base' ? 'Base' : `Iteration ${group.iteration}`;
+            const label =
+              group.iteration === 'base'
+                ? RUN_SESSION.iterationBase
+                : RUN_SESSION.iteration(group.iteration);
             const active = group.iteration === selectedIteration;
             return (
               <span key={label} className="flex items-baseline gap-1">
@@ -88,9 +92,9 @@ export function RunNodeSessionPanel({ node, visible }: RunNodeSessionPanelProps)
         <div
           className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-label"
           role="radiogroup"
-          aria-label="Attempts"
+          aria-label={RUN_SESSION.attempts}
         >
-          <span className="uppercase tracking-wider text-fg-faint">Attempts</span>
+          <span className="uppercase tracking-wider text-fg-faint">{RUN_SESSION.attempts}</span>
           {attempts.map((instance) => (
             <span key={instanceKey(instance)} className="flex items-baseline gap-1">
               <span aria-hidden className="text-fg-faint">
@@ -107,16 +111,16 @@ export function RunNodeSessionPanel({ node, visible }: RunNodeSessionPanelProps)
                 }`}
                 onClick={() => setSelectedKey(instanceKey(instance))}
               >
-                Attempt {attemptValue(instance)}
+                {RUN_SESSION.attempt(attemptValue(instance))}
               </button>
             </span>
           ))}
         </div>
       )}
       <dl className="mt-4 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1 text-label">
-        <dt className="uppercase tracking-wider text-fg-faint">Execution instance</dt>
+        <dt className="uppercase tracking-wider text-fg-faint">{RUN_SESSION.executionInstance}</dt>
         <dd className="break-all text-fg-muted tnum">{selected.id}</dd>
-        <dt className="uppercase tracking-wider text-fg-faint">Bead</dt>
+        <dt className="uppercase tracking-wider text-fg-faint">{RUN_SESSION.bead}</dt>
         <dd className="break-all text-fg-muted tnum">{selected.beadId}</dd>
       </dl>
       <SessionTranscript instance={selected} visible={visible} />
@@ -147,9 +151,7 @@ function SessionTranscript({
     // there is no session id to fetch, so render graceful copy instead of
     // dereferencing an absent link (which previously crashed the run view).
     return (
-      <p className="mt-5 text-body text-fg-muted italic">
-        Session transcript is unavailable for this node.
-      </p>
+      <p className="mt-5 text-body text-fg-muted italic">{RUN_SESSION.transcriptUnavailable}</p>
     );
   }
   const badge = streamBadge(sessionState.stream);
@@ -167,7 +169,7 @@ function SessionTranscript({
           <StatusBadge
             tone={badge.tone}
             label={badge.label}
-            title={`Session stream: ${sessionState.stream.status}`}
+            title={RUN_SESSION.streamTitle(badge.label)}
             className="text-label uppercase tracking-wider"
           />
         </div>
@@ -188,15 +190,15 @@ function streamBadge(stream: SessionStreamProgress): {
 } {
   switch (stream.status) {
     case 'open':
-      return { tone: 'ok', label: 'live' };
+      return { tone: 'ok', label: RUN_SESSION.streamLive };
     case 'connecting':
-      return { tone: 'warn', label: 'connecting' };
+      return { tone: 'warn', label: RUN_SESSION.streamConnecting };
     case 'closed':
-      return { tone: 'stuck', label: 'offline' };
+      return { tone: 'stuck', label: RUN_SESSION.streamOffline };
     case 'degraded':
-      return { tone: 'warn', label: 'degraded' };
+      return { tone: 'warn', label: RUN_SESSION.streamDegraded };
     case 'idle':
-      return { tone: 'neutral', label: 'snapshot' };
+      return { tone: 'neutral', label: RUN_SESSION.streamSnapshot };
   }
 }
 
@@ -210,7 +212,7 @@ function sessionUnavailableCopy(node: RunDisplayNode): string {
       isRunningStatus(instance.status),
   );
   if (hasUnresolvedRunning) {
-    return 'Session unresolved for the current running node.';
+    return RUN_SESSION.unresolvedRunning;
   }
   if (
     missing.some(
@@ -218,9 +220,9 @@ function sessionUnavailableCopy(node: RunDisplayNode): string {
         instance.session.kind === 'none' && instance.session.reason === 'session_unresolved',
     )
   ) {
-    return 'Session unresolved for this node.';
+    return RUN_SESSION.unresolved;
   }
-  return 'This node has not started a session yet.';
+  return RUN_SESSION.notStarted;
 }
 
 function instanceSessionUnavailableCopy(instance: RunExecutionInstance): string {
@@ -230,12 +232,12 @@ function instanceSessionUnavailableCopy(instance: RunExecutionInstance): string 
     instance.session.reason === 'session_unresolved' &&
     isRunningStatus(instance.status)
   ) {
-    return 'Session unresolved for the current running node.';
+    return RUN_SESSION.unresolvedRunning;
   }
   if (instance.session.reason === 'session_unresolved') {
-    return 'Session unresolved for this node.';
+    return RUN_SESSION.unresolved;
   }
-  return 'This node has not started a session yet.';
+  return RUN_SESSION.notStarted;
 }
 
 function isRunningStatus(status: RunExecutionInstance['status']): boolean {

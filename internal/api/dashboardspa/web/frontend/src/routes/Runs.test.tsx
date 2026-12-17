@@ -11,6 +11,7 @@ import { setActiveCity } from '../api/cityBase';
 import { invalidateKey } from '../api/cache';
 import { AttentionProvider } from '../attention/context';
 import type { AttentionContributor } from '../attention/compose';
+import { RUNS, RUN_MAP } from '../lib/ko/runs';
 import { RunsPage } from './Runs';
 import { RunSummaryProvider } from '../runs/runSummarySubscription';
 import { MemoryRouter } from 'react-router-dom';
@@ -229,7 +230,7 @@ async function waitForMount() {
   // that reads loaded run-summary data must use an async query
   // (findByText / findByRole / waitFor), not a synchronous getBy*, or it
   // races the paint under full-suite parallel load.
-  const btn = (await screen.findByRole('button', { name: /refresh/i })) as HTMLButtonElement;
+  const btn = (await screen.findByRole('button', { name: /^새로 고(침|치는 중)$/ })) as HTMLButtonElement;
   await waitFor(() => expect(btn.disabled).toBe(false));
 }
 
@@ -248,7 +249,7 @@ describe('RunsPage — SSE wiring (plasmacity-dashboard-bqn)', () => {
     mount();
 
     expect(await screen.findByRole('link', { name: /Preview formula run/i })).toBeTruthy();
-    expect(screen.queryByText(/Loading formula runs/i)).toBeNull();
+    expect(screen.queryByText(RUNS.loadingRuns)).toBeNull();
     expect(mockLoadRunSummaryPreview).toHaveBeenCalledTimes(1);
     // waitFor (see waitForMount): the full refresh fires from a useEffect a
     // commit after the preview link paints. Mock is called once, so this
@@ -273,7 +274,7 @@ describe('RunsPage — SSE wiring (plasmacity-dashboard-bqn)', () => {
     mount();
     await waitForMount();
     // SseIndicator with state='open' renders a StatusBadge with label 'live'.
-    expect(await screen.findByText(/^live$/i)).toBeTruthy();
+    expect(await screen.findByText('실시간')).toBeTruthy();
   });
 
   it('marks run lanes that match composed run attention without hiding other runs', async () => {
@@ -348,9 +349,9 @@ describe('RunsPage — SSE wiring (plasmacity-dashboard-bqn)', () => {
     await waitForMount();
 
     expect(
-      await screen.findByText(/Run counts unavailable: run collector unavailable in test/i),
+      await screen.findByText(/진행 수 불러오지 못함: run collector unavailable in test/),
     ).toBeTruthy();
-    expect(screen.queryByText(/^0 active runs/i)).toBeNull();
+    expect(screen.queryByText(/진행 중인 순서표 0개/)).toBeNull();
   });
 
   // yh5i: completed lanes now land in historicalLanes (toggle-visible),
@@ -390,11 +391,11 @@ describe('RunsPage — SSE wiring (plasmacity-dashboard-bqn)', () => {
     mount();
     await waitForMount();
     expect(screen.queryByText('Completed formula run')).toBeNull();
-    expect(await screen.findByText(/No active formula runs\. \(1 completed\.\)/i)).toBeTruthy();
+    expect(await screen.findByText('지금 진행 중인 순서표가 없습니다. (끝난 진행 1개)')).toBeTruthy();
     // The toggle button is enabled (totalHistorical > 0) and labeled
     // with the count.
     const toggleDefault = (await screen.findByRole('button', {
-      name: /show 1 completed/i,
+      name: RUNS.showHistoryAria(1),
     })) as HTMLButtonElement;
     await waitFor(() => expect(toggleDefault.disabled).toBe(false));
     expect(toggleDefault.getAttribute('aria-expanded')).toBe('false');
@@ -405,7 +406,7 @@ describe('RunsPage — SSE wiring (plasmacity-dashboard-bqn)', () => {
     await waitForMount();
     expect(await screen.findByText('Completed formula run')).toBeTruthy();
     const toggleHistory = (await screen.findByRole('button', {
-      name: /hide historical/i,
+      name: RUNS.hideHistoryAria,
     })) as HTMLButtonElement;
     expect(toggleHistory.getAttribute('aria-expanded')).toBe('true');
     expect(toggleHistory.getAttribute('aria-controls')).toBeTruthy();
@@ -452,7 +453,7 @@ describe('RunsPage — SSE wiring (plasmacity-dashboard-bqn)', () => {
     mount();
     await waitForMount();
     const toggle = (await screen.findByRole('button', {
-      name: /no completed formula runs in the current window/i,
+      name: RUNS.noHistoryAria,
     })) as HTMLButtonElement;
     expect(toggle.disabled).toBe(true);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -468,10 +469,10 @@ describe('RunsPage — SSE wiring (plasmacity-dashboard-bqn)', () => {
     mount('/runs?history=1');
     await waitForMount();
     const toggle = (await screen.findByRole('button', {
-      name: /hide historical/i,
+      name: RUNS.hideHistoryAria,
     })) as HTMLButtonElement;
     expect(toggle.disabled).toBe(false);
-    expect(await screen.findByText(/No completed runs in the current window/i)).toBeTruthy();
+    expect(await screen.findByText(RUN_MAP.noHistorical)).toBeTruthy();
   });
 
   it('manual Refresh button refetches the direct supervisor run summary', async () => {
@@ -481,7 +482,7 @@ describe('RunsPage — SSE wiring (plasmacity-dashboard-bqn)', () => {
     // Reset to ignore the mount-effect call.
     mockLoadRunSummary.mockClear();
 
-    const btn = screen.getByRole('button', { name: /refresh/i }) as HTMLButtonElement;
+    const btn = screen.getByRole('button', { name: /^새로 고(침|치는 중)$/ }) as HTMLButtonElement;
     await act(async () => {
       btn.click();
     });
@@ -577,8 +578,8 @@ describe('RunsPage — partial lane set (plasmacity-dashboard-n6f1)', () => {
     mount();
     await waitForMount();
 
-    const marker = await screen.findByText(/runs partial/i);
-    const live = await screen.findByText(/^live$/i);
+    const marker = await screen.findByText(RUNS.partial);
+    const live = await screen.findByText('실시간');
     expect(marker).toBeTruthy();
     expect(marker.getAttribute('role')).toBe('status');
     expect(live.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -629,7 +630,7 @@ describe('RunsPage — blocked lanes are not Active (plasmacity-dashboard-4xcv)'
     mount();
     await waitForMount();
 
-    const blockedSection = await screen.findByRole('region', { name: /blocked runs/i });
+    const blockedSection = await screen.findByRole('region', { name: RUN_MAP.blockedRegion });
     expect(blockedSection.textContent).toContain('mol-focus-review latch');
     // The active rig group does not contain the blocked lane.
     const activeGroupHeading = await screen.findByText('plasmacity');
@@ -639,7 +640,7 @@ describe('RunsPage — blocked lanes are not Active (plasmacity-dashboard-4xcv)'
   it('omits the Blocked section when nothing is blocked', async () => {
     mount();
     await waitForMount();
-    expect(screen.queryByRole('region', { name: /blocked runs/i })).toBeNull();
+    expect(screen.queryByRole('region', { name: RUN_MAP.blockedRegion })).toBeNull();
   });
 });
 
@@ -663,13 +664,13 @@ describe('RunsPage — blocked legibility + partial glyph (plasmacity-dashboard-
     mount();
     await waitForMount();
 
-    const blockedSection = await screen.findByRole('region', { name: /blocked runs/i });
+    const blockedSection = await screen.findByRole('region', { name: RUN_MAP.blockedRegion });
     // The header count is the same selectBlockedRuns the nav badge counts.
-    expect(blockedSection.textContent).toContain('Blocked (1)');
+    expect(blockedSection.textContent).toContain('막힘 (1)');
     // Why-blocked (the completedLane base resolves the Finalization stage).
-    expect(blockedSection.textContent).toContain('Blocked at Finalization');
+    expect(blockedSection.textContent).toContain('Finalization 단계에서 막힘');
     // How-to-unblock.
-    expect(blockedSection.textContent).toContain('No worker assigned. Claim or dispatch one.');
+    expect(blockedSection.textContent).toContain('맡은 담당이 없습니다. 직접 맡거나 담당에게 맡기세요.');
   });
 
   it('pairs the partial indicator with a ◐ glyph (DESIGN.md status = glyph + word)', async () => {
@@ -682,7 +683,7 @@ describe('RunsPage — blocked legibility + partial glyph (plasmacity-dashboard-
 
     const marker = await screen.findByRole('status');
     expect(marker.textContent).toContain('◐');
-    expect(marker.textContent).toContain('runs partial');
+    expect(marker.textContent).toContain(RUNS.partial);
   });
 });
 
@@ -713,7 +714,7 @@ describe('RunsPage — run scope labels (plasmacity-dashboard-4xcv)', () => {
 
     expect(await screen.findByText('pc-city-run')).toBeTruthy();
     expect(await screen.findByText('pc-scopeless-run')).toBeTruthy();
-    expect(screen.getAllByText('city')).toHaveLength(1);
+    expect(screen.getAllByText('도시')).toHaveLength(1);
     expect(screen.queryByText(/unknown rig/i)).toBeNull();
   });
 });
@@ -727,8 +728,8 @@ describe('RunsPage — degraded first load recovery (plasmacity-dashboard-4xcv)'
     mount();
     await waitForMount();
 
-    expect(await screen.findByText(/Run sources were partially unavailable/i)).toBeTruthy();
-    expect(screen.queryByText(/No active formula runs/i)).toBeNull();
+    expect(await screen.findByText(RUN_MAP.sourcesPartial)).toBeTruthy();
+    expect(screen.queryByText(/지금 진행 중인 순서표가 없습니다/)).toBeNull();
   });
 
   const errorSource = {

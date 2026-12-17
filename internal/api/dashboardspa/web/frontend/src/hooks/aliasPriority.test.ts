@@ -146,7 +146,7 @@ describe('prioritizeAliases', () => {
 
 describe('displayLabel', () => {
   it('renders the operator as "user" regardless of internal alias', () => {
-    expect(displayLabel('stephanie', 'stephanie')).toBe('user');
+    expect(displayLabel('stephanie', 'stephanie')).toBe('훈기님');
   });
 
   it('passes non-operator aliases through unchanged', () => {
@@ -158,6 +158,6 @@ describe('displayLabel', () => {
     // If OPERATOR_ALIAS were ever changed to 'human' upstream, the function
     // should still render the operator as 'user'. The check is identity, not
     // string equality with 'stephanie'.
-    expect(displayLabel('human', 'human')).toBe('user');
+    expect(displayLabel('human', 'human')).toBe('훈기님');
   });
 });

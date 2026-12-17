@@ -26,45 +26,45 @@ describe('formatRelative', () => {
   });
 
   it('returns "now" for timestamps less than 5 seconds old', () => {
-    expect(formatRelative(isoAgo(0), NOW)).toBe('now');
-    expect(formatRelative(isoAgo(2_000), NOW)).toBe('now');
-    expect(formatRelative(isoAgo(4_400), NOW)).toBe('now');
+    expect(formatRelative(isoAgo(0), NOW)).toBe('방금');
+    expect(formatRelative(isoAgo(2_000), NOW)).toBe('방금');
+    expect(formatRelative(isoAgo(4_400), NOW)).toBe('방금');
   });
 
   it('formats seconds for diffs in the [5s, 60s) range', () => {
-    expect(formatRelative(isoAgo(5_000), NOW)).toBe('5s');
-    expect(formatRelative(isoAgo(30_000), NOW)).toBe('30s');
-    expect(formatRelative(isoAgo(59_000), NOW)).toBe('59s');
+    expect(formatRelative(isoAgo(5_000), NOW)).toBe('5초');
+    expect(formatRelative(isoAgo(30_000), NOW)).toBe('30초');
+    expect(formatRelative(isoAgo(59_000), NOW)).toBe('59초');
   });
 
   it('formats minutes for diffs in the [1m, 1h) range', () => {
-    expect(formatRelative(isoAgo(60_000), NOW)).toBe('1m');
-    expect(formatRelative(isoAgo(5 * 60_000), NOW)).toBe('5m');
-    expect(formatRelative(isoAgo(59 * 60_000), NOW)).toBe('59m');
+    expect(formatRelative(isoAgo(60_000), NOW)).toBe('1분');
+    expect(formatRelative(isoAgo(5 * 60_000), NOW)).toBe('5분');
+    expect(formatRelative(isoAgo(59 * 60_000), NOW)).toBe('59분');
   });
 
   it('formats hours for diffs in the [1h, 24h) range', () => {
-    expect(formatRelative(isoAgo(60 * 60_000), NOW)).toBe('1h');
-    expect(formatRelative(isoAgo(6 * 60 * 60_000), NOW)).toBe('6h');
-    expect(formatRelative(isoAgo(23 * 60 * 60_000), NOW)).toBe('23h');
+    expect(formatRelative(isoAgo(60 * 60_000), NOW)).toBe('1시간');
+    expect(formatRelative(isoAgo(6 * 60 * 60_000), NOW)).toBe('6시간');
+    expect(formatRelative(isoAgo(23 * 60 * 60_000), NOW)).toBe('23시간');
   });
 
   it('formats days for diffs of 1 day or more', () => {
-    expect(formatRelative(isoAgo(24 * 60 * 60_000), NOW)).toBe('1d');
-    expect(formatRelative(isoAgo(7 * 24 * 60 * 60_000), NOW)).toBe('7d');
-    expect(formatRelative(isoAgo(365 * 24 * 60 * 60_000), NOW)).toBe('365d');
+    expect(formatRelative(isoAgo(24 * 60 * 60_000), NOW)).toBe('1일');
+    expect(formatRelative(isoAgo(7 * 24 * 60 * 60_000), NOW)).toBe('7일');
+    expect(formatRelative(isoAgo(365 * 24 * 60 * 60_000), NOW)).toBe('365일');
   });
 
   it('clamps future timestamps to "now" (negative diff floored to 0)', () => {
-    expect(formatRelative(new Date(NOW + 60_000).toISOString(), NOW)).toBe('now');
+    expect(formatRelative(new Date(NOW + 60_000).toISOString(), NOW)).toBe('방금');
   });
 
   it('accepts a Date instance', () => {
-    expect(formatRelative(new Date(NOW - 10_000), NOW)).toBe('10s');
+    expect(formatRelative(new Date(NOW - 10_000), NOW)).toBe('10초');
   });
 
   it('accepts a number (epoch ms)', () => {
-    expect(formatRelative(NOW - 10_000, NOW)).toBe('10s');
+    expect(formatRelative(NOW - 10_000, NOW)).toBe('10초');
   });
 });
 
@@ -145,11 +145,10 @@ describe('formatShortDate', () => {
     expect(formatShortDate('')).toBe('·');
   });
 
-  it('renders as `Mon DD, YYYY` in en-US form for a parseable ISO', () => {
-    // The implementation pins the locale to en-US, so the output shape
-    // is deterministic regardless of host system locale: a 3-letter
-    // month, space, day, comma, year.
-    expect(formatShortDate('2026-05-20T12:34:56Z')).toMatch(/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/);
+  it('renders as `YYYY년 M월 D일` in ko-KR form for a parseable ISO', () => {
+    // The implementation pins the locale to ko-KR, so the output shape
+    // is deterministic regardless of host system locale.
+    expect(formatShortDate('2026-05-20T12:34:56Z')).toMatch(/^\d{4}년 \d{1,2}월 \d{1,2}일$/);
   });
 
   it('uses the local-time date (matches the host TZ)', () => {
@@ -158,18 +157,18 @@ describe('formatShortDate', () => {
     const result = formatShortDate(iso);
     // The day-of-month + year in the rendered string must match the
     // local day-of-month of the same instant.
-    expect(result).toContain(`${d.getDate()}, ${d.getFullYear()}`);
+    expect(result).toBe(`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`);
   });
 
   it('accepts a Date instance', () => {
     expect(formatShortDate(new Date('2026-05-20T05:06:07Z'))).toMatch(
-      /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/,
+      /^\d{4}년 \d{1,2}월 \d{1,2}일$/,
     );
   });
 
   it('accepts an epoch ms number', () => {
     expect(formatShortDate(Date.parse('2026-05-20T05:06:07Z'))).toMatch(
-      /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/,
+      /^\d{4}년 \d{1,2}월 \d{1,2}일$/,
     );
   });
 });

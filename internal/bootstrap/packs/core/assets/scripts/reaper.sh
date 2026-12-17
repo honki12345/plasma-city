@@ -1322,7 +1322,9 @@ order_outcome_write
 if [ -n "$ANOMALIES" ]; then
     ANOMALY_FINGERPRINT=$(printf '%s' "$ANOMALIES" | sed -E 's/age=[0-9]+s/age=<dynamic>/g')
     raise_incident "reaper:anomalies" "$ANOMALY_FINGERPRINT" \
-        "ESCALATION: Reaper anomalies detected [MEDIUM]" "$ANOMALIES" || true
+        "[도움 요청·보통] 정리 작업(reaper) 이상 감지" "정리 작업(reaper)이 아래 이상을 발견했습니다. 줄마다 '범위: 내용'이며, 내용은 진단용 원문입니다.
+
+$ANOMALIES" || true
 else
     resolve_incident "reaper:anomalies" || true
 fi

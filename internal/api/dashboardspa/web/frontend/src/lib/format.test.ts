@@ -26,7 +26,7 @@ describe('formatHumanSize', () => {
   });
 
   it('formats character counts with the same thresholds', () => {
-    expect(formatHumanSize(32, 'chars')).toBe('32 chars');
+    expect(formatHumanSize(32, 'chars')).toBe('32자');
     expect(formatHumanSize(1024, 'chars')).toBe('1.0 KB');
   });
 });

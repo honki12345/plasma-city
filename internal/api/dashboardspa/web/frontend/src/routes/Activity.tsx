@@ -12,6 +12,7 @@ import type { TypedEventStreamEnvelope } from 'gas-city-dashboard-shared/pc-supe
 import { formatClockTime, formatShortDate } from '../hooks/time';
 import { useCachedData } from '../hooks/useCachedData';
 import { useVisibleRefresh } from '../hooks/useVisibleRefresh';
+import { ACTIVITY } from '../lib/ko/activity';
 import {
   DEFAULT_EVENT_WINDOW,
   listSupervisorEvents,
@@ -35,23 +36,20 @@ interface ActivityBundle {
   eventsError?: string;
 }
 
-const MODES: ReadonlyArray<{ mode: ActivityMode; label: string }> = [
-  { mode: 'all', label: 'All' },
-  { mode: 'events', label: 'Events' },
-  { mode: 'deploys', label: 'Deploys' },
-  { mode: 'commits', label: 'Commits' },
-];
+const MODES: ReadonlyArray<{ mode: ActivityMode; label: string }> = (
+  ['all', 'events', 'deploys', 'commits'] as const
+).map((mode) => ({ mode, label: ACTIVITY.modeLabel(mode) }));
 const EVENT_WINDOWS = [
-  { value: '1h', label: 'Last hour' },
-  { value: DEFAULT_EVENT_WINDOW, label: 'Last 24 hours' },
-  { value: '7d', label: 'Last 7 days' },
+  { value: '1h', label: ACTIVITY.eventWindowLabel('1h') },
+  { value: DEFAULT_EVENT_WINDOW, label: ACTIVITY.eventWindowLabel('24h') },
+  { value: '7d', label: ACTIVITY.eventWindowLabel('7d') },
 ] as const;
-const EVENT_SIGNAL_FILTERS: ReadonlyArray<{ value: EventSignalFilter; label: string }> = [
-  { value: 'all', label: 'All signals' },
-  { value: 'attention', label: 'Attention' },
-  { value: 'watch', label: 'Watch' },
-  { value: 'event', label: 'Event' },
-];
+const EVENT_SIGNAL_FILTERS: ReadonlyArray<{ value: EventSignalFilter; label: string }> = (
+  ['all', 'attention', 'watch', 'event'] as const
+).map((value) => ({ value, label: ACTIVITY.signalLabel(value) }));
+// 거름 칸 예시. 사건 종류·주체 이름은 데이터라 영어 그대로 둔다.
+const EVENT_TYPE_EXAMPLE = 'session.crashed';
+const EVENT_ACTOR_EXAMPLE = 'supervisor';
 
 export function ActivityPage() {
   const attention = useAttentionModel();
@@ -83,7 +81,7 @@ export function ActivityPage() {
   return (
     <section>
       <PageHeader
-        title="Activity"
+        title={ACTIVITY.title}
         synopsis={activitySynopsis(mode, eventType)}
         meta={
           <>
@@ -93,7 +91,7 @@ export function ActivityPage() {
               </span>
             )}
             <Button size="sm" onClick={() => void refresh()} disabled={loading}>
-              {loading ? 'Refreshing' : 'Refresh'}
+              {loading ? ACTIVITY.refreshing : ACTIVITY.refresh}
             </Button>
           </>
         }
@@ -169,15 +167,15 @@ async function fetchActivityBundle(
   return {
     commits: settledValue(commits),
     ...(commits.status === 'rejected'
-      ? { commitsError: formatApiError(commits.reason, 'git commits unavailable') }
+      ? { commitsError: formatApiError(commits.reason, ACTIVITY.commitsFetchFailed) }
       : {}),
     deploys: settledValue(deploys),
     ...(deploys.status === 'rejected'
-      ? { deploysError: formatApiError(deploys.reason, 'deploy history unavailable') }
+      ? { deploysError: formatApiError(deploys.reason, ACTIVITY.deploysFetchFailed) }
       : {}),
     events: settledValue(events),
     ...(events.status === 'rejected'
-      ? { eventsError: formatApiError(events.reason, 'event history unavailable') }
+      ? { eventsError: formatApiError(events.reason, ACTIVITY.eventsFetchFailed) }
       : {}),
   };
 }
@@ -217,7 +215,7 @@ function ActivityModeNav({
   eventType: string | null;
 }) {
   return (
-    <nav aria-label="Activity modes">
+    <nav aria-label={ACTIVITY.modesAria}>
       <ul className="flex flex-wrap gap-2">
         {MODES.map(({ mode, label }) => {
           const isActive = active === mode;
@@ -263,9 +261,9 @@ function ActivityFilters({
   return (
     <div className="mt-6 flex flex-wrap items-end gap-4">
       <label className="grid gap-1 text-label uppercase tracking-wider text-fg-muted">
-        Event window
+        {ACTIVITY.filterWindow}
         <select
-          aria-label="Event window"
+          aria-label={ACTIVITY.filterWindow}
           value={eventWindow}
           onChange={(event) =>
             setActivitySearchParam(
@@ -286,21 +284,21 @@ function ActivityFilters({
         </select>
       </label>
       <label className="grid gap-1 text-label uppercase tracking-wider text-fg-muted">
-        Event type
+        {ACTIVITY.filterType}
         <input
-          aria-label="Event type"
+          aria-label={ACTIVITY.filterType}
           value={eventType ?? ''}
           onChange={(event) =>
             setActivitySearchParam(setSearchParams, searchParams, 'type', event.currentTarget.value)
           }
-          placeholder="session.crashed"
+          placeholder={ACTIVITY.filterTypePlaceholder(EVENT_TYPE_EXAMPLE)}
           className="min-w-44 rounded-sm border border-rule bg-surface px-2 py-1 text-body normal-case tracking-normal text-fg placeholder:text-fg-faint focus-mark"
         />
       </label>
       <label className="grid gap-1 text-label uppercase tracking-wider text-fg-muted">
-        Event actor
+        {ACTIVITY.filterActor}
         <input
-          aria-label="Event actor"
+          aria-label={ACTIVITY.filterActor}
           value={eventActor ?? ''}
           onChange={(event) =>
             setActivitySearchParam(
@@ -310,14 +308,14 @@ function ActivityFilters({
               event.currentTarget.value,
             )
           }
-          placeholder="supervisor"
+          placeholder={ACTIVITY.filterActorPlaceholder(EVENT_ACTOR_EXAMPLE)}
           className="min-w-40 rounded-sm border border-rule bg-surface px-2 py-1 text-body normal-case tracking-normal text-fg placeholder:text-fg-faint focus-mark"
         />
       </label>
       <label className="grid gap-1 text-label uppercase tracking-wider text-fg-muted">
-        Signal severity
+        {ACTIVITY.filterSignal}
         <select
-          aria-label="Signal severity"
+          aria-label={ACTIVITY.filterSignal}
           value={eventSignal}
           onChange={(event) =>
             setActivitySearchParam(
@@ -338,14 +336,14 @@ function ActivityFilters({
         </select>
       </label>
       <label className="grid min-w-56 flex-1 gap-1 text-label uppercase tracking-wider text-fg-muted">
-        Search activity
+        {ACTIVITY.filterSearch}
         <input
-          aria-label="Search activity"
+          aria-label={ACTIVITY.filterSearch}
           value={textFilter ?? ''}
           onChange={(event) =>
             setActivitySearchParam(setSearchParams, searchParams, 'q', event.currentTarget.value)
           }
-          placeholder="actor, subject, or message"
+          placeholder={ACTIVITY.filterSearchPlaceholder}
           className="rounded-sm border border-rule bg-surface px-2 py-1 text-body normal-case tracking-normal text-fg placeholder:text-fg-faint focus-mark"
         />
       </label>
@@ -370,36 +368,38 @@ function EventsSection({
   const partialErrors = eventPartialErrors(events);
   return (
     <ActivitySection
-      title="Supervisor events"
-      meta={events === null ? null : `${events.total} events`}
+      id="supervisor-events"
+      title={ACTIVITY.eventsTitle}
+      meta={events === null ? null : ACTIVITY.eventsCount(events.total)}
     >
       {error !== undefined && (
         <p className="text-body text-accent" role="alert">
-          Event history unavailable: {error}.
+          {ACTIVITY.eventsUnavailable(error)}
         </p>
       )}
       {events?.partial === true && (
         <p className="text-body text-warn">
-          Event history incomplete{partialErrors.length > 0 ? `: ${partialErrors.join('; ')}` : '.'}
+          {ACTIVITY.eventsIncomplete}
+          {partialErrors.length > 0 ? `: ${partialErrors.join('; ')}` : '.'}
         </p>
       )}
-      <ActivityTable label="Supervisor events">
+      <ActivityTable label={ACTIVITY.eventsTitle}>
         <thead>
           <tr className="border-b border-rule text-label uppercase tracking-wider text-fg-muted">
             <th scope="col" className="pb-3 pr-6 text-left font-medium">
-              Time
+              {ACTIVITY.colTime}
             </th>
             <th scope="col" className="pb-3 pr-6 text-left font-medium">
-              Signal
+              {ACTIVITY.colSignal}
             </th>
             <th scope="col" className="pb-3 pr-6 text-left font-medium">
-              Type
+              {ACTIVITY.colType}
             </th>
             <th scope="col" className="pb-3 pr-6 text-left font-medium">
-              Subject
+              {ACTIVITY.colEventSubject}
             </th>
             <th scope="col" className="pb-3 pr-6 text-left font-medium">
-              Detail
+              {ACTIVITY.colDetail}
             </th>
           </tr>
         </thead>
@@ -407,12 +407,12 @@ function EventsSection({
           {items.length === 0 ? (
             <EmptyRow colSpan={5}>
               {loading
-                ? 'Reading supervisor events.'
+                ? ACTIVITY.eventsReading
                 : error !== undefined
-                  ? 'Event history unavailable.'
+                  ? ACTIVITY.eventsUnavailableShort
                   : filterActive
-                    ? 'No supervisor events match these filters.'
-                    : 'No supervisor events in this window.'}
+                    ? ACTIVITY.eventsNoMatch
+                    : ACTIVITY.eventsNone}
             </EmptyRow>
           ) : (
             items.map((event, index) => (
@@ -458,32 +458,35 @@ function DeploysSection({
   const items = deploys?.items ?? [];
   return (
     <ActivitySection
-      title="Deploy history"
-      meta={deploys?.failed_marker === true ? 'failed marker present' : (deploys?.source ?? null)}
+      id="deploy-history"
+      title={ACTIVITY.deploysTitle}
+      meta={
+        deploys?.failed_marker === true ? ACTIVITY.deploysFailedMarker : (deploys?.source ?? null)
+      }
     >
       {error !== undefined && (
         <p className="text-body text-accent" role="alert">
-          Deploy history unavailable: {error}.
+          {ACTIVITY.deploysUnavailable(error)}
         </p>
       )}
-      <ActivityTable label="Deploy history">
+      <ActivityTable label={ACTIVITY.deploysTitle}>
         <thead>
           <tr className="border-b border-rule text-label uppercase tracking-wider text-fg-muted">
             <th scope="col" className="pb-3 pr-6 text-left font-medium">
-              Time
+              {ACTIVITY.colTime}
             </th>
             <th scope="col" className="pb-3 pr-6 text-left font-medium">
-              Status
+              {ACTIVITY.colStatus}
             </th>
             <th scope="col" className="pb-3 pr-6 text-left font-medium">
-              Detail
+              {ACTIVITY.colDetail}
             </th>
           </tr>
         </thead>
         <tbody>
           {items.length === 0 ? (
             <EmptyRow colSpan={3}>
-              {loading ? 'Reading deploy history.' : 'No deploy records in this window.'}
+              {loading ? ACTIVITY.deploysReading : ACTIVITY.deploysNone}
             </EmptyRow>
           ) : (
             items.map((deploy) => (
@@ -521,33 +524,37 @@ function CommitsSection({
 }) {
   const items = commits?.items ?? [];
   return (
-    <ActivitySection title="Git commits" meta={commits === null ? null : commits.view}>
+    <ActivitySection
+      id="git-commits"
+      title={ACTIVITY.commitsTitle}
+      meta={commits === null ? null : ACTIVITY.gitViewLabel(commits.view)}
+    >
       {error !== undefined && (
         <p className="text-body text-accent" role="alert">
-          Git commits unavailable: {error}.
+          {ACTIVITY.commitsUnavailable(error)}
         </p>
       )}
-      <ActivityTable label="Git commits">
+      <ActivityTable label={ACTIVITY.commitsTitle}>
         <thead>
           <tr className="border-b border-rule text-label uppercase tracking-wider text-fg-muted">
             <th scope="col" className="pb-3 pr-6 text-left font-medium">
-              Time
+              {ACTIVITY.colTime}
             </th>
             <th scope="col" className="pb-3 pr-6 text-left font-medium">
-              Commit
+              {ACTIVITY.colCommit}
             </th>
             <th scope="col" className="pb-3 pr-6 text-left font-medium">
-              Author
+              {ACTIVITY.colAuthor}
             </th>
             <th scope="col" className="pb-3 pr-6 text-left font-medium">
-              Subject
+              {ACTIVITY.colCommitSubject}
             </th>
           </tr>
         </thead>
         <tbody>
           {items.length === 0 ? (
             <EmptyRow colSpan={4}>
-              {loading ? 'Reading git commits.' : 'No commits in this window.'}
+              {loading ? ACTIVITY.commitsReading : ACTIVITY.commitsNone}
             </EmptyRow>
           ) : (
             items.map((commit) => <CommitRow key={commit.sha} commit={commit} />)
@@ -573,17 +580,20 @@ function CommitRow({ commit }: { commit: GitCommit }) {
 
 function ActivitySection({
   children,
+  id,
   meta,
   title,
 }: {
   children: ReactNode;
+  /** 영어 고정 키. 한국어 제목에서 id를 만들면 섹션끼리 겹친다. */
+  id: string;
   meta: string | null;
   title: string;
 }) {
   return (
-    <section aria-labelledby={sectionId(title)} className="space-y-4">
+    <section aria-labelledby={sectionId(id)} className="space-y-4">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id={sectionId(title)} className="text-headline font-semibold tracking-tight text-fg">
+        <h2 id={sectionId(id)} className="text-headline font-semibold tracking-tight text-fg">
           {title}
         </h2>
         {meta !== null && (
@@ -622,7 +632,7 @@ function TimeStamp({ ts }: { ts: string }) {
 function EventSignalBadge({ signal }: { signal: SupervisorEventSignal }) {
   const tone: StatusTone =
     signal === 'attention' ? 'stuck' : signal === 'watch' ? 'warn' : 'neutral';
-  return <StatusBadge tone={tone} label={signal} />;
+  return <StatusBadge tone={tone} label={ACTIVITY.signalLabel(signal)} />;
 }
 
 function DeployStatusBadge({ deploy }: { deploy: DeployRecord }) {
@@ -634,15 +644,15 @@ function DeployStatusBadge({ deploy }: { deploy: DeployRecord }) {
         : deploy.status === 'in-progress'
           ? 'warn'
           : 'neutral';
-  return <StatusBadge tone={tone} label={deploy.status} />;
+  return <StatusBadge tone={tone} label={ACTIVITY.deployStatusLabel(deploy.status)} />;
 }
 
 function activitySynopsis(mode: ActivityMode, eventType: string | null): string {
-  if (mode === 'events' && eventType !== null) return `Supervisor events filtered to ${eventType}.`;
-  if (mode === 'events') return 'Supervisor event history from the active city.';
-  if (mode === 'deploys') return 'Deploy history from dashboard-local project logs.';
-  if (mode === 'commits') return 'Recent git commits from the local project checkout.';
-  return 'Supervisor events, deploy history, and recent project commits.';
+  if (mode === 'events' && eventType !== null) return ACTIVITY.synopsisEventsOfType(eventType);
+  if (mode === 'events') return ACTIVITY.synopsisEvents;
+  if (mode === 'deploys') return ACTIVITY.synopsisDeploys;
+  if (mode === 'commits') return ACTIVITY.synopsisCommits;
+  return ACTIVITY.synopsisAll;
 }
 
 function eventResourceId(event: TypedEventStreamEnvelope): string {
@@ -722,6 +732,6 @@ function eventPartialErrors(events: SupervisorEventList | null): string[] {
     : [];
 }
 
-function sectionId(title: string): string {
-  return `activity-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+function sectionId(key: string): string {
+  return `activity-${key}`;
 }

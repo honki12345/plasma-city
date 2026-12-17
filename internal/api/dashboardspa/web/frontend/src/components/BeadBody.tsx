@@ -1,5 +1,7 @@
 import type { SupervisorBead } from '../supervisor/beadReads';
 import { formatDateTime } from '../lib/format';
+import { BEADS } from '../lib/ko/beads';
+import { beadStatusLabel } from '../lib/ko/common';
 import { Field } from './Field';
 import { beadStatusTone, StatusBadge } from './StatusBadge';
 
@@ -62,14 +64,17 @@ export function BeadBody({ bead }: { bead: SupervisorBead }) {
       {kind === 'template' && (
         <section>
           <h3 className="text-label uppercase tracking-wider text-fg-faint mb-3">
-            Formula template
+            {BEADS.formulaTemplate}
           </h3>
           <p className="text-body text-fg-muted max-w-prose">
-            This bead is a recipe, not actionable work. Every{' '}
-            {bead.ref ? <code className="text-fg-muted">{bead.ref}</code> : 'wisp'} instance is
-            instantiated from this template. The <span className="text-fg-muted">in_progress</span>{' '}
-            status is the pc-system convention for {'"'}available for instantiation{'"'} — do not
-            act on it, nudge it, or close it.
+            {BEADS.templateIntro1}{' '}
+            {bead.ref ? (
+              <code className="text-fg-muted">{bead.ref}</code>
+            ) : (
+              BEADS.templateIntroFallback
+            )}{' '}
+            {BEADS.templateIntro2} <span className="text-fg-muted">in_progress</span>
+            {BEADS.templateIntro3}
           </p>
         </section>
       )}
@@ -77,22 +82,26 @@ export function BeadBody({ bead }: { bead: SupervisorBead }) {
       {kind === 'wisp' && (
         <section>
           <h3 className="text-label uppercase tracking-wider text-fg-faint mb-3">
-            Formula instance
+            {BEADS.formulaInstance}
           </h3>
           <p className="text-body text-fg-muted max-w-prose">
-            One run of the{' '}
-            {bead.title ? <code className="text-fg-muted">{bead.title}</code> : 'formula'} recipe.
+            {bead.title ? (
+              <code className="text-fg-muted">{bead.title}</code>
+            ) : (
+              BEADS.instanceIntroFallback
+            )}{' '}
+            {BEADS.instanceIntroSuffix}
           </p>
         </section>
       )}
 
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-5">
-        <Field label="Status">
-          <StatusBadge tone={beadStatusTone(bead.status)} label={bead.status} />
+        <Field label={BEADS.status}>
+          <StatusBadge tone={beadStatusTone(bead.status)} label={beadStatusLabel(bead.status)} />
         </Field>
-        <Field label="Type">{bead.issue_type}</Field>
-        <Field label="Assignee">{bead.assignee || '·'}</Field>
-        <Field label="Created">
+        <Field label={BEADS.type}>{bead.issue_type}</Field>
+        <Field label={BEADS.assignee}>{bead.assignee || '·'}</Field>
+        <Field label={BEADS.created}>
           <span className="tnum">{formatDateTime(bead.created_at)}</span>
         </Field>
       </dl>
@@ -100,30 +109,27 @@ export function BeadBody({ bead }: { bead: SupervisorBead }) {
       {kind === 'template' && (wf.formulaContract || wf.originBeadId || wf.runTarget) && (
         <section>
           <h3 className="text-label uppercase tracking-wider text-fg-faint mb-3">
-            Template origin
+            {BEADS.templateOrigin}
           </h3>
-          <p className="text-body text-fg-muted max-w-prose mb-4">
-            Where this formula came from, kept for traceability. The origin bead and target may be
-            stale; the formula itself is now used wherever the pool dispatches it.
-          </p>
+          <p className="text-body text-fg-muted max-w-prose mb-4">{BEADS.templateOriginNote}</p>
           <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-3">
             {wf.formulaContract && (
-              <Field label="Contract">
+              <Field label={BEADS.contract}>
                 <code className="text-fg-muted">{wf.formulaContract}</code>
               </Field>
             )}
             {bead.ref && (
-              <Field label="Ref">
+              <Field label={BEADS.ref}>
                 <code className="text-fg-muted">{bead.ref}</code>
               </Field>
             )}
             {wf.originBeadId && (
-              <Field label="Origin bead">
+              <Field label={BEADS.originBead}>
                 <code className="text-fg-muted">{wf.originBeadId}</code>
               </Field>
             )}
             {wf.runTarget && (
-              <Field label="Origin target">
+              <Field label={BEADS.originTarget}>
                 <span className="text-fg-muted truncate" title={wf.runTarget}>
                   {wf.runTarget}
                 </span>
@@ -135,7 +141,7 @@ export function BeadBody({ bead }: { bead: SupervisorBead }) {
 
       {Array.isArray(bead.labels) && bead.labels.length > 0 && (
         <section>
-          <h3 className="text-label uppercase tracking-wider text-fg-faint mb-3">Labels</h3>
+          <h3 className="text-label uppercase tracking-wider text-fg-faint mb-3">{BEADS.labels}</h3>
           <div className="flex flex-wrap gap-x-3 gap-y-1">
             {bead.labels.map((l) => (
               <span key={l} className="text-label uppercase tracking-wider text-fg-muted">
@@ -148,14 +154,14 @@ export function BeadBody({ bead }: { bead: SupervisorBead }) {
 
       <section>
         <h3 className="text-label uppercase tracking-wider text-fg-faint mb-3">
-          {kind === 'template' ? 'Recipe' : 'Description'}
+          {kind === 'template' ? BEADS.recipe : BEADS.description}
         </h3>
         {bead.description && bead.description.length > 0 ? (
           <pre className="text-body whitespace-pre-wrap leading-relaxed text-fg font-sans">
             {bead.description}
           </pre>
         ) : (
-          <p className="text-body text-fg-muted italic">No description.</p>
+          <p className="text-body text-fg-muted italic">{BEADS.noDescription}</p>
         )}
       </section>
     </div>

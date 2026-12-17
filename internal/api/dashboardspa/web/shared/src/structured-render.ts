@@ -69,15 +69,15 @@ function appendBoolean(rows: string[], label: string, value: boolean | undefined
 
 function appendExit(rows: string[], value: number | undefined): void {
   if (value === undefined) return;
-  rows.push(`exit ${String(value)}`);
+  rows.push(`종료 코드 ${String(value)}`);
 }
 
 function appendFlags(
   rows: string[],
   structured: Extract<SessionStructuredToolResult, { kind: 'bash' | 'python' | 'glob' }>,
 ): void {
-  if (structured.truncated === true) rows.push('truncated');
-  if ('interrupted' in structured && structured.interrupted === true) rows.push('interrupted');
+  if (structured.truncated === true) rows.push('잘림');
+  if ('interrupted' in structured && structured.interrupted === true) rows.push('중단됨');
 }
 
 function appendStringList(
@@ -96,7 +96,7 @@ function appendUploadedFiles(
   value: readonly SessionStructuredUploadedFile[] | null | undefined,
 ): void {
   if (value === undefined || value === null || value.length === 0) return;
-  rows.push('uploaded files:');
+  rows.push('올린 파일:');
   for (const file of value) {
     const name = file.original_name ?? '';
     const size = file.size ?? '';
@@ -104,7 +104,7 @@ function appendUploadedFiles(
     const path = file.file_path ?? '';
     const preview = file.preview_url ?? '';
     const detail = [size, mime].filter((part) => part !== '').join(', ');
-    const suffix = preview !== '' ? ` preview: ${preview}` : '';
+    const suffix = preview !== '' ? ` 미리보기: ${preview}` : '';
     rows.push(`- ${name}${detail !== '' ? ` (${detail})` : ''}${path !== '' ? `: ${path}` : ''}${suffix}`);
   }
 }
@@ -116,7 +116,7 @@ function appendIDESelections(
   if (value === undefined || value === null || value.length === 0) return;
   const selections = value.map((item) => item.text ?? '').filter((text) => text !== '');
   if (selections.length === 0) return;
-  rows.push('selections:');
+  rows.push('선택한 부분:');
   for (const selection of selections) rows.push(`- ${selection}`);
 }
 
@@ -125,13 +125,13 @@ function appendPlanSteps(
   value: readonly SessionStructuredPlanStep[] | null | undefined,
 ): void {
   if (value === undefined || value === null || value.length === 0) return;
-  rows.push('steps:');
+  rows.push('단계:');
   value.forEach((step, index) => {
     const text = step.step ?? '';
     const status = step.status ?? '';
     const parts = [
       status !== '' ? `[${status}]` : '',
-      text !== '' ? text : `step ${index + 1}`,
+      text !== '' ? text : `단계 ${index + 1}`,
     ].filter((part) => part !== '');
     rows.push(`- ${parts.join(' ')}`);
   });
@@ -155,12 +155,12 @@ function appendSearchResultItems(
   value: readonly SessionStructuredSearchResultItem[] | null | undefined,
 ): void {
   if (value === undefined || value === null || value.length === 0) return;
-  rows.push('result items:');
+  rows.push('결과 항목:');
   value.forEach((item, index) => {
     const title = item.title ?? '';
     const url = item.url ?? '';
     const snippet = item.snippet ?? '';
-    const label = title !== '' ? title : `result ${index + 1}`;
+    const label = title !== '' ? title : `결과 ${index + 1}`;
     const parts = [label, url, snippet].filter((part) => part !== '');
     rows.push(`- ${parts.join(' | ')}`);
   });
@@ -171,12 +171,12 @@ function appendQuestions(
   value: readonly SessionStructuredQuestion[] | null | undefined,
 ): void {
   if (value === undefined || value === null || value.length === 0) return;
-  rows.push('questions:');
+  rows.push('질문 목록:');
   value.forEach((question, index) => {
     const text = question.question ?? '';
     const header = question.header ?? '';
-    const multiSelect = question.multi_select === true ? 'multi-select' : '';
-    const label = text !== '' ? text : `question ${index + 1}`;
+    const multiSelect = question.multi_select === true ? '여러 개 선택' : '';
+    const label = text !== '' ? text : `질문 ${index + 1}`;
     const parts = [header, label, multiSelect].filter((part) => part !== '');
     rows.push(`- ${parts.join(' | ')}`);
     const options = question.options;
@@ -188,7 +188,7 @@ function appendQuestions(
           return [optionLabel, description].filter((part) => part !== '').join(' | ');
         })
         .filter((part) => part !== '');
-      if (rendered.length > 0) rows.push(`  options: ${rendered.join('; ')}`);
+      if (rendered.length > 0) rows.push(`  선택지: ${rendered.join('; ')}`);
     }
   });
 }
@@ -207,8 +207,8 @@ function appendTodoList(
     const priority = todo.priority ?? '';
     const parts = [
       status !== '' ? `[${status}]` : '',
-      content !== '' ? content : `todo ${index + 1}`,
-      priority !== '' ? `priority ${priority}` : '',
+      content !== '' ? content : `할 일 ${index + 1}`,
+      priority !== '' ? `우선순위 ${priority}` : '',
       activeForm !== '' ? `(${activeForm})` : '',
     ].filter((part) => part !== '');
     rows.push(`- ${parts.join(' ')}`);
@@ -217,9 +217,9 @@ function appendTodoList(
 
 function appendToolError(rows: string[], value: SessionStructuredToolError | undefined): void {
   if (value === undefined) return;
-  appendField(rows, 'error category', value.category);
-  appendField(rows, 'error', value.message);
-  appendField(rows, 'user reason', value.user_reason);
+  appendField(rows, '오류 종류', value.category);
+  appendField(rows, '오류', value.message);
+  appendField(rows, '사용자 사유', value.user_reason);
 }
 
 // ---------------------------------------------------------------------------
@@ -250,7 +250,7 @@ export function formatInlineValue(value: unknown): string {
 export function formatArgument(value: unknown): string {
   const argument = recordOf(value);
   if (argument === null) return formatInlineValue(value);
-  const name = typeof argument.name === 'string' ? argument.name : 'argument';
+  const name = typeof argument.name === 'string' ? argument.name : '인자';
   const argValue = typeof argument.value === 'string' ? argument.value : formatInlineValue(argument.value);
   return `${name}: ${argValue}`;
 }
@@ -317,7 +317,7 @@ export function diffLineKind(line: string): DiffLineKind {
 export function formatInteraction(block: SessionStructuredBlock): string {
   const interaction =
     block.type === 'interaction' || block.type === 'unknown' ? block.interaction : undefined;
-  const kind = interaction?.kind ?? 'interaction';
+  const kind = interaction?.kind ?? '응답 요청';
   const state = interaction?.state ?? '';
   const prompt = interaction?.prompt ?? '';
   const requestID = interaction?.request_id ?? '';
@@ -329,10 +329,10 @@ export function formatInteraction(block: SessionStructuredBlock): string {
 /** Build the `<pre>` rows for a streamed pending-interaction frame. Spec §9. */
 export function pendingRows(pending: PendingInteraction): string[] {
   const rows: string[] = [];
-  appendField(rows, 'kind', pending.kind);
-  appendField(rows, 'request', pending.request_id);
-  appendField(rows, 'prompt', pending.prompt);
-  appendStringList(rows, 'options', pending.options === undefined ? undefined : [...pending.options]);
+  appendField(rows, '종류', pending.kind);
+  appendField(rows, '요청 ID', pending.request_id);
+  appendField(rows, '요청', pending.prompt);
+  appendStringList(rows, '선택지', pending.options === undefined ? undefined : [...pending.options]);
   return rows;
 }
 
@@ -343,8 +343,8 @@ export function pendingRows(pending: PendingInteraction): string[] {
 /** Build the user-prompt metadata rows (prompt text, opened/uploaded files, IDE selections). Spec §2. */
 export function userPromptRows(prompt: SessionStructuredUserPrompt): string[] {
   const rows: string[] = [];
-  appendField(rows, 'prompt', prompt.text);
-  appendStringList(rows, 'opened files', prompt.opened_files);
+  appendField(rows, '요청', prompt.text);
+  appendStringList(rows, '열린 파일', prompt.opened_files);
   appendUploadedFiles(rows, prompt.uploaded_files);
   appendIDESelections(rows, prompt.selections);
   return rows;
@@ -353,44 +353,44 @@ export function userPromptRows(prompt: SessionStructuredUserPrompt): string[] {
 /** Build the system-event metadata rows (kind/category/code/message, in order). Spec §3. */
 export function systemEventRows(event: SessionStructuredSystemEvent): string[] {
   const rows: string[] = [];
-  appendField(rows, 'kind', event.kind);
-  appendField(rows, 'category', event.category);
-  appendField(rows, 'code', event.code);
-  appendField(rows, 'message', event.message);
+  appendField(rows, '종류', event.kind);
+  appendField(rows, '분류', event.category);
+  appendField(rows, '코드', event.code);
+  appendField(rows, '메시지', event.message);
   return rows;
 }
 
 /** Build the structured-history envelope rows in full spec order, including diagnostics. Spec §4. */
 export function historyRows(history: SessionStructuredHistory): string[] {
   const rows: string[] = [];
-  appendField(rows, 'stream', history.transcript_stream_id);
-  appendField(rows, 'provider session', history.provider_session_id);
-  appendField(rows, 'conversation', history.logical_conversation_id);
-  appendField(rows, 'pc session', history.pc_session_id);
+  appendField(rows, '스트림', history.transcript_stream_id);
+  appendField(rows, '제공자 세션', history.provider_session_id);
+  appendField(rows, '대화', history.logical_conversation_id);
+  appendField(rows, 'pc 세션', history.pc_session_id);
 
-  appendField(rows, 'generation', history.generation.id);
-  appendField(rows, 'observed', history.generation.observed_at);
+  appendField(rows, '세대', history.generation.id);
+  appendField(rows, '관측 시각', history.generation.observed_at);
 
-  appendField(rows, 'cursor', history.cursor.after_entry_id);
+  appendField(rows, '커서', history.cursor.after_entry_id);
 
-  appendField(rows, 'continuity', history.continuity.status);
-  appendNumber(rows, 'compactions', history.continuity.compaction_count);
-  if (history.continuity.has_branches === true) rows.push('branches: yes');
-  appendField(rows, 'note', history.continuity.note);
+  appendField(rows, '연속성', history.continuity.status);
+  appendNumber(rows, '압축 횟수', history.continuity.compaction_count);
+  if (history.continuity.has_branches === true) rows.push('갈래: 있음');
+  appendField(rows, '메모', history.continuity.note);
 
-  appendField(rows, 'activity', history.tail_state.activity);
-  appendField(rows, 'last entry', history.tail_state.last_entry_id);
-  appendStringList(rows, 'open tools', history.tail_state.open_tool_call_ids);
-  appendStringList(rows, 'pending', history.tail_state.pending_interaction_ids);
-  if (history.tail_state.degraded === true) rows.push('degraded: yes');
-  appendField(rows, 'degraded reason', history.tail_state.degraded_reason);
+  appendField(rows, '활동', history.tail_state.activity);
+  appendField(rows, '마지막 항목', history.tail_state.last_entry_id);
+  appendStringList(rows, '열린 도구', history.tail_state.open_tool_call_ids);
+  appendStringList(rows, '대기', history.tail_state.pending_interaction_ids);
+  if (history.tail_state.degraded === true) rows.push('불안정: 예');
+  appendField(rows, '불안정 이유', history.tail_state.degraded_reason);
 
   for (const diagnostic of history.diagnostics ?? []) {
     const parts: string[] = [];
-    appendField(parts, 'code', diagnostic.code);
-    appendNumber(parts, 'count', diagnostic.count);
-    appendField(parts, 'message', diagnostic.message);
-    if (parts.length > 0) rows.push(`diagnostic: ${parts.join(', ')}`);
+    appendField(parts, '코드', diagnostic.code);
+    appendNumber(parts, '개수', diagnostic.count);
+    appendField(parts, '메시지', diagnostic.message);
+    if (parts.length > 0) rows.push(`진단: ${parts.join(', ')}`);
   }
 
   return rows;
@@ -404,9 +404,9 @@ export function historyRows(history: SessionStructuredHistory): string[] {
 export function imageRows(block: SessionStructuredBlock): string[] {
   const rows: string[] = [];
   if (block.type !== 'image' && block.type !== 'unknown') return rows;
-  appendField(rows, 'file', block.file_path);
-  appendField(rows, 'url', block.image_url);
-  appendField(rows, 'mime', block.mime_type);
+  appendField(rows, '파일', block.file_path);
+  appendField(rows, 'URL', block.image_url);
+  appendField(rows, 'MIME', block.mime_type);
   return rows;
 }
 
@@ -422,96 +422,96 @@ export function imageRows(block: SessionStructuredBlock): string[] {
  */
 export function toolInputRows(input: SessionStructuredToolInput): string[] {
   const rows: string[] = [];
-  appendField(rows, 'kind', input.kind);
+  appendField(rows, '종류', input.kind);
 
   switch (input.kind) {
     case 'command':
-      appendField(rows, 'command', input.command);
+      appendField(rows, '명령', input.command);
       appendArgumentRows(rows, input.arguments);
       break;
     case 'stdin':
-      appendField(rows, 'task', input.task_id);
-      appendField(rows, 'linked command', input.linked_command);
-      appendField(rows, 'text', input.text);
+      appendField(rows, '작업', input.task_id);
+      appendField(rows, '연결된 명령', input.linked_command);
+      appendField(rows, '글', input.text);
       break;
     case 'code':
-      appendField(rows, 'language', input.language);
-      appendField(rows, 'code', input.code);
+      appendField(rows, '언어', input.language);
+      appendField(rows, '코드', input.code);
       break;
     case 'patch':
-      appendField(rows, 'file', input.file_path);
-      appendField(rows, 'language', input.language);
-      appendField(rows, 'patch', input.patch);
+      appendField(rows, '파일', input.file_path);
+      appendField(rows, '언어', input.language);
+      appendField(rows, '패치', input.patch);
       break;
     case 'write':
-      appendField(rows, 'file', input.file_path);
-      appendField(rows, 'language', input.language);
-      appendField(rows, 'text', input.text);
+      appendField(rows, '파일', input.file_path);
+      appendField(rows, '언어', input.language);
+      appendField(rows, '글', input.text);
       break;
     case 'glob':
     case 'search':
-      appendField(rows, 'file', input.file_path);
-      if (input.kind === 'search') appendField(rows, 'command', input.command);
-      appendField(rows, 'query', input.query);
-      appendField(rows, 'pattern', input.pattern);
+      appendField(rows, '파일', input.file_path);
+      if (input.kind === 'search') appendField(rows, '명령', input.command);
+      appendField(rows, '검색어', input.query);
+      appendField(rows, '패턴', input.pattern);
       appendArgumentRows(rows, input.arguments);
       break;
     case 'fetch':
-      appendField(rows, 'url', input.url);
-      appendField(rows, 'prompt', input.prompt);
+      appendField(rows, 'URL', input.url);
+      appendField(rows, '요청', input.prompt);
       break;
     case 'file':
-      appendField(rows, 'file', input.file_path);
-      appendField(rows, 'language', input.language);
-      appendField(rows, 'command', input.command);
+      appendField(rows, '파일', input.file_path);
+      appendField(rows, '언어', input.language);
+      appendField(rows, '명령', input.command);
       break;
     case 'todo':
-      appendTodoList(rows, 'todos', input.todos);
+      appendTodoList(rows, '할 일', input.todos);
       break;
     case 'plan':
-      appendField(rows, 'plan', input.plan);
-      appendField(rows, 'explanation', input.explanation);
+      appendField(rows, '계획', input.plan);
+      appendField(rows, '설명', input.explanation);
       appendPlanSteps(rows, input.steps);
       break;
     case 'question':
-      appendField(rows, 'question', input.question);
-      appendStringList(rows, 'options', input.options);
+      appendField(rows, '질문', input.question);
+      appendStringList(rows, '선택지', input.options);
       break;
     case 'task':
-      appendField(rows, 'prompt', input.prompt);
-      appendField(rows, 'task', input.task_id);
-      appendField(rows, 'task type', input.task_type);
-      appendField(rows, 'task status', input.task_status);
-      appendField(rows, 'description', input.description);
+      appendField(rows, '요청', input.prompt);
+      appendField(rows, '작업', input.task_id);
+      appendField(rows, '작업 종류', input.task_type);
+      appendField(rows, '작업 상태', input.task_status);
+      appendField(rows, '설명', input.description);
       break;
     case 'text':
-      appendField(rows, 'text', input.text);
+      appendField(rows, '글', input.text);
       break;
     case 'arguments':
       appendArgumentRows(rows, input.arguments);
       break;
     case 'unknown':
-      appendField(rows, 'file', input.file_path);
-      appendField(rows, 'language', input.language);
-      appendField(rows, 'url', input.url);
-      appendField(rows, 'prompt', input.prompt);
-      appendField(rows, 'task', input.task_id);
-      appendField(rows, 'task type', input.task_type);
-      appendField(rows, 'task status', input.task_status);
-      appendField(rows, 'description', input.description);
-      appendField(rows, 'question', input.question);
-      appendStringList(rows, 'options', input.options);
-      appendField(rows, 'command', input.command);
-      appendField(rows, 'linked command', input.linked_command);
-      appendField(rows, 'code', input.code);
-      appendField(rows, 'query', input.query);
-      appendField(rows, 'pattern', input.pattern);
-      appendField(rows, 'plan', input.plan);
-      appendField(rows, 'explanation', input.explanation);
+      appendField(rows, '파일', input.file_path);
+      appendField(rows, '언어', input.language);
+      appendField(rows, 'URL', input.url);
+      appendField(rows, '요청', input.prompt);
+      appendField(rows, '작업', input.task_id);
+      appendField(rows, '작업 종류', input.task_type);
+      appendField(rows, '작업 상태', input.task_status);
+      appendField(rows, '설명', input.description);
+      appendField(rows, '질문', input.question);
+      appendStringList(rows, '선택지', input.options);
+      appendField(rows, '명령', input.command);
+      appendField(rows, '연결된 명령', input.linked_command);
+      appendField(rows, '코드', input.code);
+      appendField(rows, '검색어', input.query);
+      appendField(rows, '패턴', input.pattern);
+      appendField(rows, '계획', input.plan);
+      appendField(rows, '설명', input.explanation);
       appendPlanSteps(rows, input.steps);
-      appendField(rows, 'text', input.text);
-      appendField(rows, 'patch', input.patch);
-      appendTodoList(rows, 'todos', input.todos);
+      appendField(rows, '글', input.text);
+      appendField(rows, '패치', input.patch);
+      appendTodoList(rows, '할 일', input.todos);
       appendArgumentRows(rows, input.arguments);
       break;
   }
@@ -553,120 +553,120 @@ export function toolResultSections(block: SessionStructuredBlock): ToolResultSec
   if (structured === undefined) {
     const content =
       block.type === 'tool_result' || block.type === 'unknown' ? block.content : undefined;
-    if (typeof content === 'string') return { kind: 'result', body: content, diff: '' };
+    if (typeof content === 'string') return { kind: '도구', body: content, diff: '' };
     if (content !== undefined)
-      return { kind: 'result', body: formatInlineValue(content), diff: '' };
-    return { kind: 'result', body: '', diff: '' };
+      return { kind: '도구', body: formatInlineValue(content), diff: '' };
+    return { kind: '도구', body: '', diff: '' };
   }
 
   const kind = structured.kind;
   const lines: string[] = [];
-  appendField(lines, 'kind', kind);
-  appendField(lines, 'file', 'file_path' in structured ? structured.file_path : undefined);
-  appendField(lines, 'language', 'language' in structured ? structured.language : undefined);
+  appendField(lines, '종류', kind);
+  appendField(lines, '파일', 'file_path' in structured ? structured.file_path : undefined);
+  appendField(lines, '언어', 'language' in structured ? structured.language : undefined);
   appendToolError(lines, structured.error);
 
   if (structured.kind === 'bash') {
-    appendField(lines, 'command', structured.command);
-    appendField(lines, 'task', structured.task_id);
-    appendField(lines, 'task status', structured.task_status);
-    appendField(lines, 'stdout', structured.stdout);
-    appendField(lines, 'stderr', structured.stderr);
-    appendNumber(lines, 'stdout lines', structured.stdout_lines);
-    appendNumber(lines, 'stderr lines', structured.stderr_lines);
-    appendField(lines, 'timestamp', structured.timestamp);
+    appendField(lines, '명령', structured.command);
+    appendField(lines, '작업', structured.task_id);
+    appendField(lines, '작업 상태', structured.task_status);
+    appendField(lines, '표준 출력', structured.stdout);
+    appendField(lines, '표준 오류', structured.stderr);
+    appendNumber(lines, '표준 출력 줄 수', structured.stdout_lines);
+    appendNumber(lines, '표준 오류 줄 수', structured.stderr_lines);
+    appendField(lines, '시각', structured.timestamp);
     appendExit(lines, structured.exit_code);
     appendFlags(lines, structured);
     return { kind, body: joinBody(lines), diff: '' };
   }
   if (structured.kind === 'python') {
-    appendField(lines, 'code', structured.code);
-    appendField(lines, 'stdout', structured.stdout);
-    appendField(lines, 'stderr', structured.stderr);
+    appendField(lines, '코드', structured.code);
+    appendField(lines, '표준 출력', structured.stdout);
+    appendField(lines, '표준 오류', structured.stderr);
     appendExit(lines, structured.exit_code);
     appendFlags(lines, structured);
     return { kind, body: joinBody(lines), diff: '' };
   }
   if (structured.kind === 'stdin') {
-    appendField(lines, 'task', structured.task_id);
-    appendField(lines, 'content', structured.content);
-    appendField(lines, 'text', structured.text);
+    appendField(lines, '작업', structured.task_id);
+    appendField(lines, '내용', structured.content);
+    appendField(lines, '글', structured.text);
     return { kind, body: joinBody(lines), diff: '' };
   }
   if (structured.kind === 'edit') {
     const patch = (structured.patch ?? '') || patchTextFromHunks(structured.patch_hunks);
-    appendField(lines, 'old', structured.old_string);
-    appendField(lines, 'new', structured.new_string);
-    appendField(lines, 'original file', structured.original_file);
-    appendBoolean(lines, 'replace all', structured.replace_all);
-    appendBoolean(lines, 'user modified', structured.user_modified);
-    appendField(lines, 'content', structured.content);
+    appendField(lines, '바꾸기 전', structured.old_string);
+    appendField(lines, '바꾼 뒤', structured.new_string);
+    appendField(lines, '원래 파일', structured.original_file);
+    appendBoolean(lines, '모두 바꾸기', structured.replace_all);
+    appendBoolean(lines, '사용자 수정', structured.user_modified);
+    appendField(lines, '내용', structured.content);
     return { kind, body: joinBody(lines), diff: patch };
   }
   if (structured.kind === 'read') {
-    appendField(lines, 'content', structured.content);
-    appendNumber(lines, 'start', structured.start_line);
-    appendNumber(lines, 'lines', structured.num_lines);
-    appendNumber(lines, 'total', structured.total_lines);
+    appendField(lines, '내용', structured.content);
+    appendNumber(lines, '시작 줄', structured.start_line);
+    appendNumber(lines, '줄 수', structured.num_lines);
+    appendNumber(lines, '전체 줄 수', structured.total_lines);
     return { kind, body: joinBody(lines), diff: '' };
   }
   if (structured.kind === 'write') {
     const patch = (structured.patch ?? '') || patchTextFromHunks(structured.patch_hunks);
-    appendField(lines, 'content', structured.content);
-    appendField(lines, 'text', structured.text);
-    appendNumber(lines, 'start', structured.start_line);
-    appendNumber(lines, 'lines', structured.num_lines);
-    appendNumber(lines, 'total', structured.total_lines);
+    appendField(lines, '내용', structured.content);
+    appendField(lines, '글', structured.text);
+    appendNumber(lines, '시작 줄', structured.start_line);
+    appendNumber(lines, '줄 수', structured.num_lines);
+    appendNumber(lines, '전체 줄 수', structured.total_lines);
     return { kind, body: joinBody(lines), diff: patch };
   }
   if (structured.kind === 'fetch') {
-    appendField(lines, 'url', structured.url);
-    appendNumber(lines, 'status', structured.status_code);
-    appendField(lines, 'status text', structured.status_text);
-    appendNumber(lines, 'bytes', structured.bytes);
-    appendNumber(lines, 'duration ms', structured.duration_ms);
-    appendField(lines, 'content', structured.content);
-    appendField(lines, 'text', structured.text);
+    appendField(lines, 'URL', structured.url);
+    appendNumber(lines, '상태 코드', structured.status_code);
+    appendField(lines, '상태 문구', structured.status_text);
+    appendNumber(lines, '바이트', structured.bytes);
+    appendNumber(lines, '걸린 시간(ms)', structured.duration_ms);
+    appendField(lines, '내용', structured.content);
+    appendField(lines, '글', structured.text);
     return { kind, body: joinBody(lines), diff: '' };
   }
   if (structured.kind === 'todo') {
-    appendField(lines, 'content', structured.content);
-    appendTodoList(lines, 'old todos', structured.old_todos);
-    appendTodoList(lines, 'new todos', structured.new_todos);
+    appendField(lines, '내용', structured.content);
+    appendTodoList(lines, '이전 할 일', structured.old_todos);
+    appendTodoList(lines, '새 할 일', structured.new_todos);
     return { kind, body: joinBody(lines), diff: '' };
   }
   if (structured.kind === 'plan') {
-    appendField(lines, 'plan', structured.plan);
-    appendField(lines, 'explanation', structured.explanation);
+    appendField(lines, '계획', structured.plan);
+    appendField(lines, '설명', structured.explanation);
     appendPlanSteps(lines, structured.steps);
-    appendField(lines, 'content', structured.content);
-    appendField(lines, 'text', structured.text);
+    appendField(lines, '내용', structured.content);
+    appendField(lines, '글', structured.text);
     return { kind, body: joinBody(lines), diff: '' };
   }
   if (structured.kind === 'question') {
-    appendField(lines, 'question', structured.question);
+    appendField(lines, '질문', structured.question);
     appendQuestions(lines, structured.questions);
-    appendStringList(lines, 'options', structured.options);
-    appendField(lines, 'answer', structured.answer);
-    appendArgumentList(lines, 'answers', structured.answers);
-    appendField(lines, 'content', structured.content);
-    appendField(lines, 'text', structured.text);
+    appendStringList(lines, '선택지', structured.options);
+    appendField(lines, '답', structured.answer);
+    appendArgumentList(lines, '답 목록', structured.answers);
+    appendField(lines, '내용', structured.content);
+    appendField(lines, '글', structured.text);
     return { kind, body: joinBody(lines), diff: '' };
   }
   if (structured.kind === 'task') {
-    appendField(lines, 'task', structured.task_id);
-    appendField(lines, 'task type', structured.task_type);
-    appendField(lines, 'task status', structured.task_status);
-    appendField(lines, 'description', structured.description);
-    appendNumber(lines, 'total duration ms', structured.total_duration_ms);
-    appendNumber(lines, 'total tokens', structured.total_tokens);
-    appendNumber(lines, 'total tool calls', structured.total_tool_use_count);
-    appendField(lines, 'output', structured.output);
-    appendField(lines, 'stdout', structured.stdout);
-    appendField(lines, 'stderr', structured.stderr);
+    appendField(lines, '작업', structured.task_id);
+    appendField(lines, '작업 종류', structured.task_type);
+    appendField(lines, '작업 상태', structured.task_status);
+    appendField(lines, '설명', structured.description);
+    appendNumber(lines, '전체 걸린 시간(ms)', structured.total_duration_ms);
+    appendNumber(lines, '전체 토큰', structured.total_tokens);
+    appendNumber(lines, '전체 도구 호출', structured.total_tool_use_count);
+    appendField(lines, '출력', structured.output);
+    appendField(lines, '표준 출력', structured.stdout);
+    appendField(lines, '표준 오류', structured.stderr);
     appendExit(lines, structured.exit_code);
-    appendField(lines, 'content', structured.content);
-    appendField(lines, 'text', structured.text);
+    appendField(lines, '내용', structured.content);
+    appendField(lines, '글', structured.text);
     return { kind, body: joinBody(lines), diff: '' };
   }
   if (structured.kind === 'grep' || structured.kind === 'search') {
@@ -675,18 +675,18 @@ export function toolResultSections(block: SessionStructuredBlock): ToolResultSec
       structured.filenames !== null &&
       structured.filenames.length > 0
     ) {
-      appendField(lines, 'files', structured.filenames.join(', '));
+      appendField(lines, '파일', structured.filenames.join(', '));
     }
-    appendField(lines, 'query', structured.query);
-    appendField(lines, 'mode', structured.mode);
-    appendArgumentList(lines, 'counts', structured.counts);
+    appendField(lines, '검색어', structured.query);
+    appendField(lines, '방식', structured.mode);
+    appendArgumentList(lines, '개수', structured.counts);
     appendSearchResultItems(lines, structured.result_items);
-    appendField(lines, 'content', structured.content);
-    appendNumber(lines, 'files', structured.num_files);
-    appendNumber(lines, 'results', structured.num_results);
-    appendNumber(lines, 'duration ms', structured.duration_ms);
-    appendNumber(lines, 'applied limit', structured.applied_limit);
-    appendNumber(lines, 'lines', structured.num_lines);
+    appendField(lines, '내용', structured.content);
+    appendNumber(lines, '파일 수', structured.num_files);
+    appendNumber(lines, '결과 수', structured.num_results);
+    appendNumber(lines, '걸린 시간(ms)', structured.duration_ms);
+    appendNumber(lines, '적용 한도', structured.applied_limit);
+    appendNumber(lines, '줄 수', structured.num_lines);
     return { kind, body: joinBody(lines), diff: '' };
   }
 
@@ -696,26 +696,26 @@ export function toolResultSections(block: SessionStructuredBlock): ToolResultSec
       structured.filenames !== null &&
       structured.filenames.length > 0
     ) {
-      appendField(lines, 'files', structured.filenames.join(', '));
+      appendField(lines, '파일', structured.filenames.join(', '));
     }
-    appendField(lines, 'content', structured.content);
-    appendNumber(lines, 'files', structured.num_files);
-    appendNumber(lines, 'duration ms', structured.duration_ms);
-    appendNumber(lines, 'lines', structured.num_lines);
+    appendField(lines, '내용', structured.content);
+    appendNumber(lines, '파일 수', structured.num_files);
+    appendNumber(lines, '걸린 시간(ms)', structured.duration_ms);
+    appendNumber(lines, '줄 수', structured.num_lines);
     appendFlags(lines, structured);
     return { kind, body: joinBody(lines), diff: '' };
   }
 
   if (structured.kind === 'text') {
-    appendField(lines, 'content', structured.content);
-    appendField(lines, 'text', structured.text);
+    appendField(lines, '내용', structured.content);
+    appendField(lines, '글', structured.text);
     return { kind, body: joinBody(lines), diff: '' };
   }
 
-  appendField(lines, 'content', structured.content);
-  appendField(lines, 'text', structured.text);
-  appendField(lines, 'stdout', structured.stdout);
-  appendField(lines, 'stderr', structured.stderr);
+  appendField(lines, '내용', structured.content);
+  appendField(lines, '글', structured.text);
+  appendField(lines, '표준 출력', structured.stdout);
+  appendField(lines, '표준 오류', structured.stderr);
   appendExit(lines, structured.exit_code);
   if (lines.length === 1) lines.push(formatInlineValue(structured));
   return { kind, body: joinBody(lines), diff: '' };

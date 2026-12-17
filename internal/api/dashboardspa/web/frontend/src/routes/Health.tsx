@@ -29,9 +29,16 @@ import { useVisibleRefresh } from '../hooks/useVisibleRefresh';
 import { formatHumanSize } from '../lib/format';
 import { formatShortDate } from '../hooks/time';
 import { supervisorApiForRequestBudget } from '../supervisor/client';
+import { COMMON } from '../lib/ko/common';
+import {
+  HEALTH,
+  formatHealthDuration,
+  maintenanceStatusLabel,
+  supervisorStatusLabel,
+} from '../lib/ko/health';
 
 const HEALTH_SUPERVISOR_REQUEST_TIMEOUT_MS = 2_500;
-const UNAVAILABLE_METRIC = 'n/a';
+const UNAVAILABLE_METRIC = HEALTH.unavailableMetric;
 
 export function HealthPage() {
   const attention = useAttentionModel();
@@ -128,10 +135,8 @@ export function HealthPage() {
   return (
     <section>
       <PageHeader
-        title="Health"
-        synopsis={
-          hasAnyData ? buildSynopsis(health, supervisor) : 'Reading state from the supervisor.'
-        }
+        title={HEALTH.title}
+        synopsis={hasAnyData ? buildSynopsis(health, supervisor) : HEALTH.readingSynopsis}
         meta={
           <>
             {error && (
@@ -140,7 +145,7 @@ export function HealthPage() {
               </span>
             )}
             <Button size="sm" onClick={() => void refresh()}>
-              {sourceLoading && !hasAnyData ? 'Loading' : 'Refresh'}
+              {sourceLoading && !hasAnyData ? COMMON.loading : COMMON.refresh}
             </Button>
           </>
         }
@@ -149,12 +154,12 @@ export function HealthPage() {
       {hasAnyData ? (
         <div className="space-y-12">
           <Section
-            title="Supervisor"
+            title={HEALTH.sections.supervisor}
             attention={supervisorAttention}
             {...(supervisor ? { status: supervisorStatus(supervisor) } : {})}
           >
             {supervisor === null ? (
-              <p className="text-body text-fg-muted italic">Loading supervisor state.</p>
+              <p className="text-body text-fg-muted italic">{HEALTH.supervisorLoading}</p>
             ) : supervisor.status === 'available' ? (
               <KvList>
                 {/* izgc F7/F8: city + version are optional per supervisor's
@@ -162,45 +167,48 @@ export function HealthPage() {
                     in 'warn' tone rather than coalescing to a glanceable
                     em-dash, so the operator notices the regression. */}
                 {supervisor.data.city !== undefined ? (
-                  <Kv label="City" value={supervisor.data.city} />
+                  <Kv label={HEALTH.kv.city} value={supervisor.data.city} />
                 ) : (
-                  <Kv label="City" value="not reported by supervisor" tone="warn" />
+                  <Kv label={HEALTH.kv.city} value={HEALTH.notReportedBySupervisor} tone="warn" />
                 )}
                 {supervisor.data.version !== undefined ? (
-                  <Kv label="Version" value={supervisor.data.version} />
+                  <Kv label={HEALTH.kv.version} value={supervisor.data.version} />
                 ) : (
-                  <Kv label="Version" value="not reported by supervisor" tone="warn" />
+                  <Kv
+                    label={HEALTH.kv.version}
+                    value={HEALTH.notReportedBySupervisor}
+                    tone="warn"
+                  />
                 )}
-                <Kv label="Uptime" value={formatDuration(supervisor.data.uptime_sec)} />
-                <Kv label="Status" value={supervisor.data.status} />
+                <Kv label={HEALTH.kv.uptime} value={formatDuration(supervisor.data.uptime_sec)} />
+                <Kv
+                  label={HEALTH.kv.status}
+                  value={supervisorStatusLabel(supervisor.data.status)}
+                />
               </KvList>
             ) : (
-              <p className="text-body text-accent">
-                Supervisor not reachable. The dashboard shell stays up; live data is stale.
-              </p>
+              <p className="text-body text-accent">{HEALTH.supervisorUnreachable}</p>
             )}
           </Section>
 
           <Section
-            title="Host"
+            title={HEALTH.sections.host}
             attention={hostAttention}
             {...(hostHealthStatus ? { status: hostHealthStatus } : {})}
           >
             {healthState === null ? (
-              <p className="text-body text-fg-muted italic">Loading dashboard host health.</p>
+              <p className="text-body text-fg-muted italic">{HEALTH.hostLoading}</p>
             ) : health === null ? (
-              <p className="text-body text-accent">
-                Dashboard host health unavailable{healthError ? `: ${healthError}` : ''}.
-              </p>
+              <p className="text-body text-accent">{HEALTH.hostUnavailable(healthError)}</p>
             ) : (
               <KvList>
                 <Kv
-                  label="CPUs"
+                  label={HEALTH.kv.cpus}
                   value={formatPositiveInteger(health.host.cpu_count)}
                   {...(!isPositiveInteger(health.host.cpu_count) ? { tone: 'warn' as const } : {})}
                 />
                 <Kv
-                  label="Load (1m, 5m, 15m)"
+                  label={HEALTH.kv.load}
                   value={formatLoadAverages(health)}
                   {...(!hasValidHostComputeTelemetry(health) ||
                   loadAverage1(health) > health.host.cpu_count
@@ -208,14 +216,14 @@ export function HealthPage() {
                     : {})}
                 />
                 <Kv
-                  label="Memory free"
+                  label={HEALTH.kv.memoryFree}
                   value={formatMemoryFree(health)}
                   {...(hostMemoryFreeRatio === null || hostMemoryFreeRatio < 0.1
                     ? { tone: 'warn' as const }
                     : {})}
                 />
                 <Kv
-                  label="Host uptime"
+                  label={HEALTH.kv.hostUptime}
                   value={formatHealthMetricDuration(health.host.uptime)}
                   {...(!hasPositiveMetricValue(health.host.uptime)
                     ? { tone: 'warn' as const }
@@ -225,47 +233,45 @@ export function HealthPage() {
             )}
           </Section>
 
-          <Section title="Admin process" attention={adminAttention}>
+          <Section title={HEALTH.sections.admin} attention={adminAttention}>
             {healthState === null ? (
-              <p className="text-body text-fg-muted italic">Loading dashboard process health.</p>
+              <p className="text-body text-fg-muted italic">{HEALTH.adminLoading}</p>
             ) : health === null ? (
-              <p className="text-body text-accent">
-                Dashboard process health unavailable{healthError ? `: ${healthError}` : ''}.
-              </p>
+              <p className="text-body text-accent">{HEALTH.adminUnavailable(healthError)}</p>
             ) : (
               <KvList>
                 <Kv
-                  label="PID"
+                  label={HEALTH.kv.pid}
                   value={formatPositiveInteger(health.admin.pid)}
                   {...(!isPositiveInteger(health.admin.pid) ? { tone: 'warn' as const } : {})}
                 />
                 <Kv
-                  label="Uptime"
+                  label={HEALTH.kv.uptime}
                   value={formatPositiveDuration(health.admin.uptime_sec)}
                   {...(!isPositiveFinite(health.admin.uptime_sec) ? { tone: 'warn' as const } : {})}
                 />
                 <Kv
-                  label="RSS"
+                  label={HEALTH.kv.rss}
                   value={formatHealthMetricSize(health.admin.rss)}
                   {...(!hasPositiveMetricValue(health.admin.rss) ? { tone: 'warn' as const } : {})}
                 />
                 <Kv
-                  label="Heap used"
+                  label={HEALTH.kv.heapUsed}
                   value={formatPositiveSize(health.admin.heap_used_bytes)}
                   {...(!isPositiveFinite(health.admin.heap_used_bytes)
                     ? { tone: 'warn' as const }
                     : {})}
                 />
-                <Kv label="Node" value={health.admin.node_version} />
+                <Kv label={HEALTH.kv.node} value={health.admin.node_version} />
               </KvList>
             )}
           </Section>
 
-          <Section title="Tool versions">
+          <Section title={HEALTH.sections.toolVersions}>
             <ToolVersionsTable state={localTools} />
           </Section>
 
-          <Section title="Diagnostics">
+          <Section title={HEALTH.sections.diagnostics}>
             <div className="space-y-8">
               <DoltUsageBlock usage={doltUsageOf(status)} />
               <BeadsUsageBlock usage={beadsUsageOf(status)} />
@@ -273,39 +279,41 @@ export function HealthPage() {
           </Section>
 
           <Section
-            title="Bead stores · per rig"
+            title={HEALTH.sections.rigStores}
             meta={rigStoreMeta(rigStores)}
             {...(rigStoreSummary ? { status: rigStoreSummary } : {})}
           >
             <RigStoreHealthBlock report={rigStores} />
           </Section>
 
-          <Section title="Store thresholds">
+          <Section title={HEALTH.sections.storeThresholds}>
             <ConfigComparison comparison={configComparisonOf(status)} />
           </Section>
 
           <Section
-            title="Dolt-noms · 24 h"
+            title={HEALTH.sections.doltNoms}
             attention={doltNomsAttention}
-            meta={trend && trend.samples.length > 0 ? `${trend.samples.length} samples` : undefined}
+            meta={
+              trend && trend.samples.length > 0
+                ? HEALTH.doltNomsSamples(trend.samples.length)
+                : undefined
+            }
           >
             {trend === null ? (
-              <p className="text-body text-fg-muted italic">Loading.</p>
+              <p className="text-body text-fg-muted italic">{COMMON.loadingDots}</p>
             ) : !trend.available ? (
               <p className="text-body text-fg-muted italic">
-                Dolt-noms metric unavailable: {doltUnavailableCopy(trend.reason)}.
+                {HEALTH.doltNomsUnavailable(doltUnavailableCopy(trend.reason))}
               </p>
             ) : trend.samples.length === 0 ? (
-              <p className="text-body text-fg-muted italic">
-                No samples yet. Backend just started; next sample in ten minutes or less.
-              </p>
+              <p className="text-body text-fg-muted italic">{HEALTH.doltNomsNoSamples}</p>
             ) : (
               <Sparkline samples={trend.samples} />
             )}
           </Section>
         </div>
       ) : (
-        <p className="text-body text-fg-muted italic">Loading.</p>
+        <p className="text-body text-fg-muted italic">{COMMON.loadingDots}</p>
       )}
     </section>
   );
@@ -371,11 +379,11 @@ interface ConfigComparisonRow {
 
 function ToolVersionsTable({ state }: { state: LocalToolVersionsState | null }) {
   if (state === null) {
-    return <p className="text-body text-fg-muted italic">Loading tool versions.</p>;
+    return <p className="text-body text-fg-muted italic">{HEALTH.tools.loading}</p>;
   }
   if (state.status === 'unavailable') {
     return (
-      <p className="text-body text-fg-muted italic">Tool versions unavailable: {state.error}.</p>
+      <p className="text-body text-fg-muted italic">{HEALTH.tools.unavailable(state.error)}</p>
     );
   }
   // pc first (it frames the section), then the tools the operator most often
@@ -388,8 +396,10 @@ function ToolVersionsTable({ state }: { state: LocalToolVersionsState | null }) 
   ];
   return (
     <div className="grid grid-cols-[1fr_max-content] gap-x-8 gap-y-3 max-w-prose">
-      <div className="text-label uppercase tracking-wider text-fg-muted">Tool</div>
-      <div className="text-label uppercase tracking-wider text-fg-muted text-right">Installed</div>
+      <div className="text-label uppercase tracking-wider text-fg-muted">{HEALTH.tools.tool}</div>
+      <div className="text-label uppercase tracking-wider text-fg-muted text-right">
+        {HEALTH.tools.installed}
+      </div>
       {rows.map((row) => (
         <ToolVersionRow key={row.label} label={row.label} tool={row.tool} />
       ))}
@@ -407,7 +417,9 @@ function ToolVersionRow({ label, tool }: { label: string; tool: LocalToolVersion
           <span className="text-body tnum font-medium text-fg">{tool.version}</span>
         ) : (
           <div className="space-y-1">
-            <div className="text-body tnum font-medium text-warn">unavailable</div>
+            <div className="text-body tnum font-medium text-warn">
+              {HEALTH.tools.probeUnavailable}
+            </div>
             <div className="text-label text-fg-muted normal-case">{tool.reason}</div>
           </div>
         )}
@@ -418,28 +430,32 @@ function ToolVersionRow({ label, tool }: { label: string; tool: LocalToolVersion
 
 function DoltUsageBlock({ usage }: { usage: DiagnosticDatum<StatusStoreHealth> }) {
   if (usage.status === 'unavailable') {
-    return <UnavailableNote heading="Dolt usage" reason={usage.reason} />;
+    return <UnavailableNote heading={HEALTH.doltUsage} reason={usage.reason} />;
   }
   const u = usage.value;
   return (
     <div className="space-y-2">
-      <h3 className="text-label uppercase tracking-wider text-fg-muted">Dolt usage</h3>
+      <h3 className="text-label uppercase tracking-wider text-fg-muted">{HEALTH.doltUsage}</h3>
       {usage.stale !== undefined && <StaleNote message={usage.stale} />}
       <KvList>
-        <Kv label="On-disk size" value={formatHumanSize(statusNumber(u.size_bytes))} />
-        <Kv label="Live rows" value={u.live_rows.toLocaleString()} />
-        <Kv label="MB per row" value={u.ratio_mb_per_row.toString()} />
+        <Kv label={HEALTH.kv.onDiskSize} value={formatHumanSize(statusNumber(u.size_bytes))} />
+        <Kv label={HEALTH.kv.liveRows} value={u.live_rows.toLocaleString()} />
+        <Kv label={HEALTH.kv.mbPerRow} value={u.ratio_mb_per_row.toString()} />
         <Kv
-          label="Last maintenance"
-          value={u.last_gc_status ?? 'not reported'}
+          label={HEALTH.kv.lastMaintenance}
+          value={
+            u.last_gc_status !== undefined
+              ? maintenanceStatusLabel(u.last_gc_status)
+              : HEALTH.notReported
+          }
           {...(u.last_gc_status !== undefined && u.last_gc_status !== 'success'
             ? { tone: 'warn' as const }
             : {})}
         />
         {u.last_gc_at !== undefined && (
-          <Kv label="Last maintenance at" value={formatShortDate(u.last_gc_at)} />
+          <Kv label={HEALTH.kv.lastMaintenanceAt} value={formatShortDate(u.last_gc_at)} />
         )}
-        <Kv label="Store path" value={u.path} />
+        <Kv label={HEALTH.kv.storePath} value={u.path} />
       </KvList>
     </div>
   );
@@ -447,17 +463,17 @@ function DoltUsageBlock({ usage }: { usage: DiagnosticDatum<StatusStoreHealth> }
 
 function BeadsUsageBlock({ usage }: { usage: DiagnosticDatum<StatusWorkCounts> }) {
   if (usage.status === 'unavailable') {
-    return <UnavailableNote heading="Beads usage" reason={usage.reason} />;
+    return <UnavailableNote heading={HEALTH.beadsUsage} reason={usage.reason} />;
   }
   const u = usage.value;
   return (
     <div className="space-y-2">
-      <h3 className="text-label uppercase tracking-wider text-fg-muted">Beads usage</h3>
+      <h3 className="text-label uppercase tracking-wider text-fg-muted">{HEALTH.beadsUsage}</h3>
       {usage.stale !== undefined && <StaleNote message={usage.stale} />}
       <KvList>
-        <Kv label="Open" value={u.open.toString()} />
-        <Kv label="Ready" value={u.ready.toString()} />
-        <Kv label="In progress" value={u.in_progress.toString()} />
+        <Kv label={HEALTH.kv.open} value={u.open.toString()} />
+        <Kv label={HEALTH.kv.ready} value={u.ready.toString()} />
+        <Kv label={HEALTH.kv.inProgress} value={u.in_progress.toString()} />
       </KvList>
     </div>
   );
@@ -465,12 +481,12 @@ function BeadsUsageBlock({ usage }: { usage: DiagnosticDatum<StatusWorkCounts> }
 
 function RigStoreHealthBlock({ report }: { report: RigStoreHealthReport | null }) {
   if (report === null) {
-    return <p className="text-body text-fg-muted italic">Loading per-rig store health.</p>;
+    return <p className="text-body text-fg-muted italic">{HEALTH.rigStores.loading}</p>;
   }
   if (!report.available && report.rigs.length === 0) {
     return (
       <p className="text-body text-fg-muted italic">
-        Per-rig store health unavailable: {rigStoreUnavailableCopy(report.reason)}.
+        {HEALTH.rigStores.unavailable(rigStoreUnavailableCopy(report.reason))}
       </p>
     );
   }
@@ -480,7 +496,7 @@ function RigStoreHealthBlock({ report }: { report: RigStoreHealthReport | null }
     <div className="space-y-6 max-w-prose">
       {!report.available && (
         <p className="text-body text-warn italic">
-          Showing the last sample; refresh failed: {rigStoreUnavailableCopy(report.reason)}.
+          {HEALTH.showingLastSample(rigStoreUnavailableCopy(report.reason))}
         </p>
       )}
       {rigs.map((rig) => (
@@ -500,7 +516,7 @@ function RigStoreRow({ rig }: { rig: RigStoreHealth }) {
       </div>
       <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1">
         <Kv
-          label="Dolt server"
+          label={HEALTH.kv.doltServer}
           value={rigDoltServerValue(rig)}
           {...(rig.doltConnected === false ? { tone: 'stuck' as const } : {})}
         />
@@ -523,22 +539,22 @@ function RigStoreRow({ rig }: { rig: RigStoreHealth }) {
 }
 
 function rigDoltServerValue(rig: RigStoreHealth): string {
-  const endpoint = rig.doltEndpoint ?? 'no endpoint reported';
-  if (rig.doltConnected === true) return `up · ${endpoint}`;
-  if (rig.doltConnected === false) return `DOWN · ${endpoint}`;
-  return `unknown · ${endpoint}`;
+  const endpoint = rig.doltEndpoint ?? HEALTH.rigStores.noEndpoint;
+  if (rig.doltConnected === true) return HEALTH.rigStores.serverUp(endpoint);
+  if (rig.doltConnected === false) return HEALTH.rigStores.serverDown(endpoint);
+  return HEALTH.rigStores.serverUnknown(endpoint);
 }
 
 function rigRollupStatus(rig: RigStoreHealth): { tone: StatusTone; label: string } {
   switch (rig.rollup) {
     case 'ok':
-      return { tone: 'ok', label: 'healthy' };
+      return { tone: 'ok', label: HEALTH.badge.healthy };
     case 'warn':
-      return { tone: 'warn', label: 'warnings' };
+      return { tone: 'warn', label: HEALTH.badge.warnings };
     case 'down':
-      if (!rig.reachable) return { tone: 'stuck', label: 'unreachable' };
-      if (rig.doltConnected === false) return { tone: 'stuck', label: 'dolt down' };
-      return { tone: 'stuck', label: 'errors' };
+      if (!rig.reachable) return { tone: 'stuck', label: HEALTH.badge.unreachable };
+      if (rig.doltConnected === false) return { tone: 'stuck', label: HEALTH.badge.doltDown };
+      return { tone: 'stuck', label: HEALTH.badge.errors };
   }
 }
 
@@ -550,44 +566,54 @@ function rigStoreMeta(report: RigStoreHealthReport | null): string | undefined {
   if (report === null || report.rigs.length === 0) return undefined;
   const counts = { ok: 0, warn: 0, down: 0 };
   for (const rig of report.rigs) counts[rig.rollup] += 1;
-  return `${counts.ok} ok · ${counts.warn} warn · ${counts.down} down`;
+  return HEALTH.rigStores.meta(counts.ok, counts.warn, counts.down);
 }
 
 function rigStoreSummaryStatus(
   report: RigStoreHealthReport,
 ): { tone: StatusTone; label: string } | undefined {
-  if (report.rigs.some((r) => r.rollup === 'down')) return { tone: 'stuck', label: 'attention' };
-  if (report.rigs.some((r) => r.rollup === 'warn')) return { tone: 'warn', label: 'warnings' };
-  if (report.rigs.length > 0) return { tone: 'ok', label: 'healthy' };
+  if (report.rigs.some((r) => r.rollup === 'down')) {
+    return { tone: 'stuck', label: HEALTH.badge.attention };
+  }
+  if (report.rigs.some((r) => r.rollup === 'warn')) {
+    return { tone: 'warn', label: HEALTH.badge.warnings };
+  }
+  if (report.rigs.length > 0) return { tone: 'ok', label: HEALTH.badge.healthy };
   return undefined;
 }
 
 function rigStoreUnavailableCopy(reason: RigStoreHealthUnavailableReason): string {
   switch (reason) {
     case 'not_sampled_yet':
-      return 'backend just started; first sample is in flight';
+      return HEALTH.rigStores.reason.notSampledYet;
     case 'rig_list_failed':
-      return 'the supervisor rig list could not be read';
+      return HEALTH.rigStores.reason.rigListFailed;
     case 'fetch_failed':
-      return 'the dashboard backend could not be reached';
+      return HEALTH.rigStores.reason.fetchFailed;
   }
 }
 
 function ConfigComparison({ comparison }: { comparison: DiagnosticDatum<ConfigComparisonRow[]> }) {
   if (comparison.status === 'unavailable') {
     return (
-      <p className="text-body text-fg-muted italic">Comparison unavailable: {comparison.reason}.</p>
+      <p className="text-body text-fg-muted italic">
+        {HEALTH.comparison.unavailable(comparison.reason)}
+      </p>
     );
   }
   return (
     <div className="space-y-2">
       {comparison.stale !== undefined && <StaleNote message={comparison.stale} />}
       <div className="grid grid-cols-[1fr_max-content_max-content] gap-x-8 gap-y-3 max-w-prose">
-        <div className="text-label uppercase tracking-wider text-fg-muted">Setting</div>
-        <div className="text-label uppercase tracking-wider text-fg-muted text-right">
-          Recommended
+        <div className="text-label uppercase tracking-wider text-fg-muted">
+          {HEALTH.comparison.setting}
         </div>
-        <div className="text-label uppercase tracking-wider text-fg-muted text-right">Loaded</div>
+        <div className="text-label uppercase tracking-wider text-fg-muted text-right">
+          {HEALTH.comparison.recommended}
+        </div>
+        <div className="text-label uppercase tracking-wider text-fg-muted text-right">
+          {HEALTH.comparison.loaded}
+        </div>
         {comparison.value.map((row) => (
           <ComparisonRow key={row.label} row={row} />
         ))}
@@ -603,7 +629,9 @@ function ComparisonRow({ row }: { row: ConfigComparisonRow }) {
       <div className={`text-body ${tone}`}>
         {row.label}
         {!row.withinRecommendation && (
-          <span className="text-label uppercase tracking-wider text-warn"> · over</span>
+          <span className="text-label uppercase tracking-wider text-warn">
+            {HEALTH.comparison.over}
+          </span>
         )}
       </div>
       <div className="text-body tnum text-fg-muted text-right">{row.recommended}</div>
@@ -616,7 +644,7 @@ function UnavailableNote({ heading, reason }: { heading: string; reason: string 
   return (
     <div className="space-y-2">
       <h3 className="text-label uppercase tracking-wider text-fg-muted">{heading}</h3>
-      <p className="text-body text-fg-muted italic">Unavailable: {reason}.</p>
+      <p className="text-body text-fg-muted italic">{HEALTH.unavailableNote(reason)}</p>
     </div>
   );
 }
@@ -648,7 +676,7 @@ function Sparkline({ samples }: { samples: { ts: string; bytes: number }[] }) {
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
         className="w-full h-16"
-        aria-label="24 hour dolt-noms size trend"
+        aria-label={HEALTH.trendAriaLabel}
       >
         <polyline
           fill="none"
@@ -659,8 +687,8 @@ function Sparkline({ samples }: { samples: { ts: string; bytes: number }[] }) {
         />
       </svg>
       <div className="flex items-baseline justify-between text-label uppercase tracking-wider text-fg-muted tnum">
-        <span>min {formatHumanSize(min)}</span>
-        <span>max {formatHumanSize(max)}</span>
+        <span>{HEALTH.trendMin(formatHumanSize(min))}</span>
+        <span>{HEALTH.trendMax(formatHumanSize(max))}</span>
       </div>
     </div>
   );
@@ -671,9 +699,9 @@ function doltUnavailableCopy(
 ): string {
   switch (reason) {
     case 'store_health_absent':
-      return 'supervisor is not reporting store_health; samples resume when it recovers';
+      return HEALTH.doltNomsReason.storeHealthAbsent;
     case 'sample_failed':
-      return 'latest supervisor status read failed; check the backend log';
+      return HEALTH.doltNomsReason.sampleFailed;
   }
 }
 
@@ -709,7 +737,7 @@ async function fetchSystemHealth(): Promise<SystemHealthState> {
   } catch (err) {
     return {
       status: 'unavailable',
-      error: formatApiError(err, 'dashboard host health unavailable'),
+      error: formatApiError(err, HEALTH.errors.hostHealthUnavailable),
     };
   }
 }
@@ -717,7 +745,7 @@ async function fetchSystemHealth(): Promise<SystemHealthState> {
 async function fetchSupervisorHealth(): Promise<SupervisorHealthState> {
   const cityName = getActiveCity();
   if (cityName === null) {
-    throw new Error('Health page loaded before an active city was resolved');
+    throw new Error(HEALTH.errors.noActiveCity);
   }
   try {
     return {
@@ -729,7 +757,7 @@ async function fetchSupervisorHealth(): Promise<SupervisorHealthState> {
   } catch {
     return {
       status: 'unavailable',
-      error: 'supervisor health unavailable',
+      error: HEALTH.errors.supervisorHealthUnavailable,
     };
   }
 }
@@ -739,9 +767,9 @@ function supervisorStatusUnavailableCopy(
 ): string {
   switch (reason) {
     case 'not_sampled_yet':
-      return 'supervisor status sample is warming up; data appears after the next backend sample';
+      return HEALTH.errors.supervisorStatusWarming;
     case 'status_read_failed':
-      return 'latest supervisor status read failed; check the backend log';
+      return HEALTH.errors.supervisorStatusReadFailed;
   }
 }
 
@@ -751,7 +779,7 @@ function supervisorStatusUnavailableCopy(
 function supervisorStatusStaleCopy(
   reason: Extract<SupervisorStatusReport, { available: false }>['reason'],
 ): string {
-  return `Showing the last sample; refresh failed: ${supervisorStatusUnavailableCopy(reason)}.`;
+  return HEALTH.showingLastSample(supervisorStatusUnavailableCopy(reason));
 }
 
 // plasmacity-dashboard-4bol: read the dashboard backend's cached /status snapshot
@@ -776,7 +804,7 @@ async function fetchSupervisorStatus(): Promise<SupervisorStatusState> {
   } catch (err) {
     return {
       status: 'unavailable',
-      error: formatApiError(err, 'supervisor status unavailable'),
+      error: formatApiError(err, HEALTH.errors.supervisorStatusUnavailable),
     };
   }
 }
@@ -790,7 +818,7 @@ async function fetchLocalToolVersions(): Promise<LocalToolVersionsState> {
   } catch {
     return {
       status: 'unavailable',
-      error: 'local tool versions unavailable',
+      error: HEALTH.tools.fetchFailed,
     };
   }
 }
@@ -824,34 +852,32 @@ function buildSynopsis(
 ): string {
   const parts: string[] = [];
   if (supervisorState === null) {
-    parts.push('Supervisor state still loading.');
+    parts.push(HEALTH.synopsis.supervisorLoading);
   } else if (supervisorState.status === 'available') {
     const supervisor = supervisorState.data;
-    const verb = supervisor.status === 'ok' ? 'healthy' : supervisor.status;
+    const verb = supervisorStatusLabel(supervisor.status);
     // izgc F7/F8: city is optional per OpenAPI. Skip the locator clause if
     // absent rather than rendering "Supervisor healthy on undefined" — the
     // adjacent Kv block surfaces the absence with a warn tone.
-    if (supervisor.city !== undefined) {
-      parts.push(
-        `Supervisor ${verb} on ${supervisor.city}, uptime ${formatDuration(supervisor.uptime_sec)}.`,
-      );
-    } else {
-      parts.push(`Supervisor ${verb}, uptime ${formatDuration(supervisor.uptime_sec)}.`);
-    }
+    parts.push(
+      HEALTH.synopsis.supervisor(verb, formatDuration(supervisor.uptime_sec), supervisor.city),
+    );
   } else {
-    parts.push('Supervisor unreachable.');
+    parts.push(HEALTH.synopsis.supervisorUnreachable);
   }
   if (h === null) {
-    parts.push('Host health unavailable.');
+    parts.push(HEALTH.synopsis.hostUnavailable);
     return parts.join(' ');
   }
   const freeRatio = memoryFreeRatio(h);
   const memorySynopsis =
-    freeRatio === null ? 'Memory unavailable' : `Memory at ${Math.round(100 * (1 - freeRatio))}%`;
+    freeRatio === null
+      ? HEALTH.synopsis.memoryUnavailable
+      : HEALTH.synopsis.memoryUsed(Math.round(100 * (1 - freeRatio)));
   const computeSynopsis = hasValidHostComputeTelemetry(h)
-    ? `${h.host.cpu_count} CPUs averaging ${loadAverage1(h).toFixed(2)} load`
-    : 'CPU/load unavailable';
-  parts.push(`${memorySynopsis}; ${computeSynopsis}.`);
+    ? HEALTH.synopsis.compute(h.host.cpu_count, loadAverage1(h).toFixed(2))
+    : HEALTH.synopsis.computeUnavailable;
+  parts.push(HEALTH.synopsis.hostLine(memorySynopsis, computeSynopsis));
   return parts.join(' ');
 }
 
@@ -859,8 +885,10 @@ function supervisorStatus(supervisorState: SupervisorHealthState): {
   tone: StatusTone;
   label: string;
 } {
-  if (supervisorState.status === 'unavailable') return { tone: 'stuck', label: 'offline' };
-  if (supervisorState.data.status === 'ok') return { tone: 'ok', label: 'healthy' };
+  if (supervisorState.status === 'unavailable') {
+    return { tone: 'stuck', label: HEALTH.badge.offline };
+  }
+  if (supervisorState.data.status === 'ok') return { tone: 'ok', label: HEALTH.badge.healthy };
   return { tone: 'warn', label: supervisorState.data.status };
 }
 
@@ -871,12 +899,12 @@ function hostStatus(h: SystemHealth): { tone: StatusTone; label: string } | unde
     !hasValidHostComputeTelemetry(h) ||
     !hasNonNegativeMetricValue(h.host.uptime)
   ) {
-    return { tone: 'warn', label: 'telemetry unavailable' };
+    return { tone: 'warn', label: HEALTH.badge.telemetryUnavailable };
   }
-  if (memPct < 0.05) return { tone: 'stuck', label: 'memory critical' };
-  if (memPct < 0.1) return { tone: 'warn', label: 'memory low' };
+  if (memPct < 0.05) return { tone: 'stuck', label: HEALTH.badge.memoryCritical };
+  if (memPct < 0.1) return { tone: 'warn', label: HEALTH.badge.memoryLow };
   if (loadAverage1(h) > h.host.cpu_count * 1.5) {
-    return { tone: 'warn', label: 'load high' };
+    return { tone: 'warn', label: HEALTH.badge.loadHigh };
   }
   return undefined;
 }
@@ -905,7 +933,10 @@ function memoryFreeRatio(h: SystemHealth): number | null {
 function formatMemoryFree(h: SystemHealth): string {
   if (memoryFreeRatio(h) === null) return UNAVAILABLE_METRIC;
   if (h.host.memory.status !== 'available') return UNAVAILABLE_METRIC;
-  return `${formatHumanSize(h.host.memory.value.free_mem_bytes)} of ${formatHumanSize(h.host.memory.value.total_mem_bytes)}`;
+  return HEALTH.memoryFree(
+    formatHumanSize(h.host.memory.value.free_mem_bytes),
+    formatHumanSize(h.host.memory.value.total_mem_bytes),
+  );
 }
 
 function isPositiveFinite(value: number): boolean {
@@ -969,7 +1000,7 @@ function doltUsageOf(
   statusState: SupervisorStatusState | null,
 ): DiagnosticDatum<StatusStoreHealth> {
   if (statusState === null) {
-    return { status: 'unavailable', reason: 'supervisor status still loading' };
+    return { status: 'unavailable', reason: HEALTH.errors.supervisorStatusLoading };
   }
   if (statusState.status === 'unavailable') {
     return { status: 'unavailable', reason: statusState.error };
@@ -978,7 +1009,7 @@ function doltUsageOf(
   if (storeHealth === undefined) {
     return {
       status: 'unavailable',
-      reason: 'supervisor did not report store_health',
+      reason: HEALTH.errors.storeHealthNotReported,
     };
   }
   return {
@@ -995,7 +1026,7 @@ function beadsUsageOf(
   statusState: SupervisorStatusState | null,
 ): DiagnosticDatum<StatusWorkCounts> {
   if (statusState === null) {
-    return { status: 'unavailable', reason: 'supervisor status still loading' };
+    return { status: 'unavailable', reason: HEALTH.errors.supervisorStatusLoading };
   }
   if (statusState.status === 'unavailable') {
     return { status: 'unavailable', reason: statusState.error };
@@ -1024,7 +1055,7 @@ function configComparisonOf(
     ...(usage.stale !== undefined ? { stale: usage.stale } : {}),
     value: [
       {
-        label: 'Dolt MB-per-row ratio',
+        label: HEALTH.comparison.doltMbPerRow,
         recommended: `<= ${storeHealth.threshold_mb_per_row}`,
         loaded: String(storeHealth.ratio_mb_per_row),
         withinRecommendation: !storeHealth.warning,
@@ -1038,10 +1069,5 @@ function statusNumber(value: number | bigint): number {
 }
 
 function formatDuration(sec: number): string {
-  if (sec < 60) return `${sec}s`;
-  if (sec < 3600) return `${Math.round(sec / 60)}m`;
-  if (sec < 86_400) return `${Math.round(sec / 3600)}h`;
-  const days = Math.floor(sec / 86_400);
-  const hours = Math.round((sec % 86_400) / 3600);
-  return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+  return formatHealthDuration(sec);
 }

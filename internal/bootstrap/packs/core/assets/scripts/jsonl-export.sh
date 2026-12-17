@@ -487,8 +487,8 @@ send_spike_alert() {
     local threshold="$5"
 
     "$ESCALATE_SCRIPT" \
-        --subject "ESCALATION: JSONL spike detected [HIGH]" \
-        --message "Database: $db, prev: $prev_count, current: $current_count, delta: ${delta}%, threshold: ${threshold}%" \
+        --subject "[도움 요청·높음] JSONL 급변 감지" \
+        --message "데이터베이스: $db, 이전: ${prev_count}건, 현재: ${current_count}건, 변화: ${delta}%, 기준: ${threshold}%" \
         2>/dev/null
 }
 
@@ -595,25 +595,25 @@ push_archive_main() {
         if [ "$consecutive" -ge "$MAX_PUSH_FAILURES" ] && [ "$already_escalated" != "true" ]; then
             stderr_display=$(truncate_stderr_context "$stderr_context")
             if [ -z "$stderr_display" ]; then
-                stderr_display="(no stderr captured)"
+                stderr_display="(남은 stderr 없음)"
             fi
             body=$(cat <<ESCALATION
-Order: jsonl-export
-Archive: $ARCHIVE_REPO
-Consecutive failures: $consecutive (threshold: $MAX_PUSH_FAILURES)
+자동 작업: jsonl-export
+보관 저장소: $ARCHIVE_REPO
+연속 실패: ${consecutive}번 (기준: ${MAX_PUSH_FAILURES}번)
 
-Last git push stderr:
+마지막 git push stderr:
 $stderr_display
 
-Remediation:
-- Check remote: git -C $ARCHIVE_REPO remote -v
-- Verify remote is reachable and credentials are valid
-- Temporarily suppress: export PC_JSONL_MAX_PUSH_FAILURES=99
-- See docs/getting-started/troubleshooting.md#jsonl-archive-push-failures
+조치 방법:
+- 원격 확인: git -C $ARCHIVE_REPO remote -v
+- 원격에 접속되는지, 인증 정보가 유효한지 확인
+- 잠시 알림 끄기: export PC_JSONL_MAX_PUSH_FAILURES=99
+- 자세한 내용: docs/getting-started/troubleshooting.md#jsonl-archive-push-failures
 ESCALATION
 )
             if "$ESCALATE_SCRIPT" \
-                --subject "ESCALATION: JSONL push failed [HIGH]" \
+                --subject "[도움 요청·높음] JSONL 푸시 실패" \
                 --message "$body" \
                 2>/dev/null; then
                 mark_push_failure_escalated

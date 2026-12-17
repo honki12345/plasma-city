@@ -9,11 +9,11 @@
  * Output grammar (diffs are rounded to the nearest second before bucketing,
  * so e.g. 4.5s renders as '5s', not 'now'):
  *   '·'    — invalid / missing / null input (interpunct sentinel; see DESIGN.md)
- *   'now'  — rounded diff < 5 seconds (future timestamps clamp to 0)
- *   'Ns'   — rounded diff in [5s, 60s)
- *   'Nm'   — rounded diff in [1m, 1h)
- *   'Nh'   — rounded diff in [1h, 24h)
- *   'Nd'   — rounded diff ≥ 24h
+ *   '방금' — rounded diff < 5 seconds (future timestamps clamp to 0)
+ *   'N초'  — rounded diff in [5s, 60s)
+ *   'N분'  — rounded diff in [1m, 1h)
+ *   'N시간' — rounded diff in [1h, 24h)
+ *   'N일'  — rounded diff ≥ 24h
  */
 /**
  * Resolve a string|number|Date into epoch milliseconds. Callers must
@@ -30,11 +30,11 @@ export function formatRelative(ts: string | number | Date | undefined | null, no
   if (!Number.isFinite(ms)) return '·';
 
   const diffSec = Math.max(0, Math.round((now - ms) / 1_000));
-  if (diffSec < 5) return 'now';
-  if (diffSec < 60) return `${diffSec}s`;
-  if (diffSec < 3_600) return `${Math.round(diffSec / 60)}m`;
-  if (diffSec < 86_400) return `${Math.round(diffSec / 3_600)}h`;
-  return `${Math.round(diffSec / 86_400)}d`;
+  if (diffSec < 5) return '방금';
+  if (diffSec < 60) return `${diffSec}초`;
+  if (diffSec < 3_600) return `${Math.round(diffSec / 60)}분`;
+  if (diffSec < 86_400) return `${Math.round(diffSec / 3_600)}시간`;
+  return `${Math.round(diffSec / 86_400)}일`;
 }
 
 /**
@@ -59,11 +59,11 @@ export function formatClockTime(ts: string | number | Date | undefined | null): 
 
 /**
  * Render a timestamp as a short date string in `Mon DD, YYYY` form
- * (e.g. `May 20, 2026`). Returns the `·` interpunct sentinel for
+ * (e.g. `2026년 5월 20일`). Returns the `·` interpunct sentinel for
  * missing or unparseable input.
  *
- * The locale is pinned to `en-US` deliberately: the dashboard's UX copy
- * is English-only, and a deterministic output keeps the rendered date
+ * The locale is pinned to `ko-KR` deliberately: the dashboard's UX copy
+ * is Korean-only, and a deterministic output keeps the rendered date
  * consistent regardless of the host system's locale.
  *
  * Used as a once-per-modal "dateline" in the SessionPeek modal so the
@@ -75,7 +75,7 @@ export function formatShortDate(ts: string | number | Date | undefined | null): 
   const ms = toEpochMs(ts);
   if (!Number.isFinite(ms)) return '·';
 
-  return new Date(ms).toLocaleDateString('en-US', {
+  return new Date(ms).toLocaleDateString('ko-KR', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

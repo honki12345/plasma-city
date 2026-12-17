@@ -9,20 +9,20 @@ describe('FormulaRunTabs', () => {
   it('renders the Session transcript view with no Diff tab', () => {
     render(<FormulaRunTabs selectedNode={nodeWithoutSession()} />);
 
-    const sessionTab = screen.getByRole('tab', { name: 'Session' });
+    const sessionTab = screen.getByRole('tab', { name: '세션' });
     expect(sessionTab.hasAttribute('disabled')).toBe(false);
     expect(screen.queryByRole('tab', { name: 'Diff' })).toBeNull();
     expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(
       'run-evidence-tab-session',
     );
-    expect(screen.getByText('Session unresolved for the current running node.')).toBeTruthy();
+    expect(screen.getByText('실행 중인 지금 단계의 세션을 찾지 못했습니다.')).toBeTruthy();
   });
 
   it('prompts for a node before selection', () => {
     render(<FormulaRunTabs selectedNode={null} />);
 
-    expect(screen.getByRole('tab', { name: 'Session' })).toBeTruthy();
-    expect(screen.getByText(/select a node to inspect its session/i)).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '세션' })).toBeTruthy();
+    expect(screen.getByText('세션을 보려면 단계를 고르세요.')).toBeTruthy();
   });
 });
 

@@ -62,6 +62,11 @@ var escalationEnvKeys = map[string]struct{}{
 	"PC_ESCALATE_INCIDENT_DIR":      {},
 	"PC_ESCALATE_NOW_EPOCH":         {},
 	"PC_ESCALATE_REMINDER_SECONDS":  {},
+	// The sender depends on whether an agent session is in the environment;
+	// a developer running the suite inside one must not change the result.
+	"PC_SESSION_ID": {},
+	"PC_ALIAS":      {},
+	"PC_AGENT":      {},
 }
 
 func runEscalate(t *testing.T, binDir string, extraEnv ...string) (string, error) {
@@ -107,6 +112,36 @@ func TestEscalateWakesAnAgentRecipient(t *testing.T) {
 	}
 	if !strings.Contains(string(logged), "mail send local-core.manager --notify") {
 		t.Fatalf("escalation to an agent must pass --notify, got:\n%s", logged)
+	}
+}
+
+// TestEscalateSendsAsControllerOutsideASession pins the sender: an automatic
+// run (no agent session in the environment) mails as the reserved
+// "controller" identity, so the operator inbox shows who sent it instead of
+// the default "human"; inside an agent session pc's own default is kept.
+func TestEscalateSendsAsControllerOutsideASession(t *testing.T) {
+	binDir, logPath := fakeGCBin(t, "exit 0\n")
+	if out, err := runEscalate(t, binDir); err != nil {
+		t.Fatalf("escalate.sh failed: %v\n%s", err, out)
+	}
+	logged, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatalf("read pc log: %v", err)
+	}
+	if !strings.Contains(string(logged), "--from controller") {
+		t.Fatalf("an automatic run must send as controller, got:\n%s", logged)
+	}
+
+	binDir, logPath = fakeGCBin(t, "exit 0\n")
+	if out, err := runEscalate(t, binDir, "PC_SESSION_ID=pc-abc123"); err != nil {
+		t.Fatalf("escalate.sh failed: %v\n%s", err, out)
+	}
+	logged, err = os.ReadFile(logPath)
+	if err != nil {
+		t.Fatalf("read pc log: %v", err)
+	}
+	if strings.Contains(string(logged), "--from") {
+		t.Fatalf("inside a session the default sender must be kept, got:\n%s", logged)
 	}
 }
 

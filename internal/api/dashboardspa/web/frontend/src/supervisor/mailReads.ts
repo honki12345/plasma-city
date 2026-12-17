@@ -119,7 +119,12 @@ function filterByClockWindow(
 
 function supervisorMailAlias(alias: string, operator: MailOperatorIdentity): string {
   const lower = alias.toLowerCase();
-  return lower === operator.operatorAlias.toLowerCase() ? operator.operatorWireAlias : lower;
+  // The operator's display alias and the legacy `user`/`human` labels all read
+  // the one operator mailbox (the wire alias), the same one the nav badge counts.
+  if (lower === operator.operatorAlias.toLowerCase() || lower === 'user' || lower === 'human') {
+    return operator.operatorWireAlias.toLowerCase();
+  }
+  return lower;
 }
 
 function dedupeById(items: ReadonlyArray<SupervisorMailItem>): SupervisorMailItem[] {

@@ -1,4 +1,5 @@
 import type { BeadNode } from '../../lib/beadGraph';
+import { BEADS, depKindLabel } from '../../lib/ko/beads';
 
 // The needs/blocks dependency view for a single bead (plasmacity-dashboard-14s1).
 // Lifted out of the board row, where the tree was cramped into a kanban
@@ -20,15 +21,17 @@ export function BeadDependencies({ node, onOpenBead }: BeadDependenciesProps) {
 
   return (
     <section>
-      <h3 className="text-label uppercase tracking-wider text-fg-faint mb-3">Dependencies</h3>
+      <h3 className="text-label uppercase tracking-wider text-fg-faint mb-3">
+        {BEADS.dependencies}
+      </h3>
       {!hasAny ? (
-        <p className="text-body text-fg-muted italic">No dependencies.</p>
+        <p className="text-body text-fg-muted italic">{BEADS.noDependencies}</p>
       ) : (
         <div className="space-y-6">
           {deps.length > 0 && (
             <div>
               <p className="text-label uppercase tracking-wider text-fg-muted mb-2">
-                Needs <span className="tnum">{deps.length}</span>
+                {BEADS.needs} <span className="tnum">{deps.length}</span>
               </p>
               <ul className="space-y-1">
                 {deps.map((dep) => (
@@ -46,7 +49,7 @@ export function BeadDependencies({ node, onOpenBead }: BeadDependenciesProps) {
           {blocks.length > 0 && (
             <div>
               <p className="text-label uppercase tracking-wider text-fg-muted mb-2">
-                Blocks <span className="tnum">{blocks.length}</span>
+                {BEADS.blocks} <span className="tnum">{blocks.length}</span>
               </p>
               <ul className="space-y-1">
                 {blocks.map((b) => (
@@ -80,7 +83,9 @@ function DepLine({ relation, targetId, targetTitle, onOpenBead }: DepLineProps) 
   const label = (
     <>
       {relation && (
-        <span className="text-label uppercase tracking-wider text-fg-faint">{relation} </span>
+        <span className="text-label uppercase tracking-wider text-fg-faint">
+          {depKindLabel(relation)}{' '}
+        </span>
       )}
       <span className="tnum text-fg-muted">{targetId}</span>
       {targetTitle && <span className="text-fg"> · {targetTitle}</span>}
@@ -94,13 +99,14 @@ function DepLine({ relation, targetId, targetTitle, onOpenBead }: DepLineProps) 
           type="button"
           onClick={() => onOpenBead(targetId)}
           className="text-left text-fg-muted hover:text-fg focus-mark rounded-sm"
-          title={`Open ${targetId}`}
+          title={BEADS.openTitle(targetId)}
         >
           {label}
         </button>
       ) : (
-        <span title="Outside the fetched window">
-          {label} <span className="text-warn text-label uppercase tracking-wider">unresolved</span>
+        <span title={BEADS.outsideWindow}>
+          {label}{' '}
+          <span className="text-warn text-label uppercase tracking-wider">{BEADS.unresolved}</span>
         </span>
       )}
     </li>

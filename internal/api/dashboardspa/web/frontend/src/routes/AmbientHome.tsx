@@ -11,6 +11,8 @@ import { StatusSentence } from '../components/ambient/StatusSentence';
 import { useCachedData } from '../hooks/useCachedData';
 import { useFaviconSignal } from '../hooks/useFaviconSignal';
 import { useStaleness, type StalenessResult } from '../hooks/useStaleness';
+import { COMMON } from '../lib/ko/common';
+import { AMBIENT } from '../lib/ko/home';
 import { supervisorApi } from '../supervisor/client';
 import { loadSupervisorRunSummaryMountSource } from '../supervisor/runSummary';
 
@@ -152,14 +154,13 @@ function AmbientBody({ fresh, cityName, cycleKey, workInProgress }: BodyProps) {
   // A 0 reads as "tracked, currently none", mirroring the adjacent "0 active".
   // Only a source ERROR omits the clause, to avoid a broken token. Neutral
   // type — the One Mark maroon stays reserved for the StatusSentence run-id.
-  const inProgressClause =
-    workInProgress.status === 'available' ? `, ${workInProgress.value} in progress` : '';
+  const inProgress = workInProgress.status === 'available' ? workInProgress.value : null;
   const synopsis =
-    cityName !== null ? `${cityName}, ${summary.totalActive} active${inProgressClause}` : null;
+    cityName !== null ? AMBIENT.synopsis(cityName, summary.totalActive, inProgress) : null;
 
   return (
     <section>
-      <PageHeader title="Home" synopsis={synopsis} />
+      <PageHeader title={AMBIENT.title} synopsis={synopsis} />
       <FirstRunNote />
       {summary.census.status !== 'available' ? (
         <p
@@ -167,7 +168,7 @@ function AmbientBody({ fresh, cityName, cycleKey, workInProgress }: BodyProps) {
           role="alert"
           data-testid="census-unavailable"
         >
-          Census unavailable: {summary.census.error}.
+          {AMBIENT.censusUnavailable(summary.census.error)}
         </p>
       ) : (
         <div className="mt-6 space-y-6">
@@ -204,15 +205,15 @@ export function AmbientHomePage() {
   if (data === undefined && loading) {
     return (
       <section>
-        <PageHeader title="Home" synopsis={null} />
-        <p className="mt-6 text-body text-fg-muted">Loading…</p>
+        <PageHeader title={AMBIENT.title} synopsis={null} />
+        <p className="mt-6 text-body text-fg-muted">{COMMON.loadingDots}</p>
       </section>
     );
   }
   if (data === undefined && error !== null) {
     return (
       <section>
-        <PageHeader title="Home" synopsis={null} />
+        <PageHeader title={AMBIENT.title} synopsis={null} />
         <p className="mt-6 text-body text-accent" role="alert" data-testid="snapshot-error">
           {error}
         </p>
@@ -224,9 +225,9 @@ export function AmbientHomePage() {
     // snapshot may be fine but we have no facts to assemble the home.
     return (
       <section>
-        <PageHeader title="Home" synopsis={null} />
+        <PageHeader title={AMBIENT.title} synopsis={null} />
         <p className="mt-6 text-body text-accent" role="alert" data-testid="runs-source-error">
-          Run data is unavailable.
+          {AMBIENT.runDataUnavailable}
         </p>
       </section>
     );

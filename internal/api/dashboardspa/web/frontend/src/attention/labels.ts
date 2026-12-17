@@ -1,12 +1,13 @@
+import { NAV } from '../lib/ko/common';
 import type { AttentionDomain } from './compose';
 
 const DOMAIN_LABELS: Record<AttentionDomain, string> = {
-  agents: 'Agents',
-  beads: 'Beads',
-  runs: 'Runs',
-  mail: 'Mail',
-  activity: 'Activity',
-  health: 'Health',
+  agents: NAV.agents,
+  beads: NAV.beads,
+  runs: NAV.runs,
+  mail: NAV.mail,
+  activity: NAV.activity,
+  health: NAV.health,
 };
 
 const DOMAIN_HREFS: Record<AttentionDomain, string> = {

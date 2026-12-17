@@ -70,21 +70,21 @@ fi
 # --- Step 2: Escalate to operator ---
 
 dolt_escalate \
-    "ESCALATION: Unservable Dolt databases detected [HIGH]" \
-    "Dolt: detected $UNSERVABLE_COUNT unservable database directories in $DATA_DIR:$UNSERVABLES.
+    "[도움 요청·높음] 열 수 없는 Dolt 데이터베이스 발견" \
+    "Dolt: $DATA_DIR 에서 열 수 없는 데이터베이스 폴더 ${UNSERVABLE_COUNT}개를 찾았습니다:$UNSERVABLES.
 
-Phantoms missing noms/manifest: $PHANTOM_COUNT${PHANTOMS:- (none)}
-Retired replacement directories: $RETIRED_COUNT${RETIRED_REPLACEMENTS:- (none)}
+noms/manifest가 없는 유령 폴더: $PHANTOM_COUNT${PHANTOMS:- (없음)}
+교체 후 남은 옛 폴더: $RETIRED_COUNT${RETIRED_REPLACEMENTS:- (없음)}
 
-This order is read-only and did not move or delete any database directory.
-Operator remediation is required. Stop the Dolt server before removing
-phantom directories manually. For retired replacement directories that Dolt
-still lists after restart, verify they are no longer needed and use:
+이 자동 작업은 읽기만 하며 데이터베이스 폴더를 옮기거나 지우지 않았습니다.
+사람이 직접 정리해야 합니다. 유령 폴더를 손으로 지우기 전에 Dolt 서버를 멈추세요.
+재시작 뒤에도 Dolt가 보여 주는 교체 후 옛 폴더는, 더 필요 없는지 확인한 뒤
+다음으로 지우세요:
 
   dolt sql -q 'DROP DATABASE \`<db_name>\`;'
 
-Investigate root cause (incomplete dolt init, interrupted replacement,
-manual filesystem edit) before re-creating affected databases." \
+해당 데이터베이스를 다시 만들기 전에 근본 원인(dolt init 미완료, 교체 중단,
+파일 시스템 직접 수정)을 조사하세요." \
     2>/dev/null || true
 
 # --- Step 3: Report ---

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { TRANSCRIPT_BOX } from '../lib/ko/session';
 
 interface TranscriptBoxProps {
   children: ReactNode;
@@ -115,7 +116,7 @@ export function TranscriptBox({ children, caption }: TranscriptBoxProps) {
         >
           <div className="px-5 pt-4 pb-3 border-b border-rule shrink-0 space-y-1">
             <h2 id={headingId} className="text-label uppercase tracking-wider text-fg-faint">
-              Chat Transcript
+              {TRANSCRIPT_BOX.heading}
             </h2>
             <div className="flex items-baseline gap-3">
               {caption && (
@@ -126,10 +127,10 @@ export function TranscriptBox({ children, caption }: TranscriptBoxProps) {
               <button
                 type="button"
                 onClick={handleCollapse}
-                aria-label="Collapse transcript"
+                aria-label={TRANSCRIPT_BOX.collapseAria}
                 className="text-label uppercase tracking-wider text-fg-muted hover:text-fg transition-colors duration-150 ease-out focus-mark rounded-sm px-1 ml-auto"
               >
-                collapse ×
+                {TRANSCRIPT_BOX.collapse}
               </button>
             </div>
           </div>
@@ -158,10 +159,10 @@ export function TranscriptBox({ children, caption }: TranscriptBoxProps) {
           <button
             type="button"
             onClick={handleExpand}
-            aria-label="Expand transcript"
+            aria-label={TRANSCRIPT_BOX.expandAria}
             className="text-label uppercase tracking-wider text-fg-muted hover:text-fg transition-colors duration-150 ease-out focus-mark rounded-sm shrink-0"
           >
-            expand ⤢
+            {TRANSCRIPT_BOX.expand}
           </button>
         </div>
       </header>

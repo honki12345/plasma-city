@@ -102,19 +102,19 @@ function needsYouDetail(
     case 'awaiting-input':
       return promptLine(prompt);
     case 'errored':
-      return `Exited ${agent.state}.`;
+      return `${agent.state} 상태로 끝났습니다.`;
     case 'rate-limited':
-      return 'Throttled by a provider limit.';
+      return '모델 제공처 사용 한도에 걸렸습니다.';
     case 'stalled':
       return agent.state.toLowerCase() === 'detached'
-        ? 'Detached from its session.'
-        : 'Running with no live session.';
+        ? '세션에서 떨어졌습니다.'
+        : '살아 있는 세션 없이 돌고 있습니다.';
   }
 }
 
 /** First non-empty line of the prompt, for a one-line row detail. */
 function promptLine(prompt: string | undefined): string {
-  if (prompt === undefined) return 'Awaiting your decision.';
+  if (prompt === undefined) return '훈기님 결정을 기다립니다.';
   const firstLine = prompt.split('\n', 1)[0]?.trim() ?? '';
-  return firstLine.length > 0 ? firstLine : 'Awaiting your decision.';
+  return firstLine.length > 0 ? firstLine : '훈기님 결정을 기다립니다.';
 }
