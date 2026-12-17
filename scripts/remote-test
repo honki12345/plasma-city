@@ -90,7 +90,11 @@ log="/tmp/plasma-remote-test-${short}.log"
 echo "remote-test: ${branch}@${short} -> ${host} (${image}, phases: ${phases})"
 start=$(date +%s)
 
-ssh -o BatchMode=yes "$host" "rm -rf ~/${remote_dir} ~/${remote_dir}.scratch && mkdir -p ~/${remote_dir} ~/${remote_dir}.scratch"
+# The scratch dir holds /tmp, /var/tmp, GOTMPDIR and shard logs on disk: the
+# full suite writes well over 8 GB of temp cities, which overflowed tmpfs.
+# 0755/1777 so no ancestor is group-writable (the managed-dolt permission
+# tests refuse such ancestors).
+ssh -o BatchMode=yes "$host" "rm -rf ~/${remote_dir} ~/${remote_dir}.scratch && mkdir -p ~/${remote_dir} ~/${remote_dir}.scratch/gotmp ~/${remote_dir}.scratch/logs ~/${remote_dir}.scratch/tmp ~/${remote_dir}.scratch/vartmp && chmod 0755 ~/${remote_dir}.scratch ~/${remote_dir}.scratch/gotmp ~/${remote_dir}.scratch/logs && chmod 1777 ~/${remote_dir}.scratch/tmp ~/${remote_dir}.scratch/vartmp"
 git archive --format=tar HEAD | ssh -o BatchMode=yes "$host" "tar -x -C ~/${remote_dir}"
 
 set +e
@@ -121,7 +125,7 @@ docker run --rm -v plasma-city-gocache:/cache "$test_image" chown "$(id -u):$(id
 docker run --rm \
   --cpus "$half_cpus" \
   -u "$(id -u):$(id -g)" \
-  -e HOME=/work/.home -e USER=plasma -e LOGNAME=plasma \
+  -e HOME=/home/plasma -e USER=plasma -e LOGNAME=plasma \
   -e PHASES="$phases" \
   -e PC_TEST_LOCAL_CPUS="$half_cpus" \
   -e GOCACHE=/cache/go-build \
@@ -132,9 +136,9 @@ docker run --rm \
   -v "$HOME/${remote_dir}.scratch:/work/scratch" \
   -v plasma-city-gocache:/cache \
   -w /work/src \
-  --tmpfs /work/.home:exec,uid="$(id -u)",gid="$(id -g)" \
-  --tmpfs /tmp:exec,size=8g \
-  --tmpfs /var/tmp:exec,mode=1777,size=8g \
+  -v "$HOME/${remote_dir}.scratch/tmp:/tmp" \
+  -v "$HOME/${remote_dir}.scratch/vartmp:/var/tmp" \
+  --tmpfs /home/plasma:exec,mode=0755,uid="$(id -u)",gid="$(id -g)" \
   "$test_image" bash -euo pipefail -c '
     mkdir -p "$HOME/bin" "$GOTMPDIR"; export PATH="$HOME/bin:$PATH"
     # scripts/test-local-parallel runs each shard under `bash -lc`; Debian
@@ -152,7 +156,8 @@ docker run --rm \
     # Each phase runs to completion even if an earlier one failed, and
     # prints a "remote-test-phase:" line the caller turns into the summary.
     # Shard logs go under /work/scratch/logs so failing tests can be listed;
-    # test binaries are built under /work/scratch/gotmp (disk, not tmpfs).
+    # test binaries are built under /work/scratch/gotmp. HOME is the passwd
+    # home of the plasma user (pc supervisor refuses a HOME that differs).
     overall=0
     for phase in ${PHASES//,/ }; do
       case "$phase" in
@@ -193,7 +198,8 @@ set -e
 
 elapsed=$(( $(date +%s) - start ))
 if [ "$keep" -eq 0 ]; then
-  ssh -o BatchMode=yes "$host" "rm -rf ~/${remote_dir} ~/${remote_dir}.scratch" || true
+  # Tests leave read-only dirs (Go module copies) under the scratch temp dirs.
+  ssh -o BatchMode=yes "$host" "chmod -R u+w ~/${remote_dir} ~/${remote_dir}.scratch 2>/dev/null; rm -rf ~/${remote_dir} ~/${remote_dir}.scratch" || true
 fi
 
 fails=$(grep -E -- '^--- FAIL|^FAIL\s|^panic: test timed out' "$log" | sort -u | head -60 || true)
