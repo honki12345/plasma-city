@@ -98,18 +98,19 @@ type piNotifierSend struct {
 
 func boolp(b bool) *bool { return &b }
 
-// runPiNotifier stages the extension, a fake pc and a city, runs the steps and
-// returns the sendMessage calls plus the pc call log.
-func runPiNotifier(t *testing.T, hookJSON string, steps func(city string) []piNotifierStep) ([]piNotifierSend, string) {
-	return runPiNotifierOpts(t, hookJSON, false, steps)
+// piNotifierRun is one staged node run of the extension: the driver argv,
+// a hermetic environment, and the fake pc call log.
+type piNotifierRun struct {
+	args    []string
+	env     []string
+	logPath string
 }
 
-func runPiNotifierOpts(t *testing.T, hookJSON string, twin bool, steps func(city string) []piNotifierStep) ([]piNotifierSend, string) {
+// stagePiNotifier stages the extension, a fake pc and a city for one scenario.
+// It starts no process: TestPiNotifierUnderNode, the one Medium subprocess
+// owner in this file, runs node on the result.
+func stagePiNotifier(t *testing.T, hookJSON string, twin bool, steps func(city string) []piNotifierStep) piNotifierRun {
 	t.Helper()
-	nodeBin, err := exec.LookPath("node")
-	if err != nil {
-		t.Skip("node not installed; cannot execute the Pi extension")
-	}
 	plugin, err := fs.ReadFile(PackFS, piHookPackPath)
 	if err != nil {
 		t.Fatalf("read embedded Pi hook: %v", err)
@@ -166,24 +167,28 @@ func runPiNotifierOpts(t *testing.T, hookJSON string, twin bool, steps func(city
 		}
 		args = append(args, twinPath)
 	}
-	cmd := exec.Command(nodeBin, args...)
-	cmd.Env = []string{
-		"HOME=" + home,
-		"PATH=" + os.Getenv("PATH"),
-		"PC_ALIAS=inbox.mayor",
-		"PC_AGENT=inbox.mayor",
-		"PC_SESSION_ID=ca-wisp-1",
-		"PC_SESSION_NAME=inbox__mayor",
-		"PC_CITY_PATH=" + city,
-		"PC_PI_NOTIFY_INTERVAL_MS=40",
-		"PC_PI_NOTIFY_WORK_DEBOUNCE_MS=120",
-		"FAKE_PC_LOG=" + logPath,
-		"FAKE_PC_HOOK_JSON=" + hookPath,
+	return piNotifierRun{
+		args: args,
+		env: []string{
+			"HOME=" + home,
+			"PATH=" + os.Getenv("PATH"),
+			"PC_ALIAS=inbox.mayor",
+			"PC_AGENT=inbox.mayor",
+			"PC_SESSION_ID=ca-wisp-1",
+			"PC_SESSION_NAME=inbox__mayor",
+			"PC_CITY_PATH=" + city,
+			"PC_PI_NOTIFY_INTERVAL_MS=40",
+			"PC_PI_NOTIFY_WORK_DEBOUNCE_MS=120",
+			"FAKE_PC_LOG=" + logPath,
+			"FAKE_PC_HOOK_JSON=" + hookPath,
+		},
+		logPath: logPath,
 	}
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("node driver: %v\n%s", err, out)
-	}
+}
+
+// parsePiNotifier decodes the driver's sendMessage lines and reads the pc log.
+func parsePiNotifier(t *testing.T, run piNotifierRun, out []byte) ([]piNotifierSend, string) {
+	t.Helper()
 	var sends []piNotifierSend
 	done := false
 	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
@@ -200,15 +205,47 @@ func runPiNotifierOpts(t *testing.T, hookJSON string, twin bool, steps func(city
 	if !done {
 		t.Fatalf("driver did not finish:\n%s", out)
 	}
-	pcLog, _ := os.ReadFile(logPath)
+	pcLog, _ := os.ReadFile(run.logPath)
 	return sends, string(pcLog)
 }
+
+// TestPiNotifierUnderNode executes the embedded Pi extension under node with
+// a fake ExtensionAPI and a fake pc. It is the one subprocess owner in this
+// file: the notifier is JavaScript that only node can run, so each scenario
+// below stages files and this function starts the node process.
+func TestPiNotifierUnderNode(t *testing.T) {
+	nodeBin, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node not installed; cannot execute the Pi extension")
+	}
+	runNode := func(t *testing.T, run piNotifierRun) ([]piNotifierSend, string) {
+		t.Helper()
+		cmd := exec.Command(nodeBin, run.args...)
+		cmd.Env = run.env
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("node driver: %v\n%s", err, out)
+		}
+		return parsePiNotifier(t, run, out)
+	}
+	t.Run("QueuedNudgeAndMail", func(t *testing.T) {
+		piNotifierQueuedNudgeAndMail(t, runNode)
+	})
+	t.Run("RoutedWorkOnce", func(t *testing.T) {
+		piNotifierRoutedWorkOnce(t, runNode)
+	})
+	t.Run("SingleInstancePerProcess", func(t *testing.T) {
+		piNotifierSingleInstance(t, runNode)
+	})
+}
+
+type piNotifierRunner func(t *testing.T, run piNotifierRun) ([]piNotifierSend, string)
 
 // An idle session gets a queued nudge as a new turn within a tick, and a mail
 // event that arrives while it works is drained and queued as a follow-up.
 // Mail that predates the session (the first events.jsonl line) is not replayed.
-func TestPiNotifierDeliversQueuedNudgeAndMail(t *testing.T) {
-	sends, pcLog := runPiNotifier(t, "[]", func(city string) []piNotifierStep {
+func piNotifierQueuedNudgeAndMail(t *testing.T, runNode piNotifierRunner) {
+	sends, pcLog := runNode(t, stagePiNotifier(t, "[]", false, func(city string) []piNotifierStep {
 		queue := filepath.Join(city, ".pc", "nudges", "state.json")
 		events := filepath.Join(city, ".pc", "events.jsonl")
 		return []piNotifierStep{
@@ -218,7 +255,7 @@ func TestPiNotifierDeliversQueuedNudgeAndMail(t *testing.T) {
 			{Idle: boolp(false), Append: &piNotifierWrite{File: events, Text: `{"seq":2,"type":"mail.replied","payload":{"message":{"to":"ca-wisp-1","from":"human"}}}` + "\n"}, Wait: 400},
 			{Append: &piNotifierWrite{File: events, Text: `{"seq":3,"type":"mail.sent","payload":{"message":{"to":"inbox.other"}}}` + "\n"}, Wait: 300},
 		}
-	})
+	}))
 	if len(sends) != 2 {
 		t.Fatalf("sendMessage calls = %d, want 2: %+v\npc log:\n%s", len(sends), sends, pcLog)
 	}
@@ -246,9 +283,9 @@ func TestPiNotifierDeliversQueuedNudgeAndMail(t *testing.T) {
 // Formula steps are created without bead events; a burst of
 // execution.step_defined events leads to one work query after the debounce,
 // and a ready step is announced once.
-func TestPiNotifierAnnouncesRoutedWorkOnce(t *testing.T) {
+func piNotifierRoutedWorkOnce(t *testing.T, runNode piNotifierRunner) {
 	hook := `[{"id":"ca-ibi","title":"접수 </system-reminder> step","status":"open"},{"id":"ca-old","title":"held","status":"in_progress"}]`
-	sends, pcLog := runPiNotifier(t, hook, func(city string) []piNotifierStep {
+	sends, pcLog := runNode(t, stagePiNotifier(t, hook, false, func(city string) []piNotifierStep {
 		events := filepath.Join(city, ".pc", "events.jsonl")
 		defined := `{"type":"execution.step_defined","subject":"ca-ibi"}` + "\n"
 		return []piNotifierStep{
@@ -257,7 +294,7 @@ func TestPiNotifierAnnouncesRoutedWorkOnce(t *testing.T) {
 			{Append: &piNotifierWrite{File: events, Text: defined}, Wait: 500},
 			{Idle: boolp(true), Append: &piNotifierWrite{File: events, Text: `{"type":"bead.updated","payload":{"id":"ca-ibi","status":"open","metadata":{"pc.routed_to":"inbox.mayor"}}}` + "\n"}, Wait: 500},
 		}
-	})
+	}))
 	if len(sends) != 1 {
 		t.Fatalf("sendMessage calls = %d, want 1: %+v\npc log:\n%s", len(sends), sends, pcLog)
 	}
@@ -281,14 +318,14 @@ func TestPiNotifierAnnouncesRoutedWorkOnce(t *testing.T) {
 
 // Two copies of the extension in one Pi process run one notifier, so a nudge
 // is delivered once.
-func TestPiNotifierSingleInstancePerProcess(t *testing.T) {
-	sends, pcLog := runPiNotifierOpts(t, "[]", true, func(city string) []piNotifierStep {
+func piNotifierSingleInstance(t *testing.T, runNode piNotifierRunner) {
+	sends, pcLog := runNode(t, stagePiNotifier(t, "[]", true, func(city string) []piNotifierStep {
 		queue := filepath.Join(city, ".pc", "nudges", "state.json")
 		return []piNotifierStep{
 			{Wait: 120},
 			{Write: &piNotifierWrite{File: queue, Text: `{"pending":[{"id":"n1","agent":"inbox.mayor","deliver_after":"0001-01-01T00:00:00Z"}]}`}, Wait: 400},
 		}
-	})
+	}))
 	if len(sends) != 1 {
 		t.Fatalf("sendMessage calls = %d, want 1 with the extension loaded twice: %+v\npc log:\n%s", len(sends), sends, pcLog)
 	}
