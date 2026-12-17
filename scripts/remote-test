@@ -281,29 +281,13 @@ cmd_pc_unit() {
 }
 
 # The selected non-cmd/pc packages through `make test-mac` (same env and
-# flags, -p=4), as two concurrent groups with the packages known to be slow
-# first, so the slow ones do not start last and set the wall time.
-slow_first="internal/beads examples/maintenance internal/storebinding/sqlite internal/storebinding internal/testenv internal/docgen scripts internal/config internal/runtime/t3bridge internal/mail/exec internal/beads/exec internal/orders internal/runtime/herdr"
+# flags, -p=4). One invocation: splitting it into concurrent groups put the
+# heavy packages (internal/beads, internal/storebinding*) on the cores at
+# the same time as the cmd/pc shards and they hit the 15m package timeout.
 unit_affected() {
-  local ordered=() p s st=0
-  for s in $slow_first; do
-    grep -qx "${module}/${s}" /work/scratch/unit-pkgs.txt && ordered+=("${module}/${s}")
-  done
-  while IFS= read -r p; do
-    [[ " ${ordered[*]} " == *" ${p} "* ]] || ordered+=("$p")
-  done < /work/scratch/unit-pkgs.txt
-  local a=() b=() i
-  for i in "${!ordered[@]}"; do
-    if (( i % 2 == 0 )); then a+=("${ordered[$i]}"); else b+=("${ordered[$i]}"); fi
-  done
-  make test-mac "MAC_UNIT_PKGS=${a[*]}" > "$LOCAL_TEST_LOG_DIR/group-1.log" 2>&1 & local pa=$!
-  if (( ${#b[@]} > 0 )); then
-    make test-mac "MAC_UNIT_PKGS=${b[*]}" > "$LOCAL_TEST_LOG_DIR/group-2.log" 2>&1 & local pb=$!
-    wait "$pb" || st=1
-  fi
-  wait "$pa" || st=1
-  cat "$LOCAL_TEST_LOG_DIR"/group-*.log
-  # Slowest packages of this run, from go-test-observable's JSON logs.
+  local st=0
+  make test-mac "MAC_UNIT_PKGS=$(tr '\n' ' ' < /work/scratch/unit-pkgs.txt)" || st=$?
+  # Slowest packages of this run, from go-test-observable's JSON log.
   cat /var/tmp/plasmacity-test-mac.jsonl.* 2>/dev/null |
     jq -r 'select((.Action == "pass" or .Action == "fail") and (.Test == null) and (.Elapsed != null)) | "\(.Elapsed) \(.Package)"' 2>/dev/null |
     sed "s#${module}/##" | sort -rn | head -10 | sed 's/^/remote-test-slowpkg: /' || true
@@ -323,7 +307,7 @@ run_phase() {
     unit) cmd=(make test-mac); show="make test-mac" ;;
     unit-affected)
       cmd=(unit_affected)
-      show="make test-mac MAC_UNIT_PKGS=<$(grep -c . /work/scratch/unit-pkgs.txt) packages, 2 groups>" ;;
+      show="make test-mac MAC_UNIT_PKGS=<$(grep -c . /work/scratch/unit-pkgs.txt) packages>" ;;
     cmd-pc-unit) cmd=(cmd_pc_unit); show="cmd/pc unit tests, ${cmd_pc_total} shards" ;;
     cmd-pc) cmd=(make test-cmd-gc-process-parallel); show="make test-cmd-gc-process-parallel" ;;
     integration) cmd=(make test-integration-shards-parallel); show="make test-integration-shards-parallel" ;;
