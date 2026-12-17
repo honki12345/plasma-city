@@ -141,6 +141,8 @@ export const AGENT_PANEL = {
   /** 「훈기님으로 읽는 중」의 뒷부분. 이름은 화면에서 따로 강조해 보인다. */
   readingAsSuffix: (name: string) => `${roParticle(name)} 읽는 중`,
   readingAs: (name: string) => `${name}${roParticle(name)} 읽는 중`,
+  /** 접힌 칸에서 이름 아래 줄에 따로 보이는 설명. */
+  readingAsCaption: '이 이름으로 메일을 읽는 중',
   backToOperator: '훈기님으로 돌아가기',
   readOnlyNote: '읽기 전용. 보내는 메일은 훈기님 이름으로 나갑니다.',
   readOnlyNoteAlways: '읽기 전용. 보내는 메일은 늘 훈기님 이름으로 나갑니다.',

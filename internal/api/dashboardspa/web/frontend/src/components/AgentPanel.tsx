@@ -81,7 +81,7 @@ export function AgentPanel({
           {valueLabel}
         </div>
         <div className="mt-1 text-label uppercase tracking-wider text-fg-faint">
-          {AGENT_PANEL.readingAsSuffix(valueLabel)}
+          {AGENT_PANEL.readingAsCaption}
         </div>
         {!isOperator && (
           <>
