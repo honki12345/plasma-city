@@ -282,7 +282,7 @@ export function MailPage() {
         render: (r) => (
           <span className="text-fg-muted whitespace-nowrap">{formatMailSender(r.from)}</span>
         ),
-        className: 'w-48',
+        className: 'w-36',
       },
       {
         key: 'subject',
