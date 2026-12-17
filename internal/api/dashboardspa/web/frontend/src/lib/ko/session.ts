@@ -16,6 +16,8 @@ const ROLE: Record<string, string> = {
   tool_use: '도구 호출',
   tool_result: '도구 결과',
   result: '결과',
+  final: '최종 답',
+  thinking: '생각',
   unknown: '알 수 없음',
 };
 

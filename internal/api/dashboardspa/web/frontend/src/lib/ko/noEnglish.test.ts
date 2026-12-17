@@ -220,8 +220,8 @@ describe('대시보드 한국어 문구', () => {
   it('검사기가 영어 문구를 실제로 잡는다', () => {
     const probe = path.join(SRC, 'probe.tsx');
     const src =
-      'export const X = () => <p title="Needs you">Workers active {\'Plasma City\'} 카드 3 MB</p>;\n';
+      'export const X = () => <p title="Waiting on you">Workers active {\'Plasma City\'} 카드 3 MB</p>;\n';
     const words = scanSource(probe, src, false).flatMap((h) => h.words);
-    expect(words).toEqual(['Needs', 'you', 'Workers', 'active']);
+    expect(words).toEqual(['Waiting', 'on', 'you', 'Workers', 'active']);
   });
 });

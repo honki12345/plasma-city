@@ -39,7 +39,13 @@ import {
   RUN_SESSION,
   phaseDisplayLabel,
 } from '../src/lib/ko/runs';
-import { COMMON, NAV, beadStatusLabel, runStatusLabel } from '../src/lib/ko/common';
+import {
+  COMMON,
+  NAV,
+  beadStatusLabel,
+  runStatusLabel,
+  sessionStateLabel,
+} from '../src/lib/ko/common';
 import { gotoCityRoute } from './support/renderGuards';
 import { expect, test } from './support/fixtures';
 
@@ -341,7 +347,9 @@ test.describe('dashboard render smoke over the seeded corpus', () => {
     // page (not its not-found shell) renders — the h1 is the agent alias and the
     // badge carries the (runtime-overlaid) session state.
     await expect(page.getByRole('heading', { name: AGENT_SESSION_SLUG, level: 1 })).toBeVisible();
-    await expect(page.getByText(AGENT_SESSION_STATE, { exact: false })).toBeVisible();
+    await expect(
+      page.getByText(sessionStateLabel(AGENT_SESSION_STATE), { exact: false }),
+    ).toBeVisible();
     // AgentMetadata: real values from the seeded session — the resolved provider
     // and the rig-encoding template. A not-found/loading shell carries neither.
     await expect(page.getByText('test-agent', { exact: false })).toBeVisible();

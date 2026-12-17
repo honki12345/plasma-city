@@ -96,7 +96,7 @@ describe('CityBootstrap', () => {
     render(<CityBootstrap />);
 
     expect(
-      await screen.findByText(/City .*ghost.* is not registered on this supervisor/),
+      await screen.findByText(/「ghost」 도시는 이 supervisor에 등록되어 있지 않습니다\./),
     ).toBeTruthy();
     const alphaLink = screen.getByRole('link', { name: 'alpha' });
     expect(alphaLink.getAttribute('href')).toBe('/city/alpha/');
@@ -119,9 +119,7 @@ describe('CityBootstrap', () => {
 
     render(<CityBootstrap />);
 
-    expect(
-      await screen.findByText(FRAME.noCities),
-    ).toBeTruthy();
+    expect(await screen.findByText(FRAME.noCities)).toBeTruthy();
     expect(screen.getByText('pc init ~/my-city')).toBeTruthy();
     expect(screen.getByRole('link', { name: FRAME.gettingStartedGuide })).toBeTruthy();
   });

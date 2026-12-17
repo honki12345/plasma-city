@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DashboardSession } from 'gas-city-dashboard-shared';
+import { STREAM_BADGE } from '../lib/ko/session';
 import type {
   AgentResponse,
   SessionTranscriptGetResponse,
@@ -102,10 +103,10 @@ function agent(overrides: Partial<AgentResponse> & { sessionPresent?: boolean })
 
 describe('streamBadge', () => {
   it('maps each connection state to a tone + label', () => {
-    expect(streamBadge('open')).toEqual({ tone: 'ok', label: 'live' });
-    expect(streamBadge('connecting')).toEqual({ tone: 'warn', label: 'connecting' });
-    expect(streamBadge('closed')).toEqual({ tone: 'stuck', label: 'offline' });
-    expect(streamBadge('idle')).toEqual({ tone: 'neutral', label: 'snapshot' });
+    expect(streamBadge('open')).toEqual({ tone: 'ok', label: STREAM_BADGE.open });
+    expect(streamBadge('connecting')).toEqual({ tone: 'warn', label: STREAM_BADGE.connecting });
+    expect(streamBadge('closed')).toEqual({ tone: 'stuck', label: STREAM_BADGE.closed });
+    expect(streamBadge('idle')).toEqual({ tone: 'neutral', label: STREAM_BADGE.idle });
   });
 });
 

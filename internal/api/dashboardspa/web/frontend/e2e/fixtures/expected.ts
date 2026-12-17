@@ -21,6 +21,7 @@
 //   WORK_BEAD_TITLE       <-> corpus.WorkBeadTitle
 //   MAIL_SUBJECT          <-> corpus.MailSubject
 //   AGENT_NAME            <-> corpus.AgentName
+import { FRAME } from '../../src/lib/ko/frame';
 
 export const CITY_NAME = 'dashport-city';
 export const RIG_NAME = 'demo';
@@ -139,4 +140,4 @@ export const CLIENT_ERROR_ENDPOINT = '/api/client-errors';
  * Text rendered by components/ErrorBoundary.tsx's crash fallback. A spec asserts
  * this is NOT present on any seeded route.
  */
-export const ERROR_BOUNDARY_TEXT = 'Dashboard view failed.';
+export const ERROR_BOUNDARY_TEXT = FRAME.viewFailedTitle;

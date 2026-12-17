@@ -129,7 +129,7 @@ describe('FormulaRunDetailPage', () => {
     const stageRows = within(ladder)
       .getAllByRole('listitem')
       .map((item) => item.textContent?.replace(/\s+/g, ' ').trim());
-    expect(stageRows).toEqual(['◆ Intake', '⬣ Implementation', '· Review']);
+    expect(stageRows).toEqual(['◆ 접수', '⬣ 구현', '· 리뷰']);
     expect(screen.getByText(RUN_DETAIL.loadingDetail)).toBeTruthy();
     // The plain spinner is replaced by the skeleton, and the heavy detail
     // diagram has not rendered yet.
@@ -225,13 +225,7 @@ describe('FormulaRunDetailPage', () => {
     const stageRows = within(ladder)
       .getAllByRole('listitem')
       .map((item) => item.textContent?.replace(/\s+/g, ' ').trim());
-    expect(stageRows).toEqual([
-      '◆ Intake',
-      '◆ Implementation',
-      '⬣ Review round 2',
-      '· Approval',
-      '· Finalization',
-    ]);
+    expect(stageRows).toEqual(['◆ 접수', '◆ 구현', '⬣ 리뷰 2회차', '· 승인', '· 마무리']);
   });
 
   it('starts with no selected node and toggles exactly one selected node', async () => {
@@ -573,9 +567,9 @@ describe('FormulaRunDetailPage', () => {
     await screen.findByText(/checking graph\.v2 node grouping/i);
     await screen.findByText(/command: node --import tsx --test/i);
     await screen.findByText(/stdout: 5 graph\.v2 enrichment tests passed/i);
-    expect(screen.getByText(/^tool use$/i)).toBeTruthy();
-    expect(screen.getByText(/^tool result$/i)).toBeTruthy();
-    expect(screen.getByText(/^final$/i)).toBeTruthy();
+    expect(screen.getByText('도구 호출')).toBeTruthy();
+    expect(screen.getByText('도구 결과')).toBeTruthy();
+    expect(screen.getByText('최종 답')).toBeTruthy();
 
     await waitFor(() => expect(sessionEventSources()).toHaveLength(1));
     const stream = sessionEventSources()[0];

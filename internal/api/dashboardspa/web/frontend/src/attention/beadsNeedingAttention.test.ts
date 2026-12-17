@@ -435,7 +435,7 @@ describe('inProgressCardNote (gp-6xd)', () => {
       [session({ last_active: '2026-06-07T11:52:00.000Z' })],
       NOW,
     );
-    expect(note).toBe('worker-ci-1 · 8m 전 활동');
+    expect(note).toBe('worker-ci-1 · 8분 전 활동');
   });
 
   it('shows the stalled reason when the session is gone', () => {
