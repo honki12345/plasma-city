@@ -109,11 +109,22 @@ or `review.verdict` metadata, whichever is set.
 
 ## Pack tabs
 
-A pack can put a screen of its own into the dashboard header: one complete
-HTML document that a pack script prints. The dashboard adds one tab per
-declaration (dashed outline, label as declared) at `/pack-tab/<id>` and shows
-the document there in a sandboxed iframe that fills the space under the
-header and scrolls inside itself.
+A pack can put a screen of its own into the dashboard: one complete HTML
+document that a pack script prints. The screen belongs to the runs of the
+formula that declares it, so it opens inside the 진행 (Runs) tab, under its
+「규칙 전체 보기」 sub-view (`/runs?view=rules`, one switch button per
+declaration, label as declared), not as a header entry. The document is shown
+in a sandboxed iframe that stretches to the content width and scrolls inside
+itself. `/pack-tab/<id>` still shows it alone, by URL.
+
+Next to the pack screen, 「판정 사전」 (`/runs?view=rules&part=dict`) lists the
+pack rule list (`rules_describe`) grouped by action group — verdict, phase
+(or 공통), its note, the action it goes to and whether that action is a
+person's — with each action's note under its name. A run's detail page
+(`/runs/<id>`) adds 「규칙표 흐름」: the run's place in the rule list's phase
+order and, per passed or current phase, the verdict, the rule row for it and
+where it sent the card (from the same `GET /workflow-rules` answer). All of it
+is read only.
 
 ### Declaring a tab
 
@@ -122,7 +133,7 @@ In the formula's `[metadata]`:
 ```toml
 [metadata]
 dashboard_tab = "../assets/ui/ruleboard.sh"  # prints one HTML document
-dashboard_tab_label = "업무 진행 규칙"          # header label (default: the id)
+dashboard_tab_label = "업무 진행 규칙"          # label (default: the id)
 dashboard_tab_id = "routing-rules"           # URL id (default: the formula name)
 ```
 

@@ -68,6 +68,12 @@ export interface RuleList {
   gates: RuleGate[];
   limits: RuleLimit[];
   pass: RulePass[];
+  /** Verdicts that skip ahead to a later phase: verdict → phase. */
+  jump: Record<string, string>;
+  /** Where a stopping action sends the card: action id → `human` | `end`. */
+  stopDest: Record<string, string>;
+  /** Per-verdict exceptions to stopDest: verdict → `human` | `end`. */
+  stopJudgement: Record<string, string>;
 }
 
 const TONES: ReadonlySet<string> = new Set(['auto', 'human', 'condition', 'muted']);
@@ -78,6 +84,12 @@ function str(v: unknown): string {
 
 function arr(v: unknown): unknown[] {
   return Array.isArray(v) ? v : [];
+}
+
+function strMap(v: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, x] of Object.entries(rec(v))) if (str(x) !== '') out[k] = str(x);
+  return out;
 }
 
 function rec(v: unknown): Record<string, unknown> {
@@ -154,6 +166,9 @@ export function parseRuleList(raw: unknown): RuleList | null {
       const x = rec(p);
       return { phase: str(x.phase), change: str(x.change), needs: arr(x.needs).map(str) };
     }),
+    jump: strMap(r.jump),
+    stopDest: strMap(r.stop_dest),
+    stopJudgement: strMap(r.stop_judgement),
   };
 }
 
@@ -248,10 +263,13 @@ export function cardsAtGate(cards: WorkflowCard[], stepId: string): WorkflowCard
 
 /** The current step a card is on, as display text. */
 export function cardPosition(formula: WorkflowRulesFormula, card: WorkflowCard): string {
-  if (card.status === 'closed') return card.outcome === 'pass' ? '끝남' : `끝남 (${card.outcome || '결과 없음'})`;
+  if (card.status === 'closed')
+    return card.outcome === 'pass' ? '끝남' : `끝남 (${card.outcome || '결과 없음'})`;
   const titles = new Map((formula.steps ?? []).map((s) => [s.id, s.title]));
   const names = (card.current ?? []).map((c) =>
-    c.startsWith('gate:') ? `${titles.get(c.slice(5)) ?? c.slice(5)} 승인 대기` : (titles.get(c) ?? c),
+    c.startsWith('gate:')
+      ? `${titles.get(c.slice(5)) ?? c.slice(5)} 승인 대기`
+      : (titles.get(c) ?? c),
   );
   return names.length > 0 ? names.join(' · ') : '다음 단계 준비 중';
 }
