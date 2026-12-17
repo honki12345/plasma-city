@@ -458,30 +458,43 @@ and would otherwise restore user Git configuration through the preserved
 ## Testing before merge (Plasma City)
 
 Plasma City does **not** wait on GitHub Actions. Merges are gated on a test
-run on our own machines, recorded in the PR:
+run of **the tests the change affects**, on our own machines, recorded in the
+PR. The full suite runs once a night instead of on every PR.
 
 1. Commit your change (the run must match a commit).
-2. Run the suite on a Linux build host or locally:
-   - `scripts/remote-test --pr <N>` — copies HEAD to `calabii` (or
-     `--host calabii-02`), runs `make build && make test-mac` in a pinned Go
-     container, and posts a PASS/FAIL table (commit, host, per-phase result
-     and time) as a PR comment. About 5 minutes.
-   - `scripts/remote-test --full --pr <N>` — also runs the `cmd/pc` process
-     suite (`make test-cmd-gc-process-parallel`: 6 shards plus the
-     productmetrics testhook profile) and every integration shard
-     (`make test-integration-shards-parallel`: packages-core,
-     packages-cmd-gc, review-formulas, bdstore, rest-smoke, rest-full). On
-     calabii-02 this takes 70–110 minutes, so it is not the default.
-     **Use `--full` for any PR that changes `cmd/pc/`, `internal/runtime/`
-     or `internal/beads/`** (and for test-harness changes under `scripts/`
-     or `test/integration/`). Other PRs may use the default run.
+2. `scripts/remote-test --pr <N>` — copies HEAD to `calabii` (or
+   `--host calabii-02`), runs `make build`, picks the affected packages with
+   `scripts/affected-packages` (diff against the merge-base with
+   `origin/plasma-main`: packages whose test binaries link a changed
+   package, testdata/go:embed owners, tree-scanning ratchets, tests that
+   build `pc`), runs their unit tests (`make test-mac` on that set, plus the
+   `cmd/pc` unit tests in 6 shards when `cmd/pc` is affected) in a pinned Go
+   container, and posts a PASS/FAIL table with the selected packages as a
+   PR comment. A build or harness change (`go.mod`, `Makefile`, `deps.env`,
+   `scripts/lib/`, the shard runners) selects the whole unit lane; a change
+   no package depends on runs `make test-mac`.
+   - `--unit` runs the whole `make test-mac` (the former default, ~5 min).
+   - `--full` runs unit, the `cmd/pc` process suite
+     (`make test-cmd-gc-process-parallel`) and every integration shard
+     (`make test-integration-shards-parallel`). About an hour; it is the
+     nightly run, use it by hand only when you want that coverage before a
+     merge.
    - `--target <make-target>` runs one target instead (e.g.
      `--target test-cmd-gc-process`).
-   - Or on the Mac: `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR) make test-mac`,
-     then paste the same facts (commit SHA, command, host, PASS) into the PR.
+   - Or on the Mac: `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR) go test -count=1
+     $(git diff --name-only origin/plasma-main... | scripts/affected-packages)`
+     (or `make test-mac` when it prints `ALL`), then paste the same facts
+     (commit SHA, command, host, PASS) into the PR.
 3. Merge once the PR shows a PASS for its head commit. No approval wait.
-   For `--full`, failures listed below as pre-existing do not block the
-   merge; any other failure does.
+
+**Nightly full run.** `scripts/nightly-full-test run` runs
+`scripts/remote-test --full` on `origin/plasma-main` on calabii at 03:00 KST
+(user systemd `plasma-nightly-full.timer`; results in `~/plasma-nightly/`).
+A failure, or a night with no result, opens a GitHub issue labelled
+`nightly-fail` (or comments on the open one) via
+`scripts/nightly-full-test report`; a later pass closes it. Fix a
+`nightly-fail` issue before merging more work into the area it names.
+Failures listed below as pre-existing are known and tracked separately.
 
 calabii and calabii-02 are shared company servers: run one `remote-test` at
 a time per host and do not add load on purpose. The script caps the
