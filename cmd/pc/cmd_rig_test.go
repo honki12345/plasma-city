@@ -1096,6 +1096,44 @@ func TestDoRigListJSONShowsDefaultBranch(t *testing.T) {
 	t.Fatalf("rig my-frontend not found in JSON:\n%s", stdout.String())
 }
 
+// TestDoRigListJSONMarksCityBeadsRig confirms a beads = "city" rig reports
+// beads "city" so maintenance orders that walk rig bead scopes skip it.
+func TestDoRigListJSONMarksCityBeadsRig(t *testing.T) {
+	cityPath := t.TempDir()
+	rigPath := filepath.Join(t.TempDir(), "company-repo")
+	if err := os.MkdirAll(rigPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	cityToml := "[workspace]\nname = \"test-city\"\n\n[[agent]]\nname = \"mayor\"\n\n[[rigs]]\nname = \"company\"\npath = \"" + rigPath + "\"\nbeads = \"city\"\n"
+	if err := os.WriteFile(filepath.Join(cityPath, "city.toml"), []byte(cityToml), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var stdout, stderr bytes.Buffer
+	if code := doRigList(fsys.OSFS{}, cityPath, true, &stdout, &stderr); code != 0 {
+		t.Fatalf("doRigList returned %d, stderr: %s", code, stderr.String())
+	}
+	var got struct {
+		Rigs []struct {
+			Name  string `json:"name"`
+			Beads string `json:"beads"`
+		} `json:"rigs"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
+		t.Fatalf("decode rig list JSON: %v\n%s", err, stdout.String())
+	}
+	for _, rig := range got.Rigs {
+		if rig.Name == "company" {
+			if rig.Beads != "city" {
+				t.Fatalf("beads = %q, want city\n%s", rig.Beads, stdout.String())
+			}
+			return
+		}
+	}
+	t.Fatalf("rig company not found in JSON:\n%s", stdout.String())
+}
+
 // TestDoRigListJSONBuildsSessionProviderOnce guards against the rig-list --json
 // N+1: the running-status probe must build a single session provider and reuse
 // it across all rigs, not reconstruct one per rig.
