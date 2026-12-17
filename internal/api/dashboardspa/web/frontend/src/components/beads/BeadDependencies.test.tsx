@@ -60,7 +60,7 @@ describe('BeadDependencies', () => {
       bead('A', 'open', { dependencies: [{ depends_on_id: 'B', issue_id: 'A', type: 'tracks' }] }),
     ]);
     render(<BeadDependencies node={node} onOpenBead={vi.fn()} />);
-    expect(screen.getByText('tracks')).toBeTruthy();
+    expect(screen.getByText('추적')).toBeTruthy();
   });
 
   it('marks an unresolved upstream edge with no navigation target', () => {

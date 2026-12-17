@@ -1,5 +1,5 @@
 import type { BeadNode } from '../../lib/beadGraph';
-import { BEADS } from '../../lib/ko/beads';
+import { BEADS, depKindLabel } from '../../lib/ko/beads';
 
 // The needs/blocks dependency view for a single bead (plasmacity-dashboard-14s1).
 // Lifted out of the board row, where the tree was cramped into a kanban
@@ -83,7 +83,9 @@ function DepLine({ relation, targetId, targetTitle, onOpenBead }: DepLineProps) 
   const label = (
     <>
       {relation && (
-        <span className="text-label uppercase tracking-wider text-fg-faint">{relation} </span>
+        <span className="text-label uppercase tracking-wider text-fg-faint">
+          {depKindLabel(relation)}{' '}
+        </span>
       )}
       <span className="tnum text-fg-muted">{targetId}</span>
       {targetTitle && <span className="text-fg"> · {targetTitle}</span>}

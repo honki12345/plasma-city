@@ -146,3 +146,20 @@ export const BEADS = {
     order_run: '예약 진행',
   },
 } as const;
+
+/** 카드 연결 종류(bd dep type) → 화면 글자. 모르는 종류는 그대로. */
+const DEP_KIND: Record<string, string> = {
+  blocks: '막음',
+  'parent-child': '상위·하위',
+  related: '관련',
+  tracks: '추적',
+  'discovered-from': '발견 출처',
+  'conditional-blocks': '조건부 막음',
+  'waits-for': '기다림',
+  duplicates: '중복',
+  supersedes: '대체',
+};
+
+export function depKindLabel(kind: string): string {
+  return DEP_KIND[kind] ?? kind;
+}
