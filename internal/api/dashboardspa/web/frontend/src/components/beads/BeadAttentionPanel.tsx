@@ -1,7 +1,9 @@
+import { Link } from 'react-router-dom';
 import type { AttentionItem } from '../../attention/compose';
 import { Button } from '../Button';
-import { StatusBadge } from '../StatusBadge';
+import { StatusBadge, type StatusTone } from '../StatusBadge';
 import { BEADS } from '../../lib/ko/beads';
+import { ATTENTION } from '../../lib/ko/attention';
 
 // plasmacity-dashboard-2j8e.3: the /beads "Needs you" section — the on-page
 // counterpart of the Beads nav badge. It renders the badge-counting attention
@@ -29,9 +31,12 @@ export function beadIdFromHref(href: string | undefined): string | null {
 
 export function BeadAttentionPanel({ items, onOpen }: BeadAttentionPanelProps) {
   // The nav badge counts attention + watch; mirror that exactly so the counts agree.
-  const counted = items.filter(
-    (item) => item.severity === 'attention' || item.severity === 'watch',
-  );
+  // Approvals, then decisions, on top (item.rank); the rest keep their order.
+  const counted = items
+    .filter((item) => item.severity === 'attention' || item.severity === 'watch')
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => rankOf(a.item) - rankOf(b.item) || a.index - b.index)
+    .map(({ item }) => item);
   if (counted.length === 0) return null;
 
   return (
@@ -49,18 +54,29 @@ export function BeadAttentionPanel({ items, onOpen }: BeadAttentionPanelProps) {
             >
               <div className="min-w-0 space-y-0.5">
                 <StatusBadge
-                  tone={item.severity === 'attention' ? 'stuck' : 'warn'}
+                  tone={attentionTone(item)}
                   label={item.title}
+                  {...(isLongWait(item) ? { title: ATTENTION.waitLong } : {})}
                 />
                 {item.summary !== undefined && (
                   <p className="text-body text-fg-muted">{item.summary}</p>
                 )}
               </div>
-              {beadId !== null && (
+              {(beadId !== null || item.mailHref !== undefined) && (
                 <div className="flex items-center gap-2">
-                  <Button type="button" size="sm" tone="quiet" onClick={() => onOpen(beadId)}>
-                    {BEADS.open}
-                  </Button>
+                  {item.mailHref !== undefined && (
+                    <Link
+                      to={item.mailHref}
+                      className="text-label text-fg-muted hover:text-fg underline underline-offset-2 focus-mark"
+                    >
+                      {ATTENTION.waitOpenMail}
+                    </Link>
+                  )}
+                  {beadId !== null && (
+                    <Button type="button" size="sm" tone="quiet" onClick={() => onOpen(beadId)}>
+                      {BEADS.open}
+                    </Button>
+                  )}
                 </div>
               )}
             </li>
@@ -69,4 +85,21 @@ export function BeadAttentionPanel({ items, onOpen }: BeadAttentionPanelProps) {
       </ul>
     </section>
   );
+}
+
+const UNRANKED = 100;
+
+function rankOf(item: AttentionItem): number {
+  return item.rank ?? UNRANKED;
+}
+
+// A wait past its window: plum ◆ (never the red stuck mark — red/green-safe).
+function isLongWait(item: AttentionItem): boolean {
+  return item.waiting === true && item.severity === 'attention';
+}
+
+/** Badge tone for a "needs you" row: stuck ■, long wait ◆, otherwise ▲. */
+export function attentionTone(item: AttentionItem): StatusTone {
+  if (item.severity !== 'attention') return 'warn';
+  return isLongWait(item) ? 'late' : 'stuck';
 }

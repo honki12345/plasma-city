@@ -16,6 +16,7 @@ import {
   type BeadAttentionSession,
 } from './beadsNeedingAttention';
 import { elapsedSince, formatElapsed } from './elapsed';
+import { WAIT_KIND_RANK } from './waitReason';
 import { runDetailHref } from '../supervisor/runHref';
 import { agentNeedsYouReasonLabel } from './agentNeedsYou';
 import { ATTENTION } from '../lib/ko/attention';
@@ -456,6 +457,7 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
     nowMs,
   )) {
     const builder = row.severity === 'attention' ? domainAttention : domainWatch;
+    const rank = row.wait === undefined ? undefined : WAIT_KIND_RANK[row.wait.kind];
     items.push(
       builder('beads', {
         id: `beads:${row.beadId}:${row.reason}`,
@@ -463,6 +465,9 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
         summary: row.summary,
         href: beadHref(row.beadId),
         updatedAt: row.updatedAt,
+        ...(row.reason === 'waiting-human' ? { waiting: true } : {}),
+        ...(rank === undefined ? {} : { rank }),
+        ...(row.wait?.mailId === undefined ? {} : { mailHref: mailHref(row.wait.mailId) }),
       }),
     );
   }

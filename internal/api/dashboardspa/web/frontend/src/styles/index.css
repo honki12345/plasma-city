@@ -37,6 +37,7 @@
     --accent: 40% 0.13 25; /* Maroon Mark */
     --ok: 50% 0.085 150; /* Healthy Sage */
     --warn: 60% 0.14 60; /* Caution Ochre */
+    --late: 45% 0.16 315; /* Plum — long wait; red/green-safe, paired with ◆ */
 
     color-scheme: light;
     accent-color: oklch(var(--accent));
@@ -52,6 +53,7 @@
     --accent: 72% 0.12 25;
     --ok: 70% 0.085 150;
     --warn: 76% 0.14 60;
+    --late: 74% 0.13 315;
 
     color-scheme: dark;
   }
@@ -67,6 +69,7 @@
       --accent: 72% 0.12 25;
       --ok: 70% 0.085 150;
       --warn: 76% 0.14 60;
+    --late: 74% 0.13 315;
 
       color-scheme: dark;
     }

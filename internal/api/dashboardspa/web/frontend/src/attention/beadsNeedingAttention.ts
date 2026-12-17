@@ -2,6 +2,7 @@ import type { Bead } from 'gas-city-dashboard-shared/pc-supervisor';
 import { sessionStateLabel } from '../lib/ko/common';
 import { ATTENTION } from '../lib/ko/attention';
 import { elapsedSince, formatElapsed, formatElapsedFine } from './elapsed';
+import { waitReasonOf, type WaitKind, type WaitReason } from './waitReason';
 
 // How a workflow-backed card is read (plasma: a request card, its workflow
 // root and a parent card carry no assignee of their own — the engine created
@@ -142,6 +143,8 @@ export interface BeadAttentionRow {
   summary: string;
   /** Movement timestamp used for ordering and aging. */
   updatedAt: string;
+  /** Why a waiting row waits (waitReason.ts) and the question mail to open. */
+  wait?: { kind: WaitKind; mailId?: string };
 }
 
 /**
@@ -240,7 +243,7 @@ export function selectBeadsNeedingAttention(
       continue;
     }
     const row =
-      waitingHumanRow(bead, nowMs) ??
+      waitingHumanRow(bead, nowMs, context) ??
       readyUnclaimedRow(bead, nowMs) ??
       progressRow(bead, inputs.sessions, context, nowMs);
     if (row !== null) rows.push(row);
@@ -274,7 +277,7 @@ export function inProgressCardNote(
   context?: WorkflowContext,
 ): string | null {
   if (bead.status !== 'in_progress') return null;
-  const waiting = waitingHumanRow(bead, nowMs);
+  const waiting = waitingHumanRow(bead, nowMs, context);
   if (waiting !== null) return waiting.summary;
   const viaSteps = workflowRow(bead, sessions, context, nowMs);
   if (viaSteps !== undefined) {
@@ -330,10 +333,17 @@ function readyUnclaimedRow(bead: Bead, nowMs: number): BeadAttentionRow | null {
 // thing, and the operator-facing fact is WHO it waits on, not that the session
 // went quiet. Waiting-since approximates as the bead's last movement
 // (updated_at): the hold markers carry no timestamp of their own.
-function waitingHumanRow(bead: Bead, nowMs: number): BeadAttentionRow | null {
+function waitingHumanRow(
+  bead: Bead,
+  nowMs: number,
+  context?: WorkflowContext,
+): BeadAttentionRow | null {
   if (bead.status === 'closed') return null;
   const holdText = waitingHoldText(bead);
   if (holdText === null) return null;
+  const members = context === undefined ? [] : (workflowMembers(bead, context)?.members ?? []);
+  const why = waitReasonOf(bead, members, context);
+  if (why !== null) return classifiedWaitRow(bead, why, hasLabel(bead, HOLD_EXTERNAL_LABEL), nowMs);
   const waitMs = elapsedSince(bead.updated_at ?? bead.created_at, nowMs);
   const who = waitingOn(bead, holdText);
   // Minute resolution under an hour: a hold set 3 minutes ago must not read
@@ -413,10 +423,15 @@ function workflowRow(
   const { root, members } = work;
 
   // 1. Waiting first: a marker on the root or a step, then a step tied to an
-  //    unanswered mail.
+  //    unanswered mail. When the cards say WHY (waitReason.ts) the row says
+  //    that; otherwise it keeps "who · how long".
   for (const holder of root === undefined ? members : [root, ...members]) {
     const holdText = waitingHoldText(holder);
     if (holdText === null) continue;
+    const why = waitReasonOf(bead, members, context);
+    if (why !== null) {
+      return classifiedWaitRow(bead, why, hasLabel(holder, HOLD_EXTERNAL_LABEL), nowMs);
+    }
     return waitingRowFor(
       bead,
       holder === root ? null : holder,
@@ -429,6 +444,8 @@ function workflowRow(
   for (const step of members) {
     const mail = pendingMailOf(step, context);
     if (mail === undefined) continue;
+    const why = waitReasonOf(bead, members, context);
+    if (why !== null) return classifiedWaitRow(bead, why, false, nowMs);
     return waitingRowFor(
       bead,
       step,
@@ -543,6 +560,54 @@ function waitingRowFor(
     summary: phrase,
     updatedAt: sinceRaw,
   };
+}
+
+// A waiting row that says why (approve / decide / question / automatic wait /
+// another card first): 「<분류> · <무엇> — <어디> · <N분째>」 plus the question
+// mail to open. An automatic wait (timer / GitHub) never escalates — there is
+// nothing for the operator to do — and neither does hold:external (above).
+function classifiedWaitRow(
+  bead: Bead,
+  why: WaitReason,
+  external: boolean,
+  nowMs: number,
+): BeadAttentionRow {
+  const waitMs = elapsedSince(why.since, nowMs);
+  const summary = ATTENTION.waitLine(
+    ATTENTION.waitKind[why.kind] ?? ATTENTION.waitKind.other ?? '',
+    waitWhat(why),
+    why.step === undefined ? undefined : stepName(why.step),
+    waitMs === null ? undefined : formatElapsedFine(waitMs),
+  );
+  const escalates =
+    waitMs !== null && waitMs >= WAITING_ATTENTION_MS && !external && why.kind !== 'auto';
+  return {
+    beadId: bead.id,
+    reason: 'waiting-human',
+    severity: escalates ? 'attention' : 'watch',
+    beadTitle: rowTitle(bead),
+    summary,
+    updatedAt: why.since,
+    wait: { kind: why.kind, ...(why.mailId === undefined ? {} : { mailId: why.mailId }) },
+  };
+}
+
+// What the wait is about, in plain words.
+function waitWhat(why: WaitReason): string {
+  switch (why.kind) {
+    case 'auto':
+      if (why.gateType === 'gh:pr') return ATTENTION.waitGatePr(why.gateTarget);
+      if (why.gateType === 'gh:run') return ATTENTION.waitGateRun(why.gateTarget);
+      return ATTENTION.waitGateTimer(why.gateTarget);
+    case 'prereq':
+      return ATTENTION.waitPrereq(why.prereqId);
+    case 'approve':
+    case 'decide':
+    case 'question':
+    case 'other':
+      if (why.verdict !== undefined) return ATTENTION.waitVerdict[why.verdict] ?? why.verdict;
+      return why.mailSubject ?? ATTENTION.beadMailReplyFrom(ATTENTION.waitingHuman);
+  }
 }
 
 // The workflow root and the step/child cards that carry a card's work, or
