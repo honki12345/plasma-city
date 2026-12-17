@@ -29,8 +29,11 @@ export const ATTENTION = {
     'waiting-human': '기다림',
     'ready-unclaimed': '맡은 담당 없음',
   },
-  beadEscalated: (title: string) => `${title} · 도움 요청 올라옴`,
-  beadOpenedAgo: (title: string, age: string) => `${title} · ${age} 전에 열림`,
+  // 줄 제목: 카드 번호 옆에 카드 제목 앞부분, 끝에 이유 낱말. 제목이 비면 번호와 이유만.
+  beadRowTitle: (id: string, title: string, reason: string) =>
+    title.length > 0 ? `${id} ${title} · ${reason}` : `${id} ${reason}`,
+  beadEscalated: '도움 요청 올라옴',
+  beadOpenedAgo: (age: string) => `${age} 전에 열림`,
   beadActiveAgo: (age: string) => `${age} 전 활동`,
   beadWaitingOn: (who: string) => `${who} 기다리는 중`,
   beadWaitingOnFor: (who: string, age: string) => `${who} ${age}째 기다리는 중`,
@@ -41,6 +44,17 @@ export const ATTENTION = {
   beadSessionEnded: '세션 끝남',
   beadSessionState: (state: string) => `세션 ${state}`,
   beadNoActivityFor: (age: string) => `${age}째 활동 없음`,
+  // 요청 카드·워크플로 뿌리·부모 카드는 일하는 단계(하위) 카드를 보고 말한다.
+  // where = beadStepLabel(단계 카드 제목) 또는 beadChildLabel(하위 카드 번호)
+  beadStepLabel: (title: string) => `${title} 단계`,
+  beadChildLabel: (id: string) => `하위 카드 ${id}`,
+  beadStepNoAssignee: (where: string) => `${where} · 맡은 담당 없음`,
+  beadStepDetail: (where: string, detail: string) => `${where} · ${detail}`,
+  beadStepWaitingOn: (where: string, who: string) => `${where} · ${who} 기다리는 중`,
+  beadStepWaitingOnFor: (where: string, who: string, age: string) =>
+    `${where} · ${who} ${age}째 기다리는 중`,
+  beadWorkflowEnded: '순서표 끝남 · 카드 열린 채',
+  beadMailReplyFrom: (who: string) => `${who} 메일 답`,
   waitingHuman: '사람',
   waitingExternal: '외부',
 

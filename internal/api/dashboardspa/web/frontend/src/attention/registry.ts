@@ -110,6 +110,13 @@ export interface BeadsAttentionFacts {
    * checks instead of painting every in-progress bead stalled.
    */
   sessions?: readonly BeadAttentionSession[];
+  /**
+   * Every fetched not-closed bead (steps, child cards, mail) so request cards
+   * and workflow roots are judged by the step actually being worked.
+   */
+  context?: readonly Bead[];
+  /** `context` is the whole open set (window not truncated). */
+  contextComplete?: boolean;
   nowMs?: number;
   partial?: boolean;
   error?: string;
@@ -442,6 +449,9 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
       beads: generic,
       escalations: facts.escalations ?? [],
       ...(facts.sessions === undefined ? {} : { sessions: facts.sessions }),
+      ...(facts.context === undefined
+        ? {}
+        : { context: facts.context, contextComplete: facts.contextComplete === true }),
     },
     nowMs,
   )) {
@@ -449,7 +459,7 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
     items.push(
       builder('beads', {
         id: `beads:${row.beadId}:${row.reason}`,
-        title: `${row.beadId} ${beadAttentionWord(row.reason)}`,
+        title: ATTENTION.beadRowTitle(row.beadId, row.beadTitle, beadAttentionWord(row.reason)),
         summary: row.summary,
         href: beadHref(row.beadId),
         updatedAt: row.updatedAt,

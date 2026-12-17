@@ -4,7 +4,7 @@ import { PC_EVENT_PREFIX } from 'gas-city-dashboard-shared';
 import { formatApiError } from '../api/client';
 import { getActiveCity } from '../api/cityBase';
 import { useAttentionModel } from '../attention/context';
-import { inProgressCardNote } from '../attention/beadsNeedingAttention';
+import { buildWorkflowContext, inProgressCardNote } from '../attention/beadsNeedingAttention';
 import { resourceAttentionSeverity } from '../attention/routeHighlight';
 import { BeadAttentionPanel } from '../components/beads/BeadAttentionPanel';
 import { BeadBoardSection } from '../components/beads/BeadBoardSection';
@@ -317,15 +317,25 @@ export function BeadsPage() {
         : (sessions.data.items ?? []),
     [sessions.data],
   );
+  // Request cards / workflow roots / parent cards are read through their step
+  // and child cards (same rule as the "needs you" list), from the open beads
+  // the board read already fetched before its view filter.
+  const workflowContext = useMemo(
+    () =>
+      data?.context === undefined
+        ? undefined
+        : buildWorkflowContext(data.context, data.contextComplete === true),
+    [data],
+  );
   const beadNoteOf = useMemo(() => {
     const notes = new Map<string, string>();
     for (const bead of matched) {
       if (bead.status !== 'in_progress') continue;
-      const note = inProgressCardNote(bead, sessionsForNotes, nowMs);
+      const note = inProgressCardNote(bead, sessionsForNotes, nowMs, workflowContext);
       if (note !== null) notes.set(bead.id, note);
     }
     return (beadId: string) => notes.get(beadId) ?? null;
-  }, [matched, sessionsForNotes, nowMs]);
+  }, [matched, sessionsForNotes, nowMs, workflowContext]);
 
   // The "Needs you" section (plasmacity-dashboard-2j8e.3) renders the same
   // beads-domain attention items the nav badge counts, so the page count and the

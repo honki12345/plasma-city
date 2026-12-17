@@ -3,6 +3,33 @@ import { sessionStateLabel } from '../lib/ko/common';
 import { ATTENTION } from '../lib/ko/attention';
 import { elapsedSince, formatElapsed, formatElapsedFine } from './elapsed';
 
+// How a workflow-backed card is read (plasma: a request card, its workflow
+// root and a parent card carry no assignee of their own — the engine created
+// the root, and the work happens on the step cards under it / the child
+// cards). Judging such a card by its own empty assignee painted every live
+// request "stalled · no assignee" and listed each request twice (request card
+// + root). So these cards are judged by their step/child cards instead:
+//   1. a hold / waiting marker on the card, its root or a step, or a step tied
+//      to an unanswered mail → waiting (named before stalled, as below);
+//   2. a step with a live, recently active assignee → being worked, not attention;
+//   3. an in-progress step whose assignee is gone → stalled at that step;
+//   4. a ready (unblocked) step nobody took for over STALLED_INACTIVITY_MS →
+//      stalled at that step · no assignee;
+//   5. otherwise every step waits on another step — dependency queuing, which
+//      this selector never counts (see the header below).
+// A workflow root never gets a row of its own while a request card points at
+// it (`inbox.workflow`): the request card is the one line.
+const REQUEST_WORKFLOW_META_KEY = 'inbox.workflow';
+const KIND_META_KEY = 'pc.kind';
+const ROOT_META_KEY = 'pc.root_bead_id';
+const WORKFLOW_KIND = 'workflow';
+// Step kinds that are containers / documents, never claimed by a worker: a
+// spec card holds a step's text, a scope card groups an iteration. They sit
+// open (unassigned) for the whole run, so they say nothing about a stall.
+const CONTAINER_STEP_KINDS: ReadonlySet<string> = new Set(['spec', 'scope']);
+// Row titles carry the card title next to the id; long request texts are cut.
+const ROW_TITLE_MAX_CHARS = 30;
+
 // plasmacity-dashboard-2j8e.3: the single selector behind the Beads nav badge AND
 // the /beads "Needs you" section. It counts beads that genuinely need the
 // operator — ready-unclaimed work, abnormally-blocked (escalated /
@@ -109,7 +136,9 @@ export interface BeadAttentionRow {
   beadId: string;
   reason: BeadAttentionReason;
   severity: BeadAttentionSeverity;
-  /** Operator-facing one-line context, leading with the bead title (why it is here). */
+  /** The card title (cut to its first ROW_TITLE_MAX_CHARS characters), shown next to the id. */
+  beadTitle: string;
+  /** Operator-facing one-line context (why it is here). */
   summary: string;
   /** Movement timestamp used for ordering and aging. */
   updatedAt: string;
@@ -134,6 +163,54 @@ export interface BeadAttentionInputs {
   escalations: readonly Bead[];
   /** City sessions for liveness checks; omit when the session read failed. */
   sessions?: readonly BeadAttentionSession[];
+  /**
+   * Every fetched not-closed bead — workflow steps, child cards and mail
+   * included (beadReads `context`). Lets a request card / workflow root /
+   * parent card be judged by the step actually being worked. Omitted: those
+   * cards fall back to the plain per-card check.
+   */
+  context?: readonly Bead[];
+  /** `context` is the whole open set, so an unseen dependency is closed. */
+  contextComplete?: boolean;
+}
+
+/** The step/child-card view of the city, indexed once per selection. */
+export interface WorkflowContext {
+  byId: ReadonlyMap<string, Bead>;
+  stepsByRoot: ReadonlyMap<string, readonly Bead[]>;
+  childrenByParent: ReadonlyMap<string, readonly Bead[]>;
+  /** Workflow roots some request card points at (`inbox.workflow`). */
+  rootsWithRequest: ReadonlySet<string>;
+  complete: boolean;
+}
+
+/** Index the open beads for the workflow-aware checks. */
+export function buildWorkflowContext(beads: readonly Bead[], complete: boolean): WorkflowContext {
+  const byId = new Map<string, Bead>();
+  const stepsByRoot = new Map<string, Bead[]>();
+  const childrenByParent = new Map<string, Bead[]>();
+  const rootsWithRequest = new Set<string>();
+  const push = (map: Map<string, Bead[]>, key: string, bead: Bead) => {
+    const list = map.get(key);
+    if (list === undefined) map.set(key, [bead]);
+    else if (!list.includes(bead)) list.push(bead);
+  };
+  for (const bead of beads) {
+    if (bead.status === 'closed') continue;
+    byId.set(bead.id, bead);
+    const root = metaValue(bead, ROOT_META_KEY);
+    if (root !== undefined && root !== bead.id) push(stepsByRoot, root, bead);
+    const workflow = metaValue(bead, REQUEST_WORKFLOW_META_KEY);
+    if (workflow !== undefined) rootsWithRequest.add(workflow);
+    const parent = bead.parent?.trim() ?? '';
+    if (parent.length > 0 && parent !== bead.id) push(childrenByParent, parent, bead);
+    for (const dep of bead.dependencies ?? []) {
+      if (dep.type === 'parent-child' && dep.depends_on_id !== bead.id) {
+        push(childrenByParent, dep.depends_on_id, bead);
+      }
+    }
+  }
+  return { byId, stepsByRoot, childrenByParent, rootsWithRequest, complete };
 }
 
 /**
@@ -150,17 +227,38 @@ export function selectBeadsNeedingAttention(
     const row = escalatedRow(bead);
     if (row !== null) rows.push(row);
   }
+  const context =
+    inputs.context === undefined
+      ? undefined
+      : buildWorkflowContext(inputs.context, inputs.contextComplete === true);
   // waiting-human is checked first: a held bead may also be open+unassigned
   // (a gate bead) or look stalled (a parked worker), and the operator-facing
   // fact in every such case is WHO it waits on.
   for (const bead of inputs.beads) {
+    // The request card is the one line for its workflow.
+    if (context !== undefined && isWorkflowRoot(bead) && context.rootsWithRequest.has(bead.id)) {
+      continue;
+    }
     const row =
       waitingHumanRow(bead, nowMs) ??
       readyUnclaimedRow(bead, nowMs) ??
-      stalledRow(bead, inputs.sessions, nowMs);
+      progressRow(bead, inputs.sessions, context, nowMs);
     if (row !== null) rows.push(row);
   }
   return rows;
+}
+
+// In-progress check: workflow-backed cards are read through their steps; a
+// card with no step/child cards in view keeps the plain per-card check.
+function progressRow(
+  bead: Bead,
+  sessions: readonly BeadAttentionSession[] | undefined,
+  context: WorkflowContext | undefined,
+  nowMs: number,
+): BeadAttentionRow | null {
+  const viaSteps = workflowRow(bead, sessions, context, nowMs);
+  if (viaSteps !== undefined) return viaSteps;
+  return stalledRow(bead, sessions, nowMs);
 }
 
 /**
@@ -173,12 +271,20 @@ export function inProgressCardNote(
   bead: Bead,
   sessions: readonly BeadAttentionSession[] | undefined,
   nowMs: number,
+  context?: WorkflowContext,
 ): string | null {
   if (bead.status !== 'in_progress') return null;
   const waiting = waitingHumanRow(bead, nowMs);
   if (waiting !== null) return waiting.summary;
-  const stalled = stalledRow(bead, sessions, nowMs);
-  if (stalled !== null) return stalled.summary;
+  const viaSteps = workflowRow(bead, sessions, context, nowMs);
+  if (viaSteps !== undefined) {
+    if (viaSteps !== null) return viaSteps.summary;
+    const working = workingStepNote(bead, sessions, context, nowMs);
+    if (working !== null) return working;
+  } else {
+    const stalled = stalledRow(bead, sessions, nowMs);
+    if (stalled !== null) return stalled.summary;
+  }
   const assignee = bead.assignee?.trim() ?? '';
   const activityMs = lastActivityElapsedMs(bead, resolveSession(bead, sessions), nowMs);
   if (activityMs === null) return assignee.length > 0 ? assignee : null;
@@ -194,7 +300,8 @@ function escalatedRow(bead: Bead): BeadAttentionRow | null {
     beadId: bead.id,
     reason: 'escalated',
     severity: 'attention',
-    summary: ATTENTION.beadEscalated(bead.title),
+    beadTitle: rowTitle(bead),
+    summary: ATTENTION.beadEscalated,
     updatedAt: bead.updated_at ?? bead.created_at,
   };
 }
@@ -212,7 +319,8 @@ function readyUnclaimedRow(bead: Bead, nowMs: number): BeadAttentionRow | null {
     beadId: bead.id,
     reason: 'ready-unclaimed',
     severity: stale ? 'attention' : 'watch',
-    summary: ATTENTION.beadOpenedAgo(bead.title, formatElapsed(ageMs)),
+    beadTitle: rowTitle(bead),
+    summary: ATTENTION.beadOpenedAgo(formatElapsed(ageMs)),
     updatedAt: bead.created_at,
   };
 }
@@ -228,10 +336,12 @@ function waitingHumanRow(bead: Bead, nowMs: number): BeadAttentionRow | null {
   if (holdText === null) return null;
   const waitMs = elapsedSince(bead.updated_at ?? bead.created_at, nowMs);
   const who = waitingOn(bead, holdText);
+  // Minute resolution under an hour: a hold set 3 minutes ago must not read
+  // "waiting 1 hour" (formatElapsed floors at one hour).
   const phrase =
     waitMs === null
       ? ATTENTION.beadWaitingOn(who)
-      : ATTENTION.beadWaitingOnFor(who, formatElapsed(waitMs));
+      : ATTENTION.beadWaitingOnFor(who, formatElapsedFine(waitMs));
   // hold:external means the next actor or condition is outside this bd
   // instance by definition — there is nobody here to nag, so it stays `watch`
   // however long it waits. Escalating it would be pure operator noise.
@@ -241,6 +351,7 @@ function waitingHumanRow(bead: Bead, nowMs: number): BeadAttentionRow | null {
     beadId: bead.id,
     reason: 'waiting-human',
     severity: escalates ? 'attention' : 'watch',
+    beadTitle: rowTitle(bead),
     summary: phrase,
     updatedAt: bead.updated_at ?? bead.created_at,
   };
@@ -262,18 +373,283 @@ function stalledRow(
   const assignee = bead.assignee?.trim() ?? '';
   const detail = stalledDetail(bead, assignee, sessions, nowMs);
   if (detail === null) return null;
-  const ageMs = elapsedSince(bead.updated_at ?? bead.created_at, nowMs);
+  return stalledRowWith(bead, detail, bead.updated_at ?? bead.created_at, nowMs);
+}
+
+function stalledRowWith(
+  bead: Bead,
+  detail: string,
+  since: string,
+  nowMs: number,
+): BeadAttentionRow {
+  const ageMs = elapsedSince(since, nowMs);
   const phrase =
     ageMs === null
       ? ATTENTION.beadStalled(detail)
-      : ATTENTION.beadStalledFor(formatElapsed(ageMs), detail);
+      : ATTENTION.beadStalledFor(formatElapsedFine(ageMs), detail);
   return {
     beadId: bead.id,
     reason: 'stalled',
     severity: 'attention',
+    beadTitle: rowTitle(bead),
     summary: phrase,
-    updatedAt: bead.updated_at ?? bead.created_at,
+    updatedAt: since,
   };
+}
+
+// The workflow-aware check (see the note at the top). Returns undefined when
+// the card has no step/child cards in view — the caller then keeps the plain
+// per-card check — null when the steps show the work is moving or queued, or
+// the waiting/stalled row read off the steps.
+function workflowRow(
+  bead: Bead,
+  sessions: readonly BeadAttentionSession[] | undefined,
+  context: WorkflowContext | undefined,
+  nowMs: number,
+): BeadAttentionRow | null | undefined {
+  if (context === undefined || bead.status !== 'in_progress') return undefined;
+  const work = workflowMembers(bead, context);
+  if (work === undefined) return workflowEndedRow(bead, context, nowMs);
+  const { root, members } = work;
+
+  // 1. Waiting first: a marker on the root or a step, then a step tied to an
+  //    unanswered mail.
+  for (const holder of root === undefined ? members : [root, ...members]) {
+    const holdText = waitingHoldText(holder);
+    if (holdText === null) continue;
+    return waitingRowFor(
+      bead,
+      holder === root ? null : holder,
+      waitingOn(holder, holdText),
+      holder.updated_at ?? holder.created_at,
+      hasLabel(holder, HOLD_EXTERNAL_LABEL),
+      nowMs,
+    );
+  }
+  for (const step of members) {
+    const mail = pendingMailOf(step, context);
+    if (mail === undefined) continue;
+    return waitingRowFor(
+      bead,
+      step,
+      ATTENTION.beadMailReplyFrom(mailRecipient(mail)),
+      mail.created_at,
+      false,
+      nowMs,
+    );
+  }
+
+  const actionable = members.filter(isActionableStep);
+  // 2. Someone is on it: a step with a live, recently active assignee.
+  if (actionable.some((step) => stepIsWorked(step, sessions, nowMs))) return null;
+
+  // 3. A step was taken but its worker is gone.
+  for (const step of actionable) {
+    if (step.status !== 'in_progress') continue;
+    const detail = stalledDetail(step, step.assignee?.trim() ?? '', sessions, nowMs);
+    if (detail === null) continue;
+    return stalledRowWith(
+      bead,
+      ATTENTION.beadStepDetail(stepName(step), detail),
+      step.updated_at ?? step.created_at,
+      nowMs,
+    );
+  }
+
+  // 4. Ready steps nobody took. Only when the open set is complete: an unseen
+  //    blocker is unknown, and guessing "closed" would raise false alarms.
+  if (!context.complete) return null;
+  const ready = actionable
+    .filter((step) => step.status === 'open' && !hasAssignee(step) && isUnblocked(step, context))
+    .sort((a, b) => movedAt(b) - movedAt(a));
+  const latest = ready[0];
+  if (latest === undefined) return null;
+  const sinceRaw = latest.updated_at ?? latest.created_at;
+  const idleMs = elapsedSince(sinceRaw, nowMs);
+  if (idleMs === null || idleMs < STALLED_INACTIVITY_MS) return null;
+  return stalledRowWith(bead, ATTENTION.beadStepNoAssignee(stepName(latest)), sinceRaw, nowMs);
+}
+
+// A request card whose workflow already closed (no open steps, no child
+// cards) yet the card itself is still in progress: nobody will pick it up, so
+// it is a real stall — named as such instead of the misleading "no assignee",
+// and only after the card sat still past the stall window (the workflow's own
+// wrap-up may close it moments later). Undefined = not this case.
+function workflowEndedRow(
+  bead: Bead,
+  context: WorkflowContext,
+  nowMs: number,
+): BeadAttentionRow | null | undefined {
+  const rootId = metaValue(bead, REQUEST_WORKFLOW_META_KEY);
+  if (rootId === undefined || rootId === bead.id || isWorkflowRoot(bead)) return undefined;
+  if (!context.complete || context.byId.has(rootId)) return undefined;
+  const since = bead.updated_at ?? bead.created_at;
+  const idleMs = elapsedSince(since, nowMs);
+  if (idleMs === null || idleMs < STALLED_INACTIVITY_MS) return null;
+  return stalledRowWith(bead, ATTENTION.beadWorkflowEnded, since, nowMs);
+}
+
+// The board note for a workflow-backed card that is moving: who works which
+// step ("검증 단계 · <담당> · 3분 전 활동").
+function workingStepNote(
+  bead: Bead,
+  sessions: readonly BeadAttentionSession[] | undefined,
+  context: WorkflowContext | undefined,
+  nowMs: number,
+): string | null {
+  if (context === undefined) return null;
+  const work = workflowMembers(bead, context);
+  if (work === undefined) return null;
+  const step = work.members
+    .filter(isActionableStep)
+    .find((member) => stepIsWorked(member, sessions, nowMs));
+  if (step === undefined) return null;
+  const assignee = step.assignee?.trim() ?? '';
+  const activityMs = lastActivityElapsedMs(step, resolveSession(step, sessions), nowMs);
+  const who =
+    activityMs === null
+      ? assignee
+      : `${assignee} · ${ATTENTION.beadActiveAgo(formatElapsedFine(activityMs))}`;
+  return ATTENTION.beadStepDetail(stepName(step), who);
+}
+
+function waitingRowFor(
+  bead: Bead,
+  step: Bead | null,
+  who: string,
+  sinceRaw: string,
+  external: boolean,
+  nowMs: number,
+): BeadAttentionRow {
+  const waitMs = elapsedSince(sinceRaw, nowMs);
+  let phrase: string;
+  if (step === null) {
+    phrase =
+      waitMs === null
+        ? ATTENTION.beadWaitingOn(who)
+        : ATTENTION.beadWaitingOnFor(who, formatElapsedFine(waitMs));
+  } else {
+    phrase =
+      waitMs === null
+        ? ATTENTION.beadStepWaitingOn(stepName(step), who)
+        : ATTENTION.beadStepWaitingOnFor(stepName(step), who, formatElapsedFine(waitMs));
+  }
+  const escalates = waitMs !== null && waitMs >= WAITING_ATTENTION_MS && !external;
+  return {
+    beadId: bead.id,
+    reason: 'waiting-human',
+    severity: escalates ? 'attention' : 'watch',
+    beadTitle: rowTitle(bead),
+    summary: phrase,
+    updatedAt: sinceRaw,
+  };
+}
+
+// The workflow root and the step/child cards that carry a card's work, or
+// undefined when there are none in view (closed workflow, no children).
+function workflowMembers(
+  bead: Bead,
+  context: WorkflowContext,
+): { root: Bead | undefined; members: Bead[] } | undefined {
+  const rootId = isWorkflowRoot(bead) ? bead.id : metaValue(bead, REQUEST_WORKFLOW_META_KEY);
+  const members: Bead[] = [];
+  const seen = new Set<string>([bead.id]);
+  const add = (list: readonly Bead[] | undefined) => {
+    for (const member of list ?? []) {
+      if (seen.has(member.id) || member.status === 'closed') continue;
+      seen.add(member.id);
+      members.push(member);
+    }
+  };
+  let root: Bead | undefined;
+  if (rootId !== undefined) {
+    root = rootId === bead.id ? undefined : context.byId.get(rootId);
+    add(context.stepsByRoot.get(rootId));
+  }
+  add(context.childrenByParent.get(bead.id));
+  if (members.length === 0) return undefined;
+  return { root, members };
+}
+
+function isWorkflowRoot(bead: Bead): boolean {
+  return metaValue(bead, KIND_META_KEY) === WORKFLOW_KIND;
+}
+
+// A step a worker (or the control dispatcher) claims and runs — not a spec /
+// scope container that stays open and unassigned for the whole run.
+function isActionableStep(step: Bead): boolean {
+  const kind = metaValue(step, KIND_META_KEY);
+  return kind === undefined || (!CONTAINER_STEP_KINDS.has(kind) && kind !== WORKFLOW_KIND);
+}
+
+// The step has an assignee whose session is alive and recently active. With no
+// session data, an assigned step counts as worked — a sessions outage must
+// not paint the board stalled (same rule as stalledDetail).
+function stepIsWorked(
+  step: Bead,
+  sessions: readonly BeadAttentionSession[] | undefined,
+  nowMs: number,
+): boolean {
+  if (step.status !== 'in_progress' && step.status !== 'open') return false;
+  const assignee = step.assignee?.trim() ?? '';
+  if (assignee.length === 0) return false;
+  return stalledDetail(step, assignee, sessions, nowMs) === null;
+}
+
+// Every `blocks` dependency is closed (absent from the complete open set).
+function isUnblocked(step: Bead, context: WorkflowContext): boolean {
+  return (step.dependencies ?? []).every(
+    (dep) => dep.type !== 'blocks' || !context.byId.has(dep.depends_on_id),
+  );
+}
+
+// An open mail the step is blocked on, or names in its metadata — the step
+// asked a person and is parked until the reply archives the mail.
+function pendingMailOf(step: Bead, context: WorkflowContext): Bead | undefined {
+  const candidates = [
+    ...(step.dependencies ?? [])
+      .filter((dep) => dep.type === 'blocks')
+      .map((dep) => dep.depends_on_id),
+    ...Object.values(step.metadata ?? {}),
+  ];
+  for (const id of candidates) {
+    const mail = context.byId.get(id.trim());
+    if (mail !== undefined && mail.issue_type === 'message' && mail.status !== 'closed') {
+      return mail;
+    }
+  }
+  return undefined;
+}
+
+function mailRecipient(mail: Bead): string {
+  const to = mail.assignee?.trim() ?? '';
+  return to.length === 0 || to === 'human' ? ATTENTION.waitingHuman : to;
+}
+
+// Where the work stands: "<step title> 단계" for a workflow step, "하위 카드 <id>"
+// for a child card.
+function stepName(step: Bead): string {
+  if (metaValue(step, ROOT_META_KEY) === undefined) return ATTENTION.beadChildLabel(step.id);
+  return ATTENTION.beadStepLabel(step.title.trim());
+}
+
+function movedAt(bead: Bead): number {
+  const ms = Date.parse(bead.updated_at ?? bead.created_at);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function metaValue(bead: Bead, key: string): string | undefined {
+  const value = bead.metadata?.[key]?.trim();
+  return value === undefined || value.length === 0 ? undefined : value;
+}
+
+// The card title for the row, cut by characters (not bytes) to keep Korean
+// text whole.
+function rowTitle(bead: Bead): string {
+  const title = bead.title.replace(/\s+/g, ' ').trim();
+  const chars = Array.from(title);
+  if (chars.length <= ROW_TITLE_MAX_CHARS) return title;
+  return `${chars.slice(0, ROW_TITLE_MAX_CHARS).join('').trimEnd()}…`;
 }
 
 function stalledDetail(
@@ -299,7 +675,7 @@ function stalledDetail(
   }
   const activityMs = lastActivityElapsedMs(bead, session, nowMs);
   if (activityMs !== null && activityMs >= STALLED_INACTIVITY_MS) {
-    return ATTENTION.beadNoActivityFor(formatElapsed(activityMs));
+    return ATTENTION.beadNoActivityFor(formatElapsedFine(activityMs));
   }
   return null;
 }
