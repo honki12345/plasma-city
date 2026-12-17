@@ -7,23 +7,44 @@
 # equivalent) and record the result in the PR before merging.
 #
 # Usage:
-#   scripts/remote-test                 # calabii, make test-mac (all except cmd/pc)
+#   scripts/remote-test                 # calabii, default phases (see below)
+#   scripts/remote-test --full          # + cmd/pc process suite + integration shards
 #   scripts/remote-test --host calabii-02
-#   scripts/remote-test --target test-cmd-gc-process
+#   scripts/remote-test --target test-cmd-gc-process   # one make target only
 #   scripts/remote-test --pr 12         # also post the summary as a PR comment
+#
+# Phases (each is one make target; a failing phase does not stop the next,
+# so one run reports everything):
+#   unit         make test-mac                        (default, all but cmd/pc)
+#   cmd-pc       make test-cmd-gc-process-parallel    (--full; cmd/pc process
+#                suite in 6 shards + the productmetrics testhook profile)
+#   integration  make test-integration-shards-parallel (--full; every
+#                integration shard: packages-core, packages-cmd-gc,
+#                review-formulas, bdstore, rest-smoke, rest-full)
+# Suites that need a service outside the container (Rex server, real model
+# inference, k8s, Docker-in-Docker, mcp_agent_mail, herdr, the live pack
+# registry) are not run here; see AGENTS.md "Testing before merge".
+#
+# Load on the shared hosts: the container is capped at half the host's cores
+# (docker --cpus) and the sharded phases run at most that many jobs at once
+# (fewer when memory or the current load is tight). Run one remote-test at a
+# time per host.
 #
 # What it does:
 #   1. git archive of HEAD (committed state only; uncommitted changes are
 #      refused so the result always matches a real commit)
 #   2. copies it to ~/plasma-city-test/<sha> on the host
-#   3. runs `make build` and `make <target>` in golang:<go.mod version>
+#   3. runs `make build` and the phases in golang:<go.mod version>
 #      with dolt/bd installed from deps.env (SHA-256 verified) and cached
 #      Go module/build volumes, so repeat runs are fast
-#   4. prints a summary; with --pr posts it via gh
+#   4. prints a summary (per-phase result and time); with --pr posts it via gh
 set -euo pipefail
 
 host=calabii
-target=test-mac
+phases="unit"
+full_phases="unit cmd-pc integration"
+target=""
+full=0
 pr=""
 keep=0
 
@@ -31,12 +52,24 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --host) host="$2"; shift 2 ;;
     --target) target="$2"; shift 2 ;;
+    --full) full=1; shift ;;
     --pr) pr="$2"; shift 2 ;;
     --keep) keep=1; shift ;;
-    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,39p' "$0"; exit 0 ;;
     *) echo "remote-test: unknown argument $1" >&2; exit 2 ;;
   esac
 done
+
+if [ -n "$target" ] && [ "$full" -eq 1 ]; then
+  echo "remote-test: --target and --full are exclusive" >&2
+  exit 2
+fi
+if [ -n "$target" ]; then
+  # A single explicit target, run as its own phase.
+  phases="target:${target}"
+elif [ "$full" -eq 1 ]; then
+  phases="$full_phases"
+fi
 
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
@@ -54,16 +87,18 @@ image="golang:${go_version}-bookworm"
 remote_dir="plasma-city-test/${short}"
 log="/tmp/plasma-remote-test-${short}.log"
 
-echo "remote-test: ${branch}@${short} -> ${host} (${image}, make ${target})"
+echo "remote-test: ${branch}@${short} -> ${host} (${image}, phases: ${phases})"
 start=$(date +%s)
 
-ssh -o BatchMode=yes "$host" "rm -rf ~/${remote_dir} && mkdir -p ~/${remote_dir}"
+ssh -o BatchMode=yes "$host" "rm -rf ~/${remote_dir} ~/${remote_dir}.scratch && mkdir -p ~/${remote_dir} ~/${remote_dir}.scratch"
 git archive --format=tar HEAD | ssh -o BatchMode=yes "$host" "tar -x -C ~/${remote_dir}"
 
 set +e
-ssh -o BatchMode=yes "$host" bash -s -- "$remote_dir" "$image" "$target" >"$log" 2>&1 <<'REMOTE'
+ssh -o BatchMode=yes "$host" bash -s -- "$remote_dir" "$image" "$phases" 2>&1 <<'REMOTE' | tee "$log" | grep --line-buffered -E '^remote-test-phase:'
 set -euo pipefail
-remote_dir="$1"; image="$2"; target="$3"
+remote_dir="$1"; image="$2"; phases="$3"
+# Shared host: use at most half its cores.
+half_cpus=$(( $(nproc) / 2 )); [ "$half_cpus" -ge 1 ] || half_cpus=1
 # Build (once) a small image with the system packages the suite needs.
 test_image="plasma-city-test:${image#golang:}-v3"
 if ! docker image inspect "$test_image" >/dev/null 2>&1; then
@@ -80,19 +115,24 @@ fi
 docker volume create plasma-city-gocache >/dev/null
 docker run --rm -v plasma-city-gocache:/cache "$test_image" chown "$(id -u):$(id -g)" /cache
 docker run --rm \
+  --cpus "$half_cpus" \
   -u "$(id -u):$(id -g)" \
   -e HOME=/work/.home -e USER=plasma -e LOGNAME=plasma \
+  -e PHASES="$phases" \
+  -e PC_TEST_LOCAL_CPUS="$half_cpus" \
   -e GOCACHE=/cache/go-build \
   -e GOMODCACHE=/cache/go-mod \
   -e GOFLAGS=-buildvcs=false \
+  -e GOTMPDIR=/work/scratch/gotmp \
   -v "$HOME/${remote_dir}:/work/src" \
+  -v "$HOME/${remote_dir}.scratch:/work/scratch" \
   -v plasma-city-gocache:/cache \
   -w /work/src \
   --tmpfs /work/.home:exec,uid="$(id -u)",gid="$(id -g)" \
   --tmpfs /tmp:exec,size=8g \
   --tmpfs /var/tmp:exec,mode=1777,size=8g \
   "$test_image" bash -euo pipefail -c '
-    mkdir -p "$HOME/bin"; export PATH="$HOME/bin:$PATH"
+    mkdir -p "$HOME/bin" "$GOTMPDIR"; export PATH="$HOME/bin:$PATH"
     git config --global user.email test@plasma.local
     git config --global user.name plasma-test
     git config --global init.defaultBranch main
@@ -101,18 +141,49 @@ docker run --rm \
     DOLT_INSTALL_BIN_DIR="$HOME/bin" .github/scripts/install-dolt-archive.sh "$DOLT_VERSION" >/dev/null
     BD_INSTALL_BIN_DIR="$HOME/bin" .github/scripts/install-bd-archive.sh "$BD_VERSION" >/dev/null
     make build
-    make '"$target"'
+    # Each phase runs to completion even if an earlier one failed, and
+    # prints a "remote-test-phase:" line the caller turns into the summary.
+    # Shard logs go under /work/scratch/logs so failing tests can be listed;
+    # test binaries are built under /work/scratch/gotmp (disk, not tmpfs).
+    overall=0
+    for phase in $PHASES; do
+      case "$phase" in
+        unit) cmd="make test-mac" ;;
+        cmd-pc) cmd="make test-cmd-gc-process-parallel" ;;
+        integration) cmd="make test-integration-shards-parallel" ;;
+        target:*) cmd="make ${phase#target:}" ;;
+        *) echo "remote-test: unknown phase $phase" >&2; exit 2 ;;
+      esac
+      logdir="/work/scratch/logs/${phase%%:*}"
+      mkdir -p "$logdir"
+      t0=$(date +%s)
+      echo "=== remote-test phase ${phase}: ${cmd}"
+      if LOCAL_TEST_LOG_DIR="$logdir" $cmd; then st=0; else st=$?; overall=1; fi
+      t1=$(date +%s)
+      if [ "$st" -ne 0 ]; then
+        # Parallel runners print only the head of a failing shard log; list
+        # every failing test from the full shard logs.
+        grep -hE -- "^--- FAIL|^FAIL[[:space:]]|^panic: test timed out" "$logdir"/*.log 2>/dev/null | sort -u || true
+      fi
+      echo "remote-test-phase: ${phase} ${st} $((t1 - t0)) ${cmd}"
+    done
+    exit "$overall"
   '
 REMOTE
-status=$?
+status=${PIPESTATUS[0]}
 set -e
 
 elapsed=$(( $(date +%s) - start ))
 if [ "$keep" -eq 0 ]; then
-  ssh -o BatchMode=yes "$host" "rm -rf ~/${remote_dir}" || true
+  ssh -o BatchMode=yes "$host" "rm -rf ~/${remote_dir} ~/${remote_dir}.scratch" || true
 fi
 
-fails=$(grep -E -- '^--- FAIL|^FAIL\s' "$log" | sort -u | head -20 || true)
+fails=$(grep -E -- '^--- FAIL|^FAIL\s|^panic: test timed out' "$log" | sort -u | head -60 || true)
+phase_rows=$(grep -E '^remote-test-phase:' "$log" | while read -r _ name st secs cmd; do
+  res=$([ "$st" -eq 0 ] && echo PASS || echo "FAIL (exit ${st})")
+  printf '| %s | `%s` | %s | %dm %ds |\n' "$name" "$cmd" "$res" $((secs / 60)) $((secs % 60))
+done)
+[ -n "$phase_rows" ] || phase_rows="| (none) | setup or \`make build\` failed; see log | FAIL | - |"
 result=$([ "$status" -eq 0 ] && echo "PASS" || echo "FAIL (exit ${status})")
 
 summary=$(cat <<EOF
@@ -122,8 +193,12 @@ summary=$(cat <<EOF
 |---|---|
 | commit | \`${sha}\` (${branch}) |
 | host | \`${host}\` · \`${image}\` |
-| command | \`make build && make ${target}\` |
-| time | $((elapsed / 60))m $((elapsed % 60))s |
+| phases | ${phases} |
+| time | $((elapsed / 60))m $((elapsed % 60))s (total, incl. copy and \`make build\`) |
+
+| phase | command | result | time |
+|---|---|---|---|
+${phase_rows}
 EOF
 )
 if [ -n "$fails" ]; then
