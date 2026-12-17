@@ -144,3 +144,23 @@ export const MAIL_COMPOSE = {
     `${alias} 메일함을 보는 중. 이 창에서 보내는 메일은 늘 내 이름으로 나갑니다.`,
   sendFailed: '보내기 실패',
 } as const;
+
+/** 메일 사진 첨부(components/mail/AttachmentDrop.tsx). */
+export const MAIL_ATTACH = {
+  pick: '사진 첨부',
+  hint: '사진을 끌어다 놓거나 붙여넣기(⌘V)해도 됩니다',
+  dropHere: '여기에 놓으면 첨부됩니다',
+  uploading: '올리는 중…',
+  onlyImages: '사진(png·jpg·gif·webp)만 첨부할 수 있습니다',
+  uploadFailed: '사진 올리기 실패',
+  listLabel: '첨부한 사진',
+  remove: '빼기',
+  removeLabel: (name: string) => `첨부 빼기: ${name}`,
+  inMail: '첨부 사진',
+} as const;
+
+/** 쓰던 메일 보존(lib/mailDrafts.ts). */
+export const MAIL_DRAFT = {
+  restored: '쓰던 내용을 불러왔습니다',
+  discard: '쓰던 내용 지우기',
+} as const;

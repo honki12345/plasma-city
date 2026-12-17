@@ -1,6 +1,8 @@
 import { StatusBadge } from '../StatusBadge';
 import { PROMPT_INJECTION_NOTICE } from '../../lib/constants';
 import { MailPartyName } from './MailPartyName';
+import { splitAttachments } from '../../lib/mailAttachments';
+import { MAIL_ATTACH } from '../../lib/ko/mail';
 import type { AttentionSeverity } from '../../attention/compose';
 import type { SupervisorMailItem } from '../../supervisor/mailReads';
 
@@ -11,6 +13,7 @@ export function ThreadMessage({
   message: SupervisorMailItem;
   attentionSeverity?: AttentionSeverity | null;
 }) {
+  const { text, images } = splitAttachments(message.body);
   return (
     <article
       {...attentionAttrs(attentionSeverity)}
@@ -29,8 +32,23 @@ export function ThreadMessage({
       <p className="text-title font-semibold text-fg [overflow-wrap:anywhere]">{message.subject}</p>
       <StatusBadge tone="warn" label={PROMPT_INJECTION_NOTICE} />
       <pre className="text-body whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed text-fg">
-        {message.body}
+        {text}
       </pre>
+      {images.length > 0 && (
+        <ul className="flex flex-wrap gap-3" aria-label={MAIL_ATTACH.inMail}>
+          {images.map((img) => (
+            <li key={img.url}>
+              <a href={img.url} target="_blank" rel="noreferrer" title={img.path}>
+                <img
+                  src={img.url}
+                  alt={img.path.split('/').pop() ?? MAIL_ATTACH.inMail}
+                  className="max-h-60 max-w-full rounded-sm border border-rule bg-surface-tint"
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </article>
   );
 }

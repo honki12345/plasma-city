@@ -16,6 +16,9 @@ import { AgentPanel } from '../components/AgentPanel';
 import { ComposeModal } from '../components/mail/ComposeModal';
 import { MailPartyName } from '../components/mail/MailPartyName';
 import { ThreadMessage } from '../components/mail/ThreadMessage';
+import { AttachmentDrop } from '../components/mail/AttachmentDrop';
+import { bodyWithAttachments, type MailAttachment } from '../lib/mailAttachments';
+import { clearMailDraft, loadMailDraft, saveMailDraft } from '../lib/mailDrafts';
 import { useAgentNames } from '../contexts/AgentNamesContext';
 import { Field } from '../components/Field';
 import { useNow } from '../contexts/NowContext';
@@ -183,6 +186,9 @@ export function MailPage() {
   const [threadLoading, setThreadLoading] = useState(false);
   const openedMessageParam = useRef<string | null>(null);
   const [replyBody, setReplyBody] = useState('');
+  const [replyAttachments, setReplyAttachments] = useState<MailAttachment[]>([]);
+  /** The mail whose reply draft is loaded into the box (null before any open). */
+  const [replyDraftFor, setReplyDraftFor] = useState<string | null>(null);
   const [actionInFlight, setActionInFlight] = useState<MailAction | null>(null);
 
   const [composing, setComposing] = useState(false);
@@ -204,7 +210,11 @@ export function MailPage() {
     async (mail: SupervisorMailItem) => {
       setThreadFor(mail);
       setThreadItems([]);
-      setReplyBody('');
+      // 실수로 닫았다가 다시 열어도 쓰던 답장이 그대로 보이게.
+      const draft = loadMailDraft(`reply:${mail.id}`);
+      setReplyBody(draft?.body ?? '');
+      setReplyAttachments(draft?.attachments ?? []);
+      setReplyDraftFor(mail.id);
       setError(null);
       if (!mail.thread_id) return;
       setThreadLoading(true);
@@ -302,10 +312,12 @@ export function MailPage() {
           setThreadFor(null);
           setThreadItems([]);
         } else {
-          const body = replyBody.trim();
+          const body = bodyWithAttachments(replyBody.trim(), replyAttachments).trim();
           if (body.length === 0) return;
           await replySupervisorMail(message, { body }, operator.operatorWireAlias);
+          clearMailDraft(`reply:${message.id}`);
           setReplyBody('');
+          setReplyAttachments([]);
           // Answered mail leaves the default "to answer" view: mark the
           // original read with the existing read endpoint. The reply already
           // went out, so a failed mark is reported on its own.
@@ -334,8 +346,14 @@ export function MailPage() {
         setActionInFlight(null);
       }
     },
-    [historyLimit, readOnly, refresh, replyBody, threadFor, viewingAs.alias, operator],
+    [historyLimit, readOnly, refresh, replyAttachments, replyBody, threadFor, viewingAs.alias, operator],
   );
+
+  // 쓰는 대로 이 브라우저에 보존(메일마다 따로). 보내면 지운다.
+  useEffect(() => {
+    if (replyDraftFor === null) return;
+    saveMailDraft(`reply:${replyDraftFor}`, { body: replyBody, attachments: replyAttachments });
+  }, [replyDraftFor, replyBody, replyAttachments]);
 
   const columns = useMemo<ReadonlyArray<TableColumn<SupervisorMailItem>>>(
     () => [
@@ -536,7 +554,7 @@ export function MailPage() {
   const replyDisabled =
     readOnly ||
     threadFor === null ||
-    replyBody.trim().length === 0 ||
+    (replyBody.trim().length === 0 && replyAttachments.length === 0) ||
     actionInFlight !== null ||
     !viewingAs.isOperator;
 
@@ -711,17 +729,23 @@ export function MailPage() {
                     ))}
                   </ol>
                 )}
-                <Field label={MAIL.reply} variant="form">
-                  <textarea
-                    value={replyBody}
-                    onChange={(e) => setReplyBody(e.target.value)}
-                    rows={5}
-                    maxLength={16 * 1024}
-                    title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                    disabled={readOnly || !viewingAs.isOperator}
-                    className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y disabled:opacity-50"
-                  />
-                </Field>
+                <AttachmentDrop
+                  attachments={replyAttachments}
+                  onChange={setReplyAttachments}
+                  disabled={readOnly || !viewingAs.isOperator}
+                >
+                  <Field label={MAIL.reply} variant="form">
+                    <textarea
+                      value={replyBody}
+                      onChange={(e) => setReplyBody(e.target.value)}
+                      rows={5}
+                      maxLength={16 * 1024}
+                      title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                      disabled={readOnly || !viewingAs.isOperator}
+                      className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y disabled:opacity-50"
+                    />
+                  </Field>
+                </AttachmentDrop>
                 <div className="flex justify-end">
                   <Button
                     tone="accent"

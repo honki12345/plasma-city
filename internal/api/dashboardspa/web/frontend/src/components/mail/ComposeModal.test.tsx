@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReadOnlyProvider } from '../../contexts/ReadOnlyContext';
-import { MAIL_COMPOSE } from '../../lib/ko/mail';
+import { setActiveCity } from '../../api/cityBase';
+import { MAIL_COMPOSE, MAIL_DRAFT } from '../../lib/ko/mail';
 import { ComposeModal } from './ComposeModal';
 
 const sendMock = vi.hoisted(() => vi.fn());
@@ -36,13 +37,19 @@ function agent(name: string, running: boolean, pack: string | undefined = 'inbox
   return { name, pack, running, pool: undefined };
 }
 
-function renderModal(onSent = vi.fn()) {
-  render(
+function renderModal(onSent = vi.fn(), open = true) {
+  const view = render(
     <ReadOnlyProvider readOnly={false}>
-      <ComposeModal open onClose={vi.fn()} onSent={onSent} />
+      <ComposeModal open={open} onClose={vi.fn()} onSent={onSent} />
     </ReadOnlyProvider>,
   );
-  return onSent;
+  const setOpen = (next: boolean) =>
+    view.rerender(
+      <ReadOnlyProvider readOnly={false}>
+        <ComposeModal open={next} onClose={vi.fn()} onSent={onSent} />
+      </ReadOnlyProvider>,
+    );
+  return Object.assign(onSent, { setOpen });
 }
 
 function fillAndSend() {
@@ -53,6 +60,8 @@ function fillAndSend() {
 
 describe('ComposeModal recipients', () => {
   beforeEach(() => {
+    setActiveCity('test-city');
+    window.localStorage.clear();
     sendMock.mockReset();
     agentsMock.mockReset();
     sendMock.mockResolvedValue({ id: 'm1' });
@@ -137,5 +146,52 @@ describe('ComposeModal recipients', () => {
 
     await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
     expect(sendMock.mock.calls[0]?.[0].to).toBe('inbox.intake');
+  });
+
+  it('keeps a half-written mail when the window is closed by mistake and clears it after sending', async () => {
+    const onSent = renderModal();
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: /verifier/ }));
+    fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.subject), { target: { value: '쓰던 제목' } });
+    fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.body), { target: { value: '쓰던 본문' } });
+
+    onSent.setOpen(false);
+    onSent.setOpen(true);
+
+    expect((await screen.findByLabelText(MAIL_COMPOSE.subject) as HTMLInputElement).value).toBe('쓰던 제목');
+    expect((screen.getByLabelText(MAIL_COMPOSE.body) as HTMLTextAreaElement).value).toBe('쓰던 본문');
+    expect(screen.getByText(MAIL_DRAFT.restored)).toBeTruthy();
+    await waitFor(() =>
+      expect((screen.getByRole('checkbox', { name: /verifier/ }) as HTMLInputElement).checked).toBe(true),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: MAIL_COMPOSE.send }));
+    await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
+
+    onSent.setOpen(false);
+    onSent.setOpen(true);
+    expect((await screen.findByLabelText(MAIL_COMPOSE.subject) as HTMLInputElement).value).toBe('');
+  });
+
+  it('appends attached image paths to the mail body', async () => {
+    window.localStorage.setItem(
+      'pc-mail-draft:test-city:compose',
+      JSON.stringify({
+        subject: '사진',
+        body: '봐 주세요',
+        attachments: [
+          { path: '/c/.pc/mail-attachments/x.png', name: 'x.png', url: '/u/x.png', label: '캡처.png' },
+        ],
+      }),
+    );
+    const onSent = renderModal();
+
+    expect(await screen.findByAltText('캡처.png')).toBeTruthy();
+    await waitFor(() =>
+      expect((screen.getByRole('checkbox', { name: /mayor/ }) as HTMLInputElement).checked).toBe(true),
+    );
+    fireEvent.click(screen.getByRole('button', { name: MAIL_COMPOSE.send }));
+    await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
+    expect(sendMock.mock.calls[0]?.[0].body).toBe('봐 주세요\n\n첨부: /c/.pc/mail-attachments/x.png');
   });
 });
