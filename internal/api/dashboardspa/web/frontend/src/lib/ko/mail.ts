@@ -40,6 +40,8 @@ const ACTION_FAILED: Record<MailActionKey, string> = {
 };
 
 export const MAIL = {
+  /** 메일 글 속 카드 번호 링크의 설명. */
+  openCard: (id: string) => `카드 ${id} 열기`,
   /** 도시 관리 프로그램 controller(자동 점검 order가 보낸 메일)의 표시 이름 — 담당처럼 영어 이름 그대로. */
   controllerSender: 'controller',
   /** controller에 마우스를 올리면 보이는 설명. */
@@ -127,10 +129,8 @@ export const MAIL = {
 export const MAIL_COMPOSE = {
   title: '새 메일',
   forwardTitle: '전달',
-  suggest: '제목 제안 받기',
-  suggestAgain: '다른 제목 제안',
-  suggesting: '제목 만드는 중…',
-  applySuggestionLabel: (subject: string) => `제안한 제목 쓰기: ${subject}`,
+  /** 제목 칸이 비었을 때 보이는 안내. */
+  subjectAuto: '비워 두면 본문을 보고 자동으로 지어요',
   caption: '내 이름으로 보냅니다. 다른 담당 메일함을 보고 있어도 보낸 사람은 바뀌지 않습니다.',
   cancel: COMMON.cancel,
   send: COMMON.send,

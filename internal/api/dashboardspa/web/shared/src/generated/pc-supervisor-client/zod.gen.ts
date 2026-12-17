@@ -850,17 +850,8 @@ export const zMailSendInputBody = z.object({
     body: z.string().optional(),
     from: z.string().optional(),
     rig: z.string().optional(),
-    subject: z.string().min(1),
+    subject: z.string().optional(),
     to: z.string().min(1)
-});
-
-export const zMailSuggestSubjectInputBody = z.object({
-    body: z.string().min(1).max(16384)
-});
-
-export const zMailSuggestSubjectOutputBody = z.object({
-    source: z.enum(['ai', 'cut']),
-    subject: z.string()
 });
 
 export const zMaintenanceRunBody = z.object({
@@ -8901,21 +8892,6 @@ export const zGetV0CityByCityNameMailCountQuery = z.object({
  * OK
  */
 export const zGetV0CityByCityNameMailCountResponse = zMailCountOutputBody;
-
-export const zSuggestMailSubjectBody = zMailSuggestSubjectInputBody;
-
-export const zSuggestMailSubjectHeaders = z.object({
-    'X-GC-Request': z.string().min(1)
-});
-
-export const zSuggestMailSubjectPath = z.object({
-    cityName: z.string().min(1).regex(/\S/)
-});
-
-/**
- * OK
- */
-export const zSuggestMailSubjectResponse = zMailSuggestSubjectOutputBody;
 
 export const zGetV0CityByCityNameMailThreadByIdPath = z.object({
     cityName: z.string().min(1).regex(/\S/),

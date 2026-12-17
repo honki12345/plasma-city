@@ -60,7 +60,7 @@ type MailSendInput struct {
 		Rig     string `json:"rig,omitempty" doc:"Rig name."`
 		From    string `json:"from,omitempty" doc:"Sender name."`
 		To      string `json:"to" doc:"Recipient name." minLength:"1"`
-		Subject string `json:"subject" doc:"Message subject." minLength:"1"`
+		Subject string `json:"subject,omitempty" doc:"Message subject. Empty: the start of the body now, replaced by a title the city's default provider writes from the body (like a new session's title)."`
 		Body    string `json:"body,omitempty" doc:"Message body."`
 	}
 }
@@ -132,21 +132,5 @@ type MailCountOutput struct {
 		Unread        int      `json:"unread" doc:"Unread message count."`
 		Partial       bool     `json:"partial,omitempty" doc:"True when one or more rig providers failed and the counts are not authoritative."`
 		PartialErrors []string `json:"partial_errors,omitempty" doc:"Per-provider errors when partial is true."`
-	}
-}
-
-// MailSuggestSubjectInput is the Huma input for POST /v0/city/{cityName}/mail/suggest-subject.
-type MailSuggestSubjectInput struct {
-	CityScope
-	Body struct {
-		Body string `json:"body" doc:"Mail body to summarize." minLength:"1" maxLength:"16384"`
-	}
-}
-
-// MailSuggestSubjectOutput is the suggested subject.
-type MailSuggestSubjectOutput struct {
-	Body struct {
-		Subject string `json:"subject" doc:"Suggested subject."`
-		Source  string `json:"source" doc:"ai when the city's default provider wrote it, cut when the body was shortened instead." enum:"ai,cut"`
 	}
 }

@@ -233,13 +233,6 @@ func (sm *SupervisorMux) registerCityRoutes() {
 		DefaultStatus: http.StatusCreated,
 		Errors:        []int{http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict},
 	}, (*Server).humaHandleMailSend)
-	cityRegister(sm, huma.Operation{
-		OperationID: "suggest-mail-subject",
-		Method:      http.MethodPost,
-		Path:        "/mail/suggest-subject",
-		Summary:     "Suggest a subject for a mail body",
-		Errors:      []int{http.StatusBadRequest, http.StatusForbidden, http.StatusNotFound},
-	}, (*Server).humaHandleMailSuggestSubject)
 	cityGet(sm, "/mail/count", (*Server).humaHandleMailCount, errorStatuses(http.StatusNotFound, http.StatusServiceUnavailable))
 	cityGet(sm, "/mail/thread/{id}", (*Server).humaHandleMailThread, errorStatuses(http.StatusNotFound, http.StatusServiceUnavailable))
 	cityGet(sm, "/mail/{id}", (*Server).humaHandleMailGet, errorStatuses(http.StatusNotFound, http.StatusServiceUnavailable))

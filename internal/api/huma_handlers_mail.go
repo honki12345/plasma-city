@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beads"
 	"github.com/honki12345/plasma-city/internal/events"
 	"github.com/honki12345/plasma-city/internal/mail"
 	"github.com/honki12345/plasma-city/internal/telemetry"
@@ -390,18 +391,33 @@ func (s *Server) humaHandleMailSend(ctx context.Context, input *MailSendInput) (
 		return nil, apierr.InvalidRequest.Msg("no mail provider available")
 	}
 
+	// No subject: send now under the start of the body, then let the city's
+	// default provider name it from the body in the background (the same
+	// one-shot call that titles a new session).
+	subject := strings.TrimSpace(input.Body.Subject)
+	autoSubject := subject == ""
+	if autoSubject {
+		subject = truncateTitle(input.Body.Body)
+		if subject == "" {
+			return nil, apierr.InvalidRequest.Msg("subject or body is required")
+		}
+	}
+
 	// Idempotency: send at most once per Idempotency-Key. On replay the closure
 	// is skipped entirely, so no duplicate Send, telemetry op, or MailSent event
 	// fires. The helper guarantees the reservation is released on a send error.
 	msg, err := withIdempotency(s.idem, "/v0/mail", input.IdempotencyKey, input.Body,
 		func() (mail.Message, error) {
-			sent, sendErr := mp.Send(input.Body.From, resolved, input.Body.Subject, input.Body.Body)
+			sent, sendErr := mp.Send(input.Body.From, resolved, subject, input.Body.Body)
 			telemetry.RecordMailOp(ctx, "send", sendErr)
 			if sendErr != nil {
 				return mail.Message{}, apierr.Internal.Msg(sendErr.Error())
 			}
 			sent.Rig = input.Body.Rig
 			s.recordMailEvent(events.MailSent, sent.From, sent.ID, input.Body.Rig, &sent)
+			if autoSubject {
+				s.nameMailFromBodyAsync(sent.ID, subject, input.Body.Body)
+			}
 			return sent, nil
 		})
 	if err != nil {
@@ -710,16 +726,38 @@ func (s *Server) humaHandleMailDelete(ctx context.Context, input *MailDeleteInpu
 	return resp, nil
 }
 
-// humaHandleMailSuggestSubject suggests a subject for a mail body with the
-// city's default provider (the same one-shot call that names new sessions),
-// falling back to the shortened body. Read-only: nothing is stored.
-func (s *Server) humaHandleMailSuggestSubject(_ context.Context, input *MailSuggestSubjectInput) (*MailSuggestSubjectOutput, error) {
-	out := &MailSuggestSubjectOutput{}
-	subject, byAI := suggestMailSubject(s.resolveTitleProvider(), input.Body.Body, s.state.CityPath())
-	out.Body.Subject = subject
-	out.Body.Source = "cut"
-	if byAI {
-		out.Body.Source = "ai"
+// nameMailFromBodyAsync replaces a sent mail's stand-in subject (the start of
+// its body) with one the city's default provider writes from the body. It
+// runs after the send returns; on any failure the stand-in stays.
+func (s *Server) nameMailFromBodyAsync(id, standIn, body string) {
+	provider := s.resolveTitleProvider()
+	workDir := s.state.CityPath()
+	go func() {
+		defer func() { _ = recover() }()
+		title, byAI := suggestMailSubject(provider, body, workDir)
+		if !byAI || title == "" || title == standIn {
+			return
+		}
+		if store := s.mailBeadStore(id); store != nil {
+			_ = store.Update(id, beads.UpdateOpts{Title: &title})
+		}
+	}()
+}
+
+// mailBeadStore finds the bead store that holds mail message id.
+func (s *Server) mailBeadStore(id string) beads.Store {
+	if store := s.state.CityBeadStore(); store != nil {
+		if _, err := store.Get(id); err == nil {
+			return store
+		}
 	}
-	return out, nil
+	for _, store := range s.state.BeadStores() {
+		if store == nil {
+			continue
+		}
+		if _, err := store.Get(id); err == nil {
+			return store
+		}
+	}
+	return nil
 }

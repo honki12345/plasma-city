@@ -39,7 +39,6 @@ const baseApi: SupervisorApi = {
   archiveMail: vi.fn(),
   replyMail: vi.fn(),
   sendMail: vi.fn(),
-  suggestMailSubject: vi.fn(),
   mailThread: vi.fn(),
   cityEventStreamUrl: vi.fn(),
   sessionStreamUrl: vi.fn(),
