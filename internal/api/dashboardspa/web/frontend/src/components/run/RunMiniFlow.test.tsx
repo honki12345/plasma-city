@@ -82,4 +82,15 @@ describe('RunMiniFlow', () => {
       'vr-loop',
     ]);
   });
+
+  it('says the implementer is fixing when the loop is on its fix step', () => {
+    const path = [
+      step('구현', 'done'),
+      step('검증', 'current', { helper: 'fix', verdict: '테스트실패' }),
+      step('리뷰', 'current', { helper: 'fix' }),
+      step('반영', 'pending'),
+    ];
+    render(<RunMiniFlow path={path} label="x" />);
+    expect(screen.getByText(RUN_RULES.miniNow('검증·리뷰', '테스트실패', 'fix'))).toBeTruthy();
+  });
 });

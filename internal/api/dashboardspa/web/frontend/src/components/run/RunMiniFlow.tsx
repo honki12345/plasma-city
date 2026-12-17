@@ -33,7 +33,11 @@ function tip(p: PhasePathItem): string {
 
 export function RunMiniFlow({ path, label }: { path: PhasePathItem[]; label: string }) {
   if (path.length === 0) return null;
-  const current = path.find((p) => p.status === 'current');
+  const nowItems = path.filter((p) => p.status === 'current');
+  const current =
+    nowItems.length > 0
+      ? { ...nowItems[0]!, phase: nowItems.map((p) => p.phase).join('·') }
+      : undefined;
   return (
     <div className="mt-3">
       <ol aria-label={RUN_RULES.miniAria(label)} className="flex w-full max-w-3xl items-start">
@@ -79,7 +83,7 @@ export function RunMiniFlow({ path, label }: { path: PhasePathItem[]; label: str
       </ol>
       {current !== undefined && (
         <p className="mt-1 text-label text-fg-muted">
-          {RUN_RULES.miniNow(current.phase, current.verdict)}
+          {RUN_RULES.miniNow(current.phase, current.verdict, current.helper)}
         </p>
       )}
     </div>

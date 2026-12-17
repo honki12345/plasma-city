@@ -289,8 +289,10 @@ export const RUN_RULES = {
   /** 진행 목록 카드의 작은 단계 줄(components/run/RunMiniFlow.tsx). */
   miniAria: (title: string) => `${title} 단계 진행`,
   miniVerdict: '판정',
-  miniNow: (phase: string, verdict: string) =>
-    verdict ? `지금: ${phase} · 마지막 판정 ${verdict}` : `지금: ${phase}`,
+  miniNow: (phase: string, verdict: string, helper?: string) =>
+    `지금: ${phase}${helper === 'fix' ? ' · 구현 담당이 고치는 중' : helper === 'side' ? ' · 곁가지 조사 중' : ''}${
+      verdict ? ` · 마지막 판정 ${verdict}` : ''
+    }`,
   waitingVerdict: '판정 기다리는 중',
   noVerdict: '판정 없음',
   goJump: (phase: string) => `${phase} 단계로 건너뜀`,

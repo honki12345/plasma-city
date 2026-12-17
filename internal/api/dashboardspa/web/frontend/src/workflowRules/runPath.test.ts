@@ -113,3 +113,28 @@ describe('runRulePath', () => {
     expect(dup[0]!.goes).toEqual({ kind: 'end' });
   });
 });
+
+describe('runRulePath current helper steps', () => {
+  const steps = [
+    ...STEPS,
+    {
+      id: 'fix',
+      title: '고치기',
+      kind: 'task',
+      parent: 'vr-loop',
+      metadata: { 'inbox.helper': 'fix' },
+    },
+  ];
+
+  it('marks the loop phases current, with the helper, while the loop is on its fix step', () => {
+    const path = runRulePath(steps, list, { ...CARD, current: ['fix'] });
+    const now = path.filter((p) => p.status === 'current');
+    expect(now.map((p) => p.phase)).toEqual(['검증', '리뷰']);
+    expect(now.every((p) => p.helper === 'fix')).toBe(true);
+  });
+
+  it('marks the phase a side step serves', () => {
+    const path = runRulePath(steps, list, { ...CARD, current: ['implement-side'] });
+    expect(path.filter((p) => p.status === 'current').map((p) => p.phase)).toEqual(['구현']);
+  });
+});
