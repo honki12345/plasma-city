@@ -251,6 +251,24 @@ export function selectBeadsNeedingAttention(
   return rows;
 }
 
+/**
+ * The one attention row for a single card (or null), with the same rules the
+ * badge uses — for the cards tab's request list, which classifies request
+ * cards one at a time against an already indexed context.
+ */
+export function beadAttentionRow(
+  bead: Bead,
+  sessions: readonly BeadAttentionSession[] | undefined,
+  context: WorkflowContext | undefined,
+  nowMs: number,
+): BeadAttentionRow | null {
+  return (
+    waitingHumanRow(bead, nowMs, context) ??
+    readyUnclaimedRow(bead, nowMs) ??
+    progressRow(bead, sessions, context, nowMs)
+  );
+}
+
 // In-progress check: workflow-backed cards are read through their steps; a
 // card with no step/child cards in view keeps the plain per-card check.
 function progressRow(
@@ -612,7 +630,7 @@ function waitWhat(why: WaitReason): string {
 
 // The workflow root and the step/child cards that carry a card's work, or
 // undefined when there are none in view (closed workflow, no children).
-function workflowMembers(
+export function workflowMembers(
   bead: Bead,
   context: WorkflowContext,
 ): { root: Bead | undefined; members: Bead[] } | undefined {

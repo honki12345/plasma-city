@@ -38,6 +38,7 @@
     --ok: 50% 0.085 150; /* Healthy Sage */
     --warn: 60% 0.14 60; /* Caution Ochre */
     --late: 45% 0.16 315; /* Plum — long wait; red/green-safe, paired with ◆ */
+    --done: 45% 0.13 258; /* Ink Blue — finished step (cards tab); never red/green */
 
     color-scheme: light;
     accent-color: oklch(var(--accent));
@@ -54,6 +55,7 @@
     --ok: 70% 0.085 150;
     --warn: 76% 0.14 60;
     --late: 74% 0.13 315;
+    --done: 74% 0.1 258;
 
     color-scheme: dark;
   }
@@ -70,6 +72,7 @@
       --ok: 70% 0.085 150;
       --warn: 76% 0.14 60;
     --late: 74% 0.13 315;
+      --done: 74% 0.1 258;
 
       color-scheme: dark;
     }
