@@ -743,6 +743,10 @@ func makeStoreRefResolver(cityPath string, cfg *config.City) func(string) (beads
 				if rig.Name != name {
 					continue
 				}
+				if rig.UsesCityBeads() {
+					// beads="city": the rig's beads are the city store's.
+					return openStoreAtForCity(cityPath, cityPath)
+				}
 				return openControlStoreAtForCity(rig.Path, cityPath, cfg)
 			}
 			// A rig entry can be removed from city.toml while its workflows
@@ -837,6 +841,10 @@ func sourceWorkflowLockScopeForStoreRef(cityPath string, cfg *config.City, defau
 			for _, rig := range cfg.Rigs {
 				if rig.Name != rigName {
 					continue
+				}
+				if rig.UsesCityBeads() {
+					// Same ledger as the city, so the same lock.
+					return cityPath, true
 				}
 				return rig.Path, true
 			}
@@ -2028,6 +2036,11 @@ func openSourceWorkflowStoreRef(cfg *config.City, cityPath, storeRef string) (co
 		for _, rig := range cfg.Rigs {
 			if rig.Name != rigName {
 				continue
+			}
+			if rig.UsesCityBeads() {
+				// beads="city": the rig owns no store; its workflows are the
+				// city store's, so the selection is the city view.
+				return openSourceWorkflowStoreRef(cfg, cityPath, "city")
 			}
 			rigPath := resolveStoreScopeRoot(cityPath, rig.Path)
 			store, err := openStoreAtForCity(rigPath, cityPath)
