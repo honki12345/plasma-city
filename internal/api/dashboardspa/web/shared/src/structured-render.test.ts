@@ -169,7 +169,7 @@ test('systemEventRows renders kind/category/code/message in order', () => {
     '종류: error',
     '분류: usage_limit',
     '코드: usage_limit_exceeded',
-    "message: You've hit your usage limit.",
+    "메시지: You've hit your usage limit.",
   ]);
 });
 
@@ -435,8 +435,8 @@ test('toolResultSections places appendToolError in the shared preamble for any k
     }),
   );
   assert.equal(sections.kind, 'read');
-  assert.match(sections.body, /error category: file_error/);
-  assert.match(sections.body, /error: no such file/);
+  assert.match(sections.body, /오류 종류: file_error/);
+  assert.match(sections.body, /오류: no such file/);
 });
 
 test('toolResultSections edit prefers an explicit patch string over hunks', () => {

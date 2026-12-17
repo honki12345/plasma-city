@@ -105,18 +105,12 @@ function ActiveSection({
     // not see the runs", not "there are no runs". Never present a degraded
     // read as an empty store; say so in words instead.
     if (summary.lanesPartial === true) {
-      return (
-        <p className="mt-8 text-body text-fg-muted italic">
-          {RUN_MAP.sourcesPartial}
-        </p>
-      );
+      return <p className="mt-8 text-body text-fg-muted italic">{RUN_MAP.sourcesPartial}</p>;
     }
     // Distinguish "nothing at all" from "nothing active but N completed".
     const trailer =
       summary.totalHistorical > 0 ? RUN_MAP.completedTrailer(summary.totalHistorical) : '';
-    return (
-      <p className="mt-8 text-body text-fg-muted italic">{`${RUN_MAP.noActive}${trailer}`}</p>
-    );
+    return <p className="mt-8 text-body text-fg-muted italic">{`${RUN_MAP.noActive}${trailer}`}</p>;
   }
   const shown = expanded ? summary.lanes : summary.lanes.slice(0, MAX_VISIBLE_ACTIVE_LANES);
   // plasmacity-dashboard-7hek: organize active lanes by rig (the run-root store).
@@ -301,9 +295,7 @@ function HistoricalSection({
               aria-controls={HISTORICAL_LIST_ID}
               className="mt-3 text-label uppercase tracking-wider text-fg-faint tnum hover:text-fg focus-mark"
             >
-              {expanded
-                ? RUN_MAP.showFewer
-                : RUN_MAP.showMore(lanes.length - HISTORICAL_PREVIEW)}
+              {expanded ? RUN_MAP.showFewer : RUN_MAP.showMore(lanes.length - HISTORICAL_PREVIEW)}
             </button>
           )}
           {/* plasmacity-dashboard-9w3k: the wire caps historicalLanes at

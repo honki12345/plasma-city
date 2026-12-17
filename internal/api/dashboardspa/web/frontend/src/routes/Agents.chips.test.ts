@@ -132,7 +132,9 @@ describe('buildAgentSynopsis', () => {
 
   it('omits detached from the synopsis when there are no detached agents', () => {
     const rows: AgentResponse[] = [mkAgent('active'), mkAgent('asleep')];
-    expect(buildAgentSynopsis(rows)).not.toContain(AGENTS.synopsisPart('detached', 1).split(' ')[0]);
+    expect(buildAgentSynopsis(rows)).not.toContain(
+      AGENTS.synopsisPart('detached', 1).split(' ')[0],
+    );
   });
 
   it('breaks suspended out as its own count', () => {

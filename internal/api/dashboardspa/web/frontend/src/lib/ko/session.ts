@@ -47,7 +47,8 @@ export const STREAM_BADGE = {
 export const SESSION_PEEK = {
   fetching: '대화 기록 불러오는 중.',
   noTurns: '이 세션에는 아직 주고받은 말이 없습니다.',
-  truncatedBefore: '말 일부가 한 번 길이 또는 전체 길이 한도에서 잘렸습니다. 전체 대화 기록은 터미널에서 ',
+  truncatedBefore:
+    '말 일부가 한 번 길이 또는 전체 길이 한도에서 잘렸습니다. 전체 대화 기록은 터미널에서 ',
   truncatedAfter: ' 명령으로 보세요.',
   streamTitle: (label: string) => `세션 스트림: ${label}`,
   turnCount: (n: number) => `말 ${n}개`,

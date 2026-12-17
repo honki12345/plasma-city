@@ -344,8 +344,7 @@ export function CockpitHomePage() {
           samples={activitySamples}
           available={usageAvailable}
           note={
-            usageNote ??
-            (activitySamples.length === 0 ? COCKPIT.waitingFirstSample : undefined)
+            usageNote ?? (activitySamples.length === 0 ? COCKPIT.waitingFirstSample : undefined)
           }
         />
       </div>

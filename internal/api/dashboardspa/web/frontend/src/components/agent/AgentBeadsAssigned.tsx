@@ -16,7 +16,9 @@ export function AgentBeadsAssigned({
   return (
     <section className="mb-12">
       <header className="flex items-baseline justify-between mb-4">
-        <h2 className="text-label uppercase tracking-wider text-fg-faint">{AGENT_DETAIL.beadsHeading}</h2>
+        <h2 className="text-label uppercase tracking-wider text-fg-faint">
+          {AGENT_DETAIL.beadsHeading}
+        </h2>
         <span className="text-label uppercase tracking-wider text-fg-faint tnum">
           {loading ? '·' : beads.length}
         </span>

@@ -389,7 +389,10 @@ export interface ApiErrorParts {
   kind?: string;
 }
 
-export function apiErrorParts(err: unknown, fallback: string = COMMON.requestFailed): ApiErrorParts {
+export function apiErrorParts(
+  err: unknown,
+  fallback: string = COMMON.requestFailed,
+): ApiErrorParts {
   if (err instanceof ApiClientError) {
     const parts: ApiErrorParts = { message: err.message, status: err.status };
     if (err.kind !== undefined) parts.kind = err.kind;

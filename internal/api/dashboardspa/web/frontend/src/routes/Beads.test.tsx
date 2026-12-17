@@ -285,7 +285,9 @@ describe('BeadsPage', () => {
     expect(closeButton).toBeTruthy();
     fireEvent.click(closeButton as HTMLButtonElement);
 
-    const closeDialog = await screen.findByRole('heading', { name: BEADS.closeTitle('plasmacity-0001') });
+    const closeDialog = await screen.findByRole('heading', {
+      name: BEADS.closeTitle('plasmacity-0001'),
+    });
     const modal = closeDialog.closest('[role="dialog"]');
     expect(modal).toBeTruthy();
     fireEvent.click(within(modal as HTMLElement).getByRole('button', { name: BEADS.closeBead }));

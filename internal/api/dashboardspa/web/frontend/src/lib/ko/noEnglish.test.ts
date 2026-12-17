@@ -19,14 +19,70 @@ const KO_DIR = path.resolve(__dirname);
 export const ALLOWED_WORDS = new Set(
   [
     // 고유 이름
-    'plasma', 'city', 'rex', 'dolt', 'noms', 'git', 'github', 'claude', 'codex', 'gemini',
-    'openai', 'anthropic', 'supervisor', 'sse', 'mcp', 'tmux', 'macos', 'linux', 'jsonl',
+    'plasma',
+    'city',
+    'rex',
+    'dolt',
+    'noms',
+    'git',
+    'github',
+    'claude',
+    'codex',
+    'gemini',
+    'openai',
+    'anthropic',
+    'supervisor',
+    'sse',
+    'mcp',
+    'tmux',
+    'macos',
+    'linux',
+    'jsonl',
     // 단위·약어
-    'kb', 'mb', 'gb', 'tb', 'ms', 'cpu', 'cpus', 'rss', 'pr', 'prs', 'id', 'ids', 'json', 'api',
-    'url', 'ui', 'llm', 'usd', 'pid', 'http', 'https', 'toml', 'html', 'utc', 'ok', 'ai', 'sha',
+    'kb',
+    'mb',
+    'gb',
+    'tb',
+    'ms',
+    'cpu',
+    'cpus',
+    'rss',
+    'pr',
+    'prs',
+    'id',
+    'ids',
+    'json',
+    'api',
+    'url',
+    'ui',
+    'llm',
+    'ci',
+    'mayor',
+    'usd',
+    'pid',
+    'http',
+    'https',
+    'toml',
+    'html',
+    'utc',
+    'ok',
+    'ai',
+    'sha',
     // 명령어·키(화면에 코드로 보이는 것)
-    'pc', 'bd', 'metadata', 'rules_describe', 'in_progress', 'formula', 'formulas', 'mol',
-    'max_attempts', 'needs', 'condition', 'steps', 'check', 'gate',
+    'pc',
+    'bd',
+    'metadata',
+    'rules_describe',
+    'in_progress',
+    'formula',
+    'formulas',
+    'mol',
+    'max_attempts',
+    'needs',
+    'condition',
+    'steps',
+    'check',
+    'gate',
   ].map((w) => w.toLowerCase()),
 );
 
@@ -67,7 +123,11 @@ function sourceFiles(dir: string): string[] {
     if (e.isDirectory()) {
       if (e.name === 'test' || e.name === 'generated' || e.name === 'node_modules') continue;
       out.push(...sourceFiles(p));
-    } else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) && !e.name.endsWith('.d.ts')) {
+    } else if (
+      /\.tsx?$/.test(e.name) &&
+      !/\.test\.tsx?$/.test(e.name) &&
+      !e.name.endsWith('.d.ts')
+    ) {
       out.push(p);
     }
   }
@@ -100,7 +160,12 @@ function scanSource(file: string, src: string, allStrings: boolean): Hit[] {
     const words = englishWords(text);
     if (words.length === 0) return;
     const { line } = sf.getLineAndCharacterOfPosition(node.getStart());
-    hits.push({ file: path.relative(SRC, file), line: line + 1, text: text.trim().slice(0, 80), words });
+    hits.push({
+      file: path.relative(SRC, file),
+      line: line + 1,
+      text: text.trim().slice(0, 80),
+      words,
+    });
   };
   const literalText = (n: ts.Node): string | null => {
     if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return n.text;

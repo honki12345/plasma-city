@@ -43,11 +43,7 @@ export function StatTile({
   note?: string | undefined;
 }) {
   return (
-    <div
-      role="status"
-      aria-label={COCKPIT.reading(label, value)}
-      className="min-w-28 text-center"
-    >
+    <div role="status" aria-label={COCKPIT.reading(label, value)} className="min-w-28 text-center">
       <div aria-hidden className="text-title text-fg tnum">
         {value === null ? '—' : value}
       </div>
@@ -183,10 +179,7 @@ export function PipelineBar({
 }) {
   const widths = pipelineWidths(segments.map((segment) => segment.count));
   return (
-    <div
-      aria-label={COCKPIT.pipelineReading(available)}
-      data-testid="pipeline"
-    >
+    <div aria-label={COCKPIT.pipelineReading(available)} data-testid="pipeline">
       <div className="flex h-3 gap-px overflow-hidden rounded-sm" aria-hidden>
         {segments.map((segment, index) => (
           <span

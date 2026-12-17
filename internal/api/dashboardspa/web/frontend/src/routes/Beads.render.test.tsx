@@ -128,9 +128,9 @@ describe('BeadsPage supervisor reads', () => {
 
     await screen.findByText('direct supervisor bead');
 
-    expect((screen.getByRole('button', { name: BEADS.newBead }) as HTMLButtonElement).disabled).toBe(
-      false,
-    );
+    expect(
+      (screen.getByRole('button', { name: BEADS.newBead }) as HTMLButtonElement).disabled,
+    ).toBe(false);
     expect(screen.queryByText(READ_ONLY_TEXT)).toBeNull();
   });
 

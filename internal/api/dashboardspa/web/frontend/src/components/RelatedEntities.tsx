@@ -183,7 +183,9 @@ function RelatedGroup({
         ))}
       </ul>
       {overflow > 0 && (
-        <p className="text-label uppercase tracking-wider text-fg-faint mt-2">{BEADS.more(overflow)}</p>
+        <p className="text-label uppercase tracking-wider text-fg-faint mt-2">
+          {BEADS.more(overflow)}
+        </p>
       )}
     </div>
   );

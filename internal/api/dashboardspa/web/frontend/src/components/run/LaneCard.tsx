@@ -4,7 +4,7 @@ import type { BadgeSeverity } from '../../attention/compose';
 import { attentionListItemProps } from '../../attention/routeHighlight';
 import { formatRelative } from '../../hooks/time';
 import { beadStatusLabel } from '../../lib/ko/common';
-import { RUN_MAP } from '../../lib/ko/runs';
+import { RUN_MAP, phaseDisplayLabel } from '../../lib/ko/runs';
 import { runDetailHref } from '../../supervisor/runHref';
 import { StageLadder } from './StageLadder';
 
@@ -60,7 +60,7 @@ export function LaneCard({ lane, now, attentionSeverity = null, blocked }: LaneC
     >
       <div className="flex items-baseline justify-between gap-4">
         <span className={`text-label uppercase tracking-wider ${phaseLabelTone(lane.phase)}`}>
-          {lane.phaseLabel}
+          {phaseDisplayLabel(lane.phaseLabel)}
           {lane.stale && (
             <span
               className="ml-2 text-fg-faint"

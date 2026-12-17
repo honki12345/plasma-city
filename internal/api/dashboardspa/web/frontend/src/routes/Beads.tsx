@@ -50,7 +50,11 @@ interface ActionMessage {
 
 const BEAD_CHIPS: ReadonlyArray<FilterChip<SupervisorBead>> = [
   { id: 'open', label: beadStatusLabel('open'), match: (b) => b.status === 'open' },
-  { id: 'in_progress', label: beadStatusLabel('in_progress'), match: (b) => b.status === 'in_progress' },
+  {
+    id: 'in_progress',
+    label: beadStatusLabel('in_progress'),
+    match: (b) => b.status === 'in_progress',
+  },
   { id: 'blocked', label: beadStatusLabel('blocked'), match: (b) => b.status === 'blocked' },
   { id: CLOSED_CHIP_ID, label: beadStatusLabel('closed'), match: (b) => b.status === 'closed' },
 ];
@@ -352,7 +356,8 @@ export function BeadsPage() {
   );
 
   const synopsis = useMemo(
-    () => (hasLoadedBoard ? buildSynopsis(filteredRows, totalShown, rigFilter) : BEADS.loadingBeads),
+    () =>
+      hasLoadedBoard ? buildSynopsis(filteredRows, totalShown, rigFilter) : BEADS.loadingBeads,
     [filteredRows, hasLoadedBoard, totalShown, rigFilter],
   );
 
@@ -554,9 +559,7 @@ export function BeadsPage() {
           </>
         }
       >
-        <p className="text-body text-fg-muted">
-          {BEADS.closeConfirm}
-        </p>
+        <p className="text-body text-fg-muted">{BEADS.closeConfirm}</p>
       </Modal>
 
       <Modal
@@ -609,7 +612,9 @@ export function BeadsPage() {
             </p>
           )}
           <label className="block space-y-2 text-body">
-            <span className="text-label uppercase tracking-wider text-fg-muted">{BEADS.formTitle}</span>
+            <span className="text-label uppercase tracking-wider text-fg-muted">
+              {BEADS.formTitle}
+            </span>
             <input
               value={newTitle}
               onChange={(event) => setNewTitle(event.target.value)}
@@ -618,7 +623,9 @@ export function BeadsPage() {
             />
           </label>
           <label className="block space-y-2 text-body">
-            <span className="text-label uppercase tracking-wider text-fg-muted">{BEADS.formBody}</span>
+            <span className="text-label uppercase tracking-wider text-fg-muted">
+              {BEADS.formBody}
+            </span>
             <textarea
               value={newBody}
               onChange={(event) => setNewBody(event.target.value)}
@@ -643,7 +650,9 @@ export function BeadsPage() {
               </select>
             </label>
             <label className="block space-y-2 text-body">
-              <span className="text-label uppercase tracking-wider text-fg-muted">{BEADS.formAgent}</span>
+              <span className="text-label uppercase tracking-wider text-fg-muted">
+                {BEADS.formAgent}
+              </span>
               <select
                 value={newAgent}
                 onChange={(event) => setNewAgent(event.target.value)}

@@ -40,9 +40,19 @@ export function pipelineWidths(values: readonly number[]): number[] {
 export function pipelineSegments(counts: RunStatusCounts | null): PipelineSegment[] {
   const safe = (value: unknown) => Math.floor(finiteNonNegative(value));
   return [
-    { key: 'pending', label: COCKPIT.pipeline.pending, count: safe(counts?.pending), href: '/runs' },
+    {
+      key: 'pending',
+      label: COCKPIT.pipeline.pending,
+      count: safe(counts?.pending),
+      href: '/runs',
+    },
     { key: 'active', label: COCKPIT.pipeline.active, count: safe(counts?.active), href: '/runs' },
-    { key: 'waiting', label: COCKPIT.pipeline.waiting, count: safe(counts?.waiting), href: '/runs' },
+    {
+      key: 'waiting',
+      label: COCKPIT.pipeline.waiting,
+      count: safe(counts?.waiting),
+      href: '/runs',
+    },
     {
       key: 'canceling',
       label: COCKPIT.pipeline.canceling,

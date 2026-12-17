@@ -189,3 +189,42 @@ export const RUN_SESSION = {
   streamDegraded: '불안정',
   streamSnapshot: '스냅숏',
 } as const;
+
+/**
+ * 진행 줄 머리(phaseLabel)와 단계 사다리 이름(stage.label) → 화면 글자.
+ * 서버(runproj)가 정한 영어 이름표 중 알려진 것만 바꾸고, 모르는 이름(팩이 정한 단계 이름)은 그대로 보인다.
+ */
+const PHASE_LABEL: Record<string, string> = {
+  active: '진행 중',
+  blocked: '막힘',
+  complete: '끝남',
+  failed: '실패',
+  intake: '접수',
+  implementation: '구현',
+  review: '리뷰',
+  approval: '승인',
+  finalization: '마무리',
+  finalize: '마무리',
+  reproduction: '재현',
+  audit: '점검',
+  classify: '분류',
+  'human approval': '사람 승인',
+  publish: '게시',
+  'dispatch fix': '수정 맡기기',
+  'plan approval': '계획 승인',
+  'design review': '설계 리뷰',
+  implement: '구현',
+  'code review': '코드 리뷰',
+  'open pr': 'PR 열기',
+  ci: 'CI',
+  merge: '병합',
+  design: '설계',
+  plan: '계획',
+};
+
+export function phaseDisplayLabel(label: string): string {
+  const key = label.trim().toLowerCase();
+  const round = /^review round (\d+)$/.exec(key);
+  if (round) return `리뷰 ${round[1]}회차`;
+  return PHASE_LABEL[key] ?? label;
+}

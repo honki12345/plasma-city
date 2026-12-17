@@ -17,7 +17,9 @@ export function AgentChatThread({
   return (
     <section className="mt-12">
       <header className="flex items-baseline justify-between mb-4">
-        <h2 className="text-label uppercase tracking-wider text-fg-faint">{AGENT_DETAIL.chatHeading}</h2>
+        <h2 className="text-label uppercase tracking-wider text-fg-faint">
+          {AGENT_DETAIL.chatHeading}
+        </h2>
         <span className="text-label uppercase tracking-wider text-fg-faint tnum">
           {loading ? '·' : messages.length}
         </span>
@@ -32,9 +34,7 @@ export function AgentChatThread({
           {error}
         </p>
       ) : messages.length === 0 ? (
-        <p className="text-body text-fg-muted italic">
-          {AGENT_DETAIL.noMessages}
-        </p>
+        <p className="text-body text-fg-muted italic">{AGENT_DETAIL.noMessages}</p>
       ) : (
         <ul className="space-y-6">
           {messages.map((m) => (

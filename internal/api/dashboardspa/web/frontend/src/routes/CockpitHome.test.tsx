@@ -220,9 +220,7 @@ describe('<CockpitHomePage>', () => {
     render(router(<CockpitHomePage />));
     expect(await screen.findByRole('status', { name: '오늘 모델 호출: 42' })).toBeTruthy();
     expect(screen.getByRole('link', { name: '대기: 2' })).toBeTruthy();
-    expect(
-      screen.getByRole('link', { name: 'deploy: 7단계 중 7단계, 재시도 2회차' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'deploy: 7단계 중 7단계, 재시도 2회차' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Worker: 맥락 65% 사용' })).toBeTruthy();
     expect(screen.getByRole('link', { name: '실시간 소식: 정상, 연결됨' })).toBeTruthy();
   });

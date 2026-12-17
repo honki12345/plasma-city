@@ -104,15 +104,14 @@ export const COCKPIT = {
   reading: (label: string, value: string | number | null) =>
     `${label}: ${value === null ? UNREADABLE : value}`,
   recentModelActivity: '최근 모델 활동',
-  recentActivityReading: (invocations: number) =>
-    `최근 모델 활동: 지금 구간 호출 ${invocations}회`,
+  recentActivityReading: (invocations: number) => `최근 모델 활동: 지금 구간 호출 ${invocations}회`,
   recentActivityUnavailable: `최근 모델 활동: ${UNREADABLE}`,
   samples: (n: number) => `표본 ${n}개`,
   collectingSamples: '표본 모으는 중',
-  pipelineReading: (available: boolean) =>
-    `진행 중인 순서표: ${available ? '현재' : UNREADABLE}`,
+  pipelineReading: (available: boolean) => `진행 중인 순서표: ${available ? '현재' : UNREADABLE}`,
   contextUsed: (label: string, pct: number) => `${label}: 맥락 ${pct}% 사용`,
-  stageOf: (label: string, stage: number, total: number) => `${label}: ${total}단계 중 ${stage}단계`,
+  stageOf: (label: string, stage: number, total: number) =>
+    `${label}: ${total}단계 중 ${stage}단계`,
   retryAttempt: (attempt: number) => `, 재시도 ${attempt}회차`,
   retryShort: (attempt: number) => `재시도 ${attempt}회차`,
   lampReading: (label: string, state: string, value: string) => `${label}: ${state}, ${value}`,

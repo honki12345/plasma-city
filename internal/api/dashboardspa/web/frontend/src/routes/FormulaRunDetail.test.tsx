@@ -240,9 +240,9 @@ describe('FormulaRunDetailPage', () => {
     expect(screen.getByText(/실행 중 3, 끝남 1, 준비됨 1, 건너뜀 1/)).toBeTruthy();
     expect(screen.getByText(/v11 · 순번 91/)).toBeTruthy();
     expect(screen.queryByRole('tab', { name: /diff/i })).toBeNull();
-    expect(screen.getByRole('tab', { name: RUN_SESSION.sessionTab }).getAttribute('aria-controls')).toBe(
-      'run-evidence-panel',
-    );
+    expect(
+      screen.getByRole('tab', { name: RUN_SESSION.sessionTab }).getAttribute('aria-controls'),
+    ).toBe('run-evidence-panel');
     expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(
       'run-evidence-tab-session',
     );
@@ -666,15 +666,17 @@ describe('FormulaRunDetailPage', () => {
   it('keeps the Session tab available so a selected node can explain unresolved sessions', async () => {
     renderPage();
     await screen.findByRole('heading', { name: /adopt pr #42/i });
-    expect((screen.getByRole('tab', { name: RUN_SESSION.sessionTab }) as HTMLButtonElement).disabled).toBe(
-      false,
-    );
+    expect(
+      (screen.getByRole('tab', { name: RUN_SESSION.sessionTab }) as HTMLButtonElement).disabled,
+    ).toBe(false);
 
     fireEvent.click(screen.getByRole('button', { name: /pre-approval ci repair loop/i }));
 
     openSessionTab();
     await screen.findByText(RUN_SESSION.unresolved);
-    const sessionTab = screen.getByRole('tab', { name: RUN_SESSION.sessionTab }) as HTMLButtonElement;
+    const sessionTab = screen.getByRole('tab', {
+      name: RUN_SESSION.sessionTab,
+    }) as HTMLButtonElement;
     expect(sessionTab.disabled).toBe(false);
     expect(sessionTab.getAttribute('aria-disabled')).toBeNull();
   });

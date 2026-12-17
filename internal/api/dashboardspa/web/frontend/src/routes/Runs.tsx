@@ -110,11 +110,7 @@ export function RunsPage() {
               <SseIndicator state={sseState} />
               <span>
                 {lanesPartial ? (
-                  <PartialDataNotice
-                    glyph="◐"
-                    label={RUNS.partial}
-                    title={RUNS.partialTitle}
-                  />
+                  <PartialDataNotice glyph="◐" label={RUNS.partial} title={RUNS.partialTitle} />
                 ) : (
                   <span aria-hidden="true" className="invisible normal-case text-body text-warn">
                     {RUNS.partial}

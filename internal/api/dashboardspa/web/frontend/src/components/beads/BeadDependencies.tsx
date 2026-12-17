@@ -21,7 +21,9 @@ export function BeadDependencies({ node, onOpenBead }: BeadDependenciesProps) {
 
   return (
     <section>
-      <h3 className="text-label uppercase tracking-wider text-fg-faint mb-3">{BEADS.dependencies}</h3>
+      <h3 className="text-label uppercase tracking-wider text-fg-faint mb-3">
+        {BEADS.dependencies}
+      </h3>
       {!hasAny ? (
         <p className="text-body text-fg-muted italic">{BEADS.noDependencies}</p>
       ) : (
@@ -101,7 +103,8 @@ function DepLine({ relation, targetId, targetTitle, onOpenBead }: DepLineProps) 
         </button>
       ) : (
         <span title={BEADS.outsideWindow}>
-          {label} <span className="text-warn text-label uppercase tracking-wider">{BEADS.unresolved}</span>
+          {label}{' '}
+          <span className="text-warn text-label uppercase tracking-wider">{BEADS.unresolved}</span>
         </span>
       )}
     </li>

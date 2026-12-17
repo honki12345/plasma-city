@@ -86,9 +86,7 @@ describe('cockpit instruments', () => {
       </MemoryRouter>,
     );
 
-    expect(
-      screen.getByRole('figure', { name: /최근 모델 활동: 읽을 수 없음/ }),
-    ).toBeTruthy();
+    expect(screen.getByRole('figure', { name: /최근 모델 활동: 읽을 수 없음/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: '대기: 읽을 수 없음' }).textContent).toContain('—');
   });
 
@@ -120,9 +118,7 @@ describe('cockpit instruments', () => {
         />
       </MemoryRouter>,
     );
-    expect(
-      screen.getByRole('link', { name: 'Deploy: 7단계 중 7단계, 재시도 3회차' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Deploy: 7단계 중 7단계, 재시도 3회차' })).toBeTruthy();
   });
 
   it('announces lamp health without relying on color', () => {

@@ -58,9 +58,7 @@ describe('AgentPanel — degraded-state footnote', () => {
     ];
     renderPanel({ buckets, sessionsUnavailable: true });
     fireEvent.click(screen.getByRole('button', { name: AGENT_PANEL.toggleCollapsed }));
-    expect(
-      screen.getByText(AGENT_PANEL.sessionsUnavailable),
-    ).toBeTruthy();
+    expect(screen.getByText(AGENT_PANEL.sessionsUnavailable)).toBeTruthy();
     // The broader copy must NOT appear simultaneously.
     expect(screen.queryByText(AGENT_PANEL.bothUnavailable)).toBeNull();
   });

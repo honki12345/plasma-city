@@ -8,35 +8,35 @@
 
 ## 용어표
 
-| 영어 | 한국어 |
-|---|---|
-| city | 도시 |
-| bead | 카드 |
-| bead store / queue | 카드함 |
-| rig | 저장소 |
-| agent / worker | 담당 |
-| session | 세션 |
-| formula | 순서표 |
-| run (formula run) | 진행 |
-| step / stage | 단계 |
-| iteration / attempt | 회차 |
-| dependencies | 연결 |
-| verdict / outcome | 판정 |
-| human gate / decision | 사람 관문(승인) |
-| pack | 팩 |
-| needs you | 훈기님 차례 |
-| attention | 살필 것 |
-| escalation | 도움 요청 |
-| mail | 메일 |
-| activity / events | 활동 / 사건 |
-| health | 상태 |
-| supervisor | 관리자(supervisor) |
-| sling | 맡기기 |
-| nudge | 재촉 |
-| assignee | 담당 |
+| 영어                                  | 한국어                       |
+| ------------------------------------- | ---------------------------- |
+| city                                  | 도시                         |
+| bead                                  | 카드                         |
+| bead store / queue                    | 카드함                       |
+| rig                                   | 저장소                       |
+| agent / worker                        | 담당                         |
+| session                               | 세션                         |
+| formula                               | 순서표                       |
+| run (formula run)                     | 진행                         |
+| step / stage                          | 단계                         |
+| iteration / attempt                   | 회차                         |
+| dependencies                          | 연결                         |
+| verdict / outcome                     | 판정                         |
+| human gate / decision                 | 사람 관문(승인)              |
+| pack                                  | 팩                           |
+| needs you                             | 훈기님 차례                  |
+| attention                             | 살필 것                      |
+| escalation                            | 도움 요청                    |
+| mail                                  | 메일                         |
+| activity / events                     | 활동 / 사건                  |
+| health                                | 상태                         |
+| supervisor                            | 관리자(supervisor)           |
+| sling                                 | 맡기기                       |
+| nudge                                 | 재촉                         |
+| assignee                              | 담당                         |
 | open / in progress / blocked / closed | 열림 / 진행 중 / 막힘 / 닫힘 |
-| Workers active | 일하는 담당 |
-| read-only | 읽기 전용 |
+| Workers active                        | 일하는 담당                  |
+| read-only                             | 읽기 전용                    |
 
 ## 남기는 영어
 

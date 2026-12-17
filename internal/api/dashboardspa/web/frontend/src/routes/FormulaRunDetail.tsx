@@ -152,10 +152,7 @@ export function FormulaRunDetailPage() {
   }, [warmRunSummary, runId]);
 
   const synopsis = detail
-    ? RUN_DETAIL.synopsis(
-        detail.progress.visibleNodeCount,
-        summarizeNodeStatuses(detail.progress),
-      )
+    ? RUN_DETAIL.synopsis(detail.progress.visibleNodeCount, summarizeNodeStatuses(detail.progress))
     : (initialLoading && !routeError) || unsupported || notFound
       ? undefined
       : RUN_DETAIL.unavailable;
@@ -275,7 +272,9 @@ function RunMetadata({ detail }: { detail: FormulaRunDetailData }) {
   return (
     <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
       <FormulaMeta formula={detail.formula} />
-      {formulaDetail !== null && <Meta label={RUN_DETAIL.metaFormulaDetail} value={formulaDetail} />}
+      {formulaDetail !== null && (
+        <Meta label={RUN_DETAIL.metaFormulaDetail} value={formulaDetail} />
+      )}
       <Meta label={RUN_DETAIL.metaRoot} value={detail.rootBeadId} />
       <Meta label={RUN_DETAIL.metaScope} value={`${detail.scopeKind}:${detail.scopeRef}`} />
       <Meta

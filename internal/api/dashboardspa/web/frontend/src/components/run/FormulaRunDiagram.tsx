@@ -17,9 +17,7 @@ export function FormulaRunDiagram({
   const laneLabels = nodeLaneLabels(detail);
 
   if (nodes.length === 0) {
-    return (
-      <p className="text-body text-fg-muted italic">{RUN_GRAPH.empty}</p>
-    );
+    return <p className="text-body text-fg-muted italic">{RUN_GRAPH.empty}</p>;
   }
 
   return (
