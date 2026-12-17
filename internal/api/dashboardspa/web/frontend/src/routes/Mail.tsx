@@ -50,6 +50,19 @@ import {
   replySupervisorMail,
 } from '../supervisor/mailWrites';
 
+/**
+ * Thread reads list open messages only, so an answered (archived) original
+ * drops out of its own thread. Keep the opened message in the panel, in
+ * created order, so the question stays above the reply just sent.
+ */
+function withOpenedMessage(
+  items: ReadonlyArray<SupervisorMailItem>,
+  opened: SupervisorMailItem,
+): SupervisorMailItem[] {
+  if (items.length === 0 || items.some((m) => m.id === opened.id)) return [...items];
+  return [...items, opened].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+}
+
 /** Body for a list row: newlines folded so two wrapped lines show as much as possible. */
 function mailPreview(body: string): string {
   return body.replace(/\s+/g, ' ').trim();
@@ -265,7 +278,7 @@ export function MailPage() {
       );
       // The operator may have opened another mail while this read was out.
       if (threadForRef.current?.id !== message.id) return;
-      setThreadItems(data.items);
+      setThreadItems(withOpenedMessage(data.items, message));
     } catch {
       // A failed background re-read keeps what is shown; the next event or the
       // refresh button tries again.
@@ -318,16 +331,17 @@ export function MailPage() {
           clearMailDraft(`reply:${message.id}`);
           setReplyBody('');
           setReplyAttachments([]);
-          // Answered mail leaves the default "to answer" view: mark the
-          // original read with the existing read endpoint. The reply already
-          // went out, so a failed mark is reported on its own.
-          if (!message.read) {
-            try {
-              await markSupervisorMailRead(message);
-              setThreadFor({ ...message, read: true });
-            } catch (err) {
-              setError(formatApiError(err, MAIL.replyMarkReadFailed));
-            }
+          // Answering closes the original: archive it (the bead closes), so it
+          // leaves the "to answer" view and a card waiting on it (a work card
+          // blocked by this mail) becomes ready again. "Mark read" alone never
+          // closes it. Archive is idempotent, so a second reply in the same
+          // panel is harmless. The reply already went out, so a failed archive
+          // is reported on its own.
+          try {
+            await archiveSupervisorMail(message);
+            setThreadFor({ ...message, read: true });
+          } catch (err) {
+            setError(formatApiError(err, MAIL.replyArchiveFailed));
           }
           if (message.thread_id) {
             const data = await fetchSupervisorMailThread(
@@ -336,7 +350,7 @@ export function MailPage() {
               operator,
               historyLimit,
             );
-            setThreadItems(data.items);
+            setThreadItems(withOpenedMessage(data.items, message));
           }
         }
         await refresh();
@@ -346,7 +360,16 @@ export function MailPage() {
         setActionInFlight(null);
       }
     },
-    [historyLimit, readOnly, refresh, replyAttachments, replyBody, threadFor, viewingAs.alias, operator],
+    [
+      historyLimit,
+      readOnly,
+      refresh,
+      replyAttachments,
+      replyBody,
+      threadFor,
+      viewingAs.alias,
+      operator,
+    ],
   );
 
   // 쓰는 대로 이 브라우저에 보존(메일마다 따로). 보내면 지운다.
