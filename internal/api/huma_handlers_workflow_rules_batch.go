@@ -284,6 +284,9 @@ func workflowUniqueIDs(ids []string, known func(string) bool) []string {
 // class wrappers), outermost first. Optional batch capabilities are not
 // promoted through those wrappers, so the batch reads look for the first layer
 // that has them. Reading below the cache is what the live handle does anyway.
+//
+// residency:allow — the wrapper layers of ONE store already chosen by
+// workflowStores, not an enumeration of stores; nothing is routed here.
 func workflowStoreLayers(store beads.Store) []beads.Store {
 	var layers []beads.Store
 	for i := 0; store != nil && i < 8; i++ {
