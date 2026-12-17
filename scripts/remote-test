@@ -126,6 +126,17 @@ if [ "$mode" = affected ]; then
 fi
 start=$(date +%s)
 
+# The suite writes tens of GB of temp cities (GOTMPDIR under ~, /tmp and
+# /var/tmp volumes under docker's root). On a nearly full shared disk it
+# fails with ENOSPC and crowds out everyone else, so refuse to start below
+# REMOTE_TEST_MIN_FREE_GB (default 30) on either filesystem.
+min_free_gb="${REMOTE_TEST_MIN_FREE_GB:-30}"
+free_gb=$(host_cmd "df -P -BG ~ \$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /) | awk 'NR > 1 {gsub(\"G\", \"\", \$4); print \$4}' | sort -n | head -1")
+if [ -n "$free_gb" ] && [ "$free_gb" -lt "$min_free_gb" ]; then
+  echo "remote-test: ${host} has only ${free_gb}G free (< ${min_free_gb}G); use another --host" >&2
+  exit 3
+fi
+
 # The scratch dir holds GOTMPDIR, shard logs and the runner's own helper
 # scripts; 0755 so no ancestor is group-writable (the managed-dolt permission
 # tests refuse such ancestors). /tmp and /var/tmp are per-run docker volumes.
