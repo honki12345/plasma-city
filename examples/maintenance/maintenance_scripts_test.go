@@ -9502,7 +9502,7 @@ func gateSweepEnv(t *testing.T) (binDir, bdLog string, env map[string]string) {
 	return binDir, bdLog, env
 }
 
-func TestGateSweepInvokesTimerAndGhGateChecks(t *testing.T) {
+func TestGateSweepInvokesTimerGhAndBeadGateChecks(t *testing.T) {
 	binDir, bdLog, env := gateSweepEnv(t)
 	writeExecutable(t, filepath.Join(binDir, "bd"), `#!/bin/sh
 printf '%s\n' "$*" >> "$BD_LOG"
@@ -9519,14 +9519,20 @@ exit 0
 	for _, want := range []string{
 		"gate check --type=timer --escalate",
 		"gate check --type=gh --escalate",
+		"gate check --type=bead",
 	} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("missing %q in bd log:\n%s", want, s)
 		}
 	}
+	// Bead gates never escalate, and bd's escalation shells out to a `gt`
+	// binary Plasma City does not ship — keep the bead check plain.
+	if strings.Contains(s, "--type=bead --escalate") {
+		t.Fatalf("bead gate check should not pass --escalate; bd log:\n%s", s)
+	}
 }
 
-func TestGateSweepSkipsBeadAndUnsupportedGateTypes(t *testing.T) {
+func TestGateSweepSkipsUnsupportedGateTypes(t *testing.T) {
 	binDir, bdLog, env := gateSweepEnv(t)
 	writeExecutable(t, filepath.Join(binDir, "bd"), `#!/bin/sh
 printf '%s\n' "$*" >> "$BD_LOG"
@@ -9545,16 +9551,20 @@ exit 0
 	if !strings.Contains(s, "gate check") {
 		t.Fatalf("gate-sweep should call `bd gate check` at least once; bd log:\n%s", s)
 	}
-	// bead-type is no-op upstream (beads v1.0.2 multi-rig removal); the
-	// script intentionally skips it. condition-type doesn't exist at all.
-	for _, banned := range []string{"type=bead", "type=condition"} {
+	// condition-type doesn't exist at all. human gates are resolved by
+	// people, never by the sweep.
+	for _, banned := range []string{"type=condition", "type=human"} {
 		if strings.Contains(s, banned) {
 			t.Fatalf("gate-sweep should not invoke %q; bd log:\n%s", banned, s)
 		}
 	}
-	// gate list is the broken pre-fix call shape (pc-mrg). Must not regress.
-	if strings.Contains(s, "gate list") {
-		t.Fatalf("gate-sweep should call `gate check`, not `gate list`; bd log:\n%s", s)
+	// gate list as the evaluator is the broken pre-fix call shape (pc-mrg).
+	// The only allowed gate list is the JSON enumeration that feeds the wisp
+	// bead-gate sweep; timer/gh/bead evaluation must stay on gate check.
+	for _, line := range strings.Split(s, "\n") {
+		if strings.Contains(line, "gate list") && !strings.Contains(line, "--json") {
+			t.Fatalf("gate-sweep should call `gate check`, not `gate list`; bd log:\n%s", s)
+		}
 	}
 }
 
@@ -9583,6 +9593,123 @@ esac
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("gate-sweep should exit 0 when only the gh-gate bd call fails (|| true is load-bearing for fresh cities without gh auth); got %v\n%s", err, out)
+	}
+}
+
+// gateSweepWispStub is a bd stub for the wisp bead-gate sweep: `gate list`
+// returns GATES_JSON, `show <id>` answers from SHOW_<id with - as _> ("closed",
+// "open", "missing" or "broken"), and every call is logged to BD_LOG.
+const gateSweepWispStub = `#!/bin/sh
+printf '%s\n' "$*" >> "$BD_LOG"
+case "$1 $2" in
+  "gate list") printf '%s\n' "$GATES_JSON"; exit 0 ;;
+  "gate check") exit 0 ;;
+  "gate resolve") exit 0 ;;
+esac
+if [ "$1" = show ]; then
+  key="SHOW_$(printf '%s' "$2" | tr '-' '_')"
+  eval "state=\${$key:-}"
+  echo "pc bd: answering from the city store" >&2
+  case "$state" in
+    closed|open) printf '[{"id":"%s","status":"%s"}]\n' "$2" "$state"; exit 0 ;;
+    missing) echo "Issue $2 not found" >&2; exit 1 ;;
+    *) echo "bd: database is locked" >&2; exit 1 ;;
+  esac
+fi
+exit 0
+`
+
+// TestGateSweepResolvesBeadGatesAwaitingWisps: bd's own bead-gate check
+// reads the issues table only, so gates awaiting mail (ephemeral message
+// beads, <prefix>-wisp-* ids) are closed by the script through `pc bd show`.
+func TestGateSweepResolvesBeadGatesAwaitingWisps(t *testing.T) {
+	binDir, bdLog, env := gateSweepEnv(t)
+	writeExecutable(t, filepath.Join(binDir, "bd"), gateSweepWispStub)
+	env["GATES_JSON"] = `[
+ {"id":"ca-g1","await_type":"bead","await_id":"ca-wisp-closed"},
+ {"id":"ca-g2","await_type":"bead","await_id":"ca-wisp-open"},
+ {"id":"ca-g3","await_type":"bead","await_id":"ca-wisp-missing"},
+ {"id":"ca-g4","await_type":"bead","await_id":"ca-card"},
+ {"id":"ca-g5","await_type":"bead","await_id":"rig:ca-wisp-routed"},
+ {"id":"ca-g6","await_type":"timer","await_id":""}
+]`
+	env["SHOW_ca_wisp_closed"] = "closed"
+	env["SHOW_ca_wisp_open"] = "open"
+	env["SHOW_ca_wisp_missing"] = "missing"
+
+	runScript(t, coreScriptPath("gate-sweep.sh"), env)
+
+	log, err := os.ReadFile(bdLog)
+	if err != nil {
+		t.Fatalf("ReadFile(bd log): %v", err)
+	}
+	s := string(log)
+	for _, want := range []string{
+		"gate resolve ca-g1 --reason bead ca-wisp-closed closed",
+		"gate resolve ca-g3 --reason bead ca-wisp-missing gone",
+	} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("missing %q in bd log:\n%s", want, s)
+		}
+	}
+	for _, banned := range []string{
+		"gate resolve ca-g2", // awaited mail still open
+		"show ca-card",       // issues-table bead: bd's own check handles it
+		"gate resolve ca-g4",
+		"show rig:", // routed bead: bd's own check handles it
+		"gate resolve ca-g5",
+		"gate resolve ca-g6", // not a bead gate
+	} {
+		if strings.Contains(s, banned) {
+			t.Fatalf("gate-sweep should not run %q; bd log:\n%s", banned, s)
+		}
+	}
+}
+
+// TestGateSweepKeepsWispGateWhenShowFails: a show failure that is not
+// "not found" (locked store, server down) must leave the gate pending and
+// fail the order so the controller log shows it.
+func TestGateSweepKeepsWispGateWhenShowFails(t *testing.T) {
+	binDir, bdLog, env := gateSweepEnv(t)
+	writeExecutable(t, filepath.Join(binDir, "bd"), gateSweepWispStub)
+	env["GATES_JSON"] = `[{"id":"ca-g1","await_type":"bead","await_id":"ca-wisp-x"}]`
+	env["SHOW_ca_wisp_x"] = "broken"
+
+	cmd := exec.Command(coreScriptPath("gate-sweep.sh"))
+	cmd.Env = mergeTestEnv(env)
+	out, err := cmd.CombinedOutput()
+	if err == nil {
+		t.Fatalf("gate-sweep should exit non-zero when the awaited wisp cannot be read; got success\n%s", out)
+	}
+	log, _ := os.ReadFile(bdLog)
+	if strings.Contains(string(log), "gate resolve") {
+		t.Fatalf("gate-sweep should not resolve a gate it could not check; bd log:\n%s", log)
+	}
+}
+
+// TestGateSweepPropagatesBeadGateBdFailures: bead-gate evaluation is
+// local-only like timer gates, so its failures must reach the controller
+// log too (no '|| true').
+func TestGateSweepPropagatesBeadGateBdFailures(t *testing.T) {
+	binDir, _, env := gateSweepEnv(t)
+	writeExecutable(t, filepath.Join(binDir, "bd"), `#!/bin/sh
+case "$*" in
+  *--type=bead*)
+    echo "bd: simulated bead-gate failure" >&2
+    exit 1
+    ;;
+  *)
+    exit 0
+    ;;
+esac
+`)
+
+	script := coreScriptPath("gate-sweep.sh")
+	cmd := exec.Command(script)
+	cmd.Env = mergeTestEnv(env)
+	out, err := cmd.CombinedOutput()
+	if err == nil {
+		t.Fatalf("gate-sweep should exit non-zero when the bead-gate bd call fails; got success\n%s", out)
 	}
 }
 
