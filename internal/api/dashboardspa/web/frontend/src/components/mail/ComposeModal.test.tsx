@@ -38,7 +38,7 @@ function agent(name: string, running: boolean, pack: string | undefined = 'inbox
 
 function renderModal(onSent = vi.fn()) {
   render(
-    <ReadOnlyProvider>
+    <ReadOnlyProvider readOnly={false}>
       <ComposeModal open onClose={vi.fn()} onSent={onSent} />
     </ReadOnlyProvider>,
   );
