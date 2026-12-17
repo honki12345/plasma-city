@@ -20,6 +20,7 @@ export interface MailAttachment {
 export const MAIL_ATTACH_DIR_MARKER = '/.pc/mail-attachments/';
 export const MAIL_ATTACH_ACCEPT = 'image/png,image/jpeg,image/gif,image/webp';
 const ATTACH_LINE_PREFIX = '첨부: ';
+const UPLOAD_TIMEOUT_MS = 30_000;
 
 export function isAttachableImage(file: File): boolean {
   return MAIL_ATTACH_ACCEPT.split(',').includes(file.type);
@@ -35,6 +36,8 @@ export async function uploadMailAttachment(file: File): Promise<MailAttachment> 
     headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-GC-Request': 'dashboard' },
     credentials: 'same-origin',
     body: file,
+    // 도시가 막 다시 뜨는 중이면 응답이 늦다 — 「올리는 중」에 멈춰 있지 않게 30초에 끊는다.
+    signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
   });
   if (!res.ok) {
     const text = await res.text();

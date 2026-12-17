@@ -120,19 +120,19 @@ export function AttachmentDrop({
       {attachments.length > 0 && (
         <ul className="flex flex-wrap gap-3" aria-label={MAIL_ATTACH.listLabel}>
           {attachments.map((a) => (
-            <li key={a.name} className="w-28 space-y-1">
+            <li key={a.name} className="w-36 space-y-1">
               <img
                 src={a.url}
                 alt={a.label}
-                className="h-20 w-28 rounded-sm border border-rule object-cover bg-surface-tint"
+                className="h-24 w-36 rounded-sm border border-rule object-cover bg-surface-tint"
               />
               <div className="flex items-center justify-between gap-1">
-                <span className="truncate text-caption text-fg-muted" title={a.path}>
+                <span className="min-w-0 truncate text-caption text-fg-muted" title={a.path}>
                   {a.label}
                 </span>
                 <button
                   type="button"
-                  className="text-caption text-accent hover:underline disabled:opacity-50"
+                  className="shrink-0 whitespace-nowrap text-caption text-accent hover:underline disabled:opacity-50"
                   disabled={disabled}
                   aria-label={MAIL_ATTACH.removeLabel(a.label)}
                   onClick={() => onChange(attachments.filter((x) => x.name !== a.name))}
