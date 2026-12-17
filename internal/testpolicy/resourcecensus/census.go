@@ -125,8 +125,8 @@ var bootstrapPolicy = Ledger{
 		{
 			Scope:           ScopeAll,
 			Resource:        ResourceSubprocess,
-			BaselineCalls:   655,
-			BaselineFiles:   183,
+			BaselineCalls:   656,
+			BaselineFiles:   184,
 			ReportedCalls:   495,
 			ReportedFiles:   135,
 			OwnerBead:       "ga-cp3hwi",
@@ -166,8 +166,8 @@ var bootstrapPolicy = Ledger{
 		{
 			Scope:           ScopeUntagged,
 			Resource:        ResourceSubprocess,
-			BaselineCalls:   456,
-			BaselineFiles:   123,
+			BaselineCalls:   457,
+			BaselineFiles:   124,
 			ReportedCalls:   380,
 			ReportedFiles:   98,
 			OwnerBead:       "ga-cp3hwi",
@@ -321,6 +321,17 @@ var bootstrapPolicy = Ledger{
 		},
 	},
 	Medium: []MediumOwner{
+		{
+			PackageDir:      "internal/bootstrap/packs/core",
+			PackageName:     "core",
+			Owner:           "TestPiNotifierUnderNode",
+			Resources:       []Resource{ResourceSubprocess},
+			OwnerBead:       "ga-cp3hwi",
+			Invariant:       "the Pi extension notifier proof is a checked Medium subprocess owner",
+			ResourceOwner:   "node is confined to TestPiNotifierUnderNode, which exists to execute the shipped pc-hooks.js under node with a fake Pi API and a fake pc in temp dirs: the notifier is JavaScript, so only a real node run proves it delivers nudges, mail and routed work",
+			MigrationTarget: "P0.4b",
+			Expires:         "2026-12-31",
+		},
 		{
 			PackageDir:      "internal/api",
 			PackageName:     "api",

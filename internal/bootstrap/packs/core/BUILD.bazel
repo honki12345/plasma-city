@@ -82,6 +82,7 @@ go_test(
         "pack_assets_test.go",
         "pack_formulas_test.go",
         "pack_orders_test.go",
+        "pi_notifier_test.go",
         "testenv_import_test.go",
     ],
     data = glob(
