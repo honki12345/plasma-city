@@ -32,8 +32,6 @@ interface Recipient {
   template: string;
   /** 화면에 보이는 이름(팩 접두사 없이, 예 mayor). */
   label: string;
-  /** 지금 떠 있는지. */
-  running: boolean;
 }
 
 async function loadRecipients(): Promise<Recipient[]> {
@@ -48,7 +46,6 @@ async function loadRecipients(): Promise<Recipient[]> {
     out.push({
       template,
       label: stripPackPrefix(template, agent.pack),
-      running: agent.running,
     });
   }
   return out;
@@ -87,7 +84,7 @@ export function ComposeModal({ open, onClose, onSent }: ComposeModalProps) {
     setBody(draft?.body ?? '');
     setAttachments(draft?.attachments ?? []);
     setRestored(draft !== null);
-    const draftHasPicked = draft?.picked !== undefined;
+    const draftHasPicked = (draft?.picked?.length ?? 0) > 0;
     if (draftHasPicked) setPicked(new Set(draft?.picked));
     else setPicked(new Set());
     setError(null);
@@ -223,29 +220,43 @@ export function ComposeModal({ open, onClose, onSent }: ComposeModalProps) {
         <Field label={MAIL_COMPOSE.to} variant="form">
           <div className="space-y-2">
             {recipients.length > 0 && (
-              <ul className="space-y-1" aria-label={MAIL_COMPOSE.recipients}>
-                {recipients.map((r) => (
-                  <li key={r.template}>
-                    <label className="flex items-baseline gap-2 text-body text-fg cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={picked.has(r.template)}
-                        onChange={(e) =>
-                          setPicked((prev) => {
-                            const next = new Set(prev);
-                            if (e.target.checked) next.add(r.template);
-                            else next.delete(r.template);
-                            return next;
-                          })
-                        }
-                      />
-                      <span title={r.template}>{r.label}</span>
-                      <span className="text-caption text-fg-muted">
-                        {r.running ? MAIL_COMPOSE.statusRunning : MAIL_COMPOSE.statusOnDemand}
-                      </span>
-                    </label>
-                  </li>
-                ))}
+              <ul
+                className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                aria-label={MAIL_COMPOSE.recipients}
+              >
+                {recipients.map((r) => {
+                  const on = picked.has(r.template);
+                  return (
+                    <li key={r.template}>
+                      <label
+                        title={r.template}
+                        className={`flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-md border px-3 text-body transition-colors select-none focus-within:ring-2 focus-within:ring-accent/40 ${
+                          on
+                            ? 'border-accent bg-accent/10 font-semibold text-accent'
+                            : 'border-rule bg-surface text-fg hover:border-fg-muted'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          checked={on}
+                          onChange={(e) =>
+                            setPicked((prev) => {
+                              const next = new Set(prev);
+                              if (e.target.checked) next.add(r.template);
+                              else next.delete(r.template);
+                              return next;
+                            })
+                          }
+                        />
+                        <span aria-hidden="true" className="w-3 text-center">
+                          {on ? '✓' : ''}
+                        </span>
+                        <span className="truncate">{r.label}</span>
+                      </label>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             <input

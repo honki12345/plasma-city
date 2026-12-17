@@ -131,9 +131,7 @@ export const MAIL_COMPOSE = {
   fromReadingAs: (operator: string) =>
     `${operator} (다른 담당 메일함을 보고 있어도 보낸 사람은 그대로)`,
   to: '받는 사람',
-  recipients: '받을 담당 고르기(여러 명 가능)',
-  statusRunning: '떠 있음 · 바로 읽음',
-  statusOnDemand: '일이 있을 때만 떠서 읽음',
+  recipients: '받을 담당',
   toPlaceholder: '목록에 없으면 직접 입력',
   /** 일부에게만 갔을 때 어디로 갔고 어디가 실패했는지. */
   partialResult: (sent: ReadonlyArray<string>, failed: ReadonlyArray<string>) =>
