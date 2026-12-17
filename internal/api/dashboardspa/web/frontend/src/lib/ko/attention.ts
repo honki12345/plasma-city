@@ -3,13 +3,13 @@
 
 export const ATTENTION = {
   // 패널·배지
-  panelTitle: '훈기님 차례',
+  panelTitle: '내 차례',
   moreIn: (count: number, domain: string) => `${domain} ${count}개 더`,
   severityWord: { attention: '살필 것', watch: '지켜볼 것' } as Record<string, string>,
   navBadgeLabel: (domain: string, severityWord: string, total: number) =>
     `${domain}: ${severityWord} ${total}개`,
 
-  // 담당 — 훈기님 차례 이유와 할 일
+  // 담당 — 내 차례 이유와 할 일
   agentReason: {
     'awaiting-input': '입력 기다림',
     errored: '오류',

@@ -35,7 +35,7 @@ describe('AttentionSummaryPanel', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { name: '훈기님 차례' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '내 차례' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Run blocked' }).getAttribute('href')).toBe(
       '/city/test-city/runs',
     );

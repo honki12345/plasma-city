@@ -114,7 +114,7 @@ function needsYouDetail(
 
 /** First non-empty line of the prompt, for a one-line row detail. */
 function promptLine(prompt: string | undefined): string {
-  if (prompt === undefined) return '훈기님 결정을 기다립니다.';
+  if (prompt === undefined) return '내 결정을 기다립니다.';
   const firstLine = prompt.split('\n', 1)[0]?.trim() ?? '';
-  return firstLine.length > 0 ? firstLine : '훈기님 결정을 기다립니다.';
+  return firstLine.length > 0 ? firstLine : '내 결정을 기다립니다.';
 }

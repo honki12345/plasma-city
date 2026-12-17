@@ -290,8 +290,12 @@ async function fetchMailAttention(
       operator,
       DEFAULT_MAIL_HISTORY_LIMIT,
     );
+    // Mail the operator already answered (a later reply of theirs sits in the
+    // thread) is not waiting on them, even while still unread — the Mail page's
+    // default "to answer" view hides the same set.
+    const answered = new Set(list.answered_ids ?? []);
     return {
-      items: list.items ?? [],
+      items: (list.items ?? []).filter((m) => !answered.has(m.id)),
       nowMs: Date.now(),
       partial: list.partial === true,
     };

@@ -1,3 +1,4 @@
+import { isPoolWorkerSender } from 'gas-city-dashboard-shared';
 import type { MailListBody, Message } from 'gas-city-dashboard-shared/pc-supervisor';
 import { activeCityOrThrow } from '../api/cityBase';
 import { SupervisorApiError, supervisorApi } from './client';
@@ -34,7 +35,16 @@ export type SupervisorMailList = Omit<MailListBody, 'items'> & {
   upstream_total?: number;
   upstream_fetched?: number;
   fetch_limit?: number;
+  /**
+   * Ids of inbox messages the mailbox owner has already answered: a later
+   * message from the owner sits in the same thread (or replies to it directly).
+   * Only computed for the inbox box. The default "to answer" view hides these.
+   */
+  answered_ids?: string[];
 };
+
+/** At most this many thread reads per list read when checking older unread mail. */
+const MAX_ANSWERED_THREAD_LOOKUPS = 20;
 
 export async function listSupervisorMail(
   box: SupervisorMailBox,
@@ -45,18 +55,126 @@ export async function listSupervisorMail(
   nowMs: number = Date.now(),
 ): Promise<SupervisorMailList> {
   const cityName = activeCityOrThrow('list supervisor mail');
-  const mailList = await supervisorApi().listMail(cityName, { limit });
-  const rawItems = mailList.items ?? [];
+  const api = supervisorApi();
+  // The default read returns unread mail only. Read mail (including the
+  // operator's own replies once the agent has read them) comes from the same
+  // list with status=all, so the read chip, the sent box, and the "already
+  // answered" check can see it. That second read is best-effort: when it
+  // fails the unread inbox still works as before.
+  const [mailList, history] = await Promise.all([
+    api.listMail(cityName, { limit }),
+    api.listMail(cityName, { limit, status: 'all' }).catch(() => null),
+  ]);
+  const unreadItems = mailList.items ?? [];
+  const historyItems = history?.items ?? [];
+  const rawItems = dedupeById([...unreadItems, ...historyItems]);
+  const owner = supervisorMailAlias(alias, operator);
   const filtered = filterByClockWindow(filterByBox(rawItems, box, alias, operator), window, nowMs);
   filtered.sort(sortNewestFirst);
+  const answeredIds =
+    box === 'inbox'
+      ? await findAnsweredMail(
+          cityName,
+          rawItems,
+          filtered,
+          owner,
+          historyWindowStart(history, limit),
+        )
+      : undefined;
   return {
     ...mailList,
+    ...(history?.partial === true ? { partial: true } : {}),
     items: filtered,
     total: filtered.length,
     upstream_total: rawItems.length,
     upstream_fetched: rawItems.length,
     fetch_limit: limit,
+    ...(answeredIds === undefined ? {} : { answered_ids: [...answeredIds] }),
   };
+}
+
+/**
+ * Inbox messages (addressed to `owner`) that `owner` has already answered:
+ * the owner sent a message in the same thread after it, or replied to it
+ * directly. Pure over the messages it is given.
+ */
+export function answeredMailIds(
+  items: ReadonlyArray<SupervisorMailItem>,
+  owner: string,
+): Set<string> {
+  const me = owner.toLowerCase();
+  const lastReplyMs = new Map<string, number>();
+  const repliedTo = new Set<string>();
+  for (const m of items) {
+    if (m.from.toLowerCase() !== me) continue;
+    if (m.reply_to) repliedTo.add(m.reply_to);
+    if (!m.thread_id) continue;
+    const at = timeMs(m.created_at);
+    const prev = lastReplyMs.get(m.thread_id);
+    if (prev === undefined || at > prev) lastReplyMs.set(m.thread_id, at);
+  }
+  const answered = new Set<string>();
+  for (const m of items) {
+    if (m.to.toLowerCase() !== me || m.from.toLowerCase() === me) continue;
+    if (repliedTo.has(m.id)) {
+      answered.add(m.id);
+      continue;
+    }
+    const last = m.thread_id ? lastReplyMs.get(m.thread_id) : undefined;
+    if (last !== undefined && last > timeMs(m.created_at)) answered.add(m.id);
+  }
+  return answered;
+}
+
+/**
+ * Oldest timestamp the status=all read still covers, or null when no thread
+ * reads are needed: that read returned everything (fewer rows than the limit,
+ * so every reply newer than an unread message is already in hand) or it failed
+ * (then the inbox degrades to the plain unread view).
+ */
+function historyWindowStart(history: MailListBody | null, limit: number): number | null {
+  if (history === null) return null;
+  const items = history.items ?? [];
+  if (items.length < limit) return null;
+  let oldest = Number.POSITIVE_INFINITY;
+  for (const m of items) oldest = Math.min(oldest, timeMs(m.created_at));
+  return oldest;
+}
+
+async function findAnsweredMail(
+  cityName: string,
+  known: ReadonlyArray<SupervisorMailItem>,
+  inbox: ReadonlyArray<SupervisorMailItem>,
+  owner: string,
+  windowStartMs: number | null,
+): Promise<Set<string>> {
+  const answered = answeredMailIds(known, owner);
+  if (windowStartMs === null) return answered;
+  // Unread mail older than the status=all window may have an answer the list
+  // did not return. Read those threads (existing thread endpoint), bounded.
+  const threadIds: string[] = [];
+  for (const m of inbox) {
+    if (m.read || answered.has(m.id) || !m.thread_id || isPoolWorkerSender(m.from)) continue;
+    if (timeMs(m.created_at) >= windowStartMs) continue;
+    if (threadIds.includes(m.thread_id)) continue;
+    threadIds.push(m.thread_id);
+    if (threadIds.length >= MAX_ANSWERED_THREAD_LOOKUPS) break;
+  }
+  if (threadIds.length === 0) return answered;
+  const threads = await Promise.allSettled(
+    threadIds.map((id) => supervisorApi().mailThread(cityName, id)),
+  );
+  const extra: SupervisorMailItem[] = [];
+  for (const t of threads) {
+    if (t.status === 'fulfilled') extra.push(...(t.value.items ?? []));
+  }
+  for (const id of answeredMailIds(dedupeById([...inbox, ...extra]), owner)) answered.add(id);
+  return answered;
+}
+
+function timeMs(iso: string): number {
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : 0;
 }
 
 export async function fetchSupervisorMailThread(

@@ -53,7 +53,7 @@ export const AGENTS = {
   openDetailTitle: (name: string) => `${name} 상세 열기`,
   attachedTrailing: '접속',
   unavailableTitle: (reason: string) => `쓸 수 없음: ${reason}`,
-  needsYou: '훈기님 차례',
+  needsYou: '내 차례',
   running: '실행 중',
   contextScaledTitle: (pct: number, window: string) =>
     `pc는 ${window}토큰 창 기준 ${pct}%로 보고함. 모델의 실제 창 기준으로 다시 셈`,
@@ -78,8 +78,8 @@ export const AGENTS = {
   noLiveSession: (name: string) => `「${name}」에 맞는 살아 있는 세션이 없습니다.`,
   liveCaption: 'supervisor 세션에서 실시간으로 받는 대화 기록.',
   snapshotCaption: 'supervisor 대화 기록 API에서 받은 한 시점 기록.',
-  needsYouAria: '훈기님 차례인 담당',
-  needsYouHeading: (n: number) => `훈기님 차례 (${n})`,
+  needsYouAria: '내 차례인 담당',
+  needsYouHeading: (n: number) => `내 차례 (${n})`,
 } as const;
 
 /** 담당 상세(/agents/:slug) 화면과 그 안의 칸들. */
@@ -103,7 +103,7 @@ export const AGENT_DETAIL = {
   // 주고받은 메일
   chatHeading: '주고받은 메일',
   loadingMessages: '메일 불러오는 중.',
-  noMessages: '훈기님과 이 담당이 주고받은 메일이 없습니다.',
+  noMessages: '나와 이 담당이 주고받은 메일이 없습니다.',
   // 실시간 엿보기
   livePeek: '실시간 엿보기',
   // 정보 칸
@@ -138,14 +138,17 @@ export const WORK_IN_FLIGHT = {
 export const AGENT_PANEL = {
   toggleCollapsed: `▸ ${NAV.agents}`,
   toggleExpanded: `▾ ${NAV.agents}`,
-  /** 「훈기님으로 읽는 중」의 뒷부분. 이름은 화면에서 따로 강조해 보인다. */
-  readingAsSuffix: (name: string) => `${roParticle(name)} 읽는 중`,
-  readingAs: (name: string) => `${name}${roParticle(name)} 읽는 중`,
-  /** 접힌 칸에서 이름 아래 줄에 따로 보이는 설명. */
-  readingAsCaption: '이 이름으로 메일을 읽는 중',
-  backToOperator: '훈기님으로 돌아가기',
-  readOnlyNote: '읽기 전용. 보내는 메일은 훈기님 이름으로 나갑니다.',
-  readOnlyNoteAlways: '읽기 전용. 보내는 메일은 늘 훈기님 이름으로 나갑니다.',
+  /** 운영자 자신의 메일함 이름(사람 이름을 넣지 않는다). */
+  myInbox: '내 메일함',
+  myInboxReading: '내 메일함 보는 중',
+  /** 「mayor 메일함 보는 중」의 뒷부분. 담당 이름은 화면에서 따로 강조해 보인다. */
+  readingAsSuffix: ' 메일함 보는 중',
+  readingAs: (name: string) => `${name} 메일함 보는 중`,
+  /** 접힌 칸에서 담당 이름 아래 줄에 따로 보이는 설명. */
+  readingAsCaption: '메일함 보는 중',
+  backToOperator: '내 메일함으로 돌아가기',
+  readOnlyNote: '읽기 전용. 보내는 메일은 내 이름으로 나갑니다.',
+  readOnlyNoteAlways: '읽기 전용. 보내는 메일은 늘 내 이름으로 나갑니다.',
   find: '담당 찾기',
   loadingAliases: '별칭 불러오는 중',
   noneMatch: '맞는 담당이 없습니다.',
@@ -156,11 +159,11 @@ export const AGENT_PANEL = {
 
 /** 별칭 묶음 이름(hooks/aliasPriority.ts tierLabel). */
 export const ALIAS_TIER = {
-  you: '훈기님',
+  you: '나',
   mayor: '입구(mayor)',
   active: '메일 오간 담당',
   other: '그 밖',
 } as const;
 
 /** 운영자 별칭을 화면에 보일 때 쓰는 이름(hooks/aliasPriority.ts displayLabel). */
-export const OPERATOR_DISPLAY_NAME = '훈기님';
+export const OPERATOR_DISPLAY_NAME = '나';

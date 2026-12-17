@@ -24,7 +24,7 @@
 | verdict / outcome                     | 판정                         |
 | human gate / decision                 | 사람 관문(승인)              |
 | pack                                  | 팩                           |
-| needs you                             | 훈기님 차례                  |
+| needs you                             | 내 차례                      |
 | attention                             | 살필 것                      |
 | escalation                            | 도움 요청                    |
 | mail                                  | 메일                         |

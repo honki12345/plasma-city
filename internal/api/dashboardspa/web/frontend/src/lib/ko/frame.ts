@@ -37,7 +37,7 @@ export const FRAME = {
   switchCity: '도시 바꾸기',
   unknownCityOption: (name: string) => `${name} (알 수 없음)`,
   stoppedCitySuffix: ' (멈춤)',
-  readingAs: (who: string) => `· ${who} 시점으로 읽는 중`,
+  readingAs: (who: string) => `· ${who} 메일함 보는 중`,
   readOnlyTag: '· 읽기 전용',
 
   // 읽기 전용

@@ -13,7 +13,7 @@ export const COCKPIT = {
     `${city ?? COMMON.city} · 일하는 세션 ${activeSessions} · 실행 중 ${running} · 오늘 토큰 ${tokensToday}`,
   pauseInstruments: '계기판 멈추기',
   resumeInstruments: '계기판 다시 움직이기',
-  needsYou: '훈기님 차례',
+  needsYou: '내 차례',
 
   // 계기 이름
   modelCallsToday: '오늘 모델 호출',
@@ -128,7 +128,7 @@ export const AMBIENT = {
   runDataUnavailable: '진행 데이터를 불러오지 못했습니다.',
 
   // 첫 방문 안내(FirstRunNote)
-  firstRunNote: `처음 오셨나요? 이 화면은 Plasma City 작업 공간의 조용한 홈으로, 진행 중인 순서표를 차분히 셉니다. 잘 돌아가는 일은 일부러 조용히 두고, 운영자(훈기님)의 결정이 필요한 진행이 있을 때만 알립니다. 전체 기록은 위쪽 ${NAV.agents}·${NAV.beads}·${NAV.runs}·${NAV.mail}에 있습니다.`,
+  firstRunNote: `처음 오셨나요? 이 화면은 Plasma City 작업 공간의 조용한 홈으로, 진행 중인 순서표를 차분히 셉니다. 잘 돌아가는 일은 일부러 조용히 두고, 내 결정이 필요한 진행이 있을 때만 알립니다. 전체 기록은 위쪽 ${NAV.agents}·${NAV.beads}·${NAV.runs}·${NAV.mail}에 있습니다.`,
   dismiss: COMMON.close,
 
   // 첫 줄 집계(PhaseCensus)
@@ -139,7 +139,7 @@ export const AMBIENT = {
   ofKnown: (known: number) => ` (확인된 ${known}개 중)`,
 
   // 둘째 줄 문장(StatusSentence)
-  waitingOnYourDecision: (age: string) => `훈기님 결정을 ${age}째 기다리는 중.`,
+  waitingOnYourDecision: (age: string) => `내 결정을 ${age}째 기다리는 중.`,
   waitingOnReviewVerdict: (age: string) => `검토 판정을 ${age}째 기다리는 중.`,
   ageMinutes: (n: number) => `${n}분`,
   ageHours: (n: number) => `${n}시간`,
@@ -147,7 +147,7 @@ export const AMBIENT = {
 
   // 살필 줄(ConcernRegion) 사유
   reason: {
-    needsOperator: '훈기님 차례',
+    needsOperator: '내 차례',
     stalled: '멈춤',
   },
 } as const;

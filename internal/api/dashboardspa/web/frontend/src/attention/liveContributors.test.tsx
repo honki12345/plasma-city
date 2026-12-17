@@ -338,6 +338,52 @@ describe('useLiveAttentionContributors', () => {
     expect(mockApi.doltTrend).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves mail the operator already answered in its thread out of the Mail badge', async () => {
+    const question = {
+      body: '',
+      created_at: '2026-05-29T20:00:00.000Z',
+      from: 'sam',
+      id: 'M-1',
+      read: false,
+      subject: 'Need approval',
+      thread_id: 'T-1',
+      to: 'human',
+    };
+    mockSupervisorApi.listMail.mockImplementation((_city: string, query?: { status?: string }) =>
+      Promise.resolve(
+        query?.status === 'all'
+          ? {
+              total: 2,
+              items: [
+                question,
+                {
+                  body: 'approved',
+                  created_at: '2026-05-29T20:05:00.000Z',
+                  from: 'human',
+                  id: 'M-reply',
+                  read: true,
+                  subject: 'Re: Need approval',
+                  thread_id: 'T-1',
+                  to: 'sam',
+                },
+              ],
+            }
+          : { total: 1, items: [question] },
+      ),
+    );
+    const { result } = renderHook(() => useLiveAttentionContributors(testOperator, undefined));
+
+    await waitFor(() => {
+      expect(mockSupervisorApi.listMail).toHaveBeenCalledWith('test-city', {
+        limit: 100,
+        status: 'all',
+      });
+      const model = composeAttention(result.current);
+      expect(model.byDomain.agents.attention).toBe(1);
+      expect(model.byDomain.mail.attention).toBe(0);
+    });
+  });
+
   it('uses one captured city for every bead-attention read', async () => {
     mockSupervisorApi.listBeads.mockResolvedValue({ total: 0, items: [] });
     setActiveCity('later-city');
@@ -607,7 +653,7 @@ describe('useLiveAttentionContributors', () => {
     view.rerender(<LiveBeadAttentionPanel key="new-city" />);
 
     expect(await screen.findByText('New city decision')).toBeTruthy();
-    expect(screen.getByText('훈기님 차례').textContent).toContain('(1)');
+    expect(screen.getByText('내 차례').textContent).toContain('(1)');
 
     await act(async () => {
       oldAll.resolve({
@@ -667,7 +713,7 @@ describe('useLiveAttentionContributors', () => {
     expect(screen.queryByText(/Old city ready work/)).toBeNull();
     expect(screen.queryByText(/Old city escalation/)).toBeNull();
     expect(screen.getByText('New city decision')).toBeTruthy();
-    expect(screen.getByText('훈기님 차례').textContent).toContain('(1)');
+    expect(screen.getByText('내 차례').textContent).toContain('(1)');
   });
 
   it('suppresses an obsolete retry after unmount', async () => {
