@@ -320,6 +320,7 @@ func (sm *SupervisorMux) registerCityRoutes() {
 	// Pack tabs: formula-declared HTML screens shown as dashboard tabs.
 	cityGet(sm, "/pack-tabs", (*Server).humaHandlePackTabs, errorStatuses(http.StatusBadRequest, http.StatusNotFound, http.StatusServiceUnavailable))
 	cityGet(sm, "/pack-tabs/{id}", (*Server).humaHandlePackTab, errorStatuses(http.StatusBadRequest, http.StatusNotFound, http.StatusServiceUnavailable))
+	cityGet(sm, "/pack-tabs/{id}/document", (*Server).humaHandlePackTabDocument, errorStatuses(http.StatusBadRequest, http.StatusNotFound, http.StatusServiceUnavailable), packTabDocumentOperation)
 	// Backwards-compatible workflow aliases.
 	cityGet(sm, "/workflow/{workflow_id}", (*Server).humaHandleWorkflowGet, errorStatuses(http.StatusBadRequest, http.StatusNotFound))
 	cityDelete(sm, "/workflow/{workflow_id}", (*Server).humaHandleWorkflowDelete, errorStatuses(http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound))

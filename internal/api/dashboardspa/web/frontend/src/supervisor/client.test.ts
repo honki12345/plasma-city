@@ -1133,6 +1133,9 @@ describe('supervisor client wrapper', () => {
     expect(requestedUrl(fetchSpy.mock.calls[1]?.[0])).toBe(
       'http://pc-supervisor.test/v0/city/test-city/pack-tabs/routing-rules',
     );
+    expect(api.packTabDocumentUrl('test-city', 'a b')).toBe(
+      'http://pc-supervisor.test/v0/city/test-city/pack-tabs/a%20b/document',
+    );
   });
 
   it('normalizes supervisor error responses', async () => {
@@ -1394,6 +1397,7 @@ describe('supervisor client wrapper', () => {
       workflowRules: vi.fn(),
       packTabs: vi.fn(),
       packTab: vi.fn(),
+      packTabDocumentUrl: vi.fn(),
       sling: vi.fn(),
       cityEventStreamUrl: vi.fn(() => '/pc-supervisor/v0/city/test-city/events/stream'),
       sessionStreamUrl: vi.fn(() => '/pc-supervisor/v0/city/test-city/session/pc-session-1/stream'),

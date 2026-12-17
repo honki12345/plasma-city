@@ -143,10 +143,14 @@ file.
 - Run each time the tab is opened and on its 새로고침 (refresh) button. The
   dashboard does not poll, so a script that reads its rules from disk shows
   edits on the next open without restarting the city.
-- The document runs in `<iframe srcdoc sandbox="allow-scripts">`: inline
-  scripts and styles work, but it has an opaque origin — no dashboard cookies,
-  storage or API, no same-origin `fetch`. Put everything the screen needs into
-  the document itself.
+- The dashboard frames `GET .../pack-tabs/{id}/document` in
+  `<iframe sandbox="allow-scripts">` (no `allow-same-origin`), and that
+  response carries its own policy: `Content-Security-Policy: sandbox
+  allow-scripts; default-src 'none'; script-src 'unsafe-inline';
+  style-src 'unsafe-inline'; img-src data:; font-src data:`. Inline scripts
+  and styles work; the document has an opaque origin and cannot fetch
+  anything, so it has no access to dashboard cookies, storage or API. Put
+  everything the screen needs into the document itself.
 
 ### API
 
@@ -157,3 +161,8 @@ file.
 - `GET /v0/city/{cityName}/pack-tabs/{id}` → `{"id","label","html","error"}`
   — runs the script. A script failure is still `200` with `error` set and
   `html` empty; an unknown id is `404`.
+- `GET /v0/city/{cityName}/pack-tabs/{id}/document` → the document itself
+  (`text/html`, with the sandbox policy above). On a script failure, a short
+  HTML page with the reason. This is what the dashboard tab frames: a
+  `srcdoc` frame would inherit the dashboard's strict policy and block the
+  pack's inline scripts.

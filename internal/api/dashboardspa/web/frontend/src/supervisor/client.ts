@@ -192,6 +192,8 @@ export interface SupervisorApi {
   workflowRules(cityName: string, formula?: string): Promise<WorkflowRulesResponse>;
   packTabs(cityName: string): Promise<PackTabsResponse>;
   packTab(cityName: string, id: string): Promise<PackTabResponse>;
+  /** URL of the pack tab's HTML document, for a sandboxed iframe `src`. */
+  packTabDocumentUrl(cityName: string, id: string): string;
   mutationHeaders(): Record<keyof typeof PC_MUTATION_HEADERS, string>;
 }
 
@@ -602,6 +604,12 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           path: { cityName, id },
         }) as Promise<SupervisorResult<PackTabResponse>>,
         'pc supervisor pack tab response was empty',
+      );
+    },
+    packTabDocumentUrl(cityName, id) {
+      return supervisorUrl(
+        baseUrl,
+        `/v0/city/${encodeURIComponent(cityName)}/pack-tabs/${encodeURIComponent(id)}/document`,
       );
     },
     mutationHeaders() {

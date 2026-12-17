@@ -129,7 +129,10 @@ func buildCSP(index []byte) string {
 		"base-uri 'self'",
 		"form-action 'self'",
 		"frame-ancestors 'none'",
-		"frame-src 'none'",
+		// Pack tabs (/pack-tab/:id) frame the supervisor's own
+		// /v0/city/{city}/pack-tabs/{id}/document, which carries its own
+		// sandboxing policy. Nothing else is framed.
+		"frame-src 'self'",
 		"worker-src 'self'",
 		"manifest-src 'self'",
 		"object-src 'none'",

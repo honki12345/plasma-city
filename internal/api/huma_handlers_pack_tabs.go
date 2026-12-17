@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"html"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/honki12345/plasma-city/internal/api/apierr"
 	"github.com/honki12345/plasma-city/internal/citylayout"
 	"github.com/honki12345/plasma-city/internal/formula"
@@ -69,6 +71,38 @@ type PackTabResponse struct {
 	Error string `json:"error,omitempty" doc:"Why the document is missing (script not found, failed, timed out, too large)."`
 }
 
+// packTabDocumentCSP is the policy the pack document runs under. It is its
+// own document (not srcdoc, which would inherit the dashboard's strict
+// script-src and block the pack's inline scripts), so it gets its own policy:
+// sandboxed to an opaque origin even when opened directly, inline scripts and
+// styles allowed, nothing fetched from anywhere, framed only by the dashboard.
+const packTabDocumentCSP = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; " +
+	"style-src 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'self'"
+
+// PackTabDocumentOutput is the raw HTML of GET /pack-tabs/{id}/document.
+type PackTabDocumentOutput struct {
+	ContentType  string `header:"Content-Type"`
+	CSP          string `header:"Content-Security-Policy"`
+	CacheControl string `header:"Cache-Control"`
+	NoSniff      string `header:"X-Content-Type-Options"`
+	Body         []byte
+}
+
+// packTabDocumentOperation publishes the document route as text/html.
+func packTabDocumentOperation(o *huma.Operation) {
+	describes("The pack tab's HTML document itself (text/html), served with its own sandboxing " +
+		"Content-Security-Policy for the dashboard's iframe. A script failure is a short HTML page with the reason.")(o)
+	if o.Responses == nil {
+		o.Responses = map[string]*huma.Response{}
+	}
+	o.Responses["200"] = &huma.Response{
+		Description: "HTML document",
+		Content: map[string]*huma.MediaType{
+			"text/html": {Schema: &huma.Schema{Type: "string"}},
+		},
+	}
+}
+
 // packTabDecl is a pack tab with the raw declared script path.
 type packTabDecl struct {
 	PackTab
@@ -96,11 +130,47 @@ func (s *Server) humaHandlePackTab(ctx context.Context, input *PackTabInput) (*s
 	Body PackTabResponse
 }, error,
 ) {
-	decls, err := s.packTabDecls()
+	resp, err := s.renderPackTab(ctx, input.ID)
 	if err != nil {
 		return nil, err
 	}
-	id := strings.TrimSpace(input.ID)
+	return &struct {
+		Body PackTabResponse
+	}{Body: resp}, nil
+}
+
+// humaHandlePackTabDocument serves the pack document itself, for the
+// dashboard's sandboxed iframe. A script failure is a small HTML page with
+// the reason, so the frame always shows something.
+func (s *Server) humaHandlePackTabDocument(ctx context.Context, input *PackTabInput) (*PackTabDocumentOutput, error) {
+	resp, err := s.renderPackTab(ctx, input.ID)
+	if err != nil {
+		return nil, err
+	}
+	body := []byte(resp.HTML)
+	if resp.Error != "" {
+		body = []byte("<!doctype html><meta charset=\"utf-8\"><title>" + html.EscapeString(resp.Label) +
+			"</title><body style=\"font-family:sans-serif;padding:16px\"><p>" +
+			html.EscapeString(resp.Label) + " 화면을 만들지 못했습니다.</p><pre style=\"white-space:pre-wrap\">" +
+			html.EscapeString(resp.Error) + "</pre></body>")
+	}
+	return &PackTabDocumentOutput{
+		ContentType:  "text/html; charset=utf-8",
+		CSP:          packTabDocumentCSP,
+		CacheControl: "no-store",
+		NoSniff:      "nosniff",
+		Body:         body,
+	}, nil
+}
+
+// renderPackTab runs the tab's script. Script problems land in Error; only
+// an unknown id (or missing config) is an error return.
+func (s *Server) renderPackTab(ctx context.Context, rawID string) (PackTabResponse, error) {
+	decls, err := s.packTabDecls()
+	if err != nil {
+		return PackTabResponse{}, err
+	}
+	id := strings.TrimSpace(rawID)
 	for _, d := range decls {
 		if d.ID != id {
 			continue
@@ -113,11 +183,9 @@ func (s *Server) humaHandlePackTab(ctx context.Context, input *PackTabInput) (*s
 		} else {
 			resp.HTML = string(out)
 		}
-		return &struct {
-			Body PackTabResponse
-		}{Body: resp}, nil
+		return resp, nil
 	}
-	return nil, apierr.FormulaNotFound.Msg("pack tab " + id + " not found")
+	return PackTabResponse{}, apierr.FormulaNotFound.Msg("pack tab " + id + " not found")
 }
 
 // packTabDecls lists every city formula that declares [metadata]

@@ -35,6 +35,7 @@ const baseApi: SupervisorApi = {
   workflowRules: vi.fn(),
   packTabs: vi.fn(),
   packTab: vi.fn(),
+  packTabDocumentUrl: vi.fn(),
   sling: vi.fn(),
   formulaFeed: vi.fn(),
   listMail: vi.fn(),

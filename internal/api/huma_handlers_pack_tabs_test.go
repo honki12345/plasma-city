@@ -168,6 +168,59 @@ func TestPackTabReportsFailuresAs200WithError(t *testing.T) {
 	}
 }
 
+func TestPackTabDocumentServesHTMLUnderItsOwnSandboxPolicy(t *testing.T) {
+	state := newFakeState(t)
+	state.cfg.FormulaLayers.City = []string{writePackTabPack(t,
+		map[string]string{
+			"card-flow": packTabFormula("card-flow", `dashboard_tab = "../assets/ui/ruleboard.sh"
+dashboard_tab_id = "routing-rules"`),
+			"fails": packTabFormula("fails", `dashboard_tab = "../assets/ui/fail.sh"
+dashboard_tab_label = "<b>x</b>"`),
+		},
+		map[string]string{
+			"ruleboard.sh": "#!/bin/sh\necho '<!doctype html><script>1</script>'\n",
+			"fail.sh":      "#!/bin/sh\necho '<oops>' >&2\nexit 2\n",
+		},
+	)}
+	h := newTestCityHandler(t, state)
+	get := func(tail string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, cityURL(state, tail), nil)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+
+	rec := get("/pack-tabs/routing-rules/document")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+		t.Fatalf("content-type = %q", ct)
+	}
+	csp := rec.Header().Get("Content-Security-Policy")
+	for _, want := range []string{"sandbox allow-scripts", "script-src 'unsafe-inline'", "default-src 'none'", "frame-ancestors 'self'"} {
+		if !strings.Contains(csp, want) {
+			t.Fatalf("csp = %q, want %q", csp, want)
+		}
+	}
+	if strings.Contains(csp, "allow-same-origin") {
+		t.Fatalf("csp = %q grants same-origin", csp)
+	}
+	if got := strings.TrimSpace(rec.Body.String()); got != "<!doctype html><script>1</script>" {
+		t.Fatalf("body = %q, want the script output verbatim", got)
+	}
+
+	rec = get("/pack-tabs/fails/document")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "&lt;oops&gt;") ||
+		strings.Contains(rec.Body.String(), "<b>x</b>") {
+		t.Fatalf("failure page = %d %q, want 200 with the escaped reason", rec.Code, rec.Body.String())
+	}
+
+	if rec := get("/pack-tabs/nope/document"); rec.Code != http.StatusNotFound {
+		t.Fatalf("unknown id status = %d, want 404", rec.Code)
+	}
+}
+
 func TestPackTabUnknownIDIs404(t *testing.T) {
 	state := newFakeState(t)
 	state.cfg.FormulaLayers.City = []string{writePackTabPack(t,
