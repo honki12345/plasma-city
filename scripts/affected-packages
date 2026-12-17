@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# affected-packages — list the Go packages whose unit tests a change can
+# affect, for the pre-merge test run (scripts/remote-test default mode).
+#
+# Usage:
+#   git diff --name-only BASE HEAD | scripts/affected-packages
+#
+# Reads repo-relative changed paths (one per line) on stdin. Prints either
+#   ALL          — the change touches the build or test harness; run the
+#                  whole unit lane (make test-mac plus cmd/pc), or
+#   <pkg>...     — import paths, one per line, sorted; possibly none.
+#
+# Selection (same idea as digitalocean/gta, without the extra install):
+#   1. A changed .go file marks its package. Any other changed file marks
+#      every package directory above it (testdata, go:embed sources). A
+#      changed file outside every package marks the packages whose Go files
+#      name its top-level directory or file (e.g. "schemas", "docs").
+#   2. A package is affected when it, or anything its test binary links
+#      (`go list -test` deps), is marked.
+#   3. Packages whose tests build and run the pc binary are affected when
+#      cmd/pc is.
+#   4. Packages whose tests scan the whole source tree (boundary and census
+#      ratchets) are affected by any .go change.
+# Anything this misses is caught by the nightly full run
+# (scripts/nightly-full-test). Unit lane only: integration-tagged tests,
+# the cmd/pc process suite and integration shards run nightly or with
+# `scripts/remote-test --full`.
+set -euo pipefail
+
+# The repo under test is the current directory's work tree (remote-test runs
+# its own copy of this script against an older checkout).
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+cd "$repo_root"
+
+module="$(go list -m)"
+
+# Build and harness inputs: a change here can move any test.
+all_exact=" go.mod go.sum go.work go.work.sum Makefile deps.env scripts/affected-packages scripts/remote-test scripts/test-go-test-shard scripts/test-integration-shard scripts/test-local-parallel scripts/go-test-observable scripts/test-gitconfig-path scripts/test-local-job-count "
+all_prefixes=(".github/scripts/" "scripts/lib/")
+
+# Tests that build `pc` and run it (rule 3). Packages that import the
+# helpers package build it through helpers.
+pc_binary_consumers=(
+  internal/beads
+  internal/runtime/acp
+  internal/sling
+  test/acceptance/helpers
+  test/acceptance/tier_b
+  test/integration
+)
+pc_binary_helper=test/acceptance/helpers
+# Tests that walk the source tree from the repo root (rule 4).
+tree_scanners=(
+  internal/agentutil
+  internal/beads
+  internal/beads/contract
+  internal/beads/splittest
+  internal/builtinpacks
+  internal/docgen
+  internal/logutil
+  internal/storebinding
+  internal/testenv
+  internal/testpolicy/resourcecensus
+  scripts
+)
+
+changed=()
+while IFS= read -r line || [[ -n "$line" ]]; do
+  line="${line#./}"
+  [[ -n "$line" ]] && changed+=("$line")
+done
+
+if [[ ${#changed[@]} -eq 0 ]]; then
+  exit 0
+fi
+
+for f in "${changed[@]}"; do
+  if [[ "$all_exact" == *" $f "* ]]; then
+    echo ALL
+    exit 0
+  fi
+  for p in "${all_prefixes[@]}"; do
+    if [[ "$f" == "$p"* ]]; then
+      echo ALL
+      exit 0
+    fi
+  done
+done
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/affected.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+
+# Package directories (repo-relative) -> import path.
+go list -f '{{.Dir}} {{.ImportPath}}' ./... | awk -v root="$repo_root/" '{d=$1; sub("^" root, "", d); if (d == $1) d="."; print d, $2}' > "$tmp/pkgs"
+
+is_pkg_dir() { awk -v d="$1" '$1 == d {found=1} END {exit !found}' "$tmp/pkgs"; }
+pkg_of_dir() { awk -v d="$1" '$1 == d {print $2}' "$tmp/pkgs"; }
+
+: > "$tmp/seeds"
+go_changed=0
+for f in "${changed[@]}"; do
+  dir="$(dirname "$f")"
+  marked=0
+  if [[ "$f" == *.go ]]; then
+    go_changed=1
+  fi
+  # Mark the nearest package (for .go) or every package above (other files).
+  d="$dir"
+  while :; do
+    if is_pkg_dir "$d"; then
+      pkg_of_dir "$d" >> "$tmp/seeds"
+      marked=1
+      [[ "$f" == *.go ]] && break
+    fi
+    [[ "$d" == "." ]] && break
+    d="$(dirname "$d")"
+  done
+  if [[ "$marked" -eq 0 ]]; then
+    if [[ "$f" == *.go ]]; then
+      # A .go file outside every package (new dir, build-tag-only file):
+      # cannot place it, so run everything.
+      echo ALL
+      exit 0
+    fi
+    top="${f%%/*}"
+    # Repo-root files and top-level dirs read by name from tests.
+    grep -rlF --include='*.go' -e "\"${top}\"" -e "\"${top}/" -e "/${top}\"" . 2>/dev/null |
+      while IFS= read -r gofile; do
+        gd="$(dirname "${gofile#./}")"
+        pkg_of_dir "$gd"
+      done >> "$tmp/seeds" || true
+  fi
+done
+
+sort -u -o "$tmp/seeds" "$tmp/seeds"
+
+# Test binaries and what they link: "<pkg> <dep>,<dep>,...". Variant names
+# such as "x [y.test]" are reduced to "x".
+go list -test -f '{{.ImportPath}} {{join .Deps ","}}' ./... |
+  sed -E 's/ \[[^]]*\]//g' |
+  awk '$1 ~ /\.test$/ {p=$1; sub(/\.test$/, "", p); print p, $2}' > "$tmp/testdeps"
+
+closure() {
+  # stdin: seeds file path as $1; prints affected packages.
+  awk -v seeds="$1" '
+    BEGIN { while ((getline s < seeds) > 0) mark[s]=1 }
+    {
+      if ($1 in mark) { print $1; next }
+      n = split($2, deps, ",")
+      for (i = 1; i <= n; i++) {
+        d = deps[i]
+        if (d in mark) { print $1; next }
+      }
+    }' "$tmp/testdeps" | sort -u
+}
+
+closure "$tmp/seeds" > "$tmp/affected"
+
+# Rules 3 and 4 add packages directly: marking them as seeds would also pull
+# in everything that imports them (internal/testenv is imported by nearly
+# every test), which their source scans and pc builds do not affect.
+extra=()
+if grep -qx "${module}/cmd/pc" "$tmp/affected"; then
+  extra+=("${pc_binary_consumers[@]}")
+  pkg_of_dir "$pc_binary_helper" > "$tmp/helper-seed"
+  closure "$tmp/helper-seed" >> "$tmp/affected"
+fi
+if [[ "$go_changed" -eq 1 ]]; then
+  extra+=("${tree_scanners[@]}")
+fi
+for d in ${extra[@]+"${extra[@]}"}; do
+  # Only packages that have tests (a .test binary).
+  p="$(pkg_of_dir "$d")"
+  if [[ -n "$p" ]] && awk -v p="$p" '$1 == p {f=1} END {exit !f}' "$tmp/testdeps"; then
+    echo "$p" >> "$tmp/affected"
+  fi
+done
+
+sort -u "$tmp/affected"
