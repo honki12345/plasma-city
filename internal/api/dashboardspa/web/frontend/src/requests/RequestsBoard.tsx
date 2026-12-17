@@ -296,7 +296,7 @@ export function RequestsBoard() {
   return (
     <section className="flex items-start gap-0">
       <div className="min-w-0 flex-1 pr-2">
-        <h2 className="text-headline font-semibold text-fg">{REQUESTS.title}</h2>
+        <h1 className="text-headline font-semibold text-fg">{REQUESTS.title}</h1>
         {!loaded ? (
           <p className="mt-2 text-body text-fg-muted italic">{REQUESTS.loading}</p>
         ) : (
