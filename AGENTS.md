@@ -486,6 +486,10 @@ PR. The full suite runs once a night instead of on every PR.
      (or `make test-mac` when it prints `ALL`), then paste the same facts
      (commit SHA, command, host, PASS) into the PR.
 3. Merge once the PR shows a PASS for its head commit. No approval wait.
+   A run whose only failures are the pre-existing ones listed in
+   `scripts/remote-test-known-failures` reports
+   `PASS (known failures only: ...)` and counts as a pass; any other
+   failure blocks the merge.
 
 **Nightly full run.** `scripts/nightly-full-test run` runs
 `scripts/remote-test --full` on `origin/plasma-main` on calabii at 03:00 KST
@@ -513,8 +517,9 @@ Not run by `remote-test` (they need a service outside the container):
 - `test-openclaw-bridge` — installs from the npm registry (network).
 - `test-chaos-dolt` — opt-in 45-minute chaos run, not a merge gate.
 
-Pre-existing `--full` failures (fail on `plasma-main` as of 2026-12-17,
-`1642a91da`; not caused by the PR under test, fix separately):
+Pre-existing failures (fail on `plasma-main` as of 2026-12-17, `1642a91da`;
+not caused by the PR under test, fix separately; the machine-readable list is
+`scripts/remote-test-known-failures`, remove a line when its test is fixed):
 
 - `cmd/pc` `TestReadyResultSchemaDescribesTheEmittedArray` —
   `schemas/ready/result.schema.json` lacks `await_id`, `await_type`,

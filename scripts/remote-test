@@ -411,7 +411,34 @@ phase_rows=$(grep -aE '^remote-test-phase:' "$log" | while read -r _ name st sec
   printf '| %s | `%s` | %s | %dm %ds |\n' "$name" "$cmd" "$res" $((secs / 60)) $((secs % 60))
 done)
 [ -n "$phase_rows" ] || phase_rows="| (none) | setup or \`make build\` failed; see log | FAIL | - |"
-result=$([ "$status" -eq 0 ] && echo "PASS" || echo "FAIL (exit ${status})")
+# A run whose only failures are listed in scripts/remote-test-known-failures
+# (failing on plasma-main, tracked separately) passes. Anything else - an
+# unlisted test, a build failure, a timeout, a panic, a phase that failed
+# without a failing test - keeps it failing.
+known_only=0
+if [ "$status" -ne 0 ]; then
+  known_list=$(git show "${sha}:scripts/remote-test-known-failures" 2>/dev/null || cat "${self_dir}/remote-test-known-failures" 2>/dev/null || true)
+  known_list=$(printf '%s\n' "$known_list" | grep -E '^Test' || true)
+  failed_top=$(grep -aoE -- '^--- FAIL: Test[A-Za-z0-9_]+ ' "$log" | awk '{print $3}' | sort -u || true)
+  unknown=$(comm -23 <(printf '%s\n' "$failed_top" | grep . || true) <(printf '%s\n' "$known_list" | sort -u) || true)
+  hard=$(grep -aE -- '\[build failed\]|^panic: |no space left on device|^remote-test: unknown phase' "$log" | head -1 || true)
+  phase_fail_without_test=0
+  # Every failing phase must show at least one failing test.
+  while read -r _ name st _; do
+    [ "$st" -eq 0 ] && continue
+    awk -v n="$name" '$0 ~ "^=== remote-test phase " n ":" {p=1; next} /^remote-test-phase:/ {p=0} p && /^--- FAIL: Test/ {f=1} END {exit !f}' "$log" ||
+      phase_fail_without_test=1
+  done < <(grep -aE '^remote-test-phase:' "$log")
+  if [ -n "$failed_top" ] && [ -z "$unknown" ] && [ -z "$hard" ] && [ "$phase_fail_without_test" -eq 0 ]; then
+    known_only=1
+    status=0
+  fi
+fi
+if [ "$known_only" -eq 1 ]; then
+  result="PASS (known failures only: $(printf '%s' "$failed_top" | tr '\n' ' '))"
+else
+  result=$([ "$status" -eq 0 ] && echo "PASS" || echo "FAIL (exit ${status})")
+fi
 
 selection_row=""
 selected_block=""
