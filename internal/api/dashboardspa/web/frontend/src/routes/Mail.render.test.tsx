@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { invalidate } from '../api/cache';
 import { AttentionProvider } from '../attention/context';
 import type { AttentionContributor } from '../attention/compose';
+import { AgentNamesProvider } from '../contexts/AgentNamesContext';
 import { NowProvider } from '../contexts/NowContext';
+import { buildAgentNameBook } from '../lib/agentNames';
 import { READ_ONLY_CONTROL_TITLE, ReadOnlyProvider } from '../contexts/ReadOnlyContext';
 import { MAIL, MAIL_COMPOSE } from '../lib/ko/mail';
 import { MailPage } from './Mail';
@@ -17,6 +19,8 @@ interface FetchCall {
 }
 
 const fetchCalls: FetchCall[] = [];
+// Extra inbox mail a test adds on top of the shared fixture.
+const extraInboxMail: Record<string, unknown>[] = [];
 const READ_ONLY_BADGE_TEXT = /^읽기 전용$/;
 
 // Stateful read-state overrides so a mark-read/unread POST is reflected by the
@@ -70,6 +74,7 @@ function stubFetch() {
         const withHistory = url.endsWith('&status=all');
         return jsonResponse({
           items: [
+            ...extraInboxMail.map((overrides) => mail(overrides)),
             mail({
               id: 'mail-inbox',
               from: 'mayor',
@@ -318,6 +323,7 @@ function mail(overrides: Record<string, unknown>): Record<string, unknown> {
 
 beforeEach(() => {
   fetchCalls.length = 0;
+  extraInboxMail.length = 0;
   markedRead.clear();
   invalidate('mail');
   stubFetch();
@@ -664,6 +670,38 @@ describe('MailPage supervisor reads', () => {
   });
 });
 
+describe('MailPage agent names without the pack prefix', () => {
+  beforeEach(() => {
+    extraInboxMail.push({
+      id: 'mail-pool-session',
+      from: 'ca-wisp-6ild0',
+      to: 'human',
+      subject: 'review finished',
+      body: 'pool session preview',
+      created_at: '2026-06-01T10:03:00Z',
+      thread_id: 'thread-pool-session',
+    });
+  });
+
+  it('shows a pool session sender as its template without the pack prefix, the full name on hover', async () => {
+    renderMailPage('/mail', { agentNames: true });
+
+    await screen.findByText('review finished');
+    const sender = await screen.findByText('reviewer');
+    expect(sender.getAttribute('title')).toBe('inbox.reviewer (ca-wisp-6ild0)');
+    expect(screen.queryByText('ca-wisp-6ild0')).toBeNull();
+  });
+
+  it('finds mail by the shown sender name', async () => {
+    renderMailPage('/mail', { agentNames: true });
+
+    await screen.findByText('reviewer');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'reviewer' } });
+    await waitFor(() => expect(screen.queryByText('direct supervisor inbox')).toBeNull());
+    expect(screen.getByText('review finished')).toBeTruthy();
+  });
+});
+
 describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () => {
   it('select-all selects the whole visible set, and rows toggle independently', async () => {
     renderMailPage();
@@ -781,17 +819,39 @@ function showWholeInbox() {
   fireEvent.click(screen.getByRole('button', { name: MAIL.chipNeedsYou }));
 }
 
-function renderMailPage(initialEntry = '/mail', options: { readOnly?: boolean } = {}) {
+function renderMailPage(
+  initialEntry = '/mail',
+  options: { readOnly?: boolean; agentNames?: boolean } = {},
+) {
+  const page = (
+    <NowProvider intervalMs={1_000_000}>
+      <ReadOnlyProvider readOnly={options.readOnly ?? false}>
+        <MailPage />
+      </ReadOnlyProvider>
+    </NowProvider>
+  );
   render(
     <MemoryRouter
       initialEntries={[initialEntry]}
       future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
     >
-      <NowProvider intervalMs={1_000_000}>
-        <ReadOnlyProvider readOnly={options.readOnly ?? false}>
-          <MailPage />
-        </ReadOnlyProvider>
-      </NowProvider>
+      {options.agentNames === true ? (
+        <AgentNamesProvider
+          fetchBook={async () =>
+            buildAgentNameBook(
+              [
+                { name: 'inbox.mayor', pack: 'inbox' },
+                { name: 'inbox.reviewer-1', pool: 'inbox.reviewer', pack: 'inbox' },
+              ],
+              [{ id: 'ca-wisp-6ild0', template: 'inbox.reviewer' }],
+            )
+          }
+        >
+          {page}
+        </AgentNamesProvider>
+      ) : (
+        page
+      )}
     </MemoryRouter>,
   );
 }

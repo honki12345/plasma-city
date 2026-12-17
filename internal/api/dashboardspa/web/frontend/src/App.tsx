@@ -20,6 +20,7 @@ import {
 } from './contexts/OperatorConfigContext';
 import { ReadOnlyProvider, resolveReadOnly } from './contexts/ReadOnlyContext';
 import { ViewingAsProvider } from './contexts/ViewingAsContext';
+import { AgentNamesProvider } from './contexts/AgentNamesContext';
 import { useCachedData } from './hooks/useCachedData';
 import { FRAME } from './lib/ko/frame';
 import { RunSummaryProvider, useRunSummary } from './runs/runSummarySubscription';
@@ -87,22 +88,24 @@ export function App() {
   return (
     <OperatorConfigProvider operator={operator}>
       <ViewingAsProvider>
-        <NowProvider>
-          <ReadOnlyProvider readOnly={readOnly}>
-            <RunSummaryProvider>
-              <AttentionRoot operator={operator}>
-                <Layout>
-                  {configError !== null && <ConfigErrorBanner message={configError} />}
-                  <RoutedMain
-                    defaultRedirectTo={defaultRedirectTo}
-                    DefaultViewElement={DefaultViewElement}
-                    enabledViews={enabledViews}
-                  />
-                </Layout>
-              </AttentionRoot>
-            </RunSummaryProvider>
-          </ReadOnlyProvider>
-        </NowProvider>
+        <AgentNamesProvider>
+          <NowProvider>
+            <ReadOnlyProvider readOnly={readOnly}>
+              <RunSummaryProvider>
+                <AttentionRoot operator={operator}>
+                  <Layout>
+                    {configError !== null && <ConfigErrorBanner message={configError} />}
+                    <RoutedMain
+                      defaultRedirectTo={defaultRedirectTo}
+                      DefaultViewElement={DefaultViewElement}
+                      enabledViews={enabledViews}
+                    />
+                  </Layout>
+                </AttentionRoot>
+              </RunSummaryProvider>
+            </ReadOnlyProvider>
+          </NowProvider>
+        </AgentNamesProvider>
       </ViewingAsProvider>
     </OperatorConfigProvider>
   );

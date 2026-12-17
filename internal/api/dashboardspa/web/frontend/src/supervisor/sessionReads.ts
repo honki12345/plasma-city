@@ -27,6 +27,11 @@ export async function listSupervisorSessions(): Promise<SupervisorSessionList> {
   return supervisorApi().listSessions(activeCityOrThrow('list supervisor sessions'));
 }
 
+/** Open and closed sessions — for mapping a finished session's mail back to its agent. */
+export async function listSupervisorSessionsAllStates(): Promise<SupervisorSessionList> {
+  return supervisorApi().listSessions(activeCityOrThrow('list supervisor sessions'), 'all');
+}
+
 export async function fetchSupervisorSessionTranscript(
   sessionId: string,
 ): Promise<SessionTranscriptView> {
