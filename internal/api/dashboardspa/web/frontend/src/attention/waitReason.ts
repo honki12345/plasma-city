@@ -3,8 +3,13 @@ import type { Bead } from 'gas-city-dashboard-shared/pc-supervisor';
 // Why a card waits — the one place that classifies a wait (plasma: 「내 차례」
 // 기다림 줄). A row used to say only WHO it waits on ("훈기 21분째 기다리는
 // 중"); the operator could not tell an approval from a design pick from a
-// question without opening the mail. The kind is read from what the cards
-// already carry, in this order (first hit decides):
+// question without opening the mail.
+//
+// Every wait is one gate card now (rules pack card-wait.sh, 2026-12-17): a gate
+// blocking the step with metadata wait.kind (mail · card · timer · pr · ci),
+// wait.target, wait.reason, wait.verdict. Such a gate is read first. Without
+// one the kind is read from what the cards already carry, in this order
+// (first hit decides):
 //   1. the verdict name (규칙 팩 rules/rules.toml 판정): a step's `inbox.asked`,
 //      the request card's `inbox.decision`, a human gate title
 //      "Gate: human <판정> <카드>", or the verdict in a mail subject;
@@ -16,8 +21,8 @@ import type { Bead } from 'gas-city-dashboard-shared/pc-supervisor';
 // When nothing is found the caller keeps the old "who · how long" text.
 //
 // Evidence gathering (waitEvidenceOf) and classification (classifyWait) are
-// split so the rules pack can later move every wait onto one gate card
-// (gate bead + await_type): only the gathering side changes then.
+// split: the wait gate adds one piece of evidence (gathering) and its kind
+// picks the branch (classification).
 
 /** 승인 / 결정 / 질문 / 자동 대기 / 먼저 할 일 / 그 밖 기다림. */
 export type WaitKind = 'approve' | 'decide' | 'question' | 'auto' | 'prereq' | 'other';
@@ -75,6 +80,12 @@ const MAIL_TAG_KIND: ReadonlyMap<string, WaitKind> = new Map<string, WaitKind>([
 ]);
 
 const AUTO_GATE_TYPES: ReadonlySet<string> = new Set(['timer', 'gh:pr', 'gh:run']);
+
+// card-wait.sh wait.kind → how the row reads it. mail = a person's answer
+// (verdict → tag → question), card = another card first, the rest automatic.
+// A CI wait is a timer re-check underneath (gh:run gates stay open on a failed
+// run), shown as the run it waits for.
+const WAIT_GATE_KINDS: ReadonlySet<string> = new Set(['mail', 'card', 'timer', 'pr', 'ci']);
 
 /** One piece of evidence about why a card waits. */
 export interface WaitEvidence {
@@ -139,13 +150,20 @@ export function waitReasonOf(
 
 /** Classify one piece of evidence: verdict name → mail tag → gate kind. */
 export function classifyWait(evidence: WaitEvidence): WaitReason | null {
+  const waitKind = evidence.gate === undefined ? undefined : waitGateKind(evidence.gate);
+  if (waitKind !== undefined && waitKind !== 'mail') return classifyWaitGate(evidence, waitKind);
   const mailTitle = evidence.mail?.title;
   const parsed = mailTitle === undefined ? undefined : parseMailSubject(mailTitle);
   const verdict =
     evidence.verdict ??
     (evidence.gate === undefined ? undefined : gateVerdict(evidence.gate)) ??
     parsed?.verdict;
-  const subject = parsed?.rest === undefined ? undefined : cutChars(parsed.rest);
+  const rest =
+    parsed?.rest ??
+    (waitKind === 'mail' && evidence.gate !== undefined
+      ? meta(evidence.gate, 'wait.reason')
+      : undefined);
+  const subject = rest === undefined ? undefined : cutChars(rest);
   const base = {
     ...(evidence.step === undefined ? {} : { step: evidence.step }),
     ...(evidence.mailId === undefined ? {} : { mailId: evidence.mailId }),
@@ -159,6 +177,12 @@ export function classifyWait(evidence: WaitEvidence): WaitReason | null {
   const byTag = parsed?.tag === undefined ? undefined : MAIL_TAG_KIND.get(parsed.tag);
   if (byTag !== undefined) {
     return { kind: byTag, ...(verdict === undefined ? {} : { verdict }), ...base };
+  }
+  // A mail wait gate always asks a person (through the intake desk).
+  if (waitKind === 'mail') {
+    return verdict === undefined
+      ? { kind: 'question', ...base }
+      : { kind: 'other', verdict, ...base };
   }
   // 3. gate kind / another card first
   const gate = evidence.gate;
@@ -186,9 +210,66 @@ export function classifyWait(evidence: WaitEvidence): WaitReason | null {
   return null;
 }
 
+// A card-wait.sh gate that is not a person's answer: another card first, or
+// an automatic wait (time · PR merge · CI run).
+function classifyWaitGate(evidence: WaitEvidence, waitKind: string): WaitReason {
+  const gate = evidence.gate as Bead;
+  const target = meta(gate, 'wait.target');
+  const base = {
+    ...(evidence.step === undefined ? {} : { step: evidence.step }),
+    since: evidence.since,
+  };
+  if (waitKind === 'card') {
+    const id = evidence.prereqId ?? target ?? gate.await_id?.trim();
+    return { kind: 'prereq', ...(id ? { prereqId: id } : {}), ...base };
+  }
+  if (waitKind === 'pr') {
+    const awaitId = gate.await_id ?? target;
+    const pr = gateTarget({
+      ...gate,
+      await_type: 'gh:pr',
+      ...(awaitId === undefined ? {} : { await_id: awaitId }),
+    });
+    return {
+      kind: 'auto',
+      gateType: 'gh:pr',
+      ...(pr === undefined ? {} : { gateTarget: pr }),
+      ...base,
+    };
+  }
+  if (waitKind === 'ci') {
+    const run = target === undefined ? undefined : runName(target);
+    return {
+      kind: 'auto',
+      gateType: 'gh:run',
+      ...(run === undefined ? {} : { gateTarget: run }),
+      ...base,
+    };
+  }
+  const due = gateTarget({ ...gate, await_type: 'timer' });
+  return {
+    kind: 'auto',
+    gateType: 'timer',
+    ...(due === undefined ? {} : { gateTarget: due }),
+    ...base,
+  };
+}
+
+// ".../o/r/actions/runs/123" → "o/r 123"; anything else as given.
+function runName(target: string): string {
+  const url = /github\.com\/([^/\s]+\/[^/\s]+)\/actions\/runs\/(\d+)/.exec(target);
+  return url === null ? cutChars(target) : `${url[1]} ${url[2]}`;
+}
+
+function waitGateKind(gate: Bead): string | undefined {
+  const kind = meta(gate, 'wait.kind');
+  return kind !== undefined && WAIT_GATE_KINDS.has(kind) ? kind : undefined;
+}
+
 /**
- * Evidence, strongest first: questions asked on steps, the request card's
- * decision, mails a step is parked on, gates, cards that must finish first.
+ * Evidence, strongest first: wait gate cards (card-wait.sh), questions asked
+ * on steps, the request card's decision, mails a step is parked on, gates,
+ * cards that must finish first.
  */
 export function waitEvidenceOf(
   card: Bead,
@@ -200,6 +281,28 @@ export function waitEvidenceOf(
     ...members.map((bead) => ({ bead, step: bead })),
     { bead: card, step: undefined },
   ];
+  // 0. A wait gate card (card-wait.sh: wait.kind) blocking a step: the kind,
+  //    target and verdict are written on the gate itself.
+  for (const { bead, step } of holders) {
+    const gate = openGateOf(bead, lookup);
+    if (gate === undefined) continue;
+    const kind = waitGateKind(gate);
+    if (kind === undefined) continue;
+    const since = gate.created_at;
+    if (kind === 'mail') {
+      const verdict = meta(gate, 'wait.verdict') ?? meta(bead, 'inbox.asked');
+      const mailId = meta(gate, 'wait.target') ?? gate.await_id?.trim();
+      const evidence = withMail(
+        { ...(verdict === undefined ? {} : { verdict }), gate, step, since },
+        mailId,
+        lookup,
+      );
+      out.push({ ...evidence, since });
+      continue;
+    }
+    const prereqId = kind === 'card' ? meta(bead, 'inbox.prereq') : undefined;
+    out.push({ gate, step, since, ...(prereqId === undefined ? {} : { prereqId }) });
+  }
   // 1. A step asked a person (`inbox.asked`) and no answer came back.
   for (const { bead, step } of holders) {
     const verdict = meta(bead, 'inbox.asked');
