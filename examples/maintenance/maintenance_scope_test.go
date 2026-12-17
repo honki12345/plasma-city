@@ -360,7 +360,7 @@ func TestReaperReportsPurgeUnsupportedWithoutEscalating(t *testing.T) {
 			f.env["BD_PURGE_FAIL"] = "Error: unknown flag: " + missing
 			f.runReaper(t)
 
-			if gcLog := f.read(t, f.gcLog); strings.Contains(gcLog, "ESCALATION") {
+			if gcLog := f.read(t, f.gcLog); strings.Contains(gcLog, "도움 요청") {
 				t.Fatalf("an unsupported purge flag must not escalate:\n%s", gcLog)
 			}
 			out, ok := f.outcome(t)
@@ -463,7 +463,7 @@ func TestReaperRaisesUnchangedAnomaliesAsOneIncident(t *testing.T) {
 	f := sessionPruneFixture(t, "")
 	f.env["PC_ESCALATE_INCIDENT_DIR"] = filepath.Join(f.cityDir, ".pc", "incidents")
 	f.env["PC_ESCALATE_REMINDER_SECONDS"] = "86400"
-	const notified = "ESCALATION: Reaper anomalies detected"
+	const notified = "[도움 요청·보통] 정리 작업(reaper) 이상 감지"
 	noBackup := `{"backup":{},"dolt":{"configured":false}}`
 	steps := []struct {
 		name   string
@@ -559,7 +559,7 @@ func TestReaperAlertsThroughAnEscalateOverrideThatPredatesIncidentKeys(t *testin
 
 			want := "CALL --subject --message --incident-key --fingerprint\n" +
 				"CALL --subject --message\n" +
-				"SENT ESCALATION: Reaper anomalies detected [MEDIUM]\n"
+				"SENT [도움 요청·보통] 정리 작업(reaper) 이상 감지\n"
 			if got := f.read(t, log); got != want {
 				t.Fatalf("override calls:\n%s\nwant the refused keyed call, then one call in the 1.5.0 form that delivers:\n%s", got, want)
 			}
@@ -730,7 +730,7 @@ func TestReaperSessionPruneGatesOnlyAPruneThatWouldDelete(t *testing.T) {
 				t.Fatalf("prune ran = %v, want %v:\n%s", pruned, tc.wantPrune, bdLog)
 			}
 			gcLog := f.read(t, f.gcLog)
-			if escalated := strings.Contains(gcLog, "ESCALATION"); escalated != (len(tc.wantAnoms) > 0) {
+			if escalated := strings.Contains(gcLog, "도움 요청"); escalated != (len(tc.wantAnoms) > 0) {
 				t.Fatalf("escalated = %v, want anomalies %q:\n%s", escalated, tc.wantAnoms, gcLog)
 			}
 			for _, want := range tc.wantAnoms {
@@ -914,7 +914,7 @@ func TestJsonlExportMovesLegacySnapshotToLegacyDirWithoutDeletingIt(t *testing.T
 		t.Fatalf("seed history lost: %v\n%s", err, out)
 	}
 	// Spike detection read the old {"rows"} baseline (2) and matched it.
-	if strings.Contains(f.read(t, f.gcLog), "JSONL spike") {
+	if strings.Contains(f.read(t, f.gcLog), "JSONL 급변") {
 		t.Fatalf("switching formats must not trip the spike check:\n%s", f.read(t, f.gcLog))
 	}
 }
@@ -956,7 +956,7 @@ func TestMaintenanceOrdersSkipNonBdStoresQuietly(t *testing.T) {
 			jsonlScopeEnv(t, f, filepath.Join(f.cityDir, "archive"))
 			runScript(t, coreScriptPath(script), f.env)
 
-			if gcLog := f.read(t, f.gcLog); strings.Contains(gcLog, "ESCALATION") {
+			if gcLog := f.read(t, f.gcLog); strings.Contains(gcLog, "도움 요청") {
 				t.Fatalf("%s escalated a non-bd city:\n%s", script, gcLog)
 			}
 			out, ok := f.outcome(t)
@@ -1000,7 +1000,7 @@ func TestReaperStopsPurgingAtItsBudgetAndDeclaresTheBacklog(t *testing.T) {
 	if !ok || !out.hasScope("city", "purge backlog remains after this run's purge budget") {
 		t.Fatalf("outcome = %+v (declared %v), want the remaining purge backlog declared", out, ok)
 	}
-	if strings.Contains(f.read(t, f.gcLog), "ESCALATION") {
+	if strings.Contains(f.read(t, f.gcLog), "도움 요청") {
 		t.Fatalf("a purge backlog is not an anomaly:\n%s", f.read(t, f.gcLog))
 	}
 }
@@ -1098,7 +1098,7 @@ func TestReaperClosesAnOrphanedWispSubtreeLeafFirst(t *testing.T) {
 		t.Fatalf("reaper force-closed a bead that still had an open child:\n%s", v)
 	}
 	gcLog := f.read(t, f.gcLog)
-	if strings.Contains(gcLog, "ESCALATION") || !strings.Contains(gcLog, "closed_wisps:4") {
+	if strings.Contains(gcLog, "도움 요청") || !strings.Contains(gcLog, "closed_wisps:4") {
 		t.Fatalf("reaper did not close the whole subtree cleanly:\n%s", gcLog)
 	}
 	if !strings.Contains(f.read(t, f.bdLog), "args=close w-mid --force --reason") {
@@ -1138,7 +1138,7 @@ func TestReaperKeepsAncestorsOfALiveDescendantOpen(t *testing.T) {
 			t.Fatalf("run %d: closed = %v, want only the unrelated w-other (w-mid and w-leaf sit over a live wisp)", run, got)
 		}
 		gcLog := f.read(t, f.gcLog)
-		if strings.Contains(gcLog, "ESCALATION") {
+		if strings.Contains(gcLog, "도움 요청") {
 			t.Fatalf("run %d: holding a subtree over a live wisp is not an anomaly:\n%s", run, gcLog)
 		}
 		if strings.Count(gcLog, "held_wisps:2") != run {
@@ -1214,7 +1214,7 @@ exit 0
 		t.Fatalf("dry run did not preview the prune with --dry-run:\n%s", bdLog)
 	}
 	gcLog := f.read(t, f.gcLog)
-	if strings.Contains(gcLog, "ESCALATION") {
+	if strings.Contains(gcLog, "도움 요청") {
 		t.Fatalf("a dry-run prune preview must not escalate:\n%s", gcLog)
 	}
 	if !strings.Contains(gcLog, "sessions-pruned:3") {
@@ -1238,7 +1238,7 @@ func TestReaperRunBudgetDeclaresPartialAndCarriesWorkForward(t *testing.T) {
 	if !ok || out.Outcome != "skipped" || !out.hasScope("rig:api", "run budget exhausted before this scope") {
 		t.Fatalf("outcome = %+v (declared %v), want skipped carrying the rig to the next run", out, ok)
 	}
-	if strings.Contains(f.read(t, f.gcLog), "ESCALATION") {
+	if strings.Contains(f.read(t, f.gcLog), "도움 요청") {
 		t.Fatalf("a spent run budget is not an anomaly:\n%s", f.read(t, f.gcLog))
 	}
 }

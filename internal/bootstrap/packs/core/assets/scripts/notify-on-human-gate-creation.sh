@@ -175,14 +175,14 @@ while IFS= read -r gate_id; do
     TITLE="$(printf '%s' "$GATE_JSON" | jq -r '.title // ""' 2>/dev/null)"
     DESC="$(printf '%s' "$GATE_JSON" | jq -r '.description // ""' 2>/dev/null)"
 
-    SUBJECT="Human gate awaiting you: $gate_id"
-    BODY="A human gate ($gate_id) was created and awaits your resolution."
+    SUBJECT="사람 관문(승인) 대기: $gate_id"
+    BODY="새 사람 관문(승인)이 만들어져 처리를 기다리고 있습니다: $gate_id"
     [ -n "$TITLE" ] && BODY="$BODY
-Title: $TITLE"
+제목: $TITLE"
     [ -n "$DESC" ] && BODY="$BODY
 $DESC"
     BODY="$BODY
-Resolve with: pc bd gate resolve $gate_id"
+처리 명령: pc bd gate resolve $gate_id"
 
     # `pc mail send --notify` mails the addressee and nudges them when they are
     # a real session; it skips the nudge for the "human" recipient natively.

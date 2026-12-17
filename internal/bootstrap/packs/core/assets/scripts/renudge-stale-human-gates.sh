@@ -212,14 +212,14 @@ while IFS= read -r scope; do
         age_h=$(( age / 3600 ))
         age_m=$(( (age % 3600) / 60 ))
 
-        SUBJECT="Reminder — human gate still open: $gate_id"
-        BODY="Human gate $gate_id has been open and unresolved for ${age_h}h${age_m}m and still awaits you."
+        SUBJECT="다시 알림 — 사람 관문(승인)이 아직 열려 있음: $gate_id"
+        BODY="사람 관문(승인)이 ${age_h}시간 ${age_m}분째 처리되지 않고 기다리고 있습니다: $gate_id"
         [ -n "$TITLE" ] && BODY="$BODY
-Title: $TITLE"
+제목: $TITLE"
         [ -n "$DESC" ] && BODY="$BODY
 $DESC"
         BODY="$BODY
-Resolve with: pc bd gate resolve $gate_id"
+처리 명령: pc bd gate resolve $gate_id"
 
         # Loud-fail: record the re-nudge only on a delivered send, so an
         # undeliverable one surfaces and retries next sweep.
