@@ -6,6 +6,7 @@ import {
   type SupervisorApi,
 } from './client';
 import {
+  answeredMailIds,
   fetchSupervisorMailThread,
   listSupervisorMail,
   type MailOperatorIdentity,
@@ -172,6 +173,160 @@ describe('supervisor mail reads', () => {
     expect(mailThread).toHaveBeenCalledWith('test-city', 'thread-1');
     expect(listMail).toHaveBeenCalledWith('test-city', { limit: 100 });
     expect(result.items.map((m) => m.id)).toEqual(['thread-hit']);
+  });
+
+  it('merges read mail from the status=all list and reports the inbox mail already answered', async () => {
+    const listMail = vi.fn(async (_city: string, query?: { limit?: number; status?: string }) =>
+      query?.status === 'all'
+        ? {
+            items: [
+              mail({ id: 'q', from: 'reviewer', to: 'human', thread_id: 't1' }),
+              mail({ id: 'old-read', from: 'mayor', to: 'human', read: true, thread_id: 't3' }),
+              mail({
+                id: 'my-reply',
+                from: 'human',
+                to: 'reviewer',
+                read: true,
+                thread_id: 't1',
+                created_at: '2026-06-01T10:05:00Z',
+              }),
+            ],
+            total: 3,
+          }
+        : {
+            items: [
+              mail({ id: 'q', from: 'reviewer', to: 'human', thread_id: 't1' }),
+              mail({ id: 'open', from: 'mayor', to: 'human', thread_id: 't2' }),
+            ],
+            total: 2,
+          },
+    );
+    const mailThread = vi.fn();
+    setSupervisorApiForTests({ ...baseApi, listMail, mailThread });
+
+    const result = await listSupervisorMail('inbox', 'stephanie', operator);
+
+    expect(listMail).toHaveBeenCalledWith('test-city', { limit: 100 });
+    expect(listMail).toHaveBeenCalledWith('test-city', { limit: 100, status: 'all' });
+    expect(result.items.map((m) => m.id).sort()).toEqual(['old-read', 'open', 'q']);
+    expect(result.answered_ids).toEqual(['q']);
+    // The status=all list was not truncated, so no thread reads were needed.
+    expect(mailThread).not.toHaveBeenCalled();
+  });
+
+  it('still lists unread mail when the status=all read fails', async () => {
+    const listMail = vi.fn(async (_city: string, query?: { status?: string }) => {
+      if (query?.status === 'all') throw new Error('boom');
+      return { items: [mail({ id: 'open', thread_id: 't2' })], total: 1 };
+    });
+    setSupervisorApiForTests({ ...baseApi, listMail });
+
+    const result = await listSupervisorMail('inbox', 'stephanie', operator);
+
+    expect(result.items.map((m) => m.id)).toEqual(['open']);
+    expect(result.answered_ids).toEqual([]);
+  });
+
+  it('reads the thread of unread mail older than a truncated status=all window', async () => {
+    const recent = Array.from({ length: 100 }, (_, i) =>
+      mail({
+        id: `recent-${i}`,
+        from: 'mechanic',
+        to: 'mayor',
+        created_at: `2026-06-02T10:${String(i % 60).padStart(2, '0')}:00Z`,
+      }),
+    );
+    const listMail = vi.fn(async (_city: string, query?: { status?: string }) =>
+      query?.status === 'all'
+        ? { items: recent, total: 100 }
+        : {
+            items: [
+              mail({ id: 'old-q', from: 'reviewer', to: 'human', thread_id: 't-old' }),
+              mail({ id: 'firehose', from: 'polecat-3', to: 'human', thread_id: 't-fh' }),
+            ],
+            total: 2,
+          },
+    );
+    const mailThread = vi.fn(async () => ({
+      items: [
+        mail({ id: 'old-q', from: 'reviewer', to: 'human', thread_id: 't-old' }),
+        mail({
+          id: 'old-reply',
+          from: 'human',
+          to: 'reviewer',
+          thread_id: 't-old',
+          created_at: '2026-06-01T11:00:00Z',
+        }),
+      ],
+      total: 2,
+    }));
+    setSupervisorApiForTests({ ...baseApi, listMail, mailThread });
+
+    const result = await listSupervisorMail('inbox', 'stephanie', operator);
+
+    // Only the non-firehose candidate's thread is read.
+    expect(mailThread).toHaveBeenCalledTimes(1);
+    expect(mailThread).toHaveBeenCalledWith('test-city', 't-old');
+    expect(result.answered_ids).toEqual(['old-q']);
+  });
+});
+
+describe('answeredMailIds', () => {
+  it('counts a later owner message in the same thread, or a direct reply, as answered', () => {
+    const ids = answeredMailIds(
+      [
+        mail({ id: 'a', from: 'mayor', to: 'human', thread_id: 't1' }),
+        mail({
+          id: 'a-reply',
+          from: 'human',
+          to: 'mayor',
+          thread_id: 't1',
+          created_at: '2026-06-01T10:01:00Z',
+        }),
+        // A newer agent message after my reply still waits for an answer.
+        mail({
+          id: 'b',
+          from: 'mayor',
+          to: 'human',
+          thread_id: 't1',
+          created_at: '2026-06-01T10:02:00Z',
+        }),
+        mail({ id: 'c', from: 'reviewer', to: 'HUMAN', thread_id: 't2' }),
+        mail({
+          id: 'c-reply',
+          from: 'Human',
+          to: 'reviewer',
+          reply_to: 'c',
+          created_at: '2026-06-01T09:00:00Z',
+        }),
+        mail({ id: 'd', from: 'mechanic', to: 'human', thread_id: 't3' }),
+      ],
+      'human',
+    );
+    expect([...ids].sort()).toEqual(['a', 'c']);
+  });
+
+  it('compares timestamps by time, not by string', () => {
+    const ids = answeredMailIds(
+      [
+        mail({
+          id: 'a',
+          from: 'mayor',
+          to: 'human',
+          thread_id: 't',
+          created_at: '2026-06-01T10:00:00.5Z',
+        }),
+        mail({
+          id: 'r',
+          from: 'human',
+          to: 'mayor',
+          thread_id: 't',
+          created_at: '2026-06-01T10:00:00Z',
+        }),
+      ],
+      'human',
+    );
+    expect(ids.size).toBe(0);
   });
 });
 

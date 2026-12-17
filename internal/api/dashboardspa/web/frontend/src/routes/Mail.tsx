@@ -55,15 +55,25 @@ const MAIL_CHIPS: ReadonlyArray<FilterChip<SupervisorMailItem>> = [
   { id: 'read', label: MAIL.chipRead, match: (m) => m.read },
 ];
 
-// plasmacity-dashboard-2j8e.5: the operator's "needs you" filter — unread mail
-// minus the pool-worker firehose, the same predicate selectOperatorActionableUnread
-// applies, so the chip surfaces exactly the set the nav badge counts. Operator-only
-// (it is the operator's signal); composed ahead of the read-state chips.
-const NEEDS_YOU_CHIP: FilterChip<SupervisorMailItem> = {
-  id: 'needs-you',
-  label: MAIL.chipNeedsYou,
-  match: (m) => !m.read && !isPoolWorkerSender(m.from),
-};
+// plasmacity-dashboard-2j8e.5: the operator's "to answer" filter — unread mail
+// minus the pool-worker firehose (the same predicate selectOperatorActionableUnread
+// applies) minus mail the operator already answered in its thread, so the chip
+// surfaces exactly the set the nav badge counts. Operator-only (it is the
+// operator's signal); composed ahead of the read-state chips and on by default
+// in the operator inbox.
+const NEEDS_YOU_CHIP_ID = 'needs-you';
+
+function needsReply(m: SupervisorMailItem, answered: ReadonlySet<string>): boolean {
+  return !m.read && !isPoolWorkerSender(m.from) && !answered.has(m.id);
+}
+
+function needsYouChip(answered: ReadonlySet<string>): FilterChip<SupervisorMailItem> {
+  return {
+    id: NEEDS_YOU_CHIP_ID,
+    label: MAIL.chipNeedsYou,
+    match: (m) => needsReply(m, answered),
+  };
+}
 
 const MAIL_SEARCH_FIELDS = (m: SupervisorMailItem): ReadonlyArray<string | undefined> => [
   m.from,
@@ -121,6 +131,10 @@ export function MailPage() {
     () => listSupervisorMail(box, viewingAs.alias, operator, historyLimit, historyWindow, now),
   );
   const items = useMemo(() => mailData?.items ?? [], [mailData]);
+  const answered = useMemo<ReadonlySet<string>>(
+    () => new Set(mailData?.answered_ids ?? []),
+    [mailData],
+  );
   const [error, setError] = useState<string | null>(null);
   // Surface fetch errors from the cached hook through the same state
   // local handlers use, so the existing error banner keeps working.
@@ -232,6 +246,17 @@ export function MailPage() {
           if (body.length === 0) return;
           await replySupervisorMail(message, { body }, operator.operatorWireAlias);
           setReplyBody('');
+          // Answered mail leaves the default "to answer" view: mark the
+          // original read with the existing read endpoint. The reply already
+          // went out, so a failed mark is reported on its own.
+          if (!message.read) {
+            try {
+              await markSupervisorMailRead(message);
+              setThreadFor({ ...message, read: true });
+            } catch (err) {
+              setError(formatApiError(err, MAIL.replyMarkReadFailed));
+            }
+          }
           if (message.thread_id) {
             const data = await fetchSupervisorMailThread(
               message.thread_id,
@@ -262,13 +287,17 @@ export function MailPage() {
         render: (r) => (
           <span className="text-fg-muted whitespace-nowrap">{formatMailSender(r.from)}</span>
         ),
-        className: 'w-36',
+        className: 'w-36 whitespace-nowrap',
       },
       {
         key: 'subject',
         label: MAIL.colSubject,
         sortable: true,
         sortValue: (r) => r.subject,
+        // w-full: in the auto-layout table the subject + preview column takes
+        // every pixel the fixed sender/time columns leave, so a wide window
+        // shows a longer preview instead of empty space.
+        className: 'w-full',
         render: (r) => (
           <div className="min-w-0">
             <p
@@ -290,7 +319,7 @@ export function MailPage() {
         render: (r) => (
           <span className="tnum text-fg-muted">{formatRelative(r.created_at, now)}</span>
         ),
-        className: 'w-24',
+        className: 'w-24 whitespace-nowrap',
         align: 'right',
       },
     ],
@@ -308,40 +337,41 @@ export function MailPage() {
   // source). Only meaningful on the operator's own inbox — it is their signal.
   const needsYou = useMemo(
     () =>
-      box === 'inbox' && viewingAs.isOperator ? selectOperatorActionableUnread(items).length : 0,
-    [box, items, viewingAs.isOperator],
+      box === 'inbox' && viewingAs.isOperator
+        ? selectOperatorActionableUnread(items).filter((m) => !answered.has(m.id)).length
+        : 0,
+    [answered, box, items, viewingAs.isOperator],
   );
 
   const synopsis = useMemo(() => {
     if (items.length === 0) return MAIL.synopsisEmpty(box, aliasLabel);
     const unread = box === 'sent' ? 0 : items.filter((m) => !m.read).length;
     if (box === 'inbox' && viewingAs.isOperator) {
-      // Foreground the needs-you count and name the folded pool-worker firehose
-      // (unread − needsYou) so the smaller badge number is legible, not a mystery.
-      if (unread === 0) return MAIL.synopsisInboxAllRead(items.length);
-      return needsYou > 0
-        ? MAIL.synopsisInboxNeedsYou(items.length, needsYou, unread)
-        : MAIL.synopsisInboxNoneNeedYou(items.length, unread);
+      // Only the to-answer count: the same number the nav badge shows.
+      return needsYou > 0 ? MAIL.synopsisInboxNeedsYou(needsYou) : MAIL.synopsisInboxNoneNeedYou;
     }
     if (unread > 0) return MAIL.synopsisUnread(box, items.length, unread);
     return MAIL.synopsisCount(box, items.length);
   }, [box, items, aliasLabel, needsYou, viewingAs.isOperator]);
 
-  // The operator gets the needs-you chip ahead of the read-state chips; other
-  // aliases see read-state only (needs-you is the operator's signal).
+  // The operator gets the to-answer chip ahead of the read-state chips; other
+  // aliases see read-state only (to-answer is the operator's signal).
   const mailChips = useMemo<ReadonlyArray<FilterChip<SupervisorMailItem>>>(
-    () => (viewingAs.isOperator ? [NEEDS_YOU_CHIP, ...MAIL_CHIPS] : MAIL_CHIPS),
-    [viewingAs.isOperator],
+    () => (viewingAs.isOperator ? [needsYouChip(answered), ...MAIL_CHIPS] : MAIL_CHIPS),
+    [answered, viewingAs.isOperator],
   );
 
   // Mail view key includes box so collapsed-project state is independent
-  // between inbox and sent (different mental models).
+  // between inbox and sent (different mental models). The operator inbox
+  // opens on "to answer" only; the all box and the read chip still show
+  // answered mail.
   const filters = useListFilters<SupervisorMailItem>({
     viewKey: `mail:${box}`,
     rows: items,
     projectOf: mailProject,
     searchOf: MAIL_SEARCH_FIELDS,
     chips: mailChips,
+    initialActiveChipIds: box === 'inbox' && viewingAs.isOperator ? [NEEDS_YOU_CHIP_ID] : [],
   });
 
   // Sent mail has no read-state to manage, so bulk selection is offered only on
@@ -475,7 +505,10 @@ export function MailPage() {
       />
 
       {/* Below sm the reading-as rail stacks above the list; its divider
-          rotates from right-edge rule to bottom rule in AgentPanel. */}
+          rotates from right-edge rule to bottom rule in AgentPanel. The list
+          and the opened mail share the rest of the width: side by side from
+          lg up (the mail pane grows with the window), stacked below that with
+          the opened mail first so a click never lands off-screen. */}
       <div className="flex flex-col gap-8 sm:flex-row sm:items-start">
         <AgentPanel
           buckets={aliasBuckets}
@@ -487,146 +520,152 @@ export function MailPage() {
           isOperator={viewingAs.isOperator}
         />
 
-        <div className="flex-1 min-w-0">
-          <div className="mb-6">
-            <BoxTabs box={box} onChange={setBox} />
-          </div>
-
-          <div className="mb-6 space-y-3">
-            <ListSearchBar
-              value={filters.search}
-              onChange={filters.setSearch}
-              placeholder={MAIL.searchPlaceholder}
-              matchCount={filters.totalMatches}
-              totalCount={items.length}
-              ariaLabel={MAIL.searchAria}
-            />
-            {visibleChips.length > 0 && (
-              <div className="flex items-baseline justify-between gap-4 flex-wrap">
-                <FilterChips
-                  chips={visibleChips}
-                  activeIds={filters.activeChipIds}
-                  onToggle={filters.toggleChip}
-                  legend={MAIL.readStateLegend}
-                />
-                <MailHistoryControls
-                  limit={historyLimit}
-                  onLimitChange={setHistoryLimit}
-                  onWindowChange={setHistoryWindow}
-                  window={historyWindow}
-                />
-              </div>
-            )}
-            {visibleChips.length === 0 && (
-              <div className="flex justify-end">
-                <MailHistoryControls
-                  limit={historyLimit}
-                  onLimitChange={setHistoryLimit}
-                  onWindowChange={setHistoryWindow}
-                  window={historyWindow}
-                />
-              </div>
-            )}
-          </div>
-
-          {selectable && visibleRows.length > 0 && (
+        <div className="flex-1 min-w-0 flex flex-col gap-8 lg:flex-row lg:items-start">
+          <div className="flex-1 min-w-0">
             <div className="mb-6">
-              <MailSelectionBar
-                selectedCount={selectedCount}
-                allSelected={allSelected}
-                onToggleAll={toggleSelectAll}
-                onMarkRead={() => void runBulkMark(true)}
-                onMarkUnread={() => void runBulkMark(false)}
-                bulkInFlight={bulkInFlight}
-                readOnly={readOnly}
+              <BoxTabs box={box} onChange={setBox} />
+            </div>
+
+            <div className="mb-6 space-y-3">
+              <ListSearchBar
+                value={filters.search}
+                onChange={filters.setSearch}
+                placeholder={MAIL.searchPlaceholder}
+                matchCount={filters.totalMatches}
+                totalCount={items.length}
+                ariaLabel={MAIL.searchAria}
               />
-            </div>
-          )}
-
-          <GroupedTable
-            groups={filters.groups}
-            columns={tableColumns}
-            rowKey={(r) => r.id}
-            onToggleProject={filters.toggleProject}
-            onRowClick={(r) => void openThread(r)}
-            rowProps={rowProps}
-            emptyMessage={
-              filters.search.length > 0 || filters.activeChipIds.size > 0
-                ? MAIL.noMatch
-                : MAIL.boxEmpty(box, aliasLabel)
-            }
-            perProjectEmpty={MAIL.perProjectEmpty}
-            initialSort={{ key: 'created_at', dir: 'desc' }}
-          />
-        </div>
-
-        {threadFor !== null && (
-          <MailSidePanel
-            message={threadFor}
-            caption={MAIL.threadCaption(aliasLabel, threadItems.length)}
-            onClose={() => setThreadFor(null)}
-            actions={
-              <>
-                <Button
-                  tone="quiet"
-                  size="sm"
-                  title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                  disabled={readOnly || actionInFlight !== null}
-                  onClick={() => void runMailAction(threadFor.read ? 'unread' : 'read')}
-                >
-                  {threadFor.read ? MAIL.markUnread : MAIL.markRead}
-                </Button>
-                <Button
-                  tone="quiet"
-                  size="sm"
-                  title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                  disabled={readOnly || actionInFlight !== null}
-                  onClick={() => void runMailAction('archive')}
-                >
-                  {actionInFlight === 'archive' ? MAIL.archiving : MAIL.archive}
-                </Button>
-              </>
-            }
-          >
-            <div className="space-y-6">
-              {threadLoading ? (
-                <p className="text-fg-muted italic">{MAIL.loadingThread}</p>
-              ) : threadItems.length === 0 ? (
-                <ThreadMessage message={threadFor} attentionSeverity={mailSeverity(threadFor)} />
-              ) : (
-                <ol className="space-y-6" aria-label={MAIL.threadHistory}>
-                  {threadItems.map((m) => (
-                    <li key={m.id}>
-                      <ThreadMessage message={m} attentionSeverity={mailSeverity(m)} />
-                    </li>
-                  ))}
-                </ol>
+              {visibleChips.length > 0 && (
+                <div className="flex items-baseline justify-between gap-4 flex-wrap">
+                  <FilterChips
+                    chips={visibleChips}
+                    activeIds={filters.activeChipIds}
+                    onToggle={filters.toggleChip}
+                    legend={MAIL.readStateLegend}
+                  />
+                  <MailHistoryControls
+                    limit={historyLimit}
+                    onLimitChange={setHistoryLimit}
+                    onWindowChange={setHistoryWindow}
+                    window={historyWindow}
+                  />
+                </div>
               )}
-              <Field label={MAIL.reply} variant="form">
-                <textarea
-                  value={replyBody}
-                  onChange={(e) => setReplyBody(e.target.value)}
-                  rows={5}
-                  maxLength={16 * 1024}
-                  title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                  disabled={readOnly || !viewingAs.isOperator}
-                  className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y disabled:opacity-50"
-                />
-              </Field>
-              <div className="flex justify-end">
-                <Button
-                  tone="accent"
-                  size="sm"
-                  title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                  disabled={replyDisabled}
-                  onClick={() => void runMailAction('reply')}
-                >
-                  {actionInFlight === 'reply' ? MAIL.replying : MAIL.replySend}
-                </Button>
-              </div>
+              {visibleChips.length === 0 && (
+                <div className="flex justify-end">
+                  <MailHistoryControls
+                    limit={historyLimit}
+                    onLimitChange={setHistoryLimit}
+                    onWindowChange={setHistoryWindow}
+                    window={historyWindow}
+                  />
+                </div>
+              )}
             </div>
-          </MailSidePanel>
-        )}
+
+            {selectable && visibleRows.length > 0 && (
+              <div className="mb-6">
+                <MailSelectionBar
+                  selectedCount={selectedCount}
+                  allSelected={allSelected}
+                  onToggleAll={toggleSelectAll}
+                  onMarkRead={() => void runBulkMark(true)}
+                  onMarkUnread={() => void runBulkMark(false)}
+                  bulkInFlight={bulkInFlight}
+                  readOnly={readOnly}
+                />
+              </div>
+            )}
+
+            <GroupedTable
+              groups={filters.groups}
+              columns={tableColumns}
+              rowKey={(r) => r.id}
+              onToggleProject={filters.toggleProject}
+              onRowClick={(r) => void openThread(r)}
+              rowProps={rowProps}
+              emptyMessage={
+                filters.search.length === 0 &&
+                filters.activeChipIds.size === 1 &&
+                filters.activeChipIds.has(NEEDS_YOU_CHIP_ID)
+                  ? MAIL.noneToAnswer
+                  : filters.search.length > 0 || filters.activeChipIds.size > 0
+                    ? MAIL.noMatch
+                    : MAIL.boxEmpty(box, aliasLabel)
+              }
+              perProjectEmpty={MAIL.perProjectEmpty}
+              initialSort={{ key: 'created_at', dir: 'desc' }}
+            />
+          </div>
+
+          {threadFor !== null && (
+            <MailSidePanel
+              message={threadFor}
+              caption={MAIL.threadCaption(aliasLabel, threadItems.length)}
+              onClose={() => setThreadFor(null)}
+              actions={
+                <>
+                  <Button
+                    tone="quiet"
+                    size="sm"
+                    title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                    disabled={readOnly || actionInFlight !== null}
+                    onClick={() => void runMailAction(threadFor.read ? 'unread' : 'read')}
+                  >
+                    {threadFor.read ? MAIL.markUnread : MAIL.markRead}
+                  </Button>
+                  <Button
+                    tone="quiet"
+                    size="sm"
+                    title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                    disabled={readOnly || actionInFlight !== null}
+                    onClick={() => void runMailAction('archive')}
+                  >
+                    {actionInFlight === 'archive' ? MAIL.archiving : MAIL.archive}
+                  </Button>
+                </>
+              }
+            >
+              <div className="space-y-6">
+                {threadLoading ? (
+                  <p className="text-fg-muted italic">{MAIL.loadingThread}</p>
+                ) : threadItems.length === 0 ? (
+                  <ThreadMessage message={threadFor} attentionSeverity={mailSeverity(threadFor)} />
+                ) : (
+                  <ol className="space-y-6" aria-label={MAIL.threadHistory}>
+                    {threadItems.map((m) => (
+                      <li key={m.id}>
+                        <ThreadMessage message={m} attentionSeverity={mailSeverity(m)} />
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                <Field label={MAIL.reply} variant="form">
+                  <textarea
+                    value={replyBody}
+                    onChange={(e) => setReplyBody(e.target.value)}
+                    rows={5}
+                    maxLength={16 * 1024}
+                    title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                    disabled={readOnly || !viewingAs.isOperator}
+                    className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y disabled:opacity-50"
+                  />
+                </Field>
+                <div className="flex justify-end">
+                  <Button
+                    tone="accent"
+                    size="sm"
+                    title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                    disabled={replyDisabled}
+                    onClick={() => void runMailAction('reply')}
+                  >
+                    {actionInFlight === 'reply' ? MAIL.replying : MAIL.replySend}
+                  </Button>
+                </div>
+              </div>
+            </MailSidePanel>
+          )}
+        </div>
       </div>
 
       <ComposeModal
@@ -825,10 +864,19 @@ function MailSidePanel({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+  // Stacked (narrow) layout: bring the opened mail into view.
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el === null || typeof window.matchMedia !== 'function') return;
+    if (window.matchMedia('(min-width: 1024px)').matches) return;
+    el.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  }, [message.id]);
   return (
     <aside
+      ref={ref}
       aria-label={MAIL.sidePanel}
-      className="w-full lg:w-[30rem] shrink-0 border-t border-rule pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+      className="order-first w-full min-w-0 shrink-0 border-b border-rule pb-6 lg:order-none lg:w-[24rem] xl:w-[clamp(28rem,42%,64rem)] lg:border-b-0 lg:border-l lg:pb-0 lg:pl-6 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
     >
       <header className="flex items-start justify-between gap-3 mb-4">
         <div className="min-w-0">

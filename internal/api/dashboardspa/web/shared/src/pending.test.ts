@@ -74,7 +74,7 @@ test('maps to a pending-decision AlertItem with requestId-keyed dedup', () => {
 
 test('falls back to a generic title when the prompt is absent', () => {
   const pi = parsePendingInteraction({ request_id: 'r', kind: 'k' })!;
-  assert.equal(pendingInteractionToAlert(pi, CTX).title, '담당이 훈기님 결정을 기다림');
+  assert.equal(pendingInteractionToAlert(pi, CTX).title, '담당이 내 결정을 기다림');
 });
 
 test('barrel re-exports the pending module', () => {

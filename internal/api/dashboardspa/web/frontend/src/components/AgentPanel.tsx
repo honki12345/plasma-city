@@ -75,16 +75,15 @@ export function AgentPanel({
         </button>
         <div
           className={`mt-4 text-body truncate ${isOperator ? 'text-fg' : 'text-accent font-medium'}`}
-          title={AGENT_PANEL.readingAs(valueLabel)}
+          title={isOperator ? AGENT_PANEL.myInboxReading : AGENT_PANEL.readingAs(valueLabel)}
         >
-          {isOperator ? null : '▲ '}
-          {valueLabel}
-        </div>
-        <div className="mt-1 text-label uppercase tracking-wider text-fg-faint">
-          {AGENT_PANEL.readingAsCaption}
+          {isOperator ? AGENT_PANEL.myInbox : `▲ ${valueLabel}`}
         </div>
         {!isOperator && (
           <>
+            <div className="mt-1 text-label uppercase tracking-wider text-fg-faint">
+              {AGENT_PANEL.readingAsCaption}
+            </div>
             <button
               type="button"
               onClick={onReset}
@@ -113,11 +112,15 @@ export function AgentPanel({
       </button>
 
       <div className="mt-2 text-label uppercase tracking-wider text-fg-faint">
-        {isOperator ? null : <span className="text-accent">▲ </span>}
-        <span className={`not-italic ${isOperator ? 'text-fg-muted' : 'text-accent'}`}>
-          {valueLabel}
-        </span>
-        {AGENT_PANEL.readingAsSuffix(valueLabel)}
+        {isOperator ? (
+          <span className="not-italic text-fg-muted">{AGENT_PANEL.myInboxReading}</span>
+        ) : (
+          <>
+            <span className="text-accent">▲ </span>
+            <span className="not-italic text-accent">{valueLabel}</span>
+            {AGENT_PANEL.readingAsSuffix}
+          </>
+        )}
       </div>
 
       <div className="mt-3 border-b border-rule pb-1">

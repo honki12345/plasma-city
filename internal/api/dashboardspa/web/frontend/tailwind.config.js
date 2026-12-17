@@ -64,7 +64,9 @@ export default {
         lg: '8px',
       },
       maxWidth: {
-        dashboard: '1280px',
+        // The page frame (header + main) follows the window width on every
+        // tab; it used to stop at 1280px and leave wide monitors half empty.
+        dashboard: '100%',
         prose: '70ch',
         reading: '65ch',
       },

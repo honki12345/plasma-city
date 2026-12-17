@@ -63,7 +63,11 @@ function stubFetch() {
         body: await requestBody(input, init),
         gcRequest: requestHeader(input, init, 'X-GC-Request'),
       });
-      if (url === '/v0/city/test-city/mail?limit=100') {
+      if (
+        url === '/v0/city/test-city/mail?limit=100' ||
+        url === '/v0/city/test-city/mail?limit=100&status=all'
+      ) {
+        const withHistory = url.endsWith('&status=all');
         return jsonResponse({
           items: [
             mail({
@@ -95,7 +99,7 @@ function stubFetch() {
               body: 'sent preview',
               created_at: '2026-06-01T10:01:00Z',
               read: true,
-              thread_id: 'thread-direct',
+              thread_id: 'thread-sent',
             }),
             mail({
               id: 'mail-other',
@@ -106,11 +110,40 @@ function stubFetch() {
               created_at: '2026-06-01T10:02:00Z',
               thread_id: 'thread-other',
             }),
+            // Unread and addressed to the operator, but the operator already
+            // answered it: their (agent-read) reply sits later in the same
+            // thread and only the status=all read returns it.
+            mail({
+              id: 'mail-answered',
+              from: 'reviewer',
+              to: 'human',
+              subject: 'already answered question',
+              body: 'answered preview',
+              created_at: '2026-06-01T09:58:00Z',
+              thread_id: 'thread-answered',
+            }),
+            ...(withHistory
+              ? [
+                  mail({
+                    id: 'mail-answered-reply',
+                    from: 'human',
+                    to: 'reviewer',
+                    subject: 'Re: already answered question',
+                    body: 'my earlier answer',
+                    created_at: '2026-06-01T09:59:00Z',
+                    read: true,
+                    thread_id: 'thread-answered',
+                  }),
+                ]
+              : []),
           ].map(applyReadState),
-          total: 4,
+          total: withHistory ? 6 : 5,
         });
       }
-      if (url === '/v0/city/test-city/mail?limit=1000') {
+      if (
+        url === '/v0/city/test-city/mail?limit=1000' ||
+        url === '/v0/city/test-city/mail?limit=1000&status=all'
+      ) {
         return jsonResponse({
           items: [
             mail({
@@ -130,7 +163,7 @@ function stubFetch() {
               body: 'sent preview',
               created_at: '2026-06-01T10:01:00Z',
               read: true,
-              thread_id: 'thread-direct',
+              thread_id: 'thread-sent',
             }),
             mail({
               id: 'mail-other',
@@ -307,25 +340,50 @@ describe('MailPage supervisor reads', () => {
     expect(screen.queryByText('other inbox')).toBeNull();
   });
 
-  it('foregrounds the operator needs-you count, folding the pool-worker firehose (plasmacity-dashboard-2j8e.5)', async () => {
+  it('foregrounds only the to-answer count, folding the firehose and answered mail (plasmacity-dashboard-2j8e.5)', async () => {
     renderMailPage();
 
     await screen.findByText('direct supervisor inbox');
-    // Two unread to:human (mayor + a polecat firehose message), but only the
-    // mayor escalation needs the operator — the same count the nav badge shows.
-    expect(screen.getByText(/안 읽음 2개 중 훈기님 차례 1개/)).toBeTruthy();
+    // Three unread to:human (mayor, a polecat firehose message, and one the
+    // operator already answered), but only the mayor escalation still needs an
+    // answer — the same count the nav badge shows. No person's name.
+    expect(screen.getByText('답할 메일 1개.')).toBeTruthy();
+    expect(screen.queryByText(/훈기/)).toBeNull();
   });
 
-  it('the needs-you chip surfaces operator escalations and hides the firehose (plasmacity-dashboard-2j8e.5)', async () => {
+  it('opens the inbox on "to answer": firehose and already-answered mail stay out until the chip is cleared', async () => {
     renderMailPage();
 
     await screen.findByText('direct supervisor inbox');
-    expect(screen.getByText('worker firehose noise')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: MAIL.chipNeedsYou }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(screen.queryByText('worker firehose noise')).toBeNull();
+    expect(screen.queryByText('already answered question')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: MAIL.chipNeedsYou }));
 
     expect(screen.getByText('direct supervisor inbox')).toBeTruthy();
-    expect(screen.queryByText('worker firehose noise')).toBeNull();
+    expect(screen.getByText('worker firehose noise')).toBeTruthy();
+    expect(screen.getByText('already answered question')).toBeTruthy();
+  });
+
+  it('reads read mail and the operator replies through the existing list with status=all', async () => {
+    renderMailPage();
+
+    await screen.findByText('direct supervisor inbox');
+    const urls = fetchCalls.map((call) => call.url);
+    expect(urls).toContain('/v0/city/test-city/mail?limit=100');
+    expect(urls).toContain('/v0/city/test-city/mail?limit=100&status=all');
+  });
+
+  it('keeps answered mail findable in the all box', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: MAIL.boxLabel('all') }));
+
+    expect(await screen.findByText('already answered question')).toBeTruthy();
+    expect(screen.getByText('Re: already answered question')).toBeTruthy();
   });
 
   it('expands mailbox history through the generated supervisor limit query', async () => {
@@ -335,6 +393,11 @@ describe('MailPage supervisor reads', () => {
     fireEvent.change(screen.getByLabelText(MAIL.historyAria), {
       target: { value: '1000' },
     });
+    // The older item is read, so it shows once the default "to answer" chip is off.
+    await waitFor(() => {
+      expect(fetchCalls.map((call) => call.url)).toContain('/v0/city/test-city/mail?limit=1000');
+    });
+    showWholeInbox();
 
     expect(await screen.findByText('expanded history item')).toBeTruthy();
     expect(fetchCalls.map((call) => call.url)).toContain('/v0/city/test-city/mail?limit=1000');
@@ -487,6 +550,22 @@ describe('MailPage supervisor reads', () => {
         gcRequest: 'dashboard',
       });
     });
+    // The answered original is marked read with the existing read endpoint…
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/mail/mail-inbox/read',
+        body: undefined,
+        gcRequest: 'dashboard',
+      });
+    });
+    // …so it leaves the default "to answer" list (the opened pane stays).
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('checkbox', { name: MAIL.selectMail('direct supervisor inbox') }),
+      ).toBeNull();
+    });
+    expect(screen.getByText(MAIL.noneToAnswer)).toBeTruthy();
   });
 
   it('disables Compose and surfaces a read-only affordance in read-only mode', async () => {
@@ -592,8 +671,14 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
 
     const selectAll = screen.getByRole('checkbox', { name: MAIL.selectAllAria });
     fireEvent.click(selectAll);
-    // Both visible inbox rows (mayor escalation + polecat firehose) selected.
-    expect(screen.getByText(MAIL.selected(2))).toBeTruthy();
+    // Default "to answer" view: only the mayor escalation is visible.
+    expect(screen.getByText(MAIL.selected(1))).toBeTruthy();
+    fireEvent.click(selectAll);
+
+    showWholeInbox();
+    fireEvent.click(selectAll);
+    // Every inbox row (escalation, polecat firehose, answered) selected.
+    expect(screen.getByText(MAIL.selected(3))).toBeTruthy();
 
     fireEvent.click(selectAll);
     expect(screen.queryByText(/개 고름/)).toBeNull();
@@ -609,6 +694,7 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
   it('bulk-marks the selected inbox mail read through the supervisor API', async () => {
     renderMailPage();
     await screen.findByText('direct supervisor inbox');
+    showWholeInbox();
 
     fireEvent.click(screen.getByRole('checkbox', { name: MAIL.selectAllAria }));
     fireEvent.click(screen.getByRole('button', { name: MAIL.markRead }));
@@ -655,16 +741,16 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
     );
   });
 
-  it('updates the needs-you count after a bulk mark-read (same selector as the nav badge)', async () => {
+  it('updates the to-answer count after a bulk mark-read (same selector as the nav badge)', async () => {
     renderMailPage();
-    await screen.findByText(/안 읽음 2개 중 훈기님 차례 1개/);
+    await screen.findByText('답할 메일 1개.');
 
     fireEvent.click(screen.getByRole('checkbox', { name: MAIL.selectAllAria }));
     fireEvent.click(screen.getByRole('button', { name: MAIL.markRead }));
 
-    // After both inbox rows are marked read, the re-fetched mailbox has no
-    // unread — the needs-you synopsis collapses to the all-read line.
-    expect(await screen.findByText(/모두 읽음/)).toBeTruthy();
+    // After the one to-answer row is marked read, the re-fetched mailbox has
+    // nothing left to answer.
+    expect(await screen.findByText(MAIL.synopsisInboxNoneNeedYou)).toBeTruthy();
   });
 
   it('offers no bulk selection in the sent box, which has no read-state concept', async () => {
@@ -678,6 +764,7 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
   it('disables the bulk mark actions in read-only mode', async () => {
     renderMailPage('/mail', { readOnly: true });
     await screen.findByText('direct supervisor inbox');
+    showWholeInbox();
 
     fireEvent.click(screen.getByRole('checkbox', { name: MAIL.selectAllAria }));
     expect(
@@ -688,6 +775,11 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
     ).toBe(true);
   });
 });
+
+/** Clear the default "to answer" chip so every inbox row is listed. */
+function showWholeInbox() {
+  fireEvent.click(screen.getByRole('button', { name: MAIL.chipNeedsYou }));
+}
 
 function renderMailPage(initialEntry = '/mail', options: { readOnly?: boolean } = {}) {
   render(

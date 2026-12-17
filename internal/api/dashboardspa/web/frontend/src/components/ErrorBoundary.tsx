@@ -29,7 +29,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   override render() {
     if (this.state.crashed) {
       return (
-        <main className="max-w-dashboard mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <main className="max-w-dashboard mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-12">
           <section className="space-y-4" role="alert">
             <h1 className="text-display font-semibold text-fg">{FRAME.viewFailedTitle}</h1>
             <p className="text-body text-fg-muted">{FRAME.viewFailedBody}</p>

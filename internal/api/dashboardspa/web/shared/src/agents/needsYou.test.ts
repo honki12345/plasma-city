@@ -109,6 +109,6 @@ describe('selectAgentsNeedingYou', () => {
       [agent({ name: 'mayor', state: 'active' })],
       [{ agentName: 'mayor' }],
     );
-    assert.equal(result[0]?.detail, '훈기님 결정을 기다립니다.');
+    assert.equal(result[0]?.detail, '내 결정을 기다립니다.');
   });
 });

@@ -26,7 +26,7 @@ describe('formatMailSender', () => {
     expect(formatMailSender('controller')).toBe('도시 자동 점검');
   });
   it('shows the operator mailbox recipient as the operator', () => {
-    expect(formatMailRecipient('human')).toBe('훈기님');
+    expect(formatMailRecipient('human')).toBe('나');
     expect(formatMailRecipient('mayor')).toBe('mayor');
   });
   it('returns the basename when there is no parent segment', () => {

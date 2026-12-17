@@ -55,8 +55,8 @@ export const BEADS = {
   formBody: '본문',
   formAgent: COMMON.agent,
 
-  // 살필 것(훈기님 차례)
-  needsYou: '훈기님 차례',
+  // 살필 것(내 차례)
+  needsYou: '내 차례',
   open: '열기',
 
   // 보드

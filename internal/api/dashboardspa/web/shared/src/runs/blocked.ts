@@ -43,7 +43,7 @@ export function blockedRunReason(lane: RunLane): string {
   if (blockedSteps > 0) {
     return `막힌 단계 ${blockedSteps}개`;
   }
-  return '막힘 · 훈기님 차례';
+  return '막힘 · 내 차례';
 }
 
 /** The single next step the operator takes to clear the block. */

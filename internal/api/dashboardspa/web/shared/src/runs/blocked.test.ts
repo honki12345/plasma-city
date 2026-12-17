@@ -89,7 +89,7 @@ describe('blockedRunReason — why-blocked', () => {
   });
 
   test('uses a generic phrase when neither stage nor a blocked step is known', () => {
-    assert.equal(blockedRunReason(lane({ statusCounts: { open: 1 } })), '막힘 · 훈기님 차례');
+    assert.equal(blockedRunReason(lane({ statusCounts: { open: 1 } })), '막힘 · 내 차례');
   });
 });
 
