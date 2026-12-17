@@ -269,15 +269,27 @@ sync_scope() {
     return 1
 }
 
+# offsite_status_ko prints the Korean label for an OFFSITE_STATUS value.
+offsite_status_ko() {
+    case "$1" in
+        ok) printf '완료' ;;
+        skipped) printf '설정 안 됨' ;;
+        failed) printf '실패' ;;
+        missing-artifacts) printf '백업 폴더 없음' ;;
+        invalid-source) printf '원본 경로가 잘못됨' ;;
+        *) printf '%s' "$1" ;;
+    esac
+}
+
 acquire_backup_lock() {
     case "$BACKUP_LOCK_WAIT_SECONDS" in
         ''|*[!0-9]*) BACKUP_LOCK_WAIT_SECONDS=5 ;;
     esac
     if ! command -v flock >/dev/null 2>&1; then
-        SUMMARY="backup — flock-missing"
+        SUMMARY="백업 — flock 없음"
         dolt_escalate \
-            "Dolt backup: flock missing for backup sync [HIGH]" \
-            "Skipping backup sync because flock is unavailable; concurrent backup syncs can overload the sql-server." \
+            "Dolt 백업: flock이 없어 백업을 건너뜀 [높음]" \
+            "flock 명령을 찾을 수 없어 백업 동기화를 건너뛰었습니다. 백업이 동시에 여러 개 돌면 sql-server에 부하가 몰릴 수 있어 잠금 없이는 실행하지 않습니다. flock을 설치하세요(macOS: brew install flock)." \
             2>/dev/null || true
         dolt_notify_done "$SUMMARY"
         echo "backup: $SUMMARY"
@@ -287,7 +299,7 @@ acquire_backup_lock() {
     mkdir -p "$(dirname "$BACKUP_LOCK_FILE")"
     exec 9>"$BACKUP_LOCK_FILE"
     if ! flock -w "$BACKUP_LOCK_WAIT_SECONDS" 9; then
-        SUMMARY="backup — skipped: already running"
+        SUMMARY="백업 — 건너뜀: 이미 실행 중"
         dolt_notify_done "$SUMMARY"
         echo "backup: $SUMMARY"
         exit 0
@@ -307,13 +319,23 @@ database_selected() {
     printf '%s\n' "$DATABASE_FILTER" | grep -qxF "$1"
 }
 
+# A rig registered with --no-beads (beads = "city", reported by pc rig list as
+# beads "city") owns no bead store: its beads live in the city store,
+# which the city scope already backs up. It is not a scope here at all — not
+# a failure and not a skip — and is only counted as "not applicable".
 SCOPE_SPECS="city"
+CITY_BEADS_RIGS=0
 if RIG_LIST=$(cd "$CITY_ABS" && run_bounded "$BACKUP_BD_TIMEOUT_SECS" pc rig list --json 2>/dev/null); then
     while IFS= read -r rig_name; do
         [ -n "$rig_name" ] || continue
         SCOPE_SPECS="$SCOPE_SPECS
 rig $rig_name"
     done < <(printf '%s\n' "$RIG_LIST" | jq -r '.rigs[]? | select((.hq // false) == false) | select((.beads // "") != "city") | .name // empty' 2>/dev/null)
+    CITY_BEADS_RIGS=$(printf '%s\n' "$RIG_LIST" | jq -r '[.rigs[]? | select((.hq // false) == false) | select((.beads // "") == "city")] | length' 2>/dev/null || echo 0)
+    case "$CITY_BEADS_RIGS" in ''|*[!0-9]*) CITY_BEADS_RIGS=0 ;; esac
+    if [ "$CITY_BEADS_RIGS" -gt 0 ]; then
+        echo "backup: $CITY_BEADS_RIGS rig(s) share the city bead store (beads = \"city\"); covered by the city scope" >&2
+    fi
 else
     echo "backup: pc rig list failed; backing up the city scope only" >&2
     outcome_scope_skipped "rigs" "rig list unavailable"
@@ -416,12 +438,12 @@ fi
 
 if [ "$FAILED_COUNT" -gt 0 ]; then
     dolt_escalate \
-        "Dolt backup: $FAILED_COUNT/$TOTAL databases failed to sync [MEDIUM]" \
-        "Failed databases:$FAILED_DBS
+        "Dolt 백업: ${TOTAL}개 중 ${FAILED_COUNT}개 동기화 실패 [중간]" \
+        "실패한 데이터베이스: $FAILED_DBS
 
-Each backup sync was attempted up to $BACKUP_SYNC_ATTEMPTS times with a ${BACKUP_SYNC_TIMEOUT_SECS}s bound per attempt. Diagnostics (common credential shapes redacted; a failed sync reports its first failed attempt):$FAILED_DETAILS
+동기화는 데이터베이스마다 최대 ${BACKUP_SYNC_ATTEMPTS}번, 한 번에 ${BACKUP_SYNC_TIMEOUT_SECS}초 제한으로 시도했습니다. 진단 내용(흔한 비밀값 형태는 가림, 동기화 실패는 첫 실패 시도의 내용):$FAILED_DETAILS
 
-A scope listed here has no backup newer than its last successful sync, so the recoverable copy is as old as that run. Check freshness per scope with pc bd backup status." \
+여기 적힌 데이터베이스는 마지막으로 성공한 동기화 이후의 백업이 없습니다. 복구할 수 있는 사본은 그때 것입니다. 데이터베이스별 최신 백업 시각은 pc bd backup status로 확인하세요." \
         "dolt-backup:required-sync" "$FAILED_DBS|$FAILED_DETAILS" \
         || true
 else
@@ -432,23 +454,22 @@ case "$OFFSITE_STATUS" in
     ok|skipped) ;;
     *)
         dolt_escalate \
-            "Dolt backup: offsite publication $OFFSITE_STATUS [MEDIUM]" \
-            "Local backup succeeded ($SYNCED/$TOTAL scopes) but publication to $OFFSITE_PATH did not.
-Status: $OFFSITE_STATUS. Bound: ${OFFSITE_TIMEOUT}s (raise with PC_BACKUP_OFFSITE_TIMEOUT).
-Raising it past the run's remaining budget also needs timeout raised in
-examples/bd/dolt/orders/mol-dog-backup.toml, or the controller kills this run
-mid-rsync and this escalation never fires.
-Until this clears, the only copy of these databases is on this host." \
+            "Dolt 백업: 외부 보관 복사 실패($(offsite_status_ko "$OFFSITE_STATUS")) [중간]" \
+            "이 컴퓨터 안의 백업은 됐지만(${TOTAL}개 중 ${SYNCED}개) $OFFSITE_PATH 로 복사하지 못했습니다.
+상태: $(offsite_status_ko "$OFFSITE_STATUS") ($OFFSITE_STATUS). 제한 시간: ${OFFSITE_TIMEOUT}초(PC_BACKUP_OFFSITE_TIMEOUT로 늘림).
+남은 실행 시간보다 크게 늘리려면 examples/bd/dolt/orders/mol-dog-backup.toml의
+timeout도 같이 늘려야 합니다. 그러지 않으면 rsync 도중 작업이 끊겨 이 알림도 오지 않습니다.
+이 문제가 풀릴 때까지 이 데이터베이스들의 사본은 이 컴퓨터에만 있습니다." \
             2>/dev/null || true
         ;;
 esac
 
 if [ "$SYNCED" -eq 0 ]; then
-    outcome_write skipped "no bead scope was backed up"
+    outcome_write skipped "백업된 카드함이 없음"
 elif [ "$OUTCOME_SCOPES_JSON" != "[]" ] || [ "$FAILED_COUNT" -gt 0 ]; then
-    outcome_write partial "some bead scopes were not backed up"
+    outcome_write partial "일부 카드함을 백업하지 못함"
 fi
 
-SUMMARY="backup — synced: $SYNCED/$TOTAL, unsupported: $UNSUPPORTED, offsite: $OFFSITE_STATUS"
+SUMMARY="백업 — 동기화 ${SYNCED}/${TOTAL}, 지원 안 됨 ${UNSUPPORTED}, 해당 없음(도시 카드함 사용) ${CITY_BEADS_RIGS}, 외부 보관 $(offsite_status_ko "$OFFSITE_STATUS")"
 dolt_notify_done "$SUMMARY"
 echo "backup: $SUMMARY"

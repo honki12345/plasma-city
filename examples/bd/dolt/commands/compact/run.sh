@@ -515,9 +515,12 @@ metadata_files() {
   printf '%s\n' "$PC_CITY_PATH/.beads/metadata.json"
   if command -v pc >/dev/null 2>&1; then
     if rig_json=$(run_bounded "$rig_list_timeout" pc rig list --json 2>/dev/null); then
+      # A beads="city" rig (pc rig list reports beads "city") has no store of its own:
+      # its beads are in the city database, already listed above. Without
+      # this filter its missing metadata.json reads as the default "beads".
       rig_paths=$(printf '%s\n' "$rig_json" \
         | if command -v jq >/dev/null 2>&1; then
-            jq -r '.rigs[].path' 2>/dev/null
+            jq -r '.rigs[] | select((.beads // "") != "city") | .path' 2>/dev/null
           else
             grep '"path"' | sed 's/.*"path": *"//;s/".*//'
           fi) || true

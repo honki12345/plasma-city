@@ -224,7 +224,7 @@ func TestBackupOrderSyncsEveryScopeThroughGCBdAndPublishesOffsite(t *testing.T) 
 		"FAKE_CONFIGURED_DBS=prod apidb",
 		"PC_BACKUP_OFFSITE_PATH="+offsiteDir,
 	)
-	if !strings.Contains(out, "synced: 2/2") || !strings.Contains(out, "offsite: ok") {
+	if !strings.Contains(out, "동기화 2/2") || !strings.Contains(out, "외부 보관 완료") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
 	}
 	log := gc.log(t)
@@ -258,7 +258,7 @@ func TestBackupOrderRegistersMissingDestinationUnderArtifactDir(t *testing.T) {
 		"FAKE_SCOPE_DBS=city=prod rig:archive=archive",
 		"FAKE_CONFIGURED_DBS=prod",
 	)
-	if !strings.Contains(out, "synced: 2/2") {
+	if !strings.Contains(out, "동기화 2/2") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
 	}
 	if !strings.Contains(out, "auto-configured missing backup destination") {
@@ -290,14 +290,14 @@ func TestBackupOrderCountsFailedDestinationRegistration(t *testing.T) {
 		"FAKE_INIT_FAIL_DBS=archive",
 		"PC_ORDER_OUTCOME_FILE="+outcomeFile,
 	)
-	if !strings.Contains(out, "synced: 1/2") {
+	if !strings.Contains(out, "동기화 1/2") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
 	}
 	if got := syncAttempts(t, binDir, "archive"); got != 0 {
 		t.Fatalf("sync must not run for a scope whose destination could not be registered (ran %d times)", got)
 	}
 	log := gc.log(t)
-	for _, want := range []string{"1/2 databases failed to sync", "archive(backup init failed)", "failed to add backup destination for archive"} {
+	for _, want := range []string{"2개 중 1개 동기화 실패", "archive(backup init failed)", "failed to add backup destination for archive"} {
 		if !strings.Contains(log, want) {
 			t.Fatalf("failure escalation missing %q:\n%s", want, log)
 		}
@@ -318,7 +318,7 @@ func TestBackupOrderEscalatesFailedSyncWithDiagnostic(t *testing.T) {
 		"FAKE_SYNC_FAIL_UNTIL=99",
 		"PC_DOLT_BACKUP_SYNC_ATTEMPTS=2",
 	)
-	if !strings.Contains(out, "synced: 0/1") {
+	if !strings.Contains(out, "동기화 0/1") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
 	}
 	if got := syncAttempts(t, binDir, "prod"); got != 2 {
@@ -326,7 +326,7 @@ func TestBackupOrderEscalatesFailedSyncWithDiagnostic(t *testing.T) {
 	}
 	log := gc.log(t)
 	for _, want := range []string{
-		"mail send human -s Dolt backup: 1/1 databases failed to sync [MEDIUM]",
+		"mail send human -s Dolt 백업: 1개 중 1개 동기화 실패 [중간]",
 		"connection was closed",
 		"read_timeout_millis",
 	} {
@@ -352,7 +352,7 @@ func TestBackupOrderEscalatesFirstSyncFailureWithCredentialsRedacted(t *testing.
 		t.Fatalf("backup sync attempted %d times, want PC_DOLT_BACKUP_SYNC_ATTEMPTS=2", got)
 	}
 	log := gc.log(t)
-	if !strings.Contains(log, "mail send human -s Dolt backup: 1/1 databases failed to sync [MEDIUM]") {
+	if !strings.Contains(log, "mail send human -s Dolt 백업: 1개 중 1개 동기화 실패 [중간]") {
 		t.Fatalf("sync failure did not escalate:\n%s", log)
 	}
 	for _, secret := range []string{"first-secret", "first-url-secret", "json-secret", "cli-secret", "bearer-secret", "second-secret"} {
@@ -381,7 +381,7 @@ func TestBackupOrderRaisesUnchangedSyncFailureAsOneIncident(t *testing.T) {
 	binDir := t.TempDir()
 	gc := writeBackupFakeGC(t, binDir)
 	failing := []string{"FAKE_CONFIGURED_DBS=prod", "FAKE_SYNC_FAIL_UNTIL=99", "PC_DOLT_BACKUP_SYNC_ATTEMPTS=1"}
-	const notified = "mail send human -s Dolt backup: 1/1 databases failed to sync [MEDIUM]"
+	const notified = "mail send human -s Dolt 백업: 1개 중 1개 동기화 실패 [중간]"
 
 	mustRunBackupOrder(t, binDir, cityPath, failing...)
 	mustRunBackupOrder(t, binDir, cityPath, failing...)
@@ -410,7 +410,7 @@ func TestBackupOrderAlertsWhenASyncFailureReturnsAfterRecovery(t *testing.T) {
 	cityPath := resolvedTempDir(t)
 	binDir := t.TempDir()
 	gc := writeBackupFakeGC(t, binDir)
-	const notified = "mail send human -s Dolt backup: 1/1 databases failed to sync [MEDIUM]"
+	const notified = "mail send human -s Dolt 백업: 1개 중 1개 동기화 실패 [중간]"
 	// The fake counts sync attempts across runs, so FAKE_SYNC_FAIL_UNTIL=99
 	// fails every later run and 0 lets the next one succeed.
 	run := func(failUntil string) {
@@ -522,7 +522,7 @@ func TestBackupOrderAlertsThroughAnEscalateOverrideThatPredatesIncidentKeys(t *t
 
 			want := "CALL --subject --message --incident-key --fingerprint\n" +
 				"CALL --subject --message\n" +
-				"SENT Dolt backup: 1/1 databases failed to sync [MEDIUM]\n"
+				"SENT Dolt 백업: 1개 중 1개 동기화 실패 [중간]\n"
 			if got := readEscalateLog(t, log); got != want {
 				t.Fatalf("override calls:\n%s\nwant the refused keyed call, then one call in the 1.5.0 form that delivers:\n%s", got, want)
 			}
@@ -548,7 +548,7 @@ func TestBackupOrderClearsNoIncidentOnAnEscalateOverrideThatPredatesIncidentKeys
 
 	out := mustRunBackupOrder(t, binDir, cityPath, append([]string{"FAKE_CONFIGURED_DBS=prod"}, env...)...)
 
-	if !strings.Contains(out, "synced: 1/1") {
+	if !strings.Contains(out, "동기화 1/1") {
 		t.Fatalf("want a clean run:\n%s", out)
 	}
 	if got, want := readEscalateLog(t, log), "CALL --resolve-incident\n"; got != want {
@@ -664,7 +664,7 @@ func TestBackupOrderRedactsEveryFailureDiagnostic(t *testing.T) {
 		"FAKE_INIT_FAIL_DBS=archive",
 		"FAKE_FAILURE_DETAIL=token=diag-token-sentinel Authorization: Basic diag-basic-sentinel",
 	)
-	if !strings.Contains(out, "synced: 0/3") {
+	if !strings.Contains(out, "동기화 0/3") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
 	}
 	log := gc.log(t)
@@ -677,7 +677,7 @@ func TestBackupOrderRedactsEveryFailureDiagnostic(t *testing.T) {
 		"backup status failed for prod token=[redacted] Authorization: [redacted]",
 		"rig:api unreachable token=[redacted] Authorization: [redacted]",
 		"failed to add backup destination for archive token=[redacted] Authorization: [redacted]",
-		"common credential shapes redacted",
+		"흔한 비밀값 형태는 가림",
 	} {
 		if !strings.Contains(log, want) {
 			t.Fatalf("escalation missing %q:\n%s", want, log)
@@ -691,13 +691,13 @@ func TestBackupOrderRetriesMarginalSyncFailure(t *testing.T) {
 	gc := writeBackupFakeGC(t, binDir)
 
 	out := mustRunBackupOrder(t, binDir, cityPath, "FAKE_CONFIGURED_DBS=prod", "FAKE_SYNC_FAIL_UNTIL=1")
-	if !strings.Contains(out, "synced: 1/1") {
+	if !strings.Contains(out, "동기화 1/1") {
 		t.Fatalf("a sync that succeeds on retry must count as synced:\n%s", out)
 	}
 	if got := syncAttempts(t, binDir, "prod"); got != 2 {
 		t.Fatalf("backup sync attempted %d times, want 2 (one failure then one success)", got)
 	}
-	if strings.Contains(gc.log(t), "databases failed to sync") {
+	if strings.Contains(gc.log(t), "동기화 실패") {
 		t.Fatalf("a scope that succeeded on retry must not escalate:\n%s", gc.log(t))
 	}
 }
@@ -715,7 +715,7 @@ func TestBackupOrderReportsUnsupportedBackupAsSkippedWithoutEscalating(t *testin
 		"FAKE_UNSUPPORTED_SCOPES=city",
 		"PC_ORDER_OUTCOME_FILE="+outcomeFile,
 	)
-	if !strings.Contains(out, "synced: 1/2") || !strings.Contains(out, "unsupported: 1") {
+	if !strings.Contains(out, "동기화 1/2") || !strings.Contains(out, "지원 안 됨 1") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
 	}
 	if strings.Contains(gc.log(t), "mail send") {
@@ -741,7 +741,7 @@ func TestBackupOrderUnreachableScopeIsFailedAndDeclared(t *testing.T) {
 		"FAKE_UNREACHABLE_SCOPES=rig:api",
 		"PC_ORDER_OUTCOME_FILE="+outcomeFile,
 	)
-	if !strings.Contains(out, "synced: 1/2") {
+	if !strings.Contains(out, "동기화 1/2") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
 	}
 	if !strings.Contains(gc.log(t), "rig:api(unreachable)") {
@@ -750,6 +750,61 @@ func TestBackupOrderUnreachableScopeIsFailedAndDeclared(t *testing.T) {
 	outcome, ok := readBackupOutcome(t, outcomeFile)
 	if !ok || outcome.Outcome != "partial" || outcome.Scopes[0].Scope != "rig:api" {
 		t.Fatalf("outcome = %+v (declared %v), want partial naming rig:api", outcome, ok)
+	}
+}
+
+// A rig registered with --no-beads (pc rig list reports beads "city") has no bead store of
+// its own: the city scope already backs its beads up. It must not be visited,
+// counted, failed, or declared skipped — only reported as not applicable — and
+// a previously raised failure incident must be resolved.
+func TestBackupOrderLeavesCityBeadsRigsOut(t *testing.T) {
+	cityPath := resolvedTempDir(t)
+	binDir := t.TempDir()
+	gc := writeBackupFakeGC(t, binDir)
+	outcomeFile := filepath.Join(t.TempDir(), "outcome.json")
+
+	out := mustRunBackupOrder(t, binDir, cityPath,
+		`FAKE_RIG_LIST_JSON={"rigs":[{"name":"hq","hq":true,"beads":"initialized"},{"name":"erp","hq":false,"beads":"city"},{"name":"web","hq":false,"beads":"city"},{"name":"api","hq":false,"beads":"initialized"}]}`,
+		"FAKE_SCOPE_DBS=city=prod rig:api=apidb",
+		"FAKE_CONFIGURED_DBS=prod apidb",
+		// A city-beads rig reached through bd would be unreachable (no .beads).
+		"FAKE_UNREACHABLE_SCOPES=rig:erp rig:web",
+		"PC_ORDER_OUTCOME_FILE="+outcomeFile,
+	)
+	if !strings.Contains(out, "동기화 2/2") || !strings.Contains(out, "해당 없음(도시 카드함 사용) 2") {
+		t.Fatalf("unexpected backup summary:\n%s", out)
+	}
+	log := gc.log(t)
+	for _, rig := range []string{"--rig erp", "--rig web"} {
+		if strings.Contains(log, rig) {
+			t.Fatalf("a beads=\"city\" rig must not be reached through pc bd (%s):\n%s", rig, log)
+		}
+	}
+	if strings.Contains(log, "mail send") {
+		t.Fatalf("city-beads rigs must not escalate:\n%s", log)
+	}
+	if outcome, ok := readBackupOutcome(t, outcomeFile); ok {
+		t.Fatalf("a fully backed-up city must not declare an outcome, got %+v", outcome)
+	}
+}
+
+// A rig whose beads value is not "city" (an older pc prints "not initialized"
+// even for a beads="city" rig) keeps the previous behavior: it is a scope.
+func TestBackupOrderBacksUpRigsWithoutCityBeads(t *testing.T) {
+	cityPath := resolvedTempDir(t)
+	binDir := t.TempDir()
+	gc := writeBackupFakeGC(t, binDir)
+
+	out := mustRunBackupOrder(t, binDir, cityPath,
+		`FAKE_RIG_LIST_JSON={"rigs":[{"name":"api","hq":false}]}`,
+		"FAKE_SCOPE_DBS=city=prod rig:api=apidb",
+		"FAKE_CONFIGURED_DBS=prod apidb",
+	)
+	if !strings.Contains(out, "동기화 2/2") || !strings.Contains(out, "해당 없음(도시 카드함 사용) 0") {
+		t.Fatalf("unexpected backup summary:\n%s", out)
+	}
+	if !strings.Contains(gc.log(t), "--rig api") {
+		t.Fatalf("a rig with its own store must still be backed up:\n%s", gc.log(t))
 	}
 }
 
@@ -764,7 +819,7 @@ func TestBackupOrderHonorsDatabaseFilter(t *testing.T) {
 		"FAKE_CONFIGURED_DBS=prod apidb",
 		"PC_BACKUP_DATABASES=apidb",
 	)
-	if !strings.Contains(out, "synced: 1/1") {
+	if !strings.Contains(out, "동기화 1/1") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
 	}
 	if got := syncAttempts(t, binDir, "prod"); got != 0 {
@@ -788,7 +843,7 @@ func TestBackupOrderEscalatesOffsiteFailureWithConfiguredBound(t *testing.T) {
 		"PC_BACKUP_OFFSITE_PATH="+offsiteDir,
 		"PC_BACKUP_OFFSITE_TIMEOUT=17",
 	)
-	if !strings.Contains(out, "synced: 1/1") || !strings.Contains(out, "offsite: failed") {
+	if !strings.Contains(out, "동기화 1/1") || !strings.Contains(out, "외부 보관 실패") {
 		t.Fatalf("offsite failure should stay non-fatal and visible in the summary:\n%s", out)
 	}
 	timeoutData, err := os.ReadFile(timeoutLog)
@@ -800,8 +855,8 @@ func TestBackupOrderEscalatesOffsiteFailureWithConfiguredBound(t *testing.T) {
 	}
 	log := gc.log(t)
 	for _, want := range []string{
-		"mail send human -s Dolt backup: offsite publication failed [MEDIUM]",
-		"Status: failed. Bound: 17s (raise with PC_BACKUP_OFFSITE_TIMEOUT).",
+		"mail send human -s Dolt 백업: 외부 보관 복사 실패(실패) [중간]",
+		"상태: 실패 (failed). 제한 시간: 17초(PC_BACKUP_OFFSITE_TIMEOUT로 늘림).",
 	} {
 		if !strings.Contains(log, want) {
 			t.Fatalf("offsite failure escalation missing %q:\n%s", want, log)
@@ -830,7 +885,7 @@ func TestBackupOrderRejectsUnusableOffsiteTimeout(t *testing.T) {
 				"PC_BACKUP_OFFSITE_PATH="+offsiteDir,
 				"PC_BACKUP_OFFSITE_TIMEOUT="+configured,
 			)
-			if !strings.Contains(out, "offsite: ok") {
+			if !strings.Contains(out, "외부 보관 완료") {
 				t.Fatalf("offsite rsync should still run with an unusable bound:\n%s", out)
 			}
 			timeoutData, err := os.ReadFile(timeoutLog)
@@ -887,7 +942,7 @@ func TestBackupOrderSkipsConcurrentRunBeforeBackupSync(t *testing.T) {
 	if secondErr != nil {
 		t.Fatalf("second backup run failed: %v\n%s", secondErr, secondOut)
 	}
-	if !strings.Contains(secondOut, "already running") {
+	if !strings.Contains(secondOut, "이미 실행 중") {
 		t.Fatalf("second backup run should skip while the lock is held:\n%s", secondOut)
 	}
 	select {
@@ -936,7 +991,7 @@ func TestBackupOrderSkipsNonBdStoresQuietly(t *testing.T) {
 	outcomeFile := filepath.Join(t.TempDir(), "outcome.json")
 
 	out := mustRunBackupOrder(t, binDir, cityPath, "FAKE_NOT_BD_SCOPES=city", "PC_ORDER_OUTCOME_FILE="+outcomeFile)
-	if !strings.Contains(out, "synced: 0/0") {
+	if !strings.Contains(out, "동기화 0/0") {
 		t.Fatalf("unexpected backup summary:\n%s", out)
 	}
 	if strings.Contains(gc.log(t), "mail send") {
