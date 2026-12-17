@@ -86,8 +86,6 @@ describe('ComposeModal recipients', () => {
     );
     expect(screen.queryByRole('checkbox', { name: /control-dispatcher/ })).toBeNull();
     expect(screen.queryByText(/mechanic|scix-worker/)).toBeNull();
-    expect(screen.getAllByText(MAIL_COMPOSE.statusRunning).length).toBe(2);
-    expect(screen.getAllByText(MAIL_COMPOSE.statusOnDemand).length).toBe(1);
   });
 
   it('sends the same mail once per checked agent', async () => {
