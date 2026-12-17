@@ -624,7 +624,9 @@ describe('MailPage supervisor reads', () => {
       });
     });
     expect(fetchCalls.some((c) => c.url === '/v0/city/test-city/mail/mail-inbox/read')).toBe(false);
-    // …and it leaves the default "to answer" list (the opened pane stays).
+    // …and it leaves the default "to answer" list, and the opened pane closes
+    // so the operator is back on the mail list after sending.
+    await waitFor(() => expect(screen.queryByLabelText(MAIL.reply)).toBeNull());
     await waitFor(() => {
       expect(
         screen.queryByRole('checkbox', { name: MAIL.selectMail('direct supervisor inbox') }),
