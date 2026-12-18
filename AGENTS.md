@@ -555,6 +555,23 @@ Slow under shared-host load (re-run the shard once before treating as a
 regression): review-formulas `TestReviewLoopApprovesInIterationTwoWithBodyRetry`
 and `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash`,
 `TestHumaBinary_SessionMessageAsync`, `TestGraphWorkflowFailureRunsCleanup`.
+Tests that start a real Dolt server or bd proxy time out at random when
+calabii is busy — a different subset each run (2026-12-18, three `--full`
+runs on `7b7a6d562`/`7e8fbeb98`): review-formulas
+`TestAdoptPRFormulaSoftFailsGeminiAfterTransientRetries` and
+`TestAdoptPRFormulaRetriesTransientReviewerStep` (`uow: get proxy endpoint:
+timeout waiting for proxy`), `examples/maintenance`
+`TestMaintenanceOrdersOnRealBdTopologies`,
+`TestBackupOrderTakesOverALegacyBackupDestination`,
+`TestReaperOwnerProtectionOnRealBd` (`dolt version` probe killed / proxy
+timeout), `internal/doctor`
+`TestCustomTypesCheck_ServerBackedStoreIgnoresAmbientEndpoint`,
+`TestDoltConfigWiringExternalHost` (`i/o timeout`, `invalid connection`),
+`cmd/pc` `TestCmdMailInbox_NormalizesCanonicalManagedProviderEnvAndReadsInbox`
+(`failed to initialize schema: context deadline exceeded`). They are not in
+`scripts/remote-test-known-failures` (they pass when the host is quiet), so a
+nightly run can still fail on them: check the error is one of these timeouts
+and re-run the shard before treating it as a regression.
 
 `.github/workflows/ci.yml` runs only on manual dispatch; do not block a merge
 on it. A known flake (`internal/productmetrics`
