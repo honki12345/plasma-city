@@ -50,6 +50,77 @@ export type AgentMapping = {
     parent_tool_use_id: string;
 };
 
+export type AgentModelChoice = {
+    /**
+     * Human label for the model.
+     */
+    label: string;
+    /**
+     * Model id passed to the provider (e.g. claude-sonnet-5-5).
+     */
+    value: string;
+};
+
+export type AgentModelItem = {
+    /**
+     * Models that can be selected for this agent.
+     */
+    choices: Array<AgentModelChoice> | null;
+    /**
+     * Model the agent would launch with without its own override.
+     */
+    default_model?: string;
+    /**
+     * Model the agent's next session launches with (empty: provider default).
+     */
+    model?: string;
+    /**
+     * Agent qualified name (e.g. inbox.impl).
+     */
+    name: string;
+    /**
+     * The agent's own model override (option_defaults.model), empty when none.
+     */
+    override?: string;
+    /**
+     * Provider the agent launches with.
+     */
+    provider: string;
+};
+
+export type AgentModelSetInputBody = {
+    /**
+     * Model id for the agent's next sessions; empty removes the agent's override.
+     */
+    model: string;
+    /**
+     * Agent qualified name (e.g. inbox.verifier).
+     */
+    name: string;
+};
+
+export type AgentModelSetResponseBody = {
+    /**
+     * Model recorded for the agent's next sessions (empty: override removed).
+     */
+    model: string;
+    /**
+     * Agent qualified name.
+     */
+    name: string;
+    /**
+     * Operation result.
+     */
+    status: string;
+};
+
+export type AgentModelsBody = {
+    /**
+     * Agents whose model can be chosen.
+     */
+    items: Array<AgentModelItem> | null;
+};
+
 export type AgentOutputResponse = {
     agent: string;
     format: string;
@@ -10540,6 +10611,104 @@ export type PatchV0CityByCityNameResponses = {
 };
 
 export type PatchV0CityByCityNameResponse = PatchV0CityByCityNameResponses[keyof PatchV0CityByCityNameResponses];
+
+export type GetV0CityByCityNameAgentModelsData = {
+    body?: never;
+    path: {
+        /**
+         * City name.
+         */
+        cityName: string;
+    };
+    query?: never;
+    url: '/v0/city/{cityName}/agent-models';
+};
+
+export type GetV0CityByCityNameAgentModelsErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type GetV0CityByCityNameAgentModelsError = GetV0CityByCityNameAgentModelsErrors[keyof GetV0CityByCityNameAgentModelsErrors];
+
+export type GetV0CityByCityNameAgentModelsResponses = {
+    /**
+     * OK
+     */
+    200: AgentModelsBody;
+};
+
+export type GetV0CityByCityNameAgentModelsResponse = GetV0CityByCityNameAgentModelsResponses[keyof GetV0CityByCityNameAgentModelsResponses];
+
+export type PutV0CityByCityNameAgentModelsData = {
+    body: AgentModelSetInputBody;
+    headers: {
+        /**
+         * Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
+         */
+        'X-GC-Request': string;
+    };
+    path: {
+        /**
+         * City name.
+         */
+        cityName: string;
+    };
+    query?: never;
+    url: '/v0/city/{cityName}/agent-models';
+};
+
+export type PutV0CityByCityNameAgentModelsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorModel;
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+    /**
+     * Not Implemented
+     */
+    501: ErrorModel;
+};
+
+export type PutV0CityByCityNameAgentModelsError = PutV0CityByCityNameAgentModelsErrors[keyof PutV0CityByCityNameAgentModelsErrors];
+
+export type PutV0CityByCityNameAgentModelsResponses = {
+    /**
+     * OK
+     */
+    200: AgentModelSetResponseBody;
+};
+
+export type PutV0CityByCityNameAgentModelsResponse = PutV0CityByCityNameAgentModelsResponses[keyof PutV0CityByCityNameAgentModelsResponses];
 
 export type DeleteV0CityByCityNameAgentByBaseData = {
     body?: never;

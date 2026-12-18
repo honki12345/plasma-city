@@ -93,6 +93,11 @@ function stubFetch(options: StubFetchOptions = {}) {
           options.agentsStatus === undefined ? undefined : { status: options.agentsStatus },
         );
       }
+      // The 「담당별 모델」 section on top of the page (AgentModelsSection has
+      // its own tests); an empty list keeps it out of these regressions.
+      if (url === '/v0/city/test-city/agent-models' && method === 'GET') {
+        return jsonResponse({ items: [] });
+      }
       if (url === '/v0/city/test-city/sessions?limit=1000' && method === 'GET') {
         return jsonResponse({
           items: [
@@ -205,6 +210,7 @@ beforeEach(() => {
   invalidate('agents');
   invalidate('sessions');
   invalidate('beads:in-flight');
+  invalidate('agent-models');
   stubFetch();
 });
 

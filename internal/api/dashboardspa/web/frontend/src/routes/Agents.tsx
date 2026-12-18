@@ -7,6 +7,7 @@ import {
   type AgentNeedsYou,
 } from 'gas-city-dashboard-shared';
 import { Button } from '../components/Button';
+import { AgentModelsSection } from '../components/agent/AgentModelsSection';
 import { useAttentionModel } from '../attention/context';
 import {
   agentNeedsYouActionLabel,
@@ -480,6 +481,8 @@ export function AgentsPage() {
           </>
         }
       />
+
+      <AgentModelsSection sessions={sessionsCache.data?.items ?? []} />
 
       <NeedsYouSection rows={needsYouRows} />
 

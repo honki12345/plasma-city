@@ -3,6 +3,7 @@ import {
   createBead as postSupervisorBead,
   getHealth,
   getV0Cities,
+  getV0CityByCityNameAgentModels,
   getV0CityByCityNameAgents,
   getV0CityByCityNameBeadById,
   getV0CityByCityNameBeads,
@@ -31,11 +32,15 @@ import {
   postV0CityByCityNameMailByIdArchive,
   postV0CityByCityNameMailByIdMarkUnread,
   postV0CityByCityNameMailByIdRead,
+  putV0CityByCityNameAgentModels,
   replyMail as postSupervisorMailReply,
   respondSession as postSupervisorSessionRespond,
   sendMail as postSupervisorMail,
 } from 'gas-city-dashboard-shared/pc-supervisor';
 import type {
+  AgentModelSetInputBody,
+  AgentModelSetResponseBody,
+  AgentModelsBody,
   Bead,
   BeadCommentsResponse,
   BeadReviewInputBody,
@@ -113,6 +118,10 @@ export interface SupervisorApi {
   runCensus(cityName: string): Promise<RunsCensusOutputBody>;
   listCities(): Promise<SupervisorCitiesOutputBody>;
   listAgents(cityName: string): Promise<ListBodyAgentResponse>;
+  /** Each agent's model for its next sessions, with the selectable models. */
+  agentModels(cityName: string): Promise<AgentModelsBody>;
+  /** Record the model an agent's next sessions launch with ("" clears the override). */
+  setAgentModel(cityName: string, body: AgentModelSetInputBody): Promise<AgentModelSetResponseBody>;
   listRigs(cityName: string): Promise<ListBodyRigResponse>;
   listBeads(
     cityName: string,
@@ -294,6 +303,26 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           path: { cityName },
         }) as Promise<SupervisorResult<ListBodyAgentResponse>>,
         'pc supervisor agents response was empty',
+      );
+    },
+    agentModels(cityName) {
+      return unwrapSupervisorResult<AgentModelsBody>(
+        getV0CityByCityNameAgentModels({
+          client,
+          path: { cityName },
+        }) as Promise<SupervisorResult<AgentModelsBody>>,
+        'pc supervisor agent models response was empty',
+      );
+    },
+    setAgentModel(cityName, body) {
+      return unwrapSupervisorResult<AgentModelSetResponseBody>(
+        putV0CityByCityNameAgentModels({
+          client,
+          path: { cityName },
+          headers: PC_MUTATION_HEADERS,
+          body,
+        }) as Promise<SupervisorResult<AgentModelSetResponseBody>>,
+        'pc supervisor agent model update response was empty',
       );
     },
     listRigs(cityName) {

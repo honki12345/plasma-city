@@ -2839,6 +2839,16 @@ func (cs *controllerState) SetAgentPatch(patch config.AgentPatch) error {
 	})
 }
 
+// SetAgentModel records the model an agent's next sessions launch with
+// (option_defaults.model on its [[patches.agent]] block, byte-preserving).
+func (cs *controllerState) SetAgentModel(name, model string) error {
+	return cs.mutateAndPoke(func() error {
+		return cs.editor.SetAgentModel(name, model)
+	})
+}
+
+var _ api.AgentModelMutator = (*controllerState)(nil)
+
 // DeleteAgentPatch removes an agent patch from city.toml.
 func (cs *controllerState) DeleteAgentPatch(name string) error {
 	return cs.mutateAndPoke(func() error {
