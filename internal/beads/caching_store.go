@@ -782,6 +782,25 @@ func (c *CachingStore) markDirtyLocked(id string) {
 	c.dirty[id] = struct{}{}
 }
 
+// MarkStale flags ids as known-stale, so the next cached read refreshes each one
+// from the backing store (the bounded per-ID overlay in readCacheWithOverlay)
+// instead of serving the cached row. It is for callers that learn about a write
+// another process made without receiving the bead itself — a one-shot `pc mail
+// send` or `pc mail mark-read` records only a mail.* event naming the message
+// id. An id the cache has never seen may be marked: the refresh installs it. IDs
+// outside this cache's prefix are ignored, like foreign bd hook events.
+func (c *CachingStore) MarkStale(ids ...string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, id := range ids {
+		id = strings.TrimSpace(id)
+		if id == "" || !c.ownsBeadID(id) {
+			continue
+		}
+		c.markDirtyLocked(id)
+	}
+}
+
 // clearStalenessMarksLocked clears the dirty flag and deletion fence for id
 // without touching the cached row or its deps. Used by the deps-overlay
 // fallbacks that trust an in-place dependency mutation. Caller must hold c.mu

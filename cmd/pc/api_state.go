@@ -108,6 +108,13 @@ type controllerState struct {
 	beadEventStartSeq   uint64
 	beadEventStartSeqOK bool // false when LatestSeq errored at construction; 0+true = genuinely empty log
 
+	// beadEventWatching is true while startBeadEventWatcher's loop is tailing
+	// the journal, and beadEventAppliedSeq is the seq of the last event it
+	// finished applying. mailCacheCurrent compares the two against the journal
+	// head to decide whether mail reads may answer from the cache.
+	beadEventWatching   atomic.Bool
+	beadEventAppliedSeq atomic.Uint64
+
 	// completionsDeltaIndex is the tick delta pass's warm completion-fact
 	// idempotency record: loaded from the journal once, then kept current by the
 	// same journal feed that names the lane's roots. The off-tick convergence
@@ -268,7 +275,7 @@ func newControllerStateWithRoutes(
 		store := opened.Store
 		cs.cityBeadStore = wrapWithCachingStore(ctx, store, ep, true)
 		cs.cityBeadsDiagnostic = diagnosticPtr(opened.Diagnostic)
-		cs.cityMailProv = newCityMailProvider(cs.storageRoutes, cs.cityBeadStore, cfg, cityPath, ep)
+		cs.cityMailProv = newCityMailProvider(cs.storageRoutes, cs.cityBeadStore, cfg, cityPath, ep, cs.mailCacheCurrent)
 		cs.extmsgSvc = newCityExtMsgServices(cs.storageRoutes, cs.cityBeadStore, cfg, cityPath, ep)
 	}
 	cs.preflightConditionalWrites()
@@ -521,10 +528,13 @@ func (cs *controllerState) startBeadEventWatcher(ctx context.Context) {
 		}
 		seq = latest
 	}
+	cs.beadEventAppliedSeq.Store(seq)
 	go func() {
+		defer cs.beadEventWatching.Store(false)
 		for {
 			watcher, err := ep.Watch(ctx, seq)
 			if err != nil {
+				cs.beadEventWatching.Store(false)
 				if ctx.Err() != nil {
 					return
 				}
@@ -536,9 +546,13 @@ func (cs *controllerState) startBeadEventWatcher(ctx context.Context) {
 					continue
 				}
 			}
+			// Only a watcher that is tailing counts as keeping the caches
+			// current; mailCacheCurrent reads live while this is false.
+			cs.beadEventWatching.Store(true)
 			for {
 				evt, err := watcher.Next()
 				if err != nil {
+					cs.beadEventWatching.Store(false)
 					_ = watcher.Close()
 					break
 				}
@@ -546,7 +560,11 @@ func (cs *controllerState) startBeadEventWatcher(ctx context.Context) {
 				switch evt.Type {
 				case events.BeadCreated, events.BeadUpdated, events.BeadClosed, events.BeadDeleted:
 					cs.applyBeadEventToStores(evt)
+				case events.MailSent, events.MailReplied, events.MailRead, events.MailMarkedRead,
+					events.MailMarkedUnread, events.MailArchived, events.MailDeleted:
+					cs.markMailEventStale(evt)
 				}
+				cs.beadEventAppliedSeq.Store(evt.Seq)
 			}
 			if ctx.Err() != nil {
 				return
@@ -849,6 +867,77 @@ func (cs *controllerState) runBeadCloseAutoclose(beadID string, store beads.Stor
 	})
 }
 
+// markMailEventStale marks the message a mail.* event names as stale in the
+// controller's bead caches. One-shot mail commands (`pc mail send`, `pc mail
+// mark-read`, …) write the message bead from another process and record only
+// the mail.* event, so without this the cache would not see the write until the
+// next reconcile pass. The next cached mail read refreshes the row by id.
+func (cs *controllerState) markMailEventStale(evt events.Event) {
+	id := strings.TrimSpace(evt.Subject)
+	if id == "" {
+		return
+	}
+	cs.mu.RLock()
+	stores := cs.beadEventStoresLocked(evt)
+	cs.mu.RUnlock()
+	for _, store := range stores {
+		if cached := cachingStoreOf(store); cached != nil {
+			cached.MarkStale(id)
+		}
+	}
+}
+
+// cachingStoreOf returns the CachingStore under the controller's bead-policy
+// wrapper, or nil when store is not cached.
+func cachingStoreOf(store beads.Store) *beads.CachingStore {
+	if base, _, ok := unwrapBeadPolicyStore(store); ok {
+		store = base
+	}
+	cached, _ := store.(*beads.CachingStore)
+	return cached
+}
+
+// mailCacheCurrentWait bounds how long a mail read waits for the bead event
+// watcher to apply the journal up to its head before reading live instead.
+// The watcher polls the journal every 250ms, so a normal catch-up fits well
+// inside it; the bound only matters when the watcher is stuck or flooded.
+const mailCacheCurrentWait = time.Second
+
+// mailCacheCurrentPoll is how often mailCacheCurrent re-checks the watcher.
+const mailCacheCurrentPoll = 20 * time.Millisecond
+
+// mailCacheCurrent reports whether the city mail provider may answer message
+// list reads from the bead cache: the bead event watcher is running and has
+// applied every journal event recorded up to now, so every mail.* event a
+// one-shot command recorded before this read has already marked its message
+// stale. A browser that refetches the mailbox because it just saw a mail.*
+// event therefore never reads the cache from before that event. Any doubt — no
+// watcher, an unreadable journal head, or a watcher that does not catch up
+// within mailCacheCurrentWait — answers false, and the read stays live.
+func (cs *controllerState) mailCacheCurrent() bool {
+	if !cs.beadEventWatching.Load() {
+		return false
+	}
+	ep := cs.EventProvider()
+	if ep == nil {
+		return false
+	}
+	head, err := ep.LatestSeq()
+	if err != nil {
+		return false
+	}
+	deadline := time.Now().Add(mailCacheCurrentWait)
+	for {
+		if cs.beadEventAppliedSeq.Load() >= head {
+			return true
+		}
+		if !cs.beadEventWatching.Load() || !time.Now().Before(deadline) {
+			return false
+		}
+		time.Sleep(mailCacheCurrentPoll)
+	}
+}
+
 func (cs *controllerState) beadEventStoresLocked(evt events.Event) []beads.Store {
 	if id := beadEventID(evt); id != "" && cs.cfg != nil {
 		if store, known := cs.beadEventConfiguredStoreLocked(id); known {
@@ -965,7 +1054,7 @@ func (cs *controllerState) update(cfg *config.City, sp runtime.Provider) {
 	var extSvc *extmsg.Services
 	if cityStore != nil {
 		cityStore = wrapWithCachingStore(cs.cacheCtx, cityStore, cs.eventProv, true)
-		cityMailProv = newCityMailProvider(cs.storageRoutes, cityStore, cfg, cs.cityPath, cs.eventProv)
+		cityMailProv = newCityMailProvider(cs.storageRoutes, cityStore, cfg, cs.cityPath, cs.eventProv, cs.mailCacheCurrent)
 		extSvc = newCityExtMsgServices(cs.storageRoutes, cityStore, cfg, cs.cityPath, cs.eventProv)
 	}
 

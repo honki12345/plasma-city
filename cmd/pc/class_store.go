@@ -13,6 +13,7 @@ import (
 	"github.com/honki12345/plasma-city/internal/extmsg"
 	"github.com/honki12345/plasma-city/internal/formula"
 	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/mail/beadmail"
 	"github.com/honki12345/plasma-city/internal/molecule"
 	"github.com/honki12345/plasma-city/internal/session"
 	"github.com/honki12345/plasma-city/internal/storeref"
@@ -515,10 +516,18 @@ type queryTopologyWorkProbe struct{ beads.Store }
 // store. Both resolve to the work store at the single-store bd backend, so this is
 // byte-identical to newMailProvider(workStore) today and diverges only once
 // [beads.classes.messaging] or [beads.classes.sessions] relocates a class.
-func newCityMailProvider(routes *storageRoutes, workStore beads.Store, cfg *config.City, cityPath string, rec events.Recorder) mail.Provider {
+//
+// cachedReadsReady, when non-nil, lets the provider's message list reads answer
+// from the controller's bead cache whenever it reports the cache current (see
+// beadmail.Provider.UseCachedMessageReads); otherwise they stay live reads.
+func newCityMailProvider(routes *storageRoutes, workStore beads.Store, cfg *config.City, cityPath string, rec events.Recorder, cachedReadsReady func() bool) mail.Provider {
 	msgStore := resolveMailMessagesStore(routes, workStore, cfg, cityPath, rec)
 	sessStore := resolveSessionStore(routes, workStore, cfg, cityPath, rec)
-	return newMailProviderWithSessionStore(msgStore, sessStore)
+	prov := newMailProviderWithSessionStore(msgStore, sessStore)
+	if bm, ok := prov.(*beadmail.Provider); ok && cachedReadsReady != nil {
+		bm.UseCachedMessageReads(cachedReadsReady)
+	}
+	return prov
 }
 
 // newCityExtMsgServices builds the controller's external-messaging services as
