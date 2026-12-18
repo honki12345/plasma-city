@@ -1311,6 +1311,53 @@ func TestMailThreadIncludesRig(t *testing.T) {
 	}
 }
 
+// TestMailThreadIncludeArchived: include_archived=true keeps an archived
+// message in its thread, marked archived (dashboard conversation history);
+// the default read stays open-only, as agents and the CLI expect.
+func TestMailThreadIncludeArchived(t *testing.T) {
+	state := newFakeState(t)
+	mp := state.cityMailProv
+	msg, _ := mp.Send("alice", "bob", "Thread test", "body")
+	reply, _ := mp.Reply(msg.ID, "bob", "Re: Thread test", "reply body")
+	if err := mp.Archive(msg.ID); err != nil {
+		t.Fatalf("Archive: %v", err)
+	}
+
+	h := newTestCityHandler(t, state)
+	read := func(query string) []mail.Message {
+		t.Helper()
+		req := httptest.NewRequest("GET", cityURL(state, "/mail/thread/")+reply.ID+query, nil)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET thread%s status = %d, body: %s", query, rec.Code, rec.Body.String())
+		}
+		var resp struct {
+			Items []mail.Message `json:"items"`
+		}
+		if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		return resp.Items
+	}
+
+	if got := read(""); len(got) != 1 || got[0].ID != reply.ID {
+		t.Fatalf("default thread = %+v, want only the open reply", got)
+	}
+	for _, query := range []string{"?include_archived=true", "?include_archived=true&rig=test-city"} {
+		got := read(query)
+		if len(got) != 2 {
+			t.Fatalf("thread%s = %d messages, want 2", query, len(got))
+		}
+		if got[0].ID != msg.ID || !got[0].Archived {
+			t.Errorf("thread%s[0] = %s archived=%v, want archived original", query, got[0].ID, got[0].Archived)
+		}
+		if got[1].ID != reply.ID || got[1].Archived {
+			t.Errorf("thread%s[1] = %s archived=%v, want open reply", query, got[1].ID, got[1].Archived)
+		}
+	}
+}
+
 func TestMailSendIdempotentReplayIncludesRig(t *testing.T) {
 	state := newFakeState(t)
 	h := newTestCityHandler(t, state)

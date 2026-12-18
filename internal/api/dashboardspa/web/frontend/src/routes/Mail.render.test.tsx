@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { invalidate } from '../api/cache';
@@ -197,7 +197,7 @@ function stubFetch() {
           total: 4,
         });
       }
-      if (url === '/v0/city/test-city/mail/thread/thread-direct') {
+      if (url === '/v0/city/test-city/mail/thread/thread-direct?include_archived=true') {
         return jsonResponse({
           items: [
             mail({
@@ -217,6 +217,7 @@ function stubFetch() {
               body: 'oldest in thread',
               created_at: '2026-06-01T10:00:00Z',
               thread_id: 'thread-direct',
+              archived: true,
             }),
           ],
           total: 2,
@@ -440,11 +441,26 @@ describe('MailPage supervisor reads', () => {
     await screen.findByText('oldest in thread');
     expect(screen.getByText('newest in thread')).toBeTruthy();
     expect(fetchCalls.map((call) => call.url)).toContain(
-      '/v0/city/test-city/mail/thread/thread-direct',
+      '/v0/city/test-city/mail/thread/thread-direct?include_archived=true',
     );
     expect(fetchCalls.some((call) => call.url.startsWith('/api/city/test-city/mail/threads'))).toBe(
       false,
     );
+  });
+
+  it('stacks the thread newest first and labels archived earlier mail', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+
+    const history = await screen.findByRole('list', { name: MAIL.threadHistory });
+    const rows = within(history).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent ?? '')).toEqual([
+      expect.stringContaining('newest in thread'),
+      expect.stringContaining('oldest in thread'),
+    ]);
+    expect(within(rows[0]!).queryByText(MAIL.archivedBadge)).toBeNull();
+    expect(within(rows[1]!).getByText(MAIL.archivedBadge)).toBeTruthy();
   });
 
   it('opens a message thread from the message query parameter', async () => {
@@ -455,7 +471,7 @@ describe('MailPage supervisor reads', () => {
     expect(screen.getByText('newest in thread')).toBeTruthy();
     expect(fetchCalls.map((call) => call.url)).toContain('/v0/city/test-city/mail?limit=1000');
     expect(fetchCalls.map((call) => call.url)).toContain(
-      '/v0/city/test-city/mail/thread/thread-direct',
+      '/v0/city/test-city/mail/thread/thread-direct?include_archived=true',
     );
   });
 

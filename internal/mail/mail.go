@@ -60,6 +60,9 @@ type Message struct {
 	Priority  int       `json:"priority,omitempty"`
 	CC        []string  `json:"cc,omitempty"`
 	Rig       string    `json:"rig,omitempty"`
+	// Archived is set only by [ArchivedThreader.ThreadWithArchived] for a
+	// message that was archived (closed) but is kept in the thread history.
+	Archived bool `json:"archived,omitempty"`
 }
 
 // HandoffIntent is the domain-shaped request for handoff mail. It lets the
@@ -191,6 +194,14 @@ type Provider interface {
 
 	// Count returns (total, unread) message counts for a recipient.
 	Count(recipient string) (total int, unread int, err error)
+}
+
+// ArchivedThreader is an optional [Provider] capability: a thread read that
+// keeps archived messages, each marked [Message.Archived], so a reader can
+// show the whole conversation history. [Provider.Thread] stays open-only —
+// agents and the CLI read live mail; the dashboard opts in for history.
+type ArchivedThreader interface {
+	ThreadWithArchived(id string) ([]Message, error)
 }
 
 // MultiRecipientInboxer is an optional extension for providers that can return

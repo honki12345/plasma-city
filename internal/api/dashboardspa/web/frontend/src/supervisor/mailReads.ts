@@ -177,6 +177,11 @@ function timeMs(iso: string): number {
   return Number.isFinite(ms) ? ms : 0;
 }
 
+/**
+ * Reads the whole conversation for the opened-mail panel: archived (answered)
+ * messages stay in it, marked `archived`, so earlier replies keep stacking up
+ * instead of dropping out when an agent archives them.
+ */
 export async function fetchSupervisorMailThread(
   threadId: string,
   alias: string,
@@ -185,7 +190,9 @@ export async function fetchSupervisorMailThread(
 ): Promise<SupervisorMailList> {
   const cityName = activeCityOrThrow('fetch supervisor mail thread');
   try {
-    const thread = await supervisorApi().mailThread(cityName, threadId);
+    const thread = await supervisorApi().mailThread(cityName, threadId, {
+      include_archived: true,
+    });
     return normalizeThread(thread);
   } catch (err) {
     if (!(err instanceof SupervisorApiError) || err.status !== 404) throw err;

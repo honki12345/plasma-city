@@ -2224,6 +2224,51 @@ func TestThread(t *testing.T) {
 	}
 }
 
+// TestThreadWithArchivedKeepsArchivedHistory: the dashboard's history read
+// keeps an archived (closed) message in its thread, marked Archived, while the
+// plain Thread read used by agents and the CLI stays open-only.
+func TestThreadWithArchivedKeepsArchivedHistory(t *testing.T) {
+	store := beads.NewMemStore()
+	p := New(store)
+
+	sent, err := p.Send("alice", "bob", "Hello", "first")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reply, err := p.Reply(sent.ID, "bob", "RE: Hello", "second")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Archive(sent.ID); err != nil {
+		t.Fatalf("Archive: %v", err)
+	}
+
+	open, err := p.Thread(reply.ID)
+	if err != nil {
+		t.Fatalf("Thread: %v", err)
+	}
+	if len(open) != 1 || open[0].ID != reply.ID {
+		t.Fatalf("Thread = %+v, want only the open reply", open)
+	}
+
+	// Resolving by the archived message's own ID works too.
+	for _, id := range []string{reply.ID, sent.ID, sent.ThreadID} {
+		all, err := p.ThreadWithArchived(id)
+		if err != nil {
+			t.Fatalf("ThreadWithArchived(%s): %v", id, err)
+		}
+		if len(all) != 2 {
+			t.Fatalf("ThreadWithArchived(%s) = %d messages, want 2", id, len(all))
+		}
+		if all[0].ID != sent.ID || !all[0].Archived {
+			t.Errorf("ThreadWithArchived(%s)[0] = %s archived=%v, want archived original %s", id, all[0].ID, all[0].Archived, sent.ID)
+		}
+		if all[1].ID != reply.ID || all[1].Archived {
+			t.Errorf("ThreadWithArchived(%s)[1] = %s archived=%v, want open reply %s", id, all[1].ID, all[1].Archived, reply.ID)
+		}
+	}
+}
+
 func TestThreadEmpty(t *testing.T) {
 	store := beads.NewMemStore()
 	p := New(store)

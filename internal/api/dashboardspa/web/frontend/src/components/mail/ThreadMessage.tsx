@@ -4,7 +4,7 @@ import { MailPartyName } from './MailPartyName';
 import { MailLinkedText } from './MailLinkedText';
 import { beadPrefixOf } from '../../lib/mailLinks';
 import { splitAttachments } from '../../lib/mailAttachments';
-import { MAIL_ATTACH } from '../../lib/ko/mail';
+import { MAIL, MAIL_ATTACH } from '../../lib/ko/mail';
 import type { AttentionSeverity } from '../../attention/compose';
 import type { SupervisorMailItem } from '../../supervisor/mailReads';
 
@@ -28,8 +28,15 @@ export function ThreadMessage({
           <span className="mx-1.5 text-fg-faint">→</span>
           <MailPartyName raw={message.to} />
         </div>
-        <span className="text-label uppercase tracking-wider text-fg-faint tnum">
-          {formatAbsolute(message.created_at)}
+        <span className="flex items-baseline gap-2 shrink-0">
+          {message.archived === true && (
+            <span className="text-label text-fg-muted border border-rule rounded-sm px-1.5">
+              {MAIL.archivedBadge}
+            </span>
+          )}
+          <span className="text-label uppercase tracking-wider text-fg-faint tnum">
+            {formatAbsolute(message.created_at)}
+          </span>
         </span>
       </header>
       <p className="text-title font-semibold text-fg [overflow-wrap:anywhere]">

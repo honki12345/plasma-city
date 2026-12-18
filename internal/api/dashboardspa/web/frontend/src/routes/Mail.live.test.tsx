@@ -79,7 +79,7 @@ function stubFetch() {
       if (url === '/v0/city/test-city/mail?limit=100&status=all') {
         return json({ items: inbox, total: inbox.length });
       }
-      if (url === '/v0/city/test-city/mail/thread/thread-1') {
+      if (url === '/v0/city/test-city/mail/thread/thread-1?include_archived=true') {
         return json({ items: thread, total: thread.length });
       }
       throw new Error(`unexpected fetch: ${url}`);

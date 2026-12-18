@@ -53,6 +53,7 @@ import type {
   GetV0CityByCityNameSessionByIdTranscriptData,
   GetV0CityByCityNameStatusResponse,
   GetV0CityByCityNameWorkflowByWorkflowIdData,
+  GetV0CityByCityNameMailThreadByIdData,
   ListBodyBead,
   ListBodyAgentResponse,
   ListBodyRigResponse,
@@ -138,7 +139,11 @@ export interface SupervisorApi {
     query?: NonNullable<GetV0CityByCityNameFormulasFeedData['query']>,
   ): Promise<FormulaFeedBody>;
   sendMail(cityName: string, body: MailSendInputBody): Promise<Message>;
-  mailThread(cityName: string, threadId: string): Promise<MailListBody>;
+  mailThread(
+    cityName: string,
+    threadId: string,
+    query?: NonNullable<GetV0CityByCityNameMailThreadByIdData['query']>,
+  ): Promise<MailListBody>;
   markMailRead(
     cityName: string,
     id: string,
@@ -424,11 +429,12 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         'pc supervisor mail send response was empty',
       );
     },
-    mailThread(cityName, threadId) {
+    mailThread(cityName, threadId, query) {
       return unwrapSupervisorResult<MailListBody>(
         getV0CityByCityNameMailThreadById({
           client,
           path: { cityName, id: threadId },
+          ...(query ? { query } : {}),
         }) as Promise<SupervisorResult<MailListBody>>,
         'pc supervisor mail thread response was empty',
       );

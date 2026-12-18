@@ -120,6 +120,7 @@ export const MAIL = {
   replyArchiveFailed:
     '답장은 보냈지만 원래 메일 보관은 실패했습니다. 「보관」을 눌러 주세요(보관해야 기다리던 카드가 이어집니다).',
   threadHistory: '주고받은 메일',
+  archivedBadge: '보관됨',
   sidePanel: '열어 본 메일',
   closePanel: '메일 닫기',
   actionFailed: (action: MailActionKey): string => ACTION_FAILED[action],
