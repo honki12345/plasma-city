@@ -1,4 +1,6 @@
+import { useState, type MouseEvent } from 'react';
 import { StatusBadge } from '../StatusBadge';
+import { ImageLightbox } from './ImageLightbox';
 import { PROMPT_INJECTION_NOTICE } from '../../lib/constants';
 import { MailPartyName } from './MailPartyName';
 import { MailAvatar } from './MailAvatar';
@@ -164,6 +166,14 @@ function MessageBody({
 }) {
   const { text, images } = splitAttachments(message.body);
   const beadPrefix = beadPrefixOf(message.id);
+  // 크게 보기 창에 띄운 사진 순번(null이면 닫힘).
+  const [viewing, setViewing] = useState<number | null>(null);
+  const openViewer = (i: number) => (e: MouseEvent<HTMLAnchorElement>) => {
+    // ⌘·Ctrl·Shift·가운데 단추로 누르면 예전처럼 새 탭에서 원본을 연다.
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    setViewing(i);
+  };
   return (
     <>
       {showSubject && (
@@ -177,18 +187,37 @@ function MessageBody({
       </pre>
       {images.length > 0 && (
         <ul className="flex flex-wrap gap-3" aria-label={MAIL_ATTACH.inMail}>
-          {images.map((img) => (
-            <li key={img.url}>
-              <a href={img.url} target="_blank" rel="noreferrer" title={img.path}>
-                <img
-                  src={img.url}
-                  alt={img.path.split('/').pop() ?? MAIL_ATTACH.inMail}
-                  className="max-h-60 max-w-full rounded-sm border border-rule bg-surface-tint"
-                />
-              </a>
-            </li>
-          ))}
+          {images.map((img, i) => {
+            const name = img.path.split('/').pop() ?? MAIL_ATTACH.inMail;
+            return (
+              <li key={img.url}>
+                <a
+                  href={img.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={img.path}
+                  aria-label={MAIL_ATTACH.openViewer(name)}
+                  onClick={openViewer(i)}
+                  className="block cursor-zoom-in rounded-sm focus-mark"
+                >
+                  <img
+                    src={img.url}
+                    alt={name}
+                    className="max-h-60 max-w-full rounded-sm border border-rule bg-surface-tint"
+                  />
+                </a>
+              </li>
+            );
+          })}
         </ul>
+      )}
+      {viewing !== null && images.length > 0 && (
+        <ImageLightbox
+          images={images}
+          index={viewing}
+          onIndexChange={setViewing}
+          onClose={() => setViewing(null)}
+        />
       )}
     </>
   );

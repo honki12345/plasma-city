@@ -195,6 +195,15 @@ export const MAIL_ATTACH = {
   remove: '빼기',
   removeLabel: (name: string) => `첨부 빼기: ${name}`,
   inMail: '첨부 사진',
+  /** 메일 안 미리보기를 누르면 여는 크게 보기 창(components/mail/ImageLightbox.tsx). */
+  openViewer: (name: string) => `사진 크게 보기: ${name}`,
+  viewerHeading: '첨부 사진 크게 보기',
+  viewerPosition: (n: number, total: number) => `${n} / ${total}`,
+  openOriginal: '새 탭에서 원본 열기 ↗',
+  viewerClose: '닫기 × (Esc)',
+  viewerCloseAria: '사진 크게 보기 닫기',
+  viewerPrev: '이전 사진(←)',
+  viewerNext: '다음 사진(→)',
 } as const;
 
 /** 쓰던 메일 보존(lib/mailDrafts.ts). */
