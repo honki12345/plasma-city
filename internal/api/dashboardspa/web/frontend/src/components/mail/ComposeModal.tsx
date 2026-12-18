@@ -22,8 +22,6 @@ import { MAIL_COMPOSE, MAIL_DRAFT } from '../../lib/ko/mail';
 
 /** 체크박스에 올리는 담당: 규칙 팩(inbox)의 담당만. 도시 안쪽 담당(core.*)은 메일 받는 곳이 아니다. */
 const RECIPIENT_PACK = 'inbox';
-/** 처음에 체크해 두는 담당(늘 떠 있어 바로 읽는 입구). */
-const DEFAULT_RECIPIENT_LABEL = 'mayor';
 /** 새 메일 쓰던 내용을 보존하는 키. */
 const DRAFT_KEY = 'compose';
 
@@ -109,13 +107,9 @@ export function ComposeModal({
     loadRecipients()
       .then((list) => {
         if (!alive) return;
+        // 받는 사람은 기본으로 고르지 않는다(Gas City 원본: 받는 사람 칸은 비어 있음).
+        // 쓰던 내용에 고른 담당이 있으면 위에서 그대로 살렸다.
         setRecipients(list);
-        // 쓰던 내용에 고른 담당이 있으면 그대로 두고, 없을 때만 mayor를 기본으로.
-        // 전달은 다른 담당에게 보내는 일이라 기본으로 고르지 않는다.
-        if (draftHasPicked || seed) return;
-        const first = list.find((r) => r.label === DEFAULT_RECIPIENT_LABEL);
-        // 목록을 읽는 사이 사람이 이미 고른 게 있으면 덮지 않는다.
-        if (first !== undefined) setPicked((prev) => (prev.size > 0 ? prev : new Set([first.template])));
       })
       .catch(() => {
         // 목록을 못 읽어도 직접 입력으로 보낼 수 있다.
