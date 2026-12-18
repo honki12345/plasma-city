@@ -2712,6 +2712,7 @@ type MaintenanceTriggerBody struct {
 
 // Message defines model for Message.
 type Message struct {
+	Archived  *bool     `json:"archived,omitempty"`
 	Body      string    `json:"body"`
 	Cc        *[]string `json:"cc,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
@@ -10059,6 +10060,9 @@ type GetV0CityByCityNameMailCountParams struct {
 type GetV0CityByCityNameMailThreadByIdParams struct {
 	// Rig Filter by rig.
 	Rig *string `form:"rig,omitempty" json:"rig,omitempty"`
+
+	// IncludeArchived Also return archived messages of the thread, each marked archived (conversation history). Default false: open messages only.
+	IncludeArchived *bool `form:"include_archived,omitempty" json:"include_archived,omitempty"`
 }
 
 // DeleteV0CityByCityNameMailByIdParams defines parameters for DeleteV0CityByCityNameMailById.
@@ -28787,6 +28791,22 @@ func NewGetV0CityByCityNameMailThreadByIdRequest(server string, cityName string,
 		if params.Rig != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "rig", *params.Rig, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.IncludeArchived != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "include_archived", *params.IncludeArchived, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err

@@ -882,6 +882,7 @@ export const zMaintenanceTriggerBody = z.object({
 });
 
 export const zMessage = z.object({
+    archived: z.boolean().optional(),
     body: z.string(),
     cc: z.array(z.string()).nullish(),
     created_at: z.iso.datetime(),
@@ -8899,7 +8900,8 @@ export const zGetV0CityByCityNameMailThreadByIdPath = z.object({
 });
 
 export const zGetV0CityByCityNameMailThreadByIdQuery = z.object({
-    rig: z.string().optional()
+    rig: z.string().optional(),
+    include_archived: z.boolean().optional()
 });
 
 /**

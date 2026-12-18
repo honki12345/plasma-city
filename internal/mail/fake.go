@@ -277,6 +277,16 @@ func (f *Fake) Reply(id, from, subject, body string) (Message, error) {
 // Thread returns all messages sharing a thread ID, ordered by time.
 // id may be either the thread ID or any message ID in that thread.
 func (f *Fake) Thread(id string) ([]Message, error) {
+	return f.thread(id, false)
+}
+
+// ThreadWithArchived is [Fake.Thread] keeping archived messages, each marked
+// Archived.
+func (f *Fake) ThreadWithArchived(id string) ([]Message, error) {
+	return f.thread(id, true)
+}
+
+func (f *Fake) thread(id string, includeArchived bool) ([]Message, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.broken {
@@ -284,16 +294,17 @@ func (f *Fake) Thread(id string) ([]Message, error) {
 	}
 	threadID := id
 	for _, fm := range f.messages {
-		if fm.msg.ID == id && !fm.archived {
+		if fm.msg.ID == id && (includeArchived || !fm.archived) {
 			threadID = fm.msg.ThreadID
 			break
 		}
 	}
 	var result []Message
 	for _, fm := range f.messages {
-		if fm.msg.ThreadID == threadID && !fm.archived {
+		if fm.msg.ThreadID == threadID && (includeArchived || !fm.archived) {
 			msg := fm.msg
 			msg.Read = fm.read
+			msg.Archived = fm.archived
 			result = append(result, msg)
 		}
 	}

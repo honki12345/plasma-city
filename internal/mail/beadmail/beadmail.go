@@ -810,6 +810,17 @@ func deriveReplyTitle(subject, originalTitle, body string) string {
 // that label is used; otherwise the input is treated as a thread ID directly
 // so callers that already know the thread ID still work.
 func (p *Provider) Thread(id string) ([]mail.Message, error) {
+	return p.thread(id, false)
+}
+
+// ThreadWithArchived is [Provider.Thread] keeping archived (closed) message
+// beads, each marked Archived, so the dashboard can show the whole history of
+// a conversation — including answered mail an agent archived.
+func (p *Provider) ThreadWithArchived(id string) ([]mail.Message, error) {
+	return p.thread(id, true)
+}
+
+func (p *Provider) thread(id string, includeArchived bool) ([]mail.Message, error) {
 	threadID := id
 	msgBead, err := p.store.Get(id)
 	switch {
@@ -830,12 +841,20 @@ func (p *Provider) Thread(id string) ([]mail.Message, error) {
 		Type:     messageBeadType,
 		Sort:     beads.SortCreatedAsc,
 		TierMode: beads.TierBoth,
+		// Archived (closed) message beads only for the history read.
+		IncludeClosed: includeArchived,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("beadmail thread: %w", err)
 	}
 	msgs := make([]mail.Message, 0, len(bs))
 	for _, b := range bs {
+		if b.Status != "open" && includeArchived {
+			msg := beadToMessage(b)
+			msg.Archived = true
+			msgs = append(msgs, msg)
+			continue
+		}
 		if b.Status != "open" {
 			// Thread listings show only open messages, matching the list views
 			// and the pre-removal List-without-IncludeClosed behavior: a closed

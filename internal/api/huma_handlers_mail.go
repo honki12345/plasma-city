@@ -495,6 +495,7 @@ func (s *Server) humaHandleMailCount(ctx context.Context, input *MailCountInput)
 func (s *Server) humaHandleMailThread(ctx context.Context, input *MailThreadInput) (*MailListOutput, error) {
 	threadID := input.ID
 	rig := input.Rig
+	includeArchived := input.IncludeArchived
 	index := s.latestIndex()
 
 	if rig != "" {
@@ -503,7 +504,7 @@ func (s *Server) humaHandleMailThread(ctx context.Context, input *MailThreadInpu
 			return nil, apierr.RigNotFound.Msg("rig " + rig + " not found")
 		}
 		msgs, err := withMailReadDeadline(ctx, func() ([]mail.Message, error) {
-			return mp.Thread(threadID)
+			return readMailThread(mp, threadID, includeArchived)
 		})
 		if err != nil {
 			return nil, mailReadAPIError(err)
@@ -526,7 +527,7 @@ func (s *Server) humaHandleMailThread(ctx context.Context, input *MailThreadInpu
 	var partialErrs []string
 	partialStoreSlow := false
 	for _, res := range withMailProviderReadDeadline(ctx, providers, func(provider mail.Provider) ([]mail.Message, error) {
-		return provider.Thread(threadID)
+		return readMailThread(provider, threadID, includeArchived)
 	}) {
 		if res.err != nil {
 			var timeoutErr *mailReadTimeoutError
@@ -546,6 +547,17 @@ func (s *Server) humaHandleMailThread(ctx context.Context, input *MailThreadInpu
 		Index: index,
 		Body:  MailListBody{Items: allMsgs, Total: len(allMsgs), Partial: len(partialErrs) > 0, PartialErrors: partialErrs},
 	}, nil
+}
+
+// readMailThread reads a thread, keeping archived messages when asked and the
+// provider can (mail.ArchivedThreader); otherwise the open-only thread.
+func readMailThread(mp mail.Provider, threadID string, includeArchived bool) ([]mail.Message, error) {
+	if includeArchived {
+		if at, ok := mp.(mail.ArchivedThreader); ok {
+			return at.ThreadWithArchived(threadID)
+		}
+	}
+	return mp.Thread(threadID)
 }
 
 // humaHandleMailRead is the Huma-typed handler for POST /v0/mail/{id}/read.

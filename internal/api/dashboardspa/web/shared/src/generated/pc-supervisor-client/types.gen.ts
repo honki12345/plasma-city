@@ -2032,6 +2032,7 @@ export type MaintenanceTriggerBody = {
 };
 
 export type Message = {
+    archived?: boolean;
     body: string;
     cc?: Array<string> | null;
     created_at: string;
@@ -14861,6 +14862,10 @@ export type GetV0CityByCityNameMailThreadByIdData = {
          * Filter by rig.
          */
         rig?: string;
+        /**
+         * Also return archived messages of the thread, each marked archived (conversation history). Default false: open messages only.
+         */
+        include_archived?: boolean;
     };
     url: '/v0/city/{cityName}/mail/thread/{id}';
 };

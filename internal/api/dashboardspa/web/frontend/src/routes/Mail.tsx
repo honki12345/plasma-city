@@ -52,9 +52,9 @@ import {
 } from '../supervisor/mailWrites';
 
 /**
- * Thread reads list open messages only, so an answered (archived) original
- * drops out of its own thread. Keep the opened message in the panel, in
- * created order, so the question stays above the reply just sent.
+ * The thread read keeps archived messages, but an older supervisor (or the
+ * list fallback) may still return open messages only. Keep the opened message
+ * in the panel, in created order, so the question stays with its replies.
  */
 function withOpenedMessage(
   items: ReadonlyArray<SupervisorMailItem>,
@@ -765,8 +765,9 @@ export function MailPage() {
                 ) : threadItems.length === 0 ? (
                   <ThreadMessage message={threadFor} attentionSeverity={mailSeverity(threadFor)} />
                 ) : (
+                  // 최신 메일을 맨 위에, 앞서 주고받은 메일은 아래로 쌓는다.
                   <ol className="space-y-6" aria-label={MAIL.threadHistory}>
-                    {threadItems.map((m) => (
+                    {[...threadItems].reverse().map((m) => (
                       <li key={m.id}>
                         <ThreadMessage message={m} attentionSeverity={mailSeverity(m)} />
                       </li>

@@ -151,7 +151,7 @@ describe('supervisor mail reads', () => {
 
     const result = await fetchSupervisorMailThread('thread-1', 'stephanie', operator);
 
-    expect(mailThread).toHaveBeenCalledWith('test-city', 'thread-1');
+    expect(mailThread).toHaveBeenCalledWith('test-city', 'thread-1', { include_archived: true });
     expect(result.items.map((m) => m.id)).toEqual(['old', 'new']);
   });
 
@@ -170,7 +170,7 @@ describe('supervisor mail reads', () => {
 
     const result = await fetchSupervisorMailThread('thread-1', 'stephanie', operator);
 
-    expect(mailThread).toHaveBeenCalledWith('test-city', 'thread-1');
+    expect(mailThread).toHaveBeenCalledWith('test-city', 'thread-1', { include_archived: true });
     expect(listMail).toHaveBeenCalledWith('test-city', { limit: 100 });
     expect(result.items.map((m) => m.id)).toEqual(['thread-hit']);
   });

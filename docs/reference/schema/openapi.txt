@@ -5063,6 +5063,9 @@
       "Message": {
         "additionalProperties": false,
         "properties": {
+          "archived": {
+            "type": "boolean"
+          },
           "body": {
             "type": "string"
           },
@@ -38895,6 +38898,16 @@
             "schema": {
               "description": "Filter by rig.",
               "type": "string"
+            }
+          },
+          {
+            "description": "Also return archived messages of the thread, each marked archived (conversation history). Default false: open messages only.",
+            "explode": false,
+            "in": "query",
+            "name": "include_archived",
+            "schema": {
+              "description": "Also return archived messages of the thread, each marked archived (conversation history). Default false: open messages only.",
+              "type": "boolean"
             }
           }
         ],
