@@ -8,7 +8,7 @@ import { AgentNamesProvider } from '../contexts/AgentNamesContext';
 import { NowProvider } from '../contexts/NowContext';
 import { buildAgentNameBook } from '../lib/agentNames';
 import { READ_ONLY_CONTROL_TITLE, ReadOnlyProvider } from '../contexts/ReadOnlyContext';
-import { MAIL, MAIL_COMPOSE, MAIL_FORWARD } from '../lib/ko/mail';
+import { MAIL, MAIL_COMPOSE, MAIL_FORWARD, MAIL_REPLY_BUTTONS } from '../lib/ko/mail';
 import { MailPage } from './Mail';
 
 interface FetchCall {
@@ -29,6 +29,8 @@ const READ_ONLY_BADGE_TEXT = /^읽기 전용$/;
 const markedRead = new Map<string, boolean>();
 // Archived (closed) mail beads drop out of every list read, like the server.
 const archived = new Set<string>();
+// Bead reads by id (GET /bead/{id}): a mail bead's metadata (reply.buttons · reply.gate) and its gate.
+const beadById = new Map<string, Record<string, unknown>>();
 
 function applyReadState(item: Record<string, unknown>): Record<string, unknown> {
   const id = item.id as string;
@@ -267,6 +269,20 @@ function stubFetch() {
           201,
         );
       }
+      const beadMatch = url.match(/^\/v0\/city\/test-city\/bead\/([^/?]+)$/);
+      if (beadMatch?.[1] !== undefined && method === 'GET') {
+        const id = decodeURIComponent(beadMatch[1]);
+        const bead = beadById.get(id);
+        if (bead === undefined) return jsonResponse({ title: 'not found', status: 404 }, 404);
+        return jsonResponse({
+          id,
+          title: id,
+          status: 'open',
+          issue_type: 'message',
+          created_at: '2026-06-01T10:00:00Z',
+          ...bead,
+        });
+      }
       // The open thread's card: the bead whose inbox.thread names it.
       if (url.startsWith('/v0/city/test-city/beads?') && url.includes('metadata=')) {
         const thread = decodeURIComponent(url).match(/inbox\.thread=([^&]+)/)?.[1];
@@ -353,6 +369,7 @@ beforeEach(() => {
   extraInboxMail.length = 0;
   markedRead.clear();
   archived.clear();
+  beadById.clear();
   invalidate('mail');
   stubFetch();
 });
@@ -782,6 +799,81 @@ describe('MailPage supervisor reads', () => {
     expect(body).toContain(MAIL_FORWARD.header);
     expect(body).toContain(MAIL_FORWARD.from('mayor'));
     expect(body).toContain('inbox preview');
+  });
+
+  it('shows the asked choices as reply buttons and replies with the picked one after a confirm', async () => {
+    // 결정 메일 답 버튼(ca-7hno9): 묻는 담당이 적은 선택지(reply.buttons)를 그대로 버튼으로.
+    beadById.set('mail-inbox', {
+      metadata: {
+        'reply.buttons': JSON.stringify({
+          choices: [
+            { label: 'A', note: '메일 글에서 읽기', reply: 'A', recommended: false },
+            { label: 'B', note: '선택지를 질문과 함께 저장', reply: 'B', recommended: true },
+          ],
+          quick: [
+            { label: '다른 안도 보여 주세요', reply: '다른 안도 보여 주세요' },
+            { label: '보류', reply: '보류' },
+          ],
+        }),
+        'reply.gate': 'gate-1',
+      },
+    });
+    beadById.set('gate-1', { issue_type: 'gate', status: 'open' });
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    const region = await screen.findByRole('region', { name: MAIL_REPLY_BUTTONS.region });
+    const choices = within(region).getByRole('group', { name: MAIL_REPLY_BUTTONS.choices });
+    expect(within(choices).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'A메일 글에서 읽기',
+      `B${MAIL_REPLY_BUTTONS.recommended}선택지를 질문과 함께 저장`,
+    ]);
+    const quick = within(region).getByRole('group', { name: MAIL_REPLY_BUTTONS.quick });
+    expect(within(quick).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      '다른 안도 보여 주세요',
+      '보류',
+    ]);
+
+    // 누르기만 해서는 보내지 않는다 — 한 번 확인.
+    fireEvent.click(within(choices).getByRole('button', { name: /^B/ }));
+    const confirm = within(region).getByRole('alertdialog', { name: MAIL_REPLY_BUTTONS.confirmRegion });
+    expect(confirm.textContent).toContain(MAIL_REPLY_BUTTONS.confirm('B'));
+    expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/reply'))).toBe(false);
+    // 취소하면 확인 줄이 사라지고 보내지 않는다.
+    fireEvent.click(within(confirm).getByRole('button', { name: MAIL_REPLY_BUTTONS.cancel }));
+    expect(within(region).queryByRole('alertdialog')).toBeNull();
+
+    fireEvent.click(within(quick).getByRole('button', { name: '보류' }));
+    fireEvent.click(within(choices).getByRole('button', { name: /^B/ }));
+    fireEvent.click(screen.getByRole('button', { name: MAIL_REPLY_BUTTONS.send }));
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/mail/mail-inbox/reply',
+        body: { body: 'B', notify: true, from: 'human' },
+        gcRequest: 'dashboard',
+      });
+    });
+    expect(fetchCalls.filter((c) => c.url.endsWith('/mail-inbox/reply'))).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByLabelText(MAIL.reply)).toBeNull());
+  });
+
+  it('shows no reply buttons once the question gate is closed or the mail carries none', async () => {
+    beadById.set('mail-inbox', {
+      metadata: {
+        'reply.buttons': JSON.stringify({ choices: [{ label: 'A', reply: 'A' }], quick: [] }),
+        'reply.gate': 'gate-closed',
+      },
+    });
+    beadById.set('gate-closed', { issue_type: 'gate', status: 'closed' });
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    await screen.findByLabelText(MAIL.reply);
+    await waitFor(() =>
+      expect(fetchCalls.some((c) => c.url === '/v0/city/test-city/bead/gate-closed')).toBe(true),
+    );
+    expect(screen.queryByRole('region', { name: MAIL_REPLY_BUTTONS.region })).toBeNull();
   });
 
   it('replies to a thread through the supervisor API as the operator', async () => {

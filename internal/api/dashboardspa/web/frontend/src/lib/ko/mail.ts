@@ -224,3 +224,17 @@ export const MAIL_FORWARD = {
   at: (when: string) => `날짜: ${when}`,
   subjectLine: (subject: string) => `제목: ${subject}`,
 } as const;
+
+/** 결정 메일 답 버튼(components/mail/ReplyButtons.tsx · 2026-12-18 B안). */
+export const MAIL_REPLY_BUTTONS = {
+  region: '버튼으로 답하기',
+  title: '버튼으로 답하기 — 누르면 한 번 확인한 뒤 그 글자로 답장합니다',
+  choices: '물어본 안',
+  quick: '자주 쓰는 답',
+  recommended: '★추천',
+  confirmRegion: '답장 확인',
+  confirm: (reply: string) => `「${reply}」(으)로 답장할까요?`,
+  send: '이대로 답장',
+  sending: '답장 보내는 중',
+  cancel: COMMON.cancel,
+} as const;
