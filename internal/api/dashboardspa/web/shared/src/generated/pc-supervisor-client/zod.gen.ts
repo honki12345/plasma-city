@@ -30,6 +30,35 @@ export const zAgentMapping = z.object({
     parent_tool_use_id: z.string()
 });
 
+export const zAgentModelChoice = z.object({
+    label: z.string(),
+    value: z.string()
+});
+
+export const zAgentModelItem = z.object({
+    choices: z.array(zAgentModelChoice).nullable(),
+    default_model: z.string().optional(),
+    model: z.string().optional(),
+    name: z.string(),
+    override: z.string().optional(),
+    provider: z.string()
+});
+
+export const zAgentModelSetInputBody = z.object({
+    model: z.string(),
+    name: z.string().min(1)
+});
+
+export const zAgentModelSetResponseBody = z.object({
+    model: z.string(),
+    name: z.string(),
+    status: z.string()
+});
+
+export const zAgentModelsBody = z.object({
+    items: z.array(zAgentModelItem).nullable()
+});
+
 export const zAgentPatchSetInputBody = z.object({
     dir: z.string().optional(),
     env: z.record(z.string(), z.string()).optional(),
@@ -7806,6 +7835,30 @@ export const zPatchV0CityByCityNamePath = z.object({
  * OK
  */
 export const zPatchV0CityByCityNameResponse = zOkResponseBody;
+
+export const zGetV0CityByCityNameAgentModelsPath = z.object({
+    cityName: z.string().min(1).regex(/\S/)
+});
+
+/**
+ * OK
+ */
+export const zGetV0CityByCityNameAgentModelsResponse = zAgentModelsBody;
+
+export const zPutV0CityByCityNameAgentModelsBody = zAgentModelSetInputBody;
+
+export const zPutV0CityByCityNameAgentModelsHeaders = z.object({
+    'X-GC-Request': z.string().min(1)
+});
+
+export const zPutV0CityByCityNameAgentModelsPath = z.object({
+    cityName: z.string().min(1).regex(/\S/)
+});
+
+/**
+ * OK
+ */
+export const zPutV0CityByCityNameAgentModelsResponse = zAgentModelSetResponseBody;
 
 export const zDeleteV0CityByCityNameAgentByBaseHeaders = z.object({
     'X-GC-Request': z.string().min(1)

@@ -988,6 +988,63 @@ type AgentMapping struct {
 	ParentToolUseId string `json:"parent_tool_use_id"`
 }
 
+// AgentModelChoice defines model for AgentModelChoice.
+type AgentModelChoice struct {
+	// Label Human label for the model.
+	Label string `json:"label"`
+
+	// Value Model id passed to the provider (e.g. claude-sonnet-5-5).
+	Value string `json:"value"`
+}
+
+// AgentModelItem defines model for AgentModelItem.
+type AgentModelItem struct {
+	// Choices Models that can be selected for this agent.
+	Choices *[]AgentModelChoice `json:"choices"`
+
+	// DefaultModel Model the agent would launch with without its own override.
+	DefaultModel *string `json:"default_model,omitempty"`
+
+	// Model Model the agent's next session launches with (empty: provider default).
+	Model *string `json:"model,omitempty"`
+
+	// Name Agent qualified name (e.g. inbox.impl).
+	Name string `json:"name"`
+
+	// Override The agent's own model override (option_defaults.model), empty when none.
+	Override *string `json:"override,omitempty"`
+
+	// Provider Provider the agent launches with.
+	Provider string `json:"provider"`
+}
+
+// AgentModelSetInputBody defines model for AgentModelSetInputBody.
+type AgentModelSetInputBody struct {
+	// Model Model id for the agent's next sessions; empty removes the agent's override.
+	Model string `json:"model"`
+
+	// Name Agent qualified name (e.g. inbox.verifier).
+	Name string `json:"name"`
+}
+
+// AgentModelSetResponseBody defines model for AgentModelSetResponseBody.
+type AgentModelSetResponseBody struct {
+	// Model Model recorded for the agent's next sessions (empty: override removed).
+	Model string `json:"model"`
+
+	// Name Agent qualified name.
+	Name string `json:"name"`
+
+	// Status Operation result.
+	Status string `json:"status"`
+}
+
+// AgentModelsBody defines model for AgentModelsBody.
+type AgentModelsBody struct {
+	// Items Agents whose model can be chosen.
+	Items *[]AgentModelItem `json:"items"`
+}
+
 // AgentOutputResponse defines model for AgentOutputResponse.
 type AgentOutputResponse struct {
 	Agent      string          `json:"agent"`
@@ -2629,6 +2686,9 @@ type MailReplyInputBody struct {
 	// From Sender name.
 	From *string `json:"from,omitempty"`
 
+	// Notify Request the recipient's turn after replying (a managed wake if it is not running), like pc mail reply --notify. Never applies to human.
+	Notify *bool `json:"notify,omitempty"`
+
 	// Subject Reply subject.
 	Subject *string `json:"subject,omitempty"`
 }
@@ -2640,6 +2700,9 @@ type MailSendInputBody struct {
 
 	// From Sender name.
 	From *string `json:"from,omitempty"`
+
+	// Notify Request the recipient's turn after sending (a managed wake if it is not running), like pc mail send --notify. Never applies to human.
+	Notify *bool `json:"notify,omitempty"`
 
 	// Rig Rig name.
 	Rig *string `json:"rig,omitempty"`
@@ -9516,6 +9579,12 @@ type PatchV0CityByCityNameParams struct {
 	XGCRequest string `json:"X-GC-Request"`
 }
 
+// PutV0CityByCityNameAgentModelsParams defines parameters for PutV0CityByCityNameAgentModels.
+type PutV0CityByCityNameAgentModelsParams struct {
+	// XGCRequest Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
+	XGCRequest string `json:"X-GC-Request"`
+}
+
 // DeleteV0CityByCityNameAgentByBaseParams defines parameters for DeleteV0CityByCityNameAgentByBase.
 type DeleteV0CityByCityNameAgentByBaseParams struct {
 	// XGCRequest Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
@@ -9694,6 +9763,9 @@ type GetV0CityByCityNameBeadsParams struct {
 
 	// All Include closed beads.
 	All *bool `form:"all,omitempty" json:"all,omitempty"`
+
+	// Metadata Filter by one metadata value, written key=value (for example inbox.thread=thread-abc).
+	Metadata *string `form:"metadata,omitempty" json:"metadata,omitempty"`
 }
 
 // CreateBeadParams defines parameters for CreateBead.
@@ -10604,6 +10676,9 @@ type PostV0CityJSONRequestBody = CityCreateRequest
 
 // PatchV0CityByCityNameJSONRequestBody defines body for PatchV0CityByCityName for application/json ContentType.
 type PatchV0CityByCityNameJSONRequestBody = CityPatchInputBody
+
+// PutV0CityByCityNameAgentModelsJSONRequestBody defines body for PutV0CityByCityNameAgentModels for application/json ContentType.
+type PutV0CityByCityNameAgentModelsJSONRequestBody = AgentModelSetInputBody
 
 // PatchV0CityByCityNameAgentByBaseJSONRequestBody defines body for PatchV0CityByCityNameAgentByBase for application/json ContentType.
 type PatchV0CityByCityNameAgentByBaseJSONRequestBody = AgentUpdateInputBody
@@ -20359,6 +20434,14 @@ type ClientInterface interface {
 
 	PatchV0CityByCityName(ctx context.Context, cityName string, params *PatchV0CityByCityNameParams, body PatchV0CityByCityNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetV0CityByCityNameAgentModels request
+	GetV0CityByCityNameAgentModels(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutV0CityByCityNameAgentModelsWithBody request with any body
+	PutV0CityByCityNameAgentModelsWithBody(ctx context.Context, cityName string, params *PutV0CityByCityNameAgentModelsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PutV0CityByCityNameAgentModels(ctx context.Context, cityName string, params *PutV0CityByCityNameAgentModelsParams, body PutV0CityByCityNameAgentModelsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// DeleteV0CityByCityNameAgentByBase request
 	DeleteV0CityByCityNameAgentByBase(ctx context.Context, cityName string, base string, params *DeleteV0CityByCityNameAgentByBaseParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -21018,6 +21101,42 @@ func (c *Client) PatchV0CityByCityNameWithBody(ctx context.Context, cityName str
 
 func (c *Client) PatchV0CityByCityName(ctx context.Context, cityName string, params *PatchV0CityByCityNameParams, body PatchV0CityByCityNameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPatchV0CityByCityNameRequest(c.Server, cityName, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetV0CityByCityNameAgentModels(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetV0CityByCityNameAgentModelsRequest(c.Server, cityName)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PutV0CityByCityNameAgentModelsWithBody(ctx context.Context, cityName string, params *PutV0CityByCityNameAgentModelsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutV0CityByCityNameAgentModelsRequestWithBody(c.Server, cityName, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PutV0CityByCityNameAgentModels(ctx context.Context, cityName string, params *PutV0CityByCityNameAgentModelsParams, body PutV0CityByCityNameAgentModelsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutV0CityByCityNameAgentModelsRequest(c.Server, cityName, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -23748,6 +23867,100 @@ func NewPatchV0CityByCityNameRequestWithBody(server string, cityName string, par
 	return req, nil
 }
 
+// NewGetV0CityByCityNameAgentModelsRequest generates requests for GetV0CityByCityNameAgentModels
+func NewGetV0CityByCityNameAgentModelsRequest(server string, cityName string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "cityName", cityName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v0/city/%s/agent-models", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutV0CityByCityNameAgentModelsRequest calls the generic PutV0CityByCityNameAgentModels builder with application/json body
+func NewPutV0CityByCityNameAgentModelsRequest(server string, cityName string, params *PutV0CityByCityNameAgentModelsParams, body PutV0CityByCityNameAgentModelsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutV0CityByCityNameAgentModelsRequestWithBody(server, cityName, params, "application/json", bodyReader)
+}
+
+// NewPutV0CityByCityNameAgentModelsRequestWithBody generates requests for PutV0CityByCityNameAgentModels with any type of body
+func NewPutV0CityByCityNameAgentModelsRequestWithBody(server string, cityName string, params *PutV0CityByCityNameAgentModelsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "cityName", cityName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v0/city/%s/agent-models", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-GC-Request", params.XGCRequest, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-GC-Request", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewDeleteV0CityByCityNameAgentByBaseRequest generates requests for DeleteV0CityByCityNameAgentByBase
 func NewDeleteV0CityByCityNameAgentByBaseRequest(server string, cityName string, base string, params *DeleteV0CityByCityNameAgentByBaseParams) (*http.Request, error) {
 	var err error
@@ -25501,6 +25714,22 @@ func NewGetV0CityByCityNameBeadsRequest(server string, cityName string, params *
 		if params.All != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "all", *params.All, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Metadata != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "metadata", *params.Metadata, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -34427,6 +34656,14 @@ type ClientWithResponsesInterface interface {
 
 	PatchV0CityByCityNameWithResponse(ctx context.Context, cityName string, params *PatchV0CityByCityNameParams, body PatchV0CityByCityNameJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchV0CityByCityNameResponse, error)
 
+	// GetV0CityByCityNameAgentModelsWithResponse request
+	GetV0CityByCityNameAgentModelsWithResponse(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameAgentModelsResponse, error)
+
+	// PutV0CityByCityNameAgentModelsWithBodyWithResponse request with any body
+	PutV0CityByCityNameAgentModelsWithBodyWithResponse(ctx context.Context, cityName string, params *PutV0CityByCityNameAgentModelsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutV0CityByCityNameAgentModelsResponse, error)
+
+	PutV0CityByCityNameAgentModelsWithResponse(ctx context.Context, cityName string, params *PutV0CityByCityNameAgentModelsParams, body PutV0CityByCityNameAgentModelsJSONRequestBody, reqEditors ...RequestEditorFn) (*PutV0CityByCityNameAgentModelsResponse, error)
+
 	// DeleteV0CityByCityNameAgentByBaseWithResponse request
 	DeleteV0CityByCityNameAgentByBaseWithResponse(ctx context.Context, cityName string, base string, params *DeleteV0CityByCityNameAgentByBaseParams, reqEditors ...RequestEditorFn) (*DeleteV0CityByCityNameAgentByBaseResponse, error)
 
@@ -35134,6 +35371,60 @@ func (r PatchV0CityByCityNameResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r PatchV0CityByCityNameResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetV0CityByCityNameAgentModelsResponse struct {
+	Body                      []byte
+	HTTPResponse              *http.Response
+	JSON200                   *AgentModelsBody
+	ApplicationproblemJSON404 *ErrorModel
+	ApplicationproblemJSON422 *ErrorModel
+	ApplicationproblemJSON500 *ErrorModel
+}
+
+// Status returns HTTPResponse.Status
+func (r GetV0CityByCityNameAgentModelsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetV0CityByCityNameAgentModelsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PutV0CityByCityNameAgentModelsResponse struct {
+	Body                      []byte
+	HTTPResponse              *http.Response
+	JSON200                   *AgentModelSetResponseBody
+	ApplicationproblemJSON400 *ErrorModel
+	ApplicationproblemJSON401 *ErrorModel
+	ApplicationproblemJSON403 *ErrorModel
+	ApplicationproblemJSON404 *ErrorModel
+	ApplicationproblemJSON422 *ErrorModel
+	ApplicationproblemJSON500 *ErrorModel
+	ApplicationproblemJSON501 *ErrorModel
+}
+
+// Status returns HTTPResponse.Status
+func (r PutV0CityByCityNameAgentModelsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutV0CityByCityNameAgentModelsResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -39701,6 +39992,32 @@ func (c *ClientWithResponses) PatchV0CityByCityNameWithResponse(ctx context.Cont
 	return ParsePatchV0CityByCityNameResponse(rsp)
 }
 
+// GetV0CityByCityNameAgentModelsWithResponse request returning *GetV0CityByCityNameAgentModelsResponse
+func (c *ClientWithResponses) GetV0CityByCityNameAgentModelsWithResponse(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameAgentModelsResponse, error) {
+	rsp, err := c.GetV0CityByCityNameAgentModels(ctx, cityName, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetV0CityByCityNameAgentModelsResponse(rsp)
+}
+
+// PutV0CityByCityNameAgentModelsWithBodyWithResponse request with arbitrary body returning *PutV0CityByCityNameAgentModelsResponse
+func (c *ClientWithResponses) PutV0CityByCityNameAgentModelsWithBodyWithResponse(ctx context.Context, cityName string, params *PutV0CityByCityNameAgentModelsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutV0CityByCityNameAgentModelsResponse, error) {
+	rsp, err := c.PutV0CityByCityNameAgentModelsWithBody(ctx, cityName, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutV0CityByCityNameAgentModelsResponse(rsp)
+}
+
+func (c *ClientWithResponses) PutV0CityByCityNameAgentModelsWithResponse(ctx context.Context, cityName string, params *PutV0CityByCityNameAgentModelsParams, body PutV0CityByCityNameAgentModelsJSONRequestBody, reqEditors ...RequestEditorFn) (*PutV0CityByCityNameAgentModelsResponse, error) {
+	rsp, err := c.PutV0CityByCityNameAgentModels(ctx, cityName, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutV0CityByCityNameAgentModelsResponse(rsp)
+}
+
 // DeleteV0CityByCityNameAgentByBaseWithResponse request returning *DeleteV0CityByCityNameAgentByBaseResponse
 func (c *ClientWithResponses) DeleteV0CityByCityNameAgentByBaseWithResponse(ctx context.Context, cityName string, base string, params *DeleteV0CityByCityNameAgentByBaseParams, reqEditors ...RequestEditorFn) (*DeleteV0CityByCityNameAgentByBaseResponse, error) {
 	rsp, err := c.DeleteV0CityByCityNameAgentByBase(ctx, cityName, base, params, reqEditors...)
@@ -41736,6 +42053,128 @@ func ParsePatchV0CityByCityNameResponse(rsp *http.Response) (*PatchV0CityByCityN
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest OKResponseBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetV0CityByCityNameAgentModelsResponse parses an HTTP response from a GetV0CityByCityNameAgentModelsWithResponse call
+func ParseGetV0CityByCityNameAgentModelsResponse(rsp *http.Response) (*GetV0CityByCityNameAgentModelsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetV0CityByCityNameAgentModelsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AgentModelsBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePutV0CityByCityNameAgentModelsResponse parses an HTTP response from a PutV0CityByCityNameAgentModelsWithResponse call
+func ParsePutV0CityByCityNameAgentModelsResponse(rsp *http.Response) (*PutV0CityByCityNameAgentModelsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutV0CityByCityNameAgentModelsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AgentModelSetResponseBody
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

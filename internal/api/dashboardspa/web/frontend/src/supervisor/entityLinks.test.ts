@@ -18,6 +18,8 @@ const baseApi: SupervisorApi = {
   runCensus: vi.fn(),
   listCities: vi.fn(),
   listAgents: vi.fn(),
+  agentModels: vi.fn(),
+  setAgentModel: vi.fn(),
   listRigs: vi.fn(),
   listBeads: vi.fn(),
   listEvents: vi.fn(),

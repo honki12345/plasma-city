@@ -1374,6 +1374,8 @@ describe('supervisor client wrapper', () => {
       runCensus: vi.fn(),
       health: vi.fn(),
       listAgents: vi.fn(),
+      agentModels: vi.fn(),
+      setAgentModel: vi.fn(),
       listRigs: vi.fn(),
       listBeads: vi.fn(),
       listEvents: vi.fn(),

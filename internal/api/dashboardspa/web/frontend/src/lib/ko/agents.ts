@@ -167,3 +167,42 @@ export const ALIAS_TIER = {
 
 /** 운영자 별칭을 화면에 보일 때 쓰는 이름(hooks/aliasPriority.ts displayLabel). */
 export const OPERATOR_DISPLAY_NAME = '나';
+
+/** 담당 화면 위 「담당별 모델」 표(components/agent/AgentModelsSection.tsx). */
+export const AGENT_MODELS = {
+  heading: '담당별 모델',
+  aria: '담당별 모델',
+  caption:
+    '고르면 바로 저장되고, 새로 뜨는 세션부터 그 모델로 일합니다. 지금 일하는 세션은 하던 카드를 끝낼 때까지 그대로입니다.',
+  loading: '담당별 모델 불러오는 중…',
+  unavailable: '담당별 모델을 불러오지 못했습니다.',
+  none: '모델을 고를 수 있는 담당이 없습니다.',
+  selectAria: (agent: string) => `${agent} 모델`,
+  saving: '저장하는 중…',
+  saveFailed: (agent: string, reason: string) => `${agent} 모델을 저장하지 못했습니다: ${reason}`,
+  /** 고른 뒤 안내. running은 지금 일하는 그 담당 세션 수. */
+  saved: (role: string, from: string, to: string, running: number) =>
+    running > 0
+      ? `저장함 · 지금 일하는 ${role} 세션 ${running}개는 하던 카드를 끝낼 때까지 ${from} · 새로 뜨는 ${role} 세션부터 ${to}`
+      : `저장함 · 새로 뜨는 ${role} 세션부터 ${to}`,
+  changedTag: '바뀜',
+} as const;
+
+/** 담당 이름(binding 뒤 이름) → 표에 붙이는 일 이름. 모르는 담당은 이름만 보인다. */
+const AGENT_ROLE: Record<string, string> = {
+  intake: '접수',
+  investigator: '조사',
+  planner: '기획',
+  impl: '구현',
+  verifier: '검증',
+  reviewer: '리뷰',
+  merger: '병합',
+  mayor: 'mayor',
+  witness: '감독',
+};
+
+export function agentRoleLabel(qualifiedName: string): string | undefined {
+  const base = qualifiedName.split('/').pop() ?? qualifiedName;
+  const name = base.includes('.') ? base.slice(base.lastIndexOf('.') + 1) : base;
+  return AGENT_ROLE[name];
+}
