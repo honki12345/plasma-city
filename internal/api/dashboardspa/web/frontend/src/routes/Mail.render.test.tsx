@@ -514,6 +514,31 @@ describe('MailPage supervisor reads', () => {
     expect(link.getAttribute('title')).toBe(MAIL.threadCardOpen('tc-42'));
   });
 
+  it('pins the side panel head (subject, actions, close) while the thread scrolls', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+
+    const panel = await screen.findByRole('complementary', { name: MAIL.sidePanel });
+    const head = within(panel).getByTestId('mail-side-panel-head');
+    expect(head.className).toMatch(/\blg:sticky\b/);
+    expect(head.className).toMatch(/\blg:top-0\b/);
+    expect(head.className).toMatch(/\bbg-surface\b/);
+    expect(within(head).getByRole('heading', { level: 2 })).toBeTruthy();
+    expect(within(head).getByRole('button', { name: MAIL.closePanel })).toBeTruthy();
+    expect(within(head).getByRole('button', { name: MAIL.archive })).toBeTruthy();
+  });
+
+  it('opens the page with a compact one-row header instead of a display heading', async () => {
+    renderMailPage();
+
+    const title = await screen.findByRole('heading', { level: 1, name: MAIL.title });
+    const header = title.closest('header');
+    expect(header?.getAttribute('data-compact')).toBe('true');
+    expect(header?.className).toMatch(/\bmb-4\b/);
+    expect(title.className).not.toMatch(/\btext-display\b/);
+  });
+
   it('opens a message thread from the message query parameter', async () => {
     renderMailPage('/mail?message=mail-inbox');
 
