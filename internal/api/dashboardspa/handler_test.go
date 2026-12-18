@@ -50,6 +50,22 @@ func TestUnknownClientRouteFallsBackToIndex(t *testing.T) {
 	}
 }
 
+func TestMissingAssetIs404NotShell(t *testing.T) {
+	// A tab opened before a reinstall requests the previous build's chunk
+	// (assets/Mail-<oldhash>.js). It must get a 404, not index.html, or the
+	// lazily loaded route renders blank instead of reloading.
+	rec := get(t, newHandler(t), "/assets/Mail-0ldHash0.js")
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("GET missing asset: status = %d, want 404", rec.Code)
+	}
+	if strings.Contains(rec.Body.String(), `id="root"`) {
+		t.Errorf("GET missing asset: got the SPA shell, want a plain 404")
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("GET missing asset: Cache-Control = %q, want no-store", cc)
+	}
+}
+
 func TestReservedPrefixes404(t *testing.T) {
 	h := newHandler(t)
 	for _, p := range []string{"/v0/cities", "/api/city/x/config", "/health", "/openapi.json", "/debug/pprof/"} {

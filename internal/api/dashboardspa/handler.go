@@ -73,6 +73,17 @@ func NewStaticHandler() (http.Handler, error) {
 			fileServer.ServeHTTP(w, r)
 			return
 		}
+		// A missing hashed asset is a real 404, never the app shell: a tab
+		// opened before a reinstall asks for the previous build's chunk names
+		// (e.g. assets/Mail-<oldhash>.js). Answering with index.html (200,
+		// text/html) makes the browser reject the module silently and the
+		// lazily loaded route renders blank; a 404 lets the client's
+		// vite:preloadError handler reload onto the current build.
+		if strings.HasPrefix(path, "assets/") {
+			w.Header().Set("Cache-Control", "no-store")
+			http.NotFound(w, r)
+			return
+		}
 		// Unknown path under the SPA: hand back the shell so the client-side
 		// router can render it (or its own not-found view).
 		writeIndex(w, indexBytes)
