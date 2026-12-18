@@ -15,8 +15,9 @@ import type { SupervisorMailItem } from '../../supervisor/mailReads';
 // the whole thread sits on one sheet split by thin lines, and every mail
 // starts with a round initial badge and a bold name so each one's start shows
 // even though the line is thin. Order: the newest mail (open) → the reply box
-// (`replySlot`) → the earlier mail, newest → oldest, each folded to one line
-// (small badge, name, grey first line, time) that opens in place on click.
+// (`replySlot`) → a small 「이전 이력 · N통」 heading → the earlier mail, newest →
+// oldest, each folded to one line (small badge, name, grey first line, time)
+// that opens in place on click (훈기님 B안 ca-8spmt).
 // Every mail shows — no 「N more」 bundle however long the thread is. The newest
 // mail and any mail still unread for the viewer start open, but 「다시 알림 —」
 // reminders from controller start folded; one button opens or folds them all, and 「크게 보기 ⤢」 opens the same thread in a 90% window
@@ -204,6 +205,18 @@ export function ThreadConversation({
           className="border-b border-rule last:border-b-0 px-4 py-4 space-y-3"
         >
           {replySlot}
+        </li>
+      )}
+      {earlier.length > 0 && (
+        // 답장 칸 밑으로 이어지는 앞 메일 묶음의 제목(훈기님 B안 ca-8spmt). 목록 줄이 아닌 제목이라 listitem에서 뺀다.
+        <li
+          role="presentation"
+          data-earlier-heading=""
+          className="border-b border-rule last:border-b-0 px-4 pt-3 pb-2 bg-fg/[0.03]"
+        >
+          <h3 className="text-label tracking-wider text-fg-muted font-semibold">
+            {MAIL.earlierHistory(earlier.length)}
+          </h3>
         </li>
       )}
       {earlier.map(row)}
