@@ -17,7 +17,7 @@ cd $WORK/bright-lights
 
 # Human sends a durable message to the configured agent.
 exec pc mail send mayor 'hey, are you still there?'
-stdout 'Sent message pc-1 to mayor'
+stdout 'Sent message gc-1 to mayor'
 
 exec pc mail check mayor
 
@@ -28,7 +28,7 @@ stdout 'hey, are you still there?'
 # The configured agent can reply and a fresh human process sees it.
 env PC_ALIAS=mayor
 exec pc mail send human 'yes, still working'
-stdout 'Sent message pc-2 to human'
+stdout 'Sent message gc-2 to human'
 
 env PC_ALIAS=
 exec pc mail inbox

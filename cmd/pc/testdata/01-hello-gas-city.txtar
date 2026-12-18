@@ -39,33 +39,33 @@ stdout 'hello-world:'
 # Create a bead (from inside the rig directory, using bd directly)
 cd $WORK/bright-lights/hello-world
 exec bd create 'Create a script that prints hello world'
-stdout 'Created bead: pc-1'
+stdout 'Created bead: gc-1'
 
 # List ready beads
 exec bd ready
-stdout 'pc-1'
+stdout 'gc-1'
 stdout 'Create a script that prints hello world'
 
 # Show a bead
-exec bd show pc-1
-stdout 'pc-1'
+exec bd show gc-1
+stdout 'gc-1'
 stdout 'open'
 
 # Close a bead
-exec bd close pc-1
-stdout 'Closed bead: pc-1'
+exec bd close gc-1
+stdout 'Closed bead: gc-1'
 
 # Verify closed bead shows closed status
-exec bd show pc-1
+exec bd show gc-1
 stdout 'closed'
 
 # Closed beads don't appear in ready
 exec bd ready
-! stdout 'pc-1'
+! stdout 'gc-1'
 
 # List all beads (closed beads still appear with --all)
 exec bd list --all
-stdout 'pc-1'
+stdout 'gc-1'
 stdout 'closed'
 stdout 'Create a script that prints hello world'
 

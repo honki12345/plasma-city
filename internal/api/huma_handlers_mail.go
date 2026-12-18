@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/honki12345/plasma-city/internal/api/apierr"
-	"github.com/honki12345/plasma-city/internal/beads"
 	"github.com/honki12345/plasma-city/internal/events"
 	"github.com/honki12345/plasma-city/internal/mail"
 	"github.com/honki12345/plasma-city/internal/telemetry"
@@ -416,7 +415,7 @@ func (s *Server) humaHandleMailSend(ctx context.Context, input *MailSendInput) (
 			sent.Rig = input.Body.Rig
 			s.recordMailEvent(events.MailSent, sent.From, sent.ID, input.Body.Rig, &sent)
 			if autoSubject {
-				s.nameMailFromBodyAsync(sent.ID, subject, input.Body.Body)
+				s.nameMailFromBodyAsync(mp, sent.ID, subject, input.Body.Body)
 			}
 			return sent, nil
 		})
@@ -728,8 +727,15 @@ func (s *Server) humaHandleMailDelete(ctx context.Context, input *MailDeleteInpu
 
 // nameMailFromBodyAsync replaces a sent mail's stand-in subject (the start of
 // its body) with one the city's default provider writes from the body. It
-// runs after the send returns; on any failure the stand-in stays.
-func (s *Server) nameMailFromBodyAsync(id, standIn, body string) {
+// runs after the send returns; on any failure the stand-in stays. The new
+// subject is written through mp, the mail provider that sent the message, so
+// it lands on that provider's own store; a provider without the
+// [mail.Retitler] capability keeps the stand-in.
+func (s *Server) nameMailFromBodyAsync(mp mail.Provider, id, standIn, body string) {
+	retitler, ok := mp.(mail.Retitler)
+	if !ok {
+		return
+	}
 	provider := s.resolveTitleProvider()
 	workDir := s.state.CityPath()
 	go func() {
@@ -738,26 +744,6 @@ func (s *Server) nameMailFromBodyAsync(id, standIn, body string) {
 		if !byAI || title == "" || title == standIn {
 			return
 		}
-		if store := s.mailBeadStore(id); store != nil {
-			_ = store.Update(id, beads.UpdateOpts{Title: &title})
-		}
+		_ = retitler.Retitle(id, title)
 	}()
-}
-
-// mailBeadStore finds the bead store that holds mail message id.
-func (s *Server) mailBeadStore(id string) beads.Store {
-	if store := s.state.CityBeadStore(); store != nil {
-		if _, err := store.Get(id); err == nil {
-			return store
-		}
-	}
-	for _, store := range s.state.BeadStores() {
-		if store == nil {
-			continue
-		}
-		if _, err := store.Get(id); err == nil {
-			return store
-		}
-	}
-	return nil
 }

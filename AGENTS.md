@@ -499,6 +499,13 @@ A failure, or a night with no result, opens a GitHub issue labelled
 `scripts/nightly-full-test report`; a later pass closes it. Fix a
 `nightly-fail` issue before merging more work into the area it names.
 Failures listed below as pre-existing are known and tracked separately.
+The nightly run applies `scripts/remote-test-known-failures` exactly like a
+PR run: it passes only when every failing test is listed. When anything else
+fails, the failures block still shows the listed tests too; the summary line
+"Not in `scripts/remote-test-known-failures`" names the ones to fix. Some
+tests run only in the `cmd-pc` process suite or the integration shards (e.g.
+`TestTutorial01` skips under `PC_FAST_UNIT`), so a PR's affected-package run
+can pass while the nightly run catches them.
 
 calabii and calabii-02 are shared company servers: run one `remote-test` at
 a time per host and do not add load on purpose. The script caps the
