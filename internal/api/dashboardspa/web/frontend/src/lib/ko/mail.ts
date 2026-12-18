@@ -165,6 +165,7 @@ export const MAIL_COMPOSE = {
   caption: '내 이름으로 보냅니다. 다른 담당 메일함을 보고 있어도 보낸 사람은 바뀌지 않습니다.',
   cancel: COMMON.cancel,
   send: COMMON.send,
+  sendTitle: '보내기 · 단축키 ⌘Enter(윈도 Ctrl+Enter)',
   sending: '보내는 중',
   from: '보낸 사람',
   fromReadingAs: (operator: string) =>

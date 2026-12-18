@@ -16,6 +16,7 @@ import { sendSupervisorMail } from '../../supervisor/mailWrites';
 import { bodyWithAttachments, type MailAttachment } from '../../lib/mailAttachments';
 import { clearMailDraft, loadMailDraft, saveMailDraft } from '../../lib/mailDrafts';
 import { AttachmentDrop } from './AttachmentDrop';
+import { useSendShortcut } from './useSendShortcut';
 import { Button } from '../Button';
 import { Field } from '../Field';
 import { Modal } from '../Modal';
@@ -267,6 +268,12 @@ export function ComposeModal({
     body.trim().length > 0 &&
     !sending;
 
+  // 단축키 Cmd+Enter(윈도 Ctrl+Enter): 받는 사람·제목·본문 어디서든 보내기(ca-6q7js).
+  // 전에는 답장 칸에만 있어 새 메일 창에서는 눌러도 아무 일이 없었다. 한글 조합 중이면 조합이 끝난 뒤 보낸다.
+  const sendKeys = useSendShortcut(() => {
+    if (canSend) void onSend();
+  });
+
   return (
     <Modal
       open={open}
@@ -283,7 +290,8 @@ export function ComposeModal({
             tone="accent"
             size="sm"
             disabled={!canSend}
-            title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+            title={readOnly ? READ_ONLY_CONTROL_TITLE : MAIL_COMPOSE.sendTitle}
+            aria-keyshortcuts="Meta+Enter Control+Enter"
             onClick={() => void onSend()}
           >
             {sending ? MAIL_COMPOSE.sending : MAIL_COMPOSE.send}
@@ -352,6 +360,7 @@ export function ComposeModal({
               aria-label={MAIL_COMPOSE.to}
               value={to}
               onChange={(e) => setTo(e.target.value)}
+              {...sendKeys}
               placeholder={MAIL_COMPOSE.toPlaceholder}
               className="w-full bg-transparent border-0 border-b border-rule pb-1 text-body text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none transition-colors"
             />
@@ -362,6 +371,7 @@ export function ComposeModal({
             type="text"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
+            {...sendKeys}
             maxLength={200}
             placeholder={MAIL_COMPOSE.subjectAuto}
             className="w-full bg-transparent border-0 border-b border-rule pb-1 text-body text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none transition-colors"
@@ -372,6 +382,7 @@ export function ComposeModal({
             <textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
+              {...sendKeys}
               rows={10}
               maxLength={16 * 1024}
               className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y"
