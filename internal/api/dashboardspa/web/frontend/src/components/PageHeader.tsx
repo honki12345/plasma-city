@@ -17,7 +17,13 @@ interface PageHeaderProps {
   compact?: boolean;
 }
 
-export function PageHeader({ title, synopsis, meta, className = '', compact = false }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  synopsis,
+  meta,
+  className = '',
+  compact = false,
+}: PageHeaderProps) {
   if (compact) {
     return (
       <header
