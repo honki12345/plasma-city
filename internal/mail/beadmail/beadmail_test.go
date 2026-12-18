@@ -203,6 +203,84 @@ func TestInboxBypassesPrimedCacheForFreshMessages(t *testing.T) {
 	}
 }
 
+// A provider told its cache is current answers message lists from the cache:
+// no backing read, so an out-of-process create stays invisible until the
+// controller marks it stale; once marked, the next read installs it.
+func TestInboxUsesCacheWhenCachedReadsReady(t *testing.T) {
+	backing := beads.NewMemStore()
+	cache := beads.NewCachingStoreForTest(backing, nil)
+	if err := cache.PrimeActive(); err != nil {
+		t.Fatalf("PrimeActive: %v", err)
+	}
+	fresh, err := backing.Create(beads.Bead{
+		Type:        "message",
+		Assignee:    "mayor",
+		From:        "human",
+		Title:       "fresh",
+		Description: "created by another process after cache prime",
+	})
+	if err != nil {
+		t.Fatalf("Create message in backing store: %v", err)
+	}
+
+	p := New(cache).UseCachedMessageReads(func() bool { return true })
+	msgs, err := p.Inbox("mayor")
+	if err != nil {
+		t.Fatalf("Inbox: %v", err)
+	}
+	if len(msgs) != 0 {
+		t.Fatalf("Inbox = %#v, want a cache answer that has not seen the unmarked out-of-process create", msgs)
+	}
+
+	cache.MarkStale(fresh.ID)
+	msgs, err = p.Inbox("mayor")
+	if err != nil {
+		t.Fatalf("Inbox after MarkStale: %v", err)
+	}
+	if len(msgs) != 1 || msgs[0].ID != fresh.ID {
+		t.Fatalf("Inbox after MarkStale = %#v, want %s", msgs, fresh.ID)
+	}
+}
+
+// When the readiness check says the cache may be behind, reads stay live —
+// the same answer as a provider without cached reads.
+func TestInboxStaysLiveWhenCachedReadsNotReady(t *testing.T) {
+	store := &messageListProbeStore{MemStore: beads.NewMemStore()}
+	calls := 0
+	p := New(store).UseCachedMessageReads(func() bool {
+		calls++
+		return false
+	})
+	if _, err := p.Inbox("mayor"); err != nil {
+		t.Fatalf("Inbox: %v", err)
+	}
+	if calls == 0 {
+		t.Fatal("readiness check was not consulted before the message read")
+	}
+	if len(store.messageQueries) == 0 {
+		t.Fatal("no message query recorded")
+	}
+	for _, query := range store.messageQueries {
+		if !query.Live {
+			t.Fatalf("message query = %+v, want live read while the cache is not known current", query)
+		}
+	}
+
+	store.messageQueries = nil
+	p.UseCachedMessageReads(func() bool { return true })
+	if _, err := p.Inbox("mayor"); err != nil {
+		t.Fatalf("Inbox: %v", err)
+	}
+	if len(store.messageQueries) == 0 {
+		t.Fatal("no message query recorded after switching to cached reads")
+	}
+	for _, query := range store.messageQueries {
+		if query.Live {
+			t.Fatalf("message query = %+v, want cached read once the cache is known current", query)
+		}
+	}
+}
+
 func TestInboxIncludesEphemeralMessages(t *testing.T) {
 	store := beads.NewMemStore()
 	p := New(store)

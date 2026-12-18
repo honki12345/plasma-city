@@ -21,6 +21,7 @@ import (
 	"github.com/honki12345/plasma-city/internal/configedit"
 	"github.com/honki12345/plasma-city/internal/events"
 	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/mail"
 	"github.com/honki12345/plasma-city/internal/rollout/gate"
 	"github.com/honki12345/plasma-city/internal/runtime"
 	"github.com/honki12345/plasma-city/internal/suspensionstate"
@@ -4891,4 +4892,100 @@ func TestControllerStateMutationNotOverwrittenByConcurrentRuntimePublish(t *test
 			t.Fatalf("mutation %d: read after write saw suspended=%v, want %v (a concurrent runtime publish overwrote the mutation)", i, got, want)
 		}
 	}
+}
+
+// The controller's mail provider answers message lists from the bead cache once
+// the event watcher is current, and a mail.* event recorded by a one-shot
+// command (another process's `pc mail send`) marks the message stale so the
+// next read sees it — the dashboard's refetch after a mail event never reads
+// the cache from before that event.
+func TestControllerStateMailReadsUseCacheAndFollowMailEvents(t *testing.T) {
+	backing := beads.NewMemStore()
+	prevCityStore := newControllerStateOpenCityStore
+	newControllerStateOpenCityStore = func(string, gate.Mode) (beads.StoreOpenResult, error) {
+		return beads.StoreOpenResult{Store: backing}, nil
+	}
+	t.Cleanup(func() {
+		newControllerStateOpenCityStore = prevCityStore
+	})
+
+	ep := events.NewFake()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	cs := newControllerState(ctx, &config.City{Workspace: config.Workspace{Name: "test-city"}}, runtime.NewFake(), ep, "test-city", t.TempDir())
+	if cs.mailCacheCurrent() {
+		t.Fatal("mailCacheCurrent = true before the bead event watcher started; want live mail reads")
+	}
+	cs.startBeadEventWatcher(ctx)
+	deadline := time.Now().Add(5 * time.Second)
+	for !cs.mailCacheCurrent() {
+		if time.Now().After(deadline) {
+			t.Fatal("mailCacheCurrent stayed false after the bead event watcher started")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	mp := cs.MailProvider("")
+
+	// Written by another process with no mail event: a cached read does not see it.
+	silent, err := backing.Create(beads.Bead{Type: "message", Assignee: "mayor", From: "human", Title: "silent"})
+	if err != nil {
+		t.Fatalf("Create silent message: %v", err)
+	}
+	msgs, err := mp.Inbox("mayor")
+	if err != nil {
+		t.Fatalf("Inbox: %v", err)
+	}
+	if hasMessageID(msgs, silent.ID) {
+		t.Fatalf("Inbox = %#v, want a cached answer (no live read) that has not seen %s", msgs, silent.ID)
+	}
+
+	// Written by another process that recorded mail.sent: the next read sees it.
+	sent, err := backing.Create(beads.Bead{Type: "message", Assignee: "mayor", From: "human", Title: "sent"})
+	if err != nil {
+		t.Fatalf("Create sent message: %v", err)
+	}
+	ep.Record(events.Event{Type: events.MailSent, Actor: "human", Subject: sent.ID, Message: "mayor"})
+	msgs, err = mp.Inbox("mayor")
+	if err != nil {
+		t.Fatalf("Inbox after mail.sent: %v", err)
+	}
+	if !hasMessageID(msgs, sent.ID) {
+		t.Fatalf("Inbox after mail.sent = %#v, want %s", msgs, sent.ID)
+	}
+
+	// Marked read by another process that recorded mail.marked_read.
+	if err := backing.SetMetadata(sent.ID, "mail.read", "true"); err != nil {
+		t.Fatalf("SetMetadata mail.read: %v", err)
+	}
+	ep.Record(events.Event{Type: events.MailMarkedRead, Actor: "human", Subject: sent.ID})
+	msgs, err = mp.Inbox("mayor")
+	if err != nil {
+		t.Fatalf("Inbox after mail.marked_read: %v", err)
+	}
+	for _, m := range msgs {
+		if m.ID == sent.ID && !m.Read {
+			t.Fatalf("Inbox after mail.marked_read = %#v, want %s refreshed as read", msgs, sent.ID)
+		}
+	}
+	all, err := mp.All("mayor")
+	if err != nil {
+		t.Fatalf("All after mail.marked_read: %v", err)
+	}
+	for _, m := range all {
+		if m.ID == sent.ID && !m.Read {
+			t.Fatalf("All after mail.marked_read = %#v, want %s refreshed as read", all, sent.ID)
+		}
+	}
+	if !hasMessageID(all, sent.ID) {
+		t.Fatalf("All after mail.marked_read = %#v, want %s present", all, sent.ID)
+	}
+}
+
+func hasMessageID(msgs []mail.Message, id string) bool {
+	for _, m := range msgs {
+		if m.ID == id {
+			return true
+		}
+	}
+	return false
 }

@@ -47,6 +47,33 @@ type Provider struct {
 	store        beads.Store
 	sessions     session.AddressDirectory
 	sessionCache *sessionInfoCache
+	// cachedReadsReady, when set, lets message list reads answer from the
+	// store's cache instead of forcing a live backing read. See
+	// [Provider.UseCachedMessageReads].
+	cachedReadsReady func() bool
+}
+
+// UseCachedMessageReads lets this provider's message list reads (inbox, check,
+// count, all) answer from the message store's read cache instead of forcing a
+// live backing read on every call. It is meant for the long-lived controller
+// provider, whose store is a CachingStore: a live read there costs one bd
+// subprocess per call (seconds under load), while the cache answers in
+// microseconds.
+//
+// ready is called before each list read and reports whether the cache is known
+// to cover every mail write recorded so far — the controller returns true once
+// its event watcher has applied the event journal up to its current head
+// (mail.* events from one-shot commands mark the named message stale in the
+// cache). When ready returns false the read stays live, exactly as without this
+// option. A nil ready restores live reads. Returns p for chaining.
+func (p *Provider) UseCachedMessageReads(ready func() bool) *Provider {
+	p.cachedReadsReady = ready
+	return p
+}
+
+// liveMessageReads reports whether a message list read must bypass the cache.
+func (p *Provider) liveMessageReads() bool {
+	return p.cachedReadsReady == nil || !p.cachedReadsReady()
 }
 
 type sessionInfoCache struct {
@@ -1287,13 +1314,14 @@ func (p *Provider) messageCandidatesForRoutes(routes []string) ([]beads.Bead, er
 // TierBoth is one logical query; BdStore may satisfy it with separate
 // issue-tier and wisp-tier reads before deduping. Empty routes return all open
 // messages. Live reads are required so command-visible mail sees fresh wisps
-// even when the active store cache was primed earlier.
+// even when the active store cache was primed earlier — unless the provider
+// was told the cache is kept current ([Provider.UseCachedMessageReads]).
 func (p *Provider) messageCandidatesAll(routes []string) ([]beads.Bead, error) {
 	query := beads.ListQuery{
 		Type:     messageBeadType,
 		Status:   "open",
 		TierMode: beads.TierBoth,
-		Live:     true,
+		Live:     p.liveMessageReads(),
 	}
 	if len(routes) > 0 {
 		query.Assignees = routes
