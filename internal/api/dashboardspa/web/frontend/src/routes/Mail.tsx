@@ -727,6 +727,19 @@ export function MailPage() {
     (replyBody.trim().length === 0 && replyAttachments.length === 0) ||
     actionInFlight !== null ||
     !viewingAs.isOperator;
+  const composeDisabled = readOnly || !viewingAs.isOperator;
+
+  // 단축키 C: 새 메일 쓰기(Linear처럼). 글을 쓰는 칸 안이거나 새 메일 창이 이미 열려 있으면 그냥 글자로 둔다.
+  useEffect(() => {
+    if (composing || composeDisabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!isComposeShortcut(e)) return;
+      e.preventDefault();
+      setComposing(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [composing, composeDisabled]);
 
   // 답장 칸: 대화 보기에서는 맨 위 최신 메일 바로 밑에 놓인다(ThreadConversation replySlot).
   const replyBox = (
@@ -740,6 +753,12 @@ export function MailPage() {
           <textarea
             value={replyBody}
             onChange={(e) => setReplyBody(e.target.value)}
+            onKeyDown={(e) => {
+              // 단축키 Cmd+Enter(윈도는 Ctrl+Enter): 답장 보내기. 한글 조합 중 Enter는 건드리지 않는다.
+              if (!isSendShortcut(e.nativeEvent)) return;
+              e.preventDefault();
+              if (!replyDisabled) void runMailAction('reply');
+            }}
             rows={5}
             maxLength={16 * 1024}
             title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
@@ -752,8 +771,9 @@ export function MailPage() {
         <Button
           tone="accent"
           size="sm"
-          title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+          title={readOnly ? READ_ONLY_CONTROL_TITLE : MAIL.replySendTitle}
           disabled={replyDisabled}
+          aria-keyshortcuts="Meta+Enter Control+Enter"
           onClick={() => void runMailAction('reply')}
         >
           {actionInFlight === 'reply' ? MAIL.replying : MAIL.replySend}
@@ -783,7 +803,8 @@ export function MailPage() {
             <Button
               size="sm"
               onClick={() => setComposing(true)}
-              disabled={readOnly || !viewingAs.isOperator}
+              disabled={composeDisabled}
+              aria-keyshortcuts="C"
               title={
                 readOnly
                   ? READ_ONLY_CONTROL_TITLE
@@ -1224,6 +1245,31 @@ function MailSidePanel({
       {children}
     </aside>
   );
+}
+
+/** 글을 쓰는 곳(입력칸·글상자·고르기·편집 가능한 영역)에서 누른 키인가. */
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+
+/**
+ * 새 메일 단축키 C. 다른 키와 함께 누르면(Cmd+C 복사 등) 아니다. 한글 자판에서도
+ * 같은 자리 키(ㅊ)로 되게 글자 대신 키 자리(KeyC)도 본다.
+ */
+export function isComposeShortcut(e: KeyboardEvent): boolean {
+  if (e.defaultPrevented || e.repeat || e.isComposing) return false;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
+  if (isTypingTarget(e.target)) return false;
+  return e.code === 'KeyC' || e.key === 'c' || e.key === 'C';
+}
+
+/** 보내기 단축키 Cmd+Enter(맥) · Ctrl+Enter(윈도). 한글 조합을 마치는 Enter는 아니다. */
+export function isSendShortcut(e: KeyboardEvent): boolean {
+  if (e.isComposing || e.keyCode === 229) return false;
+  return e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey;
 }
 
 /** 전달할 메일을 새 메일 창의 처음 내용으로: 「전달: 제목」, 본문 위에 원 메일 머리말. */

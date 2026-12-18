@@ -53,7 +53,7 @@ export const MAIL = {
 
   // 위쪽 단추
   compose: '새 메일',
-  composeTitle: '새 메일 쓰기(내 이름으로 보냄)',
+  composeTitle: '새 메일 쓰기(내 이름으로 보냄) · 단축키 C',
   composeSwitchBack: '내 메일함으로 돌아와야 새 메일을 쓸 수 있음',
   refresh: COMMON.refresh,
   refreshing: COMMON.refreshing,
@@ -117,6 +117,7 @@ export const MAIL = {
   reply: '답장',
   replying: '답장 보내는 중',
   replySend: '답장 보내기',
+  replySendTitle: '답장 보내기 · 단축키 ⌘Enter(윈도 Ctrl+Enter)',
   replyMarkReadFailed: '답장은 보냈지만 원래 메일 읽음 표시는 실패했습니다.',
   threadHistory: '주고받은 메일',
   /** 목록 한 줄(스레드)에 든 메일 개수. */

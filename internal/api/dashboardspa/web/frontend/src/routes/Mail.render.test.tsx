@@ -581,6 +581,32 @@ describe('MailPage supervisor reads', () => {
     expect(fetchCalls.some((call) => call.url === '/api/city/test-city/mail-send')).toBe(false);
   });
 
+  it('opens a new mail with the C shortcut, but not while typing or with Cmd+C', async () => {
+    renderMailPage();
+    await screen.findByText('direct supervisor inbox');
+
+    // Cmd+C(복사)는 새 메일이 아니다.
+    fireEvent.keyDown(window, { key: 'c', code: 'KeyC', metaKey: true });
+    expect(screen.queryByLabelText(MAIL_COMPOSE.subject)).toBeNull();
+
+    // 답장 칸에 c를 치면 글자일 뿐이다.
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    fireEvent.keyDown(await screen.findByLabelText(MAIL.reply), { key: 'c', code: 'KeyC' });
+    expect(screen.queryByLabelText(MAIL_COMPOSE.subject)).toBeNull();
+
+    // 한글 자판(ㅊ)이어도 같은 자리 키면 새 메일 창이 열린다.
+    fireEvent.keyDown(window, { key: 'ㅊ', code: 'KeyC' });
+    expect(await screen.findByLabelText(MAIL_COMPOSE.subject)).toBeTruthy();
+  });
+
+  it('does not open a new mail with the C shortcut in read-only mode', async () => {
+    renderMailPage('/mail', { readOnly: true });
+    await screen.findByText('direct supervisor inbox');
+
+    fireEvent.keyDown(window, { key: 'c', code: 'KeyC' });
+    expect(screen.queryByLabelText(MAIL_COMPOSE.subject)).toBeNull();
+  });
+
   it('offers an all-traffic mailbox mode without filtering out sent or non-operator mail', async () => {
     renderMailPage();
 
@@ -733,6 +759,34 @@ describe('MailPage supervisor reads', () => {
       ).toBeNull();
     });
     expect(screen.getByText(MAIL.noneToAnswer)).toBeTruthy();
+  });
+
+  it('sends the reply with Cmd+Enter (Ctrl+Enter on Windows), not while Hangul is composing', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    const box = await screen.findByLabelText(MAIL.reply);
+
+    // 빈 답장은 보내지 않는다(버튼이 꺼진 것과 같음).
+    fireEvent.keyDown(box, { key: 'Enter', metaKey: true });
+    fireEvent.change(box, { target: { value: '네 알겠어요' } });
+    // 한글 조합 중 Enter, 그냥 Enter(줄바꿈)는 보내지 않는다.
+    fireEvent.keyDown(box, { key: 'Enter', metaKey: true, isComposing: true });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    // 보내기는 비동기라 한 번 기다린 뒤 아무것도 안 나갔는지 본다.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/reply'))).toBe(false);
+
+    fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true });
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/mail/mail-inbox/reply',
+        body: { body: '네 알겠어요', notify: true, from: 'human' },
+        gcRequest: 'dashboard',
+      });
+    });
+    expect(fetchCalls.filter((c) => c.url.endsWith('/mail-inbox/reply'))).toHaveLength(1);
   });
 
   it('disables Compose and surfaces a read-only affordance in read-only mode', async () => {
