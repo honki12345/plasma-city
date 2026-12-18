@@ -55,26 +55,27 @@ describe('ThreadConversation', () => {
     expect(defaultExpandedIds(thread, unreadForHuman).has('b')).toBe(false);
   });
 
-  it('renders oldest first; a folded mail is one line with sender, first line and time', () => {
+  it('renders newest first; a folded mail is one line with sender, first line and time', () => {
     render(<ThreadConversation messages={thread} isUnreadForViewer={unreadForHuman} />);
     const items = rows();
-    expect(items.map((li) => li.getAttribute('data-mail-id'))).toEqual(['a', 'b', 'c', 'd', 'e']);
-    const folded = within(items[0]!).getByRole('button', { expanded: false });
+    // The latest answer sits on top; the history runs down below it, newest to oldest.
+    expect(items.map((li) => li.getAttribute('data-mail-id'))).toEqual(['e', 'd', 'c', 'b', 'a']);
+    const folded = within(items[4]!).getByRole('button', { expanded: false });
     expect(folded.textContent).toContain('두 안이 있습니다.');
     expect(folded.textContent).not.toContain('A안 · B안');
     // A reply's "Re:" subject is not repeated inside the conversation.
-    expect(within(items[4]!).queryByText('Re: Re: [결정] 문구')).toBeNull();
+    expect(within(items[0]!).queryByText('Re: Re: [결정] 문구')).toBeNull();
   });
 
   it('shows attachment images inside an opened mail and counts them on a folded line', () => {
     render(<ThreadConversation messages={thread} isUnreadForViewer={unreadForHuman} />);
     const items = rows();
-    // e is the newest: open, image shown.
-    expect(within(items[4]!).getByRole('list', { name: MAIL_ATTACH.inMail })).toBeTruthy();
+    // e is the newest (top row): open, image shown.
+    expect(within(items[0]!).getByRole('list', { name: MAIL_ATTACH.inMail })).toBeTruthy();
     // Fold it: the line says there is one image.
-    fireEvent.click(within(items[4]!).getByRole('button', { expanded: true }));
-    expect(within(items[4]!).getByText(MAIL.imageCount(1))).toBeTruthy();
-    expect(within(items[4]!).queryByRole('list', { name: MAIL_ATTACH.inMail })).toBeNull();
+    fireEvent.click(within(items[0]!).getByRole('button', { expanded: true }));
+    expect(within(items[0]!).getByText(MAIL.imageCount(1))).toBeTruthy();
+    expect(within(items[0]!).queryByRole('list', { name: MAIL_ATTACH.inMail })).toBeNull();
   });
 
   it('expands and collapses everything with one button', () => {
@@ -93,7 +94,9 @@ describe('ThreadConversation', () => {
     const next = [...thread, mail({ id: 'f', body: '승인해 주세요', created_at: '2026-12-18T06:05:00Z' })];
     rerender(<ThreadConversation messages={next} isUnreadForViewer={unreadForHuman} />);
     const items = rows();
-    expect(within(items[5]!).getByRole('button', { expanded: true })).toBeTruthy();
+    // The new mail lands on top, open.
+    expect(items[0]!.getAttribute('data-mail-id')).toBe('f');
+    expect(within(items[0]!).getByRole('button', { expanded: true })).toBeTruthy();
   });
 
   it('a single mail has no fold control', () => {

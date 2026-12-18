@@ -9,8 +9,9 @@ import { MAIL } from '../../lib/ko/mail';
 import type { AttentionSeverity } from '../../attention/compose';
 import type { SupervisorMailItem } from '../../supervisor/mailReads';
 
-// Gmail-style conversation view (the Gmail / Outlook / Superhuman shape): the
-// thread reads oldest → newest; earlier mail folds to one line (sender, first
+// Conversation view (Outlook's "newest on top" shape): the thread reads newest
+// → oldest, so the latest answer is the first thing seen and the history runs
+// down below it in order; earlier mail folds to one line (sender, first
 // line, time) and opens on click; the newest mail and any mail still unread for
 // the viewer start open; one button opens or folds them all. Attachment images
 // show inside an opened mail. The reply box sits after the thread (Mail.tsx).
@@ -91,6 +92,8 @@ export function ThreadConversation({
   );
   const book = useAgentNameBook();
   const many = messages.length > 1;
+  // 최신 메일이 맨 위, 그 아래로 이전 이력이 시간 역순으로 이어진다(훈기님 요청 ca-eagty).
+  const newestFirst = useMemo(() => [...messages].reverse(), [messages]);
 
   return (
     <div>
@@ -102,7 +105,7 @@ export function ThreadConversation({
         </div>
       )}
       <ol aria-label={MAIL.threadHistory} className="border-t border-rule">
-        {messages.map((m) => {
+        {newestFirst.map((m) => {
           const sender = resolveMailParty(m.from, book).label;
           const open = expanded.has(m.id);
           return (
