@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getCached, invalidate, setCached } from '../../api/cache';
+import { getActiveCity } from '../../api/cityBase';
 import { formatApiError } from '../../api/client';
 import {
   READ_ONLY_CONTROL_TITLE,
@@ -22,8 +24,12 @@ import { MAIL_COMPOSE, MAIL_DRAFT } from '../../lib/ko/mail';
 
 /** 체크박스에 올리는 담당: 규칙 팩(inbox)의 담당만. 도시 안쪽 담당(core.*)은 메일 받는 곳이 아니다. */
 const RECIPIENT_PACK = 'inbox';
-/** 새 메일을 열면 처음에 골라 두는 담당(늘 떠 있어 바로 읽는 입구 · 훈기님 요청 ca-0fpck). */
+/** 새 메일·전달을 열면 처음에 골라 두는 담당(늘 떠 있어 바로 읽는 입구 · 훈기님 요청 ca-0fpck · 전달도 같게 ca-nm3ng). */
 const DEFAULT_RECIPIENT_LABEL = 'mayor';
+/** 담당 목록을 아직 못 읽었을 때 기본으로 고르는 값(목록이 오면 목록의 mayor로 맞춘다). */
+const DEFAULT_RECIPIENT_TEMPLATE = `${RECIPIENT_PACK}.${DEFAULT_RECIPIENT_LABEL}`;
+/** 담당 목록을 도시별로 기억해 두는 캐시 키 앞부분(창을 다시 열 때 기다리지 않게). */
+const RECIPIENT_CACHE_PREFIX = 'compose-recipients:';
 /** 새 메일 쓰던 내용을 보존하는 키. */
 const DRAFT_KEY = 'compose';
 
@@ -51,7 +57,40 @@ async function loadRecipients(): Promise<Recipient[]> {
   return out;
 }
 
-/** 전달: 원 메일을 담아 새 메일 창을 연다(받는 사람은 비워 둔다). */
+function recipientCacheKey(): string {
+  return `${RECIPIENT_CACHE_PREFIX}${getActiveCity() ?? ''}`;
+}
+
+const inflight = new Map<string, Promise<Recipient[]>>();
+
+/** 시험용: 기억해 둔 담당 목록과 읽는 중인 요청을 비운다. */
+export function resetComposeRecipients(): void {
+  invalidate(RECIPIENT_CACHE_PREFIX);
+  inflight.clear();
+}
+
+/** 담당 목록을 읽어 캐시에 둔다. 같은 도시에서 이미 읽는 중이면 그 요청을 같이 기다린다. */
+function fetchRecipients(): Promise<Recipient[]> {
+  const key = recipientCacheKey();
+  const pending = inflight.get(key);
+  if (pending) return pending;
+  const run = loadRecipients()
+    .then((list) => {
+      setCached(key, list);
+      return list;
+    })
+    .finally(() => inflight.delete(key));
+  inflight.set(key, run);
+  return run;
+}
+
+/** 기본으로 고를 담당: 목록에 mayor가 있으면 그 값, 목록이 아직 없으면 inbox.mayor. */
+function defaultRecipient(list: Recipient[] | undefined): string | null {
+  if (list === undefined) return DEFAULT_RECIPIENT_TEMPLATE;
+  return list.find((r) => r.label === DEFAULT_RECIPIENT_LABEL)?.template ?? null;
+}
+
+/** 전달: 원 메일을 담아 새 메일 창을 연다(받는 사람은 새 메일처럼 mayor를 골라 둔다). */
 export interface ComposeSeed {
   /** 원 메일 id — 전달 쓰던 내용은 메일마다 따로 보존한다. */
   key: string;
@@ -78,7 +117,11 @@ export function ComposeModal({
   const readOnly = useReadOnly();
   const { operatorAlias: OPERATOR_ALIAS, operatorWireAlias } = useOperatorConfig();
   const [to, setTo] = useState('');
-  const [recipients, setRecipients] = useState<Recipient[]>([]);
+  const [recipients, setRecipients] = useState<Recipient[]>(
+    () => getCached<Recipient[]>(recipientCacheKey()) ?? [],
+  );
+  /** 창을 연 뒤 사람이 받는 사람 칸을 직접 눌렀는지(눌렀으면 목록이 늦게 와도 덮지 않는다). */
+  const touchedRef = useRef(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -88,6 +131,13 @@ export function ComposeModal({
   const [draftReady, setDraftReady] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // 메일 화면에 들어오면(창을 열기 전에) 담당 목록을 미리 읽어 둔다 — 「새 메일」을 누르면 바로 보이게.
+  useEffect(() => {
+    fetchRecipients().catch(() => {
+      // 미리 읽기 실패는 창을 열 때 다시 시도한다.
+    });
+  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -101,25 +151,30 @@ export function ComposeModal({
     setAttachments(draft?.attachments ?? seed?.attachments ?? []);
     setRestored(draft !== null);
     const draftHasPicked = (draft?.picked?.length ?? 0) > 0;
+    touchedRef.current = false;
+    // 쓰던 내용에 고른 담당이 있으면 그대로 살린다. 없으면 새 메일·전달 모두 mayor를 바로 골라 둔다
+    // (목록 응답을 기다리지 않는다 — 기억해 둔 목록이 있으면 그 값, 없으면 inbox.mayor).
+    const cached = getCached<Recipient[]>(recipientCacheKey());
+    if (cached !== undefined) setRecipients(cached);
     if (draftHasPicked) setPicked(new Set(draft?.picked));
-    else setPicked(new Set());
+    else {
+      const first = defaultRecipient(cached);
+      setPicked(first === null ? new Set() : new Set([first]));
+    }
     setError(null);
     setDraftReady(true);
     let alive = true;
-    loadRecipients()
+    fetchRecipients()
       .then((list) => {
         if (!alive) return;
         setRecipients(list);
-        // 쓰던 내용에 고른 담당이 있으면 위에서 그대로 살렸다. 없을 때만 mayor를 기본으로 고른다.
-        // 전달은 다른 담당에게 보내는 일이라 기본으로 고르지 않는다.
-        if (draftHasPicked || seed) return;
-        const first = list.find((r) => r.label === DEFAULT_RECIPIENT_LABEL);
-        // 목록을 읽는 사이 사람이 이미 고른 게 있으면 덮지 않는다.
-        if (first !== undefined) setPicked((prev) => (prev.size > 0 ? prev : new Set([first.template])));
+        // 사람이 이미 고쳐 골랐거나 쓰던 내용의 선택이면 덮지 않는다. 아니면 새 목록의 mayor로 맞춘다.
+        if (draftHasPicked || touchedRef.current) return;
+        const first = defaultRecipient(list);
+        setPicked(first === null ? new Set() : new Set([first]));
       })
       .catch(() => {
-        // 목록을 못 읽어도 직접 입력으로 보낼 수 있다.
-        if (alive) setRecipients([]);
+        // 목록을 못 읽어도 고른 담당(mayor)·직접 입력으로 보낼 수 있다.
       });
     return () => {
       alive = false;
@@ -196,6 +251,15 @@ export function ComposeModal({
     }
   }, [attachments, body, draftKey, onSent, picked, readOnly, subject, to, operatorWireAlias]);
 
+  // 목록을 아직 못 읽었으면 고른 담당만이라도 칸으로 보여 준다(mayor가 바로 보이게 · 안 보이는 받는 사람이 없게).
+  const shownRecipients = useMemo<Recipient[]>(() => {
+    const known = new Set(recipients.map((r) => r.template));
+    const extra = [...picked]
+      .filter((t) => !known.has(t))
+      .map((template) => ({ template, label: stripPackPrefix(template, RECIPIENT_PACK) }));
+    return extra.length === 0 ? recipients : [...recipients, ...extra];
+  }, [recipients, picked]);
+
   const canSend =
     !readOnly &&
     viewingAs.isOperator &&
@@ -242,12 +306,12 @@ export function ComposeModal({
         </Field>
         <Field label={MAIL_COMPOSE.to} variant="form">
           <div className="space-y-2">
-            {recipients.length > 0 && (
+            {shownRecipients.length > 0 && (
               <ul
                 className="grid grid-cols-2 gap-2 sm:grid-cols-4"
                 aria-label={MAIL_COMPOSE.recipients}
               >
-                {recipients.map((r) => {
+                {shownRecipients.map((r) => {
                   const on = picked.has(r.template);
                   return (
                     <li key={r.template}>
@@ -263,14 +327,15 @@ export function ComposeModal({
                           type="checkbox"
                           className="sr-only"
                           checked={on}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            touchedRef.current = true;
                             setPicked((prev) => {
                               const next = new Set(prev);
                               if (e.target.checked) next.add(r.template);
                               else next.delete(r.template);
                               return next;
-                            })
-                          }
+                            });
+                          }}
                         />
                         <span aria-hidden="true" className="w-3 text-center">
                           {on ? '✓' : ''}
