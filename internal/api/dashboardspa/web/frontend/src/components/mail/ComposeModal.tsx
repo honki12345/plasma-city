@@ -22,7 +22,7 @@ import { MAIL_COMPOSE, MAIL_DRAFT } from '../../lib/ko/mail';
 
 /** 체크박스에 올리는 담당: 규칙 팩(inbox)의 담당만. 도시 안쪽 담당(core.*)은 메일 받는 곳이 아니다. */
 const RECIPIENT_PACK = 'inbox';
-/** 처음에 체크해 두는 담당(늘 떠 있어 바로 읽는 입구). */
+/** 처음에 체크해 두는 담당(늘 떠 있어 바로 읽는 mayor). */
 const DEFAULT_RECIPIENT_LABEL = 'mayor';
 /** 새 메일 쓰던 내용을 보존하는 키. */
 const DRAFT_KEY = 'compose';

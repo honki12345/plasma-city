@@ -748,7 +748,7 @@ describe('buildPath (지나온 길)', () => {
   it('says who and how long, and the result in plain words', () => {
     const items = path();
     expect(items[0]?.text).toBe('「(Slack 글 링크) 이거 해결해줘」');
-    expect(items[1]?.sub).toBe('접수 담당 · 24분');
+    expect(items[1]?.sub).toBe('intake · 24분');
     expect(items[1]?.text).toBe(
       '새 일로 받음 · 한 번 물어봄(입력부족) — 어디까지 굵게 할지 확인함',
     );

@@ -160,7 +160,7 @@ export const AGENT_PANEL = {
 /** 별칭 묶음 이름(hooks/aliasPriority.ts tierLabel). */
 export const ALIAS_TIER = {
   you: '나',
-  mayor: '입구(mayor)',
+  mayor: 'mayor',
   active: '메일 오간 담당',
   other: '그 밖',
 } as const;
