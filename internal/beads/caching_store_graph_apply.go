@@ -95,6 +95,9 @@ func (c *CachingStore) refreshGraphAppliedBeads(result *GraphApplyResult) {
 				seqMode:    seqKeep,
 				clearDirty: true,
 			})
+			if !c.claimCreateLocked(item.id, now) {
+				continue
+			}
 			notifications = append(notifications, cacheNotification{
 				eventType: "bead.created",
 				bead:      fresh,

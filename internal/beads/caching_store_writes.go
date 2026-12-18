@@ -52,11 +52,19 @@ func (c *CachingStore) createWith(create func() (Bead, error)) (Bead, error) {
 		seqMode:    seqKeep,
 		clearDirty: true,
 	})
+	// A live list may have seen the row between the backing create and here
+	// and queued (or already announced) its create.
+	own := c.claimCreateLocked(created.ID, time.Now())
 	c.markFreshLocked(time.Now())
 	c.updateStatsLocked()
 	c.mu.Unlock()
 
-	c.notifyChange("bead.created", created)
+	if own {
+		c.notifyChange("bead.created", created)
+	} else {
+		c.announceUnannouncedCreates()
+		c.announceUnannouncedCloses()
+	}
 	return created, nil
 }
 
@@ -106,6 +114,7 @@ func (c *CachingStore) Update(id string, opts UpdateOpts) error {
 				seqMode:        seqKeep,
 				clearDirty:     false,
 				closeAnnounced: eventType == "bead.closed",
+				announceNew:    true,
 			})
 			if opts.Status != nil {
 				c.clearDependentReadyProjectionsLocked(id)
@@ -133,6 +142,7 @@ func (c *CachingStore) Update(id string, opts UpdateOpts) error {
 		seqMode:        seqKeep,
 		clearDirty:     true,
 		closeAnnounced: eventType == "bead.closed",
+		announceNew:    true,
 	})
 	if opts.Status != nil {
 		c.clearDependentReadyProjectionsLocked(id)
@@ -187,9 +197,10 @@ func (c *CachingStore) ReleaseIfCurrent(id, expectedAssignee string) (bool, erro
 	c.noteLocalMutationLocked(id)
 	if refreshed {
 		c.absorbFreshLocked(id, fresh, time.Now(), absorbOpts{
-			depsMode:   depsFromFields,
-			seqMode:    seqKeep,
-			clearDirty: true,
+			depsMode:    depsFromFields,
+			seqMode:     seqKeep,
+			clearDirty:  true,
+			announceNew: true,
 		})
 		updated = cloneBead(fresh)
 		notify = true
@@ -311,9 +322,10 @@ func (c *CachingStore) Reopen(id string) error {
 	c.noteLocalMutationLocked(id)
 	if refreshed {
 		c.absorbFreshLocked(id, reopened, time.Now(), absorbOpts{
-			depsMode:   depsKeepCached,
-			seqMode:    seqKeep,
-			clearDirty: true,
+			depsMode:    depsKeepCached,
+			seqMode:     seqKeep,
+			clearDirty:  true,
+			announceNew: true,
 		})
 	} else if b, ok := c.beads[id]; ok {
 		setBeadStatus(&b, "open")
@@ -427,9 +439,10 @@ func (c *CachingStore) SetMetadata(id, key, value string) error {
 	c.noteLocalMutationLocked(id)
 	if refreshed {
 		c.absorbFreshLocked(id, fresh, time.Now(), absorbOpts{
-			depsMode:   depsFromFields,
-			seqMode:    seqKeep,
-			clearDirty: true,
+			depsMode:    depsFromFields,
+			seqMode:     seqKeep,
+			clearDirty:  true,
+			announceNew: true,
 		})
 		updated = cloneBead(fresh)
 		notify = true
@@ -489,9 +502,10 @@ func (c *CachingStore) SetMetadataBatch(id string, kvs map[string]string) error 
 	c.noteLocalMutationLocked(id)
 	if refreshed {
 		c.absorbFreshLocked(id, fresh, time.Now(), absorbOpts{
-			depsMode:   depsFromFields,
-			seqMode:    seqKeep,
-			clearDirty: true,
+			depsMode:    depsFromFields,
+			seqMode:     seqKeep,
+			clearDirty:  true,
+			announceNew: true,
 		})
 		updated = cloneBead(fresh)
 		notify = true
@@ -913,10 +927,11 @@ func (c *CachingStore) DepAdd(issueID, dependsOnID, depType string) error {
 	c.noteLocalMutationLocked(issueID)
 	if refreshed {
 		c.absorbFreshLocked(issueID, fresh, time.Now(), absorbOpts{
-			depsMode:   depsExplicit,
-			deps:       deps,
-			seqMode:    seqKeep,
-			clearDirty: true,
+			depsMode:    depsExplicit,
+			deps:        deps,
+			seqMode:     seqKeep,
+			clearDirty:  true,
+			announceNew: true,
 		})
 		c.clearReadyProjectionLocked(issueID)
 		c.markFreshLocked(time.Now())
@@ -967,10 +982,11 @@ func (c *CachingStore) DepRemove(issueID, dependsOnID string) error {
 	c.noteLocalMutationLocked(issueID)
 	if refreshed {
 		c.absorbFreshLocked(issueID, fresh, time.Now(), absorbOpts{
-			depsMode:   depsExplicit,
-			deps:       deps,
-			seqMode:    seqKeep,
-			clearDirty: true,
+			depsMode:    depsExplicit,
+			deps:        deps,
+			seqMode:     seqKeep,
+			clearDirty:  true,
+			announceNew: true,
 		})
 		c.clearReadyProjectionLocked(issueID)
 		c.markFreshLocked(time.Now())

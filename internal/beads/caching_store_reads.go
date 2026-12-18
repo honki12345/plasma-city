@@ -26,8 +26,10 @@ func (c *CachingStore) List(query ListQuery) ([]Bead, error) {
 		items, err := c.backing.List(query)
 		if err == nil {
 			items = c.refreshCachedBeads(query, startSeq, items)
-			// A live list is often the first reader to see a close made by
-			// another process (bd close); announce what it installed.
+			// A live list is often the first reader to see a create or a
+			// close made by another process (bd create, bd close); announce
+			// what it installed.
+			c.announceUnannouncedCreates()
 			c.announceUnannouncedCloses()
 		}
 		return items, err
@@ -366,9 +368,10 @@ func (c *CachingStore) refreshCachedBeads(query ListQuery, startSeq uint64, item
 			}
 		}
 		c.absorbFreshLocked(item.ID, item, now, absorbOpts{
-			depsMode:   depsFromFieldsIfCarried,
-			seqMode:    seqClearGuarded,
-			clearDirty: true,
+			depsMode:    depsFromFieldsIfCarried,
+			seqMode:     seqClearGuarded,
+			clearDirty:  true,
+			announceNew: true,
 		})
 		if query.Matches(item) {
 			refreshed = append(refreshed, cloneBead(item))

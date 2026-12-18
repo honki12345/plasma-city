@@ -30,16 +30,22 @@ type CachingStore struct {
 	backing  Store // runtime: usually *BdStore; tests and projections may use any Store
 	idPrefix string
 
-	mu                  sync.RWMutex
-	beads               map[string]Bead
-	deps                map[string][]Dep
-	depsComplete        bool
-	dirty               map[string]struct{}
-	beadSeq             map[string]uint64
-	localBeadAt         map[string]time.Time
-	deletedSeq          map[string]uint64
-	state               cacheState
-	lastFreshAt         time.Time
+	mu           sync.RWMutex
+	beads        map[string]Bead
+	deps         map[string][]Dep
+	depsComplete bool
+	dirty        map[string]struct{}
+	beadSeq      map[string]uint64
+	localBeadAt  map[string]time.Time
+	deletedSeq   map[string]uint64
+	state        cacheState
+	lastFreshAt  time.Time
+	// lastScanAt is when a Prime or PrimeActive last merged its listing of
+	// the scope. Until the first reconcile it, not lastFreshAt, dates the
+	// reconcile backstop, so writes, events and refreshes that keep the
+	// cache fresh do not postpone the first re-scan (gastownhall/gascity#6619,
+	// fixed upstream in #7873).
+	lastScanAt          time.Time
 	mutationSeq         uint64
 	observationRevision uint64
 	primePartialErr     error
@@ -68,6 +74,17 @@ type CachingStore struct {
 	// mirrors len(unannouncedCloses) > 0 so the drain costs no lock when idle.
 	unannouncedCloses    map[string]Bead
 	hasUnannouncedCloses atomic.Bool
+
+	// unannouncedCreates holds active rows another process created that a
+	// read or a write of this cache installed over no cached row before the
+	// reconcile pass saw them; the next notification drains them as
+	// bead.created (caching_store_create_announce.go). recentCreateAnnounced
+	// remembers the drained ones for recentCreateAnnounceWindow so a racing
+	// Create of our own does not announce the same create again.
+	// hasUnannouncedCreates mirrors len(unannouncedCreates) > 0.
+	unannouncedCreates    map[string]Bead
+	recentCreateAnnounced map[string]time.Time
+	hasUnannouncedCreates atomic.Bool
 
 	reconciling    atomic.Bool
 	syncFailures   int
@@ -494,6 +511,13 @@ type absorbOpts struct {
 	// an event already on the bus. Every other absorb that closes a cached row
 	// queues the close for the next notification (see unannouncedCloses).
 	closeAnnounced bool
+	// announceNew says a row installed over no cached row is a create the
+	// bus has not heard of: a live list, a dirty-row read, or a write of this
+	// cache to a row another process created. Such a row is queued as
+	// bead.created (trackNewRowLocked). Creates, graph applies, primes, the
+	// reconcile merge and applied events leave it false: they announce the
+	// create themselves, or the row is not new.
+	announceNew bool
 }
 
 // absorbFreshLocked installs a fresh row for id per opts. It is the only code
@@ -506,9 +530,11 @@ type absorbOpts struct {
 func (c *CachingStore) absorbFreshLocked(id string, bead Bead, now time.Time, opts absorbOpts) (announceClose bool) {
 	c.advanceObservationLocked()
 	previous, hadPrevious := c.beads[id]
+	_, tombstoned := c.deletedSeq[id]
 	bead = c.absorbReadyProjectionLocked(id, bead, opts)
 	c.beads[id] = cloneBead(bead)
 	announceClose = c.trackCloseTransitionLocked(id, previous, hadPrevious, bead, opts.closeAnnounced)
+	c.trackNewRowLocked(id, hadPrevious, tombstoned, bead, opts)
 	switch opts.depsMode {
 	case depsExplicit:
 		c.deps[id] = cloneDeps(opts.deps)
@@ -732,6 +758,7 @@ func (c *CachingStore) readyProjectionUnknownLocked(id string) bool {
 func (c *CachingStore) evictLocked(id string) {
 	c.advanceObservationLocked()
 	delete(c.beads, id)
+	c.dropQueuedCreateLocked(id)
 	delete(c.deps, id)
 	delete(c.dirty, id)
 	delete(c.deletedSeq, id)
@@ -1053,6 +1080,7 @@ func (c *CachingStore) PrimeActive() error {
 	c.primePartialErr = partialErr
 	c.advanceObservationLocked()
 	c.markFreshLocked(now)
+	c.lastScanAt = now
 	c.updateStatsLocked()
 	return nil
 }
@@ -1219,6 +1247,7 @@ func (c *CachingStore) prime(ctx context.Context) error {
 	c.primePartialErr = partialErr
 	c.advanceObservationLocked()
 	c.markFreshLocked(now)
+	c.lastScanAt = now
 	c.updateStatsLocked()
 	return nil
 }
