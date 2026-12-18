@@ -789,6 +789,29 @@ describe('MailPage supervisor reads', () => {
     expect(fetchCalls.filter((c) => c.url.endsWith('/mail-inbox/reply'))).toHaveLength(1);
   });
 
+  it('sends the reply once the Hangul syllable is composed when Cmd+Enter comes mid-composition (ca-6q7js)', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    const box = await screen.findByLabelText(MAIL.reply);
+    fireEvent.change(box, { target: { value: '네 알겠어' } });
+    fireEvent.keyDown(box, { key: 'Enter', metaKey: true, isComposing: true, keyCode: 229 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/reply'))).toBe(false);
+
+    fireEvent.change(box, { target: { value: '네 알겠어요' } });
+    fireEvent.compositionEnd(box);
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/mail/mail-inbox/reply',
+        body: { body: '네 알겠어요', notify: true, from: 'human' },
+        gcRequest: 'dashboard',
+      });
+    });
+    expect(fetchCalls.filter((c) => c.url.endsWith('/mail-inbox/reply'))).toHaveLength(1);
+  });
+
   it('disables Compose and surfaces a read-only affordance in read-only mode', async () => {
     renderMailPage('/mail', { readOnly: true });
 

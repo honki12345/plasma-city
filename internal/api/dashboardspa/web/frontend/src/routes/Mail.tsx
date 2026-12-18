@@ -18,6 +18,7 @@ import { MailPartyName } from '../components/mail/MailPartyName';
 import { ThreadMessage } from '../components/mail/ThreadMessage';
 import { ThreadConversation } from '../components/mail/ThreadConversation';
 import { AttachmentDrop } from '../components/mail/AttachmentDrop';
+import { isImeComposing, isSendCombo, useSendShortcut } from '../components/mail/useSendShortcut';
 import type { ComposeSeed } from '../components/mail/ComposeModal';
 import { bodyWithAttachments, splitAttachments, type MailAttachment } from '../lib/mailAttachments';
 import { clearMailDraft, loadMailDraft, saveMailDraft } from '../lib/mailDrafts';
@@ -741,6 +742,10 @@ export function MailPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [composing, composeDisabled]);
 
+  const replySendKeys = useSendShortcut(() => {
+    if (!replyDisabled) void runMailAction('reply');
+  });
+
   // 답장 칸: 대화 보기에서는 맨 위 최신 메일 바로 밑에 놓인다(ThreadConversation replySlot).
   const replyBox = (
     <>
@@ -753,12 +758,9 @@ export function MailPage() {
           <textarea
             value={replyBody}
             onChange={(e) => setReplyBody(e.target.value)}
-            onKeyDown={(e) => {
-              // 단축키 Cmd+Enter(윈도는 Ctrl+Enter): 답장 보내기. 한글 조합 중 Enter는 건드리지 않는다.
-              if (!isSendShortcut(e.nativeEvent)) return;
-              e.preventDefault();
-              if (!replyDisabled) void runMailAction('reply');
-            }}
+            // 단축키 Cmd+Enter(윈도는 Ctrl+Enter): 답장 보내기. 한글을 치다 바로 눌러도
+            // 마지막 글자 조합이 끝나면 보낸다(ca-6q7js).
+            {...replySendKeys}
             rows={5}
             maxLength={16 * 1024}
             title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
@@ -1266,10 +1268,12 @@ export function isComposeShortcut(e: KeyboardEvent): boolean {
   return e.code === 'KeyC' || e.key === 'c' || e.key === 'C';
 }
 
-/** 보내기 단축키 Cmd+Enter(맥) · Ctrl+Enter(윈도). 한글 조합을 마치는 Enter는 아니다. */
+/**
+ * 보내기 단축키 Cmd+Enter(맥) · Ctrl+Enter(윈도)를 바로 보낼 수 있는 누름인가(한글 조합 중이 아님).
+ * 조합 중 누름은 useSendShortcut이 기억했다가 조합이 끝나면 보낸다.
+ */
 export function isSendShortcut(e: KeyboardEvent): boolean {
-  if (e.isComposing || e.keyCode === 229) return false;
-  return e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey;
+  return isSendCombo(e) && !isImeComposing(e);
 }
 
 /** 전달할 메일을 새 메일 창의 처음 내용으로: 「전달: 제목」, 본문 위에 원 메일 머리말. */

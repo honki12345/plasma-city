@@ -204,6 +204,40 @@ describe('ComposeModal recipients', () => {
     expect(sendMock.mock.calls[0]?.[0].body).toBe('봐 주세요\n\n첨부: /c/.pc/mail-attachments/x.png');
   });
 
+  it('sends with Cmd+Enter (Ctrl+Enter on Windows) from the body, subject or recipient box (ca-6q7js)', async () => {
+    const onSent = renderModal();
+    await waitForMayorPicked();
+    const body = screen.getByLabelText(MAIL_COMPOSE.body);
+    // 빈 본문이면 보내지 않고, 그냥 Enter는 줄바꿈이다.
+    fireEvent.keyDown(body, { key: 'Enter', metaKey: true });
+    fireEvent.change(body, { target: { value: '본문' } });
+    fireEvent.keyDown(body, { key: 'Enter' });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(sendMock).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(screen.getByLabelText(MAIL_COMPOSE.subject), { key: 'Enter', ctrlKey: true });
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    expect(sendMock.mock.calls[0]?.[0]).toMatchObject({ to: 'inbox.mayor', body: '본문' });
+  });
+
+  it('sends after the last Hangul syllable is composed when Cmd+Enter is pressed mid-composition', async () => {
+    const onSent = renderModal();
+    await waitForMayorPicked();
+    const body = screen.getByLabelText(MAIL_COMPOSE.body);
+    fireEvent.change(body, { target: { value: '확인했어' } });
+    // 「요」를 조합하는 중 Cmd+Enter: 아직 보내지 않는다.
+    fireEvent.keyDown(body, { key: 'Enter', metaKey: true, isComposing: true, keyCode: 229 });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(sendMock).not.toHaveBeenCalled();
+    // 조합이 끝나 글자가 들어가면 그 글자까지 보낸다.
+    fireEvent.change(body, { target: { value: '확인했어요' } });
+    fireEvent.compositionEnd(body);
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    expect(sendMock.mock.calls[0]?.[0]).toMatchObject({ body: '확인했어요' });
+  });
+
   it('sends without a subject (the server names it from the body)', async () => {
     renderModal();
     const subject = (await screen.findByLabelText(MAIL_COMPOSE.subject)) as HTMLInputElement;
