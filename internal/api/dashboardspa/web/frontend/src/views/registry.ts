@@ -8,13 +8,8 @@
 
 import { activityView } from './modules/activity.module.js';
 import { healthView } from './modules/health.module.js';
-import { workflowRulesView } from './modules/workflowRules.module.js';
 import type { FrontendViewDescriptor } from './types.js';
 
-export const ALL_VIEWS: ReadonlyArray<FrontendViewDescriptor> = [
-  activityView,
-  healthView,
-  workflowRulesView,
-];
+export const ALL_VIEWS: ReadonlyArray<FrontendViewDescriptor> = [activityView, healthView];
 
 export type { FrontendViewDescriptor };
