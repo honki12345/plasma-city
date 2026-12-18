@@ -3,11 +3,11 @@ import type { GcEventEnvelope } from './useGcEvents';
 
 // Glue for screens that go live on the city event stream through the existing
 // useGcEventRefresh (no second transport): which events concern a screen, and
-// how hard a screen may re-read when they arrive. Every subscription is one
-// EventSource, and the browser keeps at most six connections per origin over
-// HTTP/1.1, so screens that only follow bead changes reuse the App-level
-// run-summary subscription (useRefreshOnChange over its source) instead of
-// opening another stream.
+// how hard a screen may re-read when they arrive. Every useGcEventRefresh on a
+// page shares one EventSource (hooks/cityEventHub), because the browser keeps at
+// most six connections per host over HTTP/1.1 across all tabs. Screens that only
+// follow bead changes still reuse the App-level run-summary subscription
+// (useRefreshOnChange over its source) so they share its single re-read too.
 
 /** Coalesce windows for useGcEventRefresh, by how expensive the re-read is. */
 export const LIVE_COALESCE_MS = {

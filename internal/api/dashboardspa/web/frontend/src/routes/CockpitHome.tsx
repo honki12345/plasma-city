@@ -85,6 +85,14 @@ export function CockpitHomePage() {
         else dirtyRef.current.beads = true;
         return true;
       },
+      // Back after a long hidden spell (the shared stream closes in hidden tabs
+      // and did not replay what it missed): every live reading may be stale.
+      onResync: () => {
+        if (pausedRef.current) return;
+        void sessionsState.refresh();
+        void statusState.refresh();
+        void runsState.refresh();
+      },
     },
   );
   // While the stream is open the event-driven readings only need a slow
@@ -523,7 +531,10 @@ function usePoll(
 
     function run() {
       timer = undefined;
-      if (pausedRef.current) {
+      // A hidden tab reads nothing: its event stream is released too (see
+      // hooks/cityEventHub), so without this the fallback cadence would make a
+      // background home poll faster than a visible one.
+      if (pausedRef.current || document.hidden) {
         schedule(pollMs);
         return;
       }

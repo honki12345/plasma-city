@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { reportClientError } from '../lib/clientErrorReporting';
 import { getActiveCity } from '../api/cityBase';
-import { supervisorApi } from '../supervisor/client';
+import { subscribeCityEvents } from './cityEventHub';
 
 // plasmacity-dashboard-iew: EventSource against the supervisor's `/v0/...` event
 // stream on the current origin. The pc supervisor serves the SPA and the typed
@@ -32,15 +31,26 @@ export interface GcEventRefreshOptions {
    * churn and supervisor latency spikes don't trigger a refetch per event.
    */
   coalesceMs?: number;
+  /**
+   * The shared stream came back after a long hidden spell without replaying
+   * what it missed. Defaults to firing onMatch once (through the throttle);
+   * callers whose onMatch only acts on what `matches` marked set this to
+   * re-read everything instead.
+   */
+  onResync?: () => void;
 }
 
-const CONNECTING_GRACE_MS = 2_000;
 const DEFAULT_COALESCE_MS = 2_500;
 
 /**
  * Subscribe to pc events. When an event whose type starts with any of
  * `prefixes` arrives, `onMatch` is invoked. Designed for "refresh this
  * panel when its underlying data changed" — pass refresh().
+ *
+ * Every caller on the page shares one EventSource per city (cityEventHub): the
+ * browser keeps at most six HTTP/1.1 connections per host across all tabs, so a
+ * stream per hook starved the page's other requests. The hub also closes the
+ * stream while the tab is hidden and reopens it when the tab is shown.
  */
 export function useGcEventRefresh(
   prefixes: ReadonlyArray<string>,
@@ -52,6 +62,8 @@ export function useGcEventRefresh(
   onMatchRef.current = onMatch;
   const matchesRef = useRef(options.matches);
   matchesRef.current = options.matches;
+  const onResyncRef = useRef(options.onResync);
+  onResyncRef.current = options.onResync;
   const coalesceMsRef = useRef(options.coalesceMs);
   coalesceMsRef.current = options.coalesceMs;
   // Stable hash of prefixes for the effect dep array.
@@ -74,24 +86,13 @@ export function useGcEventRefresh(
       setState('closed');
       return;
     }
+    const cityName = getActiveCity();
+    if (cityName === null) {
+      setState('closed');
+      return;
+    }
 
-    let es: EventSource | null = null;
     let cancelled = false;
-    let retryTimer: ReturnType<typeof setTimeout> | null = null;
-    let connectGraceTimer: ReturnType<typeof setTimeout> | null = null;
-    let retryDelayMs = 1_000;
-    let malformedEventReported = false;
-
-    const clearConnectGraceTimer = () => {
-      if (connectGraceTimer === null) return;
-      clearTimeout(connectGraceTimer);
-      connectGraceTimer = null;
-    };
-    const reportMalformedEventOnce = (reason: string) => {
-      if (malformedEventReported) return;
-      malformedEventReported = true;
-      reportMalformedEvent(reason);
-    };
     const fireMatch = () => {
       lastFireRef.current = Date.now();
       onMatchRef.current();
@@ -117,111 +118,38 @@ export function useGcEventRefresh(
       }
     };
 
-    const connect = () => {
-      const EventSourceCtor = globalThis.EventSource;
-      if (typeof EventSourceCtor !== 'function') {
-        setState('closed');
-        return;
-      }
-      const cityName = getActiveCity();
-      if (cityName === null) {
-        setState('closed');
-        return;
-      }
-      // The browser sends Last-Event-ID automatically on reconnect; the
-      // supervisor event stream accepts that header directly.
-      const source = new EventSourceCtor(supervisorApi().cityEventStreamUrl(cityName));
-      es = source;
-      setState('connecting');
-      connectGraceTimer = setTimeout(() => {
-        if (cancelled || es !== source || source.readyState === EventSourceCtor.CLOSED) return;
-        setState('open');
-      }, CONNECTING_GRACE_MS);
-      es.onopen = () => {
+    const unsubscribe = subscribeCityEvents(cityName, {
+      onState: (next) => {
+        if (!cancelled) setState(next);
+      },
+      onEvent: (event) => {
         if (cancelled) return;
-        clearConnectGraceTimer();
-        setState('open');
-        retryDelayMs = 1_000;
-      };
-      // pc supervisor sends events with `event: event` (the event NAME
-      // is literally "event"), not the default "message". EventSource
-      // routes named events to addEventListener('<name>', ...) — only
-      // unnamed events reach .onmessage. Both handlers point to the same
-      // dispatch so the path is identical regardless of how the server
-      // names them.
-      const handleData = (msg: MessageEvent<string>) => {
-        if (cancelled) return;
-        let parsed: unknown = null;
-        try {
-          parsed = JSON.parse(msg.data);
-        } catch {
-          setState('degraded');
-          reportMalformedEventOnce('invalid JSON');
-          return;
-        }
-        if (!isRecord(parsed)) {
-          setState('degraded');
-          reportMalformedEventOnce('missing string event type');
-          return;
-        }
-        const t = parsed.type;
-        if (typeof t !== 'string') {
-          setState('degraded');
-          reportMalformedEventOnce('missing string event type');
-          return;
-        }
-        setState('open');
         for (const prefix of prefixes) {
-          if (t.startsWith(prefix)) {
-            const event = parsed as GcEventEnvelope;
+          if (event.type.startsWith(prefix)) {
             if (matchesRef.current?.(event) ?? true) scheduleMatch();
             break;
           }
         }
-      };
-      es.onmessage = handleData;
-      es.addEventListener('event', handleData as EventListener);
-      es.onerror = () => {
+      },
+      onResync: () => {
         if (cancelled) return;
-        clearConnectGraceTimer();
-        setState('closed');
-        es?.close();
-        es = null;
-        // Exponential backoff capped at 30s.
-        retryTimer = setTimeout(() => {
-          retryDelayMs = Math.min(retryDelayMs * 2, 30_000);
-          connect();
-        }, retryDelayMs);
-      };
-    };
-
-    connect();
+        const onResync = onResyncRef.current;
+        if (onResync !== undefined) onResync();
+        else scheduleMatch();
+      },
+    });
 
     return () => {
       cancelled = true;
-      if (retryTimer) clearTimeout(retryTimer);
-      clearConnectGraceTimer();
+      unsubscribe();
       if (coalesceTimerRef.current) {
         clearTimeout(coalesceTimerRef.current);
         coalesceTimerRef.current = null;
       }
-      es?.close();
     };
     // We re-bind only when the prefix set changes — onMatch is captured in a ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefixKey]);
 
   return state;
-}
-
-function reportMalformedEvent(reason: string): void {
-  void reportClientError({
-    component: 'pc-events',
-    operation: 'parse event',
-    message: `Malformed pc event payload: ${reason}.`,
-  });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
