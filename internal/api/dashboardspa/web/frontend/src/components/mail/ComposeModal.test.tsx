@@ -58,6 +58,12 @@ function fillAndSend() {
   fireEvent.click(screen.getByRole('button', { name: MAIL_COMPOSE.send }));
 }
 
+/** 새 메일을 열면 mayor가 기본으로 골라져 있다. */
+async function waitForMayorPicked() {
+  const mayor = (await screen.findByRole('checkbox', { name: /mayor/ })) as HTMLInputElement;
+  await waitFor(() => expect(mayor.checked).toBe(true));
+}
+
 describe('ComposeModal recipients', () => {
   beforeEach(() => {
     setActiveCity('test-city');
@@ -76,13 +82,11 @@ describe('ComposeModal recipients', () => {
   });
   afterEach(cleanup);
 
-  it('lists only the inbox pack agents as checkboxes with pack-less names and none checked', async () => {
+  it('lists only the inbox pack agents as checkboxes with pack-less names and mayor checked', async () => {
     renderModal();
 
-    const mayor = await screen.findByRole('checkbox', { name: /mayor/ });
-    // 받는 사람 기본값 없음(Gas City 원본과 같음)
-    await new Promise((r) => setTimeout(r, 50));
-    expect((mayor as HTMLInputElement).checked).toBe(false);
+    // 받는 사람 기본값은 mayor(훈기님 요청 ca-0fpck)
+    await waitForMayorPicked();
     expect((screen.getByRole('checkbox', { name: /verifier/ }) as HTMLInputElement).checked).toBe(
       false,
     );
@@ -93,7 +97,7 @@ describe('ComposeModal recipients', () => {
   it('sends the same mail once per checked agent', async () => {
     const onSent = renderModal();
 
-    fireEvent.click(await screen.findByRole('checkbox', { name: /mayor/ }));
+    await waitForMayorPicked();
     fireEvent.click(screen.getByRole('checkbox', { name: /verifier/ }));
     fillAndSend();
 
@@ -111,7 +115,7 @@ describe('ComposeModal recipients', () => {
   it('keeps direct input as a supplement and does not send twice to the same name', async () => {
     const onSent = renderModal();
 
-    fireEvent.click(await screen.findByRole('checkbox', { name: /mayor/ }));
+    await waitForMayorPicked();
     fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.to), { target: { value: 'inbox.mayor' } });
     fillAndSend();
 
@@ -126,7 +130,7 @@ describe('ComposeModal recipients', () => {
     });
     const onSent = renderModal();
 
-    fireEvent.click(await screen.findByRole('checkbox', { name: /mayor/ }));
+    await waitForMayorPicked();
     fireEvent.click(screen.getByRole('checkbox', { name: /verifier/ }));
     fillAndSend();
 
@@ -189,7 +193,7 @@ describe('ComposeModal recipients', () => {
     const onSent = renderModal();
 
     expect(await screen.findByAltText('캡처.png')).toBeTruthy();
-    fireEvent.click(await screen.findByRole('checkbox', { name: /mayor/ }));
+    await waitForMayorPicked();
     fireEvent.click(screen.getByRole('button', { name: MAIL_COMPOSE.send }));
     await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
     expect(sendMock.mock.calls[0]?.[0].body).toBe('봐 주세요\n\n첨부: /c/.pc/mail-attachments/x.png');
@@ -199,13 +203,26 @@ describe('ComposeModal recipients', () => {
     renderModal();
     const subject = (await screen.findByLabelText(MAIL_COMPOSE.subject)) as HTMLInputElement;
     expect(subject.placeholder).toBe(MAIL_COMPOSE.subjectAuto);
-    fireEvent.click(await screen.findByRole('checkbox', { name: /mayor/ }));
+    await waitForMayorPicked();
     fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.body), { target: { value: '본문만 씁니다' } });
     const send = screen.getByRole('button', { name: MAIL_COMPOSE.send });
     await waitFor(() => expect((send as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(send);
     await waitFor(() => expect(sendMock).toHaveBeenCalled());
     expect(sendMock.mock.calls[0]?.[0]).toMatchObject({ subject: '', body: '본문만 씁니다' });
+  });
+
+  it('keeps the recipients saved in a draft instead of adding mayor', async () => {
+    window.localStorage.setItem(
+      'pc-mail-draft:test-city:compose',
+      JSON.stringify({ subject: '', body: '쓰던 본문', picked: ['inbox.verifier'] }),
+    );
+    renderModal();
+
+    const verifier = (await screen.findByRole('checkbox', { name: /verifier/ })) as HTMLInputElement;
+    await new Promise((r) => setTimeout(r, 50));
+    expect(verifier.checked).toBe(true);
+    expect((screen.getByRole('checkbox', { name: /mayor/ }) as HTMLInputElement).checked).toBe(false);
   });
 
   it('opens a forward with the original mail and no default recipient', async () => {
