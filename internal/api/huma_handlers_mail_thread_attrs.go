@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beads"
 	"github.com/honki12345/plasma-city/internal/mail"
 )
 
@@ -63,8 +65,52 @@ func (s *Server) mailThreadAttrStore() *mailThreadAttrStore {
 	return mailThreadAttrsFor(s.state.CityPath())
 }
 
+// mailThreadCardMetaKey is the card metadata naming the mail thread the card's
+// human conversation runs in (the dashboard's CARD_THREAD_META_KEY).
+const mailThreadCardMetaKey = "inbox.thread"
+
+// mailThreadCardsClosedAt reports when the cards of a conversation closed: the
+// latest update among the cards whose inbox.thread names it, and true only when
+// at least one names it and none is still open. A read error counts as open.
+func (s *Server) mailThreadCardsClosedAt(thread string) (time.Time, bool) {
+	store := s.state.CityBeadStore()
+	if store == nil || strings.HasPrefix(thread, "mail:") {
+		return time.Time{}, false
+	}
+	cards, err := store.List(beads.ListQuery{
+		Metadata:      map[string]string{mailThreadCardMetaKey: thread},
+		IncludeClosed: true,
+	})
+	if err != nil {
+		return time.Time{}, false
+	}
+	var latest time.Time
+	found := false
+	for _, b := range cards {
+		if b.Metadata[mailThreadCardMetaKey] != thread {
+			continue
+		}
+		if b.Status != "closed" {
+			return time.Time{}, false
+		}
+		found = true
+		at := b.UpdatedAt
+		if at.IsZero() {
+			at = b.CreatedAt
+		}
+		if at.After(latest) {
+			latest = at
+		}
+	}
+	return latest, found
+}
+
 func (s *Server) humaHandleMailThreadAttrsList(_ context.Context, _ *MailThreadAttrsListInput) (*MailThreadAttrsListOutput, error) {
-	threads, tags, err := s.mailThreadAttrStore().All()
+	st := s.mailThreadAttrStore()
+	// A closed request's conversation goes back to normal urgency. Best effort:
+	// a failed save still lists what is stored.
+	_, _ = st.RelaxClosed(s.mailThreadCardsClosedAt)
+	threads, tags, err := st.All()
 	if err != nil {
 		return nil, apierr.Internal.Msg("read mail conversation attributes: " + err.Error())
 	}

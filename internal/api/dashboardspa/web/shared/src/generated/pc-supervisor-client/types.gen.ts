@@ -2047,6 +2047,10 @@ export type MailThreadAttrs = {
      */
     priority?: string;
     /**
+     * When the urgency was last set; an urgency set before the conversation's cards closed falls back to normal.
+     */
+    priority_at?: string;
+    /**
      * Automatic tags the operator removed; never added back automatically.
      */
     removed_tags?: Array<string> | null;

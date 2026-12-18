@@ -2728,6 +2728,9 @@ type MailThreadAttrs struct {
 	// Priority Urgency: urgent, high, low; empty is normal.
 	Priority *string `json:"priority,omitempty"`
 
+	// PriorityAt When the urgency was last set; an urgency set before the conversation's cards closed falls back to normal.
+	PriorityAt *time.Time `json:"priority_at,omitempty"`
+
 	// RemovedTags Automatic tags the operator removed; never added back automatically.
 	RemovedTags *[]string `json:"removed_tags,omitempty"`
 

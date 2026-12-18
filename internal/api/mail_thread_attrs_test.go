@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/honki12345/plasma-city/internal/beads"
 	"github.com/honki12345/plasma-city/internal/config"
 )
 
@@ -207,4 +208,94 @@ func TestMailThreadAutoTagHTTPTagsFromConversation(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatal("automatic tags never saved")
+}
+
+// 「카드 닫히면 보통」: an urgency set before the conversation's cards all
+// closed falls back to normal; one set after the close, or while a card is
+// open, stays. Tags are kept.
+func TestMailThreadAttrsRelaxClosed(t *testing.T) {
+	st := mailThreadAttrsFor(t.TempDir())
+	base := time.Date(2026, 12, 19, 1, 0, 0, 0, time.UTC)
+	now := base
+	old := nowMailThreadAttrs
+	nowMailThreadAttrs = func() time.Time { return now }
+	t.Cleanup(func() { nowMailThreadAttrs = old })
+
+	urgent, high := "urgent", "high"
+	for _, k := range []string{"closed-before", "closed-after", "open"} {
+		if _, err := st.Apply(k, MailThreadAttrsPatch{Priority: &urgent, AddTags: []string{"배포"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now = base.Add(2 * time.Hour)
+	if _, err := st.Apply("closed-after", MailThreadAttrsPatch{Priority: &high}); err != nil {
+		t.Fatal(err)
+	}
+	closedAt := base.Add(time.Hour)
+	n, err := st.RelaxClosed(func(thread string) (time.Time, bool) {
+		if thread == "open" {
+			return time.Time{}, false
+		}
+		return closedAt, true
+	})
+	if err != nil || n != 1 {
+		t.Fatalf("changed %d, err %v", n, err)
+	}
+	all, _, _ := st.All()
+	if a := all["closed-before"]; a.Priority != "" || strings.Join(a.Tags, "|") != "배포" {
+		t.Fatalf("closed-before should be normal with its tag: %+v", a)
+	}
+	if a := all["closed-after"]; a.Priority != MailPriorityHigh {
+		t.Fatalf("urgency set after the close should stay: %+v", a)
+	}
+	if a := all["open"]; a.Priority != MailPriorityUrgent {
+		t.Fatalf("open card keeps urgency: %+v", a)
+	}
+}
+
+func TestMailThreadAttrsHTTPClosedCardIsNormal(t *testing.T) {
+	state := newFakeState(t)
+	state.cityBeadStore = beads.NewMemStore()
+	old := nowMailThreadAttrs
+	nowMailThreadAttrs = func() time.Time { return time.Now().UTC().Add(-time.Hour) }
+	t.Cleanup(func() { nowMailThreadAttrs = old })
+	h := newTestCityHandler(t, state)
+
+	for _, k := range []string{"thread-closed", "thread-open"} {
+		req := newPostRequest(cityURL(state, "/mail/thread-attrs"), strings.NewReader(`{"thread":"`+k+`","priority":"urgent"}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("update %s: %d %s", k, rec.Code, rec.Body.String())
+		}
+	}
+	done, err := state.cityBeadStore.Create(beads.Bead{Type: "task", Title: "요청", Metadata: map[string]string{"inbox.thread": "thread-closed"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := state.cityBeadStore.Close(done.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := state.cityBeadStore.Create(beads.Bead{Type: "task", Title: "요청", Metadata: map[string]string{"inbox.thread": "thread-open"}}); err != nil {
+		t.Fatal(err)
+	}
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", cityURL(state, "/mail/thread-attrs"), nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("list: %d %s", rec.Code, rec.Body.String())
+	}
+	var body struct {
+		Threads map[string]MailThreadAttrs `json:"threads"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := body.Threads["thread-closed"]; ok {
+		t.Fatalf("closed card's conversation should be back to normal: %s", rec.Body.String())
+	}
+	if body.Threads["thread-open"].Priority != MailPriorityUrgent {
+		t.Fatalf("open card's conversation keeps urgency: %s", rec.Body.String())
+	}
 }

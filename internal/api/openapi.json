@@ -5100,6 +5100,11 @@
             "description": "Urgency: urgent, high, low; empty is normal.",
             "type": "string"
           },
+          "priority_at": {
+            "description": "When the urgency was last set; an urgency set before the conversation's cards closed falls back to normal.",
+            "format": "date-time",
+            "type": "string"
+          },
           "removed_tags": {
             "description": "Automatic tags the operator removed; never added back automatically.",
             "items": {

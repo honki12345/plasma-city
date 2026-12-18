@@ -890,6 +890,7 @@ export const zMailThreadAttrs = z.object({
     auto_tagged: z.boolean().optional(),
     auto_tags: z.array(z.string()).nullish(),
     priority: z.string().optional(),
+    priority_at: z.iso.datetime().optional(),
     removed_tags: z.array(z.string()).nullish(),
     tags: z.array(z.string()).nullish(),
     updated_at: z.iso.datetime().optional()

@@ -27,6 +27,12 @@ import (
 // for automatic tags: the city's default provider reads the conversation and
 // names one to three topics, reusing tag names that already exist. A tag the
 // operator removes is remembered and never added back automatically.
+//
+// Urgency belongs to the open request: when every card whose inbox.thread names
+// the conversation is closed, an urgency set before that close falls back to
+// normal (the operator's 「카드 닫히면 보통」). An urgency set again after the
+// close stays. The fall back is saved, so a settled conversation is not looked
+// up again.
 
 const (
 	mailThreadAttrsFile = "mail-thread-attrs.json"
@@ -53,6 +59,7 @@ const (
 // MailThreadAttrs is what the dashboard shows for one conversation.
 type MailThreadAttrs struct {
 	Priority    string    `json:"priority,omitempty" doc:"Urgency: urgent, high, low; empty is normal."`
+	PriorityAt  time.Time `json:"priority_at,omitempty,omitzero" doc:"When the urgency was last set; an urgency set before the conversation's cards closed falls back to normal."`
 	Tags        []string  `json:"tags,omitempty" doc:"Topic tags shown on the conversation (automatic and manual)."`
 	AutoTags    []string  `json:"auto_tags,omitempty" doc:"Which of tags were added automatically."`
 	RemovedTags []string  `json:"removed_tags,omitempty" doc:"Automatic tags the operator removed; never added back automatically."`
@@ -264,6 +271,10 @@ func (st *mailThreadAttrStore) Apply(thread string, patch MailThreadAttrsPatch) 
 			return MailThreadAttrs{}, errInvalidMailPriority
 		}
 		a.Priority = p
+		a.PriorityAt = time.Time{}
+		if p != "" {
+			a.PriorityAt = nowMailThreadAttrs()
+		}
 	}
 	for _, raw := range patch.RemoveTags {
 		t := normalizeMailTag(raw)
@@ -292,6 +303,56 @@ func (st *mailThreadAttrStore) Apply(thread string, patch MailThreadAttrsPatch) 
 	a.UpdatedAt = nowMailThreadAttrs()
 	st.setLocked(thread, a)
 	return a, st.saveLocked()
+}
+
+// RelaxClosed returns to normal the urgency of every conversation whose cards
+// are all closed, when the urgency was set before they closed. closedAt reports
+// when the conversation's cards closed (the latest close) and false while any of
+// them is open or none names the conversation. Lookups run outside the lock.
+// It reports how many conversations changed.
+func (st *mailThreadAttrStore) RelaxClosed(closedAt func(thread string) (time.Time, bool)) (int, error) {
+	st.mu.Lock()
+	if err := st.loadLocked(); err != nil {
+		st.mu.Unlock()
+		return 0, err
+	}
+	var candidates []string
+	for k, v := range st.threads {
+		if v.Priority != "" {
+			candidates = append(candidates, k)
+		}
+	}
+	st.mu.Unlock()
+	if len(candidates) == 0 {
+		return 0, nil
+	}
+	closed := map[string]time.Time{}
+	for _, k := range candidates {
+		if at, ok := closedAt(k); ok {
+			closed[k] = at
+		}
+	}
+	if len(closed) == 0 {
+		return 0, nil
+	}
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	changed := 0
+	for k, at := range closed {
+		a, ok := st.threads[k]
+		if !ok || a.Priority == "" || a.PriorityAt.After(at) {
+			continue
+		}
+		a.Priority = ""
+		a.PriorityAt = time.Time{}
+		a.UpdatedAt = nowMailThreadAttrs()
+		st.setLocked(k, a)
+		changed++
+	}
+	if changed == 0 {
+		return 0, nil
+	}
+	return changed, st.saveLocked()
 }
 
 func (st *mailThreadAttrStore) setLocked(thread string, a MailThreadAttrs) {
