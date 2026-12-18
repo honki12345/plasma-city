@@ -731,6 +731,10 @@ export function MailPage() {
   return (
     <section>
       <PageHeader
+        compact
+        // Pull the one-row header into the page's top padding too: the mail
+        // list, not the opener, is what this page is for.
+        className="-mt-6"
         title={MAIL.title}
         synopsis={synopsis}
         meta={
@@ -1179,26 +1183,33 @@ function MailSidePanel({
       aria-label={MAIL.sidePanel}
       className="order-first w-full min-w-0 shrink-0 border-b border-rule pb-6 lg:order-none lg:w-[24rem] xl:w-[clamp(28rem,42%,64rem)] lg:border-b-0 lg:border-l lg:pb-0 lg:pl-6 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
     >
-      <header className="flex items-start justify-between gap-3 mb-4">
-        <div className="min-w-0">
-          <h2 className="text-headline font-semibold text-fg [overflow-wrap:anywhere]">
-            {message.subject}
-          </h2>
-          <p className="text-label text-fg-faint mt-1">{caption}</p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={MAIL.closePanel}
-          title={MAIL.closePanel}
-          className="shrink-0 inline-flex h-9 w-9 items-center justify-center border border-rule bg-surface text-fg hover:bg-surface-tint focus-mark"
-        >
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M3 3l10 10M13 3L3 13" />
-          </svg>
-        </button>
-      </header>
-      <div className="flex items-baseline gap-2 mb-6">{actions}</div>
+      {/* Head (subject · caption · actions · close) stays pinned while the
+          thread scrolls beneath it inside the panel. */}
+      <div
+        data-testid="mail-side-panel-head"
+        className="lg:sticky lg:top-0 lg:z-10 bg-surface pb-4 mb-4 border-b border-rule"
+      >
+        <header className="flex items-start justify-between gap-3 mb-3">
+          <div className="min-w-0">
+            <h2 className="text-headline font-semibold text-fg [overflow-wrap:anywhere]">
+              {message.subject}
+            </h2>
+            <p className="text-label text-fg-faint mt-1">{caption}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={MAIL.closePanel}
+            title={MAIL.closePanel}
+            className="shrink-0 inline-flex h-9 w-9 items-center justify-center border border-rule bg-surface text-fg hover:bg-surface-tint focus-mark"
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M3 3l10 10M13 3L3 13" />
+            </svg>
+          </button>
+        </header>
+        <div className="flex items-baseline gap-2">{actions}</div>
+      </div>
       {children}
     </aside>
   );
