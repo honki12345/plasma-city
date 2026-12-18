@@ -1,13 +1,6 @@
 import type { SourceStatus } from 'gas-city-dashboard-shared';
 
-export const ATTENTION_DOMAINS = [
-  'agents',
-  'beads',
-  'runs',
-  'mail',
-  'activity',
-  'health',
-] as const;
+export const ATTENTION_DOMAINS = ['agents', 'beads', 'runs', 'mail', 'activity', 'health'] as const;
 
 /**
  * Severity tiers. `attention` and `watch` are operator-actionable signals that
@@ -32,16 +25,6 @@ export interface AttentionItem {
   current?: boolean;
   actionable?: boolean;
   updatedAt?: string;
-  /**
-   * A row that waits on someone or something (beads waiting-human). Past the
-   * waiting window it is drawn with the long-wait mark (◆, purple) instead of
-   * the stuck mark (■, maroon) — red/green-safe and told apart by shape.
-   */
-  waiting?: boolean;
-  /** Order inside a domain list, lower first (approvals, then decisions). */
-  rank?: number;
-  /** The question mail behind a waiting row (`/mail?message=…`). */
-  mailHref?: string;
   /**
    * Freshness of the source this item was derived from, mirroring
    * AlertItem.provenance. Carried on `unavailable` items so a badge fed from a

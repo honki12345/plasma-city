@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { PC_EVENT_PREFIX } from 'gas-city-dashboard-shared';
 import { formatApiError } from '../api/client';
 import { getActiveCity } from '../api/cityBase';
 import { useAttentionModel } from '../attention/context';
-import { buildWorkflowContext, inProgressCardNote } from '../attention/beadsNeedingAttention';
+import { inProgressCardNote } from '../attention/beadsNeedingAttention';
 import { resourceAttentionSeverity } from '../attention/routeHighlight';
 import { BeadAttentionPanel } from '../components/beads/BeadAttentionPanel';
 import { BeadBoardSection } from '../components/beads/BeadBoardSection';
@@ -20,7 +20,6 @@ import { READ_ONLY_CONTROL_TITLE, ReadOnlyBadge, useReadOnly } from '../contexts
 import { buildBeadGraph } from '../lib/beadGraph';
 import { beadStatusLabel } from '../lib/ko/common';
 import { BEADS } from '../lib/ko/beads';
-import { REQUESTS } from '../lib/ko/requests';
 import { resolveRigName, rigNameOptions } from '../lib/rigNames';
 import { useCachedData } from '../hooks/useCachedData';
 import { useGcEventRefresh } from '../hooks/useGcEvents';
@@ -89,13 +88,6 @@ export function BeadsPage() {
   // four status controls reading as one group while `closed` alone widens
   // the data scope.
   const [showClosed, setShowClosed] = useState(false);
-  // Automatic records (wisps: order runs, sessions, mail) are hidden by default
-  // so the board reads as real work; the operator can opt in. Like showClosed
-  // it parameterizes the fetch and the cache key.
-  const [showAutoRecords, setShowAutoRecords] = useState(false);
-  // Formula step cards (one request fans out to dozens) are hidden by default:
-  // the board shows request cards; the steps live in the Runs view.
-  const [showSteps, setShowSteps] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(selectedBeadParam);
   const [closing, setClosing] = useState<SupervisorBead | null>(null);
   const [actionInFlight, setActionInFlight] = useState<string | null>(null);
@@ -109,12 +101,10 @@ export function BeadsPage() {
   const [newAgent, setNewAgent] = useState('');
 
   const { data, loading, error, refresh } = useCachedData(
-    `beads:board:${cityCacheKey}:${rigFilter}:${showClosed ? 'all' : 'open'}:${showAutoRecords ? 'auto' : 'work'}:${showSteps ? 'steps' : 'requests'}`,
+    `beads:board:${cityCacheKey}:${rigFilter}:${showClosed ? 'all' : 'open'}`,
     () =>
       listSupervisorBeads({
         includeClosed: showClosed,
-        includeAutoRecords: showAutoRecords,
-        includeSteps: showSteps,
         ...(rigFilter === RIG_FILTER_ALL ? {} : { rigFilter }),
       }),
   );
@@ -224,10 +214,15 @@ export function BeadsPage() {
   );
 
   const openCreateBead = useCallback(() => {
-    const defaultRig = dispatchRigOptions[0] ?? '';
-    const defaultAgent = agentItems.find(
-      (agent) => defaultRig.length === 0 || agentRigName(agent) === defaultRig,
-    );
+    // Plasma City: a new card goes to the mayor by default (under its own rig,
+    // or city-wide when it has none); without a mayor, the upstream default
+    // (first rig's first agent).
+    const mayor = agentItems.find(isMayorAgent);
+    const defaultRig =
+      mayor !== undefined ? (agentRigName(mayor) ?? '') : (dispatchRigOptions[0] ?? '');
+    const defaultAgent =
+      mayor ??
+      agentItems.find((agent) => defaultRig.length === 0 || agentRigName(agent) === defaultRig);
     setNewTitle('');
     setNewBody('');
     setNewRig(defaultRig);
@@ -318,25 +313,15 @@ export function BeadsPage() {
         : (sessions.data.items ?? []),
     [sessions.data],
   );
-  // Request cards / workflow roots / parent cards are read through their step
-  // and child cards (same rule as the "needs you" list), from the open beads
-  // the board read already fetched before its view filter.
-  const workflowContext = useMemo(
-    () =>
-      data?.context === undefined
-        ? undefined
-        : buildWorkflowContext(data.context, data.contextComplete === true),
-    [data],
-  );
   const beadNoteOf = useMemo(() => {
     const notes = new Map<string, string>();
     for (const bead of matched) {
       if (bead.status !== 'in_progress') continue;
-      const note = inProgressCardNote(bead, sessionsForNotes, nowMs, workflowContext);
+      const note = inProgressCardNote(bead, sessionsForNotes, nowMs);
       if (note !== null) notes.set(bead.id, note);
     }
     return (beadId: string) => notes.get(beadId) ?? null;
-  }, [matched, sessionsForNotes, nowMs, workflowContext]);
+  }, [matched, sessionsForNotes, nowMs]);
 
   // The "Needs you" section (plasmacity-dashboard-2j8e.3) renders the same
   // beads-domain attention items the nav badge counts, so the page count and the
@@ -377,10 +362,8 @@ export function BeadsPage() {
 
   const synopsis = useMemo(
     () =>
-      hasLoadedBoard
-        ? buildSynopsis(filteredRows, totalShown, rigFilter, data?.hidden)
-        : BEADS.loadingBeads,
-    [filteredRows, hasLoadedBoard, totalShown, rigFilter, data?.hidden],
+      hasLoadedBoard ? buildSynopsis(filteredRows, totalShown, rigFilter) : BEADS.loadingBeads,
+    [filteredRows, hasLoadedBoard, totalShown, rigFilter],
   );
 
   const isTruncated =
@@ -440,14 +423,6 @@ export function BeadsPage() {
       />
 
       <div className="space-y-2 mb-6 text-body text-fg-muted max-w-prose">
-        <p>
-          <Link
-            to="/beads"
-            className="underline underline-offset-2 hover:text-fg focus-mark rounded-sm"
-          >
-            ← {REQUESTS.backToRequests}
-          </Link>
-        </p>
         {isTruncated && (
           <p className="text-warn">
             <StatusBadge
@@ -497,32 +472,6 @@ export function BeadsPage() {
             onToggle={toggleStatusChip}
             legend={BEADS.statusLegend}
           />
-          <label
-            className="inline-flex items-baseline gap-2 text-label uppercase tracking-wider text-fg-muted cursor-pointer hover:text-fg transition-colors duration-150 ease-out-quart"
-            title={BEADS.showAutoRecordsHint}
-          >
-            <input
-              type="checkbox"
-              checked={showAutoRecords}
-              onChange={(e) => setShowAutoRecords(e.target.checked)}
-              style={{ accentColor: 'oklch(var(--fg-muted))' }}
-              className="translate-y-[2px]"
-            />
-            <span>{BEADS.showAutoRecords}</span>
-          </label>
-          <label
-            className="inline-flex items-baseline gap-2 text-label uppercase tracking-wider text-fg-muted cursor-pointer hover:text-fg transition-colors duration-150 ease-out-quart"
-            title={BEADS.showStepsHint}
-          >
-            <input
-              type="checkbox"
-              checked={showSteps}
-              onChange={(e) => setShowSteps(e.target.checked)}
-              style={{ accentColor: 'oklch(var(--fg-muted))' }}
-              className="translate-y-[2px]"
-            />
-            <span>{BEADS.showSteps}</span>
-          </label>
           {dispatchRigOptions.length > 1 && (
             <label className="flex items-baseline gap-2 text-label">
               <span className="uppercase tracking-wider text-fg-muted">{BEADS.rig}</span>
@@ -697,7 +646,9 @@ export function BeadsPage() {
                 onChange={(event) => handleDispatchRigChange(event.target.value)}
                 className="w-full rounded-sm border border-rule bg-transparent px-3 py-2 text-body text-fg focus-mark"
               >
-                {dispatchRigOptions.length === 0 && <option value="">{BEADS.allRigs}</option>}
+                {/* Plasma City: always offer the city-wide choice so city-scoped
+                    agents (the mayor) can be picked even when rigs exist. */}
+                <option value="">{BEADS.allRigs}</option>
                 {dispatchRigOptions.map((rig) => (
                   <option key={rig} value={rig}>
                     {rig}
@@ -715,9 +666,12 @@ export function BeadsPage() {
                 required
                 className="w-full rounded-sm border border-rule bg-transparent px-3 py-2 text-body text-fg focus-mark"
               >
+                {/* Plasma City: label by the sling target name — every agent in
+                    a city can share one provider display_name (e.g. all "Pi
+                    Coding Agent"), which made the choices indistinguishable. */}
                 {filteredDispatchAgents.map((agent) => (
-                  <option key={agent.name} value={agent.name}>
-                    {agent.display_name ?? agent.name}
+                  <option key={agent.name} value={agent.name} title={agent.display_name}>
+                    {agent.name}
                   </option>
                 ))}
               </select>
@@ -734,16 +688,18 @@ function normalizeSelectedBeadParam(value: string | null): string | null {
   return clean && clean.length > 0 ? clean : null;
 }
 
+/** The city's mayor: `mayor`, or a pack-qualified name ending in `.mayor` / `/mayor`. */
+function isMayorAgent(agent: { name: string }): boolean {
+  const name = agent.name.trim();
+  return name === 'mayor' || name.endsWith('.mayor') || name.endsWith('/mayor');
+}
+
 function buildSynopsis(
   filtered: ReadonlyArray<SupervisorBead>,
   totalShown: number,
   rigFilter: string,
-  hidden?: { autoRecords: number; steps: number },
 ): string {
-  const hiddenNote = hidden === undefined ? '' : BEADS.hiddenNote(hidden.steps, hidden.autoRecords);
-  const withHidden = (text: string) => (hiddenNote === '' ? text : `${text} ${hiddenNote}`);
-  if (rigFilter !== RIG_FILTER_ALL && filtered.length === 0)
-    return withHidden(BEADS.noBeadsOnRig(rigFilter));
+  if (rigFilter !== RIG_FILTER_ALL && filtered.length === 0) return BEADS.noBeadsOnRig(rigFilter);
   const open = filtered.filter((bead) => bead.status === 'open').length;
   const inProgress = filtered.filter((bead) => bead.status === 'in_progress').length;
   const blocked = filtered.filter((bead) => bead.status === 'blocked').length;
@@ -751,9 +707,9 @@ function buildSynopsis(
   if (open > 0) parts.push(BEADS.synopsisCount('open', open));
   if (inProgress > 0) parts.push(BEADS.synopsisCount('in_progress', inProgress));
   if (blocked > 0) parts.push(BEADS.synopsisCount('blocked', blocked));
-  if (parts.length === 0) return withHidden(BEADS.queueEmptyShort);
+  if (parts.length === 0) return BEADS.queueEmptyShort;
   let summary = `${parts.join(', ')}.`;
   if (rigFilter !== RIG_FILTER_ALL) summary = `${rigFilter}: ${summary}`;
   if (totalShown > filtered.length) summary += ` ${BEADS.showingOf(filtered.length, totalShown)}`;
-  return withHidden(summary);
+  return summary;
 }

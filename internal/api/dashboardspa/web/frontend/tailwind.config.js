@@ -25,8 +25,6 @@ export default {
         accent: 'oklch(var(--accent) / <alpha-value>)',
         ok: 'oklch(var(--ok) / <alpha-value>)',
         warn: 'oklch(var(--warn) / <alpha-value>)',
-        late: 'oklch(var(--late) / <alpha-value>)',
-        done: 'oklch(var(--done) / <alpha-value>)',
       },
       fontFamily: {
         sans: [

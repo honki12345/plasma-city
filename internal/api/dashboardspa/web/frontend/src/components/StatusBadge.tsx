@@ -5,9 +5,7 @@ import type { ReactNode } from 'react';
 // reads. Per DESIGN.md §Status, never the primary signal — always
 // paired.
 
-// `late`: a wait past its window — plum ◆, never red, so it reads apart from
-// `stuck` (maroon ■) by shape as well as color (red/green-safe).
-export type StatusTone = 'ok' | 'warn' | 'stuck' | 'late' | 'neutral';
+export type StatusTone = 'ok' | 'warn' | 'stuck' | 'neutral';
 
 interface StatusBadgeProps {
   tone: StatusTone;
@@ -24,7 +22,6 @@ const TONE_COLOR: Record<StatusTone, string> = {
   ok: 'text-ok',
   warn: 'text-warn',
   stuck: 'text-accent',
-  late: 'text-late',
   neutral: 'text-fg-muted',
 };
 
@@ -32,7 +29,6 @@ const TONE_GLYPH: Record<StatusTone, string> = {
   ok: '●', // ●
   warn: '▲', // ▲
   stuck: '■', // ■
-  late: '◆', // ◆
   neutral: '·', // ·
 };
 
@@ -49,10 +45,7 @@ export function StatusBadge({
       className={`inline-flex items-baseline gap-1.5 text-body ${TONE_COLOR[tone]} ${className}`}
       title={title}
     >
-      <span
-        aria-hidden
-        className={`${tone === 'late' ? 'text-[1.2em]' : 'text-[0.85em]'} leading-none translate-y-[1px]`}
-      >
+      <span aria-hidden className="text-[0.85em] leading-none translate-y-[1px]">
         {glyph ?? TONE_GLYPH[tone]}
       </span>
       <span>{label}</span>

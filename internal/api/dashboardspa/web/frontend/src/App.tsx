@@ -35,7 +35,7 @@ const AgentDetailPage = lazy(() =>
 const CockpitHomePage = lazy(() =>
   import('./routes/CockpitHome').then((m) => ({ default: m.CockpitHomePage })),
 );
-const CardsTab = lazy(() => import('./routes/CardsTab').then((m) => ({ default: m.CardsTab })));
+const BeadsPage = lazy(() => import('./routes/Beads').then((m) => ({ default: m.BeadsPage })));
 const MailPage = lazy(() => import('./routes/Mail').then((m) => ({ default: m.MailPage })));
 const FormulaRunDetailPage = lazy(() =>
   import('./routes/FormulaRunDetail').then((m) => ({ default: m.FormulaRunDetailPage })),
@@ -163,7 +163,7 @@ function RoutedMain({
           />
           <Route path="/agents" element={<AgentsPage />} />
           <Route path="/agents/:slug" element={<AgentDetailPage />} />
-          <Route path="/beads" element={<CardsTab />} />
+          <Route path="/beads" element={<BeadsPage />} />
           <Route path="/runs" element={<RunsPage />} />
           <Route path="/runs/:runId" element={<FormulaRunDetailPage />} />
           <Route path="/mail" element={<MailPage />} />
