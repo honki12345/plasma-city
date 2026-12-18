@@ -52,6 +52,47 @@ describe('nextCityRestartState', () => {
     expect(next).toEqual({ kind: 'restarting', since: 1_000, phase: 'starting_agents', step: 5 });
   });
 
+  it('turns a city the supervisor failed to start into failed, not restarting', () => {
+    const next = nextCityRestartState(
+      UP,
+      {
+        ok: true,
+        city: city({
+          running: false,
+          status: 'init_failed',
+          error: ' bead store: dolt not found ',
+        }),
+      },
+      0,
+      1_000,
+    );
+    expect(next).toEqual({ kind: 'failed', since: 1_000, error: 'bead store: dolt not found' });
+  });
+
+  it('treats any reported error as failed, and keeps the first-seen time', () => {
+    const prev: CityRestartState = {
+      kind: 'restarting',
+      since: 1_000,
+      phase: 'starting_bead_store',
+      step: 2,
+    };
+    const next = nextCityRestartState(
+      prev,
+      { ok: true, city: city({ running: false, status: 'starting_bead_store', error: 'boom' }) },
+      0,
+      50_000,
+    );
+    expect(next).toEqual({ kind: 'failed', since: 1_000, error: 'boom' });
+    expect(
+      nextCityRestartState(
+        UP,
+        { ok: true, city: city({ running: false, status: 'init_failed' }) },
+        0,
+        5,
+      ),
+    ).toEqual({ kind: 'failed', since: 5, error: null });
+  });
+
   it('shows an unknown phase without a step number', () => {
     const next = nextCityRestartState(
       UP,

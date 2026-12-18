@@ -27,6 +27,22 @@ export function CityRestartNotice({ state }: { state: Exclude<CityRestartState, 
   const elapsedSec = Math.floor(elapsedMs / 1000);
   const elapsed = FRAME.minutesSeconds(Math.floor(elapsedSec / 60), elapsedSec % 60);
 
+  if (state.kind === 'failed') {
+    // 진짜 고장: 「고장이 아닙니다」·「보통 3분」 안내를 쓰지 않고 관리자가 낸 오류를 그대로 보인다.
+    return (
+      <section
+        role="alert"
+        data-testid="city-restart-banner"
+        data-kind="failed"
+        className="mb-8 border-2 border-warn bg-warn/15 rounded-sm px-4 py-3 space-y-1"
+      >
+        <p className="text-body font-semibold text-fg">{FRAME.cityInitFailedTitle(state.error)}</p>
+        <p className="text-body text-fg-muted">{FRAME.cityInitFailedBody}</p>
+        <p className="text-label text-fg-muted">{FRAME.cityRestartElapsed(elapsed)}</p>
+      </section>
+    );
+  }
+
   let phase: string;
   if (state.kind === 'unreachable') {
     phase = FRAME.cityRestartUnreachable;

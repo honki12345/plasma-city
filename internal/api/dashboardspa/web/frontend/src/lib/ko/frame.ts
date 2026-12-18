@@ -50,6 +50,11 @@ export const FRAME = {
   cityRestartElapsed: (text: string) => `${text} 지남`,
   cityRestartNow: '지금:',
   cityRestartSlow: '6분이 넘게 걸리면 관리자 기록(~/.pc/supervisor.log)을 확인하세요.',
+  // 관리자가 도시를 띄우지 못했을 때(status=init_failed · 진짜 고장 · 리뷰 ca-buph0)
+  cityInitFailedTitle: (error: string | null) =>
+    error !== null ? `도시를 띄우지 못함: ${error}` : '도시를 띄우지 못함',
+  cityInitFailedBody:
+    '기다려도 저절로 뜨지 않습니다. 관리자 기록(~/.pc/supervisor.log)을 확인하세요. 도시가 다시 뜨면 이 화면이 저절로 다시 연결됩니다.',
   minutesSeconds: (min: number, sec: number) => (min > 0 ? `${min}분 ${sec}초` : `${sec}초`),
 
   // 머리줄

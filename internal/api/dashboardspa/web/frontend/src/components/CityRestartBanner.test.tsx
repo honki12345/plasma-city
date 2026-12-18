@@ -69,6 +69,26 @@ describe('CityRestartBanner', () => {
     expect(screen.queryByTestId('city-restart-banner')).toBeNull();
     expect(onRecovered).toHaveBeenCalledTimes(1);
   });
+
+  it('shows a city that failed to start as a real failure with the error, not as a restart', async () => {
+    listCities.mockResolvedValue({
+      items: [city({ running: false, status: 'init_failed', error: 'bead store: dolt not found' })],
+      total: 1,
+    });
+    render(
+      <NowProvider>
+        <CityRestartBanner onRecovered={vi.fn()} />
+      </NowProvider>,
+    );
+    await flush();
+
+    const banner = screen.getByTestId('city-restart-banner');
+    expect(banner.getAttribute('role')).toBe('alert');
+    expect(banner.textContent).toContain('도시를 띄우지 못함: bead store: dolt not found');
+    expect(banner.textContent).toContain(FRAME.cityInitFailedBody);
+    expect(banner.textContent).not.toContain(FRAME.cityRestartTitle);
+    expect(banner.textContent).not.toContain('고장이 아닙니다');
+  });
 });
 
 describe('CityRestartNotice', () => {

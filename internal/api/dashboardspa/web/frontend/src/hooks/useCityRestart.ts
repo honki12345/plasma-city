@@ -24,7 +24,15 @@ export type CityRestartState =
   /** 관리자는 응답하지만 도시가 아직 running 이 아님. */
   | { kind: 'restarting'; since: number; phase: string | null; step: number | null }
   /** 관리자 자체가 응답하지 않음(다시 시작하는 첫 몇 초). */
-  | { kind: 'unreachable'; since: number };
+  | { kind: 'unreachable'; since: number }
+  /**
+   * 관리자가 도시를 띄우지 못함(status=init_failed 또는 error 있음 · cmd/pc/city_registry.go).
+   * 기다려도 저절로 뜨지 않는 진짜 고장이라 「다시 뜨는 중」과 따로 보인다.
+   */
+  | { kind: 'failed'; since: number; error: string | null };
+
+/** 관리자가 도시 띄우기에 실패했을 때 내는 status. */
+export const CITY_INIT_FAILED_STATUS = 'init_failed';
 
 export type CityPollResult = { ok: true; city: CityInfo | undefined } | { ok: false };
 
@@ -52,6 +60,14 @@ export function nextCityRestartState(
   const city = result.city;
   // 목록에 없는 도시(이름 바뀜 등)는 이 안내가 아니라 도시 고르기 화면 몫이다.
   if (city === undefined || city.running) return { kind: 'up' };
+  const error = city.error !== undefined && city.error.trim() !== '' ? city.error.trim() : null;
+  if (city.status === CITY_INIT_FAILED_STATUS || error !== null) {
+    return {
+      kind: 'failed',
+      since: prev.kind === 'up' ? now : prev.since,
+      error,
+    };
+  }
   const phase = city.status !== undefined && city.status !== '' ? city.status : null;
   const index = phase === null ? -1 : CITY_STARTUP_PHASES.indexOf(phase as never);
   return {
