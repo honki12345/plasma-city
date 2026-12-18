@@ -9,8 +9,9 @@
 # Usage:
 #   scripts/remote-test --pr 12            # pre-merge: tests the change affects
 #   scripts/remote-test --unit             # the whole unit lane (make test-mac)
-#   scripts/remote-test --full             # unit + cmd/pc process suite +
-#                                          # integration shards (nightly/manual)
+#   scripts/remote-test --full --force-daytime  # unit + cmd/pc process suite +
+#                                          # integration shards (nightly; by
+#                                          # day only with --force-daytime)
 #   scripts/remote-test --target test-cmd-gc-process   # one make target
 #   scripts/remote-test --host calabii-02  # another host; `local` runs here
 #   scripts/remote-test --rev origin/plasma-main       # test another commit
@@ -31,10 +32,19 @@
 #   --unit       make test-mac (all but cmd/pc; the former default)
 #   --full       unit, cmd-pc (make test-cmd-gc-process-parallel) and
 #                integration (make test-integration-shards-parallel). About an
-#                hour; runs nightly from scripts/nightly-full-test.
+#                hour; runs nightly from scripts/nightly-full-test at 03:00
+#                KST. Refused from 07:00 to 24:00 KST unless asked for
+#                explicitly with --force-daytime (or REMOTE_TEST_FORCE_DAYTIME=1).
 # Suites that need a service outside the container (Rex server, real model
 # inference, k8s, Docker-in-Docker, mcp_agent_mail, herdr, the live pack
 # registry) are not run here; see AGENTS.md "Testing before merge".
+#
+# One run per host: the host side takes /tmp/plasma-remote-test.lock (flock)
+# before it starts the container, so a second run (anyone's, including the
+# nightly one) waits for the first, printing who holds the host and for how
+# long. It also waits while a plasma-city-test-* container that does not hold
+# the lock (a run from an older copy of this script) is still running. After
+# REMOTE_TEST_WAIT_MINUTES (default 60) of waiting it gives up and fails.
 #
 # Load on the shared hosts: the container is pinned to half the host's cores
 # (docker --cpuset-cpus; three eighths or a quarter when the host is busy)
@@ -57,6 +67,8 @@ pr=""
 keep=0
 rev=HEAD
 base=""
+force_daytime="${REMOTE_TEST_FORCE_DAYTIME:-0}"
+wait_minutes="${REMOTE_TEST_WAIT_MINUTES:-60}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -69,7 +81,8 @@ while [ $# -gt 0 ]; do
     --base) base="$2"; shift 2 ;;
     --pr) pr="$2"; shift 2 ;;
     --keep) keep=1; shift ;;
-    -h|--help) sed -n '2,50p' "$0"; exit 0 ;;
+    --force-daytime) force_daytime=1; shift ;;
+    -h|--help) awk 'NR > 1 && /^set -euo pipefail/ {exit} NR > 1' "$0"; exit 0 ;;
     *) echo "remote-test: unknown argument $1" >&2; exit 2 ;;
   esac
 done
@@ -79,6 +92,19 @@ case "$mode" in
   unit) phases="unit" ;;
   full) phases="unit cmd-pc integration" ;;
   target) phases="target:${target}" ;;
+esac
+
+# The full run (about an hour on half a shared server) belongs to the night:
+# scripts/nightly-full-test runs it at 03:00 KST. By day a PR is checked
+# with the affected run; a person who really needs the full run now says so.
+kst_hour=$(TZ=Asia/Seoul date +%H)
+if [ "$mode" = full ] && [ "$force_daytime" != 1 ] && [ "$((10#$kst_hour))" -ge 7 ]; then
+  echo "remote-test: 전체 시험은 밤 03:00에 돌아요. affected로 돌리세요 (scripts/remote-test --pr <N>)." >&2
+  echo "remote-test: 낮에 꼭 전체가 필요하면 --full --force-daytime (또는 REMOTE_TEST_FORCE_DAYTIME=1)으로 명시하세요." >&2
+  exit 2
+fi
+case "$wait_minutes" in
+  ''|*[!0-9]*) echo "remote-test: REMOTE_TEST_WAIT_MINUTES must be a whole number of minutes" >&2; exit 2 ;;
 esac
 
 self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -101,6 +127,9 @@ go_version=$(git show "${sha}:go.mod" | awk '/^go /{print $2; exit}')
 image="golang:${go_version}-bookworm"
 remote_dir="plasma-city-test/${short}-${mode}"
 log="/tmp/plasma-remote-test-${short}-${mode}.log"
+# Who holds the host, shown to runs that wait for it. One word: ssh joins
+# the arguments into one remote command line.
+holder=$(printf '%s' "$(id -un)@$(hostname -s):${branch}@${short}:${mode}${pr:+:PR#${pr}}" | tr -c 'A-Za-z0-9@:._/#+-' '_')
 
 changed=""
 if [ "$mode" = affected ]; then
@@ -150,9 +179,57 @@ printf '%s\n' "$changed" | host_cmd "cat > ~/${remote_dir}.scratch/changed.txt"
 set +e
 # ssh joins its arguments into one remote command line, so a space-separated
 # phase list would be split there; send it comma-separated instead.
-host_sh "$remote_dir" "$image" "${phases// /,}" 2>&1 <<'REMOTE' | tee "$log" | grep -a --line-buffered -E '^remote-test-(phase|select|jobs):'
+host_sh "$remote_dir" "$image" "${phases// /,}" "$holder" "$wait_minutes" 2>&1 <<'REMOTE' | tee "$log" | grep -a --line-buffered -E '^remote-test-(phase|select|jobs|wait|wait-timeout):'
 set -euo pipefail
-remote_dir="$1"; image="$2"; phases="$3"
+remote_dir="$1"; image="$2"; phases="$3"; holder="$4"; wait_minutes="$5"
+# --- host lock begin
+# One remote-test per host (the nightly run included): hold
+# /tmp/plasma-remote-test.lock on fd 9 until this script and its container
+# exit; the kernel drops it when the process dies, so it cannot go stale.
+# The holder file says who has it, for the runs that wait.
+lock="${REMOTE_TEST_LOCK:-/tmp/plasma-remote-test.lock}"
+container_prefix="${REMOTE_TEST_CONTAINER_PREFIX:-plasma-city-test-}"
+exec 9>>"$lock"
+chmod 0666 "$lock" 2>/dev/null || true
+wait_start=$(date +%s)
+deadline=$(( wait_start + wait_minutes * 60 ))
+waited=0
+wait_or_give_up() { # $1: what we are waiting for
+  local now; now=$(date +%s)
+  if [ "$now" -ge "$deadline" ]; then
+    echo "remote-test-wait-timeout: ${wait_minutes}분 기다려도 앞 시험이 끝나지 않아 그만둠 ($1)"
+    exit 75
+  fi
+  echo "remote-test-wait: 앞 시험 끝나기 기다림 ($1; 기다린 지 $(( (now - wait_start) / 60 ))분, 최대 ${wait_minutes}분)"
+  waited=1
+}
+while ! flock -n 9; do
+  h_who=""; h_start=""
+  read -r h_who h_start 2>/dev/null < "${lock}.holder" || true
+  now=$(date +%s)
+  wait_or_give_up "${h_who:-?} · $(( (now - ${h_start:-$now}) / 60 ))분째"
+  left=$(( deadline - now )); [ "$left" -le 60 ] || left=60
+  flock -w "$left" 9 && break
+done
+printf '%s %s\n' "$holder" "$(date +%s)" > "${lock}.holder"
+chmod 0666 "${lock}.holder" 2>/dev/null || true
+# A test container that does not hold the lock (started by an older copy of
+# this script) still shares the cores: wait for it too.
+while :; do
+  others=$(docker ps --filter "name=${container_prefix}" --format '{{.Names}}' 2>/dev/null | grep "^${container_prefix}" || true)
+  [ -n "$others" ] || break
+  now=$(date +%s); note=""
+  for c in $others; do
+    c_start=$(docker inspect -f '{{.State.StartedAt}}' "$c" 2>/dev/null || true)
+    c_start=$( { [ -n "$c_start" ] && date -d "$c_start" +%s; } 2>/dev/null || echo "$now")
+    note="${note:+${note}, }컨테이너 ${c} · $(( (now - c_start) / 60 ))분째"
+  done
+  wait_or_give_up "$note"
+  left=$(( deadline - now )); [ "$left" -le 60 ] || left=60
+  sleep "$left"
+done
+[ "$waited" -eq 0 ] || echo "remote-test-wait: 차례가 와서 시작 (기다린 지 $(( ($(date +%s) - wait_start) / 60 ))분)"
+# --- host lock end
 scratch="$HOME/${remote_dir}.scratch"
 # /tmp and /var/tmp: the full suite writes well over 8 GB of temp cities
 # (tmpfs overflowed), and productmetrics/managed-dolt tests accept a
@@ -167,8 +244,16 @@ vol_vartmp="plasma-city-vartmp-${remote_dir##*/}"
 # It is a cpuset (the last N cores), not a --cpus quota: a quota that runs
 # out stalls every thread for the rest of the 100 ms period, which breaks
 # the suite's timing assertions; on a cpuset we just share those cores.
+# Runs are serialized by the lock above, so no two test containers share
+# that cpuset any more.
 host_cpus=$(nproc)
 load_x100=$(awk -v n="$host_cpus" '{printf "%d", $1 * 100 / n}' /proc/loadavg)
+if [ "$waited" -eq 1 ]; then
+  # The 1-minute load average still counts the run we just waited for;
+  # sample the run queue for 10 s instead.
+  load_x100=$(for _ in 1 2 3 4 5 6 7 8 9 10; do awk '/^procs_running/ {print $2 - 1}' /proc/stat; sleep 1; done |
+    awk -v n="$host_cpus" '{s += $1} END {printf "%d", s * 100 / NR / n}')
+fi
 half_cpus=$(( host_cpus / 2 ))
 [ "$load_x100" -ge 150 ] && half_cpus=$(( host_cpus * 3 / 8 ))
 [ "$load_x100" -ge 250 ] && half_cpus=$(( host_cpus / 4 ))
@@ -403,6 +488,16 @@ elapsed=$(( $(date +%s) - start ))
 if [ "$keep" -eq 0 ]; then
   # Tests leave read-only dirs (Go module copies) under the scratch temp dirs.
   host_cmd "chmod -R u+w ~/${remote_dir} ~/${remote_dir}.scratch 2>/dev/null; rm -rf ~/${remote_dir} ~/${remote_dir}.scratch; docker volume rm -f plasma-city-tmp-${short}-${mode} plasma-city-vartmp-${short}-${mode} >/dev/null" || true
+fi
+
+# Gave up waiting for the host: nothing ran, so there is no result to post.
+if timeout_line=$(grep -a -m1 '^remote-test-wait-timeout:' "$log"); then
+  msg="remote-test: ${host}에서 앞 시험을 ${wait_minutes}분 기다리다 그만뒀습니다 (시험은 돌지 않음): ${timeout_line#remote-test-wait-timeout: }"
+  echo "$msg" >&2
+  if [ -n "${REMOTE_TEST_SUMMARY_FILE:-}" ]; then
+    printf '### remote-test: FAIL (host busy)\n\n%s\n' "$msg" > "$REMOTE_TEST_SUMMARY_FILE"
+  fi
+  exit 4
 fi
 
 fails=$(grep -aE -- '^--- FAIL|^FAIL\s|^panic: test timed out' "$log" | sort -u | head -60 || true)

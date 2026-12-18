@@ -477,8 +477,11 @@ PR. The full suite runs once a night instead of on every PR.
    - `--full` runs unit, the `cmd/pc` process suite
      (`make test-cmd-gc-process-parallel`) and every integration shard
      (`make test-integration-shards-parallel`). About an hour; it is the
-     nightly run, use it by hand only when you want that coverage before a
-     merge.
+     nightly run (03:00 KST). From 07:00 to 24:00 KST the script refuses it
+     ("전체 시험은 밤 03:00에 돌아요. affected로 돌리세요") unless a person
+     asked for it explicitly: `--full --force-daytime` (or
+     `REMOTE_TEST_FORCE_DAYTIME=1`). Agents do not add `--force-daytime` on
+     their own; PRs are checked with the default affected run.
    - `--target <make-target>` runs one target instead (e.g.
      `--target test-cmd-gc-process`).
    - Or on the Mac: `TMPDIR=$(getconf DARWIN_USER_TEMP_DIR) go test -count=1
@@ -507,10 +510,18 @@ tests run only in the `cmd-pc` process suite or the integration shards (e.g.
 `TestTutorial01` skips under `PC_FAST_UNIT`), so a PR's affected-package run
 can pass while the nightly run catches them.
 
-calabii and calabii-02 are shared company servers: run one `remote-test` at
-a time per host and do not add load on purpose. The script caps the
-container at half the host's cores and the sharded phases at that many jobs
-(fewer when memory or load is tight).
+calabii and calabii-02 are shared company servers, so `remote-test` runs one
+test at a time per host and the script enforces it: the host side takes
+`/tmp/plasma-remote-test.lock` (`flock`) before starting its container, and
+the nightly run goes through the same lock. A second run waits, printing
+`remote-test-wait: 앞 시험 끝나기 기다림 (<who> · <N>분째; ...)`; it also
+waits while a `plasma-city-test-*` container started without the lock (an
+older copy of the script) is running. After `REMOTE_TEST_WAIT_MINUTES`
+(default 60) of waiting it gives up, exits 4 and posts nothing. Do not work
+around the queue (stopping someone's container, running the steps by hand);
+wait, use the other host, or run on the Mac. The script caps the container at half the host's cores (a
+cpuset no other test container shares, since runs are serialized) and the
+sharded phases at that many jobs (fewer when memory or load is tight).
 
 Not run by `remote-test` (they need a service outside the container):
 
