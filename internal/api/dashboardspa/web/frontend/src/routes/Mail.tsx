@@ -15,6 +15,7 @@ import { type TableColumn } from '../components/Table';
 import { AgentPanel } from '../components/AgentPanel';
 import { ComposeModal } from '../components/mail/ComposeModal';
 import { MailPartyName } from '../components/mail/MailPartyName';
+import { MailProgressLine } from '../components/mail/MailProgressLine';
 import { ThreadMessage } from '../components/mail/ThreadMessage';
 import { AttachmentDrop } from '../components/mail/AttachmentDrop';
 import type { ComposeSeed } from '../components/mail/ComposeModal';
@@ -760,6 +761,7 @@ export function MailPage() {
               }
             >
               <div className="space-y-6">
+                <MailProgressLine message={threadFor} />
                 {threadLoading ? (
                   <p className="text-fg-muted italic">{MAIL.loadingThread}</p>
                 ) : threadItems.length === 0 ? (

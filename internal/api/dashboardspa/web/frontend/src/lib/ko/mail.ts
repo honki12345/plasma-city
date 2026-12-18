@@ -181,3 +181,18 @@ export const MAIL_FORWARD = {
   at: (when: string) => `날짜: ${when}`,
   subjectLine: (subject: string) => `제목: ${subject}`,
 } as const;
+
+/** 메일 상세 본문 맨 위 「진행 단계」 한 줄(카드 번호가 있는 메일). */
+export const MAIL_PROGRESS = {
+  label: '진행 단계',
+  hint: '누르면 카드 탭',
+  open: (id: string) => `요청 ${id}의 카드 탭 열기`,
+  state: {
+    done: '지남',
+    skip: '건너뜀',
+    now: '지금',
+    todo: '아직',
+  } as Record<string, string>,
+  dotAria: (lane: string, state: string, note: string | undefined) =>
+    note === undefined ? `${lane} ${state}` : `${lane} ${state} · ${note}`,
+};

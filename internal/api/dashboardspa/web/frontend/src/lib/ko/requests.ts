@@ -41,6 +41,12 @@ export const REQUESTS = {
   } as Record<string, string>,
   stripAria: (lane: string, state: string) => `${lane} ${state}`,
 
+  // 메일 상세 맨 위 「진행 단계」 한 줄(점 아래 한 마디)
+  mailRound: (n: number) => `${n}회차`,
+  mailRoundPassed: (n: number) => `${n}회차 통과`,
+  mailRoundStopped: (n: number) => `${n}회차·멈춤`,
+  mailStopped: '멈춤',
+
   // 줄 둘째 줄(왜)
   waitKindWord: {
     approve: '승인 기다림',

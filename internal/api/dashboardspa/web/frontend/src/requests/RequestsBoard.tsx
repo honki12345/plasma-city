@@ -19,7 +19,6 @@ import { REQUESTS } from '../lib/ko/requests';
 import { fetchSupervisorBead, listSupervisorBeads } from '../supervisor/beadReads';
 import { supervisorApi } from '../supervisor/client';
 import { listSupervisorSessions } from '../supervisor/sessionReads';
-import { parseRuleList } from '../workflowRules/model';
 import {
   buildPath,
   buildRequestBoard,
@@ -35,6 +34,7 @@ import {
   primaryMember,
   requestIdOf,
   roleName,
+  runInfosOf,
   verdictPlain,
   type DotKind,
   type LaneState,
@@ -87,14 +87,7 @@ export function RequestsBoard() {
   const now = useNow();
   const nowMs = Math.floor(now / 60_000) * 60_000;
 
-  const runs = useMemo<RunInfo[]>(() => {
-    const out: RunInfo[] = [];
-    for (const f of rules.data?.formulas ?? []) {
-      const list = parseRuleList(f.rules);
-      for (const card of f.cards ?? []) out.push({ card, steps: f.steps ?? [], rules: list });
-    }
-    return out;
-  }, [rules.data]);
+  const runs = useMemo<RunInfo[]>(() => runInfosOf(rules.data), [rules.data]);
   const context = useMemo(
     () =>
       board.data?.context === undefined

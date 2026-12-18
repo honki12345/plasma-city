@@ -36,6 +36,16 @@ function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/** Card ids in a mail, subject first then body, each once (the mail's own id left out). */
+export function mailCardIds(mail: { id: string; subject: string; body: string }): string[] {
+  const prefix = beadPrefixOf(mail.id);
+  if (prefix === null) return [];
+  const ids = [mail.subject, mail.body].flatMap((text) =>
+    splitMailLinks(text, prefix).flatMap((p) => (p.kind === 'bead' ? [p.id] : [])),
+  );
+  return [...new Set(ids)].filter((id) => id !== mail.id);
+}
+
 export function splitMailLinks(text: string, beadPrefix: string | null): MailTextPart[] {
   const bead = beadPrefix
     ? `|(?<![\\w/-])(${escapeRe(beadPrefix)}-(?:wisp-)?[a-z0-9]{3,8}(?:\\.\\d+)*)(?![\\w-])`

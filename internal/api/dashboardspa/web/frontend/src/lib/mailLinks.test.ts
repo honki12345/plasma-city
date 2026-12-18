@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beadPrefixOf, splitMailLinks } from './mailLinks';
+import { beadPrefixOf, mailCardIds, splitMailLinks } from './mailLinks';
 
 describe('splitMailLinks', () => {
   it('finds web addresses and same-city card numbers, leaving punctuation outside', () => {
@@ -30,11 +30,29 @@ describe('splitMailLinks', () => {
 
   it('does not take words, paths, or other prefixes for card numbers', () => {
     const parts = splitMailLinks('re-test /tmp/vf/ca-mn1u-result.md gc-abcd ca-vdwz-x', 'ca');
-    expect(parts).toEqual([{ kind: 'text', text: 're-test /tmp/vf/ca-mn1u-result.md gc-abcd ca-vdwz-x' }]);
+    expect(parts).toEqual([
+      { kind: 'text', text: 're-test /tmp/vf/ca-mn1u-result.md gc-abcd ca-vdwz-x' },
+    ]);
   });
 
   it('reads the card prefix from the mail id', () => {
     expect(beadPrefixOf('ca-wisp-ed77y')).toBe('ca');
     expect(beadPrefixOf('nohyphen')).toBeNull();
+  });
+});
+
+describe('mailCardIds', () => {
+  it('lists card ids subject first, once each, without the mail itself', () => {
+    expect(
+      mailCardIds({
+        id: 'ca-wisp-ed77y',
+        subject: '핫픽스승인: ca-vdwz 굵게',
+        body: '카드 ca-kb3h · 다시 ca-vdwz · 이 메일 ca-wisp-ed77y',
+      }),
+    ).toEqual(['ca-vdwz', 'ca-kb3h']);
+  });
+
+  it('finds nothing in a mail without card ids', () => {
+    expect(mailCardIds({ id: 'ca-wisp-1', subject: '안녕', body: '본문' })).toEqual([]);
   });
 });

@@ -23,6 +23,7 @@ import type {
   WorkflowCard,
   WorkflowCardStep,
   WorkflowRuleStep,
+  WorkflowRulesResponse,
 } from 'gas-city-dashboard-shared/pc-supervisor';
 import {
   beadAttentionRow,
@@ -35,7 +36,7 @@ import { elapsedSince, formatElapsedFine } from '../attention/elapsed';
 import { waitReasonOf, type WaitKind, type WaitReason } from '../attention/waitReason';
 import { ATTENTION } from '../lib/ko/attention';
 import { REQUESTS } from '../lib/ko/requests';
-import type { RuleList } from '../workflowRules/model';
+import { parseRuleList, type RuleList } from '../workflowRules/model';
 
 // ── lanes ───────────────────────────────────────────────────────────────────
 
@@ -145,6 +146,16 @@ export interface RunInfo {
   rules: RuleList | null;
 }
 
+/** Every run in a GET /workflow-rules read, with its formula's steps and rule list. */
+export function runInfosOf(data: WorkflowRulesResponse | undefined): RunInfo[] {
+  const out: RunInfo[] = [];
+  for (const f of data?.formulas ?? []) {
+    const list = parseRuleList(f.rules);
+    for (const card of f.cards ?? []) out.push({ card, steps: f.steps ?? [], rules: list });
+  }
+  return out;
+}
+
 /** "ca-wuy.1" → "ca-wuy": a child card's run belongs to its request. */
 export function requestIdOf(cardId: string): string {
   const dot = cardId.indexOf('.');
@@ -194,6 +205,108 @@ export function laneStrip(run: RunInfo | undefined): LaneState[] {
     if (first >= 0) states[first] = 'now';
   }
   return states;
+}
+
+// ── 메일 상세의 「진행 단계」 한 줄 ─────────────────────────────────────────
+
+export type MailProgressState = 'done' | 'skip' | 'now' | 'todo';
+
+export interface MailProgressDot {
+  /** Lane name (접수 · 조사 · … · 정리). */
+  name: string;
+  state: MailProgressState;
+  /** How many rounds this lane ran, when 2 or more (shown in the dot). */
+  rounds?: number;
+  /** One word under the dot (「2회차 통과」, 「멈춤」). */
+  note?: string;
+  /** The run stopped here (a check loop gave up). */
+  stopped?: boolean;
+}
+
+export interface MailProgress {
+  /** The request card the line opens in the cards tab. */
+  requestId: string;
+  dots: MailProgressDot[];
+}
+
+/** The run a card id in a mail points at: a step bead, a run root, the card, else the request's runs. */
+function runForCardId(id: string, runs: readonly RunInfo[]): RunInfo | undefined {
+  const exact = runs.filter(
+    (r) =>
+      r.card.root === id || r.card.card === id || (r.card.steps ?? []).some((s) => s.bead === id),
+  );
+  if (exact.length > 0) return currentRun(exact);
+  return currentRun(runsOf(requestIdOf(id), runs));
+}
+
+/** The most rounds any work step of each lane ran (verify/review rounds, retried steps). */
+function laneRounds(run: RunInfo): number[] {
+  const rounds = Array.from({ length: LANE_COUNT }, () => 0);
+  for (const entry of run.card.steps ?? []) {
+    if (entry.outcome === 'skipped' || entry.attempt === undefined) continue;
+    if (!isWorkStep(entry.step, run.steps) || helperOf(entry.step, run.steps) !== undefined) {
+      continue;
+    }
+    const lane = stepLane(entry.step, run.steps);
+    if (lane < 0) continue;
+    rounds[lane] = Math.max(rounds[lane] ?? 0, Number(entry.attempt));
+  }
+  return rounds;
+}
+
+/**
+ * 「진행 단계」 for a mail: the first card id in the mail (subject first) that
+ * belongs to a workflow run gives the run; its 7 lanes read 지난(파랑) ·
+ * 건너뜀(점선) · 지금(자주) · 아직(회색). A lane that ran twice or more carries
+ * the round count. null when no id in the mail belongs to a run.
+ */
+export function mailProgress(
+  cardIds: readonly string[],
+  runs: readonly RunInfo[],
+): MailProgress | null {
+  for (const id of cardIds) {
+    const run = runForCardId(id, runs);
+    if (run === undefined || run.card.card === undefined) continue;
+    const strip = laneStrip(run);
+    const rounds = laneRounds(run);
+    const dots = strip.map((state, lane): MailProgressDot => {
+      const name = REQUESTS.lanes[lane] ?? '';
+      const n = rounds[lane] ?? 0;
+      const many = n >= 2 ? { rounds: n } : {};
+      switch (state) {
+        case 'fail':
+          return {
+            name,
+            state: 'now',
+            stopped: true,
+            ...many,
+            note: n >= 2 ? REQUESTS.mailRoundStopped(n) : REQUESTS.mailStopped,
+          };
+        case 'now':
+        case 'wait':
+          return {
+            name,
+            state: 'now',
+            ...many,
+            ...(n >= 2 ? { note: REQUESTS.mailRound(n) } : {}),
+          };
+        case 'done':
+          return {
+            name,
+            state: 'done',
+            ...many,
+            ...(n >= 2
+              ? { note: lane === VR_LANE ? REQUESTS.mailRoundPassed(n) : REQUESTS.mailRound(n) }
+              : {}),
+          };
+        case 'skip':
+        case 'todo':
+          return { name, state };
+      }
+    });
+    return { requestId: requestIdOf(run.card.card), dots };
+  }
+  return null;
 }
 
 function firstLaneWith(strip: readonly LaneState[], ...wanted: LaneState[]): number {

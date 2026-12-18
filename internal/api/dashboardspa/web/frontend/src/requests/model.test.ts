@@ -18,6 +18,7 @@ import {
   isRequestCard,
   kstClock,
   laneStrip,
+  mailProgress,
   primaryMember,
   type RunInfo,
 } from './model';
@@ -816,5 +817,47 @@ describe('buildPath (지나온 길)', () => {
     ]);
     expect(items[3]?.dot).toBe('fail');
     expect(items[4]?.text).toBe('검증·리뷰에서 순서표가 실패로 끝남');
+  });
+});
+
+describe('mailProgress (메일 상세 「진행 단계」)', () => {
+  it('reads the run a step card in the subject belongs to: 2+ rounds carry the count', () => {
+    const progress = mailProgress(['ca-vdwz'], [kb3hRun()]);
+    expect(progress?.requestId).toBe('ca-kb3h');
+    expect(progress?.dots.map((d) => d.state)).toEqual([
+      'done',
+      'skip',
+      'skip',
+      'done',
+      'done',
+      'now',
+      'todo',
+    ]);
+    expect(progress?.dots[4]).toMatchObject({ name: '검증·리뷰', rounds: 3, note: '3회차 통과' });
+    expect(progress?.dots[3]?.rounds).toBeUndefined();
+  });
+
+  it('finds the run by the request card and by a child card', () => {
+    expect(mailProgress(['ca-kb3h'], [kb3hRun()])?.requestId).toBe('ca-kb3h');
+    const child = run({ root: 'ca-8ziw', card: 'ca-wuy.1' }, [
+      step('intake-work', 'b1', 'closed', '08:00:00', { attempt: 1, outcome: 'pass' }),
+    ]);
+    expect(mailProgress(['ca-wuy.1'], [child])?.requestId).toBe('ca-wuy');
+  });
+
+  it('marks where a run stopped as now, with the rounds and 멈춤', () => {
+    const failed = run({ root: 'ca-8ziw', card: 'ca-wuy.1', status: 'closed', outcome: 'fail' }, [
+      step('intake-work', 'b1', 'closed', '08:00:00', { attempt: 1, outcome: 'pass' }),
+      step('implement-work', 'b2', 'closed', '08:10:00', { attempt: 1, outcome: 'pass' }),
+      step('verify', 'b3', 'closed', '08:20:00', { attempt: 3, outcome: 'fail' }),
+      step('vr-loop', 'b4', 'closed', '08:21:00', { outcome: 'fail' }),
+    ]);
+    const dots = mailProgress(['ca-wuy.1'], [failed])?.dots ?? [];
+    expect(dots[4]).toMatchObject({ state: 'now', stopped: true, rounds: 3, note: '3회차·멈춤' });
+  });
+
+  it('is null when no id in the mail belongs to a run', () => {
+    expect(mailProgress(['ca-zzzz', 'ca-wisp-ed77y'], [kb3hRun()])).toBeNull();
+    expect(mailProgress([], [kb3hRun()])).toBeNull();
   });
 });
