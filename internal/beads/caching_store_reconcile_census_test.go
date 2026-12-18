@@ -102,6 +102,14 @@ func TestMergeOracleFieldCoverage(t *testing.T) {
 		"lifecycleMu": true, "lifecycleWG": true, "cancelFn": true, "stopCh": true,
 		"stopped": true, "latencyWindow": true, "latencyDriverActive": true,
 		"applyEventBeforeCommitForTest": true,
+		// lastScanAt dates the first reconcile's backstop; only Prime and
+		// PrimeActive write it, never the merge seam.
+		"lastScanAt": true,
+		// unannouncedCreates / recentCreateAnnounced / hasUnannouncedCreates
+		// are an announcement queue for creates a read or write saw first,
+		// not cache state; the merge seam never queues (it announces its own
+		// creates) and only evictLocked drops an entry.
+		"unannouncedCreates": true, "recentCreateAnnounced": true, "hasUnannouncedCreates": true,
 		// readyProjectionDegraded is a one-way capability latch about the
 		// BACKING STORE, set by applyReadyProjection before the seam runs and
 		// never touched by mergeSnapshotLocked. It routes readiness reads to the

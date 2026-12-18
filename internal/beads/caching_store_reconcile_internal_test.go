@@ -875,3 +875,85 @@ func TestUnchangedStatusEventDoesNotReopenTheReconcileLoop(t *testing.T) {
 		t.Fatalf("a real status change left %s's ready projection stale", dependent.ID)
 	}
 }
+
+// TestNextReconcileDelayIsNotStarvedByWrites pins the first reconcile's
+// backstop on the last full scan (gastownhall/gascity#6619, fixed upstream in
+// #7873). A busy city store is written through the cache more often than once
+// per reconcile interval; when lastFreshAt dated the backstop, those writes
+// pushed the first reconcile back forever, so a bead another process wrote
+// (pc bd create, pc bd gate create --type=human) never got its bead.created
+// and the core notify-on-human-gate-creation order never mailed.
+func TestNextReconcileDelayIsNotStarvedByWrites(t *testing.T) {
+	t.Parallel()
+
+	backing := NewMemStore()
+	busy, err := backing.Create(Bead{Title: "busy"})
+	if err != nil {
+		t.Fatalf("create busy: %v", err)
+	}
+	var (
+		mu      sync.Mutex
+		created []string
+	)
+	c := NewCachingStoreForTest(backing, func(eventType, beadID string, _ json.RawMessage) {
+		if eventType == "bead.created" {
+			mu.Lock()
+			created = append(created, beadID)
+			mu.Unlock()
+		}
+	})
+	if err := c.Prime(context.Background()); err != nil {
+		t.Fatalf("Prime: %v", err)
+	}
+
+	// The prime is older than the reconcile interval; a write lands now.
+	c.mu.Lock()
+	c.lastScanAt = time.Now().Add(-(cacheReconcileIntervalSmall + 10*time.Second))
+	c.mu.Unlock()
+	if err := c.SetMetadata(busy.ID, "write", "1"); err != nil {
+		t.Fatalf("write through cache: %v", err)
+	}
+	if delay := c.nextReconcileDelay(time.Now()); delay != 0 {
+		t.Fatalf("nextReconcileDelay = %v after a write, want 0: the prime is the last full scan and it is past the interval", delay)
+	}
+
+	// A gate another process writes straight to the backing store is
+	// announced by the reconcile that is now due.
+	gate, err := backing.Create(Bead{Title: "[결정] 시험", Type: "gate"})
+	if err != nil {
+		t.Fatalf("create gate behind the cache: %v", err)
+	}
+	c.runReconciliation()
+	mu.Lock()
+	got := append([]string(nil), created...)
+	mu.Unlock()
+	found := false
+	for _, id := range got {
+		if id == gate.ID {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("bead.created for %s not announced by the reconcile; created=%v", gate.ID, got)
+	}
+	if delay := c.nextReconcileDelay(time.Now()); delay <= 0 {
+		t.Fatalf("nextReconcileDelay = %v right after a reconcile, want the interval", delay)
+	}
+}
+
+// TestNextReconcileDelayFirstScanDatesFromPrime pins that, before the first
+// reconcile, a fresh write does not move the backstop off the prime.
+func TestNextReconcileDelayFirstScanDatesFromPrime(t *testing.T) {
+	t.Parallel()
+
+	c := NewCachingStoreForTest(NewMemStore(), nil)
+	c.state = cacheLive
+	c.lastScanAt = time.Unix(100, 0)
+	c.lastFreshAt = time.Unix(129, 0) // a write a second before now
+	if got := c.nextReconcileDelay(time.Unix(130, 0)); got != 0 {
+		t.Fatalf("nextReconcileDelay = %s, want 0: dated from the prime at 100, not the write at 129", got)
+	}
+	if got := c.nextReconcileDelay(time.Unix(110, 0)); got != 20*time.Second {
+		t.Fatalf("nextReconcileDelay = %s, want 20s from the prime", got)
+	}
+}

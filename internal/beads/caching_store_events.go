@@ -255,6 +255,9 @@ func (c *CachingStore) applyEvent(eventType string, payload json.RawMessage, dep
 	mutated := false
 	switch eventType {
 	case "bead.created":
+		// The create is on the bus already; a read that queued it must not
+		// announce it again.
+		c.dropQueuedCreateLocked(b.ID)
 		if _, exists := c.beads[b.ID]; !exists {
 			c.noteMutationLocked(b.ID)
 			// OC-3: absorb installs the row before updateEventDepsLocked, whose
@@ -743,6 +746,9 @@ func decodeCacheEvent(payload json.RawMessage) (Bead, map[string]json.RawMessage
 // announced before this change. A drain racing on another goroutine emits
 // after unlocking, so its close can still follow this change on the stream.
 func (c *CachingStore) notifyChange(eventType string, b Bead) {
+	// A create another process made is announced before anything this
+	// notification says about the same row.
+	c.announceUnannouncedCreates()
 	c.announceUnannouncedCloses()
 	c.emitChange(eventType, b)
 }

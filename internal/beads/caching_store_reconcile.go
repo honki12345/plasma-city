@@ -276,7 +276,18 @@ func (c *CachingStore) nextReconcileDelay(now time.Time) time.Duration {
 		return 0
 	}
 
+	// Only full scans date the backstop. Until the first reconcile that is
+	// the last Prime/PrimeActive (lastScanAt), never lastFreshAt: every local
+	// write and absorbed event moves lastFreshAt, so a busy city store would
+	// push its first reconcile back forever, and every bead another process
+	// wrote (pc bd create, bd gate create, agents running bd) would stay
+	// unannounced — no bead.created, so event-driven orders such as
+	// notify-on-human-gate-creation never fire (gastownhall/gascity#6619,
+	// fixed upstream in #7873).
 	lastFullScanAt := c.stats.LastReconcileAt
+	if lastFullScanAt.IsZero() {
+		lastFullScanAt = c.lastScanAt
+	}
 	if lastFullScanAt.IsZero() {
 		lastFullScanAt = c.lastFreshAt
 	}
