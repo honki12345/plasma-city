@@ -10,7 +10,6 @@ import type { BadgeSeverity } from '../../attention/compose';
 import { COMMON } from '../../lib/ko/common';
 import { RUN_MAP } from '../../lib/ko/runs';
 import { LaneCard } from './LaneCard';
-import { RunRulePathsContext, useRunRulePaths } from '../../workflowRules/useRunRulePaths';
 
 // Run phase-lane map (plasmacity-dashboard-0t6). Renders the snapshot's
 // runs source as a typographic block list — count summary up top,
@@ -47,18 +46,7 @@ const ACTIVE_LIST_ID = 'runs-active-list';
 // preview keeps the section ambient by default per DESIGN.md.
 const HISTORICAL_PREVIEW = 5;
 
-export function RunMap(props: RunMapProps) {
-  // One rule-path read for every card in the list (each card draws its own
-  // small phase line from it).
-  const paths = useRunRulePaths();
-  return (
-    <RunRulePathsContext.Provider value={paths}>
-      <RunMapBody {...props} />
-    </RunRulePathsContext.Provider>
-  );
-}
-
-function RunMapBody({ source, now, showHistory, attentionSeverity }: RunMapProps) {
+export function RunMap({ source, now, showHistory, attentionSeverity }: RunMapProps) {
   if (source.status === 'error') {
     return (
       <section>

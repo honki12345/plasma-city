@@ -3,22 +3,19 @@ title: "Workflow & Rules View"
 description: How the dashboard draws a formula as a workflow and how a pack exports its rule list.
 ---
 
-The dashboard's **워크플로·규칙** (workflow & rules) page draws, for each
-workflow formula installed in the city:
+`GET /v0/city/{cityName}/workflow-rules` (optionally `?formula=<name>`) answers,
+for each workflow formula installed in the city:
 
-> The page is no longer in the header menu; it stays reachable at
-> `/workflow-rules`. A pack that wants its own screen in the menu provides a
-> [pack tab](#pack-tabs) instead.
-
-- the authored steps as a flow — order (`needs`), `condition`, check/retry
-  loops with their `max_attempts`, `[steps.gate]` gates, and teardown steps;
+- the authored steps — order (`needs`), `condition`, check/retry loops with
+  their `max_attempts`, `[steps.gate]` gates, and teardown steps;
 - a rule table that the formula's pack exports (phase × verdict → action);
 - where every live run of the formula is right now (current step, attempt,
   waiting on a human gate).
 
-Nothing on the page is specific to a pack. The flow comes from the formula
-TOML; the rule table comes from a script the pack ships. The data is served by
-`GET /v0/city/{cityName}/workflow-rules` (optionally `?formula=<name>`).
+Nothing in it is specific to a pack. The flow comes from the formula TOML; the
+rule table comes from a script the pack ships. The dashboard's built-in screens
+(진행 / Runs and its detail) stay the upstream ones; a pack that wants to draw
+its rules provides a [pack tab](#pack-tabs).
 
 ## Which formulas are shown
 
@@ -38,9 +35,9 @@ The path resolves like `description_file`: `../assets/...` through the formula
 layers (a higher layer can shadow it), anything else relative to the formula
 file. The supervisor runs the script with the city runtime environment
 (`PC_CITY`, `PC_CITY_PATH`, ...), no stdin, a 10 second timeout and a 1 MiB
-output cap, every time the page refreshes. The script must print one JSON
-object to stdout and exit 0. On failure the page still draws the flow and shows
-the error instead of the table (`rules_error`).
+output cap, on every request. The script must print one JSON object to stdout
+and exit 0. On failure the answer still carries the flow and reports the error
+instead of the table (`rules_error`).
 
 Because the script runs on each refresh, a rule change that the script reads
 from disk shows up without restarting the city.
@@ -94,9 +91,8 @@ Unknown fields are ignored; malformed rows are dropped.
 ### Linking steps to rule rows
 
 Give a step the metadata keys `rules.phase` and `rules.done` (the verdict that
-completes it). The flow then shows a link on that step that opens the matching
-phase in the rule table, and a gate on that step shows the matching
-`gates[]` approval phrase. These keys are plain step metadata (not `pc.*`), so
+completes it). The answer then links that step to the matching phase in the
+rule table, and a gate on that step to the matching `gates[]` approval phrase. These keys are plain step metadata (not `pc.*`), so
 they reach the step's bead and workers can read them too.
 
 ### Where a card is
@@ -109,22 +105,11 @@ or `review.verdict` metadata, whichever is set.
 
 ## Pack tabs
 
-A pack can put a screen of its own into the dashboard: one complete HTML
-document that a pack script prints. The screen belongs to the runs of the
-formula that declares it, so it opens inside the 진행 (Runs) tab, under its
-「규칙 전체 보기」 sub-view (`/runs?view=rules`, one switch button per
-declaration, label as declared), not as a header entry. The document is shown
-in a sandboxed iframe that stretches to the content width and scrolls inside
-itself. `/pack-tab/<id>` still shows it alone, by URL.
-
-Next to the pack screen, 「판정 사전」 (`/runs?view=rules&part=dict`) lists the
-pack rule list (`rules_describe`) grouped by action group — verdict, phase
-(or 공통), its note, the action it goes to and whether that action is a
-person's — with each action's note under its name. A run's detail page
-(`/runs/<id>`) adds 「규칙표 흐름」: the run's place in the rule list's phase
-order and, per passed or current phase, the verdict, the rule row for it and
-where it sent the card (from the same `GET /workflow-rules` answer). All of it
-is read only.
+A pack can put a screen of its own into the dashboard header: one complete
+HTML document that a pack script prints. The dashboard adds one tab per
+declaration (dashed outline, label as declared) at `/pack-tab/<id>` and shows
+the document there in a sandboxed iframe that fills the space under the
+header and scrolls inside itself.
 
 ### Declaring a tab
 
@@ -133,7 +118,7 @@ In the formula's `[metadata]`:
 ```toml
 [metadata]
 dashboard_tab = "../assets/ui/ruleboard.sh"  # prints one HTML document
-dashboard_tab_label = "업무 진행 규칙"          # label (default: the id)
+dashboard_tab_label = "업무 진행 규칙"          # header label (default: the id)
 dashboard_tab_id = "routing-rules"           # URL id (default: the formula name)
 ```
 

@@ -16,7 +16,6 @@ import { RelatedEntities } from '../components/RelatedEntities';
 import { BeadDetailModal } from '../components/BeadDetailModal';
 import { FormulaRunDiagram } from '../components/run/FormulaRunDiagram';
 import { FormulaRunTabs } from '../components/run/FormulaRunTabs';
-import { RunRulesFlow } from '../components/run/RunRulesFlow';
 import { StageLadder } from '../components/run/StageLadder';
 import { useNow } from '../contexts/NowContext';
 import { useGcEventRefresh } from '../hooks/useGcEvents';
@@ -222,12 +221,6 @@ export function FormulaRunDetailPage() {
           <RunMetadata detail={readyRun.detail} />
           <StageLadder stages={readyRun.detail.stages} label={readyRun.detail.title} />
           <FormulaRunPartialNotice detail={readyRun.detail} />
-          <RunRulesFlow
-            rootBeadId={readyRun.detail.rootBeadId}
-            formulaName={
-              readyRun.detail.formula.kind === 'known' ? readyRun.detail.formula.name : undefined
-            }
-          />
           <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(22rem,1.05fr)]">
             <FormulaRunDiagram
               detail={readyRun.detail}

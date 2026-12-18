@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import {
   PC_EVENT_PREFIX,
@@ -11,7 +11,7 @@ import { setActiveCity } from '../api/cityBase';
 import { invalidateKey } from '../api/cache';
 import { AttentionProvider } from '../attention/context';
 import type { AttentionContributor } from '../attention/compose';
-import { RUNS, RUN_MAP, RUNS_VIEW } from '../lib/ko/runs';
+import { RUNS, RUN_MAP } from '../lib/ko/runs';
 import { RunsPage } from './Runs';
 import { RunSummaryProvider } from '../runs/runSummarySubscription';
 import { MemoryRouter } from 'react-router-dom';
@@ -38,10 +38,6 @@ import {
 //     upstream-load protection).
 //   - The SSE callback no-ops when runs.status !== 'fresh' so
 //     fixture-fallback mode isn't hammered (architect H1).
-
-vi.mock('../components/run/RulesFullView', () => ({
-  RulesFullView: () => <p>규칙 전체 화면</p>,
-}));
 
 vi.mock('../supervisor/runSummary', () => ({
   loadSupervisorRunSummaryPreviewSource: vi.fn(),
@@ -822,27 +818,3 @@ function deferred<T>() {
   });
   return { promise, resolve, reject };
 }
-
-describe('RunsPage — 「규칙 전체 보기」 sub-view', () => {
-  it('switches between the run list and the whole rule screen with ?view=rules', async () => {
-    mount();
-    await waitForMount();
-    const nav = screen.getByRole('navigation', { name: RUNS_VIEW.switchAria });
-    const runsTab = within(nav).getByRole('button', { name: RUNS_VIEW.runs });
-    const rulesTab = within(nav).getByRole('button', { name: RUNS_VIEW.rules });
-    expect(runsTab.getAttribute('aria-current')).toBe('page');
-    expect(screen.queryByText('규칙 전체 화면')).toBeNull();
-
-    act(() => rulesTab.click());
-    expect(await screen.findByText('규칙 전체 화면')).toBeTruthy();
-    expect(rulesTab.getAttribute('aria-current')).toBe('page');
-
-    act(() => runsTab.click());
-    await waitFor(() => expect(screen.queryByText('규칙 전체 화면')).toBeNull());
-  });
-
-  it('opens straight on the rule screen from a /runs?view=rules link', async () => {
-    mount('/runs?view=rules');
-    expect(await screen.findByText('규칙 전체 화면')).toBeTruthy();
-  });
-});
