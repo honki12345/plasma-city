@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReadOnlyProvider } from '../../contexts/ReadOnlyContext';
 import { setActiveCity } from '../../api/cityBase';
 import { MAIL_COMPOSE, MAIL_DRAFT } from '../../lib/ko/mail';
-import { ComposeModal } from './ComposeModal';
+import { ComposeModal, resetComposeRecipients } from './ComposeModal';
 
 const sendMock = vi.hoisted(() => vi.fn());
 const agentsMock = vi.hoisted(() => vi.fn());
@@ -68,6 +68,7 @@ describe('ComposeModal recipients', () => {
   beforeEach(() => {
     setActiveCity('test-city');
     window.localStorage.clear();
+    resetComposeRecipients();
     sendMock.mockReset();
     agentsMock.mockReset();
     sendMock.mockResolvedValue({ id: 'm1' });
@@ -151,7 +152,11 @@ describe('ComposeModal recipients', () => {
     fillAndSend();
 
     await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
-    expect(sendMock.mock.calls[0]?.[0].to).toBe('inbox.intake');
+    // 목록을 못 읽어도 기본 mayor 칸은 보이고 골라져 있다 — 직접 입력과 함께 보낸다.
+    expect(sendMock.mock.calls.map((call) => call[0].to).sort()).toEqual([
+      'inbox.intake',
+      'inbox.mayor',
+    ]);
   });
 
   it('keeps a half-written mail when the window is closed by mistake and clears it after sending', async () => {
@@ -225,7 +230,45 @@ describe('ComposeModal recipients', () => {
     expect((screen.getByRole('checkbox', { name: /mayor/ }) as HTMLInputElement).checked).toBe(false);
   });
 
-  it('opens a forward with the original mail and no default recipient', async () => {
+  it('picks mayor right away, before the agent list arrives', async () => {
+    agentsMock.mockReturnValue(new Promise(() => {}));
+    renderModal();
+
+    // 목록 응답이 없어도 창을 연 즉시 mayor 칸이 골라져 보인다(ca-nm3ng).
+    const mayor = screen.getByRole('checkbox', { name: /mayor/ }) as HTMLInputElement;
+    expect(mayor.checked).toBe(true);
+    fillAndSend();
+    await waitFor(() => expect(sendMock).toHaveBeenCalledTimes(1));
+    expect(sendMock.mock.calls[0]?.[0].to).toBe('inbox.mayor');
+  });
+
+  it('shows the remembered agent list immediately when the window opens again', async () => {
+    const onSent = renderModal(vi.fn(), false);
+    // 메일 화면에 들어오면 창을 열기 전에 목록을 미리 읽는다.
+    await waitFor(() => expect(agentsMock).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 0));
+
+    agentsMock.mockReturnValue(new Promise(() => {}));
+    onSent.setOpen(true);
+    expect((screen.getByRole('checkbox', { name: /mayor/ }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('checkbox', { name: /verifier/ }) as HTMLInputElement).checked).toBe(
+      false,
+    );
+  });
+
+  it('does not override a recipient the operator picked while the list was loading', async () => {
+    let resolveList: (v: unknown) => void = () => {};
+    agentsMock.mockReturnValue(new Promise((r) => (resolveList = r)));
+    renderModal();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /mayor/ }));
+    resolveList({ items: [agent('inbox.mayor', true), agent('inbox.verifier', false)] });
+    const verifier = (await screen.findByRole('checkbox', { name: /verifier/ })) as HTMLInputElement;
+    expect(verifier.checked).toBe(false);
+    expect((screen.getByRole('checkbox', { name: /mayor/ }) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('opens a forward with the original mail and mayor picked like a new mail', async () => {
     render(
       <ReadOnlyProvider readOnly={false}>
         <ComposeModal
@@ -238,8 +281,13 @@ describe('ComposeModal recipients', () => {
     );
     expect((await screen.findByLabelText(MAIL_COMPOSE.subject) as HTMLInputElement).value).toBe('전달: 원 제목');
     expect((screen.getByLabelText(MAIL_COMPOSE.body) as HTMLTextAreaElement).value).toContain('원 본문');
-    await screen.findByRole('checkbox', { name: /mayor/ });
+    // 전달도 받는 사람 기본값은 mayor(훈기님 요청 ca-nm3ng).
+    await screen.findByRole('checkbox', { name: /verifier/ });
     await new Promise((r) => setTimeout(r, 50));
-    expect(screen.getAllByRole('checkbox').filter((c) => (c as HTMLInputElement).checked)).toHaveLength(0);
+    const checked = screen
+      .getAllByRole('checkbox')
+      .filter((c) => (c as HTMLInputElement).checked) as HTMLInputElement[];
+    expect(checked).toHaveLength(1);
+    expect(checked[0]?.closest('label')?.title).toBe('inbox.mayor');
   });
 });
