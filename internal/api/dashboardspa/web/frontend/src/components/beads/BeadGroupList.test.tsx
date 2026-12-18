@@ -172,7 +172,10 @@ describe('BeadGroupList', () => {
   it('several rows can be open at once and a selected bead unfolds its row', async () => {
     renderList(vi.fn(), 'lonely');
     // Deep-linked loose bead: its row is open.
-    expect(await screen.findByText('lonely bead')).toBeTruthy();
+    const lonely = await screen.findByText('lonely bead');
+    // The 「따로 있는 비즈」 row shows the whole title too — no clamp / ellipsis.
+    expect(lonely.className).not.toMatch(/line-clamp|truncate/);
+    expect(lonely.className).toContain('break-words');
     fireEvent.click(screen.getByRole('button', { name: /카드 탭에 비즈 그래프를/ }));
     expect(await screen.findByRole('group')).toBeTruthy();
     expect(screen.getByText('lonely bead')).toBeTruthy();
