@@ -132,6 +132,39 @@ export async function listSupervisorBeadsAssignedTo(
   };
 }
 
+/** Metadata key a workflow's step beads carry, naming their workflow root. */
+const GROUP_ROOT_META_KEY = 'pc.root_bead_id';
+
+/**
+ * Every bead of one workflow, closed ones included (ca-l7x0z): the 카드 tab
+ * draws a dependency group whole when its row is expanded, while the board
+ * list itself stays open-only. One metadata-filtered read; the filter is
+ * re-applied here so an older supervisor that ignores `metadata` (and returns
+ * an unfiltered page) never pads the group with unrelated beads.
+ */
+export async function listSupervisorGroupBeads(
+  rootId: string,
+  signal?: AbortSignal,
+): Promise<SupervisorBead[]> {
+  const cityName = activeCityOrThrow('list supervisor group beads');
+  // The root itself does not name itself as root; read it by id alongside
+  // (best-effort — a missing root only drops its own box).
+  const [list, root] = await Promise.all([
+    supervisorApi().listBeads(
+      cityName,
+      { metadata: `${GROUP_ROOT_META_KEY}=${rootId}`, all: true, limit: BEADS_FETCH_LIMIT },
+      signal,
+    ),
+    supervisorApi()
+      .getBead(cityName, rootId)
+      .catch(() => null),
+  ]);
+  const steps = (list.items ?? []).filter(
+    (bead) => bead.metadata?.[GROUP_ROOT_META_KEY] === rootId,
+  );
+  return uniqueById(root === null ? steps : [root, ...steps]);
+}
+
 export async function fetchSupervisorBead(id: string): Promise<SupervisorBead> {
   const cityName = activeCityOrThrow('fetch supervisor bead');
   try {

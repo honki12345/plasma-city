@@ -141,13 +141,18 @@ afterEach(() => {
 });
 
 describe('BeadsPage', () => {
-  it('renders the kanban board by default with no board/list compatibility switch', async () => {
+  it('renders the dependency-group list (no status board) with no board/list switch', async () => {
     renderPage();
 
     await screen.findByRole('heading', { name: BEADS.title });
-    const board = await screen.findByRole('region', { name: PROJECT });
+    const groups = await screen.findByRole('list', { name: BEADS.groupsAria });
 
-    expect(board).not.toBeNull();
+    expect(groups).not.toBeNull();
+    // The old per-rig status board is gone (ca-l7x0z).
+    expect(screen.queryByRole('region', { name: PROJECT })).toBeNull();
+    // A bead with no dependency sits in the folded 「따로 있는 비즈」 row.
+    expect(screen.queryByText('Sample bead')).toBeNull();
+    await showSampleBead();
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: /view/i })).toBeNull();
     expect(screen.getByRole('button', { name: BEADS.newBead })).toBeTruthy();
@@ -156,7 +161,7 @@ describe('BeadsPage', () => {
   it('requests direct supervisor current engineering beads without type fan-out or closed history', async () => {
     renderPage();
 
-    await screen.findByText('Sample bead');
+    await showSampleBead();
 
     // One windowed read plus the dedicated in-progress leg (gp-6xd F1) —
     // never a per-type fan-out or a closed-history scan.
@@ -174,7 +179,7 @@ describe('BeadsPage', () => {
   it('refetches with all=true when the operator activates the closed status control', async () => {
     renderPage();
 
-    await screen.findByText('Sample bead');
+    await showSampleBead();
     expect(beadQueries.length).toBe(2);
     for (const query of beadQueries) {
       expect(query.has('all')).toBe(false);
@@ -205,7 +210,7 @@ describe('BeadsPage', () => {
   it('passes the selected rig to the generated supervisor bead query', async () => {
     renderPage();
 
-    await screen.findByText('Sample bead');
+    await showSampleBead();
     fireEvent.change(screen.getByLabelText(BEADS.rigFilterAria), {
       target: { value: 'east' },
     });
@@ -222,7 +227,7 @@ describe('BeadsPage', () => {
   it('lists only real rig names in the rig dropdown — no filesystem paths or non-rig dirs', async () => {
     renderPage();
 
-    await screen.findByText('Sample bead');
+    await showSampleBead();
     const select = (await screen.findByLabelText(BEADS.rigFilterAria)) as HTMLSelectElement;
     const optionLabels = Array.from(select.options).map((option) => option.textContent ?? '');
 
@@ -250,7 +255,7 @@ describe('BeadsPage', () => {
   it('creates and slings a bead directly through the supervisor API', async () => {
     renderPage();
 
-    await screen.findByText('Sample bead');
+    await showSampleBead();
     fireEvent.click(screen.getByRole('button', { name: BEADS.newBead }));
 
     const dialog = await screen.findByRole('dialog');
@@ -290,7 +295,7 @@ describe('BeadsPage', () => {
     agentFixture = [agent('west/mechanic', '/home/ds/west'), agent('inbox.mayor', '')];
     renderPage();
 
-    await screen.findByText('Sample bead');
+    await showSampleBead();
     fireEvent.click(screen.getByRole('button', { name: BEADS.newBead }));
 
     const dialog = await screen.findByRole('dialog');
@@ -326,7 +331,7 @@ describe('BeadsPage', () => {
     };
     renderPage();
 
-    await screen.findByText('Sample bead');
+    await showSampleBead();
     await screen.findByText(/ca-wisp-late의 살아 있는 세션 없음/);
     const readsBefore = sessionReads;
 
@@ -381,6 +386,13 @@ describe('BeadsPage', () => {
     });
   });
 });
+
+/** The sample bead has no dependency: unfold 「따로 있는 비즈」 and wait for it. */
+async function showSampleBead() {
+  const loose = await screen.findByRole('button', { name: new RegExp(BEADS.looseTitle) });
+  if (loose.getAttribute('aria-expanded') !== 'true') fireEvent.click(loose);
+  return screen.findByText('Sample bead');
+}
 
 function renderPage(path = '/beads') {
   return render(

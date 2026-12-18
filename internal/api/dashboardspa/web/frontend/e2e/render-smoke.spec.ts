@@ -48,6 +48,20 @@ import {
 } from '../src/lib/ko/common';
 import { gotoCityRoute } from './support/renderGuards';
 import { expect, test } from './support/fixtures';
+import type { Page } from '@playwright/test';
+
+/**
+ * Unfold every dependency-group row (and 「따로 있는 비즈」) on the 카드 tab —
+ * rows start folded (ca-l7x0z). Waits for the row list to render first.
+ */
+async function expandAllBeadRows(page: Page): Promise<void> {
+  const list = page.getByRole('list', { name: BEADS.groupsAria });
+  await expect(list).toBeVisible();
+  const folded = list.locator(':scope > li > button[aria-expanded="false"]');
+  for (let guard = 0; guard < 50 && (await folded.count()) > 0; guard++) {
+    await folded.first().click();
+  }
+}
 
 // Layer B render smoke (.dashport-plan/04-e2e.md): drive Chromium to each
 // dashboard route against the seeded fake supervisor (test/dashport/cmd/
@@ -151,6 +165,9 @@ test.describe('dashboard render smoke over the seeded corpus', () => {
   test('beads renders the seeded work bead', async ({ page }) => {
     await gotoCityRoute(page, CITY_BASE, '/beads');
     await expect(page.getByRole('heading', { name: BEADS.title, level: 1 })).toBeVisible();
+    // The tab lists dependency groups (ca-l7x0z); a bead with no dependency
+    // sits in the folded 「따로 있는 비즈」 row, so unfold every row first.
+    await expandAllBeadRows(page);
     // Exact id match so 'work-1' cannot be satisfied by a longer id substring.
     await expect(page.getByText(WORK_BEAD_ID, { exact: true }).first()).toBeVisible();
     // The seeded work bead's title renders on its card — proof the row, not just
@@ -299,6 +316,8 @@ test.describe('dashboard render smoke over the seeded corpus', () => {
     // the engineering-types board (routes/Beads.tsx, supervisor/beadReads.ts).
     // Exact id match so a longer id substring cannot satisfy it.
     await page.getByRole('button', { name: beadStatusLabel('closed') }).click();
+    // The step lives in its run's dependency group (ca-l7x0z): unfold the rows.
+    await expandAllBeadRows(page);
     await expect(page.getByText(COMPLETED_STEP_APPROVE, { exact: true }).first()).toBeVisible();
   });
 

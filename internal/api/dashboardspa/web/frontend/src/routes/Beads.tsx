@@ -7,7 +7,7 @@ import { useAttentionModel } from '../attention/context';
 import { inProgressCardNote } from '../attention/beadsNeedingAttention';
 import { resourceAttentionSeverity } from '../attention/routeHighlight';
 import { BeadAttentionPanel } from '../components/beads/BeadAttentionPanel';
-import { BeadBoardSection } from '../components/beads/BeadBoardSection';
+import { BeadGroupList } from '../components/beads/BeadGroupList';
 import { BeadDetailModal } from '../components/BeadDetailModal';
 import { Button } from '../components/Button';
 import { FilterChips } from '../components/FilterChips';
@@ -18,6 +18,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { useNow } from '../contexts/NowContext';
 import { READ_ONLY_CONTROL_TITLE, ReadOnlyBadge, useReadOnly } from '../contexts/ReadOnlyContext';
 import { buildBeadGraph } from '../lib/beadGraph';
+import { groupBeads } from '../lib/beadGroups';
 import { beadStatusLabel } from '../lib/ko/common';
 import { BEADS } from '../lib/ko/beads';
 import { resolveRigName, rigNameOptions } from '../lib/rigNames';
@@ -31,7 +32,6 @@ import { listSupervisorRigs } from '../supervisor/rigReads';
 import { closeSupervisorBead, createAndSlingSupervisorBead } from '../supervisor/beadWrites';
 import { listSupervisorSessions } from '../supervisor/sessionReads';
 
-const EMPTY_IDS: ReadonlySet<string> = new Set();
 const RIG_FILTER_ALL = '';
 const CLOSED_CHIP_ID = 'closed';
 // The board's refresh is a full list refetch (~1.3MB on a busy city). A busy
@@ -89,6 +89,9 @@ export function BeadsPage() {
   // the data scope.
   const [showClosed, setShowClosed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(selectedBeadParam);
+  // A bead picked from an expanded group graph may be outside the board list
+  // (a closed step); keep the clicked row so the modal opens without a refetch.
+  const [selectedHint, setSelectedHint] = useState<SupervisorBead | null>(null);
   const [closing, setClosing] = useState<SupervisorBead | null>(null);
   const [actionInFlight, setActionInFlight] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<ActionMessage | null>(null);
@@ -288,17 +291,32 @@ export function BeadsPage() {
 
   const matched = useMemo(() => filters.groups.flatMap((group) => group.rows), [filters.groups]);
   const graph = useMemo(() => buildBeadGraph(matched), [matched]);
-  const groupIds = useMemo(() => {
-    const map = new Map<string, Set<string>>();
-    for (const group of filters.groups) {
-      map.set(group.projectKey, new Set(group.rows.map((row) => row.id)));
-    }
-    return map;
-  }, [filters.groups]);
+  // Dependency groups (ca-l7x0z) are built over every listed bead so a
+  // group stays whole under search/status chips; the chips then pick which
+  // groups (and loose beads) are listed — a group shows when any of its
+  // beads, or its request card, matches.
+  const grouping = useMemo(() => groupBeads(filteredRows), [filteredRows]);
+  const visibleGroups = useMemo(() => {
+    const matchedIds = new Set(matched.map((bead) => bead.id));
+    return {
+      groups: grouping.groups.filter(
+        (group) =>
+          (group.request !== null && matchedIds.has(group.request.id)) ||
+          group.beads.some((bead) => matchedIds.has(bead.id)),
+      ),
+      loose: grouping.loose.filter((bead) => matchedIds.has(bead.id)),
+    };
+  }, [grouping, matched]);
   const selectedBead = useMemo(
-    () => matched.find((bead) => bead.id === selectedId) ?? null,
-    [matched, selectedId],
+    () =>
+      rows.find((bead) => bead.id === selectedId) ??
+      (selectedHint?.id === selectedId ? selectedHint : null),
+    [rows, selectedHint, selectedId],
   );
+  const selectBead = useCallback((bead: SupervisorBead) => {
+    setSelectedHint(bead);
+    setSelectedId(bead.id);
+  }, []);
   const selectedNode = useMemo(
     () => (selectedId === null ? null : (graph.nodes.get(selectedId) ?? null)),
     [graph, selectedId],
@@ -327,13 +345,13 @@ export function BeadsPage() {
   );
   const beadNoteOf = useMemo(() => {
     const notes = new Map<string, string>();
-    for (const bead of matched) {
+    for (const bead of filteredRows) {
       if (bead.status !== 'in_progress') continue;
       const note = inProgressCardNote(bead, sessionsForNotes, nowMs);
       if (note !== null) notes.set(bead.id, note);
     }
     return (beadId: string) => notes.get(beadId) ?? null;
-  }, [matched, sessionsForNotes, nowMs]);
+  }, [filteredRows, sessionsForNotes, nowMs]);
 
   // The "Needs you" section (plasmacity-dashboard-2j8e.3) renders the same
   // beads-domain attention items the nav badge counts, so the page count and the
@@ -514,21 +532,16 @@ export function BeadsPage() {
             : BEADS.queueEmpty}
         </p>
       ) : (
-        <div className="space-y-12">
-          {filters.groups.map((group) => (
-            <BeadBoardSection
-              key={group.projectKey}
-              label={group.project}
-              count={group.totalInProject}
-              graph={graph}
-              ids={groupIds.get(group.projectKey) ?? EMPTY_IDS}
-              selectedId={selectedId}
-              attentionSeverity={beadAttentionSeverity}
-              noteOf={beadNoteOf}
-              onSelect={setSelectedId}
-            />
-          ))}
-        </div>
+        <BeadGroupList
+          groups={visibleGroups.groups}
+          loose={visibleGroups.loose}
+          graph={graph}
+          selectedId={selectedId}
+          refreshToken={data}
+          attentionSeverity={beadAttentionSeverity}
+          noteOf={beadNoteOf}
+          onSelect={selectBead}
+        />
       )}
 
       <BeadDetailModal
