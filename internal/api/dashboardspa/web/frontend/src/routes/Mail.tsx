@@ -53,7 +53,17 @@ import {
   markSupervisorMailUnread,
   replySupervisorMail,
 } from '../supervisor/mailWrites';
-import { findSupervisorThreadCard, type SupervisorBead } from '../supervisor/beadReads';
+import {
+  fetchSupervisorBead,
+  findSupervisorThreadCard,
+  type SupervisorBead,
+} from '../supervisor/beadReads';
+import { ReplyButtons } from '../components/mail/ReplyButtons';
+import {
+  parseReplyButtons,
+  REPLY_GATE_META_KEY,
+  type ReplyButtons as ReplyButtonSet,
+} from '../lib/replyButtons';
 
 /**
  * The thread read keeps archived messages, but an older supervisor (or the
@@ -376,6 +386,33 @@ export function MailPage() {
     }
     return threadFor;
   }, [owner, threadFor, threadItems]);
+  // 결정 메일 답 버튼(2026-12-18 B안 · ca-7hno9): 답할 메일 bead 의 reply.buttons(묻는 담당이 적은 선택지)를
+  // 그대로 버튼으로 — 메일 글에서 짐작하지 않는다. 그 질문의 사람 관문(reply.gate)이 닫혔으면 보이지 않는다.
+  const [replyButtons, setReplyButtons] = useState<ReplyButtonSet | null>(null);
+  const replyTargetId = replyTarget?.id ?? '';
+  useEffect(() => {
+    setReplyButtons(null);
+    if (replyTargetId === '' || !viewingAs.isOperator) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const bead = await fetchSupervisorBead(replyTargetId);
+        const buttons = parseReplyButtons(bead.metadata);
+        if (buttons === null || cancelled) return;
+        const gateId = bead.metadata?.[REPLY_GATE_META_KEY]?.trim() ?? '';
+        if (gateId !== '') {
+          const gate = await fetchSupervisorBead(gateId);
+          if (gate.status === 'closed') return;
+        }
+        if (!cancelled) setReplyButtons(buttons);
+      } catch {
+        // 버튼을 못 읽으면 지금처럼 글로 답장한다.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [replyTargetId, viewingAs.isOperator]);
   /** Mail in the open thread still unread in the viewer's mailbox (the opened one included). */
   const unreadInThread = useCallback(
     (message: SupervisorMailItem): SupervisorMailItem[] => {
@@ -393,7 +430,7 @@ export function MailPage() {
   );
 
   const runMailAction = useCallback(
-    async (action: MailAction) => {
+    async (action: MailAction, buttonReply?: string) => {
       const message = threadFor;
       if (message === null) return;
       // Defense-in-depth: the disabled buttons already block this, but a
@@ -422,7 +459,11 @@ export function MailPage() {
           setThreadFor(null);
           setThreadItems([]);
         } else {
-          const body = bodyWithAttachments(replyBody.trim(), replyAttachments).trim();
+          // 답 버튼이면 그 글자 그대로(쓰던 답장은 건드리지 않음), 아니면 답장 칸의 글.
+          const body =
+            buttonReply !== undefined
+              ? buttonReply.trim()
+              : bodyWithAttachments(replyBody.trim(), replyAttachments).trim();
           if (body.length === 0) return;
           // notify: like `pc mail reply --notify`, the agent that asked gets its
           // turn (a managed wake when it is not running) instead of waiting for
@@ -432,9 +473,11 @@ export function MailPage() {
             { body, notify: true },
             operator.operatorWireAlias,
           );
-          clearMailDraft(`reply:${message.id}`);
-          setReplyBody('');
-          setReplyAttachments([]);
+          if (buttonReply === undefined) {
+            clearMailDraft(`reply:${message.id}`);
+            setReplyBody('');
+            setReplyAttachments([]);
+          }
           // Answered mail leaves the default "to answer" view: mark the
           // conversation read (Gas City mail: archive closes a message for good;
           // to clear what you have read, mark it read). The reply already
@@ -731,6 +774,15 @@ export function MailPage() {
   // 답장 칸: 대화 보기에서는 맨 위 최신 메일 바로 밑에 놓인다(ThreadConversation replySlot).
   const replyBox = (
     <>
+      {replyButtons !== null && viewingAs.isOperator && (
+        <ReplyButtons
+          buttons={replyButtons}
+          resetKey={replyTargetId}
+          disabled={readOnly || actionInFlight !== null}
+          sending={actionInFlight === 'reply'}
+          onSend={(reply) => void runMailAction('reply', reply)}
+        />
+      )}
       <AttachmentDrop
         attachments={replyAttachments}
         onChange={setReplyAttachments}
