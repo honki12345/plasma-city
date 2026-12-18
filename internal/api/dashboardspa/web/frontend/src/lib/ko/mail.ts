@@ -126,6 +126,20 @@ export const MAIL = {
   collapseMessage: (from: string) => `${from} 메일 접기`,
   expandAll: '모두 펼치기',
   collapseAll: '모두 접기',
+  /** 펼친 메일 머리 오른쪽 버튼(Gmail식 대화 보기). */
+  replyToMessage: '답장',
+  replyToMessageAria: (from: string) => `${from} 메일에 답장 쓰기`,
+  collapseShort: '접기 ▴',
+  /** 펼친 메일 이름 아래 「받는 사람」 줄. */
+  toLine: '받는 사람:',
+  /** 맨 위 최신 메일 바로 아래 답장 칸. */
+  replySlot: '답장 쓰기',
+  /** 「모두 펼치기」 옆 크게 보기 창(세션 화면 대화 기록 크게 보기와 같은 모양). */
+  bigView: '크게 보기 ⤢',
+  bigViewAria: '메일 스레드 크게 보기',
+  bigViewHeading: '메일 스레드',
+  bigViewClose: '접기 ×',
+  bigViewCloseAria: '메일 스레드 크게 보기 닫기',
   /** 접힌 줄의 첫 줄이 비었을 때(그림만 있는 메일 등). */
   noPreview: '(내용 없음)',
   /** 접힌 줄에 붙는 첨부 그림 표시. */

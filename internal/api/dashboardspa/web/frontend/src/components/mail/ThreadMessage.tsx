@@ -1,6 +1,7 @@
 import { StatusBadge } from '../StatusBadge';
 import { PROMPT_INJECTION_NOTICE } from '../../lib/constants';
 import { MailPartyName } from './MailPartyName';
+import { MailAvatar } from './MailAvatar';
 import { MailLinkedText } from './MailLinkedText';
 import { beadPrefixOf } from '../../lib/mailLinks';
 import { splitAttachments } from '../../lib/mailAttachments';
@@ -14,17 +15,39 @@ export function ThreadMessage({
   showSubject = true,
   onCollapse,
   collapseLabel,
+  onReply,
+  replyLabel,
+  conversation = false,
 }: {
   message: SupervisorMailItem;
   attentionSeverity?: AttentionSeverity | null;
   /** 대화 보기에서는 제목이 스레드 제목과 같으면 되풀이하지 않는다. */
   showSubject?: boolean;
-  /** 있으면 머리 줄을 눌러 이 메일을 다시 접는다(대화 보기). */
+  /**
+   * 참이면 Gmail식 대화 보기의 펼친 메일로 그린다: 큰 동그라미 머리글자·굵은 이름·「받는 사람」 줄,
+   * 오른쪽 위 「답장」·「접기 ▴」.
+   */
+  conversation?: boolean;
+  /** 있으면 이름 줄이나 「접기 ▴」를 눌러 이 메일을 다시 한 줄로 접는다(대화 보기). */
   onCollapse?: () => void;
   collapseLabel?: string;
+  /** 있으면 「답장」 버튼이 보인다(답장 칸으로 이동). */
+  onReply?: () => void;
+  replyLabel?: string;
 }) {
-  const { text, images } = splitAttachments(message.body);
-  const beadPrefix = beadPrefixOf(message.id);
+  if (conversation) {
+    return (
+      <ConversationMessage
+        message={message}
+        attentionSeverity={attentionSeverity}
+        showSubject={showSubject}
+        onCollapse={onCollapse}
+        collapseLabel={collapseLabel}
+        onReply={onReply}
+        replyLabel={replyLabel}
+      />
+    );
+  }
   const headerContent = (
     <>
       <div className="text-label uppercase tracking-wider text-fg-muted min-w-0 [overflow-wrap:anywhere]">
@@ -49,20 +72,100 @@ export function ThreadMessage({
       {...attentionAttrs(attentionSeverity)}
       className="space-y-3 pb-4 border-b border-rule last:border-0"
     >
-      {onCollapse !== undefined ? (
-        <button
-          type="button"
-          onClick={onCollapse}
-          aria-expanded={true}
-          aria-label={collapseLabel}
-          title={collapseLabel}
-          className="w-full text-left flex items-baseline justify-between gap-3 rounded-sm focus-mark hover:bg-surface-tint"
-        >
-          {headerContent}
-        </button>
-      ) : (
-        <header className="flex items-baseline justify-between gap-3">{headerContent}</header>
-      )}
+      <header className="flex items-baseline justify-between gap-3">{headerContent}</header>
+      <MessageBody message={message} showSubject={showSubject} />
+    </article>
+  );
+}
+
+/** Gmail-style opened mail inside the conversation view. */
+function ConversationMessage({
+  message,
+  attentionSeverity,
+  showSubject,
+  onCollapse,
+  collapseLabel,
+  onReply,
+  replyLabel,
+}: {
+  message: SupervisorMailItem;
+  attentionSeverity: AttentionSeverity | null;
+  showSubject: boolean;
+  onCollapse?: (() => void) | undefined;
+  collapseLabel?: string | undefined;
+  onReply?: (() => void) | undefined;
+  replyLabel?: string | undefined;
+}) {
+  const quietButton =
+    'text-label text-fg-muted border border-rule rounded-sm px-2 py-0.5 hover:text-fg hover:bg-fg/[0.06] focus-mark transition-colors duration-150 ease-out';
+  return (
+    <article {...attentionAttrs(attentionSeverity)} className="flex gap-3">
+      <MailAvatar raw={message.from} size="lg" />
+      <div className="min-w-0 flex-1 space-y-3">
+        <header className="flex items-start justify-between gap-3">
+          {/* 이름 줄을 눌러도 접힌다(마우스 편의 · 글자판은 「접기 ▴」 버튼). */}
+          <div
+            data-mail-header=""
+            onClick={onCollapse}
+            className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${onCollapse !== undefined ? 'cursor-pointer' : ''}`}
+          >
+            <MailPartyName raw={message.from} className="text-title font-semibold text-fg" />
+            <div className="text-label text-fg-muted">
+              <span className="mr-1">{MAIL.toLine}</span>
+              <MailPartyName raw={message.to} />
+            </div>
+          </div>
+          <span className="flex items-center gap-2 shrink-0">
+            {message.archived === true && (
+              <span className="text-label text-fg-muted border border-rule rounded-sm px-1.5">
+                {MAIL.archivedBadge}
+              </span>
+            )}
+            <span className="text-label uppercase tracking-wider text-fg-faint tnum">
+              {formatAbsolute(message.created_at)}
+            </span>
+            {onReply !== undefined && (
+              <button
+                type="button"
+                onClick={onReply}
+                aria-label={replyLabel}
+                title={replyLabel}
+                className={quietButton}
+              >
+                ↩ {MAIL.replyToMessage}
+              </button>
+            )}
+            {onCollapse !== undefined && (
+              <button
+                type="button"
+                onClick={onCollapse}
+                aria-expanded={true}
+                aria-label={collapseLabel}
+                title={collapseLabel}
+                className={quietButton}
+              >
+                {MAIL.collapseShort}
+              </button>
+            )}
+          </span>
+        </header>
+        <MessageBody message={message} showSubject={showSubject} />
+      </div>
+    </article>
+  );
+}
+
+function MessageBody({
+  message,
+  showSubject,
+}: {
+  message: SupervisorMailItem;
+  showSubject: boolean;
+}) {
+  const { text, images } = splitAttachments(message.body);
+  const beadPrefix = beadPrefixOf(message.id);
+  return (
+    <>
       {showSubject && (
         <p className="text-title font-semibold text-fg [overflow-wrap:anywhere]">
           <MailLinkedText text={message.subject} beadPrefix={beadPrefix} />
@@ -87,7 +190,7 @@ export function ThreadMessage({
           ))}
         </ul>
       )}
-    </article>
+    </>
   );
 }
 

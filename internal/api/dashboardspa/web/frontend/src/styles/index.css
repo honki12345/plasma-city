@@ -30,6 +30,7 @@
   :root {
     --surface: 96% 0.012 75; /* Warm Paper — committed cream */
     --surface-tint: 92% 0.014 75; /* hover row */
+    --paper: 99.5% 0.003 75; /* sheet on the cream page (mail thread) */
     --fg: 18% 0.012 75; /* Warm Graphite — body type */
     --fg-muted: 42% 0.014 75; /* Tea-Stain — secondary */
     --fg-faint: 52% 0.014 75; /* Faint Margin — tertiary (WCAG AA on normal text) */
@@ -45,6 +46,7 @@
   :root[data-theme='dark'] {
     --surface: 16% 0.008 75;
     --surface-tint: 22% 0.012 75;
+    --paper: 19.5% 0.009 75;
     --fg: 92% 0.006 75;
     --fg-muted: 68% 0.014 75;
     --fg-faint: 59% 0.012 75; /* tertiary labels remain AA at 12px */
@@ -60,6 +62,7 @@
     :root:not([data-theme='light']):not([data-theme='dark']) {
       --surface: 16% 0.008 75;
       --surface-tint: 22% 0.012 75;
+    --paper: 19.5% 0.009 75;
       --fg: 92% 0.006 75;
       --fg-muted: 68% 0.014 75;
       --fg-faint: 59% 0.012 75;
