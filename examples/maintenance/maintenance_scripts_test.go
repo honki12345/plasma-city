@@ -9675,9 +9675,7 @@ func TestGateSweepKeepsWispGateWhenShowFails(t *testing.T) {
 	env["GATES_JSON"] = `[{"id":"ca-g1","await_type":"bead","await_id":"ca-wisp-x"}]`
 	env["SHOW_ca_wisp_x"] = "broken"
 
-	cmd := exec.Command(coreScriptPath("gate-sweep.sh"))
-	cmd.Env = mergeTestEnv(env)
-	out, err := cmd.CombinedOutput()
+	out, err := runScriptResult(t, coreScriptPath("gate-sweep.sh"), env)
 	if err == nil {
 		t.Fatalf("gate-sweep should exit non-zero when the awaited wisp cannot be read; got success\n%s", out)
 	}
@@ -9704,10 +9702,7 @@ case "$*" in
 esac
 `)
 
-	script := coreScriptPath("gate-sweep.sh")
-	cmd := exec.Command(script)
-	cmd.Env = mergeTestEnv(env)
-	out, err := cmd.CombinedOutput()
+	out, err := runScriptResult(t, coreScriptPath("gate-sweep.sh"), env)
 	if err == nil {
 		t.Fatalf("gate-sweep should exit non-zero when the bead-gate bd call fails; got success\n%s", out)
 	}

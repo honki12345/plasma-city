@@ -416,6 +416,8 @@ done)
 # unlisted test, a build failure, a timeout, a panic, a phase that failed
 # without a failing test - keeps it failing.
 known_only=0
+failed_top=""
+unknown=""
 if [ "$status" -ne 0 ]; then
   known_list=$(git show "${sha}:scripts/remote-test-known-failures" 2>/dev/null || cat "${self_dir}/remote-test-known-failures" 2>/dev/null || true)
   known_list=$(printf '%s\n' "$known_list" | grep -E '^Test' || true)
@@ -477,6 +479,25 @@ ${phase_rows}
 EOF
 )
 summary="${summary}${selected_block}"
+# On a failing run, say which failing tests are new (not listed in
+# scripts/remote-test-known-failures) - the failures block below lists the
+# listed ones too, which otherwise reads as if the list were ignored.
+if [ "$known_only" -eq 0 ] && [ -n "$failed_top" ]; then
+  known_hit=$(comm -12 <(printf '%s\n' "$failed_top" | grep . || true) <(printf '%s\n' "$known_list" | sort -u) || true)
+  if [ -n "$unknown" ]; then
+    new_list="\`$(printf '%s' "$unknown" | tr '\n' ' ' | sed 's/ $//; s/ /\` \`/g')\`"
+  else
+    new_list="(none - see the phase table: a build failure, panic, timeout or a phase without a failing test)"
+  fi
+  summary="${summary}
+
+**Not in \`scripts/remote-test-known-failures\` (these fail the run):** ${new_list}"
+  if [ -n "$known_hit" ]; then
+    summary="${summary}
+
+Also failed, already listed as pre-existing: $(printf '%s' "$known_hit" | tr '\n' ' ' | sed 's/ $//')"
+  fi
+fi
 if [ -n "$fails" ]; then
   summary="${summary}
 

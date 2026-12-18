@@ -14,21 +14,21 @@ cd $WORK/bright-lights
 # --- Create a bead → should emit bead.created ---
 
 exec bd create 'Build Tower of Hanoi'
-stdout 'Created bead: pc-1'
+stdout 'Created bead: gc-1'
 
 # --- Close a bead → should emit bead.closed ---
 
-exec bd close pc-1
-stdout 'Closed bead: pc-1'
+exec bd close gc-1
+stdout 'Closed bead: gc-1'
 
 # --- Send mail → should emit mail.sent ---
 
 exec pc mail send mayor 'hey there'
-stdout 'Sent message pc-2 to mayor'
+stdout 'Sent message gc-2 to mayor'
 
 # --- Read mail → should emit mail.read ---
 
-exec pc mail read pc-2
+exec pc mail read gc-2
 stdout 'Body:     hey there'
 
 # --- Event-producing commands append to the local city log ---
@@ -37,7 +37,7 @@ exec grep 'bead.created' .pc/events.jsonl
 exec grep 'bead.closed' .pc/events.jsonl
 exec grep 'mail.sent' .pc/events.jsonl
 exec grep 'mail.read' .pc/events.jsonl
-exec grep 'pc-1' .pc/events.jsonl
+exec grep 'gc-1' .pc/events.jsonl
 
 # --- pc events is a supervisor API reflection, not a local log reader ---
 
@@ -49,9 +49,9 @@ stderr 'could not auto-discover the supervisor API'
 
 # --- pc event emit (external event recording) ---
 
-exec pc event emit bead.updated --subject pc-1 --message 'Updated title'
+exec pc event emit bead.updated --subject gc-1 --message 'Updated title'
 exec grep 'bead.updated' .pc/events.jsonl
-exec grep 'pc-1' .pc/events.jsonl
+exec grep 'gc-1' .pc/events.jsonl
 
 # --- pc event emit with --actor ---
 

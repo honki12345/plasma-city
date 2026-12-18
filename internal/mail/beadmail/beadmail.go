@@ -382,6 +382,23 @@ func (p *Provider) MarkRead(id string) error {
 	})
 }
 
+// Retitle implements the optional [mail.Retitler] capability: it replaces the
+// subject (bead title) of message id. A bead that is not a live message is
+// refused, so the call cannot rename arbitrary beads in the store.
+func (p *Provider) Retitle(id, subject string) error {
+	b, err := p.store.Get(id)
+	if err != nil {
+		return beadmailError("retitle", err)
+	}
+	if b.Type != messageBeadType {
+		return fmt.Errorf("beadmail retitle: bead %s is type %q, not message", id, b.Type)
+	}
+	if isRemovedMessageBead(b) {
+		return beadmailError("retitle", beads.ErrNotFound)
+	}
+	return p.store.Update(id, beads.UpdateOpts{Title: &subject})
+}
+
 // MarkUnread marks a message as unread (removes "read" label).
 func (p *Provider) MarkUnread(id string) error {
 	b, err := p.store.Get(id)

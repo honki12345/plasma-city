@@ -113,6 +113,21 @@ type DedupSender interface {
 	SendDeduped(from, to, subject, body, key string) (msg Message, suppressed bool, err error)
 }
 
+// Retitler is an optional [Provider] capability: replacing the subject of a
+// message the provider already holds. The API uses it to swap the stand-in
+// subject of a mail sent without one (the start of its body) for the subject
+// the city's default provider writes from the body after the send returns.
+// Going through the provider that sent the message keeps the write on that
+// provider's own store instead of scanning every bead store for the id.
+// Providers that cannot edit a sent message don't implement it, and the
+// stand-in subject stays.
+type Retitler interface {
+	// Retitle sets the subject of message id. It returns an error wrapping
+	// [ErrNotFound] when the provider does not hold a live message with
+	// that id.
+	Retitle(id, subject string) error
+}
+
 // Provider is the internal interface for mail backends and the canonical
 // domain seam for mail: every mail caller speaks mail.Message (and
 // [HandoffIntent]) here, never a raw message bead. The translation between mail
