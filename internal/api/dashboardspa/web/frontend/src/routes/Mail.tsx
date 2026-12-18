@@ -918,7 +918,7 @@ export function MailPage() {
                 ) : threadItems.length === 0 ? (
                   <ThreadMessage message={threadFor} attentionSeverity={mailSeverity(threadFor)} />
                 ) : (
-                  // 오래된 메일부터 아래로: 지난 메일은 한 줄로 접히고, 최신·안 읽은 메일은 펼친 채.
+                  // 최신 메일이 맨 위, 아래로 이전 이력: 지난 메일은 한 줄로 접히고, 최신·안 읽은 메일은 펼친 채.
                   <ThreadConversation
                     key={threadFor.thread_id ?? threadFor.id}
                     messages={threadItems}

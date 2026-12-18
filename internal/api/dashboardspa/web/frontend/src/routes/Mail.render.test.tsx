@@ -471,7 +471,7 @@ describe('MailPage supervisor reads', () => {
     );
   });
 
-  it('reads the thread oldest first with earlier mail folded to one line', async () => {
+  it('reads the thread newest first with earlier mail folded to one line below it', async () => {
     renderMailPage();
 
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
@@ -479,23 +479,23 @@ describe('MailPage supervisor reads', () => {
     const history = await screen.findByRole('list', { name: MAIL.threadHistory });
     const rows = within(history).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent ?? '')).toEqual([
-      expect.stringContaining('oldest in thread'),
       expect.stringContaining('newest in thread'),
+      expect.stringContaining('oldest in thread'),
     ]);
     // The earlier (read, archived) mail is one line: a button that opens it.
-    const folded = within(rows[0]!).getByRole('button', { name: MAIL.expandMessage('mayor') });
+    const folded = within(rows[1]!).getByRole('button', { name: MAIL.expandMessage('mayor') });
     expect(folded.getAttribute('aria-expanded')).toBe('false');
-    expect(within(rows[0]!).queryByText(MAIL.archivedBadge)).toBeNull();
-    // The newest mail is open.
+    expect(within(rows[1]!).queryByText(MAIL.archivedBadge)).toBeNull();
+    // The newest mail is on top and open.
     expect(
-      within(rows[1]!).getByRole('button', { name: MAIL.collapseMessage('나') }).getAttribute(
+      within(rows[0]!).getByRole('button', { name: MAIL.collapseMessage('나') }).getAttribute(
         'aria-expanded',
       ),
     ).toBe('true');
 
     // Opening the folded mail shows it whole, archived label included.
     fireEvent.click(folded);
-    expect(within(rows[0]!).getByText(MAIL.archivedBadge)).toBeTruthy();
+    expect(within(rows[1]!).getByText(MAIL.archivedBadge)).toBeTruthy();
     // 「모두 접기」 folds every mail; 「모두 펼치기」 opens them again.
     fireEvent.click(screen.getByRole('button', { name: MAIL.collapseAll }));
     expect(within(history).getAllByRole('button', { expanded: false })).toHaveLength(2);
