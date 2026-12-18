@@ -39,9 +39,13 @@ export class FakeEventSource {
     this.onopen?.(new Event('open'));
   }
 
+  error(): void {
+    this.onerror?.(new Event('error'));
+  }
+
   /** Deliver one supervisor event envelope as the stream's named `event` frame. */
-  emit(envelope: Record<string, unknown>): void {
-    const event = new MessageEvent<string>('event', { data: JSON.stringify(envelope) });
+  emit(envelope: Record<string, unknown>, lastEventId = ''): void {
+    const event = new MessageEvent<string>('event', { data: JSON.stringify(envelope), lastEventId });
     this.listeners.get('event')?.forEach((listener) => listener(event));
   }
 }

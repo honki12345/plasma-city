@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import { setActiveCity } from '../api/cityBase';
+import { resetCityEventHubForTests } from '../hooks/cityEventRegistry';
 
 // plasmacity-dashboard-ucc: city-scoped `api.*` calls and EventSource URLs are
 // built off the module-level active city (set by the router from the URL
@@ -28,6 +29,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // The city event stream is shared page-wide; never let one test's stream
+  // leak into the next.
+  resetCityEventHubForTests();
   warnSpy.mockRestore();
   infoSpy.mockRestore();
 

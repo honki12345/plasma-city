@@ -173,6 +173,14 @@ export function useLiveAttentionContributors(
       for (const domain of domains) dirtyRef.current.add(domain);
       return domains.length > 0;
     },
+    // Back from a long hidden spell without the missed events: every domain
+    // may be stale.
+    onResync: () => {
+      for (const domain of Object.keys(ATTENTION_REFRESH_MIN_MS) as AttentionLiveDomain[]) {
+        dirtyRef.current.add(domain);
+      }
+      flushDirty();
+    },
   });
 
   useEffect(() => {
