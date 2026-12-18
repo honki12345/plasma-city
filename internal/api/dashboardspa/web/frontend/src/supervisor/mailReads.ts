@@ -41,6 +41,11 @@ export type SupervisorMailList = Omit<MailListBody, 'items'> & {
    * Only computed for the inbox box. The default "to answer" view hides these.
    */
   answered_ids?: string[];
+  /**
+   * Messages per thread among everything this read saw (both directions, every
+   * box), so the list can show one row per conversation with its mail count.
+   */
+  thread_counts?: Record<string, number>;
 };
 
 /** At most this many thread reads per list read when checking older unread mail. */
@@ -90,7 +95,23 @@ export async function listSupervisorMail(
     upstream_fetched: rawItems.length,
     fetch_limit: limit,
     ...(answeredIds === undefined ? {} : { answered_ids: [...answeredIds] }),
+    thread_counts: threadCounts(rawItems),
   };
+}
+
+/** Messages per thread_id (a message without one is its own one-mail thread). */
+export function threadCounts(items: ReadonlyArray<SupervisorMailItem>): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const m of items) {
+    const key = mailThreadKey(m);
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/** The conversation a message belongs to: its thread_id, or the message itself. */
+export function mailThreadKey(m: Pick<SupervisorMailItem, 'id' | 'thread_id'>): string {
+  return m.thread_id && m.thread_id.length > 0 ? m.thread_id : `mail:${m.id}`;
 }
 
 /**
@@ -242,7 +263,8 @@ function filterByClockWindow(
   });
 }
 
-function supervisorMailAlias(alias: string, operator: MailOperatorIdentity): string {
+/** The mailbox (wire alias, lower-case) a viewing alias reads. */
+export function supervisorMailAlias(alias: string, operator: MailOperatorIdentity): string {
   const lower = alias.toLowerCase();
   // The operator's display alias and the legacy `user`/`human` labels all read
   // the one operator mailbox (the wire alias), the same one the nav badge counts.

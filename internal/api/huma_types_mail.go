@@ -62,6 +62,7 @@ type MailSendInput struct {
 		To      string `json:"to" doc:"Recipient name." minLength:"1"`
 		Subject string `json:"subject,omitempty" doc:"Message subject. Empty: the start of the body now, replaced by a title the city's default provider writes from the body (like a new session's title)."`
 		Body    string `json:"body,omitempty" doc:"Message body."`
+		Notify  bool   `json:"notify,omitempty" doc:"Request the recipient's turn after sending (a managed wake if it is not running), like pc mail send --notify. Never applies to human."`
 	}
 }
 
@@ -96,6 +97,7 @@ type MailReplyInput struct {
 		From    string `json:"from,omitempty" doc:"Sender name."`
 		Subject string `json:"subject,omitempty" doc:"Reply subject."`
 		Body    string `json:"body,omitempty" doc:"Reply body."`
+		Notify  bool   `json:"notify,omitempty" doc:"Request the recipient's turn after replying (a managed wake if it is not running), like pc mail reply --notify. Never applies to human."`
 	}
 }
 

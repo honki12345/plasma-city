@@ -267,6 +267,26 @@ function stubFetch() {
           201,
         );
       }
+      // The open thread's card: the bead whose inbox.thread names it.
+      if (url.startsWith('/v0/city/test-city/beads?') && url.includes('metadata=')) {
+        const thread = decodeURIComponent(url).match(/inbox\.thread=([^&]+)/)?.[1];
+        return jsonResponse({
+          items:
+            thread === 'thread-direct'
+              ? [
+                  {
+                    id: 'tc-42',
+                    title: 'direct card title',
+                    status: 'open',
+                    issue_type: 'task',
+                    created_at: '2026-06-01T09:00:00Z',
+                    metadata: { 'inbox.thread': 'thread-direct' },
+                  },
+                ]
+              : [],
+          total: thread === 'thread-direct' ? 1 : 0,
+        });
+      }
       throw new Error(`unexpected fetch: ${url}`);
     }),
   );
@@ -396,8 +416,11 @@ describe('MailPage supervisor reads', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: MAIL.boxLabel('all') }));
 
-    expect(await screen.findByText('already answered question')).toBeTruthy();
-    expect(screen.getByText('Re: already answered question')).toBeTruthy();
+    // One row per conversation: the newest mail stands for the thread, with
+    // the thread's mail count beside the sender.
+    expect(await screen.findByText('Re: already answered question')).toBeTruthy();
+    expect(screen.queryByText('already answered question')).toBeNull();
+    expect(screen.getByLabelText(MAIL.threadCount(2))).toBeTruthy();
   });
 
   it('expands mailbox history through the generated supervisor limit query', async () => {
@@ -448,7 +471,7 @@ describe('MailPage supervisor reads', () => {
     );
   });
 
-  it('stacks the thread newest first and labels archived earlier mail', async () => {
+  it('reads the thread oldest first with earlier mail folded to one line', async () => {
     renderMailPage();
 
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
@@ -456,11 +479,39 @@ describe('MailPage supervisor reads', () => {
     const history = await screen.findByRole('list', { name: MAIL.threadHistory });
     const rows = within(history).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent ?? '')).toEqual([
-      expect.stringContaining('newest in thread'),
       expect.stringContaining('oldest in thread'),
+      expect.stringContaining('newest in thread'),
     ]);
+    // The earlier (read, archived) mail is one line: a button that opens it.
+    const folded = within(rows[0]!).getByRole('button', { name: MAIL.expandMessage('mayor') });
+    expect(folded.getAttribute('aria-expanded')).toBe('false');
     expect(within(rows[0]!).queryByText(MAIL.archivedBadge)).toBeNull();
-    expect(within(rows[1]!).getByText(MAIL.archivedBadge)).toBeTruthy();
+    // The newest mail is open.
+    expect(
+      within(rows[1]!).getByRole('button', { name: MAIL.collapseMessage('나') }).getAttribute(
+        'aria-expanded',
+      ),
+    ).toBe('true');
+
+    // Opening the folded mail shows it whole, archived label included.
+    fireEvent.click(folded);
+    expect(within(rows[0]!).getByText(MAIL.archivedBadge)).toBeTruthy();
+    // 「모두 접기」 folds every mail; 「모두 펼치기」 opens them again.
+    fireEvent.click(screen.getByRole('button', { name: MAIL.collapseAll }));
+    expect(within(history).getAllByRole('button', { expanded: false })).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: MAIL.expandAll }));
+    expect(within(history).getAllByRole('button', { expanded: true })).toHaveLength(2);
+  });
+
+  it('names the card the conversation belongs to above the thread', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+
+    const panel = await screen.findByRole('complementary', { name: MAIL.sidePanel });
+    const link = await within(panel).findByRole('link', { name: /tc-42 direct card title/ });
+    expect(link.getAttribute('href')).toBe('/beads?bead=tc-42');
+    expect(link.getAttribute('title')).toBe(MAIL.threadCardOpen('tc-42'));
   });
 
   it('opens a message thread from the message query parameter', async () => {
@@ -492,6 +543,8 @@ describe('MailPage supervisor reads', () => {
         to: 'mayor',
         subject: 'status',
         body: 'all green',
+        // notify: the recipient gets its turn now (pc mail send --notify).
+        notify: true,
         from: 'human',
       },
       gcRequest: 'dashboard',
@@ -622,8 +675,10 @@ describe('MailPage supervisor reads', () => {
       expect(fetchCalls).toContainEqual({
         method: 'POST',
         url: '/v0/city/test-city/mail/mail-inbox/reply',
+        // notify: the agent that asked gets its turn (pc mail reply --notify).
         body: {
           body: 'got it',
+          notify: true,
           from: 'human',
         },
         gcRequest: 'dashboard',
@@ -742,6 +797,10 @@ describe('MailPage supervisor reads', () => {
 
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
 
+    // Folded, the earlier mail still carries its attention mark; opened, so does the mail.
+    const folded = await screen.findByRole('button', { name: MAIL.expandMessage('mayor') });
+    expect(folded.getAttribute('data-attention-severity')).toBe('attention');
+    fireEvent.click(folded);
     const threadArticle = (await screen.findByText('oldest in thread')).closest('article');
     expect(threadArticle?.getAttribute('data-attention-severity')).toBe('attention');
   });

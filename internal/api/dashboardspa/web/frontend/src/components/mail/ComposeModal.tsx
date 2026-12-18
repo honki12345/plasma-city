@@ -153,7 +153,13 @@ export function ComposeModal({
       for (const target of targets) {
         try {
           await sendSupervisorMail(
-            { to: target, subject: subject.trim(), body: bodyWithAttachments(body, attachments) },
+            {
+              to: target,
+              subject: subject.trim(),
+              body: bodyWithAttachments(body, attachments),
+              // 받는 담당이 바로 차례를 받는다(pc mail send --notify).
+              notify: true,
+            },
             operatorWireAlias,
           );
           sentTo.push(target);

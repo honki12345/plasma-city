@@ -11,37 +11,63 @@ import type { SupervisorMailItem } from '../../supervisor/mailReads';
 export function ThreadMessage({
   message,
   attentionSeverity = null,
+  showSubject = true,
+  onCollapse,
+  collapseLabel,
 }: {
   message: SupervisorMailItem;
   attentionSeverity?: AttentionSeverity | null;
+  /** 대화 보기에서는 제목이 스레드 제목과 같으면 되풀이하지 않는다. */
+  showSubject?: boolean;
+  /** 있으면 머리 줄을 눌러 이 메일을 다시 접는다(대화 보기). */
+  onCollapse?: () => void;
+  collapseLabel?: string;
 }) {
   const { text, images } = splitAttachments(message.body);
   const beadPrefix = beadPrefixOf(message.id);
+  const headerContent = (
+    <>
+      <div className="text-label uppercase tracking-wider text-fg-muted min-w-0 [overflow-wrap:anywhere]">
+        <MailPartyName raw={message.from} className="text-fg font-medium" />
+        <span className="mx-1.5 text-fg-faint">→</span>
+        <MailPartyName raw={message.to} />
+      </div>
+      <span className="flex items-baseline gap-2 shrink-0">
+        {message.archived === true && (
+          <span className="text-label text-fg-muted border border-rule rounded-sm px-1.5">
+            {MAIL.archivedBadge}
+          </span>
+        )}
+        <span className="text-label uppercase tracking-wider text-fg-faint tnum">
+          {formatAbsolute(message.created_at)}
+        </span>
+      </span>
+    </>
+  );
   return (
     <article
       {...attentionAttrs(attentionSeverity)}
       className="space-y-3 pb-4 border-b border-rule last:border-0"
     >
-      <header className="flex items-baseline justify-between gap-3">
-        <div className="text-label uppercase tracking-wider text-fg-muted min-w-0 [overflow-wrap:anywhere]">
-          <MailPartyName raw={message.from} className="text-fg font-medium" />
-          <span className="mx-1.5 text-fg-faint">→</span>
-          <MailPartyName raw={message.to} />
-        </div>
-        <span className="flex items-baseline gap-2 shrink-0">
-          {message.archived === true && (
-            <span className="text-label text-fg-muted border border-rule rounded-sm px-1.5">
-              {MAIL.archivedBadge}
-            </span>
-          )}
-          <span className="text-label uppercase tracking-wider text-fg-faint tnum">
-            {formatAbsolute(message.created_at)}
-          </span>
-        </span>
-      </header>
-      <p className="text-title font-semibold text-fg [overflow-wrap:anywhere]">
-        <MailLinkedText text={message.subject} beadPrefix={beadPrefix} />
-      </p>
+      {onCollapse !== undefined ? (
+        <button
+          type="button"
+          onClick={onCollapse}
+          aria-expanded={true}
+          aria-label={collapseLabel}
+          title={collapseLabel}
+          className="w-full text-left flex items-baseline justify-between gap-3 rounded-sm focus-mark hover:bg-surface-tint"
+        >
+          {headerContent}
+        </button>
+      ) : (
+        <header className="flex items-baseline justify-between gap-3">{headerContent}</header>
+      )}
+      {showSubject && (
+        <p className="text-title font-semibold text-fg [overflow-wrap:anywhere]">
+          <MailLinkedText text={message.subject} beadPrefix={beadPrefix} />
+        </p>
+      )}
       <StatusBadge tone="warn" label={PROMPT_INJECTION_NOTICE} />
       <pre className="text-body whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed text-fg">
         <MailLinkedText text={text} beadPrefix={beadPrefix} />
@@ -71,7 +97,7 @@ function attentionAttrs(severity: AttentionSeverity | null): {
   return severity === null ? {} : { 'data-attention-severity': severity };
 }
 
-function formatAbsolute(iso: string): string {
+export function formatAbsolute(iso: string): string {
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return '·';
   return new Date(ms).toLocaleString('ko-KR', {

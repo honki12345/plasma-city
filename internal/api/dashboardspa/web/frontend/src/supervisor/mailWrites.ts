@@ -5,10 +5,22 @@ export interface MailComposeDraft {
   to: string;
   subject: string;
   body: string;
+  /**
+   * Request the recipient's turn after sending (a managed wake when it is not
+   * running) — `pc mail send --notify`. The dashboard's new mail always sets
+   * it: a person writing to an agent from here expects it handled now, not on
+   * the agent's next unrelated wake-up.
+   */
+  notify?: boolean;
 }
 
 export interface MailReplyDraft {
   body: string;
+  /**
+   * Request the recipient's turn after the reply (a managed wake when it is not
+   * running) — `pc mail reply --notify`. The dashboard reply always sets it.
+   */
+  notify?: boolean;
 }
 
 export interface MailActionTarget {

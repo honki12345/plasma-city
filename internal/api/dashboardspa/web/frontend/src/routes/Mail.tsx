@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { isPoolWorkerSender, selectOperatorActionableUnread } from 'gas-city-dashboard-shared';
 import { formatApiError } from '../api/client';
 import { useCachedData } from '../hooks/useCachedData';
@@ -16,9 +16,10 @@ import { AgentPanel } from '../components/AgentPanel';
 import { ComposeModal } from '../components/mail/ComposeModal';
 import { MailPartyName } from '../components/mail/MailPartyName';
 import { ThreadMessage } from '../components/mail/ThreadMessage';
+import { ThreadConversation } from '../components/mail/ThreadConversation';
 import { AttachmentDrop } from '../components/mail/AttachmentDrop';
 import type { ComposeSeed } from '../components/mail/ComposeModal';
-import { bodyWithAttachments, type MailAttachment } from '../lib/mailAttachments';
+import { bodyWithAttachments, splitAttachments, type MailAttachment } from '../lib/mailAttachments';
 import { clearMailDraft, loadMailDraft, saveMailDraft } from '../lib/mailDrafts';
 import { useAgentNames } from '../contexts/AgentNamesContext';
 import { Field } from '../components/Field';
@@ -40,6 +41,8 @@ import {
   listSupervisorMail,
   MAIL_HISTORY_LIMITS,
   MAIL_HISTORY_WINDOWS,
+  mailThreadKey,
+  supervisorMailAlias,
   type MailHistoryLimit,
   type MailHistoryWindow,
   type SupervisorMailItem,
@@ -50,6 +53,7 @@ import {
   markSupervisorMailUnread,
   replySupervisorMail,
 } from '../supervisor/mailWrites';
+import { findSupervisorThreadCard, type SupervisorBead } from '../supervisor/beadReads';
 
 /**
  * The thread read keeps archived messages, but an older supervisor (or the
@@ -64,9 +68,25 @@ function withOpenedMessage(
   return [...items, opened].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 }
 
-/** Body for a list row: newlines folded so two wrapped lines show as much as possible. */
+/** Body for a list row: attachment lines dropped, newlines folded so two wrapped lines show as much as possible. */
 function mailPreview(body: string): string {
-  return body.replace(/\s+/g, ' ').trim();
+  return splitAttachments(body).text.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * One list row per conversation (Gmail's conversation list): the newest mail
+ * of each thread among the rows the filters kept stands for the thread.
+ */
+export function newestPerThread(
+  rows: ReadonlyArray<SupervisorMailItem>,
+): SupervisorMailItem[] {
+  const newest = new Map<string, SupervisorMailItem>();
+  for (const m of rows) {
+    const key = mailThreadKey(m);
+    const prev = newest.get(key);
+    if (prev === undefined || m.created_at.localeCompare(prev.created_at) > 0) newest.set(key, m);
+  }
+  return [...newest.values()];
 }
 
 // Mail chips operate on read-state. "Sent" box has no unread concept;
@@ -163,6 +183,29 @@ export function MailPage() {
     () => new Set(mailData?.answered_ids ?? []),
     [mailData],
   );
+  // The mailbox this view reads (wire alias), for "unread for me" and the
+  // conversation's reply target.
+  const owner = useMemo(
+    () => supervisorMailAlias(viewingAs.alias, operator),
+    [viewingAs.alias, operator],
+  );
+  const isUnreadForViewer = useCallback(
+    (m: SupervisorMailItem) =>
+      !m.read && m.archived !== true && m.to.toLowerCase() === owner,
+    [owner],
+  );
+  // One list row per thread: how many mails the thread holds, and whether any
+  // mail in it is still unread for the viewer (the row reads bold).
+  const threadCountOf = useCallback(
+    (m: SupervisorMailItem) => mailData?.thread_counts?.[mailThreadKey(m)] ?? 1,
+    [mailData],
+  );
+  const unreadThreads = useMemo(() => {
+    const keys = new Set<string>();
+    if (box === 'sent') return keys;
+    for (const m of items) if (isUnreadForViewer(m) || (box === 'all' && !m.read)) keys.add(mailThreadKey(m));
+    return keys;
+  }, [box, isUnreadForViewer, items]);
   const [error, setError] = useState<string | null>(null);
   // Surface fetch errors from the cached hook through the same state
   // local handlers use, so the existing error banner keeps working.
@@ -307,6 +350,48 @@ export function MailPage() {
     }
   }, [items]);
 
+  // The conversation's open card and reply target. The reply goes to the
+  // newest mail from the other side (Gmail replies to the last message), so a
+  // thread whose newest mail is the operator's own still answers the agent.
+  const [threadCard, setThreadCard] = useState<SupervisorBead | null>(null);
+  const openThreadId = threadFor?.thread_id ?? '';
+  useEffect(() => {
+    setThreadCard(null);
+    if (openThreadId === '') return;
+    const ctl = new AbortController();
+    findSupervisorThreadCard(openThreadId, ctl.signal)
+      .then((card) => {
+        if (!ctl.signal.aborted) setThreadCard(card);
+      })
+      .catch(() => {
+        // No card line when the lookup fails; the thread itself still shows.
+      });
+    return () => ctl.abort();
+  }, [openThreadId]);
+  const replyTarget = useMemo<SupervisorMailItem | null>(() => {
+    if (threadFor === null) return null;
+    for (let i = threadItems.length - 1; i >= 0; i--) {
+      const m = threadItems[i];
+      if (m !== undefined && m.from.toLowerCase() !== owner && m.archived !== true) return m;
+    }
+    return threadFor;
+  }, [owner, threadFor, threadItems]);
+  /** Mail in the open thread still unread in the viewer's mailbox (the opened one included). */
+  const unreadInThread = useCallback(
+    (message: SupervisorMailItem): SupervisorMailItem[] => {
+      const seen = new Set<string>();
+      const out: SupervisorMailItem[] = [];
+      for (const m of [message, ...threadItems]) {
+        if (seen.has(m.id)) continue;
+        seen.add(m.id);
+        if (m.archived === true || m.read) continue;
+        if (m.id === message.id || m.to.toLowerCase() === owner) out.push(m);
+      }
+      return out;
+    },
+    [owner, threadItems],
+  );
+
   const runMailAction = useCallback(
     async (action: MailAction) => {
       const message = threadFor;
@@ -318,35 +403,49 @@ export function MailPage() {
       setError(null);
       try {
         if (action === 'read') {
-          await markSupervisorMailRead(message);
+          // The open row stands for the conversation: mark all of it read.
+          await Promise.all(unreadInThread(message).map((m) => markSupervisorMailRead(m)));
           setThreadFor({ ...message, read: true });
         } else if (action === 'unread') {
           await markSupervisorMailUnread(message);
           setThreadFor({ ...message, read: false });
         } else if (action === 'archive') {
-          await archiveSupervisorMail(message);
+          // Archive the conversation's mail in the viewer's mailbox only — never
+          // the agent's own (unread) mail in the same thread.
+          const seen = new Set<string>();
+          const targets = [message, ...threadItems].filter((m) => {
+            if (seen.has(m.id) || m.archived === true) return false;
+            seen.add(m.id);
+            return m.id === message.id || m.to.toLowerCase() === owner;
+          });
+          await Promise.all(targets.map((m) => archiveSupervisorMail(m)));
           setThreadFor(null);
           setThreadItems([]);
         } else {
           const body = bodyWithAttachments(replyBody.trim(), replyAttachments).trim();
           if (body.length === 0) return;
-          await replySupervisorMail(message, { body }, operator.operatorWireAlias);
+          // notify: like `pc mail reply --notify`, the agent that asked gets its
+          // turn (a managed wake when it is not running) instead of waiting for
+          // its next unrelated wake-up to see the answer.
+          await replySupervisorMail(
+            replyTarget ?? message,
+            { body, notify: true },
+            operator.operatorWireAlias,
+          );
           clearMailDraft(`reply:${message.id}`);
           setReplyBody('');
           setReplyAttachments([]);
           // Answered mail leaves the default "to answer" view: mark the
-          // original read (Gas City mail: archive closes a message for good;
+          // conversation read (Gas City mail: archive closes a message for good;
           // to clear what you have read, mark it read). The reply already
           // went out, so a failed mark is reported on its own.
-          let marked = message.read;
-          if (!marked) {
-            try {
-              await markSupervisorMailRead(message);
-              marked = true;
-            } catch (err) {
-              setThreadFor({ ...message, read: false });
-              setError(formatApiError(err, MAIL.replyMarkReadFailed));
-            }
+          let marked = true;
+          try {
+            await Promise.all(unreadInThread(message).map((m) => markSupervisorMailRead(m)));
+          } catch (err) {
+            marked = false;
+            setThreadFor({ ...message, read: false });
+            setError(formatApiError(err, MAIL.replyMarkReadFailed));
           }
           if (marked) {
             // 답장을 보냈으면 메일 목록으로 돌아간다(옆 창을 닫는다).
@@ -375,9 +474,13 @@ export function MailPage() {
       refresh,
       replyAttachments,
       replyBody,
+      replyTarget,
       threadFor,
+      threadItems,
+      unreadInThread,
       viewingAs.alias,
       operator,
+      owner,
     ],
   );
 
@@ -394,7 +497,23 @@ export function MailPage() {
         label: MAIL.colFrom,
         sortable: true,
         sortValue: (r) => mailParty(r.from).label,
-        render: (r) => <MailPartyName raw={r.from} className="text-fg-muted whitespace-nowrap" />,
+        render: (r) => {
+          const n = threadCountOf(r);
+          return (
+            <span className="whitespace-nowrap">
+              <MailPartyName raw={r.from} className="text-fg-muted" />
+              {n > 1 && (
+                <span
+                  className="ml-1.5 tnum text-label text-fg-faint"
+                  title={MAIL.threadCount(n)}
+                  aria-label={MAIL.threadCount(n)}
+                >
+                  {n}
+                </span>
+              )}
+            </span>
+          );
+        },
         className: 'w-36 whitespace-nowrap',
       },
       {
@@ -409,7 +528,7 @@ export function MailPage() {
         render: (r) => (
           <div className="min-w-0">
             <p
-              className={`line-clamp-2 [overflow-wrap:anywhere] ${r.read ? 'text-fg-muted' : 'text-fg font-medium'}`}
+              className={`line-clamp-2 [overflow-wrap:anywhere] ${unreadThreads.has(mailThreadKey(r)) || !r.read ? 'text-fg font-medium' : 'text-fg-muted'}`}
             >
               {r.subject}
             </p>
@@ -431,7 +550,7 @@ export function MailPage() {
         align: 'right',
       },
     ],
-    [mailParty, now],
+    [mailParty, now, threadCountOf, unreadThreads],
   );
 
   const aliasLabel = useMemo(
@@ -494,10 +613,20 @@ export function MailPage() {
     initialActiveChipIds: box === 'inbox' && viewingAs.isOperator ? [NEEDS_YOU_CHIP_ID] : [],
   });
 
+  // One row per conversation: the newest kept mail of each thread stands for it.
+  const threadGroups = useMemo(
+    () =>
+      filters.groups.map((g) => {
+        const rows = newestPerThread(g.rows);
+        return { ...g, rows, totalInProject: rows.length };
+      }),
+    [filters.groups],
+  );
+
   // Sent mail has no read-state to manage, so bulk selection is offered only on
   // inbox / all — the same boxes that surface the read-state chips.
   const selectable = box !== 'sent';
-  const visibleRows = useMemo(() => filters.groups.flatMap((g) => g.rows), [filters.groups]);
+  const visibleRows = useMemo(() => threadGroups.flatMap((g) => g.rows), [threadGroups]);
   const selectedCount = useMemo(
     () => visibleRows.reduce((n, r) => (selectedIds.has(r.id) ? n + 1 : n), 0),
     [visibleRows, selectedIds],
@@ -524,9 +653,18 @@ export function MailPage() {
   const runBulkMark = useCallback(
     async (read: boolean) => {
       if (readOnly) return;
-      // Only write rows whose state actually changes — never re-mark a row that
-      // is already in the target state (DESIGN.md: no second mark).
-      const targets = visibleRows.filter((r) => selectedIds.has(r.id) && r.read !== read);
+      // A row is a conversation: mark its mail in the viewer's mailbox (never
+      // another mailbox's mail in the same thread). Only write mail whose state
+      // actually changes — never re-mark (DESIGN.md: no second mark).
+      const selectedThreads = new Set(
+        visibleRows.filter((r) => selectedIds.has(r.id)).map((r) => mailThreadKey(r)),
+      );
+      const targets = items.filter(
+        (m) =>
+          selectedThreads.has(mailThreadKey(m)) &&
+          m.read !== read &&
+          (m.to.toLowerCase() === owner || selectedIds.has(m.id)),
+      );
       if (targets.length === 0) return;
       setBulkInFlight(read ? 'read' : 'unread');
       setError(null);
@@ -544,7 +682,7 @@ export function MailPage() {
         await refresh();
       }
     },
-    [readOnly, visibleRows, selectedIds, refresh],
+    [readOnly, visibleRows, selectedIds, refresh, items, owner],
   );
 
   const selectColumn = useMemo<TableColumn<SupervisorMailItem>>(
@@ -699,7 +837,7 @@ export function MailPage() {
             )}
 
             <GroupedTable
-              groups={filters.groups}
+              groups={threadGroups}
               columns={tableColumns}
               rowKey={(r) => r.id}
               onToggleProject={filters.toggleProject}
@@ -760,19 +898,33 @@ export function MailPage() {
               }
             >
               <div className="space-y-6">
+                {threadCard !== null && (
+                  // 이 대화가 어느 카드 건인지 한 줄(카드 상세 열기). 진행 표시는 넣지 않는다.
+                  <p className="text-body text-fg-muted [overflow-wrap:anywhere]">
+                    <span className="text-label uppercase tracking-wider text-fg-faint mr-2">
+                      {MAIL.threadCard}
+                    </span>
+                    <Link
+                      to={`/beads?bead=${encodeURIComponent(threadCard.id)}`}
+                      title={MAIL.threadCardOpen(threadCard.id)}
+                      className="text-fg underline underline-offset-2 hover:opacity-80"
+                    >
+                      <span className="font-mono">{threadCard.id}</span> {threadCard.title}
+                    </Link>
+                  </p>
+                )}
                 {threadLoading ? (
                   <p className="text-fg-muted italic">{MAIL.loadingThread}</p>
                 ) : threadItems.length === 0 ? (
                   <ThreadMessage message={threadFor} attentionSeverity={mailSeverity(threadFor)} />
                 ) : (
-                  // 최신 메일을 맨 위에, 앞서 주고받은 메일은 아래로 쌓는다.
-                  <ol className="space-y-6" aria-label={MAIL.threadHistory}>
-                    {[...threadItems].reverse().map((m) => (
-                      <li key={m.id}>
-                        <ThreadMessage message={m} attentionSeverity={mailSeverity(m)} />
-                      </li>
-                    ))}
-                  </ol>
+                  // 오래된 메일부터 아래로: 지난 메일은 한 줄로 접히고, 최신·안 읽은 메일은 펼친 채.
+                  <ThreadConversation
+                    key={threadFor.thread_id ?? threadFor.id}
+                    messages={threadItems}
+                    isUnreadForViewer={isUnreadForViewer}
+                    severityOf={mailSeverity}
+                  />
                 )}
                 <AttachmentDrop
                   attachments={replyAttachments}

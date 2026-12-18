@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/honki12345/plasma-city/internal/api/apierr"
@@ -20,6 +21,11 @@ func (s *Server) humaHandleBeadList(ctx context.Context, input *BeadListInput) (
 	blocking := bp.isBlocking()
 	if blocking {
 		waitForChange(ctx, s.state.EventProvider(), bp)
+	}
+
+	metadataFilter, err := beadListMetadataFilter(input.Metadata)
+	if err != nil {
+		return nil, err
 	}
 
 	cityStore := s.state.CityBeadStore()
@@ -123,6 +129,7 @@ func (s *Server) humaHandleBeadList(ctx context.Context, input *BeadListInput) (
 				Type:          input.Type,
 				Label:         input.Label,
 				Assignee:      assignee,
+				Metadata:      metadataFilter,
 				IncludeClosed: input.All,
 				Live:          input.Status == "in_progress",
 				// Explicit sort: with SortDefault the CachingStore returns
@@ -458,11 +465,14 @@ func beadListLegCount(ctx context.Context, store beads.Store, assignee string, i
 // NOT omitted for the same reason: a count taken over a narrower tier than the
 // list it bounds advertises a Total the walk can never reach.
 func beadListCountQuery(assignee string, input *BeadListInput) beads.ListQuery {
+	// The metadata value was validated by the list handler before counting.
+	metadataFilter, _ := beadListMetadataFilter(input.Metadata)
 	q := beads.ListQuery{
 		Status:        input.Status,
 		Type:          input.Type,
 		Label:         input.Label,
 		Assignee:      assignee,
+		Metadata:      metadataFilter,
 		IncludeClosed: input.All,
 		Live:          input.Status == "in_progress",
 		TierMode:      beads.FederatedReadTier,
@@ -937,4 +947,20 @@ func (s *Server) humaHandleBeadDelete(_ context.Context, input *BeadDeleteInput)
 	resp := &OKResponse{}
 	resp.Body.Status = "closed"
 	return resp, nil
+}
+
+// beadListMetadataFilter parses the bead list's metadata=key=value filter into
+// the store query form. Empty means no filter; a value without "=" or with an
+// empty key is a client error rather than a silently unfiltered list.
+func beadListMetadataFilter(raw string) (map[string]string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, nil
+	}
+	key, value, ok := strings.Cut(raw, "=")
+	key = strings.TrimSpace(key)
+	if !ok || key == "" {
+		return nil, apierr.InvalidRequest.Msg("metadata filter must be key=value")
+	}
+	return map[string]string{key: value}, nil
 }

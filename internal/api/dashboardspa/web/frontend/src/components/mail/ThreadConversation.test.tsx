@@ -1,0 +1,124 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { SupervisorMailItem } from '../../supervisor/mailReads';
+import { MAIL, MAIL_ATTACH } from '../../lib/ko/mail';
+import {
+  ThreadConversation,
+  defaultExpandedIds,
+  firstLine,
+  threadSubjectKey,
+} from './ThreadConversation';
+import { threadCounts } from '../../supervisor/mailReads';
+import { newestPerThread } from '../../routes/Mail';
+
+function mail(over: Partial<SupervisorMailItem>): SupervisorMailItem {
+  return {
+    id: 'm',
+    from: 'inbox.planner',
+    to: 'human',
+    subject: '[결정] 문구',
+    body: 'body',
+    created_at: '2026-12-18T06:00:00Z',
+    read: true,
+    thread_id: 't1',
+    ...over,
+  } as SupervisorMailItem;
+}
+
+afterEach(cleanup);
+
+/** The conversation's own rows (not the image lists inside opened mail). */
+function rows(): HTMLElement[] {
+  const list = screen.getByRole('list', { name: MAIL.threadHistory });
+  return [...list.querySelectorAll<HTMLElement>(':scope > li')];
+}
+
+const unreadForHuman = (m: SupervisorMailItem) => !m.read && m.to === 'human';
+
+const thread = [
+  mail({ id: 'a', body: '두 안이 있습니다.\nA안 · B안', created_at: '2026-12-18T06:00:00Z' }),
+  mail({ id: 'b', from: 'human', to: 'inbox.planner', subject: 'Re: [결정] 문구', body: 'B안으로', created_at: '2026-12-18T06:01:00Z', read: false }),
+  mail({ id: 'c', body: '모바일 확인이 필요합니다', created_at: '2026-12-18T06:02:00Z', read: false }),
+  mail({ id: 'd', from: 'human', to: 'inbox.planner', body: '네', created_at: '2026-12-18T06:03:00Z' }),
+  mail({
+    id: 'e',
+    subject: 'Re: Re: [결정] 문구',
+    body: '초안 붙입니다\n\n첨부: /city/.pc/mail-attachments/draft.png',
+    created_at: '2026-12-18T06:04:00Z',
+  }),
+];
+
+describe('ThreadConversation', () => {
+  it('opens the newest mail and the mail still unread for the viewer; others fold', () => {
+    expect([...defaultExpandedIds(thread, unreadForHuman)].sort()).toEqual(['c', 'e']);
+    // An unread mail to someone else (the agent has not read the human's reply) stays folded.
+    expect(defaultExpandedIds(thread, unreadForHuman).has('b')).toBe(false);
+  });
+
+  it('renders oldest first; a folded mail is one line with sender, first line and time', () => {
+    render(<ThreadConversation messages={thread} isUnreadForViewer={unreadForHuman} />);
+    const items = rows();
+    expect(items.map((li) => li.getAttribute('data-mail-id'))).toEqual(['a', 'b', 'c', 'd', 'e']);
+    const folded = within(items[0]!).getByRole('button', { expanded: false });
+    expect(folded.textContent).toContain('두 안이 있습니다.');
+    expect(folded.textContent).not.toContain('A안 · B안');
+    // A reply's "Re:" subject is not repeated inside the conversation.
+    expect(within(items[4]!).queryByText('Re: Re: [결정] 문구')).toBeNull();
+  });
+
+  it('shows attachment images inside an opened mail and counts them on a folded line', () => {
+    render(<ThreadConversation messages={thread} isUnreadForViewer={unreadForHuman} />);
+    const items = rows();
+    // e is the newest: open, image shown.
+    expect(within(items[4]!).getByRole('list', { name: MAIL_ATTACH.inMail })).toBeTruthy();
+    // Fold it: the line says there is one image.
+    fireEvent.click(within(items[4]!).getByRole('button', { expanded: true }));
+    expect(within(items[4]!).getByText(MAIL.imageCount(1))).toBeTruthy();
+    expect(within(items[4]!).queryByRole('list', { name: MAIL_ATTACH.inMail })).toBeNull();
+  });
+
+  it('expands and collapses everything with one button', () => {
+    render(<ThreadConversation messages={thread} isUnreadForViewer={unreadForHuman} />);
+    const list = screen.getByRole('list', { name: MAIL.threadHistory });
+    fireEvent.click(screen.getByRole('button', { name: MAIL.expandAll }));
+    expect(within(list).getAllByRole('button', { expanded: true })).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button', { name: MAIL.collapseAll }));
+    expect(within(list).getAllByRole('button', { expanded: false })).toHaveLength(5);
+  });
+
+  it('opens a mail that arrives while the thread is open', () => {
+    const { rerender } = render(
+      <ThreadConversation messages={thread} isUnreadForViewer={unreadForHuman} />,
+    );
+    const next = [...thread, mail({ id: 'f', body: '승인해 주세요', created_at: '2026-12-18T06:05:00Z' })];
+    rerender(<ThreadConversation messages={next} isUnreadForViewer={unreadForHuman} />);
+    const items = rows();
+    expect(within(items[5]!).getByRole('button', { expanded: true })).toBeTruthy();
+  });
+
+  it('a single mail has no fold control', () => {
+    render(<ThreadConversation messages={[thread[0]!]} isUnreadForViewer={unreadForHuman} />);
+    expect(screen.queryByRole('button', { name: MAIL.expandAll })).toBeNull();
+    expect(screen.queryByRole('button', { expanded: true })).toBeNull();
+    expect(screen.getByText(/A안 · B안/)).toBeTruthy();
+  });
+});
+
+describe('thread helpers', () => {
+  it('strips reply prefixes for the subject comparison', () => {
+    expect(threadSubjectKey('Re: RE: 답장: [결정] 문구')).toBe('[결정] 문구');
+  });
+
+  it('first line drops attachment lines and blank lines', () => {
+    expect(firstLine('\n\n첫 줄\n둘째 줄')).toBe('첫 줄');
+    expect(firstLine('첨부: /x/.pc/mail-attachments/a.png')).toBe('');
+  });
+
+  it('the list keeps the newest mail per thread and counts the thread', () => {
+    const rows = newestPerThread([thread[0]!, thread[2]!, mail({ id: 'solo', thread_id: '' })]);
+    expect(rows.map((r) => r.id).sort()).toEqual(['c', 'solo']);
+    const counts = threadCounts([...thread, mail({ id: 'solo', thread_id: '' })]);
+    expect(counts.t1).toBe(5);
+    expect(counts['mail:solo']).toBe(1);
+  });
+});

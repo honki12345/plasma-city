@@ -843,12 +843,14 @@ export const zMailCountOutputBody = z.object({
 export const zMailReplyInputBody = z.object({
     body: z.string().optional(),
     from: z.string().optional(),
+    notify: z.boolean().optional(),
     subject: z.string().optional()
 });
 
 export const zMailSendInputBody = z.object({
     body: z.string().optional(),
     from: z.string().optional(),
+    notify: z.boolean().optional(),
     rig: z.string().optional(),
     subject: z.string().optional(),
     to: z.string().min(1)
@@ -8199,7 +8201,8 @@ export const zGetV0CityByCityNameBeadsQuery = z.object({
     label: z.string().optional(),
     assignee: z.string().optional(),
     rig: z.string().optional(),
-    all: z.boolean().optional()
+    all: z.boolean().optional(),
+    metadata: z.string().optional()
 });
 
 /**

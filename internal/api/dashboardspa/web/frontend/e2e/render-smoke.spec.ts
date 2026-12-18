@@ -335,6 +335,10 @@ test.describe('dashboard render smoke over the seeded corpus', () => {
       .click();
     const thread = page.getByRole('complementary', { name: MAIL.sidePanel });
     await expect(thread.getByRole('heading', { name: OPERATOR_MAIL_SUBJECT })).toBeVisible();
+    // Conversation view: the newest mail is open, earlier mail folds to one line.
+    // 「모두 펼치기」 opens them all.
+    await expect(thread.getByText(AGENT_REPLY_BODY)).toBeVisible();
+    await thread.getByRole('button', { name: MAIL.expandAll }).click();
     await expect(thread.getByText(OPERATOR_MAIL_BODY)).toBeVisible();
     await expect(thread.getByText(AGENT_REPLY_BODY)).toBeVisible();
   });
