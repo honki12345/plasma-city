@@ -340,13 +340,19 @@ export function MailPage() {
           // closes it. Archive is idempotent, so a second reply in the same
           // panel is harmless. The reply already went out, so a failed archive
           // is reported on its own.
+          let archived = false;
           try {
             await archiveSupervisorMail(message);
-            setThreadFor({ ...message, read: true });
+            archived = true;
           } catch (err) {
+            setThreadFor({ ...message, read: true });
             setError(formatApiError(err, MAIL.replyArchiveFailed));
           }
-          if (message.thread_id) {
+          if (archived) {
+            // 답장을 보냈으면 메일 목록으로 돌아간다(옆 창을 닫는다).
+            setThreadFor(null);
+            setThreadItems([]);
+          } else if (message.thread_id) {
             const data = await fetchSupervisorMailThread(
               message.thread_id,
               viewingAs.alias,
@@ -811,6 +817,9 @@ export function MailPage() {
         onSent={() => {
           setComposing(false);
           setForwardSeed(null);
+          // 전달·새 메일을 보냈으면 열어 둔 메일 창도 닫아 목록으로 돌아간다.
+          setThreadFor(null);
+          setThreadItems([]);
           // The mail.sent event also re-reads; this covers a closed stream.
           if (box !== 'inbox') void refresh();
         }}
