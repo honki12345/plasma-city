@@ -158,7 +158,7 @@ export function BeadReviewPanel({ bead, onDecided }: BeadReviewPanelProps) {
         <p className="text-fg-muted italic">증빙을 불러오는 중.</p>
       ) : evidence.length === 0 ? (
         <p className="text-body text-fg-muted italic">
-          {evidenceError ?? '검증 담당이 남긴 보고서·사진·영상이 없습니다.'}
+          {evidenceError ?? 'verifier가 남긴 보고서·사진·영상이 없습니다.'}
         </p>
       ) : null}
 
