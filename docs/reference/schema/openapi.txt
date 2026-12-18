@@ -4906,6 +4906,10 @@
             "description": "Sender name.",
             "type": "string"
           },
+          "notify": {
+            "description": "Request the recipient's turn after replying (a managed wake if it is not running), like pc mail reply --notify. Never applies to human.",
+            "type": "boolean"
+          },
           "subject": {
             "description": "Reply subject.",
             "type": "string"
@@ -4923,6 +4927,10 @@
           "from": {
             "description": "Sender name.",
             "type": "string"
+          },
+          "notify": {
+            "description": "Request the recipient's turn after sending (a managed wake if it is not running), like pc mail send --notify. Never applies to human.",
+            "type": "boolean"
           },
           "rig": {
             "description": "Rig name.",

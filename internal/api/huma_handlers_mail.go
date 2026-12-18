@@ -417,6 +417,9 @@ func (s *Server) humaHandleMailSend(ctx context.Context, input *MailSendInput) (
 			if autoSubject {
 				s.nameMailFromBodyAsync(mp, sent.ID, subject, input.Body.Body)
 			}
+			if input.Body.Notify {
+				s.notifyMailRecipientAsync(sent.To, sent.From, sent.ID)
+			}
 			return sent, nil
 		})
 	if err != nil {
@@ -694,6 +697,10 @@ func (s *Server) humaHandleMailReply(ctx context.Context, input *MailReplyInput)
 			}
 			sent.Rig = resolvedRig
 			s.recordMailEvent(events.MailReplied, sent.From, sent.ID, resolvedRig, &sent)
+			// Inside the idempotency closure: a replayed request does not nudge twice.
+			if input.Body.Notify {
+				s.notifyMailRecipientAsync(sent.To, sent.From, sent.ID)
+			}
 			return sent, nil
 		})
 	if err != nil {

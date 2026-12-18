@@ -1700,12 +1700,18 @@ func resolveNudgeTarget(identifier string, warningWriter ...io.Writer) (nudgeTar
 	if err != nil {
 		return nudgeTarget{}, err
 	}
-	store := openNudgeBeadStore(cityPath)
-	if store.Store != nil {
+	return resolveNudgeTargetInStore(cityPath, cfg, openNudgeBeadStore(cityPath).Store, identifier)
+}
+
+// resolveNudgeTargetInStore is resolveNudgeTarget for a caller that already
+// holds the city (path, config, nudges-class store) — the API server, which
+// serves one city and must not walk up from its own working directory.
+func resolveNudgeTargetInStore(cityPath string, cfg *config.City, store beads.Store, identifier string) (nudgeTarget, error) {
+	if store != nil {
 		// Named-session materialization is a session WRITE, and the follow-up Get
 		// reads the session bead; both route through the session-class store
 		// (identity today) while the raw store remains the nudge-queue currency.
-		sessStore := cliSessionStore(store.Store, cfg, cityPath)
+		sessStore := cliSessionStore(store, cfg, cityPath)
 		sessionID, err := resolveSessionIDMaterializingNamed(cityPath, cfg, sessStore, identifier)
 		if err == nil {
 			info, getErr := sessionFrontDoor(sessStore).Get(sessionID)

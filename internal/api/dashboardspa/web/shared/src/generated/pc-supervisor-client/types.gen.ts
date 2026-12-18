@@ -1922,6 +1922,10 @@ export type MailReplyInputBody = {
      */
     from?: string;
     /**
+     * Request the recipient's turn after replying (a managed wake if it is not running), like pc mail reply --notify. Never applies to human.
+     */
+    notify?: boolean;
+    /**
      * Reply subject.
      */
     subject?: string;
@@ -1936,6 +1940,10 @@ export type MailSendInputBody = {
      * Sender name.
      */
     from?: string;
+    /**
+     * Request the recipient's turn after sending (a managed wake if it is not running), like pc mail send --notify. Never applies to human.
+     */
+    notify?: boolean;
     /**
      * Rig name.
      */
