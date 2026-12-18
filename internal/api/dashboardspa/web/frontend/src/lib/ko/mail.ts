@@ -117,8 +117,7 @@ export const MAIL = {
   reply: '답장',
   replying: '답장 보내는 중',
   replySend: '답장 보내기',
-  replyArchiveFailed:
-    '답장은 보냈지만 원래 메일 보관은 실패했습니다. 「보관」을 눌러 주세요(보관해야 기다리던 카드가 이어집니다).',
+  replyMarkReadFailed: '답장은 보냈지만 원래 메일 읽음 표시는 실패했습니다.',
   threadHistory: '주고받은 메일',
   archivedBadge: '보관됨',
   sidePanel: '열어 본 메일',

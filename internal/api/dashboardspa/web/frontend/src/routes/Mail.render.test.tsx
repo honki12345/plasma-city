@@ -543,7 +543,7 @@ describe('MailPage supervisor reads', () => {
     });
   });
 
-  it('marking read alone does not archive (only a reply closes the mail)', async () => {
+  it('marking read does not archive', async () => {
     renderMailPage();
 
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
@@ -629,17 +629,17 @@ describe('MailPage supervisor reads', () => {
         gcRequest: 'dashboard',
       });
     });
-    // The answered original is archived (closed) — not just marked read — so
-    // a card blocked on this mail becomes ready again…
+    // The answered original is marked read — never archived (archive closes
+    // a message for good; Gas City mail clears what was read with mark-read)…
     await waitFor(() => {
       expect(fetchCalls).toContainEqual({
         method: 'POST',
-        url: '/v0/city/test-city/mail/mail-inbox/archive',
+        url: '/v0/city/test-city/mail/mail-inbox/read',
         body: undefined,
         gcRequest: 'dashboard',
       });
     });
-    expect(fetchCalls.some((c) => c.url === '/v0/city/test-city/mail/mail-inbox/read')).toBe(false);
+    expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/archive'))).toBe(false);
     // …and it leaves the default "to answer" list, and the opened pane closes
     // so the operator is back on the mail list after sending.
     await waitFor(() => expect(screen.queryByLabelText(MAIL.reply)).toBeNull());

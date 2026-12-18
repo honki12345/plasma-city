@@ -334,21 +334,21 @@ export function MailPage() {
           clearMailDraft(`reply:${message.id}`);
           setReplyBody('');
           setReplyAttachments([]);
-          // Answering closes the original: archive it (the bead closes), so it
-          // leaves the "to answer" view and a card waiting on it (a work card
-          // blocked by this mail) becomes ready again. "Mark read" alone never
-          // closes it. Archive is idempotent, so a second reply in the same
-          // panel is harmless. The reply already went out, so a failed archive
-          // is reported on its own.
-          let archived = false;
-          try {
-            await archiveSupervisorMail(message);
-            archived = true;
-          } catch (err) {
-            setThreadFor({ ...message, read: true });
-            setError(formatApiError(err, MAIL.replyArchiveFailed));
+          // Answered mail leaves the default "to answer" view: mark the
+          // original read (Gas City mail: archive closes a message for good;
+          // to clear what you have read, mark it read). The reply already
+          // went out, so a failed mark is reported on its own.
+          let marked = message.read;
+          if (!marked) {
+            try {
+              await markSupervisorMailRead(message);
+              marked = true;
+            } catch (err) {
+              setThreadFor({ ...message, read: false });
+              setError(formatApiError(err, MAIL.replyMarkReadFailed));
+            }
           }
-          if (archived) {
+          if (marked) {
             // 답장을 보냈으면 메일 목록으로 돌아간다(옆 창을 닫는다).
             setThreadFor(null);
             setThreadItems([]);
