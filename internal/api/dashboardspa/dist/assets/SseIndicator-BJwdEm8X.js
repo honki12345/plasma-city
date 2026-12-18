@@ -1,1 +1,0 @@
-import{j as c,S as i,V as n}from"./index-dpOZ14b-.js";function d({state:e}){const s=e==="open"?"ok":e==="connecting"||e==="degraded"?"warn":"stuck",o=e==="open"?n.sseLive:e==="connecting"?n.sseConnecting:e==="degraded"?n.sseDegraded:n.sseOffline;return c.jsx(i,{tone:s,label:o,title:n.sseTitle(e),className:"w-28"})}export{d as S};
