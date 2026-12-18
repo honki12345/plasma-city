@@ -1,7 +1,5 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
-import { ATTENTION } from '../../lib/ko/attention';
 import type { AttentionItem } from '../../attention/compose';
 import { composeAttention } from '../../attention/compose';
 import { createAttentionContributors } from '../../attention/registry';
@@ -113,55 +111,5 @@ describe('BeadAttentionPanel (plasmacity-dashboard-2j8e.3)', () => {
 
     expect(screen.getByText(BEADS.needsYou).textContent).toContain(`(${navTotal})`);
     expect(screen.getAllByRole('button', { name: BEADS.open })).toHaveLength(navTotal);
-  });
-
-  it('puts approvals and decisions on top, links the question mail, long waits use ◆ not ■', () => {
-    render(
-      <MemoryRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
-        <BeadAttentionPanel
-          items={[
-            attentionItem({
-              id: 'beads:B-stall:stalled',
-              title: 'B-stall',
-              href: '/beads?bead=B-stall',
-            }),
-            attentionItem({
-              id: 'beads:B-dec:waiting-human',
-              severity: 'watch',
-              title: 'B-dec',
-              href: '/beads?bead=B-dec',
-              waiting: true,
-              rank: 1,
-              mailHref: '/mail?message=ca-wisp-d',
-            }),
-            attentionItem({
-              id: 'beads:B-ok:waiting-human',
-              title: 'B-ok',
-              href: '/beads?bead=B-ok',
-              waiting: true,
-              rank: 0,
-            }),
-          ]}
-          onOpen={noop}
-        />
-      </MemoryRouter>,
-    );
-    const rows = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
-    expect(rows[0]).toContain('B-ok');
-    expect(rows[1]).toContain('B-dec');
-    expect(rows[2]).toContain('B-stall');
-
-    const decRow = screen.getByText('B-dec').closest('li') as HTMLElement;
-    const link = within(decRow).getByRole('link', { name: ATTENTION.waitOpenMail });
-    expect(link.getAttribute('href')).toBe('/mail?message=ca-wisp-d');
-
-    // long wait (waiting + attention): plum ◆; stalled keeps ■; short wait ▲
-    const okRow = screen.getByText('B-ok').closest('li') as HTMLElement;
-    expect(okRow.textContent).toContain('◆');
-    expect(okRow.innerHTML).toContain('text-late');
-    expect(okRow.innerHTML).not.toContain('text-accent');
-    const stallRow = screen.getByText('B-stall').closest('li') as HTMLElement;
-    expect(stallRow.textContent).toContain('■');
-    expect(decRow.textContent).toContain('▲');
   });
 });

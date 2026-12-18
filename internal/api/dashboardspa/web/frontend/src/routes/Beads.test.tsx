@@ -17,10 +17,13 @@ const supervisorWrites: Array<{
   path: string;
   body?: unknown;
 }> = [];
+// Per-test override of the agent roster (null = the default fixture below).
+let agentFixture: unknown[] | null = null;
 
 beforeEach(() => {
   setActiveCity('test-city');
   beadQueries.length = 0;
+  agentFixture = null;
   supervisorWrites.length = 0;
   invalidate('beads:board:');
   invalidate('sessions');
@@ -87,14 +90,12 @@ beforeEach(() => {
         // Agents report `rig` as filesystem PATHS (not names), and one runs in
         // a directory (plasmacity-main) that is not a registered rig — exactly the
         // shapes the dropdown must canonicalize away.
-        return jsonResponse({
-          items: [
-            agent('mayor', '/home/ds/east'),
-            agent('west/mechanic', '/home/ds/west'),
-            agent('janitor', '/home/ds/plasmacity-main'),
-          ],
-          total: 3,
-        });
+        const items = agentFixture ?? [
+          agent('mayor', '/home/ds/east'),
+          agent('west/mechanic', '/home/ds/west'),
+          agent('janitor', '/home/ds/plasmacity-main'),
+        ];
+        return jsonResponse({ items, total: items.length });
       }
       if (url.pathname === '/v0/city/test-city/rigs') {
         return jsonResponse({
@@ -269,6 +270,35 @@ describe('BeadsPage', () => {
         },
       },
     ]);
+  });
+
+  it('defaults a new card to a city-scoped mayor even when rigs exist', async () => {
+    // Plasma City's mayor is pack-qualified (inbox.mayor) and has no rig, and
+    // it is not first in the roster.
+    agentFixture = [agent('west/mechanic', '/home/ds/west'), agent('inbox.mayor', '')];
+    renderPage();
+
+    await screen.findByText('Sample bead');
+    fireEvent.click(screen.getByRole('button', { name: BEADS.newBead }));
+
+    const dialog = await screen.findByRole('dialog');
+    const agentSelect = within(dialog).getByLabelText(BEADS.formAgent) as HTMLSelectElement;
+    expect(agentSelect.value).toBe('inbox.mayor');
+    const rigSelect = within(dialog).getByLabelText(BEADS.rig) as HTMLSelectElement;
+    expect(rigSelect.value).toBe('');
+    fireEvent.change(within(dialog).getByLabelText(BEADS.formTitle), {
+      target: { value: 'Ask the mayor' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: BEADS.createAndSling }));
+
+    expect(
+      await screen.findByText(BEADS.createdMessage('plasmacity-0002', 'inbox.mayor')),
+    ).toBeTruthy();
+    expect(supervisorWrites.at(-1)).toEqual({
+      method: 'POST',
+      path: '/v0/city/test-city/sling',
+      body: { bead: 'plasmacity-0002', target: 'inbox.mayor' },
+    });
   });
 
   it('closes beads directly through the supervisor API', async () => {

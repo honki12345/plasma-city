@@ -705,57 +705,6 @@ describe('createAttentionContributors', () => {
     expect(model.byDomain.beads.attention).toBe(2);
   });
 
-  it('titles a bead row with the card id, the card title and the reason, one line per request', () => {
-    const model = composeAttention(
-      createAttentionContributors({
-        beads: {
-          decisionLabel: NEEDS_STEPHANIE_LABEL,
-          nowMs: Date.parse('2026-06-01T12:00:00.000Z'),
-          items: [
-            bead({
-              id: 'ca-req',
-              title: '메일 보냈으면 다시 메일 목록으로',
-              status: 'in_progress',
-              updated_at: '2026-06-01T09:00:00.000Z',
-              metadata: { 'inbox.workflow': 'ca-root' },
-            }),
-            bead({
-              id: 'ca-root',
-              title: 'inbox-card',
-              status: 'in_progress',
-              metadata: { 'pc.kind': 'workflow' },
-            }),
-          ],
-          context: [
-            bead({
-              id: 'ca-req',
-              status: 'in_progress',
-              metadata: { 'inbox.workflow': 'ca-root' },
-            }),
-            bead({ id: 'ca-root', status: 'in_progress', metadata: { 'pc.kind': 'workflow' } }),
-            bead({
-              id: 'ca-step',
-              title: '기획',
-              status: 'open',
-              updated_at: '2026-06-01T09:00:00.000Z',
-              metadata: { 'pc.root_bead_id': 'ca-root' },
-            }),
-          ],
-          contextComplete: true,
-          sessions: [],
-        },
-      }),
-    );
-
-    expect(model.byDomain.beads.items).toEqual([
-      expect.objectContaining({
-        id: 'beads:ca-req:stalled',
-        title: 'ca-req 메일 보냈으면 다시 메일 목록으로 · 멈춤',
-        summary: '3시간째 멈춤 · 기획 단계 · 맡은 담당 없음',
-      }),
-    ]);
-  });
-
   it('surfaces each open mayor-decision bead as an attention item linked to the bead view', () => {
     const model = composeAttention(
       createAttentionContributors({

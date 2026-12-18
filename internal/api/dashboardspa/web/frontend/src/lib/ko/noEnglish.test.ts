@@ -26,7 +26,6 @@ export const ALLOWED_WORDS = new Set(
     'noms',
     'git',
     'github',
-    'slack',
     'claude',
     'codex',
     'gemini',
