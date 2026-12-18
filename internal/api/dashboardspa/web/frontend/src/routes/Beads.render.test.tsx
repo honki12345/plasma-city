@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setActiveCity } from '../api/cityBase';
@@ -146,8 +146,16 @@ describe('BeadsPage supervisor reads', () => {
       ]),
     ]);
 
-    const boardRow = (await screen.findByText('direct supervisor bead')).closest('li');
-    expect(boardRow?.getAttribute('data-attention-severity')).toBe('attention');
+    // td-bead-abc123 needs td-parent-1, so both form one dependency group.
+    // The folded group row carries the mark, and so does the bead's own box
+    // once the row is unfolded.
+    const groupToggle = (await screen.findByText('direct supervisor bead')).closest('button');
+    expect(groupToggle?.closest('li')?.getAttribute('data-attention-severity')).toBe('attention');
+    fireEvent.click(groupToggle as HTMLButtonElement);
+    const box = (await screen.findByTitle(BEADS.selectTitle('td-bead-abc123'))).closest('li');
+    expect(box?.getAttribute('data-attention-severity')).toBe('attention');
+    const parentBox = screen.getByTitle(BEADS.selectTitle('td-parent-1')).closest('li');
+    expect(parentBox?.hasAttribute('data-attention-severity')).toBe(false);
   });
 });
 

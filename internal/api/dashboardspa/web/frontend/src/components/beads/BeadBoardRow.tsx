@@ -82,7 +82,7 @@ export function BeadBoardRow({
             {selected ? '▸' : ' '}
           </span>
           <span
-            className={`min-w-0 line-clamp-2 text-body ${
+            className={`min-w-0 whitespace-normal break-words text-body ${
               selected ? 'text-fg font-medium' : 'text-fg'
             }`}
           >
