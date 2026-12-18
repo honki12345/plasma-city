@@ -16,6 +16,9 @@ import {
   getV0CityByCityNameHealth,
   getV0CityByCityNameMail,
   getV0CityByCityNameMailThreadById,
+  getV0CityByCityNameMailThreadAttrs,
+  postV0CityByCityNameMailThreadAttrs,
+  postV0CityByCityNameMailThreadAttrsAutotag,
   getV0CityByCityNameRigs,
   getV0CityByCityNameRunsCensus,
   getV0CityByCityNameSessionByIdPending,
@@ -70,6 +73,10 @@ import type {
   PackTabsResponse,
   PackTabResponse,
   MailListBody,
+  MailThreadAttrsListOutputBody,
+  MailThreadAttrsUpdateInputBody,
+  MailThreadAttrsUpdateOutputBody,
+  MailThreadAutoTagOutputBody,
   Message,
   ListBodySessionResponse,
   OkResponseBody,
@@ -174,6 +181,13 @@ export interface SupervisorApi {
     body: MailReplyInputBody,
     query?: NonNullable<ReplyMailData['query']>,
   ): Promise<Message>;
+  /** Urgency and topic tags per mail conversation (plasmacity ca-b69dn). */
+  mailThreadAttrs(cityName: string): Promise<MailThreadAttrsListOutputBody>;
+  updateMailThreadAttrs(
+    cityName: string,
+    body: MailThreadAttrsUpdateInputBody,
+  ): Promise<MailThreadAttrsUpdateOutputBody>;
+  autoTagMailThreads(cityName: string, threads: string[]): Promise<MailThreadAutoTagOutputBody>;
   cityEventStreamUrl(cityName: string, afterSeq?: string): string;
   sessionStreamUrl(
     cityName: string,
@@ -499,6 +513,37 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           ...(query === undefined ? {} : { query }),
         }) as Promise<SupervisorResult<OkResponseBody>>,
         'pc supervisor mail archive response was empty',
+      );
+    },
+    mailThreadAttrs(cityName) {
+      return unwrapSupervisorResult<MailThreadAttrsListOutputBody>(
+        getV0CityByCityNameMailThreadAttrs({
+          client,
+          path: { cityName },
+        }) as Promise<SupervisorResult<MailThreadAttrsListOutputBody>>,
+        'pc supervisor mail thread-attrs response was empty',
+      );
+    },
+    updateMailThreadAttrs(cityName, body) {
+      return unwrapSupervisorResult<MailThreadAttrsUpdateOutputBody>(
+        postV0CityByCityNameMailThreadAttrs({
+          client,
+          path: { cityName },
+          headers: PC_MUTATION_HEADERS,
+          body,
+        }) as Promise<SupervisorResult<MailThreadAttrsUpdateOutputBody>>,
+        'pc supervisor mail thread-attrs update response was empty',
+      );
+    },
+    autoTagMailThreads(cityName, threads) {
+      return unwrapSupervisorResult<MailThreadAutoTagOutputBody>(
+        postV0CityByCityNameMailThreadAttrsAutotag({
+          client,
+          path: { cityName },
+          headers: PC_MUTATION_HEADERS,
+          body: { threads },
+        }) as Promise<SupervisorResult<MailThreadAutoTagOutputBody>>,
+        'pc supervisor mail autotag response was empty',
       );
     },
     replyMail(cityName, id, body, query) {

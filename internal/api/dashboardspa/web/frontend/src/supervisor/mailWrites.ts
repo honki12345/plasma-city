@@ -1,3 +1,4 @@
+import type { Message } from 'gas-city-dashboard-shared/pc-supervisor';
 import { activeCityOrThrow } from '../api/cityBase';
 import { supervisorApi } from './client';
 
@@ -31,8 +32,8 @@ export interface MailActionTarget {
 export async function sendSupervisorMail(
   draft: MailComposeDraft,
   operatorWireAlias: string,
-): Promise<void> {
-  await supervisorApi().sendMail(activeCityOrThrow('send supervisor mail'), {
+): Promise<Message> {
+  return supervisorApi().sendMail(activeCityOrThrow('send supervisor mail'), {
     ...draft,
     from: operatorWireAlias,
   });

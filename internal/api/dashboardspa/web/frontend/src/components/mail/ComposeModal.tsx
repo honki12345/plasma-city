@@ -21,7 +21,15 @@ import { Button } from '../Button';
 import { Field } from '../Field';
 import { Modal } from '../Modal';
 import { StatusBadge } from '../StatusBadge';
-import { MAIL_COMPOSE, MAIL_DRAFT } from '../../lib/ko/mail';
+import { MAIL_COMPOSE, MAIL_DRAFT, MAIL_TAGS } from '../../lib/ko/mail';
+import { PriorityButton } from './MailPriority';
+import { AddTagButton, TagChip } from './MailTags';
+import { mailThreadKey } from '../../supervisor/mailReads';
+import {
+  requestMailAutoTags,
+  updateMailThreadAttrs,
+  type MailPriority,
+} from '../../supervisor/mailThreadAttrs';
 
 /** 체크박스에 올리는 담당: 규칙 팩(inbox)의 담당만. 도시 안쪽 담당(core.*)은 메일 받는 곳이 아니다. */
 const RECIPIENT_PACK = 'inbox';
@@ -105,6 +113,10 @@ interface ComposeModalProps {
   onClose: () => void;
   onSent: () => void;
   seed?: ComposeSeed | null;
+  /** Tag names in use, for the tag picker (plasmacity ca-b69dn). */
+  knownTags?: ReadonlyArray<string>;
+  /** Called after the new conversation got its urgency / tags. */
+  onSentThread?: () => void;
 }
 
 export function ComposeModal({
@@ -112,6 +124,8 @@ export function ComposeModal({
   onClose,
   onSent,
   seed = null,
+  knownTags = [],
+  onSentThread,
 }: ComposeModalProps) {
   const draftKey = seed ? `forward:${seed.key}` : DRAFT_KEY;
   const { viewingAs } = useViewingAs();
@@ -131,6 +145,11 @@ export function ComposeModal({
   /** 창을 연 뒤 쓰던 내용을 불러오기 전에는 저장하지 않는다(빈 값으로 덮지 않게). */
   const [draftReady, setDraftReady] = useState(false);
   const [sending, setSending] = useState(false);
+  // 새 대화의 긴급도·태그(시안4 ⑦): 보내면 그 대화에 달리고, 주제 태그는 자동으로도 붙는다.
+  const [priority, setPriority] = useState<MailPriority>('normal');
+  const [tags, setTags] = useState<string[]>([]);
+  const [priorityOpen, setPriorityOpen] = useState(false);
+  const [tagPickerOpen, setTagPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
@@ -164,6 +183,10 @@ export function ComposeModal({
       setPicked(first === null ? new Set() : new Set([first]));
     }
     setError(null);
+    setPriority('normal');
+    setTags([]);
+    setPriorityOpen(false);
+    setTagPickerOpen(false);
     setDraftReady(true);
     let alive = true;
     fetchRecipients()
@@ -227,7 +250,7 @@ export function ComposeModal({
       // 받는 사람마다 기존 보내기를 한 번씩 부른다.
       for (const target of targets) {
         try {
-          await sendSupervisorMail(
+          const sent = await sendSupervisorMail(
             {
               to: target,
               subject: subject.trim(),
@@ -238,6 +261,21 @@ export function ComposeModal({
             operatorWireAlias,
           );
           sentTo.push(target);
+          if (sent?.id) {
+            // The mail went out; its urgency / tags are best-effort on top.
+            const key = mailThreadKey(sent);
+            try {
+              if (priority !== 'normal' || tags.length > 0) {
+                await updateMailThreadAttrs(key, {
+                  ...(priority !== 'normal' ? { priority } : {}),
+                  addTags: tags,
+                });
+              }
+              await requestMailAutoTags([key]);
+            } catch {
+              // 태그·긴급도는 나중에 메일을 열어 다시 달 수 있다.
+            }
+          }
         } catch (err) {
           failed.push(target);
           firstError ??= err;
@@ -251,6 +289,9 @@ export function ComposeModal({
         setAttachments([]);
         setPicked(new Set());
         setRestored(false);
+        setPriority('normal');
+        setTags([]);
+        onSentThread?.();
         onSent();
       } else {
         // 일부만 갔으면 어디로 갔고 어디가 실패했는지 보여 준다. 간 곳은 체크를 풀어 다시 보내도 중복이 없게 한다.
@@ -263,7 +304,20 @@ export function ComposeModal({
     } finally {
       setSending(false);
     }
-  }, [attachments, body, draftKey, onSent, picked, readOnly, subject, to, operatorWireAlias]);
+  }, [
+    attachments,
+    body,
+    draftKey,
+    onSent,
+    onSentThread,
+    picked,
+    priority,
+    readOnly,
+    subject,
+    tags,
+    to,
+    operatorWireAlias,
+  ]);
 
   // 목록을 아직 못 읽었으면 고른 담당만이라도 칸으로 보여 준다(mayor가 바로 보이게 · 안 보이는 받는 사람이 없게).
   const shownRecipients = useMemo<Recipient[]>(() => {
@@ -403,6 +457,48 @@ export function ComposeModal({
             />
           </Field>
         </AttachmentDrop>
+        <div
+          data-testid="compose-thread-attrs"
+          className="flex flex-wrap items-center gap-2 border-t border-rule pt-3"
+        >
+          <PriorityButton
+            priority={priority}
+            threadCount={1}
+            open={priorityOpen}
+            onOpenChange={(o) => {
+              setPriorityOpen(o);
+              if (o) setTagPickerOpen(false);
+            }}
+            onPick={setPriority}
+            disabled={readOnly}
+            showLabel
+          />
+          {tags.map((t) => (
+            <TagChip
+              key={t}
+              tag={t}
+              onRemove={() => setTags((prev) => prev.filter((x) => x !== t))}
+            />
+          ))}
+          <AddTagButton
+            known={knownTags}
+            selected={tags}
+            open={tagPickerOpen}
+            onOpenChange={(o) => {
+              setTagPickerOpen(o);
+              if (o) setPriorityOpen(false);
+            }}
+            onToggle={(t, on) =>
+              setTags((prev) =>
+                on
+                  ? [...prev.filter((x) => x.toLowerCase() !== t.toLowerCase()), t]
+                  : prev.filter((x) => x.toLowerCase() !== t.toLowerCase()),
+              )
+            }
+            disabled={readOnly}
+          />
+          <span className="text-label text-fg-faint">{MAIL_TAGS.composeHint}</span>
+        </div>
         {restored && (
           <div className="flex items-center gap-3 text-caption text-fg-muted">
             <span>{MAIL_DRAFT.restored}</span>

@@ -1,0 +1,210 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/honki12345/plasma-city/internal/config"
+)
+
+func TestMailThreadAttrsApplyPriorityAndTags(t *testing.T) {
+	st := mailThreadAttrsFor(t.TempDir())
+	urgent := "긴급"
+	a, err := st.Apply("thread-1", MailThreadAttrsPatch{Priority: &urgent, AddTags: []string{" #배포 ", "메일 화면", "배포"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Priority != MailPriorityUrgent || strings.Join(a.Tags, "|") != "배포|메일 화면" {
+		t.Fatalf("got %+v", a)
+	}
+	normal := "normal"
+	a, err = st.Apply("thread-1", MailThreadAttrsPatch{Priority: &normal})
+	if err != nil || a.Priority != "" || len(a.Tags) != 2 {
+		t.Fatalf("normal keeps tags, clears priority: %+v %v", a, err)
+	}
+	bad := "asap"
+	if _, err := st.Apply("thread-1", MailThreadAttrsPatch{Priority: &bad}); err == nil {
+		t.Fatal("unknown priority accepted")
+	}
+}
+
+func TestMailThreadAttrsPersistAndDropEmpty(t *testing.T) {
+	dir := t.TempDir()
+	st := &mailThreadAttrStore{path: filepath.Join(dir, ".pc", mailThreadAttrsFile), inflight: map[string]bool{}}
+	high := "high"
+	if _, err := st.Apply("thread-1", MailThreadAttrsPatch{Priority: &high, AddTags: []string{"첨부"}}); err != nil {
+		t.Fatal(err)
+	}
+	again := &mailThreadAttrStore{path: st.path, inflight: map[string]bool{}}
+	got, err := again.Get("thread-1")
+	if err != nil || got.Priority != MailPriorityHigh || len(got.Tags) != 1 {
+		t.Fatalf("not persisted: %+v %v", got, err)
+	}
+	normal := ""
+	if _, err := again.Apply("thread-1", MailThreadAttrsPatch{Priority: &normal, RemoveTags: []string{"첨부"}}); err != nil {
+		t.Fatal(err)
+	}
+	all, _, _ := again.All()
+	if _, ok := all["thread-1"]; ok {
+		t.Fatalf("a conversation with nothing left should not be kept: %+v", all)
+	}
+}
+
+func TestMailThreadAutoTagsRespectRemoved(t *testing.T) {
+	st := mailThreadAttrsFor(t.TempDir())
+	if err := st.addAutoTags("thread-1", []string{"배포", "대시보드 끊김", "첨부", "모델 설정"}, false); err != nil {
+		t.Fatal(err)
+	}
+	a, _ := st.Get("thread-1")
+	if strings.Join(a.Tags, "|") != "배포|대시보드 끊김|첨부" || len(a.AutoTags) != 3 || !a.AutoTagged {
+		t.Fatalf("at most three automatic tags: %+v", a)
+	}
+	a, _ = st.Apply("thread-1", MailThreadAttrsPatch{RemoveTags: []string{"배포"}})
+	if containsFold(a.Tags, "배포") || !containsFold(a.RemovedTags, "배포") {
+		t.Fatalf("removed automatic tag must be remembered: %+v", a)
+	}
+	if st.needsAutoTag("thread-1") {
+		t.Fatal("already tagged conversation queued again")
+	}
+	// A later automatic run (e.g. after a reset) never brings the removed tag back.
+	if err := st.addAutoTags("thread-1", []string{"배포", "CI"}, false); err != nil {
+		t.Fatal(err)
+	}
+	a, _ = st.Get("thread-1")
+	if containsFold(a.Tags, "배포") || !containsFold(a.Tags, "CI") {
+		t.Fatalf("removed tag came back: %+v", a)
+	}
+	// Adding it by hand clears the memory.
+	a, _ = st.Apply("thread-1", MailThreadAttrsPatch{AddTags: []string{"배포"}})
+	if !containsFold(a.Tags, "배포") || containsFold(a.RemovedTags, "배포") {
+		t.Fatalf("manual add should win: %+v", a)
+	}
+}
+
+func TestMailThreadAutoTagFailureRetriesLater(t *testing.T) {
+	st := mailThreadAttrsFor(t.TempDir())
+	now := time.Date(2026, 12, 19, 1, 0, 0, 0, time.UTC)
+	old := nowMailThreadAttrs
+	nowMailThreadAttrs = func() time.Time { return now }
+	t.Cleanup(func() { nowMailThreadAttrs = old })
+	if err := st.addAutoTags("thread-1", nil, true); err != nil {
+		t.Fatal(err)
+	}
+	if st.needsAutoTag("thread-1") {
+		t.Fatal("retried right after a failure")
+	}
+	now = now.Add(mailAutoTagRetryAfter)
+	if !st.needsAutoTag("thread-1") {
+		t.Fatal("never retried after a failure")
+	}
+}
+
+func TestParseMailTagsDropsStageWordsAndReusesExisting(t *testing.T) {
+	got := parseMailTags("결정, 메일 화면, cI, 배포, 첨부\n설명", []string{"CI"})
+	if strings.Join(got, "|") != "메일 화면|CI|배포" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestSuggestMailTagsWithoutProvider(t *testing.T) {
+	if _, err := suggestMailTags(nil, "body", nil, ""); err == nil {
+		t.Fatal("expected an error without a provider")
+	}
+	if _, err := suggestMailTags(&config.ResolvedProvider{}, "body", nil, ""); err == nil {
+		t.Fatal("expected an error without print args")
+	}
+}
+
+func TestMailThreadAttrsHTTP(t *testing.T) {
+	state := newFakeState(t)
+	h := newTestCityHandler(t, state)
+
+	req := newPostRequest(cityURL(state, "/mail/thread-attrs"),
+		strings.NewReader(`{"thread":"thread-1","priority":"urgent","add_tags":["배포"]}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("update: %d %s", rec.Code, rec.Body.String())
+	}
+
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", cityURL(state, "/mail/thread-attrs"), nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("list: %d %s", rec.Code, rec.Body.String())
+	}
+	var body struct {
+		Threads map[string]MailThreadAttrs `json:"threads"`
+		Tags    []string                   `json:"tags"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Threads["thread-1"].Priority != MailPriorityUrgent || len(body.Tags) != 1 || body.Tags[0] != "배포" {
+		t.Fatalf("got %s", rec.Body.String())
+	}
+	if _, err := os.Stat(filepath.Join(state.CityPath(), ".pc", mailThreadAttrsFile)); err != nil {
+		t.Fatalf("file not written: %v", err)
+	}
+
+	req = newPostRequest(cityURL(state, "/mail/thread-attrs"), strings.NewReader(`{"thread":"thread-1","priority":"asap"}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("bad priority: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestMailThreadAutoTagHTTPTagsFromConversation(t *testing.T) {
+	state := newFakeState(t)
+	sent, err := state.cityMailProv.Send("mayor", "human", "메일 첨부 미리보기 고쳐 줘", "첨부한 그림이 메일 화면에서 잘려 보여요")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := make(chan string, 1)
+	old := suggestMailTagsFunc
+	suggestMailTagsFunc = func(_ *config.ResolvedProvider, text string, _ []string, _ string) ([]string, error) {
+		seen <- text
+		return []string{"첨부", "메일 화면"}, nil
+	}
+	t.Cleanup(func() { suggestMailTagsFunc = old })
+	h := newTestCityHandler(t, state)
+	key := sent.ThreadID
+	if key == "" {
+		key = "mail:" + sent.ID
+	}
+	req := newPostRequest(cityURL(state, "/mail/thread-attrs/autotag"), strings.NewReader(`{"threads":["`+key+`"]}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"queued":1`) {
+		t.Fatalf("autotag: %d %s", rec.Code, rec.Body.String())
+	}
+	select {
+	case text := <-seen:
+		if !strings.Contains(text, "첨부한 그림") {
+			t.Fatalf("generator did not read the conversation: %q", text)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("automatic tagging never ran")
+	}
+	st := mailThreadAttrsFor(state.CityPath())
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if a, _ := st.Get(key); a.AutoTagged {
+			if strings.Join(a.Tags, "|") != "첨부|메일 화면" {
+				t.Fatalf("got %+v", a)
+			}
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("automatic tags never saved")
+}
