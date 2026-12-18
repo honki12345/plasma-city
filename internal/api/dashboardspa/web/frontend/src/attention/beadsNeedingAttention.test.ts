@@ -170,9 +170,11 @@ describe('stalled in-progress detection (gp-6xd)', () => {
     ]);
   });
 
-  it('does not read an unassigned in-progress run root (pc.kind=workflow) as stalled', () => {
+  it('does not read an unassigned in-progress run root or its request card as stalled', () => {
     // A run root is never assigned (its steps carry the work); a stuck run
-    // surfaces on the Runs page. A plain card with no assignee still stalls.
+    // surfaces on the Runs page. A request card that names its run in
+    // inbox.workflow is the same: unassigned while the run's steps work.
+    // A plain card with no assignee still stalls.
     const rows = select({
       beads: [
         bead({
@@ -187,9 +189,43 @@ describe('stalled in-progress detection (gp-6xd)', () => {
           updated_at: '2026-06-07T10:00:00.000Z',
           metadata: { 'inbox.workflow': 'B-root' },
         }),
+        bead({
+          id: 'B-plain',
+          status: 'in_progress',
+          updated_at: '2026-06-07T10:00:00.000Z',
+          metadata: { 'inbox.workflow': '  ' },
+        }),
       ],
     });
-    expect(rows.map((row) => row.beadId)).toEqual(['B-request']);
+    expect(rows.map((row) => row.beadId)).toEqual(['B-plain']);
+  });
+
+  it('keeps a stalled request card that has an assignee stalled', () => {
+    // The inbox.workflow exemption covers only the unassigned normal state; a
+    // request card that someone claimed and abandoned still surfaces.
+    const rows = select({
+      beads: [inProgress({ metadata: { 'inbox.workflow': 'B-root' } })],
+      sessions: [session({ session_name: 'someone-else' })],
+    });
+    expect(rows.map((row) => row.reason)).toEqual(['stalled']);
+  });
+
+  it('phrases a stall under an hour in minutes, not a rounded-up hour', () => {
+    const rows = select({
+      beads: [
+        bead({ id: 'B-doing', status: 'in_progress', updated_at: '2026-06-07T11:45:00.000Z' }),
+      ],
+    });
+    expect(rows[0]?.summary).toBe('15분째 멈춤 · 담당 없음');
+  });
+
+  it('keeps hour resolution for a stall of an hour or more', () => {
+    const rows = select({
+      beads: [
+        bead({ id: 'B-doing', status: 'in_progress', updated_at: '2026-06-07T09:00:00.000Z' }),
+      ],
+    });
+    expect(rows[0]?.summary).toBe('3시간째 멈춤 · 담당 없음');
   });
 
   it('marks an in-progress bead as stalled when no session resolves to the assignee', () => {
@@ -329,6 +365,11 @@ describe('waiting-on-human detection (gp-6xd)', () => {
         summary: expect.stringMatching(/^Taylor\+Afik .*기다리는 중/),
       }),
     ]);
+  });
+
+  it('phrases a wait under an hour in minutes', () => {
+    const rows = select({ beads: [held()] });
+    expect(rows[0]?.summary).toBe('Taylor+Afik 30분째 기다리는 중');
   });
 
   it('escalates to attention once the wait passes two hours', () => {

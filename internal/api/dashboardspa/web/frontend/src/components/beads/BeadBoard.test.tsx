@@ -99,10 +99,16 @@ describe('BeadBoard', () => {
     expect(onSelect).toHaveBeenCalledWith('B');
   });
 
-  it('flags an unresolved upstream edge on the row summary', () => {
-    renderBoard([bead('B', 'open', { needs: ['GHOST'] })], 'B');
+  it('marks upstream edges outside the fetched list quietly, not as a warning', () => {
+    // Deps outside the fetched list are usually closed cards (the board reads
+    // open work by default) — a count in the faint tone, not "not found".
+    renderBoard([bead('B', 'open', { needs: ['GHOST', 'GONE'] })], 'B');
     expect(screen.queryByTitle(BEADS.selectTitle('GHOST'))).toBeNull();
-    expect(screen.getAllByText(BEADS.unresolved).length).toBeGreaterThan(0);
+    const mark = screen.getByText(BEADS.outsideListCount(2));
+    expect(mark.className).toContain('text-fg-faint');
+    expect(mark.className).not.toContain('text-warn');
+    expect(mark.getAttribute('title')).toBe(BEADS.outsideListTitle);
+    expect(screen.queryByText(BEADS.unresolved)).toBeNull();
   });
 
   it('keeps the board to at most one maroon mark (the blocked count)', () => {

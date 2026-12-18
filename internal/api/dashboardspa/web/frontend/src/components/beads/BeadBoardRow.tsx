@@ -41,7 +41,11 @@ export function BeadBoardRow({
   note = null,
   onSelect,
 }: BeadBoardRowProps) {
-  const { bead, deps, blocks, hasUnresolvedDeps } = node;
+  const { bead, deps, blocks } = node;
+  // Deps outside the fetched list are usually closed cards (the board reads
+  // open work by default), not a broken link — show them quietly as
+  // "outside the list N" instead of the warning-toned "not found".
+  const outsideListCount = deps.filter((dep) => dep.bead === null).length;
   const rowRef = useRef<HTMLLIElement | null>(null);
   const depCount = deps.length;
   const blockCount = blocks.length;
@@ -95,8 +99,13 @@ export function BeadBoardRow({
               {blockCount > 0 && BEADS.blocksCount(blockCount)}
             </span>
           )}
-          {hasUnresolvedDeps && (
-            <span className="normal-case tracking-normal text-warn">{BEADS.unresolved}</span>
+          {outsideListCount > 0 && (
+            <span
+              className="tnum normal-case tracking-normal text-fg-faint"
+              title={BEADS.outsideListTitle}
+            >
+              {BEADS.outsideListCount(outsideListCount)}
+            </span>
           )}
         </span>
         {note !== null && note.length > 0 && (

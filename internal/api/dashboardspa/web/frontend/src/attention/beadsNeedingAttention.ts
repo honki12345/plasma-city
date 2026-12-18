@@ -94,6 +94,11 @@ const HEARTBEAT_META_KEY = 'pc.last_heartbeat_at';
 const SESSION_ID_META_KEY = 'pc.session_id';
 const KIND_META_KEY = 'pc.kind';
 const WORKFLOW_ROOT_KIND = 'workflow';
+// Plasma City inbox pack: a request card that hands its work to a formula run
+// carries the run root id here. Like the run root itself it stays in_progress
+// with no assignee while the run's step cards (each with its own assignee)
+// do the work.
+const REQUEST_WORKFLOW_META_KEY = 'inbox.workflow';
 
 /**
  * Why a bead needs the operator. `escalated` is an abnormally-blocked bead that
@@ -233,7 +238,7 @@ function waitingHumanRow(bead: Bead, nowMs: number): BeadAttentionRow | null {
   const phrase =
     waitMs === null
       ? ATTENTION.beadWaitingOn(who)
-      : ATTENTION.beadWaitingOnFor(who, formatElapsed(waitMs));
+      : ATTENTION.beadWaitingOnFor(who, formatElapsedFine(waitMs));
   // hold:external means the next actor or condition is outside this bd
   // instance by definition — there is nobody here to nag, so it stays `watch`
   // however long it waits. Escalating it would be pure operator noise.
@@ -268,13 +273,16 @@ function stalledRow(
   // marks the root in_progress would otherwise read every running run as
   // "stalled — no assignee"; a stuck run surfaces on the Runs page instead.
   if (assignee.length === 0 && bead.metadata?.[KIND_META_KEY] === WORKFLOW_ROOT_KIND) return null;
+  // Same for a request card whose run is recorded in inbox.workflow: the
+  // run's step cards carry the assignee, so "no assignee" is its normal state.
+  if (assignee.length === 0 && isWorkflowRequest(bead)) return null;
   const detail = stalledDetail(bead, assignee, sessions, nowMs);
   if (detail === null) return null;
   const ageMs = elapsedSince(bead.updated_at ?? bead.created_at, nowMs);
   const phrase =
     ageMs === null
       ? ATTENTION.beadStalled(detail)
-      : ATTENTION.beadStalledFor(formatElapsed(ageMs), detail);
+      : ATTENTION.beadStalledFor(formatElapsedFine(ageMs), detail);
   return {
     beadId: bead.id,
     reason: 'stalled',
@@ -389,6 +397,11 @@ function canonicalHoldActor(bead: Bead): string | undefined {
     if (actor !== undefined) return actor;
   }
   return undefined;
+}
+
+function isWorkflowRequest(bead: Bead): boolean {
+  const run = bead.metadata?.[REQUEST_WORKFLOW_META_KEY];
+  return run !== undefined && run.trim().length > 0;
 }
 
 function hasLabel(bead: Bead, wanted: string): boolean {
