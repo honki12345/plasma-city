@@ -9,6 +9,7 @@ import {
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { api } from './api/client';
 import { AttentionProvider } from './attention/context';
+import { CityRestartBanner } from './components/CityRestartBanner';
 import { useLiveAttentionContributors } from './attention/liveContributors';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
@@ -95,6 +96,7 @@ export function App() {
               <RunSummaryProvider>
                 <AttentionRoot operator={operator}>
                   <Layout>
+                    <CityRestartBanner />
                     {configError !== null && <ConfigErrorBanner message={configError} />}
                     <RoutedMain
                       defaultRedirectTo={defaultRedirectTo}

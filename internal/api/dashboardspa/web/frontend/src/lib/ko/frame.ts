@@ -33,6 +33,25 @@ export const FRAME = {
   citiesLoadFailedFallback: '도시 목록 불러오기 실패',
   retry: '다시 시도',
 
+  // 관리자가 다시 뜨는 동안의 안내 띠(ca-v9c8g)
+  cityRestartTitle: '도시가 다시 뜨는 중 · 보통 3분',
+  cityRestartBody:
+    '배포 등으로 관리자(supervisor)가 다시 시작됐습니다. 고장이 아닙니다. 다 뜨면 이 화면이 저절로 다시 연결됩니다.',
+  cityRestartPhase: {
+    loading_config: '설정 읽는 중',
+    starting_bead_store: '카드함 여는 중',
+    resolving_formulas: '순서표 읽는 중',
+    adopting_sessions: '세션 다시 붙이는 중',
+    starting_agents: '담당 띄우는 중',
+  } as Record<string, string>,
+  cityRestartPhaseUnknown: '도시 띄우는 중',
+  cityRestartUnreachable: '관리자(supervisor)에 다시 연결하는 중',
+  cityRestartStep: (step: number, total: number) => `(${step}/${total}단계)`,
+  cityRestartElapsed: (text: string) => `${text} 지남`,
+  cityRestartNow: '지금:',
+  cityRestartSlow: '6분이 넘게 걸리면 관리자 기록(~/.pc/supervisor.log)을 확인하세요.',
+  minutesSeconds: (min: number, sec: number) => (min > 0 ? `${min}분 ${sec}초` : `${sec}초`),
+
   // 머리줄
   switchCity: '도시 바꾸기',
   unknownCityOption: (name: string) => `${name} (알 수 없음)`,
