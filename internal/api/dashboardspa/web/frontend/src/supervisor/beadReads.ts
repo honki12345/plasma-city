@@ -193,3 +193,28 @@ function uniqueNonEmpty(values: readonly string[]): string[] {
   }
   return unique;
 }
+
+/** Card metadata key naming the mail thread the card's human conversation runs in. */
+export const CARD_THREAD_META_KEY = 'inbox.thread';
+
+/**
+ * The card a mail conversation belongs to: the bead whose `inbox.thread`
+ * metadata names the thread (open first, then closed). Null when no card names
+ * it. The filter is re-applied here so an older supervisor that ignores the
+ * `metadata` query (and returns an unfiltered page) never yields a wrong card.
+ */
+export async function findSupervisorThreadCard(
+  threadId: string,
+  signal?: AbortSignal,
+): Promise<SupervisorBead | null> {
+  const cityName = activeCityOrThrow('find thread card');
+  const list = await supervisorApi().listBeads(
+    cityName,
+    { metadata: `${CARD_THREAD_META_KEY}=${threadId}`, all: true, limit: 20 },
+    signal,
+  );
+  const matches = (list.items ?? []).filter(
+    (bead) => bead.metadata?.[CARD_THREAD_META_KEY] === threadId,
+  );
+  return matches.find((bead) => bead.status !== 'closed') ?? matches[0] ?? null;
+}

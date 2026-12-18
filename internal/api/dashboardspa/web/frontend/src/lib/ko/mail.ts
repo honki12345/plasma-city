@@ -119,6 +119,20 @@ export const MAIL = {
   replySend: '답장 보내기',
   replyMarkReadFailed: '답장은 보냈지만 원래 메일 읽음 표시는 실패했습니다.',
   threadHistory: '주고받은 메일',
+  /** 목록 한 줄(스레드)에 든 메일 개수. */
+  threadCount: (n: number) => `메일 ${n}통`,
+  /** 접힌 메일 한 줄을 누르면 펼침 / 펼친 메일 머리를 누르면 접힘. */
+  expandMessage: (from: string) => `${from} 메일 펼치기`,
+  collapseMessage: (from: string) => `${from} 메일 접기`,
+  expandAll: '모두 펼치기',
+  collapseAll: '모두 접기',
+  /** 접힌 줄의 첫 줄이 비었을 때(그림만 있는 메일 등). */
+  noPreview: '(내용 없음)',
+  /** 접힌 줄에 붙는 첨부 그림 표시. */
+  imageCount: (n: number) => `그림 ${n}`,
+  /** 스레드 위 「어느 카드 건」 한 줄. */
+  threadCard: '카드',
+  threadCardOpen: (id: string) => `카드 ${id} 상세 열기`,
   archivedBadge: '보관됨',
   sidePanel: '열어 본 메일',
   closePanel: '메일 닫기',
