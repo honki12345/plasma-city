@@ -12,6 +12,13 @@
 #       origin/plasma-main, run `scripts/remote-test --full` there, and keep
 #       the result in ~/plasma-nightly/results/<date>/ (latest -> newest).
 #       Then tries `report` (works only where gh may write issues).
+#       remote-test takes the same host lock as every other run
+#       (/tmp/plasma-remote-test.lock), so a run still going at 03:00 is
+#       waited for (up to REMOTE_TEST_WAIT_MINUTES, default 60; a longer
+#       wait fails the night and is reported) instead of sharing the cores.
+#       remote-test allows --full without --force-daytime only from 00:00
+#       to 07:00 KST, so a timer that fires late by day fails and is
+#       reported rather than loading the shared host.
 #   scripts/nightly-full-test report [--from <ssh-host>|local]
 #       Read the latest result (over ssh, or locally) and, on a failure or a
 #       missed run, open an issue labelled nightly-fail (or comment on the
@@ -173,5 +180,5 @@ ${summary}"
 case "$cmd" in
   run) run "$@" ;;
   report) report "$@" ;;
-  *) sed -n '2,26p' "$0"; exit 2 ;;
+  *) awk 'NR > 1 && /^set -euo pipefail/ {exit} NR > 1' "$0"; exit 2 ;;
 esac
