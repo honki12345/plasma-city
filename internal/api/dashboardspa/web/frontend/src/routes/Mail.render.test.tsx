@@ -471,17 +471,21 @@ describe('MailPage supervisor reads', () => {
     );
   });
 
-  it('reads the thread newest first with earlier mail folded to one line below it', async () => {
+  it('reads the thread newest first, the reply box under it, earlier mail folded below', async () => {
     renderMailPage();
 
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
 
     const history = await screen.findByRole('list', { name: MAIL.threadHistory });
-    const rows = within(history).getAllByRole('listitem');
-    expect(rows.map((row) => row.textContent ?? '')).toEqual([
+    const items = within(history).getAllByRole('listitem');
+    // Gmail식 순서: 맨 위 최신 메일 → 그 밑 답장 칸 → 아래로 이전 메일.
+    expect(items.map((row) => row.getAttribute('aria-label') ?? row.textContent ?? '')).toEqual([
       expect.stringContaining('newest in thread'),
+      MAIL.replySlot,
       expect.stringContaining('oldest in thread'),
     ]);
+    expect(within(items[1]!).getByRole('button', { name: MAIL.replySend })).toBeTruthy();
+    const rows = [items[0]!, items[2]!];
     // The earlier (read, archived) mail is one line: a button that opens it.
     const folded = within(rows[1]!).getByRole('button', { name: MAIL.expandMessage('mayor') });
     expect(folded.getAttribute('aria-expanded')).toBe('false');

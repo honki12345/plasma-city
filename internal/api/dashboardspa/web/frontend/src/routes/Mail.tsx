@@ -728,6 +728,40 @@ export function MailPage() {
     actionInFlight !== null ||
     !viewingAs.isOperator;
 
+  // 답장 칸: 대화 보기에서는 맨 위 최신 메일 바로 밑에 놓인다(ThreadConversation replySlot).
+  const replyBox = (
+    <>
+      <AttachmentDrop
+        attachments={replyAttachments}
+        onChange={setReplyAttachments}
+        disabled={readOnly || !viewingAs.isOperator}
+      >
+        <Field label={MAIL.reply} variant="form">
+          <textarea
+            value={replyBody}
+            onChange={(e) => setReplyBody(e.target.value)}
+            rows={5}
+            maxLength={16 * 1024}
+            title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+            disabled={readOnly || !viewingAs.isOperator}
+            className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y disabled:opacity-50"
+          />
+        </Field>
+      </AttachmentDrop>
+      <div className="flex justify-end">
+        <Button
+          tone="accent"
+          size="sm"
+          title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+          disabled={replyDisabled}
+          onClick={() => void runMailAction('reply')}
+        >
+          {actionInFlight === 'reply' ? MAIL.replying : MAIL.replySend}
+        </Button>
+      </div>
+    </>
+  );
+
   return (
     <section>
       <PageHeader
@@ -920,44 +954,21 @@ export function MailPage() {
                 {threadLoading ? (
                   <p className="text-fg-muted italic">{MAIL.loadingThread}</p>
                 ) : threadItems.length === 0 ? (
-                  <ThreadMessage message={threadFor} attentionSeverity={mailSeverity(threadFor)} />
+                  <>
+                    <ThreadMessage message={threadFor} attentionSeverity={mailSeverity(threadFor)} />
+                    {replyBox}
+                  </>
                 ) : (
-                  // 최신 메일이 맨 위, 아래로 이전 이력: 지난 메일은 한 줄로 접히고, 최신·안 읽은 메일은 펼친 채.
+                  // Gmail식: 맨 위 최신 메일(펼침) → 그 밑 답장 칸 → 아래로 이전 메일(접힘, 최신→오래된 순).
                   <ThreadConversation
                     key={threadFor.thread_id ?? threadFor.id}
                     messages={threadItems}
                     isUnreadForViewer={isUnreadForViewer}
                     severityOf={mailSeverity}
+                    replySlot={replyBox}
+                    title={threadFor.subject}
                   />
                 )}
-                <AttachmentDrop
-                  attachments={replyAttachments}
-                  onChange={setReplyAttachments}
-                  disabled={readOnly || !viewingAs.isOperator}
-                >
-                  <Field label={MAIL.reply} variant="form">
-                    <textarea
-                      value={replyBody}
-                      onChange={(e) => setReplyBody(e.target.value)}
-                      rows={5}
-                      maxLength={16 * 1024}
-                      title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                      disabled={readOnly || !viewingAs.isOperator}
-                      className="w-full bg-surface-tint border border-rule rounded-sm px-3 py-2 text-body text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 resize-y disabled:opacity-50"
-                    />
-                  </Field>
-                </AttachmentDrop>
-                <div className="flex justify-end">
-                  <Button
-                    tone="accent"
-                    size="sm"
-                    title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                    disabled={replyDisabled}
-                    onClick={() => void runMailAction('reply')}
-                  >
-                    {actionInFlight === 'reply' ? MAIL.replying : MAIL.replySend}
-                  </Button>
-                </div>
               </div>
             </MailSidePanel>
           )}

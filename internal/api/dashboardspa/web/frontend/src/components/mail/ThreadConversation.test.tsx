@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { SupervisorMailItem } from '../../supervisor/mailReads';
 import { MAIL, MAIL_ATTACH } from '../../lib/ko/mail';
@@ -9,6 +9,7 @@ import {
   isReminderMail,
   threadSubjectKey,
 } from './ThreadConversation';
+import { mailInitial } from './MailAvatar';
 import { threadCounts } from '../../supervisor/mailReads';
 import { newestPerThread } from '../../routes/Mail';
 
@@ -153,6 +154,86 @@ describe('ThreadConversation', () => {
     const items = rows();
     expect(items[0]!.getAttribute('data-mail-id')).toBe('r3');
     expect(within(items[0]!).getByRole('button', { expanded: false })).toBeTruthy();
+  });
+
+  it('puts the reply box right under the newest mail, above the earlier mail', () => {
+    render(
+      <ThreadConversation
+        messages={thread}
+        isUnreadForViewer={unreadForHuman}
+        replySlot={<textarea aria-label="답장 본문" />}
+      />,
+    );
+    const list = screen.getByRole('list', { name: MAIL.threadHistory });
+    const order = [...list.querySelectorAll<HTMLElement>(':scope > li')].map(
+      (li) => li.getAttribute('data-mail-id') ?? li.getAttribute('aria-label'),
+    );
+    expect(order).toEqual(['e', MAIL.replySlot, 'd', 'c', 'b', 'a']);
+  });
+
+  it('「답장」 on an opened mail puts the cursor in the reply box', () => {
+    render(
+      <ThreadConversation
+        messages={thread}
+        isUnreadForViewer={unreadForHuman}
+        replySlot={<textarea aria-label="답장 본문" />}
+      />,
+    );
+    const top = rows()[0]!;
+    fireEvent.click(within(top).getByRole('button', { name: /메일에 답장 쓰기$/ }));
+    expect(document.activeElement).toBe(screen.getByLabelText('답장 본문'));
+  });
+
+  it('shows every mail however long the thread is — no 「N more」 bundle', () => {
+    const long = Array.from({ length: 12 }, (_, i) =>
+      mail({ id: `m${i}`, body: `메일 ${i}`, created_at: `2026-12-18T06:${String(i).padStart(2, '0')}:00Z` }),
+    );
+    render(<ThreadConversation messages={long} isUnreadForViewer={() => false} />);
+    expect(rows()).toHaveLength(12);
+    expect(rows()[0]!.getAttribute('data-mail-id')).toBe('m11');
+    expect(rows()[11]!.getAttribute('data-mail-id')).toBe('m0');
+  });
+
+  it('every mail starts with a round initial badge: big when open, small when folded', () => {
+    render(<ThreadConversation messages={thread} isUnreadForViewer={unreadForHuman} />);
+    const items = rows();
+    // e (open, from the planner) and d (folded, from 나).
+    const open = items[0]!.querySelector('[data-mail-avatar]')!;
+    expect(open.className).toContain('w-9');
+    const folded = items[1]!.querySelector('[data-mail-avatar]')!;
+    expect(folded.className).toContain('w-6');
+    expect(folded.getAttribute('data-mail-avatar')).toBe('me');
+    expect(folded.textContent).toBe('나');
+    expect(mailInitial('mayor')).toBe('M');
+    expect(mailInitial('inbox.mayor')).toBe('M');
+    expect(mailInitial('inbox__planner-ca-wisp-3y0pok')).toBe('P');
+  });
+
+  it('opens the thread in a big window and closes it with Escape without closing the panel', () => {
+    const panelEscape = vi.fn();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') panelEscape();
+    };
+    window.addEventListener('keydown', onKey);
+    try {
+      render(
+        <ThreadConversation messages={thread} isUnreadForViewer={unreadForHuman} title="[결정] 문구" />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: MAIL.bigViewAria }));
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).getByText('[결정] 문구')).toBeTruthy();
+      expect(within(dialog).getByRole('list', { name: MAIL.threadHistory })).toBeTruthy();
+      expect(within(dialog).getByRole('button', { name: MAIL.expandAll })).toBeTruthy();
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(panelEscape).not.toHaveBeenCalled();
+      // Back inline, and 「접기 ×」 closes it too.
+      fireEvent.click(screen.getByRole('button', { name: MAIL.bigViewAria }));
+      fireEvent.click(screen.getByRole('button', { name: MAIL.bigViewCloseAria }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    } finally {
+      window.removeEventListener('keydown', onKey);
+    }
   });
 
   it('a single mail has no fold control', () => {

@@ -18,6 +18,7 @@ export default {
       colors: {
         surface: 'oklch(var(--surface) / <alpha-value>)',
         'surface-tint': 'oklch(var(--surface-tint) / <alpha-value>)',
+        paper: 'oklch(var(--paper) / <alpha-value>)',
         fg: 'oklch(var(--fg) / <alpha-value>)',
         'fg-muted': 'oklch(var(--fg-muted) / <alpha-value>)',
         'fg-faint': 'oklch(var(--fg-faint) / <alpha-value>)',
