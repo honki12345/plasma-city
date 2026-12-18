@@ -31799,6 +31799,16 @@
               "description": "Include closed beads.",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Filter by one metadata value, written key=value (for example inbox.thread=thread-abc).",
+            "explode": false,
+            "in": "query",
+            "name": "metadata",
+            "schema": {
+              "description": "Filter by one metadata value, written key=value (for example inbox.thread=thread-abc).",
+              "type": "string"
+            }
           }
         ],
         "responses": {

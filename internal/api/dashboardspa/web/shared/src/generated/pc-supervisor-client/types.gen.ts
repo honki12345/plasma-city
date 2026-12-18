@@ -12120,6 +12120,10 @@ export type GetV0CityByCityNameBeadsData = {
          * Include closed beads.
          */
         all?: boolean;
+        /**
+         * Filter by one metadata value, written key=value (for example inbox.thread=thread-abc).
+         */
+        metadata?: string;
     };
     url: '/v0/city/{cityName}/beads';
 };
