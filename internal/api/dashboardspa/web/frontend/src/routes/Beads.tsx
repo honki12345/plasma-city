@@ -184,9 +184,21 @@ export function BeadsPage() {
     [toggleChip],
   );
 
-  useGcEventRefresh([PC_EVENT_PREFIX.bead], () => void refresh(), {
-    coalesceMs: BOARD_REFRESH_COALESCE_MS,
-  });
+  // Re-read the session roster alongside the board. A pool worker that spawns
+  // after the page opened claims its card with a bead event; with the roster
+  // read only once at mount, that card's assignee resolves to no session and
+  // reads "stalled · no live session" although the worker is active.
+  const { refresh: refreshSessions } = sessions;
+  useGcEventRefresh(
+    [PC_EVENT_PREFIX.bead],
+    () => {
+      void refresh();
+      void refreshSessions();
+    },
+    {
+      coalesceMs: BOARD_REFRESH_COALESCE_MS,
+    },
+  );
 
   useEffect(() => {
     if (selectedBeadParam !== null) setSelectedId(selectedBeadParam);

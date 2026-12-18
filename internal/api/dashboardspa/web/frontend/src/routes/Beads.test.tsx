@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BeadsPage } from './Beads';
@@ -9,6 +9,7 @@ import { invalidate } from '../api/cache';
 import { NowProvider } from '../contexts/NowContext';
 import { OperatorConfigProvider } from '../contexts/OperatorConfigContext';
 import type { SupervisorBead } from '../supervisor/beadReads';
+import { FakeEventSource, fakeEventSources } from '../test/fakeEventSource';
 
 const PROJECT = 'plasmacity';
 const beadQueries: URLSearchParams[] = [];
@@ -19,11 +20,19 @@ const supervisorWrites: Array<{
 }> = [];
 // Per-test override of the agent roster (null = the default fixture below).
 let agentFixture: unknown[] | null = null;
+// Per-test session roster (null = empty) and how many times it was read.
+let sessionFixture: unknown[] | null = null;
+let sessionReads = 0;
+// Per-test fields layered over the sample bead.
+let sampleOverrides: Partial<SupervisorBead> = {};
 
 beforeEach(() => {
   setActiveCity('test-city');
   beadQueries.length = 0;
   agentFixture = null;
+  sessionFixture = null;
+  sessionReads = 0;
+  sampleOverrides = {};
   supervisorWrites.length = 0;
   invalidate('beads:board:');
   invalidate('sessions');
@@ -84,7 +93,9 @@ beforeEach(() => {
         return jsonResponse({ status: 'closed' });
       }
       if (url.pathname === '/v0/city/test-city/sessions') {
-        return jsonResponse({ items: [], total: 0 });
+        sessionReads += 1;
+        const items = sessionFixture ?? [];
+        return jsonResponse({ items, total: items.length });
       }
       if (url.pathname === '/v0/city/test-city/agents') {
         // Agents report `rig` as filesystem PATHS (not names), and one runs in
@@ -126,6 +137,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  fakeEventSources.length = 0;
 });
 
 describe('BeadsPage', () => {
@@ -301,6 +313,42 @@ describe('BeadsPage', () => {
     });
   });
 
+  it('re-reads sessions on a bead event so a worker spawned after page open is found', async () => {
+    vi.stubGlobal('EventSource', FakeEventSource);
+    const now = Date.now();
+    // A pool worker claims the card after the page opened: the first roster
+    // read does not know its session yet.
+    sampleOverrides = {
+      status: 'in_progress',
+      assignee: 'ca-wisp-late',
+      updated_at: new Date(now - 2 * 60 * 1000).toISOString(),
+      metadata: { 'pc.session_id': 'ca-wisp-late' },
+    };
+    renderPage();
+
+    await screen.findByText('Sample bead');
+    await screen.findByText(/ca-wisp-late의 살아 있는 세션 없음/);
+    const readsBefore = sessionReads;
+
+    sessionFixture = [
+      {
+        id: 'ca-wisp-late',
+        session_name: 'inbox__impl-ca-wisp-late',
+        template: 'inbox.impl',
+        state: 'active',
+        last_active: new Date(now - 60 * 1000).toISOString(),
+      },
+    ];
+    act(() => {
+      fakeEventSources[0]?.open();
+      fakeEventSources[0]?.emit({ type: 'bead.updated' });
+    });
+
+    await waitFor(() => expect(sessionReads).toBeGreaterThan(readsBefore));
+    await waitFor(() => expect(screen.queryByText(/살아 있는 세션 없음/)).toBeNull());
+    expect(screen.getByText(/ca-wisp-late · .*활동/)).toBeTruthy();
+  });
+
   it('closes beads directly through the supervisor API', async () => {
     renderPage('/beads?bead=plasmacity-0001');
 
@@ -384,6 +432,7 @@ function sampleBead(): SupervisorBead {
     assignee: 'mayor',
     labels: [],
     created_at: '2026-01-01T00:00:00Z',
+    ...sampleOverrides,
   };
 }
 

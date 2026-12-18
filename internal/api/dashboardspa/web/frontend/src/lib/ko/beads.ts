@@ -71,6 +71,9 @@ export const BEADS = {
   needsCount: (n: number) => `막힘 ${n}`,
   blocksCount: (n: number) => `막음 ${n}`,
   unresolved: '못 찾음',
+  /** 받아 온 목록(대개 열린 카드만)에 없는 앞 카드 수 — 대개 닫힌 카드라 경고가 아니다. */
+  outsideListCount: (n: number) => `목록 밖 ${n}`,
+  outsideListTitle: '받아 온 목록에 없는 연결 카드(대개 닫힌 카드)',
 
   // 연결
   dependencies: '연결',
