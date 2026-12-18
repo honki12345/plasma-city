@@ -6,6 +6,7 @@ import {
   ThreadConversation,
   defaultExpandedIds,
   firstLine,
+  isReminderMail,
   threadSubjectKey,
 } from './ThreadConversation';
 import { threadCounts } from '../../supervisor/mailReads';
@@ -97,6 +98,61 @@ describe('ThreadConversation', () => {
     // The new mail lands on top, open.
     expect(items[0]!.getAttribute('data-mail-id')).toBe('f');
     expect(within(items[0]!).getByRole('button', { expanded: true })).toBeTruthy();
+  });
+
+  // 훈기님 요청 ca-8dxly: 「다시 알림 —」은 최신·안 읽음이어도 접힌 한 줄로 시작한다.
+  const remind = (id: string, at: string, over: Partial<SupervisorMailItem> = {}) =>
+    mail({
+      id,
+      from: 'controller',
+      subject: '다시 알림 — [결정] 문구',
+      body: '다시 알림: 아직 답을 기다리고 있습니다',
+      created_at: at,
+      read: false,
+      ...over,
+    });
+  const withReminders = [
+    mail({ id: 'q', from: 'controller', body: '정할 것: A·B', created_at: '2026-12-18T06:00:00Z', read: false }),
+    remind('r1', '2026-12-18T07:00:00Z'),
+    remind('r2', '2026-12-18T08:00:00Z'),
+  ];
+
+  it('tells a controller reminder apart from replies to it', () => {
+    expect(isReminderMail(withReminders[1]!)).toBe(true);
+    expect(isReminderMail(withReminders[0]!)).toBe(false);
+    // The human's reply to a reminder and an agent's answer keep the 「Re: 다시 알림」 subject but are real mail.
+    expect(isReminderMail(mail({ from: 'human', subject: 'Re: 다시 알림 — [결정] 문구' }))).toBe(false);
+    expect(isReminderMail(mail({ from: 'inbox.planner', subject: 'Re: 다시 알림 — [결정] 문구' }))).toBe(false);
+  });
+
+  it('folds reminders even when newest or unread, and opens the newest real mail', () => {
+    expect([...defaultExpandedIds(withReminders, unreadForHuman)]).toEqual(['q']);
+    render(<ThreadConversation messages={withReminders} isUnreadForViewer={unreadForHuman} />);
+    const items = rows();
+    expect(items.map((li) => li.getAttribute('data-mail-id'))).toEqual(['r2', 'r1', 'q']);
+    expect(within(items[0]!).getByRole('button', { expanded: false })).toBeTruthy();
+    expect(within(items[1]!).getByRole('button', { expanded: false })).toBeTruthy();
+    expect(within(items[2]!).getByRole('button', { expanded: true })).toBeTruthy();
+  });
+
+  it('opens the newest reminder when the thread has only reminders', () => {
+    const only = [remind('r1', '2026-12-18T07:00:00Z'), remind('r2', '2026-12-18T08:00:00Z')];
+    expect([...defaultExpandedIds(only, unreadForHuman)]).toEqual(['r2']);
+  });
+
+  it('a reminder that arrives while the thread is open stays folded', () => {
+    const { rerender } = render(
+      <ThreadConversation messages={withReminders} isUnreadForViewer={unreadForHuman} />,
+    );
+    rerender(
+      <ThreadConversation
+        messages={[...withReminders, remind('r3', '2026-12-18T09:00:00Z')]}
+        isUnreadForViewer={unreadForHuman}
+      />,
+    );
+    const items = rows();
+    expect(items[0]!.getAttribute('data-mail-id')).toBe('r3');
+    expect(within(items[0]!).getByRole('button', { expanded: false })).toBeTruthy();
   });
 
   it('a single mail has no fold control', () => {

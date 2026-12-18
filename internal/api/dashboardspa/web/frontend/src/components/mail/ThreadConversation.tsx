@@ -13,7 +13,7 @@ import type { SupervisorMailItem } from '../../supervisor/mailReads';
 // → oldest, so the latest answer is the first thing seen and the history runs
 // down below it in order; earlier mail folds to one line (sender, first
 // line, time) and opens on click; the newest mail and any mail still unread for
-// the viewer start open; one button opens or folds them all. Attachment images
+// the viewer start open, but 「다시 알림 —」 reminders from controller start folded; one button opens or folds them all. Attachment images
 // show inside an opened mail. The reply box sits after the thread (Mail.tsx).
 
 /** 「Re: 」·「답장: 」·「Fwd: 」 머리말을 떼어 스레드 제목과 비교한다. */
@@ -26,15 +26,29 @@ export function threadSubjectKey(subject: string): string {
   }
 }
 
-/** The mail that starts open: the newest one and every mail still unread for the viewer. */
+/**
+ * 도시 자동 점검(controller)이 같은 스레드에 보내는 「다시 알림 —」 메일인지.
+ * 사람이 그 메일에 단 답장(「Re: 다시 알림 —」 · 보낸 이 human)이나 담당의 답은 다시 알림이 아니다.
+ */
+export function isReminderMail(m: SupervisorMailItem): boolean {
+  return m.from === 'controller' && threadSubjectKey(m.subject).startsWith('다시 알림 —');
+}
+
+/**
+ * The mail that starts open: the newest mail that is not a reminder (the real
+ * question or answer) and every unread mail that is not a reminder. Reminders
+ * (「다시 알림 —」 from controller) start folded even when newest or unread
+ * (훈기님 요청 ca-8dxly); a thread made only of reminders opens its newest one.
+ */
 export function defaultExpandedIds(
   messages: ReadonlyArray<SupervisorMailItem>,
   isUnreadForViewer: (m: SupervisorMailItem) => boolean,
 ): Set<string> {
   const open = new Set<string>();
-  const last = messages[messages.length - 1];
+  const lastReal = [...messages].reverse().find((m) => !isReminderMail(m));
+  const last = lastReal ?? messages[messages.length - 1];
   if (last !== undefined) open.add(last.id);
-  for (const m of messages) if (isUnreadForViewer(m)) open.add(m.id);
+  for (const m of messages) if (isUnreadForViewer(m) && !isReminderMail(m)) open.add(m.id);
   return open;
 }
 
@@ -59,7 +73,8 @@ export function ThreadConversation({
     defaultExpandedIds(messages, isUnreadForViewer),
   );
   // Mail that arrives while the thread is open (a live re-read) opens like the
-  // newest mail does; what the reader folded or opened stays as it is.
+  // newest mail does — except a reminder, which stays folded; what the reader
+  // folded or opened stays as it is.
   const seen = useRef<Set<string>>(new Set(messages.map((m) => m.id)));
   useEffect(() => {
     const fresh = messages.filter((m) => !seen.current.has(m.id));
@@ -68,7 +83,10 @@ export function ThreadConversation({
     const last = messages[messages.length - 1];
     setExpanded((prev) => {
       const next = new Set(prev);
-      for (const m of fresh) if (m.id === last?.id || isUnreadForViewer(m)) next.add(m.id);
+      for (const m of fresh) {
+        if (isReminderMail(m)) continue;
+        if (m.id === last?.id || isUnreadForViewer(m)) next.add(m.id);
+      }
       return next;
     });
   }, [isUnreadForViewer, messages]);
