@@ -376,6 +376,45 @@ func TestSweepOrphanSkipsDirYoungerThanMinAge(t *testing.T) {
 	}
 }
 
+// TestSweepOrphanDoesNotProbeAFreshSiblingRoot covers the nightly #44
+// follow-up: cmd/pc shards enter TestMain together, and one shard's sweep
+// probed (briefly flock'ed) a sibling's just-created root, so the sibling's
+// own non-blocking lock failed with EWOULDBLOCK and TestMain panicked. A dir
+// younger than the free-sentinel grace age is never removable, so the sweep
+// must not probe it at all; an older one is still probed.
+func TestSweepOrphanDoesNotProbeAFreshSiblingRoot(t *testing.T) {
+	root := t.TempDir()
+	pid := nonLivePID(t)
+	fresh := pidPrefixedTestDir(root, "pfx", pid)
+	aged := filepath.Join(root, "pfx"+strconv.Itoa(pid)+"-aged")
+	for _, dir := range []string{fresh, aged} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, testAliveSentinelName), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	old := time.Now().Add(-2 * testOrphanSweepFreeSentinelMinAge)
+	if err := os.Chtimes(aged, old, old); err != nil {
+		t.Fatal(err)
+	}
+
+	var probed []string
+	orig := probeAliveSentinel
+	probeAliveSentinel = func(dir string) (bool, bool) {
+		probed = append(probed, filepath.Base(dir))
+		return true, true // report held so nothing is removed
+	}
+	t.Cleanup(func() { probeAliveSentinel = orig })
+
+	sweepOrphanPIDPrefixedDirs(root, "pfx")
+
+	if len(probed) != 1 || probed[0] != filepath.Base(aged) {
+		t.Fatalf("sweep probed %v; want only %s (the fresh %s must not be probed)", probed, filepath.Base(aged), filepath.Base(fresh))
+	}
+}
+
 // TestSweepOrphanSkipsHeldSentinelEvenWhenPIDLooksDead simulates the
 // cross-PID-namespace incident (ga-djbcqt): from inside a bwrap
 // --unshare-pid sandbox every host PID looks dead, but the host creator

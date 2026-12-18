@@ -60,6 +60,10 @@ func holdAliveSentinel(dir string) (*os.File, error) {
 	return f, nil
 }
 
+// probeAliveSentinel is the sweep's liveness probe; tests swap it to see
+// which dirs the sweep probes.
+var probeAliveSentinel = aliveSentinelHeld
+
 // aliveSentinelHeld probes <dir>'s alive sentinel. exists reports whether the
 // sentinel file is present; held reports whether some process still holds its
 // flock. Probe failures are reported as held so the sweep stays conservative.
@@ -169,8 +173,17 @@ func sweepOrphanPIDPrefixedDirs(root, prefix string) {
 			continue
 		}
 		age := now.Sub(info.ModTime())
+		// Every removal below needs at least the free-sentinel grace age, so
+		// a younger dir is never a candidate. Skip it before probing: the
+		// probe takes the sentinel flock for a moment, and a sibling process
+		// that has just created the dir (e.g. the other cmd/pc shards, all
+		// entering TestMain at once) would then fail its own non-blocking
+		// lock with EWOULDBLOCK and panic (nightly #44 follow-up).
+		if age < testOrphanSweepFreeSentinelMinAge {
+			continue
+		}
 		path := filepath.Join(root, e.Name())
-		exists, held := aliveSentinelHeld(path)
+		exists, held := probeAliveSentinel(path)
 		var reason string
 		switch {
 		case held:
