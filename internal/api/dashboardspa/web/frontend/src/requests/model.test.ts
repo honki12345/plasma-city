@@ -19,7 +19,10 @@ import {
   kstClock,
   laneStrip,
   primaryMember,
+  readOpenParam,
+  readStepParam,
   type RunInfo,
+  writeBoardParams,
 } from './model';
 
 // 2026-12-17 20:00 KST
@@ -816,5 +819,39 @@ describe('buildPath (지나온 길)', () => {
     ]);
     expect(items[3]?.dot).toBe('fail');
     expect(items[4]?.text).toBe('검증·리뷰에서 순서표가 실패로 끝남');
+  });
+});
+
+describe('board address (?open= · ?step=)', () => {
+  it('reads back what it writes, keeping the other params', () => {
+    const written = writeBoardParams(
+      new URLSearchParams('view=requests'),
+      new Set(['ca-b', 'ca-a']),
+      { request: 'ca-a', key: 'step:ca-a.3|x' },
+    );
+    expect(written.get('view')).toBe('requests');
+    expect(readOpenParam(written)).toEqual(['ca-a', 'ca-b']);
+    expect(readStepParam(written)).toEqual({ request: 'ca-a', key: 'step:ca-a.3|x' });
+  });
+
+  it('drops the step record and a ?bead= whose request was closed', () => {
+    const written = writeBoardParams(
+      new URLSearchParams('bead=ca-a.2&open=ca-a&step=ca-a%7Cstep%3Aca-a.2'),
+      new Set(),
+      null,
+    );
+    expect(written.toString()).toBe('');
+  });
+
+  it('keeps a ?bead= whose request stays open', () => {
+    const written = writeBoardParams(new URLSearchParams('bead=ca-a.2'), new Set(['ca-a']), null);
+    expect(written.get('bead')).toBe('ca-a.2');
+  });
+
+  it('ignores a malformed step param', () => {
+    expect(readStepParam(new URLSearchParams('step=ca-a'))).toBeNull();
+    expect(readStepParam(new URLSearchParams('step=%7Ckey'))).toBeNull();
+    expect(readStepParam(new URLSearchParams('step=ca-a%7C'))).toBeNull();
+    expect(readOpenParam(new URLSearchParams('open=&open=%20ca-a'))).toEqual(['ca-a']);
   });
 });

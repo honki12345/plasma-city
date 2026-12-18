@@ -151,6 +151,52 @@ export function requestIdOf(cardId: string): string {
   return dot < 0 ? cardId : cardId.slice(0, dot);
 }
 
+/** The step record open beside the board: which request, which path row. */
+export interface SelectedStep {
+  request: string;
+  key: string;
+}
+
+const OPEN_PARAM = 'open';
+const STEP_PARAM = 'step';
+const BEAD_PARAM = 'bead';
+
+/** `?open=<request>` (repeated): the requests opened on the board. */
+export function readOpenParam(params: URLSearchParams): string[] {
+  return params
+    .getAll(OPEN_PARAM)
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0);
+}
+
+/** `?step=<request>|<path key>`: request ids never hold `|`, path keys may. */
+export function readStepParam(params: URLSearchParams): SelectedStep | null {
+  const raw = params.get(STEP_PARAM)?.trim() ?? '';
+  const cut = raw.indexOf('|');
+  if (cut <= 0 || cut === raw.length - 1) return null;
+  return { request: raw.slice(0, cut), key: raw.slice(cut + 1) };
+}
+
+/**
+ * The board's opened requests and step record written into the address, other
+ * params kept. A `?bead=` whose request was closed goes too, or a reload would
+ * open it again.
+ */
+export function writeBoardParams(
+  prev: URLSearchParams,
+  expanded: ReadonlySet<string>,
+  selected: SelectedStep | null,
+): URLSearchParams {
+  const next = new URLSearchParams(prev);
+  const bead = next.get(BEAD_PARAM)?.trim();
+  if (bead && !expanded.has(requestIdOf(bead))) next.delete(BEAD_PARAM);
+  next.delete(OPEN_PARAM);
+  for (const id of [...expanded].sort()) next.append(OPEN_PARAM, id);
+  if (selected === null) next.delete(STEP_PARAM);
+  else next.set(STEP_PARAM, `${selected.request}|${selected.key}`);
+  return next;
+}
+
 /** The runs of a request and its child cards, oldest first. */
 export function runsOf(requestId: string, runs: readonly RunInfo[]): RunInfo[] {
   return runs

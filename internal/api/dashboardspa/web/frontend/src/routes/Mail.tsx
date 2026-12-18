@@ -115,8 +115,14 @@ export function MailPage() {
   const attention = useAttentionModel();
   const readOnly = useReadOnly();
   const operator = useOperatorConfig();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const selectedMessageParam = normalizeSelectedMessageParam(searchParams.get('message'));
+  // ?box= / ?limit= ride along with ?message= when the operator opens a mail
+  // here, so a reload (a new build after a restart reloads the page) comes
+  // back to the same box with the same mail open. A bare ?message= link from
+  // elsewhere still opens in the all box with the deep history.
+  const boxParam = normalizeBoxParam(searchParams.get('box'));
+  const limitParam = normalizeLimitParam(searchParams.get('limit'));
   const {
     viewingAs,
     setAlias,
@@ -126,9 +132,15 @@ export function MailPage() {
     sessionsUnavailable,
     loadAliases,
   } = useViewingAs();
-  const [box, setBox] = useState<MailBox>(() => (selectedMessageParam === null ? 'inbox' : 'all'));
-  const [historyLimit, setHistoryLimit] = useState<MailHistoryLimit>(() =>
-    selectedMessageParam === null ? DEFAULT_MAIL_HISTORY_LIMIT : DEEP_LINK_MAIL_HISTORY_LIMIT,
+  const [box, setBox] = useState<MailBox>(
+    () => boxParam ?? (selectedMessageParam === null ? 'inbox' : 'all'),
+  );
+  const [historyLimit, setHistoryLimit] = useState<MailHistoryLimit>(
+    () =>
+      limitParam ??
+      (selectedMessageParam === null || boxParam !== null
+        ? DEFAULT_MAIL_HISTORY_LIMIT
+        : DEEP_LINK_MAIL_HISTORY_LIMIT),
   );
   const [historyWindow, setHistoryWindow] = useState<MailHistoryWindow>(
     DEFAULT_MAIL_HISTORY_WINDOW,
@@ -221,6 +233,49 @@ export function MailPage() {
   // stream callback stays the same while mails are opened and closed.
   const threadForRef = useRef<SupervisorMailItem | null>(null);
   threadForRef.current = threadFor;
+
+  // The opened mail lives in the address too (replace, no history entry), so
+  // a page reload reopens it; closing it — by hand, or after a reply, archive
+  // or send — takes it back out.
+  // setSearchParams is rebuilt on every address change (react-router 6); read
+  // it through a ref so writing the address does not re-run what wrote it.
+  const setSearchParamsRef = useRef(setSearchParams);
+  setSearchParamsRef.current = setSearchParams;
+  const writeOpenedParam = useCallback(
+    (mail: SupervisorMailItem | null) => {
+      // On close the old ?message= is still read until the (transition)
+      // navigation lands; leave it marked as opened so it is not reopened.
+      if (mail !== null) openedMessageParam.current = mail.id;
+      setSearchParamsRef.current(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (mail === null) {
+            next.delete('message');
+            next.delete('box');
+            next.delete('limit');
+          } else {
+            next.set('message', mail.id);
+            next.set('box', box);
+            if (historyLimit === DEFAULT_MAIL_HISTORY_LIMIT) next.delete('limit');
+            else next.set('limit', String(historyLimit));
+          }
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [box, historyLimit],
+  );
+  // Switching box or history depth with a mail open keeps the address in step.
+  useEffect(() => {
+    const open = threadForRef.current;
+    if (open !== null) writeOpenedParam(open);
+  }, [writeOpenedParam]);
+  const closeThread = useCallback(() => {
+    setThreadFor(null);
+    setThreadItems([]);
+    writeOpenedParam(null);
+  }, [writeOpenedParam]);
 
   const openThread = useCallback(
     async (mail: SupervisorMailItem) => {
@@ -325,8 +380,7 @@ export function MailPage() {
           setThreadFor({ ...message, read: false });
         } else if (action === 'archive') {
           await archiveSupervisorMail(message);
-          setThreadFor(null);
-          setThreadItems([]);
+          closeThread();
         } else {
           const body = bodyWithAttachments(replyBody.trim(), replyAttachments).trim();
           if (body.length === 0) return;
@@ -350,8 +404,7 @@ export function MailPage() {
           }
           if (archived) {
             // 답장을 보냈으면 메일 목록으로 돌아간다(옆 창을 닫는다).
-            setThreadFor(null);
-            setThreadItems([]);
+            closeThread();
           } else if (message.thread_id) {
             const data = await fetchSupervisorMailThread(
               message.thread_id,
@@ -370,6 +423,7 @@ export function MailPage() {
       }
     },
     [
+      closeThread,
       historyLimit,
       readOnly,
       refresh,
@@ -703,7 +757,10 @@ export function MailPage() {
               columns={tableColumns}
               rowKey={(r) => r.id}
               onToggleProject={filters.toggleProject}
-              onRowClick={(r) => void openThread(r)}
+              onRowClick={(r) => {
+                writeOpenedParam(r);
+                void openThread(r);
+              }}
               rowProps={rowProps}
               emptyMessage={
                 filters.search.length === 0 &&
@@ -723,7 +780,7 @@ export function MailPage() {
             <MailSidePanel
               message={threadFor}
               caption={MAIL.threadCaption(aliasLabel, threadItems.length)}
-              onClose={() => setThreadFor(null)}
+              onClose={closeThread}
               actions={
                 <>
                   <Button
@@ -818,8 +875,7 @@ export function MailPage() {
           setComposing(false);
           setForwardSeed(null);
           // 전달·새 메일을 보냈으면 열어 둔 메일 창도 닫아 목록으로 돌아간다.
-          setThreadFor(null);
-          setThreadItems([]);
+          closeThread();
           // The mail.sent event also re-reads; this covers a closed stream.
           if (box !== 'inbox') void refresh();
         }}
@@ -988,6 +1044,16 @@ function normalizeSelectedMessageParam(value: string | null): string | null {
   return clean && clean.length > 0 ? clean : null;
 }
 
+function normalizeBoxParam(value: string | null): MailBox | null {
+  return value === 'inbox' || value === 'sent' || value === 'all' ? value : null;
+}
+
+function normalizeLimitParam(value: string | null): MailHistoryLimit | null {
+  return value !== null && MAIL_HISTORY_LIMITS.includes(Number(value) as MailHistoryLimit)
+    ? toMailHistoryLimit(value)
+    : null;
+}
+
 /**
  * The opened thread, beside the list instead of over it: the list stays
  * visible (and clickable) while the operator reads and answers.
@@ -1040,7 +1106,16 @@ function MailSidePanel({
           title={MAIL.closePanel}
           className="shrink-0 inline-flex h-9 w-9 items-center justify-center border border-rule bg-surface text-fg hover:bg-surface-tint focus-mark"
         >
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <svg
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
             <path d="M3 3l10 10M13 3L3 13" />
           </svg>
         </button>

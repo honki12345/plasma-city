@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { invalidate } from '../api/cache';
 import { AttentionProvider } from '../attention/context';
@@ -459,6 +459,40 @@ describe('MailPage supervisor reads', () => {
     );
   });
 
+  it('writes the opened mail into the address and takes it out on close', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    await screen.findByText('oldest in thread');
+    await waitFor(() => expect(searchParam('message')).toBe('mail-inbox'));
+    expect(searchParam('box')).toBe('inbox');
+    expect(searchParam('limit')).toBeNull();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(searchParam('message')).toBeNull());
+    expect(searchParam('box')).toBeNull();
+  });
+
+  it('reopens the same mail in the same box after a reload (?message= with ?box=)', async () => {
+    renderMailPage('/mail?message=mail-inbox&box=inbox');
+
+    await screen.findByText('oldest in thread');
+    expect(screen.getByLabelText(MAIL.reply)).toBeTruthy();
+    // The box it was opened in, at the normal history depth — not the deep-link all box.
+    expect(fetchCalls.map((call) => call.url)).toContain('/v0/city/test-city/mail?limit=100');
+    expect(fetchCalls.map((call) => call.url)).not.toContain('/v0/city/test-city/mail?limit=1000');
+  });
+
+  it('takes the mail out of the address after archiving it', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    await waitFor(() => expect(searchParam('message')).toBe('mail-inbox'));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL.archive }));
+
+    await waitFor(() => expect(searchParam('message')).toBeNull());
+  });
+
   it('sends mail through the supervisor API instead of the dashboard write mirror', async () => {
     renderMailPage();
 
@@ -584,9 +618,9 @@ describe('MailPage supervisor reads', () => {
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
     fireEvent.click(await screen.findByRole('button', { name: MAIL_FORWARD.button }));
 
-    expect(
-      ((await screen.findByLabelText(MAIL_COMPOSE.subject)) as HTMLInputElement).value,
-    ).toBe('전달: direct supervisor inbox');
+    expect(((await screen.findByLabelText(MAIL_COMPOSE.subject)) as HTMLInputElement).value).toBe(
+      '전달: direct supervisor inbox',
+    );
     const body = (screen.getByLabelText(MAIL_COMPOSE.body) as HTMLTextAreaElement).value;
     expect(body).toContain(MAIL_FORWARD.header);
     expect(body).toContain(MAIL_FORWARD.from('mayor'));
@@ -880,6 +914,16 @@ function showWholeInbox() {
   fireEvent.click(screen.getByRole('button', { name: MAIL.chipNeedsYou }));
 }
 
+// The address the page last wrote (?message= / ?box= / ?limit=).
+let currentSearch = '';
+function LocationProbe() {
+  currentSearch = useLocation().search;
+  return null;
+}
+function searchParam(name: string): string | null {
+  return new URLSearchParams(currentSearch).get(name);
+}
+
 function renderMailPage(
   initialEntry = '/mail',
   options: { readOnly?: boolean; agentNames?: boolean } = {},
@@ -896,6 +940,7 @@ function renderMailPage(
       initialEntries={[initialEntry]}
       future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
     >
+      <LocationProbe />
       {options.agentNames === true ? (
         <AgentNamesProvider
           fetchBook={async () =>

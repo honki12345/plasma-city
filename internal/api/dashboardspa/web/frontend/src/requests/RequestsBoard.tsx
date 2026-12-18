@@ -33,9 +33,12 @@ import {
   phaseWord,
   prShort,
   primaryMember,
+  readOpenParam,
+  readStepParam,
   requestIdOf,
   roleName,
   verdictPlain,
+  writeBoardParams,
   type DotKind,
   type LaneState,
   type PathItem,
@@ -43,6 +46,7 @@ import {
   type RequestMark,
   type RequestView,
   type RunInfo,
+  type SelectedStep,
 } from './model';
 
 // Same fetch (and cache key) as the kanban board's default view, so switching
@@ -61,7 +65,7 @@ export function RequestsBoard() {
   const city = getActiveCity();
   const cityKey = city ?? 'no-city';
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const beadParam = searchParams.get('bead')?.trim() || null;
   const attention = useAttentionModel();
 
@@ -156,9 +160,14 @@ export function RequestsBoard() {
   const allViews = useMemo(() => [...model.blocked, ...model.moving, ...model.done], [model]);
 
   // ?bead=<request> opens that request; any other card goes to the kanban detail.
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() =>
-    beadParam === null ? new Set() : new Set([requestIdOf(beadParam)]),
-  );
+  // ?open=<request> (repeated) and ?step=<request>|<step key> keep the opened
+  // requests and the step record beside them in the address, so a page reload
+  // (a new build after a restart reloads the page) comes back the same.
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => {
+    const ids = new Set(readOpenParam(searchParams));
+    if (beadParam !== null) ids.add(requestIdOf(beadParam));
+    return ids;
+  });
   const loaded = board.data !== undefined && rules.data !== undefined;
   useEffect(() => {
     if (beadParam === null || !loaded) return;
@@ -223,7 +232,16 @@ export function RequestsBoard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantedRuns, city]);
 
-  const [selected, setSelected] = useState<{ request: string; key: string } | null>(null);
+  const [selected, setSelected] = useState<SelectedStep | null>(() => readStepParam(searchParams));
+  // Written only from the operator's own clicks (replace, no history entry),
+  // never from an effect: the ?bead= redirect to the kanban must not race it.
+  const showOpened = (nextExpanded: ReadonlySet<string>, nextSelected: SelectedStep | null) => {
+    setExpanded(nextExpanded);
+    setSelected(nextSelected);
+    setSearchParams((prev) => writeBoardParams(prev, nextExpanded, nextSelected), {
+      replace: true,
+    });
+  };
 
   const mailTitle = (id: string | undefined) =>
     id === undefined ? undefined : context?.byId.get(id)?.title;
@@ -258,14 +276,14 @@ export function RequestsBoard() {
   const selectedItem = selectedPath.find((i) => i.key === selected?.key);
 
   const toggle = (id: string) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-        if (selected?.request === id) setSelected(null);
-      } else next.add(id);
-      return next;
-    });
+    const next = new Set(expanded);
+    if (next.has(id)) {
+      next.delete(id);
+      showOpened(next, selected?.request === id ? null : selected);
+    } else {
+      next.add(id);
+      showOpened(next, selected);
+    }
   };
 
   const nonRequestAttention = attention.byDomain.beads.items.filter((item) => {
@@ -285,8 +303,11 @@ export function RequestsBoard() {
         pathState={expanded.has(view.id) ? snapStateOf(view) : 'ok'}
         selectedKey={selected?.request === view.id ? selected.key : null}
         onSelect={(key) =>
-          setSelected((prev) =>
-            prev?.request === view.id && prev.key === key ? null : { request: view.id, key },
+          showOpened(
+            expanded,
+            selected?.request === view.id && selected.key === key
+              ? null
+              : { request: view.id, key },
           )
         }
         mailTitle={mailTitle}
@@ -368,7 +389,7 @@ export function RequestsBoard() {
           view={selectedView}
           item={selectedItem}
           items={selectedPath}
-          onClose={() => setSelected(null)}
+          onClose={() => showOpened(expanded, null)}
           mailTitle={mailTitle}
         />
       )}
