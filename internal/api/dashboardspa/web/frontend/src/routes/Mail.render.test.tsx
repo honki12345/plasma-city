@@ -858,6 +858,36 @@ describe('MailPage supervisor reads', () => {
     await waitFor(() => expect(screen.queryByLabelText(MAIL.reply)).toBeNull());
   });
 
+  it('keeps the Cmd+Enter reply shortcut working on a decision mail that shows reply buttons', async () => {
+    // 답 버튼(#65 · ca-7hno9)과 답장 단축키(#66)가 한 메일 화면에서 함께 동작한다(ca-uoqp3).
+    beadById.set('mail-inbox', {
+      metadata: {
+        'reply.buttons': JSON.stringify({
+          choices: [{ label: 'A', reply: 'A', recommended: true }],
+          quick: [{ label: '보류', reply: '보류' }],
+        }),
+        'reply.gate': 'gate-1',
+      },
+    });
+    beadById.set('gate-1', { issue_type: 'gate', status: 'open' });
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    await screen.findByRole('region', { name: MAIL_REPLY_BUTTONS.region });
+    const box = await screen.findByLabelText(MAIL.reply);
+    fireEvent.change(box, { target: { value: 'A로 해 주세요' } });
+    fireEvent.keyDown(box, { key: 'Enter', metaKey: true });
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/mail/mail-inbox/reply',
+        body: { body: 'A로 해 주세요', notify: true, from: 'human' },
+        gcRequest: 'dashboard',
+      });
+    });
+    expect(fetchCalls.filter((c) => c.url.endsWith('/mail-inbox/reply'))).toHaveLength(1);
+  });
+
   it('shows no reply buttons once the question gate is closed or the mail carries none', async () => {
     beadById.set('mail-inbox', {
       metadata: {
