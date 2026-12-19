@@ -124,12 +124,17 @@ export function Floating({
     };
   }, [anchor, align]);
   if (typeof document === 'undefined') return null;
+  // Before the first measure the box is see-through, not visibility:hidden — a
+  // hidden box can't take focus, so a picker that focuses its search field on
+  // mount (TagPicker after L) would lose the caret and the typed text.
   return createPortal(
     <div
       ref={boxRef}
       className="fixed z-[60]"
       style={
-        pos === null ? { visibility: 'hidden', top: 0, left: 0 } : { top: pos.top, left: pos.left }
+        pos === null
+          ? { opacity: 0, pointerEvents: 'none', top: 0, left: 0 }
+          : { top: pos.top, left: pos.left }
       }
     >
       {children}
