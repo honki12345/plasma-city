@@ -29,7 +29,12 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      // Esc는 맨 위에 뜬 이 창만 닫는다: 뒤 화면(메일 사이드 패널 등)의 window Esc까지 퍼지지 않게 막고,
+      // 다른 듣는 곳이 알 수 있게 처리했다고 표시한다(ca-nk2jx).
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);

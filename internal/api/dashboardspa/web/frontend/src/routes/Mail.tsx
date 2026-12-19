@@ -14,6 +14,7 @@ import { SseIndicator } from '../components/SseIndicator';
 import { type TableColumn } from '../components/Table';
 import { AgentPanel } from '../components/AgentPanel';
 import { ComposeModal } from '../components/mail/ComposeModal';
+import { isComposeShortcut } from '../components/mail/composeShortcut';
 import { MailPartyName } from '../components/mail/MailPartyName';
 import { ThreadMessage } from '../components/mail/ThreadMessage';
 import { ThreadConversation } from '../components/mail/ThreadConversation';
@@ -1198,7 +1199,8 @@ function MailSidePanel({
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      // 새 메일 창 등 위에 뜬 창이 Esc를 받았으면(defaultPrevented) 그 창만 닫히고 이 패널은 그대로 둔다(ca-nk2jx).
+      if (e.key === 'Escape' && !e.defaultPrevented) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -1249,24 +1251,8 @@ function MailSidePanel({
   );
 }
 
-/** 글을 쓰는 곳(입력칸·글상자·고르기·편집 가능한 영역)에서 누른 키인가. */
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-}
-
-/**
- * 새 메일 단축키 C. 다른 키와 함께 누르면(Cmd+C 복사 등) 아니다. 한글 자판에서도
- * 같은 자리 키(ㅊ)로 되게 글자 대신 키 자리(KeyC)도 본다.
- */
-export function isComposeShortcut(e: KeyboardEvent): boolean {
-  if (e.defaultPrevented || e.repeat || e.isComposing) return false;
-  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
-  if (isTypingTarget(e.target)) return false;
-  return e.code === 'KeyC' || e.key === 'c' || e.key === 'C';
-}
+/** 새 메일 단축키 C — 메일 탭 밖(GlobalComposeShortcut)과 같은 규칙이라 한곳(composeShortcut.ts)에 둔다. */
+export { isComposeShortcut };
 
 /**
  * 보내기 단축키 Cmd+Enter(맥) · Ctrl+Enter(윈도)를 바로 보낼 수 있는 누름인가(한글 조합 중이 아님).
