@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -807,18 +808,15 @@ func isRemovedMessageBead(b beads.Bead) bool {
 // deriveReplyTitle returns a non-empty title for a reply message. Callers
 // that go through bd create fail validation ("title is required") if the
 // reply's title is empty, so this fallback chain always returns a usable
-// string. Precedence: explicit subject → "Re: <original>" (deduped) →
-// first line of reply body → literal "(reply)".
+// string. Precedence: explicit subject → original subject with its reply/
+// forward prefixes stripped (no "Re: " is added, so prefixes never pile up
+// as "Re: 전달: Re: …") → first line of reply body → literal "(reply)".
 func deriveReplyTitle(subject, originalTitle, body string) string {
 	if subject != "" {
 		return subject
 	}
-	if originalTitle != "" {
-		trimmed := strings.TrimLeft(originalTitle, " \t")
-		if strings.HasPrefix(strings.ToLower(trimmed), "re:") {
-			return originalTitle
-		}
-		return "Re: " + originalTitle
+	if stripped := stripSubjectPrefixes(originalTitle); stripped != "" {
+		return stripped
 	}
 	snippet := strings.SplitN(body, "\n", 2)[0]
 	if len(snippet) > 80 {
@@ -828,6 +826,24 @@ func deriveReplyTitle(subject, originalTitle, body string) string {
 		return snippet
 	}
 	return "(reply)"
+}
+
+// subjectPrefixRE matches one leading reply/forward prefix such as "Re:",
+// "RE :", "Fwd:", "FW:", "답장:" or "전달:" (case-insensitive), with the
+// spaces around it. Mirrors threadSubjectKey in the dashboard.
+var subjectPrefixRE = regexp.MustCompile(`(?i)^(re|fw|fwd|답장|전달)\s*:\s*`)
+
+// stripSubjectPrefixes removes every leading reply/forward prefix from a
+// mail subject: "Re: 전달: Re: X" → "X".
+func stripSubjectPrefixes(subject string) string {
+	s := strings.TrimSpace(subject)
+	for {
+		next := subjectPrefixRE.ReplaceAllString(s, "")
+		if next == s {
+			return s
+		}
+		s = next
+	}
 }
 
 // Thread returns all messages sharing a thread ID, ordered by creation time.

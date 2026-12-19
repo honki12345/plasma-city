@@ -1662,7 +1662,7 @@ func TestReply(t *testing.T) {
 }
 
 // TestReplyDerivesSubjectFromOriginal ensures an empty subject is replaced
-// with "Re: <original-subject>", so underlying stores that require a
+// with the original subject (no "Re: " prefix), so underlying stores that require a
 // non-empty title (e.g. BdStore → `bd create`) don't reject the reply.
 func TestReplyDerivesSubjectFromOriginal(t *testing.T) {
 	store := beads.NewMemStore()
@@ -1677,8 +1677,8 @@ func TestReplyDerivesSubjectFromOriginal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Reply with empty subject: %v", err)
 	}
-	if reply.Subject != "Re: Hello" {
-		t.Errorf("Reply Subject = %q, want %q", reply.Subject, "Re: Hello")
+	if reply.Subject != "Hello" {
+		t.Errorf("Reply Subject = %q, want %q", reply.Subject, "Hello")
 	}
 }
 
@@ -1702,24 +1702,53 @@ func TestReplyPreservesExplicitSubject(t *testing.T) {
 	}
 }
 
-// TestReplyAvoidsDoubleRePrefix ensures that replying to a message whose
-// subject already starts with "Re:" does not produce "Re: Re: ..." when
-// the caller omits the subject.
-func TestReplyAvoidsDoubleRePrefix(t *testing.T) {
+// TestReplyStripsStackedPrefixes ensures that replying to a message whose
+// subject already carries reply/forward prefixes ("Re: 전달: Re: …") does not
+// stack another one: the derived subject is the original subject with every
+// leading Re:/RE:/Fwd:/FW:/답장:/전달: removed.
+func TestReplyStripsStackedPrefixes(t *testing.T) {
+	cases := []struct{ original, want string }{
+		{"Re: Hello", "Hello"},
+		{"RE:Hello", "Hello"},
+		{"Re: 전달: Re: [결정] 시안선택: ca-l7x0z 카드 탭", "[결정] 시안선택: ca-l7x0z 카드 탭"},
+		{"Fwd: FW : 답장: Hello", "Hello"},
+		{"  re:  Hello  ", "Hello"},
+		{"Release notes", "Release notes"},
+		{"[결정] Re: 안쪽은 그대로", "[결정] Re: 안쪽은 그대로"},
+	}
+	for _, tc := range cases {
+		store := beads.NewMemStore()
+		p := New(store)
+		sent, err := p.Send("alice", "bob", tc.original, "body")
+		if err != nil {
+			t.Fatal(err)
+		}
+		reply, err := p.Reply(sent.ID, "bob", "", "reply body")
+		if err != nil {
+			t.Fatalf("Reply(%q): %v", tc.original, err)
+		}
+		if reply.Subject != tc.want {
+			t.Errorf("Reply to %q: Subject = %q, want %q", tc.original, reply.Subject, tc.want)
+		}
+	}
+}
+
+// TestReplyPrefixOnlyOriginalFallsBackToBody covers an original subject that
+// is nothing but prefixes ("Re:"): stripping leaves nothing, so the reply
+// title falls back to the first line of the body.
+func TestReplyPrefixOnlyOriginalFallsBackToBody(t *testing.T) {
 	store := beads.NewMemStore()
 	p := New(store)
-
-	sent, err := p.Send("alice", "bob", "Re: Hello", "body")
+	sent, err := p.Send("alice", "bob", "Re:", "body")
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	reply, err := p.Reply(sent.ID, "bob", "", "reply body")
+	reply, err := p.Reply(sent.ID, "bob", "", "short reply")
 	if err != nil {
 		t.Fatalf("Reply: %v", err)
 	}
-	if reply.Subject != "Re: Hello" {
-		t.Errorf("Reply Subject = %q, want %q (no double prefix)", reply.Subject, "Re: Hello")
+	if reply.Subject != "short reply" {
+		t.Errorf("Reply Subject = %q, want %q", reply.Subject, "short reply")
 	}
 }
 
@@ -1789,13 +1818,13 @@ func TestReplyAgainstBdStoreValidatesTitle(t *testing.T) {
 	p := New(beads.NewBdStore(t.TempDir(), runner))
 
 	// Reply with empty subject — must succeed because the provider derives
-	// "Re: Hello" from the original message.
+	// "Hello" from the original message.
 	reply, err := p.Reply("bd-Hello", "bob", "", "reply body")
 	if err != nil {
 		t.Fatalf("Reply should derive a non-empty title to pass bd validation: %v", err)
 	}
-	if reply.Subject != "Re: Hello" {
-		t.Errorf("Reply Subject = %q, want %q", reply.Subject, "Re: Hello")
+	if reply.Subject != "Hello" {
+		t.Errorf("Reply Subject = %q, want %q", reply.Subject, "Hello")
 	}
 }
 

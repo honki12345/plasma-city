@@ -1,6 +1,7 @@
 // 메일 화면(routes/Mail.tsx, components/mail/*) 한국어 문구.
 // 용어는 lib/ko/README.md 용어표를 따른다.
 
+import { stripMailSubjectPrefixes } from '../mailSubject';
 import { COMMON, NAV } from './common';
 
 type MailBoxKey = 'inbox' | 'sent' | 'all';
@@ -215,7 +216,8 @@ export const MAIL_DRAFT = {
 /** 메일 전달(routes/Mail.tsx → ComposeModal). */
 export const MAIL_FORWARD = {
   button: '전달',
-  subject: (subject: string) => (subject.startsWith('전달: ') ? subject : `전달: ${subject}`),
+  /** 앞의 Re:·전달: 머리말을 모두 떼고 「전달: 」 하나만 붙인다(「전달: Re: 전달: X」처럼 쌓이지 않게). */
+  subject: (subject: string) => `전달: ${stripMailSubjectPrefixes(subject)}`,
   header: '---------- 전달한 메일 ----------',
   from: (who: string) => `보낸 사람: ${who}`,
   to: (who: string) => `받는 사람: ${who}`,
