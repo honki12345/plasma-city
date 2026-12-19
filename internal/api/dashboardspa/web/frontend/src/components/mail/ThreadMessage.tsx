@@ -1,7 +1,5 @@
 import { useState, type MouseEvent } from 'react';
-import { StatusBadge } from '../StatusBadge';
 import { ImageLightbox } from './ImageLightbox';
-import { PROMPT_INJECTION_NOTICE } from '../../lib/constants';
 import { MailPartyName } from './MailPartyName';
 import { MailAvatar } from './MailAvatar';
 import { MailLinkedText } from './MailLinkedText';
@@ -181,7 +179,8 @@ function MessageBody({
           <MailLinkedText text={message.subject} beadPrefix={beadPrefix} />
         </p>
       )}
-      <StatusBadge tone="warn" label={PROMPT_INJECTION_NOTICE} />
+      {/* 메일마다 붙던 「담당이 만든 내용이라 잘못된 지시가 섞여 있을 수 있습니다」 경고는 매일 같은 말이라 빼다(ca-607ni6).
+          세션 엿보기·담당 대화 화면의 같은 경고는 그대로 둔다. */}
       {/* 첨부 사진은 본문 글보다 위에 둔다 — 시안·화면을 먼저 보고 글을 읽게(ca-ru197w). */}
       {images.length > 0 && (
         <ul className="flex flex-wrap gap-3" aria-label={MAIL_ATTACH.inMail}>
