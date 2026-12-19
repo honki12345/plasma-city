@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { SupervisorMailItem } from '../../supervisor/mailReads';
 import { MAIL, MAIL_ATTACH } from '../../lib/ko/mail';
+import { PROMPT_INJECTION_NOTICE } from '../../lib/constants';
 import {
   ThreadConversation,
   defaultExpandedIds,
@@ -67,6 +68,13 @@ describe('ThreadConversation', () => {
     expect(folded.textContent).not.toContain('A안 · B안');
     // A reply's "Re:" subject is not repeated inside the conversation.
     expect(within(items[0]!).queryByText('Re: Re: [결정] 문구')).toBeNull();
+  });
+
+  it('does not stamp the agent-content warning on every opened mail (ca-607ni6)', () => {
+    render(<ThreadConversation messages={thread} isUnreadForViewer={unreadForHuman} />);
+    // c and e are open; neither carries the daily-repeated warning badge.
+    expect(screen.getByText('모바일 확인이 필요합니다')).toBeTruthy();
+    expect(screen.queryByText(PROMPT_INJECTION_NOTICE)).toBeNull();
   });
 
   it('shows attachment images inside an opened mail and counts them on a folded line', () => {
