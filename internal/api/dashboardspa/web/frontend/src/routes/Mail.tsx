@@ -14,7 +14,7 @@ import { SseIndicator } from '../components/SseIndicator';
 import { type TableColumn } from '../components/Table';
 import { AgentPanel } from '../components/AgentPanel';
 import { ComposeModal } from '../components/mail/ComposeModal';
-import { isComposeShortcut } from '../components/mail/composeShortcut';
+import { isComposeShortcut, isTypingTarget } from '../components/mail/composeShortcut';
 import { MailPartyName } from '../components/mail/MailPartyName';
 import { ThreadMessage } from '../components/mail/ThreadMessage';
 import { ThreadConversation } from '../components/mail/ThreadConversation';
