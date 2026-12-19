@@ -19,7 +19,12 @@ import { MailPartyName } from '../components/mail/MailPartyName';
 import { ThreadMessage } from '../components/mail/ThreadMessage';
 import { ThreadConversation } from '../components/mail/ThreadConversation';
 import { AttachmentDrop } from '../components/mail/AttachmentDrop';
-import { isImeComposing, isSendCombo, useSendShortcut } from '../components/mail/useSendShortcut';
+import {
+  isImeComposing,
+  isSendCombo,
+  useSendShortcut,
+  useWindowSendShortcut,
+} from '../components/mail/useSendShortcut';
 import type { ComposeSeed } from '../components/mail/ComposeModal';
 import { bodyWithAttachments, splitAttachments, type MailAttachment } from '../lib/mailAttachments';
 import { clearMailDraft, loadMailDraft, saveMailDraft } from '../lib/mailDrafts';
@@ -744,6 +749,11 @@ export function MailPage() {
   }, [composing, composeDisabled]);
 
   const replySendKeys = useSendShortcut(() => {
+    if (!replyDisabled) void runMailAction('reply');
+  });
+  // 메일을 열어 둔 동안은 커서가 답장 칸 밖(사진 첨부 버튼·메일 본문 등)에 있어도 쓴 답장을 Cmd+Enter로 보낸다(ca-0gata1).
+  // 새 메일·전달 창이 떠 있으면 그 창이 받는다(답장을 대신 보내지 않는다).
+  useWindowSendShortcut(threadFor !== null && !composing, () => {
     if (!replyDisabled) void runMailAction('reply');
   });
 

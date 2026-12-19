@@ -81,3 +81,35 @@ export function useSendShortcut(send: () => void) {
 
   return { onKeyDown, onCompositionEnd, onKeyUp };
 }
+
+/**
+ * 보내기 단축키를 글 칸 하나가 아니라 창 전체에서 받는다(plasmacity ca-0gata1).
+ *
+ * 전달 창을 열자마자, 받는 사람 칸을 누른 뒤, 사진 첨부 버튼을 누른 뒤처럼 커서가 글 칸 밖에 있으면
+ * 글 칸에 붙은 useSendShortcut이 누름을 못 받아 Cmd+Enter가 아무 일도 안 했다. `active`인 동안
+ * `target`(document 또는 window)에서 Cmd/Ctrl+Enter를 받아 보낸다.
+ *
+ * 글 칸이 이미 받은 누름(useSendShortcut가 preventDefault — 한글 조합 중 누름 포함)은 건너뛴다:
+ * 한 번 누름에 두 번 보내지 않고, 조합이 끝난 뒤 보내기는 글 칸 쪽이 맡는다. 받은 누름은
+ * preventDefault로 표시해 뒤에서 듣는 곳(새 메일 창 뒤의 메일 패널)이 다시 보내지 않게 한다.
+ */
+export function useWindowSendShortcut(
+  active: boolean,
+  send: () => void,
+  target: 'document' | 'window' = 'window',
+) {
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  useEffect(() => {
+    if (!active) return;
+    const where: Document | Window = target === 'document' ? document : window;
+    const onKey = (e: Event) => {
+      const ke = e as KeyboardEvent;
+      if (ke.defaultPrevented || !isSendCombo(ke) || isImeComposing(ke)) return;
+      ke.preventDefault();
+      sendRef.current();
+    };
+    where.addEventListener('keydown', onKey);
+    return () => where.removeEventListener('keydown', onKey);
+  }, [active, target]);
+}
