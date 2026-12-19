@@ -8,7 +8,7 @@ import { AgentNamesProvider } from '../contexts/AgentNamesContext';
 import { NowProvider } from '../contexts/NowContext';
 import { buildAgentNameBook } from '../lib/agentNames';
 import { READ_ONLY_CONTROL_TITLE, ReadOnlyProvider } from '../contexts/ReadOnlyContext';
-import { MAIL, MAIL_COMPOSE, MAIL_FORWARD, MAIL_REPLY_BUTTONS } from '../lib/ko/mail';
+import { MAIL, MAIL_COMPOSE, MAIL_FORWARD, MAIL_PRIORITY, MAIL_REPLY_BUTTONS, MAIL_TAGS } from '../lib/ko/mail';
 import { MailPage } from './Mail';
 
 interface FetchCall {
@@ -31,6 +31,14 @@ const markedRead = new Map<string, boolean>();
 const archived = new Set<string>();
 // Bead reads by id (GET /bead/{id}): a mail bead's metadata (reply.buttons · reply.gate) and its gate.
 const beadById = new Map<string, Record<string, unknown>>();
+// Conversation urgency / tags the fake server holds (plasmacity ca-b69dn).
+interface FakeThreadAttrs {
+  priority?: string;
+  tags?: string[];
+  auto_tags?: string[];
+  auto_tagged?: boolean;
+}
+const threadAttrs = new Map<string, FakeThreadAttrs>();
 
 function applyReadState(item: Record<string, unknown>): Record<string, unknown> {
   const id = item.id as string;
@@ -303,6 +311,29 @@ function stubFetch() {
           total: thread === 'thread-direct' ? 1 : 0,
         });
       }
+      if (url === '/v0/city/test-city/mail/thread-attrs' && method === 'GET') {
+        const tags = [...new Set([...threadAttrs.values()].flatMap((a) => a.tags ?? []))];
+        return jsonResponse({ threads: Object.fromEntries(threadAttrs), tags });
+      }
+      if (url === '/v0/city/test-city/mail/thread-attrs' && method === 'POST') {
+        const body = fetchCalls[fetchCalls.length - 1]?.body as {
+          thread: string;
+          priority?: string;
+          add_tags?: string[];
+          remove_tags?: string[];
+        };
+        const cur = { ...(threadAttrs.get(body.thread) ?? {}) };
+        if (body.priority !== undefined) cur.priority = body.priority === 'normal' ? '' : body.priority;
+        cur.tags = [
+          ...(cur.tags ?? []).filter((t) => !(body.remove_tags ?? []).includes(t)),
+          ...(body.add_tags ?? []).filter((t) => !(cur.tags ?? []).includes(t)),
+        ];
+        threadAttrs.set(body.thread, cur);
+        return jsonResponse({ thread: body.thread, attrs: cur });
+      }
+      if (url === '/v0/city/test-city/mail/thread-attrs/autotag' && method === 'POST') {
+        return jsonResponse({ queued: 0 });
+      }
       throw new Error(`unexpected fetch: ${url}`);
     }),
   );
@@ -370,6 +401,7 @@ beforeEach(() => {
   markedRead.clear();
   archived.clear();
   beadById.clear();
+  threadAttrs.clear();
   invalidate('mail');
   stubFetch();
 });
@@ -1242,6 +1274,128 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
     expect(
       (screen.getByRole('button', { name: MAIL.markUnread }) as HTMLButtonElement).disabled,
     ).toBe(true);
+  });
+});
+
+describe('MailPage conversation urgency and topic tags (plasmacity ca-b69dn)', () => {
+  it('bands the list by urgency, urgent on top and 낮음 folded', async () => {
+    threadAttrs.set('thread-firehose', { priority: 'urgent' });
+    threadAttrs.set('thread-answered', { priority: 'low' });
+    renderMailPage();
+    await screen.findByText('direct supervisor inbox');
+    showWholeInbox();
+    const urgent = await screen.findByRole('button', { name: /긴급\s*1$/ });
+    const normal = screen.getByRole('button', { name: /보통\s*\d+$/ });
+    expect(urgent.compareDocumentPosition(normal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await screen.findByText('worker firehose noise');
+    // 낮음 band is folded: its row is not shown until the band is opened.
+    expect(screen.queryByText('already answered question')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /낮음\s*1/ }));
+    expect(await screen.findByText('already answered question')).toBeTruthy();
+  });
+
+  it('changes a conversation urgency from the row menu and offers 되돌리기', async () => {
+    renderMailPage();
+    await screen.findByText('direct supervisor inbox');
+    fireEvent.click(screen.getAllByRole('button', { name: MAIL_PRIORITY.buttonTitle('normal') })[0]!);
+    const menu = await screen.findByRole('menu', { name: MAIL_PRIORITY.menuLabel });
+    expect(within(menu).getByText(MAIL_PRIORITY.appliesTo(1))).toBeTruthy();
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: /긴급/ }));
+    await waitFor(() => expect(threadAttrs.get('thread-direct')?.priority).toBe('urgent'));
+    const post = fetchCalls.find(
+      (c) => c.url === '/v0/city/test-city/mail/thread-attrs' && c.method === 'POST',
+    );
+    expect(post?.body).toEqual({ thread: 'thread-direct', priority: 'urgent' });
+    expect(post?.gcRequest).not.toBeNull();
+    const toast = await screen.findByRole('status');
+    expect(within(toast).getByText(MAIL_PRIORITY.moved('urgent', 1))).toBeTruthy();
+    // ⌘Z puts it back.
+    fireEvent.keyDown(window, { key: 'z', code: 'KeyZ', metaKey: true });
+    await waitFor(() => expect(threadAttrs.get('thread-direct')?.priority).toBe(''));
+  });
+
+  it('opens the urgency menu with P on the row under the mouse and picks with a digit', async () => {
+    renderMailPage();
+    const subject = await screen.findByText('direct supervisor inbox');
+    fireEvent.mouseEnter(subject.closest('tr')!);
+    fireEvent.keyDown(window, { key: 'ㅔ', code: 'KeyP' });
+    const menu = await screen.findByRole('menu', { name: MAIL_PRIORITY.menuLabel });
+    fireEvent.keyDown(menu, { key: '2' });
+    await waitFor(() => expect(threadAttrs.get('thread-direct')?.priority).toBe('high'));
+  });
+
+  it('shows urgency and tags under the opened subject; tags are added, created and removed there', async () => {
+    threadAttrs.set('thread-direct', { tags: ['배포'], auto_tags: ['배포'], auto_tagged: true });
+    threadAttrs.set('thread-other', { tags: ['메일 화면'] });
+    renderMailPage();
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    const bar = await screen.findByTestId('mail-thread-attrs');
+    expect(within(bar).getByText(MAIL_PRIORITY.field)).toBeTruthy();
+    expect(within(bar).getByText('배포')).toBeTruthy();
+    // ＋ 태그 → pick an existing tag.
+    fireEvent.click(within(bar).getByRole('button', { name: /＋ 태그/ }));
+    const picker = await screen.findByRole('dialog', { name: MAIL_TAGS.pickerLabel });
+    fireEvent.click(within(picker).getByRole('option', { name: /메일 화면/ }));
+    await waitFor(() => expect(threadAttrs.get('thread-direct')?.tags).toContain('메일 화면'));
+    // Type a new name → 새 태그 만들기.
+    fireEvent.change(within(picker).getByLabelText(MAIL_TAGS.search), { target: { value: '첨부' } });
+    fireEvent.click(within(picker).getByRole('option', { name: MAIL_TAGS.create('첨부') }));
+    await waitFor(() => expect(threadAttrs.get('thread-direct')?.tags).toContain('첨부'));
+    // × removes.
+    fireEvent.click(within(bar).getByRole('button', { name: MAIL_TAGS.remove('배포') }));
+    await waitFor(() => expect(threadAttrs.get('thread-direct')?.tags).not.toContain('배포'));
+  });
+
+  it('filters the list to one topic when a row tag is clicked', async () => {
+    threadAttrs.set('thread-direct', { tags: ['배포'] });
+    renderMailPage();
+    await screen.findByText('direct supervisor inbox');
+    showWholeInbox();
+    await screen.findByText('worker firehose noise');
+    fireEvent.click(await screen.findByRole('button', { name: MAIL_TAGS.filterBy('배포') }));
+    await waitFor(() => expect(screen.queryByText('worker firehose noise')).toBeNull());
+    expect(screen.getByText('direct supervisor inbox')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: MAIL_TAGS.clearFilter }));
+    expect(await screen.findByText('worker firehose noise')).toBeTruthy();
+  });
+
+  it('asks for automatic topic tags for conversations on screen', async () => {
+    renderMailPage();
+    await screen.findByText('direct supervisor inbox');
+    await waitFor(() =>
+      expect(fetchCalls.some((c) => c.url === '/v0/city/test-city/mail/thread-attrs/autotag')).toBe(true),
+    );
+    const call = fetchCalls.find((c) => c.url === '/v0/city/test-city/mail/thread-attrs/autotag');
+    expect((call?.body as { threads: string[] }).threads).toContain('thread-direct');
+  });
+
+  it('time view keeps the plain list without urgency bands', async () => {
+    threadAttrs.set('thread-direct', { priority: 'urgent' });
+    renderMailPage();
+    await screen.findByText('direct supervisor inbox');
+    expect(screen.getByRole('button', { name: /긴급\s*1/ })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(MAIL_PRIORITY.view), { target: { value: 'time' } });
+    await waitFor(() => expect(screen.queryByRole('button', { name: /긴급\s*1/ })).toBeNull());
+    expect(window.localStorage.getItem('mail:view-mode')).toBe('time');
+  });
+
+  it('gives a new mail its urgency and tags after sending', async () => {
+    renderMailPage();
+    await screen.findByText('direct supervisor inbox');
+    fireEvent.click(screen.getByRole('button', { name: MAIL.compose }));
+    const area = await screen.findByTestId('compose-thread-attrs');
+    fireEvent.click(within(area).getByRole('button', { name: MAIL_PRIORITY.buttonTitle('normal') }));
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: /높음/ }));
+    fireEvent.click(within(area).getByRole('button', { name: /＋ 태그/ }));
+    const picker = await screen.findByRole('dialog', { name: MAIL_TAGS.pickerLabel });
+    fireEvent.change(within(picker).getByLabelText(MAIL_TAGS.search), { target: { value: '배포' } });
+    fireEvent.click(within(picker).getByRole('option', { name: MAIL_TAGS.create('배포') }));
+    fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.to), { target: { value: 'mayor' } });
+    fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.body), { target: { value: 'all green' } });
+    fireEvent.click(screen.getByRole('button', { name: MAIL_COMPOSE.send }));
+    await waitFor(() =>
+      expect(threadAttrs.get('thread-new')).toEqual({ priority: 'high', tags: ['배포'] }),
+    );
   });
 });
 

@@ -2714,6 +2714,77 @@ type MailSendInputBody struct {
 	To string `json:"to"`
 }
 
+// MailThreadAttrs defines model for MailThreadAttrs.
+type MailThreadAttrs struct {
+	// AutoTagTry Last failed automatic tagging attempt.
+	AutoTagTry *time.Time `json:"auto_tag_try,omitempty"`
+
+	// AutoTagged Automatic tagging already ran for this conversation.
+	AutoTagged *bool `json:"auto_tagged,omitempty"`
+
+	// AutoTags Which of tags were added automatically.
+	AutoTags *[]string `json:"auto_tags,omitempty"`
+
+	// Priority Urgency: urgent, high, low; empty is normal.
+	Priority *string `json:"priority,omitempty"`
+
+	// PriorityAt When the urgency was last set; an urgency set before the conversation's cards closed falls back to normal.
+	PriorityAt *time.Time `json:"priority_at,omitempty"`
+
+	// RemovedTags Automatic tags the operator removed; never added back automatically.
+	RemovedTags *[]string `json:"removed_tags,omitempty"`
+
+	// Tags Topic tags shown on the conversation (automatic and manual).
+	Tags *[]string `json:"tags,omitempty"`
+
+	// UpdatedAt Last change.
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+}
+
+// MailThreadAttrsListOutputBody defines model for MailThreadAttrsListOutputBody.
+type MailThreadAttrsListOutputBody struct {
+	// Tags Every tag name in use, most used first.
+	Tags *[]string `json:"tags"`
+
+	// Threads Attributes per conversation key (thread_id, or mail:<id> for a message without a thread).
+	Threads map[string]MailThreadAttrs `json:"threads"`
+}
+
+// MailThreadAttrsUpdateInputBody defines model for MailThreadAttrsUpdateInputBody.
+type MailThreadAttrsUpdateInputBody struct {
+	// AddTags Tags to add (a new name creates the tag).
+	AddTags *[]string `json:"add_tags,omitempty"`
+
+	// Priority New urgency: urgent, high, normal, or low. Omit to keep it.
+	Priority *string `json:"priority,omitempty"`
+
+	// RemoveTags Tags to remove. A removed automatic tag is never added back automatically.
+	RemoveTags *[]string `json:"remove_tags,omitempty"`
+
+	// Thread Conversation key: thread_id, or mail:<id> for a message without a thread.
+	Thread string `json:"thread"`
+}
+
+// MailThreadAttrsUpdateOutputBody defines model for MailThreadAttrsUpdateOutputBody.
+type MailThreadAttrsUpdateOutputBody struct {
+	Attrs MailThreadAttrs `json:"attrs"`
+
+	// Thread Conversation key.
+	Thread string `json:"thread"`
+}
+
+// MailThreadAutoTagInputBody defines model for MailThreadAutoTagInputBody.
+type MailThreadAutoTagInputBody struct {
+	// Threads Conversation keys to tag automatically (already tagged ones are skipped).
+	Threads *[]string `json:"threads"`
+}
+
+// MailThreadAutoTagOutputBody defines model for MailThreadAutoTagOutputBody.
+type MailThreadAutoTagOutputBody struct {
+	// Queued Conversations queued for automatic tags; they appear on a later read.
+	Queued int64 `json:"queued"`
+}
+
 // MaintenanceRunBody defines model for MaintenanceRunBody.
 type MaintenanceRunBody struct {
 	// AfterBytes Store size in bytes after the run (0 when not measured).
@@ -10128,6 +10199,18 @@ type GetV0CityByCityNameMailCountParams struct {
 	Rig *string `form:"rig,omitempty" json:"rig,omitempty"`
 }
 
+// PostV0CityByCityNameMailThreadAttrsParams defines parameters for PostV0CityByCityNameMailThreadAttrs.
+type PostV0CityByCityNameMailThreadAttrsParams struct {
+	// XGCRequest Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
+	XGCRequest string `json:"X-GC-Request"`
+}
+
+// PostV0CityByCityNameMailThreadAttrsAutotagParams defines parameters for PostV0CityByCityNameMailThreadAttrsAutotag.
+type PostV0CityByCityNameMailThreadAttrsAutotagParams struct {
+	// XGCRequest Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
+	XGCRequest string `json:"X-GC-Request"`
+}
+
 // GetV0CityByCityNameMailThreadByIdParams defines parameters for GetV0CityByCityNameMailThreadById.
 type GetV0CityByCityNameMailThreadByIdParams struct {
 	// Rig Filter by rig.
@@ -10754,6 +10837,12 @@ type PostV0CityByCityNameFormulasByNamePreviewJSONRequestBody = FormulaPreviewBo
 
 // SendMailJSONRequestBody defines body for SendMail for application/json ContentType.
 type SendMailJSONRequestBody = MailSendInputBody
+
+// PostV0CityByCityNameMailThreadAttrsJSONRequestBody defines body for PostV0CityByCityNameMailThreadAttrs for application/json ContentType.
+type PostV0CityByCityNameMailThreadAttrsJSONRequestBody = MailThreadAttrsUpdateInputBody
+
+// PostV0CityByCityNameMailThreadAttrsAutotagJSONRequestBody defines body for PostV0CityByCityNameMailThreadAttrsAutotag for application/json ContentType.
+type PostV0CityByCityNameMailThreadAttrsAutotagJSONRequestBody = MailThreadAutoTagInputBody
 
 // ReplyMailJSONRequestBody defines body for ReplyMail for application/json ContentType.
 type ReplyMailJSONRequestBody = MailReplyInputBody
@@ -20711,6 +20800,19 @@ type ClientInterface interface {
 	// GetV0CityByCityNameMailCount request
 	GetV0CityByCityNameMailCount(ctx context.Context, cityName string, params *GetV0CityByCityNameMailCountParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetV0CityByCityNameMailThreadAttrs request
+	GetV0CityByCityNameMailThreadAttrs(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostV0CityByCityNameMailThreadAttrsWithBody request with any body
+	PostV0CityByCityNameMailThreadAttrsWithBody(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PostV0CityByCityNameMailThreadAttrs(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsParams, body PostV0CityByCityNameMailThreadAttrsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostV0CityByCityNameMailThreadAttrsAutotagWithBody request with any body
+	PostV0CityByCityNameMailThreadAttrsAutotagWithBody(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsAutotagParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PostV0CityByCityNameMailThreadAttrsAutotag(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsAutotagParams, body PostV0CityByCityNameMailThreadAttrsAutotagJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetV0CityByCityNameMailThreadById request
 	GetV0CityByCityNameMailThreadById(ctx context.Context, cityName string, id string, params *GetV0CityByCityNameMailThreadByIdParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -22313,6 +22415,66 @@ func (c *Client) SendMail(ctx context.Context, cityName string, params *SendMail
 
 func (c *Client) GetV0CityByCityNameMailCount(ctx context.Context, cityName string, params *GetV0CityByCityNameMailCountParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetV0CityByCityNameMailCountRequest(c.Server, cityName, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetV0CityByCityNameMailThreadAttrs(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetV0CityByCityNameMailThreadAttrsRequest(c.Server, cityName)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostV0CityByCityNameMailThreadAttrsWithBody(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostV0CityByCityNameMailThreadAttrsRequestWithBody(c.Server, cityName, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostV0CityByCityNameMailThreadAttrs(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsParams, body PostV0CityByCityNameMailThreadAttrsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostV0CityByCityNameMailThreadAttrsRequest(c.Server, cityName, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostV0CityByCityNameMailThreadAttrsAutotagWithBody(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsAutotagParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostV0CityByCityNameMailThreadAttrsAutotagRequestWithBody(c.Server, cityName, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostV0CityByCityNameMailThreadAttrsAutotag(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsAutotagParams, body PostV0CityByCityNameMailThreadAttrsAutotagJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostV0CityByCityNameMailThreadAttrsAutotagRequest(c.Server, cityName, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -28981,6 +29143,160 @@ func NewGetV0CityByCityNameMailCountRequest(server string, cityName string, para
 	return req, nil
 }
 
+// NewGetV0CityByCityNameMailThreadAttrsRequest generates requests for GetV0CityByCityNameMailThreadAttrs
+func NewGetV0CityByCityNameMailThreadAttrsRequest(server string, cityName string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "cityName", cityName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v0/city/%s/mail/thread-attrs", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPostV0CityByCityNameMailThreadAttrsRequest calls the generic PostV0CityByCityNameMailThreadAttrs builder with application/json body
+func NewPostV0CityByCityNameMailThreadAttrsRequest(server string, cityName string, params *PostV0CityByCityNameMailThreadAttrsParams, body PostV0CityByCityNameMailThreadAttrsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostV0CityByCityNameMailThreadAttrsRequestWithBody(server, cityName, params, "application/json", bodyReader)
+}
+
+// NewPostV0CityByCityNameMailThreadAttrsRequestWithBody generates requests for PostV0CityByCityNameMailThreadAttrs with any type of body
+func NewPostV0CityByCityNameMailThreadAttrsRequestWithBody(server string, cityName string, params *PostV0CityByCityNameMailThreadAttrsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "cityName", cityName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v0/city/%s/mail/thread-attrs", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-GC-Request", params.XGCRequest, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-GC-Request", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewPostV0CityByCityNameMailThreadAttrsAutotagRequest calls the generic PostV0CityByCityNameMailThreadAttrsAutotag builder with application/json body
+func NewPostV0CityByCityNameMailThreadAttrsAutotagRequest(server string, cityName string, params *PostV0CityByCityNameMailThreadAttrsAutotagParams, body PostV0CityByCityNameMailThreadAttrsAutotagJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostV0CityByCityNameMailThreadAttrsAutotagRequestWithBody(server, cityName, params, "application/json", bodyReader)
+}
+
+// NewPostV0CityByCityNameMailThreadAttrsAutotagRequestWithBody generates requests for PostV0CityByCityNameMailThreadAttrsAutotag with any type of body
+func NewPostV0CityByCityNameMailThreadAttrsAutotagRequestWithBody(server string, cityName string, params *PostV0CityByCityNameMailThreadAttrsAutotagParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "cityName", cityName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v0/city/%s/mail/thread-attrs/autotag", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-GC-Request", params.XGCRequest, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-GC-Request", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewGetV0CityByCityNameMailThreadByIdRequest generates requests for GetV0CityByCityNameMailThreadById
 func NewGetV0CityByCityNameMailThreadByIdRequest(server string, cityName string, id string, params *GetV0CityByCityNameMailThreadByIdParams) (*http.Request, error) {
 	var err error
@@ -34933,6 +35249,19 @@ type ClientWithResponsesInterface interface {
 	// GetV0CityByCityNameMailCountWithResponse request
 	GetV0CityByCityNameMailCountWithResponse(ctx context.Context, cityName string, params *GetV0CityByCityNameMailCountParams, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameMailCountResponse, error)
 
+	// GetV0CityByCityNameMailThreadAttrsWithResponse request
+	GetV0CityByCityNameMailThreadAttrsWithResponse(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameMailThreadAttrsResponse, error)
+
+	// PostV0CityByCityNameMailThreadAttrsWithBodyWithResponse request with any body
+	PostV0CityByCityNameMailThreadAttrsWithBodyWithResponse(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameMailThreadAttrsResponse, error)
+
+	PostV0CityByCityNameMailThreadAttrsWithResponse(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsParams, body PostV0CityByCityNameMailThreadAttrsJSONRequestBody, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameMailThreadAttrsResponse, error)
+
+	// PostV0CityByCityNameMailThreadAttrsAutotagWithBodyWithResponse request with any body
+	PostV0CityByCityNameMailThreadAttrsAutotagWithBodyWithResponse(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsAutotagParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameMailThreadAttrsAutotagResponse, error)
+
+	PostV0CityByCityNameMailThreadAttrsAutotagWithResponse(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsAutotagParams, body PostV0CityByCityNameMailThreadAttrsAutotagJSONRequestBody, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameMailThreadAttrsAutotagResponse, error)
+
 	// GetV0CityByCityNameMailThreadByIdWithResponse request
 	GetV0CityByCityNameMailThreadByIdWithResponse(ctx context.Context, cityName string, id string, params *GetV0CityByCityNameMailThreadByIdParams, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameMailThreadByIdResponse, error)
 
@@ -37419,6 +37748,86 @@ func (r GetV0CityByCityNameMailCountResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetV0CityByCityNameMailCountResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetV0CityByCityNameMailThreadAttrsResponse struct {
+	Body                      []byte
+	HTTPResponse              *http.Response
+	JSON200                   *MailThreadAttrsListOutputBody
+	ApplicationproblemJSON404 *ErrorModel
+	ApplicationproblemJSON422 *ErrorModel
+	ApplicationproblemJSON500 *ErrorModel
+}
+
+// Status returns HTTPResponse.Status
+func (r GetV0CityByCityNameMailThreadAttrsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetV0CityByCityNameMailThreadAttrsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PostV0CityByCityNameMailThreadAttrsResponse struct {
+	Body                      []byte
+	HTTPResponse              *http.Response
+	JSON200                   *MailThreadAttrsUpdateOutputBody
+	ApplicationproblemJSON400 *ErrorModel
+	ApplicationproblemJSON401 *ErrorModel
+	ApplicationproblemJSON403 *ErrorModel
+	ApplicationproblemJSON404 *ErrorModel
+	ApplicationproblemJSON422 *ErrorModel
+	ApplicationproblemJSON500 *ErrorModel
+}
+
+// Status returns HTTPResponse.Status
+func (r PostV0CityByCityNameMailThreadAttrsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostV0CityByCityNameMailThreadAttrsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PostV0CityByCityNameMailThreadAttrsAutotagResponse struct {
+	Body                      []byte
+	HTTPResponse              *http.Response
+	JSON200                   *MailThreadAutoTagOutputBody
+	ApplicationproblemJSON401 *ErrorModel
+	ApplicationproblemJSON403 *ErrorModel
+	ApplicationproblemJSON404 *ErrorModel
+	ApplicationproblemJSON422 *ErrorModel
+	ApplicationproblemJSON500 *ErrorModel
+}
+
+// Status returns HTTPResponse.Status
+func (r PostV0CityByCityNameMailThreadAttrsAutotagResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostV0CityByCityNameMailThreadAttrsAutotagResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -40873,6 +41282,49 @@ func (c *ClientWithResponses) GetV0CityByCityNameMailCountWithResponse(ctx conte
 		return nil, err
 	}
 	return ParseGetV0CityByCityNameMailCountResponse(rsp)
+}
+
+// GetV0CityByCityNameMailThreadAttrsWithResponse request returning *GetV0CityByCityNameMailThreadAttrsResponse
+func (c *ClientWithResponses) GetV0CityByCityNameMailThreadAttrsWithResponse(ctx context.Context, cityName string, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameMailThreadAttrsResponse, error) {
+	rsp, err := c.GetV0CityByCityNameMailThreadAttrs(ctx, cityName, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetV0CityByCityNameMailThreadAttrsResponse(rsp)
+}
+
+// PostV0CityByCityNameMailThreadAttrsWithBodyWithResponse request with arbitrary body returning *PostV0CityByCityNameMailThreadAttrsResponse
+func (c *ClientWithResponses) PostV0CityByCityNameMailThreadAttrsWithBodyWithResponse(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameMailThreadAttrsResponse, error) {
+	rsp, err := c.PostV0CityByCityNameMailThreadAttrsWithBody(ctx, cityName, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostV0CityByCityNameMailThreadAttrsResponse(rsp)
+}
+
+func (c *ClientWithResponses) PostV0CityByCityNameMailThreadAttrsWithResponse(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsParams, body PostV0CityByCityNameMailThreadAttrsJSONRequestBody, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameMailThreadAttrsResponse, error) {
+	rsp, err := c.PostV0CityByCityNameMailThreadAttrs(ctx, cityName, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostV0CityByCityNameMailThreadAttrsResponse(rsp)
+}
+
+// PostV0CityByCityNameMailThreadAttrsAutotagWithBodyWithResponse request with arbitrary body returning *PostV0CityByCityNameMailThreadAttrsAutotagResponse
+func (c *ClientWithResponses) PostV0CityByCityNameMailThreadAttrsAutotagWithBodyWithResponse(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsAutotagParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameMailThreadAttrsAutotagResponse, error) {
+	rsp, err := c.PostV0CityByCityNameMailThreadAttrsAutotagWithBody(ctx, cityName, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostV0CityByCityNameMailThreadAttrsAutotagResponse(rsp)
+}
+
+func (c *ClientWithResponses) PostV0CityByCityNameMailThreadAttrsAutotagWithResponse(ctx context.Context, cityName string, params *PostV0CityByCityNameMailThreadAttrsAutotagParams, body PostV0CityByCityNameMailThreadAttrsAutotagJSONRequestBody, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameMailThreadAttrsAutotagResponse, error) {
+	rsp, err := c.PostV0CityByCityNameMailThreadAttrsAutotag(ctx, cityName, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostV0CityByCityNameMailThreadAttrsAutotagResponse(rsp)
 }
 
 // GetV0CityByCityNameMailThreadByIdWithResponse request returning *GetV0CityByCityNameMailThreadByIdResponse
@@ -46842,6 +47294,182 @@ func ParseGetV0CityByCityNameMailCountResponse(rsp *http.Response) (*GetV0CityBy
 			return nil, err
 		}
 		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetV0CityByCityNameMailThreadAttrsResponse parses an HTTP response from a GetV0CityByCityNameMailThreadAttrsWithResponse call
+func ParseGetV0CityByCityNameMailThreadAttrsResponse(rsp *http.Response) (*GetV0CityByCityNameMailThreadAttrsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetV0CityByCityNameMailThreadAttrsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MailThreadAttrsListOutputBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostV0CityByCityNameMailThreadAttrsResponse parses an HTTP response from a PostV0CityByCityNameMailThreadAttrsWithResponse call
+func ParsePostV0CityByCityNameMailThreadAttrsResponse(rsp *http.Response) (*PostV0CityByCityNameMailThreadAttrsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostV0CityByCityNameMailThreadAttrsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MailThreadAttrsUpdateOutputBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostV0CityByCityNameMailThreadAttrsAutotagResponse parses an HTTP response from a PostV0CityByCityNameMailThreadAttrsAutotagWithResponse call
+func ParsePostV0CityByCityNameMailThreadAttrsAutotagResponse(rsp *http.Response) (*PostV0CityByCityNameMailThreadAttrsAutotagResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostV0CityByCityNameMailThreadAttrsAutotagResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MailThreadAutoTagOutputBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
 
 	}
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { CollapsibleHeader } from './CollapsibleHeader';
 
 // ProjectGroupHeader: a typeset section divider, clickable to toggle
@@ -16,6 +17,8 @@ interface ProjectGroupHeaderProps {
   collapsed: boolean;
   onToggle: () => void;
   collapsible?: boolean;
+  /** Optional mark before the label (Mail urgency bands). */
+  icon?: ReactNode;
 }
 
 export function ProjectGroupHeader({
@@ -24,6 +27,7 @@ export function ProjectGroupHeader({
   collapsed,
   onToggle,
   collapsible = true,
+  icon,
 }: ProjectGroupHeaderProps) {
   if (!collapsible) {
     return (
@@ -48,6 +52,7 @@ export function ProjectGroupHeader({
       {({ glyph }) => (
         <>
           {glyph}
+          {icon !== undefined && <span className="self-center text-fg-muted">{icon}</span>}
           <span className="text-title font-medium text-fg group-hover:text-fg">{project}</span>
           <span className="text-label uppercase tracking-wider text-fg-faint tnum">{count}</span>
         </>

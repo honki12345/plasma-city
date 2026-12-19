@@ -2029,6 +2029,98 @@ export type MailSendInputBody = {
     to: string;
 };
 
+export type MailThreadAttrs = {
+    /**
+     * Last failed automatic tagging attempt.
+     */
+    auto_tag_try?: string;
+    /**
+     * Automatic tagging already ran for this conversation.
+     */
+    auto_tagged?: boolean;
+    /**
+     * Which of tags were added automatically.
+     */
+    auto_tags?: Array<string> | null;
+    /**
+     * Urgency: urgent, high, low; empty is normal.
+     */
+    priority?: string;
+    /**
+     * When the urgency was last set; an urgency set before the conversation's cards closed falls back to normal.
+     */
+    priority_at?: string;
+    /**
+     * Automatic tags the operator removed; never added back automatically.
+     */
+    removed_tags?: Array<string> | null;
+    /**
+     * Topic tags shown on the conversation (automatic and manual).
+     */
+    tags?: Array<string> | null;
+    /**
+     * Last change.
+     */
+    updated_at?: string;
+};
+
+export type MailThreadAttrsListOutputBody = {
+    /**
+     * Every tag name in use, most used first.
+     */
+    tags: Array<string> | null;
+    /**
+     * Attributes per conversation key (thread_id, or mail:<id> for a message without a thread).
+     */
+    threads: {
+        [key: string]: MailThreadAttrs;
+    };
+};
+
+export type MailThreadAttrsUpdateInputBody = {
+    /**
+     * Tags to add (a new name creates the tag).
+     */
+    add_tags?: Array<string> | null;
+    /**
+     * New urgency: urgent, high, normal, or low. Omit to keep it.
+     */
+    priority?: string;
+    /**
+     * Tags to remove. A removed automatic tag is never added back automatically.
+     */
+    remove_tags?: Array<string> | null;
+    /**
+     * Conversation key: thread_id, or mail:<id> for a message without a thread.
+     */
+    thread: string;
+};
+
+export type MailThreadAttrsUpdateOutputBody = {
+    /**
+     * Attributes after the change.
+     */
+    attrs: MailThreadAttrs;
+    /**
+     * Conversation key.
+     */
+    thread: string;
+};
+
+export type MailThreadAutoTagInputBody = {
+    /**
+     * Conversation keys to tag automatically (already tagged ones are skipped).
+     */
+    threads: Array<string> | null;
+};
+
+export type MailThreadAutoTagOutputBody = {
+    /**
+     * Conversations queued for automatic tags; they appear on a later read.
+     */
+    queued: number;
+};
+
 export type MaintenanceRunBody = {
     /**
      * Store size in bytes after the run (0 when not measured).
@@ -15025,6 +15117,152 @@ export type GetV0CityByCityNameMailCountResponses = {
 };
 
 export type GetV0CityByCityNameMailCountResponse = GetV0CityByCityNameMailCountResponses[keyof GetV0CityByCityNameMailCountResponses];
+
+export type GetV0CityByCityNameMailThreadAttrsData = {
+    body?: never;
+    path: {
+        /**
+         * City name.
+         */
+        cityName: string;
+    };
+    query?: never;
+    url: '/v0/city/{cityName}/mail/thread-attrs';
+};
+
+export type GetV0CityByCityNameMailThreadAttrsErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type GetV0CityByCityNameMailThreadAttrsError = GetV0CityByCityNameMailThreadAttrsErrors[keyof GetV0CityByCityNameMailThreadAttrsErrors];
+
+export type GetV0CityByCityNameMailThreadAttrsResponses = {
+    /**
+     * OK
+     */
+    200: MailThreadAttrsListOutputBody;
+};
+
+export type GetV0CityByCityNameMailThreadAttrsResponse = GetV0CityByCityNameMailThreadAttrsResponses[keyof GetV0CityByCityNameMailThreadAttrsResponses];
+
+export type PostV0CityByCityNameMailThreadAttrsData = {
+    body: MailThreadAttrsUpdateInputBody;
+    headers: {
+        /**
+         * Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
+         */
+        'X-GC-Request': string;
+    };
+    path: {
+        /**
+         * City name.
+         */
+        cityName: string;
+    };
+    query?: never;
+    url: '/v0/city/{cityName}/mail/thread-attrs';
+};
+
+export type PostV0CityByCityNameMailThreadAttrsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorModel;
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type PostV0CityByCityNameMailThreadAttrsError = PostV0CityByCityNameMailThreadAttrsErrors[keyof PostV0CityByCityNameMailThreadAttrsErrors];
+
+export type PostV0CityByCityNameMailThreadAttrsResponses = {
+    /**
+     * OK
+     */
+    200: MailThreadAttrsUpdateOutputBody;
+};
+
+export type PostV0CityByCityNameMailThreadAttrsResponse = PostV0CityByCityNameMailThreadAttrsResponses[keyof PostV0CityByCityNameMailThreadAttrsResponses];
+
+export type PostV0CityByCityNameMailThreadAttrsAutotagData = {
+    body: MailThreadAutoTagInputBody;
+    headers: {
+        /**
+         * Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
+         */
+        'X-GC-Request': string;
+    };
+    path: {
+        /**
+         * City name.
+         */
+        cityName: string;
+    };
+    query?: never;
+    url: '/v0/city/{cityName}/mail/thread-attrs/autotag';
+};
+
+export type PostV0CityByCityNameMailThreadAttrsAutotagErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type PostV0CityByCityNameMailThreadAttrsAutotagError = PostV0CityByCityNameMailThreadAttrsAutotagErrors[keyof PostV0CityByCityNameMailThreadAttrsAutotagErrors];
+
+export type PostV0CityByCityNameMailThreadAttrsAutotagResponses = {
+    /**
+     * OK
+     */
+    200: MailThreadAutoTagOutputBody;
+};
+
+export type PostV0CityByCityNameMailThreadAttrsAutotagResponse = PostV0CityByCityNameMailThreadAttrsAutotagResponses[keyof PostV0CityByCityNameMailThreadAttrsAutotagResponses];
 
 export type GetV0CityByCityNameMailThreadByIdData = {
     body?: never;

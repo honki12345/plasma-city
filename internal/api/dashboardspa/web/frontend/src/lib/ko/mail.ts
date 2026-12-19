@@ -238,3 +238,52 @@ export const MAIL_REPLY_BUTTONS = {
   sending: '답장 보내는 중',
   cancel: COMMON.cancel,
 } as const;
+
+type MailPriorityKey = 'urgent' | 'high' | 'normal' | 'low';
+
+const PRIORITY_LABEL: Record<MailPriorityKey, string> = {
+  urgent: '긴급',
+  high: '높음',
+  normal: '보통',
+  low: '낮음',
+};
+
+/** 대화 긴급도(components/mail/MailPriority.tsx · plasmacity ca-b69dn). */
+export const MAIL_PRIORITY = {
+  label: (p: MailPriorityKey) => PRIORITY_LABEL[p],
+  field: '긴급도',
+  change: '긴급도 바꾸기…',
+  buttonTitle: (p: MailPriorityKey) => `긴급도: ${PRIORITY_LABEL[p]} — 눌러서 바꾸기 (P)`,
+  menuLabel: '긴급도 메뉴',
+  appliesTo: (n: number) => `이 대화 ${n}통과 앞으로 올 답장에 같이 적용`,
+  scope: (n: number) => `이 대화 ${n}통 · 앞으로 올 답장에도`,
+  scopeNote: '갈라진 카드의 메일에는 넘어가지 않습니다',
+  moved: (p: MailPriorityKey, n: number) =>
+    `${PRIORITY_LABEL[p]}으로 바꿨습니다 · 이 대화 ${n}통`,
+  undo: '되돌리기',
+  undone: '되돌렸습니다',
+  failed: '긴급도를 바꾸지 못했습니다',
+  view: '보기',
+  viewByPriority: '긴급도로 묶기',
+  viewByTime: '시간순',
+  band: (p: MailPriorityKey) => PRIORITY_LABEL[p],
+} as const;
+
+/** 대화 주제 태그(components/mail/MailTags.tsx · plasmacity ca-b69dn). */
+export const MAIL_TAGS = {
+  field: '태그',
+  add: '＋ 태그',
+  addTitle: '태그 달기 (L)',
+  pickerLabel: '태그 고르기',
+  search: '태그 찾기 또는 새로 만들기…',
+  create: (name: string) => `새 태그 만들기: 「${name}」`,
+  none: '아직 태그가 없습니다',
+  remove: (t: string) => `태그 떼기: ${t}`,
+  filterBy: (t: string) => `「${t}」 태그 메일만 보기`,
+  filter: '태그',
+  clearFilter: '태그 거르기 풀기',
+  auto: '자동으로 붙은 태그',
+  failed: '태그를 바꾸지 못했습니다',
+  tooMany: '태그는 한 대화에 12개까지 달 수 있습니다',
+  composeHint: '비워 두면 보통 · 보낸 뒤 주제 태그가 자동으로 붙습니다',
+} as const;

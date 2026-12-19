@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { errorMessage } from 'gas-city-dashboard-shared';
 import { readBrowserStorage, writeBrowserStorage } from '../lib/browserStorage';
 import { reportClientError } from '../lib/clientErrorReporting';
@@ -43,6 +43,8 @@ export interface ProjectGroup<T> {
   collapsed: boolean;
   /** When false, the group renders without a chevron and never collapses. */
   collapsible: boolean;
+  /** Optional mark before the header label (Mail: the urgency icon of a band). */
+  icon?: ReactNode;
 }
 
 export type SortMode = 'alpha' | 'activity';

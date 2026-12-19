@@ -241,6 +241,10 @@ func (sm *SupervisorMux) registerCityRoutes() {
 	}, (*Server).humaHandleMailSend)
 	cityGet(sm, "/mail/count", (*Server).humaHandleMailCount, errorStatuses(http.StatusNotFound, http.StatusServiceUnavailable))
 	cityGet(sm, "/mail/thread/{id}", (*Server).humaHandleMailThread, errorStatuses(http.StatusNotFound, http.StatusServiceUnavailable))
+	// Conversation urgency and topic tags (dashboard mail screen · mail_thread_attrs.go).
+	cityGet(sm, "/mail/thread-attrs", (*Server).humaHandleMailThreadAttrsList, errorStatuses(http.StatusNotFound))
+	cityPost(sm, "/mail/thread-attrs", (*Server).humaHandleMailThreadAttrsUpdate, errorStatuses(http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound))
+	cityPost(sm, "/mail/thread-attrs/autotag", (*Server).humaHandleMailThreadAutoTag, errorStatuses(http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound))
 	cityGet(sm, "/mail/{id}", (*Server).humaHandleMailGet, errorStatuses(http.StatusNotFound, http.StatusServiceUnavailable))
 	cityPost(sm, "/mail/{id}/read", (*Server).humaHandleMailRead, errorStatuses(http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound))
 	cityPost(sm, "/mail/{id}/mark-unread", (*Server).humaHandleMailMarkUnread, errorStatuses(http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound))

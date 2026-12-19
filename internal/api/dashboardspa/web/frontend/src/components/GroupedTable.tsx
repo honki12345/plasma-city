@@ -48,6 +48,7 @@ export function GroupedTable<T>({
             collapsed={group.collapsed}
             onToggle={() => onToggleProject(group.projectKey)}
             collapsible={group.collapsible}
+            {...(group.icon !== undefined ? { icon: group.icon } : {})}
           />
           {!group.collapsed && (
             <Table

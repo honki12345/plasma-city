@@ -20,6 +20,16 @@ import { ThreadMessage } from '../components/mail/ThreadMessage';
 import { ThreadConversation } from '../components/mail/ThreadConversation';
 import { AttachmentDrop } from '../components/mail/AttachmentDrop';
 import { isImeComposing, isSendCombo, useSendShortcut } from '../components/mail/useSendShortcut';
+import { PriorityButton, PriorityIcon } from '../components/mail/MailPriority';
+import { AddTagButton, TagChip } from '../components/mail/MailTags';
+import { useMailThreadAttrs } from '../hooks/useMailThreadAttrs';
+import { readBrowserStorage, writeBrowserStorage } from '../lib/browserStorage';
+import {
+  MAIL_PRIORITIES,
+  priorityOf,
+  tagsOf,
+  type MailPriority,
+} from '../supervisor/mailThreadAttrs';
 import type { ComposeSeed } from '../components/mail/ComposeModal';
 import { bodyWithAttachments, splitAttachments, type MailAttachment } from '../lib/mailAttachments';
 import { clearMailDraft, loadMailDraft, saveMailDraft } from '../lib/mailDrafts';
@@ -35,7 +45,7 @@ import { useGcEventRefresh } from '../hooks/useGcEvents';
 import { isMailEvent, LIVE_COALESCE_MS, MAIL_EVENT_PREFIXES } from '../hooks/liveRefresh';
 import { mailProject } from '../hooks/projectOf';
 import { formatRelative } from '../hooks/time';
-import { MAIL, MAIL_FORWARD } from '../lib/ko/mail';
+import { MAIL, MAIL_FORWARD, MAIL_PRIORITY, MAIL_TAGS } from '../lib/ko/mail';
 import {
   DEFAULT_MAIL_HISTORY_LIMIT,
   DEFAULT_MAIL_HISTORY_WINDOW,
@@ -218,6 +228,38 @@ export function MailPage() {
     for (const m of items) if (isUnreadForViewer(m) || (box === 'all' && !m.read)) keys.add(mailThreadKey(m));
     return keys;
   }, [box, isUnreadForViewer, items]);
+  // Conversation urgency and topic tags (plasmacity ca-b69dn · 시안4).
+  const threadKeysNewestFirst = useMemo(() => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const m of items) {
+      const key = mailThreadKey(m);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(key);
+    }
+    return out;
+  }, [items]);
+  const threadAttrs = useMailThreadAttrs({ readOnly, threadKeys: threadKeysNewestFirst });
+  const attrsOf = useCallback(
+    (m: SupervisorMailItem) => threadAttrs.attrs.threads[mailThreadKey(m)],
+    [threadAttrs.attrs],
+  );
+  const [viewMode, setViewModeState] = useState<MailViewMode>(readMailViewMode);
+  const setViewMode = useCallback((mode: MailViewMode) => {
+    setViewModeState(mode);
+    writeBrowserStorage('localStorage', MAIL_VIEW_STORAGE_KEY, mode, 'MailPage');
+  }, []);
+  const [collapsedBands, setCollapsedBands] = useState<ReadonlySet<MailPriority>>(
+    () => new Set<MailPriority>(['low']),
+  );
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  /** Which urgency menu is open: a row (`row:<thread>`) or the opened mail (`panel`). */
+  const [priorityMenu, setPriorityMenu] = useState<string | null>(null);
+  const [tagPickerOpen, setTagPickerOpen] = useState(false);
+  /** The row under the mouse — the target of the P / L keys (Linear). */
+  const hoveredRowRef = useRef<SupervisorMailItem | null>(null);
+
   const [error, setError] = useState<string | null>(null);
   // Surface fetch errors from the cached hook through the same state
   // local handlers use, so the existing error banner keeps working.
@@ -281,6 +323,8 @@ export function MailPage() {
     async (mail: SupervisorMailItem) => {
       setThreadFor(mail);
       setThreadItems([]);
+      setTagPickerOpen(false);
+      setPriorityMenu(null);
       // 실수로 닫았다가 다시 열어도 쓰던 답장이 그대로 보이게.
       const draft = loadMailDraft(`reply:${mail.id}`);
       setReplyBody(draft?.body ?? '');
@@ -535,8 +579,30 @@ export function MailPage() {
     saveMailDraft(`reply:${replyDraftFor}`, { body: replyBody, attachments: replyAttachments });
   }, [replyDraftFor, replyBody, replyAttachments]);
 
+  const { setPriority } = threadAttrs;
   const columns = useMemo<ReadonlyArray<TableColumn<SupervisorMailItem>>>(
     () => [
+      {
+        // 긴급도 아이콘(시안4): 누르면 메뉴, 줄을 가리킨 채 P를 눌러도 열린다.
+        key: 'priority',
+        label: '',
+        sortable: true,
+        sortValue: (r) => String(MAIL_PRIORITIES.indexOf(priorityOf(attrsOf(r)))),
+        className: 'w-8',
+        render: (r) => {
+          const key = mailThreadKey(r);
+          return (
+            <PriorityButton
+              priority={priorityOf(attrsOf(r))}
+              threadCount={threadCountOf(r)}
+              open={priorityMenu === `row:${key}`}
+              onOpenChange={(open) => setPriorityMenu(open ? `row:${key}` : null)}
+              onPick={(p) => void setPriority(key, p, threadCountOf(r))}
+              disabled={readOnly}
+            />
+          );
+        },
+      },
       {
         key: 'from',
         label: MAIL.colFrom,
@@ -580,6 +646,22 @@ export function MailPage() {
             <p className="text-label text-fg-faint mt-1 line-clamp-2 [overflow-wrap:anywhere]">
               {mailPreview(r.body)}
             </p>
+            {tagsOf(attrsOf(r)).length > 0 && (
+              // 주제 태그: 누르면 그 태그 메일만 남는다(긴급도 묶음은 그대로).
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {tagsOf(attrsOf(r)).map((t) => (
+                  <TagChip
+                    key={t}
+                    tag={t}
+                    auto={(attrsOf(r)?.auto_tags ?? []).includes(t)}
+                    active={tagFilter?.toLowerCase() === t.toLowerCase()}
+                    onClick={() =>
+                      setTagFilter((cur) => (cur?.toLowerCase() === t.toLowerCase() ? null : t))
+                    }
+                  />
+                ))}
+              </div>
+            )}
           </div>
         ),
       },
@@ -595,7 +677,7 @@ export function MailPage() {
         align: 'right',
       },
     ],
-    [mailParty, now, threadCountOf, unreadThreads],
+    [attrsOf, mailParty, now, priorityMenu, readOnly, setPriority, tagFilter, threadCountOf, unreadThreads],
   );
 
   const aliasLabel = useMemo(
@@ -659,13 +741,56 @@ export function MailPage() {
   });
 
   // One row per conversation: the newest kept mail of each thread stands for it.
-  const threadGroups = useMemo(
+  // A tag filter keeps the conversations carrying that tag.
+  const hasTagFilter = useCallback(
+    (m: SupervisorMailItem) =>
+      tagFilter === null ||
+      tagsOf(attrsOf(m)).some((t) => t.toLowerCase() === tagFilter.toLowerCase()),
+    [attrsOf, tagFilter],
+  );
+  const projectGroups = useMemo(
     () =>
-      filters.groups.map((g) => {
-        const rows = newestPerThread(g.rows);
-        return { ...g, rows, totalInProject: rows.length };
-      }),
-    [filters.groups],
+      filters.groups
+        .map((g) => {
+          const rows = newestPerThread(g.rows).filter(hasTagFilter);
+          return { ...g, rows, totalInProject: rows.length };
+        })
+        .filter((g) => tagFilter === null || g.rows.length > 0),
+    [filters.groups, hasTagFilter, tagFilter],
+  );
+  // 긴급도로 묶기(default): one band per level, top to bottom, empty bands hidden,
+  // 낮음 folded at first. 시간순 keeps the plain list.
+  const threadGroups = useMemo(() => {
+    if (viewMode === 'time') return projectGroups;
+    const rows = projectGroups.flatMap((g) => g.rows);
+    return MAIL_PRIORITIES.map((p) => {
+      const bandRows = rows.filter((r) => priorityOf(attrsOf(r)) === p);
+      return {
+        project: MAIL_PRIORITY.band(p),
+        projectKey: `priority:${p}`,
+        rows: bandRows,
+        totalInProject: bandRows.length,
+        collapsed: collapsedBands.has(p),
+        collapsible: true,
+        icon: <PriorityIcon priority={p} />,
+      };
+    }).filter((g) => g.rows.length > 0);
+  }, [attrsOf, collapsedBands, projectGroups, viewMode]);
+  const toggleGroup = useCallback(
+    (key: string) => {
+      const band = /^priority:(.+)$/.exec(key)?.[1] as MailPriority | undefined;
+      if (band === undefined) {
+        filters.toggleProject(key);
+        return;
+      }
+      setCollapsedBands((prev) => {
+        const next = new Set(prev);
+        if (next.has(band)) next.delete(band);
+        else next.add(band);
+        return next;
+      });
+    },
+    [filters],
   );
 
   // Sent mail has no read-state to manage, so bulk selection is offered only on
@@ -755,8 +880,15 @@ export function MailPage() {
   // background tint that made unread mail read as "slightly red". Mail rows
   // render in the neutral foreground; severity is exposed for tooling only.
   const rowProps = useMemo(
-    () => (mail: SupervisorMailItem) =>
-      attentionDataProps(resourceAttentionSeverity(attention, 'mail', mail.id)),
+    () => (mail: SupervisorMailItem) => ({
+      ...attentionDataProps(resourceAttentionSeverity(attention, 'mail', mail.id)),
+      onMouseEnter: () => {
+        hoveredRowRef.current = mail;
+      },
+      onMouseLeave: () => {
+        if (hoveredRowRef.current?.id === mail.id) hoveredRowRef.current = null;
+      },
+    }),
     [attention],
   );
   const mailSeverity = useCallback(
@@ -803,6 +935,66 @@ export function MailPage() {
   const replySendKeys = useSendShortcut(() => {
     if (!replyDisabled) void runMailAction('reply');
   });
+
+  // 단축키(Linear처럼): P 긴급도 메뉴 · L 태그 고르기 — 가리킨 줄, 없으면 열어 둔 메일.
+  // ⌘Z(윈도 Ctrl+Z): 방금 바꾼 긴급도 되돌리기(안내가 떠 있을 때만).
+  const { undo: priorityUndo, undoPriority } = threadAttrs;
+  useEffect(() => {
+    if (composing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (priorityUndo !== null && isUndoShortcut(e)) {
+        e.preventDefault();
+        void undoPriority();
+        return;
+      }
+      if (readOnly) return;
+      const which = plainLetterShortcut(e, ['P', 'L']);
+      if (which === null) return;
+      const row = hoveredRowRef.current;
+      const target = row ?? threadFor;
+      if (target === null) return;
+      e.preventDefault();
+      if (which === 'P') {
+        setTagPickerOpen(false);
+        setPriorityMenu(row !== null ? `row:${mailThreadKey(row)}` : 'panel');
+        return;
+      }
+      setPriorityMenu(null);
+      if (threadFor?.id !== target.id) void openThread(target);
+      setTagPickerOpen(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [composing, openThread, priorityUndo, readOnly, threadFor, undoPriority]);
+
+  // 보기: 긴급도로 묶기(기본) / 시간순 — 기간·개수 옆에 둔다.
+  const viewSelect = (
+    <label className="flex items-baseline gap-2 text-label uppercase tracking-wider text-fg-muted">
+      <span>{MAIL_PRIORITY.view}</span>
+      <select
+        aria-label={MAIL_PRIORITY.view}
+        value={viewMode}
+        onChange={(e) => setViewMode(e.target.value === 'time' ? 'time' : 'priority')}
+        className="bg-transparent border border-rule rounded-sm px-2 py-1 text-label tracking-wider text-fg-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40"
+      >
+        <option value="priority">{MAIL_PRIORITY.viewByPriority}</option>
+        <option value="time">{MAIL_PRIORITY.viewByTime}</option>
+      </select>
+    </label>
+  );
+  // 걸린 태그 거르기(시안4 ⑧): ×로 푼다.
+  const tagFilterChip =
+    tagFilter === null ? null : (
+      <span className="inline-flex items-center gap-2 text-label text-fg-muted">
+        <span className="uppercase tracking-wider">{MAIL_TAGS.filter}</span>
+        <TagChip
+          tag={tagFilter}
+          active
+          removeLabel={MAIL_TAGS.clearFilter}
+          onRemove={() => setTagFilter(null)}
+        />
+      </span>
+    );
 
   // 답장 칸: 대화 보기에서는 맨 위 최신 메일 바로 밑에 놓인다(ThreadConversation replySlot).
   const replyBox = (
@@ -924,22 +1116,30 @@ export function MailPage() {
               />
               {visibleChips.length > 0 && (
                 <div className="flex items-baseline justify-between gap-4 flex-wrap">
-                  <FilterChips
-                    chips={visibleChips}
-                    activeIds={filters.activeChipIds}
-                    onToggle={filters.toggleChip}
-                    legend={MAIL.readStateLegend}
-                  />
-                  <MailHistoryControls
-                    limit={historyLimit}
-                    onLimitChange={setHistoryLimit}
-                    onWindowChange={setHistoryWindow}
-                    window={historyWindow}
-                  />
+                  <div className="flex items-baseline gap-4 flex-wrap">
+                    <FilterChips
+                      chips={visibleChips}
+                      activeIds={filters.activeChipIds}
+                      onToggle={filters.toggleChip}
+                      legend={MAIL.readStateLegend}
+                    />
+                    {tagFilterChip}
+                  </div>
+                  <div className="flex items-baseline gap-3 flex-wrap">
+                    {viewSelect}
+                    <MailHistoryControls
+                      limit={historyLimit}
+                      onLimitChange={setHistoryLimit}
+                      onWindowChange={setHistoryWindow}
+                      window={historyWindow}
+                    />
+                  </div>
                 </div>
               )}
               {visibleChips.length === 0 && (
-                <div className="flex justify-end">
+                <div className="flex items-baseline justify-end gap-3 flex-wrap">
+                  {tagFilterChip}
+                  {viewSelect}
                   <MailHistoryControls
                     limit={historyLimit}
                     onLimitChange={setHistoryLimit}
@@ -968,15 +1168,16 @@ export function MailPage() {
               groups={threadGroups}
               columns={tableColumns}
               rowKey={(r) => r.id}
-              onToggleProject={filters.toggleProject}
+              onToggleProject={toggleGroup}
               onRowClick={(r) => void openThread(r)}
               rowProps={rowProps}
               emptyMessage={
                 filters.search.length === 0 &&
+                tagFilter === null &&
                 filters.activeChipIds.size === 1 &&
                 filters.activeChipIds.has(NEEDS_YOU_CHIP_ID)
                   ? MAIL.noneToAnswer
-                  : filters.search.length > 0 || filters.activeChipIds.size > 0
+                  : filters.search.length > 0 || filters.activeChipIds.size > 0 || tagFilter !== null
                     ? MAIL.noMatch
                     : MAIL.boxEmpty(box, aliasLabel)
               }
@@ -990,6 +1191,30 @@ export function MailPage() {
               message={threadFor}
               caption={MAIL.threadCaption(aliasLabel, threadItems.length)}
               onClose={() => setThreadFor(null)}
+              attrs={
+                <ThreadAttrsBar
+                  priority={priorityOf(attrsOf(threadFor))}
+                  tags={tagsOf(attrsOf(threadFor))}
+                  autoTags={attrsOf(threadFor)?.auto_tags ?? []}
+                  knownTags={threadAttrs.attrs.tags}
+                  tagCounts={threadAttrs.counts}
+                  count={Math.max(threadItems.length, threadCountOf(threadFor))}
+                  readOnly={readOnly}
+                  priorityOpen={priorityMenu === 'panel'}
+                  onPriorityOpenChange={(open) => setPriorityMenu(open ? 'panel' : null)}
+                  onPriority={(p) =>
+                    void setPriority(
+                      mailThreadKey(threadFor),
+                      p,
+                      Math.max(threadItems.length, threadCountOf(threadFor)),
+                    )
+                  }
+                  tagPickerOpen={tagPickerOpen}
+                  onTagPickerOpenChange={setTagPickerOpen}
+                  onToggleTag={(t, on) => void threadAttrs.toggleTag(mailThreadKey(threadFor), t, on)}
+                  onFilterTag={(t) => setTagFilter(t)}
+                />
+              }
               actions={
                 <>
                   <Button
@@ -1072,7 +1297,34 @@ export function MailPage() {
         </div>
       </div>
 
+      {threadAttrs.undo !== null && (
+        // 되돌리기 안내(시안4 ④): 오른쪽 아래, 8초 동안. ⌘Z로도 된다.
+        <div
+          role="status"
+          className="fixed bottom-6 right-6 z-40 flex items-center gap-3 rounded-md border border-rule bg-surface px-4 py-2.5 text-body text-fg shadow-lg"
+        >
+          <PriorityIcon priority={threadAttrs.undo.next} />
+          <span>{MAIL_PRIORITY.moved(threadAttrs.undo.next, threadAttrs.undo.count)}</span>
+          <button
+            type="button"
+            onClick={() => void undoPriority()}
+            aria-keyshortcuts="Meta+Z Control+Z"
+            className="font-semibold underline underline-offset-2 hover:opacity-80 focus-mark"
+          >
+            {MAIL_PRIORITY.undo}
+          </button>
+          <kbd className="rounded-sm border border-rule px-1 font-sans text-label text-fg-faint">⌘Z</kbd>
+        </div>
+      )}
+      {threadAttrs.error !== null && (
+        <p role="alert" className="fixed bottom-6 left-6 z-40 rounded-md border border-rule bg-surface px-4 py-2 text-body text-accent shadow-lg">
+          {threadAttrs.error}
+        </p>
+      )}
+
       <ComposeModal
+        knownTags={threadAttrs.attrs.tags}
+        onSentThread={() => void threadAttrs.reload()}
         open={composing}
         seed={forwardSeed}
         onClose={() => {
@@ -1262,12 +1514,15 @@ function MailSidePanel({
   caption,
   onClose,
   actions,
+  attrs,
   children,
 }: {
   message: SupervisorMailItem;
   caption: string;
   onClose: () => void;
   actions: ReactNode;
+  /** Urgency and tags of the conversation, right under the subject (시안4 ⑤). */
+  attrs?: ReactNode;
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -1304,6 +1559,7 @@ function MailSidePanel({
               {message.subject}
             </h2>
             <p className="text-label text-fg-faint mt-1">{caption}</p>
+            {attrs}
           </div>
           <button
             type="button"
@@ -1363,4 +1619,118 @@ export function forwardSeedFor(mail: SupervisorMailItem): ComposeSeed {
     mail.body,
   ].join('\n');
   return { key: mail.id, subject: MAIL_FORWARD.subject(mail.subject), body };
+}
+
+type MailViewMode = 'priority' | 'time';
+const MAIL_VIEW_STORAGE_KEY = 'mail:view-mode';
+
+function readMailViewMode(): MailViewMode {
+  const got = readBrowserStorage('localStorage', MAIL_VIEW_STORAGE_KEY, 'MailPage');
+  return got.status === 'found' && got.value === 'time' ? 'time' : 'priority';
+}
+
+/**
+ * A letter shortcut pressed alone (P, L). Matches the key position too (KeyP),
+ * so it works with the Korean keyboard layout (ㅔ, ㅣ). Never inside a text box.
+ */
+export function plainLetterShortcut<K extends string>(
+  e: KeyboardEvent,
+  letters: ReadonlyArray<K>,
+): K | null {
+  if (e.defaultPrevented || e.repeat || e.isComposing) return null;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return null;
+  if (isTypingTarget(e.target)) return null;
+  for (const l of letters) {
+    if (e.code === `Key${l}` || e.key.toUpperCase() === l) return l;
+  }
+  return null;
+}
+
+/** ⌘Z (Mac) · Ctrl+Z, outside text boxes (where it undoes typing instead). */
+export function isUndoShortcut(e: KeyboardEvent): boolean {
+  if (e.isComposing || e.shiftKey || e.altKey) return false;
+  if (!(e.metaKey || e.ctrlKey)) return false;
+  if (isTypingTarget(e.target)) return false;
+  return e.code === 'KeyZ' || e.key === 'z' || e.key === 'Z';
+}
+
+/**
+ * The opened conversation's urgency and tags in one block under the subject
+ * (시안4 ⑤): the level as a button with its menu and what it reaches, then the
+ * tags with × and 「＋ 태그」.
+ */
+function ThreadAttrsBar({
+  priority,
+  tags,
+  autoTags,
+  knownTags,
+  tagCounts,
+  count,
+  readOnly,
+  priorityOpen,
+  onPriorityOpenChange,
+  onPriority,
+  tagPickerOpen,
+  onTagPickerOpenChange,
+  onToggleTag,
+  onFilterTag,
+}: {
+  priority: MailPriority;
+  tags: ReadonlyArray<string>;
+  autoTags: ReadonlyArray<string>;
+  knownTags: ReadonlyArray<string>;
+  tagCounts: ReadonlyMap<string, number>;
+  count: number;
+  readOnly: boolean;
+  priorityOpen: boolean;
+  onPriorityOpenChange: (open: boolean) => void;
+  onPriority: (p: MailPriority) => void;
+  tagPickerOpen: boolean;
+  onTagPickerOpenChange: (open: boolean) => void;
+  onToggleTag: (tag: string, on: boolean) => void;
+  onFilterTag: (tag: string) => void;
+}) {
+  return (
+    <dl
+      data-testid="mail-thread-attrs"
+      className="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 rounded-md border border-rule px-3 py-2"
+    >
+      <dt className="text-label uppercase tracking-wider text-fg-faint">{MAIL_PRIORITY.field}</dt>
+      <dd className="flex flex-wrap items-center gap-2">
+        <PriorityButton
+          priority={priority}
+          threadCount={count}
+          open={priorityOpen}
+          onOpenChange={onPriorityOpenChange}
+          onPick={onPriority}
+          disabled={readOnly}
+          showLabel
+        />
+        <span className="text-label text-fg-faint" title={MAIL_PRIORITY.scopeNote}>
+          {MAIL_PRIORITY.scope(count)}
+        </span>
+      </dd>
+      <dt className="text-label uppercase tracking-wider text-fg-faint">{MAIL_TAGS.field}</dt>
+      <dd className="flex flex-wrap items-center gap-1.5">
+        {tags.map((t) => (
+          <TagChip
+            key={t}
+            tag={t}
+            auto={autoTags.includes(t)}
+            onClick={() => onFilterTag(t)}
+            {...(readOnly ? {} : { onRemove: () => onToggleTag(t, false) })}
+          />
+        ))}
+        <AddTagButton
+          known={knownTags}
+          counts={tagCounts}
+          selected={tags}
+          onToggle={onToggleTag}
+          open={tagPickerOpen}
+          onOpenChange={onTagPickerOpenChange}
+          disabled={readOnly}
+        />
+      </dd>
+    </dl>
+  );
 }

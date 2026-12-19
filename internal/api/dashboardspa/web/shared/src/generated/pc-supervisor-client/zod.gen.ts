@@ -885,6 +885,42 @@ export const zMailSendInputBody = z.object({
     to: z.string().min(1)
 });
 
+export const zMailThreadAttrs = z.object({
+    auto_tag_try: z.iso.datetime().optional(),
+    auto_tagged: z.boolean().optional(),
+    auto_tags: z.array(z.string()).nullish(),
+    priority: z.string().optional(),
+    priority_at: z.iso.datetime().optional(),
+    removed_tags: z.array(z.string()).nullish(),
+    tags: z.array(z.string()).nullish(),
+    updated_at: z.iso.datetime().optional()
+});
+
+export const zMailThreadAttrsListOutputBody = z.object({
+    tags: z.array(z.string()).nullable(),
+    threads: z.record(z.string(), zMailThreadAttrs)
+});
+
+export const zMailThreadAttrsUpdateInputBody = z.object({
+    add_tags: z.array(z.string()).nullish(),
+    priority: z.string().optional(),
+    remove_tags: z.array(z.string()).nullish(),
+    thread: z.string().min(1)
+});
+
+export const zMailThreadAttrsUpdateOutputBody = z.object({
+    attrs: zMailThreadAttrs,
+    thread: z.string()
+});
+
+export const zMailThreadAutoTagInputBody = z.object({
+    threads: z.array(z.string()).max(50).nullable()
+});
+
+export const zMailThreadAutoTagOutputBody = z.object({
+    queued: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
 export const zMaintenanceRunBody = z.object({
     after_bytes: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     before_bytes: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
@@ -8949,6 +8985,45 @@ export const zGetV0CityByCityNameMailCountQuery = z.object({
  * OK
  */
 export const zGetV0CityByCityNameMailCountResponse = zMailCountOutputBody;
+
+export const zGetV0CityByCityNameMailThreadAttrsPath = z.object({
+    cityName: z.string().min(1).regex(/\S/)
+});
+
+/**
+ * OK
+ */
+export const zGetV0CityByCityNameMailThreadAttrsResponse = zMailThreadAttrsListOutputBody;
+
+export const zPostV0CityByCityNameMailThreadAttrsBody = zMailThreadAttrsUpdateInputBody;
+
+export const zPostV0CityByCityNameMailThreadAttrsHeaders = z.object({
+    'X-GC-Request': z.string().min(1)
+});
+
+export const zPostV0CityByCityNameMailThreadAttrsPath = z.object({
+    cityName: z.string().min(1).regex(/\S/)
+});
+
+/**
+ * OK
+ */
+export const zPostV0CityByCityNameMailThreadAttrsResponse = zMailThreadAttrsUpdateOutputBody;
+
+export const zPostV0CityByCityNameMailThreadAttrsAutotagBody = zMailThreadAutoTagInputBody;
+
+export const zPostV0CityByCityNameMailThreadAttrsAutotagHeaders = z.object({
+    'X-GC-Request': z.string().min(1)
+});
+
+export const zPostV0CityByCityNameMailThreadAttrsAutotagPath = z.object({
+    cityName: z.string().min(1).regex(/\S/)
+});
+
+/**
+ * OK
+ */
+export const zPostV0CityByCityNameMailThreadAttrsAutotagResponse = zMailThreadAutoTagOutputBody;
 
 export const zGetV0CityByCityNameMailThreadByIdPath = z.object({
     cityName: z.string().min(1).regex(/\S/),

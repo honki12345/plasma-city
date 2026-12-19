@@ -79,6 +79,8 @@ var exemptFromIdempotency = map[string]bool{
 	"post-v0-city-by-city-name-mail-by-id-archive":            true,
 	"post-v0-city-by-city-name-mail-by-id-mark-unread":        true,
 	"post-v0-city-by-city-name-mail-by-id-read":               true,
+	"post-v0-city-by-city-name-mail-thread-attrs":             true, // set-to-value update
+	"post-v0-city-by-city-name-mail-thread-attrs-autotag":     true, // deduped per conversation
 	"post-v0-city-by-city-name-order-by-name-disable":         true,
 	"post-v0-city-by-city-name-order-by-name-enable":          true,
 	"post-v0-city-by-city-name-order-by-name-run":             true,
