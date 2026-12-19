@@ -16,7 +16,7 @@ import { sendSupervisorMail } from '../../supervisor/mailWrites';
 import { bodyWithAttachments, type MailAttachment } from '../../lib/mailAttachments';
 import { clearMailDraft, loadMailDraft, saveMailDraft } from '../../lib/mailDrafts';
 import { AttachmentDrop } from './AttachmentDrop';
-import { useSendShortcut } from './useSendShortcut';
+import { useSendShortcut, useWindowSendShortcut } from './useSendShortcut';
 import { Button } from '../Button';
 import { Field } from '../Field';
 import { Modal } from '../Modal';
@@ -273,6 +273,15 @@ export function ComposeModal({
   const sendKeys = useSendShortcut(() => {
     if (canSend) void onSend();
   });
+  // 커서가 글 칸 밖에 있어도(전달 창을 열자마자 · 받는 사람·사진 첨부를 누른 뒤) 창이 열려 있으면 보낸다(ca-0gata1).
+  // document에서 받아 뒤 메일 패널(window에서 듣는 답장 보내기)보다 먼저 처리한다.
+  useWindowSendShortcut(
+    open,
+    () => {
+      if (canSend) void onSend();
+    },
+    'document',
+  );
 
   return (
     <Modal
