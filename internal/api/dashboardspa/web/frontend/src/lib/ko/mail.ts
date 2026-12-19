@@ -104,6 +104,8 @@ export const MAIL = {
   marking: '표시하는 중',
   markRead: '읽음 표시',
   markUnread: '안 읽음 표시',
+  markReadTitle: '읽음 표시 · 단축키 U',
+  markUnreadTitle: '안 읽음 표시 · 단축키 U',
   bulkFailed: (read: boolean) => (read ? '한꺼번에 읽음 표시 실패' : '한꺼번에 안 읽음 표시 실패'),
 
   // 대화 창

@@ -743,6 +743,20 @@ export function MailPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [composing, composeDisabled]);
 
+  // 단축키 U: 열어 둔 메일을 읽음 ↔ 안 읽음(Linear처럼 · ca-ksryp). 「읽음 표시」 버튼과 같은 일을 한다.
+  // 글을 쓰는 칸 안이거나 새 메일 창이 열려 있거나 이미 처리 중이면 하지 않는다.
+  useEffect(() => {
+    if (threadFor === null || composing || readOnly || actionInFlight !== null) return;
+    const action: MailAction = threadFor.read ? 'unread' : 'read';
+    const onKey = (e: KeyboardEvent) => {
+      if (!isMarkReadShortcut(e)) return;
+      e.preventDefault();
+      void runMailAction(action);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [threadFor, composing, readOnly, actionInFlight, runMailAction]);
+
   const replySendKeys = useSendShortcut(() => {
     if (!replyDisabled) void runMailAction('reply');
   });
@@ -929,7 +943,14 @@ export function MailPage() {
                   <Button
                     tone="quiet"
                     size="sm"
-                    title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                    title={
+                      readOnly
+                        ? READ_ONLY_CONTROL_TITLE
+                        : threadFor.read
+                          ? MAIL.markUnreadTitle
+                          : MAIL.markReadTitle
+                    }
+                    aria-keyshortcuts="U"
                     disabled={readOnly || actionInFlight !== null}
                     onClick={() => void runMailAction(threadFor.read ? 'unread' : 'read')}
                   >
@@ -1253,6 +1274,17 @@ function MailSidePanel({
 
 /** 새 메일 단축키 C — 메일 탭 밖(GlobalComposeShortcut)과 같은 규칙이라 한곳(composeShortcut.ts)에 둔다. */
 export { isComposeShortcut };
+
+/**
+ * 읽음 표시 단축키 U(열어 둔 메일을 읽음 ↔ 안 읽음). 다른 키와 함께 누르면 아니다.
+ * 한글 자판에서도 같은 자리 키(ㅕ)로 되게 글자 대신 키 자리(KeyU)도 본다.
+ */
+export function isMarkReadShortcut(e: KeyboardEvent): boolean {
+  if (e.defaultPrevented || e.repeat || e.isComposing) return false;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
+  if (isTypingTarget(e.target)) return false;
+  return e.code === 'KeyU' || e.key === 'u' || e.key === 'U';
+}
 
 /**
  * 보내기 단축키 Cmd+Enter(맥) · Ctrl+Enter(윈도)를 바로 보낼 수 있는 누름인가(한글 조합 중이 아님).
