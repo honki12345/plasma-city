@@ -11,6 +11,11 @@ import { BEADS } from '../../lib/ko/beads';
 // ready-unclaimed bead to act on it. The operator does not claim beads — a bead
 // assignee must be a concrete session, never the human operator
 // (plasmacity-dashboard-2j8e.8) — so there is no inline Claim affordance.
+//
+// ca-fos90j (훈기님 B안): 한 건을 작은 칸 하나로 만들어 넓은 화면에서는 한 줄에
+// 네 칸씩 놓는다(좁은 화면은 3·2·1칸). 「열기」는 칸 오른쪽 위에 붙고, 칸 어디를
+// 눌러도 같은 카드가 열린다. 설명은 한 줄로 줄이고(넘치면 「…」) 마우스를 올리면
+// 전체 글이 보인다.
 
 interface BeadAttentionPanelProps {
   /** The beads-domain attention items from the composed model (any severity). */
@@ -39,29 +44,43 @@ export function BeadAttentionPanel({ items, onOpen }: BeadAttentionPanelProps) {
       <h2 id="beads-attention-title" className="text-label uppercase tracking-wider text-fg-muted">
         {BEADS.needsYou} <span className="tnum text-fg">({counted.length})</span>
       </h2>
-      <ul className="space-y-2">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {counted.map((item) => {
           const beadId = beadIdFromHref(item.href);
           return (
             <li
               key={item.id}
-              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
+              data-testid="bead-attention-cell"
+              onClick={beadId !== null ? () => onOpen(beadId) : undefined}
+              className={`group flex min-w-0 items-start justify-between gap-2 rounded-sm border border-rule px-3 py-2 transition-colors duration-150 ease-out-quart ${
+                beadId !== null ? 'cursor-pointer hover:bg-surface-tint' : ''
+              }`}
             >
-              <div className="min-w-0 space-y-0.5">
+              <div className="min-w-0 flex-1 space-y-0.5">
                 <StatusBadge
                   tone={item.severity === 'attention' ? 'stuck' : 'warn'}
                   label={item.title}
                 />
                 {item.summary !== undefined && (
-                  <p className="text-body text-fg-muted">{item.summary}</p>
+                  <p className="truncate text-body text-fg-muted" title={item.summary}>
+                    {item.summary}
+                  </p>
                 )}
               </div>
               {beadId !== null && (
-                <div className="flex items-center gap-2">
-                  <Button type="button" size="sm" tone="quiet" onClick={() => onOpen(beadId)}>
-                    {BEADS.open}
-                  </Button>
-                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  tone="quiet"
+                  className="-mr-1.5 -mt-0.5 shrink-0 group-hover:text-fg"
+                  onClick={(event) => {
+                    // 칸 전체 누르기와 겹쳐 두 번 열리지 않게 한다.
+                    event.stopPropagation();
+                    onOpen(beadId);
+                  }}
+                >
+                  {BEADS.open}
+                </Button>
               )}
             </li>
           );

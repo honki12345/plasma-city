@@ -78,6 +78,56 @@ describe('BeadAttentionPanel (plasmacity-dashboard-2j8e.3)', () => {
     expect(onOpen).toHaveBeenCalledWith('B-esc');
   });
 
+  it('lays items out as small cells, up to four per row, narrowing on small screens (ca-fos90j B안)', () => {
+    render(
+      <BeadAttentionPanel
+        items={[
+          attentionItem({ id: 'beads:B-1:x', title: 'B-1', href: '/beads?bead=B-1' }),
+          attentionItem({ id: 'beads:B-2:x', title: 'B-2', href: '/beads?bead=B-2' }),
+        ]}
+        onOpen={noop}
+      />,
+    );
+    const list = screen.getByRole('list');
+    expect(list.className).toContain('grid');
+    expect(list.className).toContain('grid-cols-1');
+    expect(list.className).toContain('sm:grid-cols-2');
+    expect(list.className).toContain('lg:grid-cols-3');
+    expect(list.className).toContain('xl:grid-cols-4');
+    const cells = screen.getAllByTestId('bead-attention-cell');
+    expect(cells).toHaveLength(2);
+    for (const cell of cells) expect(cell.className).toContain('border');
+  });
+
+  it('opens the bead once from anywhere in the cell or from 「열기」 (ca-fos90j)', () => {
+    const onOpen = vi.fn();
+    render(
+      <BeadAttentionPanel
+        items={[
+          attentionItem({
+            id: 'beads:B-1:x',
+            title: 'B-1 title',
+            summary: 'a long summary that should be truncated to one line',
+            href: '/beads?bead=B-1',
+          }),
+        ]}
+        onOpen={onOpen}
+      />,
+    );
+    const summary = screen.getByText('a long summary that should be truncated to one line');
+    expect(summary.className).toContain('truncate');
+    expect(summary.getAttribute('title')).toBe(
+      'a long summary that should be truncated to one line',
+    );
+
+    summary.click();
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onOpen).toHaveBeenLastCalledWith('B-1');
+
+    screen.getByRole('button', { name: BEADS.open }).click();
+    expect(onOpen).toHaveBeenCalledTimes(2);
+  });
+
   it('renders nothing when there are no badge-counting items', () => {
     const { container } = render(<BeadAttentionPanel items={[]} onOpen={noop} />);
     expect(container.firstChild).toBeNull();
