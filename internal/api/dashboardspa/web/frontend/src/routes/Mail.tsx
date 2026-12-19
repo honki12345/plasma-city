@@ -1332,11 +1332,15 @@ export function MailPage() {
           setForwardSeed(null);
         }}
         onSent={() => {
+          const forwarded = forwardSeed !== null;
           setComposing(false);
           setForwardSeed(null);
-          // 전달·새 메일을 보냈으면 열어 둔 메일 창도 닫아 목록으로 돌아간다.
-          setThreadFor(null);
-          setThreadItems([]);
+          // 전달을 보냈으면 열어 둔 메일 창도 닫아 목록으로 돌아간다.
+          // 새 메일은 열어 둔 메일(사이드 패널)과 상관없으니 그대로 둔다(ca-quq4xd).
+          if (forwarded) {
+            setThreadFor(null);
+            setThreadItems([]);
+          }
           // The mail.sent event also re-reads; this covers a closed stream.
           if (box !== 'inbox') void refresh();
         }}

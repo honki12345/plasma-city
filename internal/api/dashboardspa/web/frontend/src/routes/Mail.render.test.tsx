@@ -666,6 +666,27 @@ describe('MailPage supervisor reads', () => {
     await waitFor(() => expect(screen.queryByLabelText(MAIL.reply)).toBeNull());
   });
 
+  it('sending a new mail keeps the open mail side panel (ca-quq4xd)', async () => {
+    renderMailPage();
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    await screen.findByLabelText(MAIL.reply);
+
+    fireEvent.keyDown(window, { key: 'c', code: 'KeyC' });
+    fireEvent.change(await screen.findByLabelText(MAIL_COMPOSE.body), {
+      target: { value: 'all green' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: MAIL_COMPOSE.send }));
+
+    await waitFor(() => {
+      expect(fetchCalls.some((c) => c.method === 'POST' && c.url === '/v0/city/test-city/mail')).toBe(
+        true,
+      );
+    });
+    // 새 메일 창만 닫히고 뒤에 열어 둔 메일(사이드 패널)은 그대로다.
+    await waitFor(() => expect(screen.queryByLabelText(MAIL_COMPOSE.subject)).toBeNull());
+    expect(screen.getByLabelText(MAIL.reply)).toBeTruthy();
+  });
+
   it('does not open a new mail with the C shortcut in read-only mode', async () => {
     renderMailPage('/mail', { readOnly: true });
     await screen.findByText('direct supervisor inbox');
