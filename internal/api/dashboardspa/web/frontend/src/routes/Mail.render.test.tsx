@@ -669,6 +669,55 @@ describe('MailPage supervisor reads', () => {
     });
   });
 
+  it('marks the opened mail read and unread with the U shortcut, but not while typing (ca-ksryp)', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    const markRead = await screen.findByRole('button', { name: MAIL.markRead });
+    expect(markRead.getAttribute('aria-keyshortcuts')).toBe('U');
+    expect(markRead.getAttribute('title')).toBe(MAIL.markReadTitle);
+
+    // 답장 칸에 u를 치면 글자일 뿐이다. Cmd+U도 아니다.
+    fireEvent.keyDown(await screen.findByLabelText(MAIL.reply), { key: 'u', code: 'KeyU' });
+    fireEvent.keyDown(window, { key: 'u', code: 'KeyU', metaKey: true });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/read'))).toBe(false);
+
+    // 한글 자판(ㅕ)이어도 같은 자리 키면 읽음 표시한다.
+    fireEvent.keyDown(window, { key: 'ㅕ', code: 'KeyU' });
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/mail/mail-inbox/read',
+        body: undefined,
+        gcRequest: 'dashboard',
+      });
+    });
+
+    // 한 번 더 누르면 안 읽음으로 되돌린다.
+    const markUnread = await screen.findByRole('button', { name: MAIL.markUnread });
+    expect(markUnread.getAttribute('title')).toBe(MAIL.markUnreadTitle);
+    fireEvent.keyDown(window, { key: 'u', code: 'KeyU' });
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/mail/mail-inbox/mark-unread',
+        body: undefined,
+        gcRequest: 'dashboard',
+      });
+    });
+  });
+
+  it('does not mark read with the U shortcut in read-only mode', async () => {
+    renderMailPage('/mail', { readOnly: true });
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    await screen.findByRole('button', { name: MAIL.markRead });
+
+    fireEvent.keyDown(window, { key: 'u', code: 'KeyU' });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/read'))).toBe(false);
+  });
+
   it('marking read does not archive', async () => {
     renderMailPage();
 

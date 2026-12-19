@@ -132,6 +132,7 @@ export function ComposeModal({
   const [draftReady, setDraftReady] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   // 메일 화면에 들어오면(창을 열기 전에) 담당 목록을 미리 읽어 둔다 — 「새 메일」을 누르면 바로 보이게.
   useEffect(() => {
@@ -182,6 +183,18 @@ export function ComposeModal({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 창을 열 때(또는 전달 대상이 바뀔 때)만 불러온다.
   }, [open, draftKey]);
+
+  // 창을 열면 커서를 바로 본문 칸에 둔다(받는 사람은 mayor가 골라져 있어 바로 쓰면 된다 · ca-ksryp).
+  // 전달은 원 메일 머리말 위 빈 줄(맨 앞)에, 쓰던 내용을 살렸으면 그 끝에 둔다.
+  useEffect(() => {
+    if (!open || !draftReady) return;
+    const el = bodyRef.current;
+    if (el === null) return;
+    el.focus();
+    const at = seed && !restored ? 0 : el.value.length;
+    el.setSelectionRange(at, at);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 창을 열 때(또는 전달 대상이 바뀔 때)만 옮긴다.
+  }, [open, draftReady, draftKey]);
 
   // 쓰는 대로 이 브라우저에 보존한다(실수로 창을 닫아도 다시 열면 그대로).
   useEffect(() => {
@@ -380,6 +393,7 @@ export function ComposeModal({
         <AttachmentDrop attachments={attachments} onChange={setAttachments} disabled={readOnly}>
           <Field label={MAIL_COMPOSE.body} variant="form">
             <textarea
+              ref={bodyRef}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               {...sendKeys}

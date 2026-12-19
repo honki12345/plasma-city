@@ -324,4 +324,37 @@ describe('ComposeModal recipients', () => {
     expect(checked).toHaveLength(1);
     expect(checked[0]?.closest('label')?.title).toBe('inbox.mayor');
   });
+
+  it('puts the cursor in the body as soon as a new mail opens (ca-ksryp)', async () => {
+    renderModal();
+    const body = (await screen.findByLabelText(MAIL_COMPOSE.body)) as HTMLTextAreaElement;
+    await waitFor(() => expect(document.activeElement).toBe(body));
+  });
+
+  it('puts the cursor at the end of a restored draft body', async () => {
+    window.localStorage.setItem(
+      'pc-mail-draft:test-city:compose',
+      JSON.stringify({ subject: '쓰던 제목', body: '쓰던 본문' }),
+    );
+    renderModal();
+    const body = (await screen.findByLabelText(MAIL_COMPOSE.body)) as HTMLTextAreaElement;
+    await waitFor(() => expect(document.activeElement).toBe(body));
+    expect(body.selectionStart).toBe('쓰던 본문'.length);
+  });
+
+  it('puts the cursor above the quoted mail when forwarding', async () => {
+    render(
+      <ReadOnlyProvider readOnly={false}>
+        <ComposeModal
+          open
+          onClose={vi.fn()}
+          onSent={vi.fn()}
+          seed={{ key: 'm9', subject: '전달: 원 제목', body: '\n\n---------- 전달한 메일 ----------\n원 본문' }}
+        />
+      </ReadOnlyProvider>,
+    );
+    const body = (await screen.findByLabelText(MAIL_COMPOSE.body)) as HTMLTextAreaElement;
+    await waitFor(() => expect(document.activeElement).toBe(body));
+    expect(body.selectionStart).toBe(0);
+  });
 });
