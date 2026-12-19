@@ -12,6 +12,7 @@ import { AttentionProvider } from './attention/context';
 import { useLiveAttentionContributors } from './attention/liveContributors';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
+import { GlobalComposeShortcut } from './components/mail/GlobalComposeShortcut';
 import { NowProvider } from './contexts/NowContext';
 import {
   OperatorConfigProvider,
@@ -100,6 +101,7 @@ export function App() {
                       DefaultViewElement={DefaultViewElement}
                       enabledViews={enabledViews}
                     />
+                    <GlobalComposeShortcut />
                   </Layout>
                 </AttentionRoot>
               </RunSummaryProvider>

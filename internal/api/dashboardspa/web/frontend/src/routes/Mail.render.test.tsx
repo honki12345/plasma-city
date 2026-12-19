@@ -599,6 +599,24 @@ describe('MailPage supervisor reads', () => {
     expect(await screen.findByLabelText(MAIL_COMPOSE.subject)).toBeTruthy();
   });
 
+  it('Esc in the new mail window closes only that window, not the open mail side panel', async () => {
+    renderMailPage();
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    await screen.findByLabelText(MAIL.reply);
+
+    fireEvent.keyDown(window, { key: 'c', code: 'KeyC' });
+    expect(await screen.findByLabelText(MAIL_COMPOSE.subject)).toBeTruthy();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByLabelText(MAIL_COMPOSE.subject)).toBeNull());
+    // 뒤에 열어 둔 메일(사이드 패널)은 그대로다.
+    expect(screen.getByLabelText(MAIL.reply)).toBeTruthy();
+
+    // 한 번 더 Esc를 누르면 그때 패널이 닫힌다.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByLabelText(MAIL.reply)).toBeNull());
+  });
+
   it('does not open a new mail with the C shortcut in read-only mode', async () => {
     renderMailPage('/mail', { readOnly: true });
     await screen.findByText('direct supervisor inbox');
