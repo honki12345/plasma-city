@@ -182,9 +182,7 @@ function MessageBody({
         </p>
       )}
       <StatusBadge tone="warn" label={PROMPT_INJECTION_NOTICE} />
-      <pre className="text-body whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed text-fg">
-        <MailLinkedText text={text} beadPrefix={beadPrefix} />
-      </pre>
+      {/* 첨부 사진은 본문 글보다 위에 둔다 — 시안·화면을 먼저 보고 글을 읽게(ca-ru197w). */}
       {images.length > 0 && (
         <ul className="flex flex-wrap gap-3" aria-label={MAIL_ATTACH.inMail}>
           {images.map((img, i) => {
@@ -211,6 +209,9 @@ function MessageBody({
           })}
         </ul>
       )}
+      <pre className="text-body whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed text-fg">
+        <MailLinkedText text={text} beadPrefix={beadPrefix} />
+      </pre>
       {viewing !== null && images.length > 0 && (
         <ImageLightbox
           images={images}
