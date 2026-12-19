@@ -80,6 +80,15 @@ describe('ThreadConversation', () => {
     expect(within(items[0]!).queryByRole('list', { name: MAIL_ATTACH.inMail })).toBeNull();
   });
 
+  it('puts attachment images above the body text in an opened mail', () => {
+    render(<ThreadConversation messages={thread} isUnreadForViewer={unreadForHuman} />);
+    const items = rows();
+    const images = within(items[0]!).getByRole('list', { name: MAIL_ATTACH.inMail });
+    const text = within(items[0]!).getByText('초안 붙입니다');
+    // The image list comes first in document order, the text after it.
+    expect(images.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('expands and collapses everything with one button', () => {
     render(<ThreadConversation messages={thread} isUnreadForViewer={unreadForHuman} />);
     const list = screen.getByRole('list', { name: MAIL.threadHistory });
