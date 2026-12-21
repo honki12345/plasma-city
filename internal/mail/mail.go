@@ -60,8 +60,9 @@ type Message struct {
 	Priority  int       `json:"priority,omitempty"`
 	CC        []string  `json:"cc,omitempty"`
 	Rig       string    `json:"rig,omitempty"`
-	// Archived is set only by [ArchivedThreader.ThreadWithArchived] for a
-	// message that was archived (closed) but is kept in the thread history.
+	// Archived is set only by [ArchivedThreader.ThreadWithArchived] and
+	// [ArchivedLister.ArchivedRecipients] for a message that was archived
+	// (closed) but is kept for history.
 	Archived bool `json:"archived,omitempty"`
 }
 
@@ -202,6 +203,14 @@ type Provider interface {
 // agents and the CLI read live mail; the dashboard opts in for history.
 type ArchivedThreader interface {
 	ThreadWithArchived(id string) ([]Message, error)
+}
+
+// ArchivedLister is an optional [Provider] capability: the mail a set of
+// recipients archived, each marked [Message.Archived], for the dashboard's
+// read-only archive box. Archiving stays one-way — this only reads. Empty
+// recipients mean every recipient.
+type ArchivedLister interface {
+	ArchivedRecipients(recipients []string) ([]Message, error)
 }
 
 // MultiRecipientInboxer is an optional extension for providers that can return

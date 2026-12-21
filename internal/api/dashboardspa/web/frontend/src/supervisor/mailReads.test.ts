@@ -91,6 +91,42 @@ describe('supervisor mail reads', () => {
     expect(result.upstream_total).toBe(3);
   });
 
+  it('reads the archive box from status=archived scoped to the viewed mailbox, every row marked archived (ca-a8i4rq)', async () => {
+    const listMail = vi.fn(async () => ({
+      items: [
+        mail({
+          id: 'old',
+          from: 'mayor',
+          to: 'human',
+          subject: 'older',
+          created_at: '2026-06-01T09:00:00Z',
+        }),
+        mail({
+          id: 'new',
+          from: 'reviewer',
+          to: 'human',
+          subject: 'newer',
+          created_at: '2026-06-01T10:00:00Z',
+          archived: true,
+        }),
+      ],
+      total: 2,
+    }));
+    setSupervisorApiForTests({ ...baseApi, listMail });
+
+    const result = await listSupervisorMail('archived', 'stephanie', operator);
+
+    expect(listMail).toHaveBeenCalledTimes(1);
+    expect(listMail).toHaveBeenCalledWith('test-city', {
+      limit: 100,
+      status: 'archived',
+      agent: 'human',
+    });
+    expect(result.items.map((m) => m.id)).toEqual(['new', 'old']);
+    expect(result.items.every((m) => m.archived === true)).toBe(true);
+    expect(result.answered_ids).toBeUndefined();
+  });
+
   it('passes an explicit supervisor mail history depth through the generated query', async () => {
     const listMail = vi.fn(async () => ({
       items: [mail({ id: 'a', from: 'mayor', to: 'human', subject: 'operator inbox' })],

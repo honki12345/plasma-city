@@ -26,7 +26,7 @@ import {
 } from './fixtures/expected';
 import { COCKPIT } from '../src/lib/ko/home';
 import { FRAME } from '../src/lib/ko/frame';
-import { AGENTS, AGENT_DETAIL } from '../src/lib/ko/agents';
+import { AGENTS, AGENT_DETAIL, AGENT_PANEL } from '../src/lib/ko/agents';
 import { BEADS } from '../src/lib/ko/beads';
 import { MAIL } from '../src/lib/ko/mail';
 import { ACTIVITY } from '../src/lib/ko/activity';
@@ -178,10 +178,11 @@ test.describe('dashboard render smoke over the seeded corpus', () => {
   test('mail renders the seeded message', async ({ page }) => {
     await gotoCityRoute(page, CITY_BASE, '/mail');
     await expect(page.getByRole('heading', { name: MAIL.title, level: 1 })).toBeVisible();
-    // The seeded message is addressed builder→reviewer, so the default Inbox
-    // (scoped to the operator alias) hides it. Switch to the "All" box, which
-    // lists every message, then assert the seeded subject row renders.
-    await page.getByRole('button', { name: MAIL.boxLabel('all'), exact: true }).click();
+    // The seeded message is addressed builder→reviewer, so the operator's
+    // 받은 메일 hides it. Read reviewer's mailbox from the agent panel, then
+    // assert the seeded subject row renders in its 받은 메일.
+    await page.getByRole('button', { name: AGENT_PANEL.toggleCollapsed }).click();
+    await page.getByRole('button', { name: 'reviewer', exact: true }).click();
     await expect(page.getByText(MAIL_SUBJECT).first()).toBeVisible();
   });
 
@@ -343,11 +344,10 @@ test.describe('dashboard render smoke over the seeded corpus', () => {
     await gotoCityRoute(page, CITY_BASE, '/mail');
     await expect(page.getByRole('heading', { name: MAIL.title, level: 1 })).toBeVisible();
     // The seeded operator↔agent thread carries two messages (a handoff and the
-    // agent's reply). Open it from the "All" box (the operator-scoped Inbox hides
-    // the agent-addressed rows), then assert BOTH bodies render in the thread
-    // side panel — proof the /mail/thread/{id} read projected the whole thread, not a
-    // single row. Both thread rows share the subject, so click the first.
-    await page.getByRole('button', { name: MAIL.boxLabel('all'), exact: true }).click();
+    // agent's reply). Open it from 받은 메일 (the agent's reply is addressed to
+    // the operator), then assert BOTH bodies render in the thread side panel —
+    // proof the /mail/thread/{id} read projected the whole thread, not a single
+    // row.
     await page
       .getByRole('row', { name: new RegExp(OPERATOR_MAIL_SUBJECT) })
       .first()

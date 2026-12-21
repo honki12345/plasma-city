@@ -344,7 +344,9 @@ describe('useLiveAttentionContributors', () => {
     expect(mockApi.doltTrend).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves mail the operator already answered in its thread out of the Mail badge', async () => {
+  // ca-a8i4rq: the badge is 받은 메일's unread count — 「답할 메일」 is gone, so a
+  // reply in the thread no longer hides still-unread mail from it.
+  it('counts unread mail in the Mail badge even after the operator replied in its thread', async () => {
     const question = {
       body: '',
       created_at: '2026-05-29T20:00:00.000Z',
@@ -386,7 +388,7 @@ describe('useLiveAttentionContributors', () => {
       });
       const model = composeAttention(result.current);
       expect(model.byDomain.agents.attention).toBe(1);
-      expect(model.byDomain.mail.attention).toBe(0);
+      expect(model.byDomain.mail.attention).toBe(1);
     });
   });
 

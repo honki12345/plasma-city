@@ -220,117 +220,78 @@ func (s *Server) humaHandleMailList(ctx context.Context, input *MailListInput) (
 	index := s.latestIndex()
 	cacheAge := cacheAgeSeconds(cityStore)
 
+	fetch, ok := mailListFetcher(status)
+	if !ok {
+		return nil, apierr.InvalidRequest.Msg("unsupported status filter: " + status + "; supported: unread, all, archived")
+	}
+
+	if rig != "" {
+		mp := s.state.MailProvider(rig)
+		if mp == nil {
+			return &MailListOutput{
+				Index:     index,
+				CacheAgeS: cacheAge,
+				Body:      MailListBody{Items: []mail.Message{}, Total: 0},
+			}, nil
+		}
+		msgs, err := withMailReadDeadline(ctx, func() ([]mail.Message, error) {
+			return fetch(mp, agents)
+		})
+		if err != nil {
+			return nil, mailReadAPIError(err)
+		}
+		if msgs == nil {
+			msgs = []mail.Message{}
+		}
+		msgs = tagRig(msgs, rig)
+		return &MailListOutput{
+			Index:     index,
+			CacheAgeS: cacheAge,
+			Body:      mailKeysetBody(msgs, seek, limit, false, nil),
+		}, nil
+	}
+
+	providers := s.state.MailProviders()
+	var allMsgs []mail.Message
+	var partialErrs []string
+	partialStoreSlow := false
+	for _, res := range withMailProviderReadDeadline(ctx, providers, func(provider mail.Provider) ([]mail.Message, error) {
+		return fetch(provider, agents)
+	}) {
+		if res.err != nil {
+			var timeoutErr *mailReadTimeoutError
+			partialStoreSlow = partialStoreSlow || errors.As(res.err, &timeoutErr)
+			partialErrs = append(partialErrs, "mail provider "+res.name+": "+res.err.Error())
+			continue
+		}
+		allMsgs = append(allMsgs, tagRig(res.value, res.name)...)
+	}
+	if len(partialErrs) == len(providers) && len(providers) > 0 {
+		return nil, allMailProvidersFailedError(partialErrs, partialStoreSlow)
+	}
+	if allMsgs == nil {
+		allMsgs = []mail.Message{}
+	}
+	return &MailListOutput{
+		Index:     index,
+		CacheAgeS: cacheAge,
+		Body:      mailKeysetBody(allMsgs, seek, limit, len(partialErrs) > 0, partialErrs),
+	}, nil
+}
+
+// mailListFetcher maps a mail list status filter to the provider read behind
+// it: unread (the default) is the inbox, all adds read mail, archived is the
+// mail the recipients archived (the dashboard's read-only archive box).
+func mailListFetcher(status string) (func(mail.Provider, []string) ([]mail.Message, error), bool) {
 	switch status {
 	case "", "unread":
-		if rig != "" {
-			mp := s.state.MailProvider(rig)
-			if mp == nil {
-				return &MailListOutput{
-					Index:     index,
-					CacheAgeS: cacheAge,
-					Body:      MailListBody{Items: []mail.Message{}, Total: 0},
-				}, nil
-			}
-			msgs, err := withMailReadDeadline(ctx, func() ([]mail.Message, error) {
-				return mailInboxForRecipients(mp, agents)
-			})
-			if err != nil {
-				return nil, mailReadAPIError(err)
-			}
-			if msgs == nil {
-				msgs = []mail.Message{}
-			}
-			msgs = tagRig(msgs, rig)
-			return &MailListOutput{
-				Index:     index,
-				CacheAgeS: cacheAge,
-				Body:      mailKeysetBody(msgs, seek, limit, false, nil),
-			}, nil
-		}
-
-		providers := s.state.MailProviders()
-		var allMsgs []mail.Message
-		var partialErrs []string
-		partialStoreSlow := false
-		for _, res := range withMailProviderReadDeadline(ctx, providers, func(provider mail.Provider) ([]mail.Message, error) {
-			return mailInboxForRecipients(provider, agents)
-		}) {
-			if res.err != nil {
-				var timeoutErr *mailReadTimeoutError
-				partialStoreSlow = partialStoreSlow || errors.As(res.err, &timeoutErr)
-				partialErrs = append(partialErrs, "mail provider "+res.name+": "+res.err.Error())
-				continue
-			}
-			allMsgs = append(allMsgs, tagRig(res.value, res.name)...)
-		}
-		if len(partialErrs) == len(providers) && len(providers) > 0 {
-			return nil, allMailProvidersFailedError(partialErrs, partialStoreSlow)
-		}
-		if allMsgs == nil {
-			allMsgs = []mail.Message{}
-		}
-		return &MailListOutput{
-			Index:     index,
-			CacheAgeS: cacheAge,
-			Body:      mailKeysetBody(allMsgs, seek, limit, len(partialErrs) > 0, partialErrs),
-		}, nil
-
+		return mailInboxForRecipients, true
 	case "all":
-		if rig != "" {
-			mp := s.state.MailProvider(rig)
-			if mp == nil {
-				return &MailListOutput{
-					Index:     index,
-					CacheAgeS: cacheAge,
-					Body:      MailListBody{Items: []mail.Message{}, Total: 0},
-				}, nil
-			}
-			msgs, err := withMailReadDeadline(ctx, func() ([]mail.Message, error) {
-				return mailAllForRecipients(mp, agents)
-			})
-			if err != nil {
-				return nil, mailReadAPIError(err)
-			}
-			if msgs == nil {
-				msgs = []mail.Message{}
-			}
-			msgs = tagRig(msgs, rig)
-			return &MailListOutput{
-				Index:     index,
-				CacheAgeS: cacheAge,
-				Body:      mailKeysetBody(msgs, seek, limit, false, nil),
-			}, nil
-		}
-
-		providers := s.state.MailProviders()
-		var allMsgs []mail.Message
-		var partialErrs []string
-		partialStoreSlow := false
-		for _, res := range withMailProviderReadDeadline(ctx, providers, func(provider mail.Provider) ([]mail.Message, error) {
-			return mailAllForRecipients(provider, agents)
-		}) {
-			if res.err != nil {
-				var timeoutErr *mailReadTimeoutError
-				partialStoreSlow = partialStoreSlow || errors.As(res.err, &timeoutErr)
-				partialErrs = append(partialErrs, "mail provider "+res.name+": "+res.err.Error())
-				continue
-			}
-			allMsgs = append(allMsgs, tagRig(res.value, res.name)...)
-		}
-		if len(partialErrs) == len(providers) && len(providers) > 0 {
-			return nil, allMailProvidersFailedError(partialErrs, partialStoreSlow)
-		}
-		if allMsgs == nil {
-			allMsgs = []mail.Message{}
-		}
-		return &MailListOutput{
-			Index:     index,
-			CacheAgeS: cacheAge,
-			Body:      mailKeysetBody(allMsgs, seek, limit, len(partialErrs) > 0, partialErrs),
-		}, nil
-
+		return mailAllForRecipients, true
+	case "archived":
+		return mailArchivedForRecipients, true
 	default:
-		return nil, apierr.InvalidRequest.Msg("unsupported status filter: " + status + "; supported: unread, all")
+		return nil, false
 	}
 }
 

@@ -1183,6 +1183,49 @@ func TestMailListStatusAll(t *testing.T) {
 	}
 }
 
+// TestMailListStatusArchived: status=archived lists the mail the recipient
+// archived (the dashboard's read-only archive box), each marked archived, and
+// none of the open mail.
+func TestMailListStatusArchived(t *testing.T) {
+	state := newFakeState(t)
+	mp := state.cityMailProv
+
+	kept, _ := mp.Send("mayor", "worker", "Kept", "body1") //nolint:errcheck
+	gone, _ := mp.Send("mayor", "worker", "Gone", "body2") //nolint:errcheck
+	if err := mp.Archive(gone.ID); err != nil {
+		t.Fatalf("Archive: %v", err)
+	}
+
+	h := newTestCityHandler(t, state)
+	req := httptest.NewRequest("GET", cityURL(state, "/mail?agent=worker&status=archived"), nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=archived returned %d, want %d, body: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	var resp struct {
+		Items []mail.Message `json:"items"`
+		Total int            `json:"total"`
+	}
+	json.NewDecoder(rec.Body).Decode(&resp) //nolint:errcheck
+	if resp.Total != 1 || len(resp.Items) != 1 {
+		t.Fatalf("status=archived = %+v, want only the archived message", resp.Items)
+	}
+	if resp.Items[0].ID != gone.ID || !resp.Items[0].Archived {
+		t.Errorf("status=archived item = %s archived=%v, want %s archived", resp.Items[0].ID, resp.Items[0].Archived, gone.ID)
+	}
+	if resp.Items[0].ID == kept.ID {
+		t.Errorf("status=archived returned the open message %s", kept.ID)
+	}
+
+	req = httptest.NewRequest("GET", cityURL(state, "/mail?agent=worker&status=bogus"), nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("status=bogus returned %d, want %d", rec.Code, http.StatusBadRequest)
+	}
+}
+
 func TestMailListStatusAllAcrossRigs(t *testing.T) {
 	state := newFakeState(t)
 	mp := state.cityMailProv

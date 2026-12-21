@@ -230,6 +230,33 @@ func (f *Fake) All(recipient string) ([]Message, error) {
 	return result, nil
 }
 
+// ArchivedRecipients returns the archived messages addressed to any of the
+// recipients (every recipient when empty), each marked Archived.
+func (f *Fake) ArchivedRecipients(recipients []string) ([]Message, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.broken {
+		return nil, fmt.Errorf("mail provider unavailable")
+	}
+	want := make(map[string]bool, len(recipients))
+	for _, r := range recipients {
+		if r != "" {
+			want[r] = true
+		}
+	}
+	result := []Message{}
+	for _, fm := range f.messages {
+		if !fm.archived || (len(want) > 0 && !want[fm.msg.To]) {
+			continue
+		}
+		msg := fm.msg
+		msg.Read = fm.read
+		msg.Archived = true
+		result = append(result, msg)
+	}
+	return result, nil
+}
+
 // Check returns unread messages for the recipient without marking them read.
 func (f *Fake) Check(recipient string) ([]Message, error) {
 	return f.Inbox(recipient)

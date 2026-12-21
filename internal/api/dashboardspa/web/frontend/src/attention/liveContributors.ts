@@ -407,12 +407,10 @@ async function fetchMailAttention(
       operator,
       DEFAULT_MAIL_HISTORY_LIMIT,
     );
-    // Mail the operator already answered (a later reply of theirs sits in the
-    // thread) is not waiting on them, even while still unread — the Mail page's
-    // default "to answer" view hides the same set.
-    const answered = new Set(list.answered_ids ?? []);
+    // The badge is the unread count of 받은 메일 (ca-a8i4rq): the same number
+    // the Mail page shows beside 받은 메일 and in its summary line.
     return {
-      items: (list.items ?? []).filter((m) => !answered.has(m.id)),
+      items: list.items ?? [],
       nowMs: Date.now(),
       partial: list.partial === true,
     };

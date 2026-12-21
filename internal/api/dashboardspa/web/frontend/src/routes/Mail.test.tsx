@@ -3,6 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AgentPanel } from '../components/AgentPanel';
 import type { AliasBucket } from '../hooks/aliasPriority';
 import { AGENT_PANEL } from '../lib/ko/agents';
+import {
+  clampMailPanelWidth,
+  MAIL_LIST_MIN_WIDTH,
+  MAIL_PANEL_MAX_WIDTH,
+  MAIL_PANEL_MIN_WIDTH,
+} from './Mail';
 
 // plasmacity-dashboard-5gg: Mail agent panel degraded-state footnote.
 //
@@ -83,5 +89,21 @@ describe('AgentPanel — degraded-state footnote', () => {
     fireEvent.click(screen.getByRole('button', { name: AGENT_PANEL.toggleCollapsed }));
     expect(screen.queryByText(AGENT_PANEL.sessionsUnavailable)).toBeNull();
     expect(screen.queryByText(AGENT_PANEL.bothUnavailable)).toBeNull();
+  });
+});
+
+// ca-a8i4rq: the open mail's width stays between its bounds and never squeezes
+// the list beside it under MAIL_LIST_MIN_WIDTH.
+describe('clampMailPanelWidth', () => {
+  it('keeps the width between the narrowest and widest panel', () => {
+    expect(clampMailPanelWidth(100, 0)).toBe(MAIL_PANEL_MIN_WIDTH);
+    expect(clampMailPanelWidth(5000, 0)).toBe(MAIL_PANEL_MAX_WIDTH);
+    expect(clampMailPanelWidth(640.4, 0)).toBe(640);
+  });
+
+  it('leaves the list its minimum width in the shared row', () => {
+    expect(clampMailPanelWidth(1000, 1400)).toBe(1400 - MAIL_LIST_MIN_WIDTH);
+    // A row too narrow for both still gives the panel its narrowest width.
+    expect(clampMailPanelWidth(1000, 700)).toBe(MAIL_PANEL_MIN_WIDTH);
   });
 });

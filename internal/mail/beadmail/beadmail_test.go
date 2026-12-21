@@ -2376,6 +2376,72 @@ func TestThreadWithArchivedKeepsArchivedHistory(t *testing.T) {
 	}
 }
 
+// TestArchivedRecipientsListsArchivedMail: the dashboard's archive box reads
+// the mail a recipient archived — marked Archived, newest first — and leaves
+// out open mail, other recipients' mail, and retention-swept mail (aged out by
+// the system, not archived by anyone).
+func TestArchivedRecipientsListsArchivedMail(t *testing.T) {
+	store := beads.NewMemStore()
+	p := New(store)
+
+	first, err := p.Send("alice", "bob", "First", "one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := p.Send("alice", "bob", "Second", "two")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Send("alice", "bob", "Still open", "three"); err != nil {
+		t.Fatal(err)
+	}
+	other, err := p.Send("alice", "carol", "For carol", "four")
+	if err != nil {
+		t.Fatal(err)
+	}
+	swept, err := p.Send("alice", "bob", "Swept", "five")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{first.ID, second.ID, other.ID} {
+		if err := p.Archive(id); err != nil {
+			t.Fatalf("Archive(%s): %v", id, err)
+		}
+	}
+	if err := p.MarkRead(swept.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetMetadata(swept.ID, "close_reason", RetentionSweepCloseReason); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Close(swept.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := p.ArchivedRecipients([]string{"bob"})
+	if err != nil {
+		t.Fatalf("ArchivedRecipients: %v", err)
+	}
+	ids := make([]string, 0, len(got))
+	for _, m := range got {
+		if !m.Archived {
+			t.Errorf("message %s Archived = false, want true", m.ID)
+		}
+		ids = append(ids, m.ID)
+	}
+	if want := []string{second.ID, first.ID}; !slices.Equal(ids, want) {
+		t.Fatalf("ArchivedRecipients(bob) = %v, want %v (newest first)", ids, want)
+	}
+
+	all, err := p.ArchivedRecipients(nil)
+	if err != nil {
+		t.Fatalf("ArchivedRecipients(nil): %v", err)
+	}
+	if len(all) != 3 {
+		t.Fatalf("ArchivedRecipients(nil) = %d messages, want 3", len(all))
+	}
+}
+
 func TestThreadEmpty(t *testing.T) {
 	store := beads.NewMemStore()
 	p := New(store)
