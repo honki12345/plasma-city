@@ -48,6 +48,7 @@ async function performRequest<T>(
     method,
     headers,
     credentials: 'same-origin',
+    ...(url.endsWith('/config') ? { cache: 'no-store' as const } : {}),
   };
   if (body !== undefined) init.body = JSON.stringify(body);
   const res = await fetch(url, init);

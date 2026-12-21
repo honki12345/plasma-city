@@ -175,9 +175,13 @@ describe('useAbortableVisibleRefresh', () => {
     await act(async () => {
       vi.advanceTimersByTime(1_000);
     });
-    expect(load).toHaveBeenCalledTimes(1);
+    expect(load).not.toHaveBeenCalled();
 
     hiddenSpy.mockReturnValue(false);
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(load).toHaveBeenCalledOnce();
     await act(async () => {
       vi.advanceTimersByTime(1_000);
     });

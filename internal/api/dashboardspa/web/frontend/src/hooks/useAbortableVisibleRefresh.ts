@@ -81,12 +81,15 @@ export function useAbortableVisibleRefresh<T>({
       }
     };
 
-    void tick();
-    const interval = window.setInterval(() => {
+    const visibleTick = () => {
       if (!document.hidden) void tick();
-    }, intervalMs);
+    };
+    visibleTick();
+    document.addEventListener('visibilitychange', visibleTick);
+    const interval = window.setInterval(visibleTick, intervalMs);
 
     return () => {
+      document.removeEventListener('visibilitychange', visibleTick);
       cancelled = true;
       controller.abort();
       window.clearInterval(interval);

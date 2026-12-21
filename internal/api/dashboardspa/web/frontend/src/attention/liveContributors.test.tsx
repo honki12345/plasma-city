@@ -582,7 +582,8 @@ describe('useLiveAttentionContributors', () => {
     });
 
     expect(composeAttention(result.current).byDomain.beads.items).toEqual([]);
-    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(30);
+    expect(callsForCity('captured-city')).toHaveLength(30);
+    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(31);
   });
 
   it('suppresses an obsolete retry when the active city changes', async () => {
@@ -624,6 +625,7 @@ describe('useLiveAttentionContributors', () => {
 
     mockSupervisorApi.listBeads.mockImplementation(
       (city: string, query: Record<string, unknown>) => {
+        if (query.type === 'gate') return Promise.resolve({ total: 0, items: [] });
         const queue =
           query.label === testOperator.decisionLabel
             ? 'decisions'
@@ -771,7 +773,10 @@ describe('useLiveAttentionContributors', () => {
   });
 
   function callsForCity(cityName: string) {
-    return mockSupervisorApi.listBeads.mock.calls.filter(([city]) => city === cityName);
+    // The mailbox's independent open-gate read is not part of the retry cohort.
+    return mockSupervisorApi.listBeads.mock.calls.filter(
+      ([city, query]) => city === cityName && query?.type !== 'gate',
+    );
   }
 
   function LiveBeadAttentionPanel() {

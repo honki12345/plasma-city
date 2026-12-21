@@ -24,6 +24,27 @@ describe('useGcEventRefresh', () => {
     vi.useRealTimers();
   });
 
+  it('defers hidden events and flushes them once on return', () => {
+    const onMatch = vi.fn();
+    renderHook(() => useGcEventRefresh([PC_EVENT_PREFIX.bead], onMatch));
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    try {
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        for (let i = 0; i < 10; i++)
+          eventSources[0]?.emitNamed('event', JSON.stringify({ type: 'bead.updated' }));
+      });
+      expect(onMatch).not.toHaveBeenCalled();
+      hidden.mockReturnValue(false);
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(onMatch).toHaveBeenCalledTimes(1);
+    } finally {
+      hidden.mockRestore();
+    }
+  });
+
   it('fires once for a matching named pc event', () => {
     const onMatch = vi.fn();
     const { result } = renderHook(() => useGcEventRefresh([PC_EVENT_PREFIX.bead], onMatch));

@@ -104,3 +104,17 @@ describe('useVisibleRefresh', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
+
+it('refreshes on return without overlapping a running request', async () => {
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  const refresh = vi.fn(async () => {});
+  const { unmount } = renderHook(() => useVisibleRefresh(refresh, 60000));
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(refresh).not.toHaveBeenCalled();
+  hidden.mockReturnValue(false);
+  document.dispatchEvent(new Event('visibilitychange'));
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(refresh).toHaveBeenCalledTimes(1);
+  unmount();
+  hidden.mockRestore();
+});

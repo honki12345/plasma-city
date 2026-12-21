@@ -62,7 +62,11 @@ export function useVisibleRefresh(
     };
 
     const interval = window.setInterval(tick, intervalMs);
-    return () => window.clearInterval(interval);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      document.removeEventListener('visibilitychange', tick);
+      window.clearInterval(interval);
+    };
   }, [enabled, intervalMs, initialBackoffMs, maxBackoffMs]);
 }
 

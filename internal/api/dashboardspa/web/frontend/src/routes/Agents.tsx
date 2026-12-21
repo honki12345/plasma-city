@@ -6,6 +6,7 @@ import {
   selectAgentsNeedingYou,
   type AgentNeedsYou,
 } from 'gas-city-dashboard-shared';
+import { activeCityOrThrow } from '../api/cityBase';
 import { Button } from '../components/Button';
 import { AgentModelsSection } from '../components/agent/AgentModelsSection';
 import { useAttentionModel } from '../attention/context';
@@ -98,6 +99,7 @@ const AGENT_SEARCH_FIELDS = (a: SupervisorAgent): ReadonlyArray<string> =>
   );
 
 export function AgentsPage() {
+  const cityName = activeCityOrThrow('agents');
   const attention = useAttentionModel();
   const { data, loading, error, refresh } = useCachedData('agents', listSupervisorAgents);
   // The supervisor's AgentResponse.session (SessionInfo) carries only
@@ -115,13 +117,20 @@ export function AgentsPage() {
   const beadsCache = useCachedData('beads:in-flight', () => listSupervisorBeads());
   const rows = useMemo<SupervisorAgent[]>(() => data?.items ?? [], [data]);
   const sessionIds = useMemo(
-    () => (sessionsCache.data?.items ?? []).map((session) => session.id).sort(),
+    () =>
+      (sessionsCache.data?.items ?? [])
+        .map((session) => JSON.stringify([session.id, session.session_name, session.state]))
+        .sort(),
     [sessionsCache.data],
   );
-  const agentNames = useMemo(() => rows.map((agent) => agent.name).sort(), [rows]);
+  const agentNames = useMemo(
+    () => rows.map((agent) => JSON.stringify([agent.name, agent.session?.name])).sort(),
+    [rows],
+  );
   const pendingCache = useCachedData(
-    `agent-pending:${agentNames.join(',')}:${sessionIds.join(',')}`,
-    () => listAgentPendingInteractions(rows, sessionsCache.data?.items ?? []),
+    `agent-pending:${cityName}:${agentNames.join(',')}:${sessionIds.join(',')}`,
+    (signal) =>
+      listAgentPendingInteractions(rows, sessionsCache.data?.items ?? [], cityName, signal),
   );
   const sessionsById = useMemo(() => {
     const map = new Map<string, string>();
@@ -193,6 +202,8 @@ export function AgentsPage() {
     },
   );
 
+  useGcEventRefresh([PC_EVENT_PREFIX.session, 'agent.'], () => void pendingCache.refresh());
+
   const synopsis = useMemo(() => buildAgentSynopsis(rows), [rows]);
   const readOnly = useReadOnly();
   const handlePendingResponse = useCallback(
@@ -204,7 +215,7 @@ export function AgentsPage() {
       setResponseMessage(null);
       setResponseError(null);
       try {
-        await respondToAgentPendingInteraction(pending.sessionId, {
+        await respondToAgentPendingInteraction(cityName, pending, {
           action,
           request_id: pending.pending.request_id,
         });
@@ -216,7 +227,7 @@ export function AgentsPage() {
         setResponding(null);
       }
     },
-    [pendingCache, readOnly],
+    [cityName, pendingCache, readOnly],
   );
 
   // Rig dropdown options: the normalized rig labels (basenames, not raw
