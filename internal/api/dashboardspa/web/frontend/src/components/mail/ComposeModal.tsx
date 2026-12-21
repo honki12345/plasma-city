@@ -210,13 +210,17 @@ export function ComposeModal({
 
   // 창을 열면 커서를 바로 본문 칸에 둔다(받는 사람은 mayor가 골라져 있어 바로 쓰면 된다 · ca-ksryp).
   // 전달은 원 메일 머리말 위 빈 줄(맨 앞)에, 쓰던 내용을 살렸으면 그 끝에 둔다.
+  // 커서를 먼저 옮기고 포커스한다: 값을 막 넣은 칸은 커서가 끝에 있어 먼저 포커스하면
+  // 브라우저가 본문을 맨 아래로 스크롤하고, 뒤에 커서만 앞으로 옮겨도 스크롤은 그대로다(ca-cg84hm).
   useEffect(() => {
     if (!open || !draftReady) return;
     const el = bodyRef.current;
     if (el === null) return;
-    el.focus();
-    const at = seed && !restored ? 0 : el.value.length;
+    const atStart = Boolean(seed) && !restored;
+    const at = atStart ? 0 : el.value.length;
     el.setSelectionRange(at, at);
+    el.focus();
+    if (atStart) el.scrollTop = 0;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 창을 열 때(또는 전달 대상이 바뀔 때)만 옮긴다.
   }, [open, draftReady, draftKey]);
 

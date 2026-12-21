@@ -1020,9 +1020,15 @@ export function MailPage() {
     setSelectedIds(allSelected ? new Set<string>() : new Set(visibleRows.map((r) => r.id)));
   }, [allSelected, visibleRows]);
 
-  const selectClosing = useCallback(() => {
-    setSelectedIds(new Set(closingRows.map((r) => r.id)));
-  }, [closingRows]);
+  // Checked when the selection is exactly the closing rows — same rule as
+  // 모두 고르기: on picks them, off clears the selection (ca-cg84hm).
+  const closingSelected =
+    closingRows.length > 0 &&
+    selectedCount === closingRows.length &&
+    closingRows.every((r) => selectedIds.has(r.id));
+  const toggleSelectClosing = useCallback(() => {
+    setSelectedIds(closingSelected ? new Set<string>() : new Set(closingRows.map((r) => r.id)));
+  }, [closingSelected, closingRows]);
 
   /**
    * The viewer's mail in the selected conversations: a row is a conversation,
@@ -1405,7 +1411,8 @@ export function MailPage() {
                   onMarkRead={() => void runBulkMark(true)}
                   onMarkUnread={() => void runBulkMark(false)}
                   closingCount={closingRows.length}
-                  onSelectClosing={selectClosing}
+                  closingSelected={closingSelected}
+                  onToggleClosing={toggleSelectClosing}
                   onArchive={() => void runBulkArchive()}
                   bulkInFlight={bulkInFlight}
                   readOnly={readOnly}
@@ -1733,7 +1740,8 @@ function MailSelectionBar({
   onMarkRead,
   onMarkUnread,
   closingCount,
-  onSelectClosing,
+  closingSelected,
+  onToggleClosing,
   onArchive,
   bulkInFlight,
   readOnly,
@@ -1744,7 +1752,8 @@ function MailSelectionBar({
   onMarkRead: () => void;
   onMarkUnread: () => void;
   closingCount: number;
-  onSelectClosing: () => void;
+  closingSelected: boolean;
+  onToggleClosing: () => void;
   onArchive: () => void;
   bulkInFlight: BulkAction | null;
   readOnly: boolean;
@@ -1779,15 +1788,19 @@ function MailSelectionBar({
         <span>{someSelected ? MAIL.selected(selectedCount) : MAIL.selectAll}</span>
       </label>
       {closingCount > 0 && (
-        <Button
-          size="sm"
-          tone="quiet"
-          onClick={onSelectClosing}
+        <label
+          className="flex items-baseline gap-2 text-label uppercase tracking-wider text-fg-muted cursor-pointer"
           title={MAIL.selectClosingTitle}
-          aria-label={MAIL.selectClosingAria}
         >
-          {MAIL.selectClosing(closingCount)}
-        </Button>
+          <input
+            type="checkbox"
+            className="h-3.5 w-3.5 translate-y-[2px] cursor-pointer accent-fg focus-mark"
+            checked={closingSelected}
+            onChange={onToggleClosing}
+            aria-label={MAIL.selectClosingAria}
+          />
+          <span>{MAIL.selectClosing(closingCount)}</span>
+        </label>
       )}
       <span className="flex-1" aria-hidden="true" />
       {someSelected && confirmArchive && (

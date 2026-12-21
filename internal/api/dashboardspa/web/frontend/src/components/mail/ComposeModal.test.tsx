@@ -394,4 +394,46 @@ describe('ComposeModal recipients', () => {
     await waitFor(() => expect(document.activeElement).toBe(body));
     expect(body.selectionStart).toBe(0);
   });
+
+  // ca-cg84hm: 먼저 포커스하면 커서가 긴 본문 끝에 있어 브라우저가 본문을 맨 아래로 스크롤한다.
+  it('moves the cursor to the top before focusing a forward, so the body stays scrolled to the top', async () => {
+    const calls: string[] = [];
+    const proto = HTMLTextAreaElement.prototype;
+    const origSel = proto.setSelectionRange;
+    const origFocus = proto.focus;
+    const sel = vi.spyOn(proto, 'setSelectionRange').mockImplementation(function (
+      this: HTMLTextAreaElement,
+      ...args: Parameters<HTMLTextAreaElement['setSelectionRange']>
+    ) {
+      calls.push(`select:${args[0]}`);
+      origSel.apply(this, args);
+    });
+    const focus = vi.spyOn(proto, 'focus').mockImplementation(function (
+      this: HTMLTextAreaElement,
+      ...args: Parameters<HTMLTextAreaElement['focus']>
+    ) {
+      calls.push('focus');
+      origFocus.apply(this, args);
+    });
+    try {
+      render(
+        <ReadOnlyProvider readOnly={false}>
+          <ComposeModal
+            open
+            onClose={vi.fn()}
+            onSent={vi.fn()}
+            seed={{ key: 'm9', subject: '전달: 원 제목', body: '\n\n---------- 전달한 메일 ----------\n원 본문' }}
+          />
+        </ReadOnlyProvider>,
+      );
+      const body = (await screen.findByLabelText(MAIL_COMPOSE.body)) as HTMLTextAreaElement;
+      await waitFor(() => expect(document.activeElement).toBe(body));
+      expect(calls.indexOf('select:0')).toBeGreaterThanOrEqual(0);
+      expect(calls.indexOf('select:0')).toBeLessThan(calls.indexOf('focus'));
+      expect(body.scrollTop).toBe(0);
+    } finally {
+      sel.mockRestore();
+      focus.mockRestore();
+    }
+  });
 });
