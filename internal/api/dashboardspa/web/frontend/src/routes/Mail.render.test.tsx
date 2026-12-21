@@ -1394,12 +1394,9 @@ describe('MailPage supervisor reads', () => {
     const mailList = within(report).getByRole('region', { name: MAIL_REPORT.mailRegion });
     expect(mailList.textContent).toContain(MAIL_REPORT.mail(2));
 
-    // 옛 판은 통째로: 판 1 을 누르면 그때 보고서(정한 것 칸 없음) · 답 칸 없음 · 「지금 판으로」
-    fireEvent.click(within(report).getByRole('button', { name: MAIL_REPORT.version(1) }));
-    expect(within(report).queryByRole('region', { name: '지금까지 정한 것' })).toBeNull();
-    expect(within(report).queryByLabelText(MAIL.reply)).toBeNull();
-    fireEvent.click(within(report).getByRole('button', { name: MAIL_REPORT.backToLatest }));
-    expect(within(report).getByRole('region', { name: '지금까지 정한 것' })).toBeTruthy();
+    // 옛 판 보기는 없음(훈기님 「판 히스토리 남겨둘 필요 없음」)
+    expect(within(report).queryByRole('navigation')).toBeNull();
+    expect(within(report).queryByRole('button', { name: /^판 \d+$/ })).toBeNull();
   });
 
   it('builds the page from the records when no version is written: request text, scope as paragraphs, reply box below', async () => {

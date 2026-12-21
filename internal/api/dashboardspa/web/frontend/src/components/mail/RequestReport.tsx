@@ -14,9 +14,10 @@ import { MailLinkedText } from './MailLinkedText';
 
 /**
  * 요청마다 보고서 한 장 — 늘 최신인 문서(2026-12-21 훈기님 A안 · ca-brxoax).
- * 위에서 아래로: (훈기님 차례면) 맨 위 띠 → 제목 · 「N번째로 고쳐 씀 · 바뀐 곳 N군데」 · 오른쪽 「판 1 · 판 2 …」 →
+ * 위에서 아래로: (훈기님 차례면) 맨 위 띠 → 제목 · 「N번째로 고쳐 씀 · 바뀐 곳 N군데」 →
  * 칸마다 문단(이번에 바뀐 문단은 파란 줄) · 지금 정할 것은 고를 안 A·B·C …를 글로 · 그림은 있는 그대로(누르면 크게) →
  * 답 칸 → 주고받은 메일(접지 않고 목록).
+ * 옛 판 보기는 없다(2026-12-21 훈기님 「판 히스토리 남겨둘 필요 없음」) — 앞 판은 바뀐 곳 짚기에만 쓴다.
  */
 export function RequestReport({
   report,
@@ -35,17 +36,14 @@ export function RequestReport({
   mail: ReactNode;
 }) {
   const latest = report.versions.length - 1;
-  const [picked, setPicked] = useState<number | null>(null);
-  const index = picked === null || picked > latest ? latest : picked;
-  const version = report.versions[index] as ReportVersion;
-  const isLatest = index === latest;
-  const changed = changedKeys(report.versions[index - 1], version);
-  const pendingAt = isLatest && question !== '' ? pendingSectionIndex(version.sections) : -1;
+  const version = report.versions[latest] as ReportVersion;
+  const changed = changedKeys(report.versions[latest - 1], version);
+  const pendingAt = question !== '' ? pendingSectionIndex(version.sections) : -1;
   const answerInside = pendingAt >= 0 && answerSlot !== undefined;
 
   return (
     <article aria-label={T.region} className="space-y-4">
-      {question !== '' && isLatest && (
+      {question !== '' && (
         // 훈기님 차례 — 무엇을 고를지 맨 위 한 줄.
         <p
           data-report-turn=""
@@ -72,39 +70,7 @@ export function RequestReport({
             </p>
           )}
         </div>
-        {report.versions.length > 1 && (
-          <nav aria-label={T.versionsNav} className="flex shrink-0 flex-wrap justify-end gap-1">
-            {report.versions.map((v, i) => (
-              <button
-                key={v.v}
-                type="button"
-                onClick={() => setPicked(i)}
-                aria-current={i === index ? 'true' : undefined}
-                className={`rounded-full border px-2 py-0.5 text-label tnum focus-mark ${
-                  i === index
-                    ? 'border-changed bg-changed text-surface font-semibold'
-                    : 'border-rule text-fg-muted hover:text-fg'
-                }`}
-              >
-                {T.version(v.v)}
-              </button>
-            ))}
-          </nav>
-        )}
       </header>
-
-      {!isLatest && (
-        <p role="status" className="flex items-center gap-2 rounded-md border border-rule bg-surface-tint px-3 py-2 text-body text-fg">
-          <span className="min-w-0 flex-1">{T.oldVersion(version.v)}</span>
-          <button
-            type="button"
-            onClick={() => setPicked(null)}
-            className="shrink-0 font-semibold underline underline-offset-2 hover:opacity-80 focus-mark"
-          >
-            {T.backToLatest}
-          </button>
-        </p>
-      )}
 
       <div className="space-y-5">
         {version.sections.map((section, i) => (
@@ -117,7 +83,7 @@ export function RequestReport({
         ))}
       </div>
 
-      {!answerInside && isLatest && answerSlot !== undefined && (
+      {!answerInside && answerSlot !== undefined && (
         <section aria-label={T.replyRegion} className="space-y-3 rounded-md border border-rule p-4">
           {answerSlot}
         </section>
