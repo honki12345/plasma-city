@@ -284,7 +284,9 @@ func TestProviderOverridesAndSuiteContractsCrossMakeIsolation(t *testing.T) {
 					t.Errorf("make %s leaked host %s=%q to go", tt.target, name, value)
 				}
 			}
-			for name, want := range map[string]string{"GOFLAGS": "", "GOENV": "off", "GOWORK": "off"} {
+			// GOFLAGS is pinned by the Makefile: host GOFLAGS (-run=^$ above) must
+			// not leak, only the Makefile's GO_TRIMPATH default (-trimpath) may.
+			for name, want := range map[string]string{"GOFLAGS": "-trimpath", "GOENV": "off", "GOWORK": "off"} {
 				if got := captured[name]; got != want {
 					t.Errorf("make %s passed %s=%q, want deterministic %q", tt.target, name, got, want)
 				}

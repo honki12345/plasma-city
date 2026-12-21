@@ -27,6 +27,7 @@ go_test(
     ],
     embed = [":agentutil"],
     deps = [
+        "//internal/bazeltest",
         "//internal/config",
         "//internal/runtime",
         "//internal/testenv",

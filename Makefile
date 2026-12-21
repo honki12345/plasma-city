@@ -106,9 +106,19 @@ endif
 .PHONY: build check check-all check-bd check-docker check-docs check-dolt check-hooks check-eventexport-isolation check-gomod-replace check-core-boundary check-native-dependency-surface check-routed-test-rows check-split-topology-rows check-version-tag lint lint-full lint-new lint-changed lint-affected fmt-check fmt-check-changed fmt vet test test-ci-policy test-mac test-fast-parallel test-fsys-darwin-compile test-herdr-live test-pack-registry-live test-native-doltlite-beads test-cmd-gc-process test-cmd-gc-process-shard test-cmd-gc-process-parallel test-productmetrics-testhook test-worker-core test-worker-core-phase2 test-worker-core-phase2-all setup-worker-inference test-worker-inference test-worker-inference-phase3 test-acceptance test-beads-topology-matrix test-bd-cli-contract test-bd-conditional-release-contract test-acceptance-b test-acceptance-split-storage test-acceptance-c test-acceptance-all test-tutorial-goldens test-tutorial-regression test-tutorial test-integration test-integration-shards test-integration-shards-parallel test-integration-shards-cover test-integration-packages test-integration-packages-cover test-integration-review-formulas test-integration-review-formulas-cover test-integration-review-formulas-basic test-integration-review-formulas-basic-cover test-integration-review-formulas-retries test-integration-review-formulas-retries-cover test-integration-review-formulas-recovery test-integration-review-formulas-recovery-cover test-integration-bdstore test-integration-bdstore-cover test-integration-rest test-integration-rest-cover test-integration-rest-smoke test-integration-rest-smoke-cover test-integration-rest-full test-integration-rest-full-cover test-local-full-parallel test-mail-wisp-insert test-mcp-mail test-openclaw-bridge test-docker test-k8s test-cover test-cover-mac test-cover-noncmdgc test-cover-cmdgc-shard cover check-self-contained install install-tools install-buildx setup clean generate check-schema complexity complexity-diff complexity-check complexity-update docker-base docker-agent docker-controller docs-dev diagrams-excalidraw dashboard-smoke dashboard-e2e-go dashboard-e2e-play dashboard-e2e
 .PHONY: check-release-dist-ignore
 
+## GO_TRIMPATH: -trimpath for every `go build` / `go test` this Makefile runs.
+## Without it Go hashes each package's absolute directory into the build-cache
+## key, so every checkout (worktrees, card worktrees, pc-reinstall temp dirs,
+## screenshot before/after dirs) stores its own full copy of the same packages
+## in GOCACHE (ca-sgbs5l: 85GB of an 88GB cache). Source-scanning tests must
+## resolve the repo root via internal/bazeltest, not runtime.Caller paths,
+## because -trimpath rewrites those to module paths. Override with
+## GO_TRIMPATH= to keep absolute paths (e.g. for dlv without path mapping).
+GO_TRIMPATH ?= -trimpath
+
 ## build: compile pc binary with version metadata
 build:
-	go build -buildvcs=false -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BINARY) ./cmd/pc
+	go build $(GO_TRIMPATH) -buildvcs=false -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BINARY) ./cmd/pc
 ifeq ($(shell uname),Darwin)
 	@scripts/sign-darwin-local.sh $(BUILD_DIR)/$(BINARY)
 endif
@@ -306,6 +316,7 @@ LINT_CHANGED_REF ?= HEAD
 LINT_CHANGED_SCOPE ?= worktree
 LINT_FLAGS ?=
 QUALITY_GATE_GOFLAGS = $$(go env GOFLAGS | sed -E 's/(^|[[:space:]])-mod=[^[:space:]]+//g') -mod=readonly
+TEST_GOFLAGS = $(QUALITY_GATE_GOFLAGS) $(GO_TRIMPATH)
 CI_STATIC_SELECT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))scripts/ci-static-select
 CI_STATIC_GO ?= go
 
@@ -420,7 +431,7 @@ TEST_ENV = env -i \
 	GOTMPDIR="$(GOTMPDIR_VAL)" \
 	GOROOT="$${GOROOT:-$(GOROOT_VAL)}" \
 	GOENV="$${GOENV-}" \
-	GOFLAGS="$${GOFLAGS-}" \
+	GOFLAGS="$(GO_TRIMPATH)$${GOFLAGS:+ $$GOFLAGS}" \
 	GO111MODULE="$${GO111MODULE-}" \
 	GOEXPERIMENT="$${GOEXPERIMENT-}" \
 	GOPROXY="$${GOPROXY-}" \
@@ -450,8 +461,8 @@ TEST_ENV = env -i \
 
 ## test-ci-policy: run the fast workflow-policy suite
 test-ci-policy:
-	$(TEST_ENV) GOFLAGS= GOENV=off GOWORK=off go test -count=1 -run '^(TestChangedStaticTargetsScopeLintAndFormattingToTheDiff)$$' ./scripts
-	$(TEST_ENV) GOFLAGS= GOENV=off GOWORK=off go test -count=1 -run '^(TestBDVersionPins|TestDoltVersionPins)$$' ./scripts
+	$(TEST_ENV) GOFLAGS="$(GO_TRIMPATH)" GOENV=off GOWORK=off go test -count=1 -run '^(TestChangedStaticTargetsScopeLintAndFormattingToTheDiff)$$' ./scripts
+	$(TEST_ENV) GOFLAGS="$(GO_TRIMPATH)" GOENV=off GOWORK=off go test -count=1 -run '^(TestBDVersionPins|TestDoltVersionPins)$$' ./scripts
 
 ## test: run fast unit tests (skip integration-tagged and PC_FAST_UNIT-gated process tests)
 ## The skipped cmd/pc process-backed scenarios remain covered by
@@ -462,7 +473,7 @@ test-ci-policy:
 ## cache input hashes over local working files.
 ## Wrapped in $(TEST_ENV) — see comment above for why.
 test: test-fsys-darwin-compile
-	$(TEST_ENV) GOFLAGS="$(QUALITY_GATE_GOFLAGS)" PC_FAST_UNIT=1 scripts/go-test-observable test -- -p=4 -count=1 -timeout 15m ./...
+	$(TEST_ENV) GOFLAGS="$(TEST_GOFLAGS)" PC_FAST_UNIT=1 scripts/go-test-observable test -- -p=4 -count=1 -timeout 15m ./...
 
 ## test-herdr-live: run the live herdr journeys against a real herdr server —
 ## the provider's own tier under internal/runtime/herdr, plus the controller's
@@ -473,8 +484,8 @@ test: test-fsys-darwin-compile
 ## absent. Wrapped in $(TEST_ENV), which is `env -i`, so the opt-in must be set
 ## inside it.
 test-herdr-live:
-	$(TEST_ENV) GOFLAGS="$(QUALITY_GATE_GOFLAGS)" PC_HERDR_LIVE_TESTS=1 scripts/go-test-observable test -- -count=1 -timeout 10m ./internal/runtime/herdr/
-	$(TEST_ENV) GOFLAGS="$(QUALITY_GATE_GOFLAGS)" PC_HERDR_LIVE_TESTS=1 scripts/go-test-observable test -- -count=1 -timeout 10m -run LiveHerdr ./cmd/pc/
+	$(TEST_ENV) GOFLAGS="$(TEST_GOFLAGS)" PC_HERDR_LIVE_TESTS=1 scripts/go-test-observable test -- -count=1 -timeout 10m ./internal/runtime/herdr/
+	$(TEST_ENV) GOFLAGS="$(TEST_GOFLAGS)" PC_HERDR_LIVE_TESTS=1 scripts/go-test-observable test -- -count=1 -timeout 10m -run LiveHerdr ./cmd/pc/
 
 # MAC_UNIT_PKGS excludes cmd/pc from the Mac unit sweep; cmd/pc runs
 # sharded via the mac-cmd-gc-process CI matrix job instead.
@@ -503,7 +514,7 @@ test-fast-parallel:
 test-fsys-darwin-compile:
 	@tmp=$$(mktemp -d); \
 	trap 'rm -rf "$$tmp"' EXIT; \
-	$(TEST_ENV) GOFLAGS="$(QUALITY_GATE_GOFLAGS)" GOOS=darwin GOARCH=arm64 go test -c -o "$$tmp/fsys.test" ./internal/fsys
+	$(TEST_ENV) GOFLAGS="$(TEST_GOFLAGS)" GOOS=darwin GOARCH=arm64 go test -c -o "$$tmp/fsys.test" ./internal/fsys
 
 ## test-pack-registry-live: run the opt-in gascity-packs registry canary
 test-pack-registry-live:
@@ -613,7 +624,7 @@ ACCEPTANCE_TOPOLOGY_MATRIX ?= $(PC_ACCEPTANCE_TOPOLOGY_MATRIX)
 ACCEPTANCE_REQUIRE_TOOLING ?= $(PC_REQUIRE_ACCEPTANCE_TOOLING)
 ACCEPTANCE_REQUIRE_LEGACY_GC ?= $(PC_REQUIRE_ACCEPTANCE_LEGACY_GC)
 test-acceptance:
-	$(TEST_ENV) GOFLAGS= GOENV=off GOWORK=off PC_ACCEPTANCE_BEADS_PROVIDER="$${PC_ACCEPTANCE_BEADS_PROVIDER-}" PC_ACCEPTANCE_BD_BIN="$${PC_ACCEPTANCE_BD_BIN-}" PC_ACCEPTANCE_LEGACY_GC_BIN="$${PC_ACCEPTANCE_LEGACY_GC_BIN-}" PC_ACCEPTANCE_TOPOLOGY_MATRIX="$(ACCEPTANCE_TOPOLOGY_MATRIX)" PC_REQUIRE_ACCEPTANCE_TOOLING="$(ACCEPTANCE_REQUIRE_TOOLING)" PC_REQUIRE_ACCEPTANCE_LEGACY_GC="$(ACCEPTANCE_REQUIRE_LEGACY_GC)" go test -tags acceptance_a -timeout $(ACCEPTANCE_TIMEOUT) $(ACCEPTANCE_GO_TEST_FLAGS) ./test/acceptance/...
+	$(TEST_ENV) GOFLAGS="$(GO_TRIMPATH)" GOENV=off GOWORK=off PC_ACCEPTANCE_BEADS_PROVIDER="$${PC_ACCEPTANCE_BEADS_PROVIDER-}" PC_ACCEPTANCE_BD_BIN="$${PC_ACCEPTANCE_BD_BIN-}" PC_ACCEPTANCE_LEGACY_GC_BIN="$${PC_ACCEPTANCE_LEGACY_GC_BIN-}" PC_ACCEPTANCE_TOPOLOGY_MATRIX="$(ACCEPTANCE_TOPOLOGY_MATRIX)" PC_REQUIRE_ACCEPTANCE_TOOLING="$(ACCEPTANCE_REQUIRE_TOOLING)" PC_REQUIRE_ACCEPTANCE_LEGACY_GC="$(ACCEPTANCE_REQUIRE_LEGACY_GC)" go test -tags acceptance_a -timeout $(ACCEPTANCE_TIMEOUT) $(ACCEPTANCE_GO_TEST_FLAGS) ./test/acceptance/...
 
 ## test-beads-topology-matrix: run the init topology matrix on its own.
 ## Every supported way to initialise a beads scope — proxied-local, direct-local,
@@ -671,7 +682,7 @@ BD_CONDITIONAL_RELEASE_TEST = TestBdStoreReleaseIfCurrentAgainstRealBd
 BD_CONDITIONAL_RELEASE_PKG = ./internal/beads
 test-bd-conditional-release-contract:
 	@command -v bd >/dev/null 2>&1 || (echo "Error: bd not found; cannot run the conditional-release contract" >&2; exit 1)
-	@listed=$$($(TEST_ENV) GOFLAGS= GOENV=off GOWORK=off go test -tags integration \
+	@listed=$$($(TEST_ENV) GOFLAGS="$(GO_TRIMPATH)" GOENV=off GOWORK=off go test -tags integration \
 		-list '^$(BD_CONDITIONAL_RELEASE_TEST)$$' $(BD_CONDITIONAL_RELEASE_PKG) 2>&1) || { \
 		printf '%s\n' "$$listed" >&2; \
 		echo "Error: could not list $(BD_CONDITIONAL_RELEASE_TEST) in $(BD_CONDITIONAL_RELEASE_PKG)" >&2; \
@@ -681,7 +692,7 @@ test-bd-conditional-release-contract:
 		echo "The -run selector below would match nothing, and this cell would pass having run no test." >&2; \
 		echo "Point BD_CONDITIONAL_RELEASE_TEST/_PKG at the row's current name and home." >&2; \
 		exit 1; }
-	$(TEST_ENV) PC_REQUIRE_BD_CONDITIONAL_RELEASE=1 GOFLAGS= GOENV=off GOWORK=off \
+	$(TEST_ENV) PC_REQUIRE_BD_CONDITIONAL_RELEASE=1 GOFLAGS="$(GO_TRIMPATH)" GOENV=off GOWORK=off \
 		go test -tags integration -timeout $(BD_CONDITIONAL_RELEASE_TIMEOUT) -count=1 \
 		-run '^$(BD_CONDITIONAL_RELEASE_TEST)$$' $(BD_CONDITIONAL_RELEASE_PKG)
 
@@ -791,7 +802,7 @@ test-integration-review-formulas-recovery-cover:
 
 ## test-integration-bdstore: run the bd store conformance shard in isolation
 test-integration-bdstore:
-	GOFLAGS= GOENV=off GOWORK=off ./scripts/test-integration-shard bdstore
+	GOFLAGS="$(GO_TRIMPATH)" GOENV=off GOWORK=off ./scripts/test-integration-shard bdstore
 
 ## test-integration-bdstore-cover: run the bdstore shard with a CI coverage profile
 test-integration-bdstore-cover:
@@ -1049,7 +1060,7 @@ dashboard-e2e-go:
 ## its seeded content with no React error boundary and no client-error POST. The
 ## Go webServer in playwright.config.ts launches the seeded fakesupervisor.
 dashboard-e2e-play: dashboard-build
-	cd test/dashport/cmd/fakesupervisor && go build -tags integration -o fakesupervisor .
+	cd test/dashport/cmd/fakesupervisor && go build $(GO_TRIMPATH) -tags integration -o fakesupervisor .
 	cd internal/api/dashboardspa/web && npm ci --silent
 	cd internal/api/dashboardspa/web/frontend && npm run test:e2e:install
 	cd internal/api/dashboardspa/web/frontend && npm run test:e2e

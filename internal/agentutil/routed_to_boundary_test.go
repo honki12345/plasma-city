@@ -8,10 +8,18 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
-// repoRoot returns the repository root by navigating from this file's location.
+// repoRoot returns the repository root. bazeltest.OverrideRoot covers
+// PC_TEST_REPO_ROOT, bazel runfiles and plain `go test` (walk up to go.mod),
+// which keeps this guard working under -trimpath, where runtime.Caller
+// reports a module path instead of an absolute file path.
 func repoRoot() string {
+	if root := bazeltest.OverrideRoot(); root != "" {
+		return root
+	}
 	_, filename, _, _ := runtime.Caller(0)
 	return filepath.Join(filepath.Dir(filename), "..", "..")
 }
