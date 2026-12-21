@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { SupervisorBead } from '../supervisor/beadReads';
 import {
+  buildMailReport,
   buildRequestReport,
+  changedKeys,
+  choicesFromBody,
   isQuestionSubject,
   isRequestCard,
-  parseReportCards,
+  parseReportVersions,
   pendingQuestion,
-  splitReportItems,
+  pendingSectionIndex,
+  stripCardIds,
+  toParagraphs,
+  type ReportVersion,
 } from './requestReport';
 
 function bead(id: string, metadata: Record<string, string>, extra: Partial<SupervisorBead> = {}): SupervisorBead {
@@ -21,148 +27,174 @@ function bead(id: string, metadata: Record<string, string>, extra: Partial<Super
   };
 }
 
-describe('splitReportItems', () => {
-  it('splits a 「·」-joined line into one item per line (훈기님: 줄바꿈 목록)', () => {
-    expect(splitReportItems('요청마다 보고서 한 편 · 이름은 쓰지 않음 · 다른 방향은 아래에 새 카드')).toEqual([
-      '요청마다 보고서 한 편',
-      '이름은 쓰지 않음',
-      '다른 방향은 아래에 새 카드',
-    ]);
-  });
+const V1 = {
+  v: 1,
+  at: '2026-12-21T05:00:00Z',
+  by: 'inbox.planner',
+  change: '처음 씀',
+  sections: [
+    { name: '무엇이 불편했나', text: '결정 메일만 봐서는 고를 수 없었습니다.\n\n메일이 접혀 있었습니다.' },
+    {
+      name: '지금 정할 것',
+      text: '보고서 모양을 골라 주세요.',
+      choices: [
+        { name: 'A', text: '문서 한 장', recommended: true },
+        { name: 'B', text: '판마다 쌓기', recommended: false },
+      ],
+      images: ['/city/.pc/mail-attachments/a.png'],
+    },
+  ],
+};
+const V2 = {
+  ...V1,
+  v: 2,
+  change: '바뀐 곳: 지금 정할 것에 안 3개',
+  sections: [
+    V1.sections[0],
+    { name: '지금까지 정한 것', text: '보고서 한 장으로 하기로 하셨습니다.' },
+    {
+      ...V1.sections[1],
+      choices: [...(V1.sections[1]?.choices ?? []), { name: 'C', text: '그림 보드', recommended: false }],
+    },
+  ],
+};
 
-  it('keeps a 「·」 inside brackets and splits on newlines and list marks', () => {
-    expect(splitReportItems('칸은 「조사 · 결정 · 결과물」\n- 버튼은 한 번 더 확인 · 글 칸은 열림')).toEqual([
-      '칸은 「조사 · 결정 · 결과물」',
-      '버튼은 한 번 더 확인',
-      '글 칸은 열림',
+describe('parseReportVersions', () => {
+  it('reads report.v1 … report.vN in order and splits text into paragraphs', () => {
+    const versions = parseReportVersions({
+      'report.version': '2',
+      'report.v2': JSON.stringify(V2),
+      'report.v1': JSON.stringify(V1),
+      'report.v3': '{not json',
+    });
+    expect(versions.map((v) => v.v)).toEqual([1, 2]);
+    expect(versions[0]?.sections[0]?.paragraphs).toEqual([
+      '결정 메일만 봐서는 고를 수 없었습니다.',
+      '메일이 접혀 있었습니다.',
     ]);
-  });
-
-  it('leaves an unspaced middle dot alone and drops empty items', () => {
-    expect(splitReportItems('A·B·C 세 안 모두 쓰지 않음\n\n')).toEqual(['A·B·C 세 안 모두 쓰지 않음']);
+    expect(versions[1]?.sections.map((s) => s.name)).toEqual(['무엇이 불편했나', '지금까지 정한 것', '지금 정할 것']);
+    expect(versions[1]?.sections[2]?.choices.map((c) => c.name)).toEqual(['A', 'B', 'C']);
   });
 });
 
-describe('parseReportCards', () => {
-  it('reads the agent-written cards, folded first and the new direction below', () => {
-    const cards = parseReportCards({
-      'report.cards': JSON.stringify([
-        {
-          title: '메일함 화면 배치 바꾸기',
-          state: 'folded',
-          note: '다른 방향으로',
-          research: '지금 메일함은 일마다 메일 한 통',
-          decision: ['A·B·C 세 안 모두 쓰지 않음'],
-          artifacts: [{ label: '시안 그림 4장', href: '/x/.pc/mail-attachments/a.png' }],
-        },
-        {
-          title: '요청마다 보고서 한 편으로 받기',
-          decision: '요청마다 보고서 한 편 · 칸 이름은 명사로',
-          artifacts: 'https://github.com/o/r/pull/7',
-        },
-        { title: '' },
-      ]),
-    });
-    expect(cards).toEqual([
-      {
-        title: '메일함 화면 배치 바꾸기',
-        folded: true,
-        note: '다른 방향으로',
-        research: ['지금 메일함은 일마다 메일 한 통'],
-        decision: ['A·B·C 세 안 모두 쓰지 않음'],
-        artifacts: [{ label: '시안 그림 4장', href: '/x/.pc/mail-attachments/a.png' }],
-      },
-      {
-        title: '요청마다 보고서 한 편으로 받기',
-        folded: false,
-        note: '',
-        research: [],
-        decision: ['요청마다 보고서 한 편', '칸 이름은 명사로'],
-        artifacts: [{ label: 'PR #7', href: 'https://github.com/o/r/pull/7' }],
-      },
+describe('changedKeys', () => {
+  it('marks only paragraphs the previous version did not have', () => {
+    const [v1, v2] = parseReportVersions({ 'report.v1': JSON.stringify(V1), 'report.v2': JSON.stringify(V2) }) as [
+      ReportVersion,
+      ReportVersion,
+    ];
+    expect(changedKeys(undefined, v1).size).toBe(0);
+    expect([...changedKeys(v1, v2)].map((k) => k.replace('\u0000', ' | '))).toEqual([
+      '지금까지 정한 것 | p:보고서 한 장으로 하기로 하셨습니다.',
+      '지금 정할 것 | c:C. 그림 보드',
     ]);
-  });
-
-  it('is null when missing or malformed', () => {
-    expect(parseReportCards({})).toBeNull();
-    expect(parseReportCards({ 'report.cards': '{nope' })).toBeNull();
-    expect(parseReportCards({ 'report.cards': '[]' })).toBeNull();
   });
 });
 
 describe('buildRequestReport', () => {
-  it('derives one card from what the request and its steps already record', () => {
-    const request = bead(
-      'ca-req',
-      { 'inbox.workflow': 'ca-wf', 'inbox.thread': 't-1' },
-      { external_ref: 'https://github.com/o/r/pull/9', updated_at: '2026-12-21T03:25:00Z' },
-    );
-    const steps = [
-      bead('ca-inv', { 'evidence.cause': '지금 메일함은 일마다 메일 한 통 · 줄씩 쌓임' }, { updated_at: '2026-12-21T02:10:00Z' }),
-      bead(
-        'ca-plan',
-        {
-          'ask.what': '메일함을 보고서 모양으로 바꿀 안',
-          'inbox.scope': '안 2 · 칸은 「조사 · 결정 · 결과물」',
-          'evidence.design': '/c/.pc/mail-attachments/plan2.png',
-        },
-        { updated_at: '2026-12-21T03:20:00Z' },
-      ),
-    ];
-    const report = buildRequestReport(request, steps);
-    expect(report.requestId).toBe('ca-req');
-    expect(report.updatedAt).toBe('2026-12-21T03:25:00Z');
-    expect(report.title).toBe('메일함을 보고서 모양으로 바꿀 안');
-    expect(report.cards).toEqual([
-      {
-        title: '메일함을 보고서 모양으로 바꿀 안',
-        folded: false,
-        note: '',
-        research: ['지금 메일함은 일마다 메일 한 통', '줄씩 쌓임'],
-        decision: ['안 2', '칸은 「조사 · 결정 · 결과물」'],
-        artifacts: [
-          { label: '시안 그림', href: '/c/.pc/mail-attachments/plan2.png' },
-          { label: 'PR #9', href: 'https://github.com/o/r/pull/9' },
-        ],
-      },
-    ]);
+  it('uses the request card title and the written versions', () => {
+    const req = bead('ca-req', { 'inbox.workflow': 'wf', 'report.v1': JSON.stringify(V1) }, { title: '메일 접기 제거' });
+    const r = buildRequestReport(req, []);
+    expect(r.title).toBe('메일 접기 제거');
+    expect(r.derived).toBe(false);
+    expect(r.versions).toHaveLength(1);
+    expect(pendingSectionIndex(r.versions[0]?.sections ?? [])).toBe(1);
   });
 
-  it('uses the agent-written cards when present', () => {
-    const request = bead('ca-req', {
-      'inbox.workflow': 'ca-wf',
-      'report.cards': JSON.stringify([{ title: '첫 방향', state: 'folded' }, { title: '둘째 방향' }]),
+  it('derives one page from the records when no version is written yet', () => {
+    const req = bead(
+      'ca-req',
+      {
+        'inbox.workflow': 'wf',
+        'inbox.scope': 'A안 문서 한 장 + 접기 없앰(ca-zhfyql PR #100과 맞춤) + 그림 그대로',
+      },
+      {
+        title: '메일 접기 제거와 시안 사진 누락 수정 요청',
+        description:
+          '메일: 훈기님 · 고칠 점 (ca-wisp-rkoxg)\n\n접어 놓지 마세요\n그냥 목록으로\n\n첨부: /city/.pc/mail-attachments/shot.png',
+        external_ref: 'https://github.com/o/r/pull/7',
+      },
+    );
+    const step = bead('st', { 'evidence.cause': '메일이 접힌 채로 나옴' });
+    const r = buildRequestReport(req, [step], {
+      question: '보고서 모양 고르기',
+      choices: [{ name: 'A', text: '문서 한 장', recommended: true }],
+      images: ['/city/.pc/mail-attachments/plan.png'],
     });
-    const report = buildRequestReport(request, []);
-    expect(report.cards.map((c) => [c.title, c.folded])).toEqual([
-      ['첫 방향', true],
-      ['둘째 방향', false],
-    ]);
-    expect(report.title).toBe('둘째 방향');
+    expect(r.derived).toBe(true);
+    const s = r.versions[0]?.sections ?? [];
+    expect(s.map((x) => x.name)).toEqual(['무엇이 불편했나', '알아본 것', '지금까지 정한 것', '만든 것', '지금 정할 것']);
+    expect(s[0]?.paragraphs).toEqual(['접어 놓지 마세요 그냥 목록으로']);
+    expect(s[0]?.images).toEqual(['/city/.pc/mail-attachments/shot.png']);
+    expect(s[2]?.paragraphs).toEqual(['A안 문서 한 장', '접기 없앰(PR #100과 맞춤)', '그림 그대로']);
+    expect(s[3]?.paragraphs).toEqual(['https://github.com/o/r/pull/7']);
+    expect(s[4]?.pending).toBe(true);
+    expect(s[4]?.images).toEqual(['/city/.pc/mail-attachments/plan.png']);
   });
 });
 
-describe('isRequestCard', () => {
-  it('is a request card only with a workflow or written report cards', () => {
-    expect(isRequestCard(bead('a', { 'inbox.workflow': 'wf' }))).toBe(true);
-    expect(isRequestCard(bead('b', { 'report.cards': '[{"title":"x"}]' }))).toBe(true);
-    expect(isRequestCard(bead('c', { 'inbox.thread': 't' }))).toBe(false);
-    expect(isRequestCard(null)).toBe(false);
+describe('buildMailReport', () => {
+  it('shapes an open question in a mail-only thread as a report with one 지금 정할 것 section', () => {
+    const r = buildMailReport([{ subject: '[결정] 시안선택: ca-x 탭 여백', created_at: 't1' }], {
+      question: '탭 여백',
+      choices: choicesFromBody('A. 8px ★\nB. 12px'),
+      images: ['/c/.pc/mail-attachments/a.png'],
+    });
+    expect(r?.title).toBe('탭 여백');
+    expect(r?.versions[0]?.sections.map((s) => s.name)).toEqual(['지금 정할 것']);
+    expect(r?.versions[0]?.sections[0]?.choices).toEqual([
+      { name: 'A', text: '8px', recommended: true },
+      { name: 'B', text: '12px', recommended: false },
+    ]);
+    expect(r?.versions[0]?.sections[0]?.images).toEqual(['/c/.pc/mail-attachments/a.png']);
+  });
+
+  it('is null when nothing is waiting for an answer', () => {
+    expect(buildMailReport([{ subject: 's', created_at: 't' }], null)).toBeNull();
+  });
+});
+
+describe('text helpers', () => {
+  it('toParagraphs joins lines and drops list marks', () => {
+    expect(toParagraphs('- 하나\n- 둘\n\n셋')).toEqual(['하나 둘', '셋']);
+  });
+
+  it('stripCardIds removes card numbers and empty brackets', () => {
+    expect(stripCardIds('고칠 점 (ca-wisp-rkoxg)')).toBe('고칠 점');
+    expect(stripCardIds('관련: ca-zhfyql · ca-a8i4rq 화면')).toBe('관련: 화면');
+  });
+
+  it('choicesFromBody reads 「A. …」 lines up to 좋은 점', () => {
+    expect(choicesFromBody('A. 세 칸 보고서 — 좋은 점: 짧음 ★추천\nB) 시간순')).toEqual([
+      { name: 'A', text: '세 칸 보고서', recommended: true },
+      { name: 'B', text: '시간순', recommended: false },
+    ]);
   });
 });
 
 describe('pendingQuestion', () => {
-  it('drops the 머리말 · 판정 · card id from a decision subject', () => {
-    expect(
-      pendingQuestion('[결정] 시안선택: ca-fhac1n 메일함을 보고서 모양으로 바꿀 안 — 어느 것으로 만들지'),
-    ).toBe('메일함을 보고서 모양으로 바꿀 안 — 어느 것으로 만들지');
-    expect(pendingQuestion('Re: [질문] 저장소모름: ca-x1 어느 저장소인가요')).toBe('어느 저장소인가요');
-    expect(pendingQuestion('그냥 제목')).toBe('그냥 제목');
+  it('drops the tag, verdict and card number from a decision subject', () => {
+    expect(pendingQuestion('Re: [결정] 시안선택: ca-x1 메일함을 어떻게 — 어느 것으로')).toBe('메일함을 어떻게 — 어느 것으로');
   });
 
-  it('tells question mail by its subject', () => {
-    expect(isQuestionSubject('[결정] 승인필요: ca-1 병합')).toBe(true);
-    expect(isQuestionSubject('Re: [질문] x')).toBe(true);
-    expect(isQuestionSubject('[알림] x')).toBe(false);
+  it('keeps other subjects with only Re: removed', () => {
+    expect(pendingQuestion('Re: 그냥 메일')).toBe('그냥 메일');
+  });
+});
+
+describe('isQuestionSubject', () => {
+  it('detects [결정]·[질문] mail', () => {
+    expect(isQuestionSubject('[결정] 승인필요: ca-x 병합')).toBe(true);
+    expect(isQuestionSubject('Re: [질문] 저장소모름: ca-x 어느 저장소')).toBe(true);
+    expect(isQuestionSubject('[알림] 끝남')).toBe(false);
+  });
+});
+
+describe('isRequestCard', () => {
+  it('is a request card when it carries a workflow or a written report', () => {
+    expect(isRequestCard(bead('a', { 'inbox.workflow': 'wf' }))).toBe(true);
+    expect(isRequestCard(bead('b', { 'report.version': '1' }))).toBe(true);
+    expect(isRequestCard(bead('c', {}))).toBe(false);
+    expect(isRequestCard(null)).toBe(false);
   });
 });

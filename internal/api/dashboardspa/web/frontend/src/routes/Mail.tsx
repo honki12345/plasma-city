@@ -93,11 +93,14 @@ import {
 import { ReplyButtons } from '../components/mail/ReplyButtons';
 import { RequestReport } from '../components/mail/RequestReport';
 import {
+  buildMailReport,
   buildRequestReport,
+  choicesFromBody,
   isQuestionSubject,
   isRequestCard,
   pendingQuestion,
   REQUEST_WORKFLOW_META_KEY,
+  type PendingQuestion,
 } from '../lib/requestReport';
 import { ShortcutKey, sendShortcutLabel } from '../components/mail/ShortcutKey';
 import {
@@ -522,10 +525,6 @@ export function MailPage() {
       });
     return () => ctl.abort();
   }, [reportWorkflow]);
-  const report = useMemo(
-    () => (reportCard === null ? null : buildRequestReport(reportCard, reportSteps)),
-    [reportCard, reportSteps],
-  );
   const replyTarget = useMemo<SupervisorMailItem | null>(() => {
     if (threadFor === null) return null;
     for (let i = threadItems.length - 1; i >= 0; i--) {
@@ -561,20 +560,41 @@ export function MailPage() {
       cancelled = true;
     };
   }, [replyTargetId, viewingAs.isOperator]);
-  // 보고서 맨 위 「정할 것」: 답 버튼이 있는(관문이 열린) 질문, 없으면 아직 답하지 않은 마지막 [결정]·[질문] 메일.
-  const reportQuestions = useMemo<string[]>(() => {
-    if (report === null || replyTarget === null) return [];
-    if (replyButtons !== null) return [pendingQuestion(replyTarget.subject)];
-    const newest = threadItems[threadItems.length - 1];
-    if (
-      newest !== undefined &&
-      newest.from.toLowerCase() !== owner &&
-      isQuestionSubject(newest.subject)
-    ) {
-      return [pendingQuestion(newest.subject)];
+  // 지금 정할 것(2026-12-21 A안 · ca-brxoax): 답 버튼이 있는(관문이 열린) 질문, 없으면 아직 답하지 않은 마지막 [결정]·[질문] 메일.
+  // 고를 안은 답 버튼의 안(없으면 메일 글의 「A. …」 줄)을 글로, 그림은 그 질문 메일에 붙은 것을 그대로.
+  const pending = useMemo<PendingQuestion | null>(() => {
+    if (replyTarget === null) return null;
+    let mail: SupervisorMailItem | null = null;
+    if (replyButtons !== null) mail = replyTarget;
+    else {
+      const newest = threadItems[threadItems.length - 1];
+      if (
+        newest !== undefined &&
+        newest.from.toLowerCase() !== owner &&
+        isQuestionSubject(newest.subject)
+      ) {
+        mail = newest;
+      }
     }
-    return [];
-  }, [owner, replyButtons, replyTarget, report, threadItems]);
+    if (mail === null) return null;
+    const fromButtons = (replyButtons?.choices ?? []).map((c) => ({
+      name: c.label,
+      text: c.note,
+      recommended: c.recommended,
+    }));
+    return {
+      question: pendingQuestion(mail.subject),
+      choices: fromButtons.length > 0 ? fromButtons : choicesFromBody(mail.body),
+      images: splitAttachments(mail.body).images.map((i) => i.path),
+    };
+  }, [owner, replyButtons, replyTarget, threadItems]);
+  // 요청 카드에 딸린 스레드는 그 요청의 보고서 한 장. 카드에 안 묶인 결정·질문 메일(mayor 가 묻는 것 등)도
+  // 같은 보고서 모양(지금 정할 것 칸 하나 + 메일 목록) — 답할 것이 없는 메일은 지금처럼 메일 그대로.
+  const report = useMemo(() => {
+    if (reportCard !== null) return buildRequestReport(reportCard, reportSteps, pending);
+    if (threadCard !== null) return null;
+    return buildMailReport(threadItems, pending);
+  }, [pending, reportCard, reportSteps, threadCard, threadItems]);
   /** Mail in the open thread still unread in the viewer's mailbox (the opened one included). */
   const unreadInThread = useCallback(
     (message: SupervisorMailItem): SupervisorMailItem[] => {
@@ -1460,10 +1480,11 @@ export function MailPage() {
                     {!archivedBox && replyBox}
                   </>
                 ) : report !== null ? (
-                  // 요청마다 보고서 한 편(안 2 · ca-fhac1n): 정할 것(맨 위) → 카드 → 주고받은 메일(접힘).
+                  // 요청마다 보고서 한 장(A안 · ca-brxoax): 늘 최신 판 → 답 칸 → 주고받은 메일(접지 않고 목록).
                   <RequestReport
+                    key={report.requestId || (threadFor.thread_id ?? threadFor.id)}
                     report={report}
-                    questions={reportQuestions}
+                    question={pending?.question ?? ''}
                     {...(archivedBox ? {} : { answerSlot: replyBox })}
                     mailCount={threadItems.length}
                     mail={

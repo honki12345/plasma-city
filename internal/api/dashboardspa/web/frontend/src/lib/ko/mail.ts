@@ -263,16 +263,18 @@ export const MAIL_REPLY_BUTTONS = {
 /** 요청마다 보고서 한 편(components/mail/RequestReport.tsx · 2026-12-21 안 2 · ca-fhac1n). */
 export const MAIL_REPORT = {
   region: '요청 보고서',
-  meta: (id: string, cards: number, at: string) => `요청 ${id} · 카드 ${cards}장 · ${at} 고침`,
-  pendingRegion: '정할 것',
-  pending: '정할 것',
-  cardsRegion: '보고서 카드',
+  turn: (question: string) => `훈기님 차례 — ${question}`,
+  firstVersion: '처음 쓴 판',
+  rewritten: (v: number) => `${v}번째로 고쳐 씀`,
+  changedCount: (n: number) => (n === 0 ? '바뀐 곳 없음' : `바뀐 곳 ${n}군데`),
+  changedTag: '+ 이번에 바뀜',
+  choices: '고를 안',
+  recommended: '★추천',
+  images: '그림',
+  imageOpen: '누르면 크게 봅니다',
+  imageAlt: (n: number) => `그림 ${n}`,
   replyRegion: '답장',
-  research: '조사',
-  decision: '결정',
-  artifacts: '결과물',
-  folded: '멈춤',
-  foldedWith: (note: string) => `멈춤 · ${note}`,
+  mailRegion: '주고받은 메일',
   mail: (n: number) => `주고받은 메일 ${n}통`,
 } as const;
 
