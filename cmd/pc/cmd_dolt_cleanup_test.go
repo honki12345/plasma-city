@@ -8,6 +8,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/honki12345/plasma-city/internal/config"
 	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
@@ -1296,6 +1297,86 @@ func TestRunDoltCleanup_SkipsNonDoltBackedRig(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("dolt-backed rig %+v missing from RigsProtected; got %+v", want, r.RigsProtected)
+	}
+}
+
+func TestRunDoltCleanup_SkipsCityBeadsRigWithoutMetadata(t *testing.T) {
+	// A rig registered with beads = "city" shares the city bead store: by
+	// design it has no .beads/metadata.json and no dolt database of its own.
+	// It MUST NOT become a rig-protection force_blocker for the missing
+	// metadata (that kept mol-dog-stale-db open and looping, ca-zib7an).
+	// A dolt-backed rig in the same city is still protected.
+	fs := fsys.NewFake()
+	fs.Files["/city/.beads/metadata.json"] = []byte(`{"dolt_database":"hq"}`)
+	fs.Files["/rigs/doltrig/.beads/metadata.json"] = []byte(`{"dolt_database":"doltrig_db"}`)
+
+	var stdout, stderr bytes.Buffer
+	opts := cleanupOptions{
+		Rigs: []resolverRig{
+			{Name: "city", Path: "/city", HQ: true},
+			{Name: "shared", Path: "/rigs/shared", CityBeads: true},
+			{Name: "doltrig", Path: "/rigs/doltrig"},
+		},
+		FS:                fs,
+		JSON:              true,
+		DiscoverProcesses: func() ([]DoltProcInfo, error) { return nil, nil },
+	}
+	code := runDoltCleanup(opts, &stdout, &stderr)
+	if code != 0 {
+		t.Fatalf("exit=%d, stderr=%s", code, stderr.String())
+	}
+	var r CleanupReport
+	if err := json.Unmarshal(stdout.Bytes(), &r); err != nil {
+		t.Fatalf("Unmarshal: %v\nstdout: %s", err, stdout.String())
+	}
+
+	if len(r.ForceBlockers) != 0 {
+		t.Fatalf("ForceBlockers = %+v, want none (city-beads rig must be skipped)", r.ForceBlockers)
+	}
+	if hasRigProtectionError(&r) {
+		t.Fatalf("unexpected rig-protection error for city-beads rig: %+v", r.Errors)
+	}
+	for _, rp := range r.RigsProtected {
+		if rp.Rig == "shared" {
+			t.Errorf("city-beads rig 'shared' must be skipped, but found in RigsProtected: %+v", rp)
+		}
+	}
+	for _, want := range []CleanupRigProtection{
+		{Rig: "city", DB: "hq"},
+		{Rig: "doltrig", DB: "doltrig_db"},
+	} {
+		found := false
+		for _, rp := range r.RigsProtected {
+			if rp == want {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("rig %+v missing from RigsProtected; got %+v", want, r.RigsProtected)
+		}
+	}
+}
+
+func TestLoadResolverRigs_MarksCityBeadsRigs(t *testing.T) {
+	cfg := &config.City{
+		Rigs: []config.Rig{
+			{Name: "own", Path: "/rigs/own"},
+			{Name: "shared", Path: "/rigs/shared", Beads: "city"},
+		},
+	}
+	rigs := loadResolverRigs("/city", cfg)
+	got := map[string]resolverRig{}
+	for _, r := range rigs {
+		got[r.Name] = r
+	}
+	if r, ok := got["own"]; !ok || r.CityBeads {
+		t.Errorf("rig 'own' = %+v (present=%v), want CityBeads=false", r, ok)
+	}
+	if r, ok := got["shared"]; !ok || !r.CityBeads {
+		t.Errorf("rig 'shared' = %+v (present=%v), want CityBeads=true", r, ok)
+	}
+	if len(rigs) == 0 || !rigs[0].HQ || rigs[0].CityBeads {
+		t.Errorf("first rig = %+v, want HQ city rig without CityBeads", rigs)
 	}
 }
 

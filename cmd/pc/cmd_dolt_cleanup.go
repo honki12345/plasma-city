@@ -1121,9 +1121,10 @@ func rigProtections(rigs []resolverRig, fs fsys.FS) ([]CleanupRigProtection, []r
 	for _, r := range orderRigsHQFirst(rigs) {
 		resolution := resolveRigDoltDatabase(r, fs)
 		if resolution.skip {
-			// Non-dolt-backed rig (e.g. mysql): not a dolt-cleanup target, so
+			// Non-dolt-backed rig (e.g. mysql, az-374) or a rig sharing the
+			// city bead store (beads = "city"): not a dolt-cleanup target, so
 			// omit it from rig protections. It is then neither counted as a
-			// force_blocker nor selected for forced drop/purge (az-374).
+			// force_blocker nor selected for forced drop/purge.
 			continue
 		}
 		out = append(out, CleanupRigProtection{Rig: r.Name, DB: resolution.name})
@@ -1187,11 +1188,16 @@ type rigDoltDatabaseResolution struct {
 	// skip is set when the rig declares a non-dolt backend (e.g. mysql) and
 	// therefore has no dolt database for dolt-cleanup to verify, drop, or
 	// purge. Such rigs are excluded from rig protections rather than being
-	// treated as a force_blocker for a missing dolt_database (az-374).
+	// treated as a force_blocker for a missing dolt_database (az-374). It is
+	// also set for rigs that share the city bead store (beads = "city"),
+	// which by design have no metadata.json and no dolt database of their own.
 	skip bool
 }
 
 func resolveRigDoltDatabase(r resolverRig, fs fsys.FS) rigDoltDatabaseResolution {
+	if r.CityBeads && !r.HQ {
+		return rigDoltDatabaseResolution{name: r.Name, skip: true}
+	}
 	if fs == nil {
 		return rigDoltDatabaseResolution{
 			name: r.Name,
@@ -1257,9 +1263,10 @@ func loadResolverRigs(cityPath string, cfg *config.City) []resolverRig {
 	})
 	for _, r := range rigs {
 		out = append(out, resolverRig{
-			Name: r.Name,
-			Path: r.Path,
-			HQ:   false,
+			Name:      r.Name,
+			Path:      r.Path,
+			HQ:        false,
+			CityBeads: r.UsesCityBeads(),
 		})
 	}
 	return out
