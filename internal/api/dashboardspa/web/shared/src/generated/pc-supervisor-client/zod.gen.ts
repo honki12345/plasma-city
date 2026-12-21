@@ -32,6 +32,9 @@ export const zAgentMapping = z.object({
 
 export const zAgentModelChoice = z.object({
     label: z.string(),
+    model: z.string().optional(),
+    reasoning: z.boolean().optional(),
+    thinking: z.string().optional(),
     value: z.string()
 });
 

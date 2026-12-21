@@ -21,8 +21,30 @@ type AgentModelMutator interface {
 
 // AgentModelChoice is one selectable model for an agent.
 type AgentModelChoice struct {
-	Value string `json:"value" doc:"Model id passed to the provider (e.g. claude-sonnet-5-5)."`
-	Label string `json:"label" doc:"Human label for the model."`
+	Value     string `json:"value" doc:"Model id passed to the provider (e.g. claude-sonnet-5-5, or gpt-6.3-astra:medium with a thinking level)."`
+	Label     string `json:"label" doc:"Human label for the model (without the thinking level)."`
+	Model     string `json:"model,omitempty" doc:"Model id without the thinking level; set on the choices of a model that offers thinking levels."`
+	Thinking  string `json:"thinking,omitempty" doc:"Thinking level appended to the model id (off, minimal, low, medium, high, xhigh, max); empty: the provider default."`
+	Reasoning bool   `json:"reasoning,omitempty" doc:"The model supports thinking levels."`
+}
+
+// piThinkingLevels are the thinking levels pi accepts as a ":<level>" suffix
+// on --model (pi --help: off, minimal, low, medium, high, xhigh, max).
+var piThinkingLevels = []string{"off", "minimal", "low", "medium", "high", "xhigh", "max"}
+
+// splitThinking splits "model:level" into the model id and a known thinking
+// level. Ids whose suffix is not a thinking level (gpt-oss:20b) stay whole.
+func splitThinking(value string) (model, thinking string) {
+	i := strings.LastIndex(value, ":")
+	if i <= 0 {
+		return value, ""
+	}
+	for _, level := range piThinkingLevels {
+		if value[i+1:] == level {
+			return value[:i], level
+		}
+	}
+	return value, ""
 }
 
 // AgentModelItem describes one agent's model setting.
@@ -181,23 +203,46 @@ func launchModel(rp *config.ResolvedProvider) (model, provider string) {
 
 // modelChoices merges the provider schema's model choices, the catalog's
 // models, and the agent's current/default model (so the selection always
-// shows what is set), without duplicates.
+// shows what is set), without duplicates. A catalog model that supports
+// thinking is followed by one choice per thinking level ("<id>:<level>"),
+// so one selection picks both the model and how hard it thinks.
 func modelChoices(rp *config.ResolvedProvider, provider string, catalog modelCatalogFunc, current ...string) []AgentModelChoice {
 	choices := []AgentModelChoice{}
 	seen := map[string]bool{}
-	add := func(value, label string) {
-		if value == "" || seen[value] {
+	labels := map[string]string{}
+	addChoice := func(c AgentModelChoice) {
+		if c.Value == "" || seen[c.Value] {
 			return
 		}
-		seen[value] = true
-		if label == "" {
-			label = value
+		seen[c.Value] = true
+		if c.Label == "" {
+			c.Label = c.Value
 		}
-		choices = append(choices, AgentModelChoice{Value: value, Label: label})
+		choices = append(choices, c)
+	}
+	add := func(value, label string) {
+		addChoice(AgentModelChoice{Value: value, Label: label})
 	}
 	if catalog != nil {
 		for _, c := range catalog(rp, provider) {
-			add(c.Value, c.Label)
+			if c.Value == "" {
+				continue
+			}
+			labels[c.Value] = c.Label
+			if !c.Reasoning {
+				add(c.Value, c.Label)
+				continue
+			}
+			addChoice(AgentModelChoice{Value: c.Value, Label: c.Label, Model: c.Value, Reasoning: true})
+			for _, level := range piThinkingLevels {
+				addChoice(AgentModelChoice{
+					Value:     c.Value + ":" + level,
+					Label:     c.Label,
+					Model:     c.Value,
+					Thinking:  level,
+					Reasoning: true,
+				})
+			}
 		}
 	}
 	if provider == "" {
@@ -211,7 +256,16 @@ func modelChoices(rp *config.ResolvedProvider, provider string, catalog modelCat
 		}
 	}
 	for _, v := range current {
-		add(v, "")
+		model, thinking := splitThinking(v)
+		if thinking == "" {
+			add(v, "")
+			continue
+		}
+		label := labels[model]
+		if label == "" {
+			label = model
+		}
+		addChoice(AgentModelChoice{Value: v, Label: label, Model: model, Thinking: thinking, Reasoning: true})
 	}
 	return choices
 }
@@ -245,8 +299,9 @@ func readPiModels(path, provider string) []AgentModelChoice {
 	var doc struct {
 		Providers map[string]struct {
 			Models []struct {
-				ID   string `json:"id"`
-				Name string `json:"name"`
+				ID        string `json:"id"`
+				Name      string `json:"name"`
+				Reasoning bool   `json:"reasoning"`
 			} `json:"models"`
 		} `json:"providers"`
 	}
@@ -262,7 +317,7 @@ func readPiModels(path, provider string) []AgentModelChoice {
 		if m.ID == "" {
 			continue
 		}
-		out = append(out, AgentModelChoice{Value: m.ID, Label: m.Name})
+		out = append(out, AgentModelChoice{Value: m.ID, Label: m.Name, Reasoning: m.Reasoning})
 	}
 	return out
 }

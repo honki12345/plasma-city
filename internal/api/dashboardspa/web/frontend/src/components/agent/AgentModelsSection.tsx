@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { SessionResponse } from 'gas-city-dashboard-shared/pc-supervisor';
+import type { AgentModelChoice, SessionResponse } from 'gas-city-dashboard-shared/pc-supervisor';
 import { READ_ONLY_CONTROL_TITLE, useReadOnly } from '../../contexts/ReadOnlyContext';
 import { useCachedData } from '../../hooks/useCachedData';
 import { AGENT_MODELS, agentRoleLabel } from '../../lib/ko/agents';
@@ -13,6 +13,9 @@ import {
 // 도시 설정(city.toml [[patches.agent]] option_defaults.model)에 바로 저장되고,
 // 새로 뜨는 세션부터 그 모델로 일한다. 일하는 세션은 하던 카드를 끝낼 때까지 그대로
 // 둔다(컨트롤러의 설정 바뀜 처리가 일 없는 세션만 내린다).
+// 추론 정도(ca-o5vdv0 · 훈기님 안 B): 추론을 하는 모델은 같은 칸에서 「GPT 6.3 Astra · 보통」처럼
+// 모델과 추론 정도를 함께 고른다. 값은 pi가 읽는 「모델:단계」(gpt-6.3-astra:medium)로 저장되고,
+// 목록은 모델마다 묶음(optgroup)으로 나눈다.
 
 const ROLE_ORDER = ['접수', '조사', '기획', '구현', '검증', '리뷰', '병합', 'mayor', '감독'];
 
@@ -24,10 +27,47 @@ export function shortModelLabel(label: string): string {
     .trim();
 }
 
+type ModelChoice = AgentModelChoice;
+
+/** 「GPT 6.3 Astra · 보통」. 추론을 하는 모델은 단계 이름(없으면 「기본」)을 붙인다. */
+export function choiceLabel(choice: ModelChoice): string {
+  const name = shortModelLabel(choice.label);
+  if (choice.thinking) {
+    return `${name} · ${AGENT_MODELS.thinking[choice.thinking] ?? choice.thinking}`;
+  }
+  return choice.reasoning ? `${name} · ${AGENT_MODELS.thinkingDefault}` : name;
+}
+
 function modelLabel(item: SupervisorAgentModel, value: string | undefined): string {
   if (!value) return '';
   const choice = (item.choices ?? []).find((c) => c.value === value);
-  return shortModelLabel(choice?.label ?? value);
+  return choice ? choiceLabel(choice) : shortModelLabel(value);
+}
+
+interface ChoiceGroup {
+  /** 추론 단계 묶음이면 모델 이름, 아니면 undefined(묶지 않는 한 줄). */
+  label?: string;
+  choices: ModelChoice[];
+}
+
+/** 같은 모델의 추론 단계들을 한 묶음으로. 순서는 받은 그대로. */
+export function groupChoices(choices: readonly ModelChoice[]): ChoiceGroup[] {
+  const groups: ChoiceGroup[] = [];
+  const byModel = new Map<string, ChoiceGroup>();
+  for (const choice of choices) {
+    if (!choice.reasoning || !choice.model) {
+      groups.push({ choices: [choice] });
+      continue;
+    }
+    let group = byModel.get(choice.model);
+    if (group === undefined) {
+      group = { label: shortModelLabel(choice.label), choices: [] };
+      byModel.set(choice.model, group);
+      groups.push(group);
+    }
+    group.choices.push(choice);
+  }
+  return groups;
 }
 
 function roleOrder(item: SupervisorAgentModel): number {
@@ -132,11 +172,20 @@ export function AgentModelsSection({ sessions }: { sessions: readonly SessionRes
                   className="min-w-[10rem] rounded border border-rule bg-transparent px-2 py-1 text-body text-fg focus-mark cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {(item.model ?? '') === '' && <option value="">·</option>}
-                  {(item.choices ?? []).map((choice) => (
-                    <option key={choice.value} value={choice.value}>
-                      {shortModelLabel(choice.label)}
-                    </option>
-                  ))}
+                  {groupChoices(item.choices ?? []).map((group) => {
+                    const options = group.choices.map((choice) => (
+                      <option key={choice.value} value={choice.value}>
+                        {choiceLabel(choice)}
+                      </option>
+                    ));
+                    return group.label === undefined ? (
+                      options[0]
+                    ) : (
+                      <optgroup key={`group:${group.choices[0]?.model}`} label={group.label}>
+                        {options}
+                      </optgroup>
+                    );
+                  })}
                 </select>
               </li>
             );

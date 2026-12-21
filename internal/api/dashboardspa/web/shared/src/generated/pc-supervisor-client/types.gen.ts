@@ -52,11 +52,23 @@ export type AgentMapping = {
 
 export type AgentModelChoice = {
     /**
-     * Human label for the model.
+     * Human label for the model (without the thinking level).
      */
     label: string;
     /**
-     * Model id passed to the provider (e.g. claude-sonnet-5-5).
+     * Model id without the thinking level; set on the choices of a model that offers thinking levels.
+     */
+    model?: string;
+    /**
+     * The model supports thinking levels.
+     */
+    reasoning?: boolean;
+    /**
+     * Thinking level appended to the model id (off, minimal, low, medium, high, xhigh, max); empty: the provider default.
+     */
+    thinking?: string;
+    /**
+     * Model id passed to the provider (e.g. claude-sonnet-5-5, or gpt-6.3-astra:medium with a thinking level).
      */
     value: string;
 };

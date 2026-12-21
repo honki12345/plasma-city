@@ -990,10 +990,19 @@ type AgentMapping struct {
 
 // AgentModelChoice defines model for AgentModelChoice.
 type AgentModelChoice struct {
-	// Label Human label for the model.
+	// Label Human label for the model (without the thinking level).
 	Label string `json:"label"`
 
-	// Value Model id passed to the provider (e.g. claude-sonnet-5-5).
+	// Model Model id without the thinking level; set on the choices of a model that offers thinking levels.
+	Model *string `json:"model,omitempty"`
+
+	// Reasoning The model supports thinking levels.
+	Reasoning *bool `json:"reasoning,omitempty"`
+
+	// Thinking Thinking level appended to the model id (off, minimal, low, medium, high, xhigh, max); empty: the provider default.
+	Thinking *string `json:"thinking,omitempty"`
+
+	// Value Model id passed to the provider (e.g. claude-sonnet-5-5, or gpt-6.3-astra:medium with a thinking level).
 	Value string `json:"value"`
 }
 
