@@ -971,7 +971,7 @@ describe('MailPage supervisor reads', () => {
     renderMailPage();
 
     fireEvent.click(await screen.findByRole('button', { name: MAIL.compose }));
-    fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.to), { target: { value: 'mayor' } });
+    // 받는 사람은 새 메일을 열면 골라져 있는 mayor(ca-0fpck · 직접 입력 없이 칩 그대로 · ca-oh1ip3).
     fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.subject), { target: { value: 'status' } });
     fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.body), { target: { value: 'all green' } });
     fireEvent.click(screen.getByRole('button', { name: MAIL_COMPOSE.send }));
@@ -981,7 +981,7 @@ describe('MailPage supervisor reads', () => {
       method: 'POST',
       url: '/v0/city/test-city/mail',
       body: {
-        to: 'mayor',
+        to: 'inbox.mayor',
         subject: 'status',
         body: 'all green',
         // notify: the recipient gets its turn now (pc mail send --notify).
@@ -2253,7 +2253,7 @@ describe('MailPage conversation urgency and topic tags (plasmacity ca-b69dn)', (
       target: { value: '배포' },
     });
     fireEvent.click(within(picker).getByRole('option', { name: MAIL_TAGS.create('배포') }));
-    fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.to), { target: { value: 'mayor' } });
+    // 받는 사람은 새 메일을 열면 골라져 있는 mayor(ca-0fpck · 직접 입력 없이 칩 그대로 · ca-oh1ip3).
     fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.body), { target: { value: 'all green' } });
     fireEvent.click(screen.getByRole('button', { name: MAIL_COMPOSE.send }));
     await waitFor(() =>
