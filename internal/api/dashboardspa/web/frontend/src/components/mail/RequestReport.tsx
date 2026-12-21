@@ -14,10 +14,11 @@ import { MailLinkedText } from './MailLinkedText';
 
 /**
  * 요청마다 보고서 한 장 — 늘 최신인 문서(2026-12-21 훈기님 A안 · ca-brxoax).
- * 위에서 아래로: (훈기님 차례면) 맨 위 띠 → 제목 · 「N번째로 고쳐 씀 · 바뀐 곳 N군데」 →
+ * 위에서 아래로: 제목 · 「N번째로 고쳐 씀 · 바뀐 곳 N군데」 →
  * 칸마다 문단(이번에 바뀐 문단은 파란 줄) · 지금 정할 것은 고를 안 A·B·C …를 글로 · 그림은 있는 그대로(누르면 크게) →
  * 답 칸 → 주고받은 메일(접지 않고 목록).
  * 옛 판 보기는 없다(2026-12-21 훈기님 「판 히스토리 남겨둘 필요 없음」) — 앞 판은 바뀐 곳 짚기에만 쓴다.
+ * 맨 위 「훈기님 차례 — …」 띠는 뺐다(2026-12-21 훈기님 · ca-jgi5o6) — 정할 것은 「지금 정할 것」 칸(굵은 테두리 · 답 칸)이 보여 준다.
  */
 export function RequestReport({
   report,
@@ -27,7 +28,7 @@ export function RequestReport({
   mail,
 }: {
   report: Report;
-  /** 지금 정할 것 한 줄(훈기님 차례). 비면 맨 위 띠가 없고 답 칸은 맨 아래. */
+  /** 지금 정할 것 한 줄(훈기님 차례). 있으면 답 칸이 「지금 정할 것」 칸 안에, 비면 맨 아래. */
   question: string;
   /** 답 버튼 · 글 칸 · 보내기. */
   answerSlot?: ReactNode;
@@ -43,16 +44,6 @@ export function RequestReport({
 
   return (
     <article aria-label={T.region} className="space-y-4">
-      {question !== '' && (
-        // 훈기님 차례 — 무엇을 고를지 맨 위 한 줄.
-        <p
-          data-report-turn=""
-          className="rounded-md bg-accent px-4 py-2.5 text-body font-semibold text-surface [overflow-wrap:anywhere]"
-        >
-          {T.turn(question)}
-        </p>
-      )}
-
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <h2 className="text-title font-semibold text-fg [overflow-wrap:anywhere]">{report.title}</h2>

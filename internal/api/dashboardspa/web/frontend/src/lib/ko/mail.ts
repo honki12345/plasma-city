@@ -276,7 +276,6 @@ export const MAIL_REPLY_BUTTONS = {
 /** 요청마다 보고서 한 편(components/mail/RequestReport.tsx · 2026-12-21 안 2 · ca-fhac1n). */
 export const MAIL_REPORT = {
   region: '요청 보고서',
-  turn: (question: string) => `훈기님 차례 — ${question}`,
   firstVersion: '처음 쓴 판',
   rewritten: (v: number) => `${v}번째로 고쳐 씀`,
   changedCount: (n: number) => (n === 0 ? '바뀐 곳 없음' : `바뀐 곳 ${n}군데`),
