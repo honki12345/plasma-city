@@ -50,6 +50,8 @@ const threadAttrs = new Map<string, FakeThreadAttrs>();
 // Extra metadata on thread-direct's card (tc-42) and the workflow steps a request card's report reads (ca-fhac1n).
 let threadCardMeta: Record<string, string> = {};
 let workflowSteps: Record<string, unknown>[] = [];
+// Open human gates the bead list returns for type=gate&status=open (ca-wqgjg1).
+let openGates: Record<string, unknown>[] = [];
 
 function applyReadState(item: Record<string, unknown>): Record<string, unknown> {
   const id = item.id as string;
@@ -355,6 +357,9 @@ function stubFetch() {
           ...bead,
         });
       }
+      if (url.startsWith('/v0/city/test-city/beads?') && url.includes('type=gate')) {
+        return jsonResponse({ items: openGates, total: openGates.length });
+      }
       // The open thread's card: the bead whose inbox.thread names it.
       if (url.startsWith('/v0/city/test-city/beads?') && url.includes('pc.root_bead_id')) {
         return jsonResponse({ items: workflowSteps, total: workflowSteps.length });
@@ -472,6 +477,7 @@ beforeEach(() => {
   threadAttrs.clear();
   threadCardMeta = {};
   workflowSteps = [];
+  openGates = [];
   invalidate('mail');
   stubFetch();
 });
@@ -603,6 +609,47 @@ describe('MailPage supervisor reads', () => {
     expect(screen.getByText('already answered question')).toBeTruthy();
     expect(screen.getByText('worker firehose noise')).toBeTruthy();
     expect(screen.queryByText('already read note')).toBeNull();
+  });
+
+  it('keeps a read decision mail in 「답할 메일만」 while its human gate is open (ca-wqgjg1)', async () => {
+    extraInboxMail.push(
+      {
+        id: 'mail-decision-read',
+        from: 'inbox__planner-ca-wisp-qri8a',
+        to: 'human',
+        subject: '[결정] 시안선택: waiting decision',
+        read: true,
+        created_at: '2026-06-01T09:55:00Z',
+        thread_id: 'thread-decision',
+      },
+      {
+        id: 'mail-decision-done',
+        from: 'inbox__planner-ca-wisp-qri8a',
+        to: 'human',
+        subject: '[결정] 시안선택: decided already',
+        read: true,
+        created_at: '2026-06-01T09:54:00Z',
+        thread_id: 'thread-decision-done',
+      },
+    );
+    openGates = [
+      {
+        id: 'gate-open',
+        status: 'open',
+        issue_type: 'gate',
+        metadata: { 'wait.mail': 'mail-decision-read' },
+      },
+    ];
+    renderMailPage();
+
+    await screen.findByText('direct supervisor inbox');
+    fireEvent.click(screen.getByRole('switch', { name: MAIL.answerOnly }));
+
+    expect(await screen.findByText('[결정] 시안선택: waiting decision')).toBeTruthy();
+    // A read decision whose gate is no longer open leaves like any read mail.
+    expect(screen.queryByText('[결정] 시안선택: decided already')).toBeNull();
+    expect(screen.getByText('direct supervisor inbox')).toBeTruthy();
+    expect(screen.queryByText('already answered question')).toBeNull();
   });
 
   it('tells how to see everything when 「답할 메일만」 leaves nothing, and turns it off on another box (ca-zhfyql)', async () => {
@@ -1307,13 +1354,17 @@ describe('MailPage supervisor reads', () => {
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
     const report = await screen.findByRole('article', { name: MAIL_REPORT.region });
     await waitFor(() =>
-      expect(fetchCalls.some((c) => decodeURIComponent(c.url).includes('pc.root_bead_id=wf-1'))).toBe(true),
+      expect(
+        fetchCalls.some((c) => decodeURIComponent(c.url).includes('pc.root_bead_id=wf-1')),
+      ).toBe(true),
     );
 
     // 정할 것은 보고서 맨 위 — 카드보다 앞, 답 버튼·글 칸이 그 안에.
     const pending = await within(report).findByRole('region', { name: MAIL_REPORT.pendingRegion });
     expect(pending.textContent).toContain('direct supervisor inbox');
-    expect(await within(pending).findByRole('region', { name: MAIL_REPLY_BUTTONS.region })).toBeTruthy();
+    expect(
+      await within(pending).findByRole('region', { name: MAIL_REPLY_BUTTONS.region }),
+    ).toBeTruthy();
     expect(within(pending).getByLabelText(MAIL.reply)).toBeTruthy();
     const cards = within(report).getByRole('list', { name: MAIL_REPORT.cardsRegion });
     expect(pending.compareDocumentPosition(cards) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1326,7 +1377,11 @@ describe('MailPage supervisor reads', () => {
     expect(items[0]?.textContent).toContain('A·B·C 세 안 모두 쓰지 않음');
     const second = items[1] as HTMLElement;
     expect(second.getAttribute('data-folded')).toBe('false');
-    expect(within(second).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    expect(
+      within(second)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([
       '요청마다 보고서 한 편',
       '칸 이름은 명사로',
       '다른 방향은 아래에 새 카드',
@@ -1356,7 +1411,10 @@ describe('MailPage supervisor reads', () => {
   });
 
   it('fills the report card from the workflow steps when the agents wrote no cards, reply box below', async () => {
-    threadCardMeta = { 'inbox.workflow': 'wf-1', 'inbox.scope': '안 2 · 칸은 「조사 · 결정 · 결과물」' };
+    threadCardMeta = {
+      'inbox.workflow': 'wf-1',
+      'inbox.scope': '안 2 · 칸은 「조사 · 결정 · 결과물」',
+    };
     workflowSteps = [
       {
         id: 'st-inv',
@@ -1364,7 +1422,11 @@ describe('MailPage supervisor reads', () => {
         status: 'closed',
         issue_type: 'task',
         created_at: '2026-06-01T09:00:00Z',
-        metadata: { 'pc.root_bead_id': 'wf-1', 'pc.step_id': 'investigate-work', 'evidence.cause': '메일이 줄씩 쌓임' },
+        metadata: {
+          'pc.root_bead_id': 'wf-1',
+          'pc.step_id': 'investigate-work',
+          'evidence.cause': '메일이 줄씩 쌓임',
+        },
       },
     ];
     renderMailPage();
@@ -1373,10 +1435,11 @@ describe('MailPage supervisor reads', () => {
     const report = await screen.findByRole('article', { name: MAIL_REPORT.region });
     await within(report).findByText('메일이 줄씩 쌓임');
     const card = report.querySelector('[data-report-card]') as HTMLElement;
-    expect(within(card).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      '안 2',
-      '칸은 「조사 · 결정 · 결과물」',
-    ]);
+    expect(
+      within(card)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['안 2', '칸은 「조사 · 결정 · 결과물」']);
     // 정할 것이 없으면 맨 위 상자 없이 답장 칸만 카드 아래에.
     expect(within(report).queryByRole('region', { name: MAIL_REPORT.pendingRegion })).toBeNull();
     const reply = within(report).getByRole('region', { name: MAIL_REPORT.replyRegion });

@@ -255,6 +255,65 @@ describe('supervisor mail reads', () => {
     expect(mailThread).not.toHaveBeenCalled();
   });
 
+  it('reports the question mails of open human gates as awaiting, read or not (ca-wqgjg1)', async () => {
+    const listMail = vi.fn(async () => ({
+      items: [
+        mail({
+          id: 'decision',
+          from: 'inbox__planner-x',
+          to: 'human',
+          read: true,
+          thread_id: 't1',
+        }),
+        mail({ id: 'plain', from: 'mayor', to: 'human', read: true, thread_id: 't2' }),
+      ],
+      total: 2,
+    }));
+    const listBeads = vi.fn(async () => ({
+      items: [
+        { id: 'gate-1', status: 'open', metadata: { 'wait.mail': 'decision' } },
+        { id: 'gate-2', status: 'open', metadata: { 'wait.kind': 'timer' } },
+        { id: 'gate-3', status: 'closed', metadata: { 'wait.mail': 'plain' } },
+      ],
+      total: 3,
+    }));
+    setSupervisorApiForTests({
+      ...baseApi,
+      listMail,
+      listBeads: listBeads as unknown as SupervisorApi['listBeads'],
+    });
+
+    const result = await listSupervisorMail('inbox', 'stephanie', operator);
+
+    expect(listBeads).toHaveBeenCalledWith('test-city', {
+      type: 'gate',
+      status: 'open',
+      limit: 1000,
+    });
+    expect(result.awaiting_ids).toEqual(['decision']);
+  });
+
+  it('leaves awaiting_ids out when the gate read fails, and skips it outside the inbox (ca-wqgjg1)', async () => {
+    const listMail = vi.fn(async () => ({ items: [mail({ id: 'a' })], total: 1 }));
+    const listBeads = vi.fn(async () => {
+      throw new Error('boom');
+    });
+    setSupervisorApiForTests({
+      ...baseApi,
+      listMail,
+      listBeads: listBeads as unknown as SupervisorApi['listBeads'],
+    });
+
+    const inbox = await listSupervisorMail('inbox', 'stephanie', operator);
+    expect(inbox.items.map((m) => m.id)).toEqual(['a']);
+    expect(inbox.awaiting_ids).toBeUndefined();
+
+    listBeads.mockClear();
+    const sent = await listSupervisorMail('sent', 'stephanie', operator);
+    expect(sent.awaiting_ids).toBeUndefined();
+    expect(listBeads).not.toHaveBeenCalled();
+  });
+
   it('still lists unread mail when the status=all read fails', async () => {
     const listMail = vi.fn(async (_city: string, query?: { status?: string }) => {
       if (query?.status === 'all') throw new Error('boom');
