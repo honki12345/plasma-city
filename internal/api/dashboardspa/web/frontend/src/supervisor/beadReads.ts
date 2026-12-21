@@ -290,21 +290,34 @@ export async function findSupervisorThreadCard(
   const cityName = activeCityOrThrow('find thread card');
   const list = await supervisorApi().listBeads(
     cityName,
-    { metadata: `${CARD_THREAD_META_KEY}=${threadId}`, all: true, limit: 20 },
+    // 단계·[답장] 카드가 같은 스레드에 쌓이므로 넉넉히 읽는다(요청 카드가 잘리지 않게 · ca-fhac1n).
+    { metadata: `${CARD_THREAD_META_KEY}=${threadId}`, all: true, limit: 200 },
     signal,
   );
-  const matches = (list.items ?? []).filter(
-    (bead) => bead.metadata?.[CARD_THREAD_META_KEY] === threadId,
+  return pickThreadCard(
+    (list.items ?? []).filter((bead) => bead.metadata?.[CARD_THREAD_META_KEY] === threadId),
   );
-  // 단계 카드(pc.step_id)도 같은 inbox.thread 를 적는다 — 요청 카드를 먼저 고른다(ca-fhac1n).
-  const requests = matches.filter((bead) => !bead.metadata?.['pc.step_id']);
-  return (
-    requests.find((bead) => bead.status !== 'closed') ??
-    requests[0] ??
-    matches.find((bead) => bead.status !== 'closed') ??
-    matches[0] ??
-    null
-  );
+}
+
+/**
+ * 같은 inbox.thread 를 적은 카드들 중 대화의 주인 카드를 고른다(ca-fhac1n).
+ * 단계 카드(pc.step_id)와 [답장] 카드(inbox.kind=thread-reply)도 같은 스레드를 적으므로
+ * 순서표가 딸린 요청 카드(inbox.workflow) → 단계·[답장]이 아닌 카드 → 아무 카드 순으로,
+ * 각 단계 안에서는 열린 카드를 먼저 고른다.
+ */
+export function pickThreadCard(matches: ReadonlyArray<SupervisorBead>): SupervisorBead | null {
+  const isStepOrReply = (bead: SupervisorBead) =>
+    Boolean(bead.metadata?.['pc.step_id']) || bead.metadata?.['inbox.kind'] === 'thread-reply';
+  const tiers = [
+    matches.filter((bead) => Boolean(bead.metadata?.['inbox.workflow']) && !isStepOrReply(bead)),
+    matches.filter((bead) => !isStepOrReply(bead)),
+    [...matches],
+  ];
+  for (const tier of tiers) {
+    const pick = tier.find((bead) => bead.status !== 'closed') ?? tier[0];
+    if (pick !== undefined) return pick;
+  }
+  return null;
 }
 
 /** 한 순서표(inbox.workflow)의 단계 카드들 — 요청 보고서의 조사·결정·결과물을 채운다(ca-fhac1n). */
