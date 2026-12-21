@@ -14,6 +14,8 @@ export interface TableColumn<T> {
   render: (row: T) => ReactNode;
   className?: string;
   align?: 'left' | 'right';
+  /** Direction of the first click on this header (default 'asc'). A time column usually wants 'desc' (newest first). */
+  firstSortDir?: SortDir;
 }
 
 type SortDir = 'asc' | 'desc';
@@ -63,7 +65,9 @@ export function Table<T>({
 
   const toggleSort = (key: string) => {
     setSort((cur) => {
-      if (cur?.key !== key) return { key, dir: 'asc' };
+      if (cur?.key !== key) {
+        return { key, dir: columns.find((c) => c.key === key)?.firstSortDir ?? 'asc' };
+      }
       return { key, dir: cur.dir === 'asc' ? 'desc' : 'asc' };
     });
   };
