@@ -746,6 +746,11 @@ describe('MailPage supervisor reads', () => {
     expect(within(panel).queryByRole('button', { name: MAIL.archive })).toBeNull();
     expect(within(panel).queryByRole('button', { name: MAIL.markRead })).toBeNull();
     expect(within(panel).queryByRole('button', { name: MAIL.markUnread })).toBeNull();
+
+    // 보관함에서는 단축키 A도 아무 일도 하지 않는다(ca-qtnkng).
+    fireEvent.keyDown(window, { key: 'a', code: 'KeyA' });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchCalls.some((c) => c.url.endsWith('/archive'))).toBe(false);
   });
 
   it('drags the open mail wider with the divider keys and remembers the width (ca-a8i4rq)', async () => {
@@ -1225,6 +1230,43 @@ describe('MailPage supervisor reads', () => {
         gcRequest: 'dashboard',
       });
     });
+  });
+
+  it('archives the opened mail with the A shortcut, but not while typing (ca-qtnkng)', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    const archive = await screen.findByRole('button', { name: MAIL.archive });
+    expect(archive.getAttribute('aria-keyshortcuts')).toBe('A');
+    expect(archive.getAttribute('title')).toBe(MAIL.archiveTitle);
+    expect(archive.querySelector('kbd')?.textContent).toBe('A');
+
+    // 답장 칸에 a를 치면 글자일 뿐이다. Cmd+A(모두 고르기)도 아니다.
+    fireEvent.keyDown(await screen.findByLabelText(MAIL.reply), { key: 'a', code: 'KeyA' });
+    fireEvent.keyDown(window, { key: 'a', code: 'KeyA', metaKey: true });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/archive'))).toBe(false);
+
+    // 한글 자판(ㅁ)이어도 같은 자리 키면 보관한다.
+    fireEvent.keyDown(window, { key: 'ㅁ', code: 'KeyA' });
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/mail/mail-inbox/archive',
+        body: undefined,
+        gcRequest: 'dashboard',
+      });
+    });
+  });
+
+  it('does not archive with the A shortcut in read-only mode (ca-qtnkng)', async () => {
+    renderMailPage('/mail', { readOnly: true });
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    await screen.findByRole('button', { name: MAIL.archive });
+
+    fireEvent.keyDown(window, { key: 'a', code: 'KeyA' });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchCalls.some((c) => c.url.endsWith('/archive'))).toBe(false);
   });
 
   it('keeps a half-written reply when the mail is closed and opened again', async () => {

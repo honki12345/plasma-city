@@ -143,6 +143,7 @@ export const MAIL = {
   loadingThread: '대화 불러오는 중',
   threadFailed: '대화 불러오기 실패',
   archive: '보관',
+  archiveTitle: '보관 · 단축키 A · 보관함으로 옮기면 되돌릴 수 없어요',
   archiving: '보관하는 중',
   reply: '답장',
   replying: '답장 보내는 중',
