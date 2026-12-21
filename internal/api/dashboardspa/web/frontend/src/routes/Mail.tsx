@@ -87,9 +87,18 @@ import {
 import {
   fetchSupervisorBead,
   findSupervisorThreadCard,
+  listSupervisorWorkflowSteps,
   type SupervisorBead,
 } from '../supervisor/beadReads';
 import { ReplyButtons } from '../components/mail/ReplyButtons';
+import { RequestReport } from '../components/mail/RequestReport';
+import {
+  buildRequestReport,
+  isQuestionSubject,
+  isRequestCard,
+  pendingQuestion,
+  REQUEST_WORKFLOW_META_KEY,
+} from '../lib/requestReport';
 import { ShortcutKey, sendShortcutLabel } from '../components/mail/ShortcutKey';
 import {
   parseReplyButtons,
@@ -471,6 +480,28 @@ export function MailPage() {
       });
     return () => ctl.abort();
   }, [openThreadId]);
+  // 요청마다 보고서 한 편(2026-12-21 안 2 · ca-fhac1n): 스레드가 요청 카드에 딸렸으면 그 순서표의
+  // 단계 카드를 읽어 조사·결정·결과물을 채운다. 못 읽으면 요청 카드만으로 그린다.
+  const reportCard = isRequestCard(threadCard) ? threadCard : null;
+  const reportWorkflow = reportCard?.metadata?.[REQUEST_WORKFLOW_META_KEY]?.trim() ?? '';
+  const [reportSteps, setReportSteps] = useState<SupervisorBead[]>([]);
+  useEffect(() => {
+    setReportSteps([]);
+    if (reportWorkflow === '') return;
+    const ctl = new AbortController();
+    listSupervisorWorkflowSteps(reportWorkflow, ctl.signal)
+      .then((steps) => {
+        if (!ctl.signal.aborted) setReportSteps(steps);
+      })
+      .catch(() => {
+        // 단계 카드를 못 읽으면 요청 카드에 적힌 것만 보인다.
+      });
+    return () => ctl.abort();
+  }, [reportWorkflow]);
+  const report = useMemo(
+    () => (reportCard === null ? null : buildRequestReport(reportCard, reportSteps)),
+    [reportCard, reportSteps],
+  );
   const replyTarget = useMemo<SupervisorMailItem | null>(() => {
     if (threadFor === null) return null;
     for (let i = threadItems.length - 1; i >= 0; i--) {
@@ -506,6 +537,16 @@ export function MailPage() {
       cancelled = true;
     };
   }, [replyTargetId, viewingAs.isOperator]);
+  // 보고서 맨 위 「정할 것」: 답 버튼이 있는(관문이 열린) 질문, 없으면 아직 답하지 않은 마지막 [결정]·[질문] 메일.
+  const reportQuestions = useMemo<string[]>(() => {
+    if (report === null || replyTarget === null) return [];
+    if (replyButtons !== null) return [pendingQuestion(replyTarget.subject)];
+    const newest = threadItems[threadItems.length - 1];
+    if (newest !== undefined && newest.from.toLowerCase() !== owner && isQuestionSubject(newest.subject)) {
+      return [pendingQuestion(newest.subject)];
+    }
+    return [];
+  }, [owner, replyButtons, replyTarget, report, threadItems]);
   /** Mail in the open thread still unread in the viewer's mailbox (the opened one included). */
   const unreadInThread = useCallback(
     (message: SupervisorMailItem): SupervisorMailItem[] => {
@@ -1357,6 +1398,23 @@ export function MailPage() {
                     />
                     {!archivedBox && replyBox}
                   </>
+                ) : report !== null ? (
+                  // 요청마다 보고서 한 편(안 2 · ca-fhac1n): 정할 것(맨 위) → 카드 → 주고받은 메일(접힘).
+                  <RequestReport
+                    report={report}
+                    questions={reportQuestions}
+                    {...(archivedBox ? {} : { answerSlot: replyBox })}
+                    mailCount={threadItems.length}
+                    mail={
+                      <ThreadConversation
+                        key={threadFor.thread_id ?? threadFor.id}
+                        messages={threadItems}
+                        isUnreadForViewer={isUnreadForViewer}
+                        severityOf={mailSeverity}
+                        title={threadFor.subject}
+                      />
+                    }
+                  />
                 ) : (
                   // Gmail식: 맨 위 최신 메일(펼침) → 그 밑 답장 칸 → 아래로 이전 메일(접힘, 최신→오래된 순).
                   <ThreadConversation
