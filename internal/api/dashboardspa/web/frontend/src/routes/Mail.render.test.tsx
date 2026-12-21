@@ -652,7 +652,7 @@ describe('MailPage supervisor reads', () => {
     expect(screen.queryByText('already answered question')).toBeNull();
   });
 
-  it('tells how to see everything when 「답할 메일만」 leaves nothing, and turns it off on another box (ca-zhfyql)', async () => {
+  it('tells how to see everything when 「답할 메일만」 leaves nothing, and keeps both switches across boxes (ca-zhfyql · ca-epws0m)', async () => {
     renderMailPage();
 
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
@@ -671,7 +671,55 @@ describe('MailPage supervisor reads', () => {
     fireEvent.click(await mailBoxTab(MAIL.boxLabel('inbox')));
     expect(
       (await screen.findByRole('switch', { name: MAIL.answerOnly })).getAttribute('aria-checked'),
-    ).toBe('false');
+    ).toBe('true');
+    expect(screen.getByRole('switch', { name: MAIL.unreadOnly }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    expect(await screen.findByText(MAIL.noneToAnswer(true))).toBeTruthy();
+  });
+
+  it('keeps 「안 읽은 메일만」·「답할 메일만」 in this browser so a reload opens 받은 메일 as left (ca-epws0m)', async () => {
+    extraInboxMail.push({
+      id: 'mail-read',
+      from: 'mayor',
+      to: 'human',
+      subject: 'already read note',
+      read: true,
+      created_at: '2026-06-01T09:50:00Z',
+      thread_id: 'thread-read',
+    });
+    renderMailPage();
+
+    await screen.findByText('direct supervisor inbox');
+    fireEvent.click(screen.getByRole('switch', { name: MAIL.unreadOnly }));
+    fireEvent.click(screen.getByRole('switch', { name: MAIL.answerOnly }));
+    expect(window.localStorage.getItem('mail:unread-only')).toBe('1');
+    expect(window.localStorage.getItem('mail:answer-only')).toBe('1');
+
+    // Reload: a fresh page reads the switches back and narrows right away.
+    cleanup();
+    renderMailPage();
+    await screen.findByText('direct supervisor inbox');
+    expect(screen.getByRole('switch', { name: MAIL.unreadOnly }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('switch', { name: MAIL.answerOnly }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    expect(screen.queryByText('already read note')).toBeNull();
+    expect(screen.queryByText('already answered question')).toBeNull();
+
+    // Turning a switch off clears it too, and typing a search is not reset by it.
+    fireEvent.change(screen.getByRole('searchbox', { name: MAIL.searchAria }), {
+      target: { value: 'direct' },
+    });
+    fireEvent.click(screen.getByRole('switch', { name: MAIL.unreadOnly }));
+    fireEvent.click(screen.getByRole('switch', { name: MAIL.answerOnly }));
+    expect(window.localStorage.getItem('mail:unread-only')).toBeNull();
+    expect(window.localStorage.getItem('mail:answer-only')).toBeNull();
+    expect(
+      (screen.getByRole('searchbox', { name: MAIL.searchAria }) as HTMLInputElement).value,
+    ).toBe('direct');
   });
 
   it('opens 보관함 read-only: archived mail listed with a notice, no switch, selection, reply or archive (ca-a8i4rq)', async () => {

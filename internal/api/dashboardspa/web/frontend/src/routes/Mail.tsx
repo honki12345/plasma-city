@@ -143,7 +143,8 @@ export function newestPerThread(rows: ReadonlyArray<SupervisorMailItem>): Superv
 
 // 「안 읽은 메일만」 스위치(ca-a8i4rq C안 · 문구 ca-zhfyql): the read-state filter, shown
 // on 받은 메일 only. It rides useListFilters as a chip so search and grouping
-// keep working the same way; it is off whenever the box changes.
+// keep working the same way. This browser keeps it (ca-epws0m): a reload, a
+// server restart or a visit to another box brings 받은 메일 back with it as set.
 //
 // `keepId`: the mail open in the side panel. Marking it read (U or the button)
 // must not pull its row out of the unread-only list while it is open — the rows
@@ -208,12 +209,14 @@ export function MailPage() {
     sessionsUnavailable,
     loadAliases,
   } = useViewingAs();
-  const [box, setBoxState] = useState<MailBox>('inbox');
-  // 「답할 메일만」(ca-zhfyql): off whenever the box changes, like the chips.
-  const [answerOnlyOn, setAnswerOnlyOn] = useState(false);
-  const setBox = useCallback((next: MailBox) => {
-    setBoxState(next);
-    setAnswerOnlyOn(false);
+  const [box, setBox] = useState<MailBox>('inbox');
+  // 「답할 메일만」(ca-zhfyql): this browser keeps it across reloads and boxes (ca-epws0m).
+  const [answerOnlyOn, setAnswerOnlyOn] = useState(() => readMailSwitch(MAIL_ANSWER_ONLY_KEY));
+  const toggleAnswerOnly = useCallback(() => {
+    setAnswerOnlyOn((on) => {
+      writeMailSwitch(MAIL_ANSWER_ONLY_KEY, !on);
+      return !on;
+    });
   }, []);
   const archivedBox = box === 'archived';
   const [historyLimit, setHistoryLimit] = useState<MailHistoryLimit>(DEFAULT_MAIL_HISTORY_LIMIT);
@@ -886,10 +889,17 @@ export function MailPage() {
     () => [unreadChip(openMailId)],
     [openMailId],
   );
+  // 받은 메일 opens with 「안 읽은 메일만」 as this browser last left it (ca-epws0m).
+  // Read once per box: the hook re-seeds the chips (and clears the search)
+  // whenever this list changes, so flipping the switch must not change it.
+  const initialMailChips = useMemo<ReadonlyArray<string>>(
+    () => (box === 'inbox' && readMailSwitch(MAIL_UNREAD_ONLY_KEY) ? [UNREAD_CHIP_ID] : []),
+    [box],
+  );
 
   // Mail view key includes box so collapsed-project state is independent
   // between boxes (different mental models). 받은 메일 opens with 「안 읽은 메일만」
-  // and 「답할 메일만」 off; the switches narrow on demand.
+  // and 「답할 메일만」 as last set in this browser; the switches narrow on demand.
   // Search also matches the shown sender / recipient ("reviewer", "나") and
   // the full name behind it ("inbox.reviewer").
   const mailSearchOf = useCallback(
@@ -908,9 +918,14 @@ export function MailPage() {
     projectOf: mailProject,
     searchOf: mailSearchOf,
     chips: mailChips,
+    initialActiveChipIds: initialMailChips,
   });
   const { activeChipIds, toggleChip } = filters;
   const unreadOnly = box === 'inbox' && activeChipIds.has(UNREAD_CHIP_ID);
+  const toggleUnreadOnly = useCallback(() => {
+    writeMailSwitch(MAIL_UNREAD_ONLY_KEY, !unreadOnly);
+    toggleChip(UNREAD_CHIP_ID);
+  }, [toggleChip, unreadOnly]);
 
   // One row per conversation: the newest kept mail of each thread stands for it.
   // A tag filter keeps the conversations carrying that tag.
@@ -1303,13 +1318,13 @@ export function MailPage() {
                     <>
                       <MailFilterSwitch
                         on={unreadOnly}
-                        onToggle={() => toggleChip(UNREAD_CHIP_ID)}
+                        onToggle={toggleUnreadOnly}
                         label={MAIL.unreadOnly}
                         title={MAIL.unreadOnlyTitle}
                       />
                       <MailFilterSwitch
                         on={answerOnly}
-                        onToggle={() => setAnswerOnlyOn((on) => !on)}
+                        onToggle={toggleAnswerOnly}
                         label={MAIL.answerOnly}
                         title={MAIL.answerOnlyTitle}
                       />
@@ -2053,6 +2068,21 @@ export function forwardSeedFor(mail: SupervisorMailItem): ComposeSeed {
 
 type MailViewMode = 'priority' | 'time';
 const MAIL_VIEW_STORAGE_KEY = 'mail:view-mode';
+
+// 받은 메일 목록 위 스위치(ca-epws0m): kept in this browser like the side panel
+// width, so a reload or a server restart opens 받은 메일 the way it was left.
+const MAIL_UNREAD_ONLY_KEY = 'mail:unread-only';
+const MAIL_ANSWER_ONLY_KEY = 'mail:answer-only';
+
+function readMailSwitch(key: string): boolean {
+  const got = readBrowserStorage('localStorage', key, 'MailPage');
+  return got.status === 'found' && got.value === '1';
+}
+
+function writeMailSwitch(key: string, on: boolean): void {
+  if (on) writeBrowserStorage('localStorage', key, '1', 'MailPage');
+  else removeBrowserStorage('localStorage', key, 'MailPage');
+}
 
 function readMailViewMode(): MailViewMode {
   const got = readBrowserStorage('localStorage', MAIL_VIEW_STORAGE_KEY, 'MailPage');
