@@ -77,6 +77,7 @@ import {
   type SupervisorBead,
 } from '../supervisor/beadReads';
 import { ReplyButtons } from '../components/mail/ReplyButtons';
+import { ShortcutKey, sendShortcutLabel } from '../components/mail/ShortcutKey';
 import {
   parseReplyButtons,
   REPLY_GATE_META_KEY,
@@ -142,11 +143,20 @@ function needsReply(m: SupervisorMailItem, answered: ReadonlySet<string>): boole
   return !m.read && !isPoolWorkerSender(m.from) && !answered.has(m.id);
 }
 
-function needsYouChip(answered: ReadonlySet<string>): FilterChip<SupervisorMailItem> {
+/**
+ * `keepId`: the mail open in the side panel. Marking it read (U or the button)
+ * must not pull its row out of the "to answer" list while it is open — the rows
+ * below would jump up and read as a scroll (ca-e9jtrp). It leaves the list once
+ * the panel closes.
+ */
+function needsYouChip(
+  answered: ReadonlySet<string>,
+  keepId: string | null,
+): FilterChip<SupervisorMailItem> {
   return {
     id: NEEDS_YOU_CHIP_ID,
     label: MAIL.chipNeedsYou,
-    match: (m) => needsReply(m, answered),
+    match: (m) => m.id === keepId || needsReply(m, answered),
   };
 }
 
@@ -330,6 +340,8 @@ export function MailPage() {
   // stream callback stays the same while mails are opened and closed.
   const threadForRef = useRef<SupervisorMailItem | null>(null);
   threadForRef.current = threadFor;
+  /** 옆 창에 열어 둔 메일 — 읽음 처리해도 창을 닫을 때까지 「답할 메일」 목록에 남긴다(ca-e9jtrp). */
+  const openMailId = threadFor?.id ?? null;
 
   const openThread = useCallback(
     async (mail: SupervisorMailItem) => {
@@ -725,8 +737,11 @@ export function MailPage() {
   // The operator gets the to-answer chip ahead of the read-state chips; other
   // aliases see read-state only (to-answer is the operator's signal).
   const mailChips = useMemo<ReadonlyArray<FilterChip<SupervisorMailItem>>>(
-    () => (viewingAs.isOperator ? [needsYouChip(answered), ...MAIL_CHIPS] : MAIL_CHIPS),
-    [answered, viewingAs.isOperator],
+    () =>
+      viewingAs.isOperator
+        ? [needsYouChip(answered, openMailId), ...MAIL_CHIPS]
+        : MAIL_CHIPS,
+    [answered, openMailId, viewingAs.isOperator],
   );
 
   // Mail view key includes box so collapsed-project state is independent
@@ -1075,6 +1090,7 @@ export function MailPage() {
           onClick={() => void runMailAction('reply')}
         >
           {actionInFlight === 'reply' ? MAIL.replying : MAIL.replySend}
+          <ShortcutKey keys={sendShortcutLabel()} />
         </Button>
       </div>
     </>
@@ -1112,6 +1128,7 @@ export function MailPage() {
               }
             >
               {MAIL.compose}
+              <ShortcutKey keys="C" />
             </Button>
             <Button size="sm" onClick={() => void refresh()} disabled={loading}>
               {loading ? MAIL.refreshing : MAIL.refresh}
@@ -1270,6 +1287,7 @@ export function MailPage() {
                     onClick={() => void runMailAction(threadFor.read ? 'unread' : 'read')}
                   >
                     {threadFor.read ? MAIL.markUnread : MAIL.markRead}
+                    <ShortcutKey keys="U" />
                   </Button>
                   <Button
                     tone="quiet"
@@ -1603,17 +1621,22 @@ function MailSidePanel({
             <p className="text-label text-fg-faint mt-1">{caption}</p>
             {attrs}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={MAIL.closePanel}
-            title={MAIL.closePanel}
-            className="shrink-0 inline-flex h-9 w-9 items-center justify-center border border-rule bg-surface text-fg hover:bg-surface-tint focus-mark"
-          >
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M3 3l10 10M13 3L3 13" />
-            </svg>
-          </button>
+          {/* 글자 없는 닫기(✕) 버튼은 단축키 Esc를 버튼 밑에 붙인다(ca-e9jtrp 시안 A). */}
+          <div className="shrink-0 flex flex-col items-center gap-1 text-fg-muted">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={MAIL.closePanel}
+              aria-keyshortcuts="Escape"
+              title={MAIL.closePanelTitle}
+              className="inline-flex h-9 w-9 items-center justify-center border border-rule bg-surface text-fg hover:bg-surface-tint focus-mark"
+            >
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M3 3l10 10M13 3L3 13" />
+              </svg>
+            </button>
+            <ShortcutKey keys="Esc" />
+          </div>
         </header>
         <div className="flex items-baseline gap-2">{actions}</div>
       </div>

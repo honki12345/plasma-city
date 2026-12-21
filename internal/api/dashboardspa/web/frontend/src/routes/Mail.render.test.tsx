@@ -788,6 +788,67 @@ describe('MailPage supervisor reads', () => {
     });
   });
 
+  it('marks read with U after a list checkbox was clicked (a checkbox is not a typing box · ca-e9jtrp)', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    await screen.findByRole('button', { name: MAIL.markRead });
+    const checkbox = screen.getByRole('checkbox', {
+      name: MAIL.selectMail('direct supervisor inbox'),
+    });
+    checkbox.focus();
+    fireEvent.keyDown(checkbox, { key: 'u', code: 'KeyU' });
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/mail/mail-inbox/read',
+        body: undefined,
+        gcRequest: 'dashboard',
+      });
+    });
+  });
+
+  it('keeps the opened mail in the to-answer list after U until the panel closes (ca-e9jtrp)', async () => {
+    renderMailPage();
+    const rowBox = () =>
+      screen.queryByRole('checkbox', { name: MAIL.selectMail('direct supervisor inbox') });
+
+    // 「답할 메일」만 보기로 좁힌 뒤 연다.
+    await screen.findByText('direct supervisor inbox');
+    fireEvent.click(screen.getByRole('button', { name: MAIL.chipNeedsYou }));
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    await screen.findByRole('button', { name: MAIL.markRead });
+    fireEvent.keyDown(window, { key: 'u', code: 'KeyU' });
+
+    // 읽음으로 바뀌고 목록을 다시 읽어도(답할 메일 0개) 열어 둔 줄은 그대로 남는다.
+    await screen.findByRole('button', { name: MAIL.markUnread });
+    expect(await screen.findByText(MAIL.synopsisInboxNoneNeedYou)).toBeTruthy();
+    expect(rowBox()).not.toBeNull();
+
+    // 옆 창을 닫으면(Esc) 그때 목록에서 빠진다.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(rowBox()).toBeNull());
+  });
+
+  it('shows the shortcut key inside the shortcut buttons without changing their names (ca-e9jtrp)', async () => {
+    renderMailPage();
+
+    const compose = await screen.findByRole('button', { name: MAIL.compose });
+    expect(compose.querySelector('kbd')?.textContent).toBe('C');
+    expect(compose.querySelector('kbd')?.getAttribute('aria-hidden')).toBe('true');
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    const markRead = await screen.findByRole('button', { name: MAIL.markRead });
+    expect(markRead.querySelector('kbd')?.textContent).toBe('U');
+
+    const send = screen.getByRole('button', { name: MAIL.replySend });
+    expect(send.querySelector('kbd')?.textContent).toMatch(/^(⌘|Ctrl)↵$/);
+
+    const close = screen.getByRole('button', { name: MAIL.closePanel });
+    expect(close.getAttribute('aria-keyshortcuts')).toBe('Escape');
+    expect(close.parentElement?.querySelector('kbd')?.textContent).toBe('Esc');
+  });
+
   it('does not mark read with the U shortcut in read-only mode', async () => {
     renderMailPage('/mail', { readOnly: true });
     fireEvent.click(await screen.findByText('direct supervisor inbox'));

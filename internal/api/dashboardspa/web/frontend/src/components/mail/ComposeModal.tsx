@@ -30,6 +30,7 @@ import {
   updateMailThreadAttrs,
   type MailPriority,
 } from '../../supervisor/mailThreadAttrs';
+import { ShortcutKey, sendShortcutLabel } from './ShortcutKey';
 
 /** 체크박스에 올리는 담당: 규칙 팩(inbox)의 담당만. 도시 안쪽 담당(core.*)은 메일 받는 곳이 아니다. */
 const RECIPIENT_PACK = 'inbox';
@@ -371,6 +372,7 @@ export function ComposeModal({
             onClick={() => void onSend()}
           >
             {sending ? MAIL_COMPOSE.sending : MAIL_COMPOSE.send}
+            <ShortcutKey keys={sendShortcutLabel()} />
           </Button>
         </>
       }
