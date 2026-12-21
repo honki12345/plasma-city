@@ -197,17 +197,13 @@ func TestMailThreadAutoTagHTTPTagsFromConversation(t *testing.T) {
 		t.Fatal("automatic tagging never ran")
 	}
 	st := mailThreadAttrsFor(state.CityPath())
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		if a, _ := st.Get(key); a.AutoTagged {
-			if strings.Join(a.Tags, "|") != "첨부|메일 화면" {
-				t.Fatalf("got %+v", a)
-			}
-			return
-		}
-		time.Sleep(10 * time.Millisecond)
+	waitFor(t, 5*time.Second, "automatic tags saved", func() bool {
+		a, _ := st.Get(key)
+		return a.AutoTagged
+	})
+	if a, _ := st.Get(key); strings.Join(a.Tags, "|") != "첨부|메일 화면" {
+		t.Fatalf("got %+v", a)
 	}
-	t.Fatal("automatic tags never saved")
 }
 
 // 「카드 닫히면 보통」: an urgency set before the conversation's cards all

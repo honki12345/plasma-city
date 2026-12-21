@@ -4917,13 +4917,7 @@ func TestControllerStateMailReadsUseCacheAndFollowMailEvents(t *testing.T) {
 		t.Fatal("mailCacheCurrent = true before the bead event watcher started; want live mail reads")
 	}
 	cs.startBeadEventWatcher(ctx)
-	deadline := time.Now().Add(5 * time.Second)
-	for !cs.mailCacheCurrent() {
-		if time.Now().After(deadline) {
-			t.Fatal("mailCacheCurrent stayed false after the bead event watcher started")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	awaitCond(t, cs.mailCacheCurrent, "mailCacheCurrent after the bead event watcher started")
 	mp := cs.MailProvider("")
 
 	// Written by another process with no mail event: a cached read does not see it.
