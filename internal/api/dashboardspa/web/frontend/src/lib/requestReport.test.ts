@@ -105,6 +105,32 @@ describe('buildRequestReport', () => {
     expect(pendingSectionIndex(r.versions[0]?.sections ?? [])).toBe(1);
   });
 
+  it('keeps the written question and images once when the mail repeats its choices', () => {
+    const req = bead('ca-req', { 'report.v1': JSON.stringify(V1) });
+    const page = buildRequestReport(req, [], {
+      question: '보고서 모양 고르기', choices: V1.sections[1]?.choices ?? [], images: [],
+    });
+    const sections = page.versions[0]?.sections ?? [];
+    expect(sections).toHaveLength(2);
+    expect(sections[pendingSectionIndex(sections)]).toMatchObject({
+      pending: true, images: V1.sections[1]?.images, paragraphs: ['보고서 모양을 골라 주세요.'],
+    });
+  });
+
+  it.each([
+    [{ name: '핫픽스 승인', text: '', recommended: false }],
+    [{ name: 'A', text: '승인', recommended: true }, { name: 'B', text: '보류', recommended: false }],
+    [],
+  ].map((choices) => ({ choices })))('separates later approval from old options: $choices', ({ choices }) => {
+    const req = bead('ca-req', { 'report.v1': JSON.stringify(V1) });
+    const page = buildRequestReport(req, [], { question: '병합을 승인할까요?', choices, images: [] });
+    const sections = page.versions[0]?.sections ?? [];
+    expect(sections[1]).toMatchObject({ name: '이전 질문', choices: V1.sections[1]?.choices });
+    expect(sections[pendingSectionIndex(sections)]).toMatchObject({
+      name: '정할 것', paragraphs: ['병합을 승인할까요?'], choices, pending: true,
+    });
+  });
+
   it('adds an open question to a written request without a decision section', () => {
     const req = bead('ca-req', {
       'report.v1': JSON.stringify({ sections: [{ name: '요청', text: '요약' }] }),

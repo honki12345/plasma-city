@@ -72,6 +72,7 @@ export interface PendingQuestion {
 }
 
 export const PENDING_SECTION = '정할 것';
+const PREVIOUS_QUESTION = '이전 질문';
 export const REQUEST_SOURCE = '요청 원문';
 export const RESEARCH_SOURCE = '조사 기록';
 /** 맨 위 핵심 1~3줄 — 다른 칸 순서와 상관없이 제목 바로 아래에 눈에 띄게. */
@@ -347,9 +348,23 @@ export function buildThreadReport(
 function versionsWithQuestion(holder: SupervisorBead, pending: PendingQuestion | null): ReportVersion[] {
   const versions = parseReportVersions(holder.metadata);
   const last = versions[versions.length - 1];
-  if (last !== undefined && pending !== null && pendingSectionIndex(last.sections) < 0) {
-    last.sections.push(pendingSection(pending));
+  if (last === undefined || pending === null) return versions;
+
+  // 메일 제목은 보고서의 물음과 다를 수 있다. A/B 같은 글자만으로는 같은 안인지 알 수 없다.
+  const current = last.sections.find((section) => {
+    if (!section.name.includes('정할 것') && section.choices.length === 0) return false;
+    const sameQuestion = pending.question !== '' && section.paragraphs.includes(pending.question);
+    if (pending.choices.length === 0) return sameQuestion;
+    return section.choices.length === pending.choices.length && pending.choices.every((choice, i) => {
+      const saved = section.choices[i];
+      return saved?.name === choice.name && (choice.text === '' ? sameQuestion : saved.text === choice.text);
+    });
+  });
+  for (const section of last.sections) {
+    if (section === current) section.pending = true;
+    else if (section.name === PENDING_SECTION) section.name = PREVIOUS_QUESTION;
   }
+  if (current === undefined) last.sections.push(pendingSection(pending));
   return versions;
 }
 
@@ -382,7 +397,7 @@ export function changedKeys(prev: ReportVersion | undefined, cur: ReportVersion)
   if (prev === undefined) return out;
   const before = new Map(prev.sections.map((s) => [s.name, new Set(paragraphKeys(s))]));
   for (const s of cur.sections) {
-    const old = before.get(s.name);
+    const old = before.get(s.name === PREVIOUS_QUESTION ? PENDING_SECTION : s.name);
     for (const k of paragraphKeys(s)) if (old === undefined || !old.has(k)) out.add(`${s.name}\u0000${k}`);
   }
   return out;

@@ -1424,6 +1424,33 @@ describe('MailPage supervisor reads', () => {
     expect(screen.queryByRole('region', { name: MAIL_REPLY_BUTTONS.region })).toBeNull();
   });
 
+  it('puts a follow-up approval above the previous choices and only attaches the reply there', async () => {
+    threadCardMeta = {
+      'inbox.workflow': 'wf-1',
+      'report.version': '1',
+      'report.v1': JSON.stringify({
+        sections: [{ name: '지금 정할 것', text: '시안 선택', choices: [{ name: 'A', text: '문서 한 장' }] }],
+      }),
+    };
+    beadById.set('mail-inbox', {
+      metadata: {
+        'reply.buttons': JSON.stringify({ choices: [{ label: '핫픽스 승인', reply: '핫픽스 승인' }], quick: [] }),
+        'reply.gate': 'gate-1',
+      },
+    });
+    beadById.set('gate-1', { issue_type: 'gate', status: 'open' });
+    renderMailPage();
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    const report = await screen.findByRole('article', { name: MAIL_REPORT.region });
+    const previous = await within(report).findByRole('region', { name: '이전 질문' });
+    const current = within(report).getByRole('region', { name: '정할 것' });
+    expect(current.compareDocumentPosition(previous) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(current.textContent).toContain('핫픽스 승인');
+    expect(within(current).getByLabelText(MAIL.reply)).toBeTruthy();
+    expect(previous.textContent).toContain('문서 한 장');
+    expect(within(previous).queryByLabelText(MAIL.reply)).toBeNull();
+  });
+
   it('reads a request thread as the latest report page: turn bar, changed paragraphs in blue, choices as text, mail listed (ca-brxoax)', async () => {
     const v1 = {
       v: 1,
@@ -1465,7 +1492,11 @@ describe('MailPage supervisor reads', () => {
     beadById.set('mail-inbox', {
       metadata: {
         'reply.buttons': JSON.stringify({
-          choices: [{ label: 'A', reply: 'A', recommended: true }],
+          choices: [
+            { label: 'A', reply: 'A', note: '문서 한 장', recommended: true },
+            { label: 'B', reply: 'B', note: '판마다 쌓기' },
+            { label: 'C', reply: 'C', note: '그림 보드' },
+          ],
           quick: [{ label: '보류', reply: '보류' }],
         }),
         'reply.gate': 'gate-1',
