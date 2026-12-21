@@ -588,8 +588,8 @@ func cmdRigList(args []string, jsonOutput bool, stdout, stderr io.Writer) int {
 	}
 	// Command-scoped opt-in for pack scripts. Older binaries ignore it and
 	// return the full list. Resolve the local city first (including remote guards).
-	if jsonOutput && os.Getenv("PC_RIG_LIST_CONFIG_ONLY") == "1" {
-		return readLocalRigList(fsys.OSFS{}, cityPath, true, true, stdout, stderr)
+	if rigConfigOnly(jsonOutput) {
+		return doRigList(fsys.OSFS{}, cityPath, true, stdout, stderr)
 	}
 	c, reason := rigListAPIClient(cityPath)
 	return routeRigList(cityPath, c, reason, jsonOutput, stdout, stderr)
@@ -814,16 +814,8 @@ type RigListSummary struct {
 	Running   int `json:"running"`
 }
 
-// doRigList is the pure logic for "pc rig list". It reads rigs from city.toml
-// and prints each with its prefix and beads status. Accepts an injected FS for
-// testability.
-//
-// Rig paths are resolved to absolute form via resolveRigPaths before output;
-// both JSON and text output reflect the on-disk absolute path regardless of
-// how the rig path is declared in city.toml. The cityPath parameter must be
-// absolute.
-func doRigList(fs fsys.FS, cityPath string, jsonOutput bool, stdout, stderr io.Writer) int {
-	return readLocalRigList(fs, cityPath, jsonOutput, false, stdout, stderr)
+func rigConfigOnly(jsonOutput bool) bool {
+	return jsonOutput && os.Getenv("PC_RIG_LIST_CONFIG_ONLY") == "1"
 }
 
 // renderRigConfig lists only routing metadata. Do not report an unprobed
@@ -845,7 +837,15 @@ func renderRigConfig(fs fsys.FS, cityPath string, cfg *config.City, stdout, stde
 	return writeCLIJSONLineOrExit(stdout, stderr, "pc rig list", map[string]any{"rigs": rigs})
 }
 
-func readLocalRigList(fs fsys.FS, cityPath string, jsonOutput, configOnly bool, stdout, stderr io.Writer) int {
+// doRigList is the pure logic for "pc rig list". It reads rigs from city.toml
+// and prints each with its prefix and beads status. Accepts an injected FS for
+// testability.
+//
+// Rig paths are resolved to absolute form via resolveRigPaths before output;
+// both JSON and text output reflect the on-disk absolute path regardless of
+// how the rig path is declared in city.toml. The cityPath parameter must be
+// absolute.
+func doRigList(fs fsys.FS, cityPath string, jsonOutput bool, stdout, stderr io.Writer) int {
 	configStderr := stderr
 	if jsonOutput {
 		configStderr = io.Discard
@@ -859,7 +859,7 @@ func readLocalRigList(fs fsys.FS, cityPath string, jsonOutput, configOnly bool, 
 		return 1
 	}
 	resolveRigPaths(cityPath, cfg.Rigs)
-	if configOnly {
+	if rigConfigOnly(jsonOutput) {
 		return renderRigConfig(fs, cityPath, cfg, stdout, stderr)
 	}
 
