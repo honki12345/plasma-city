@@ -172,7 +172,11 @@ type memoryWispGC struct {
 	interval         time.Duration
 	ttl              time.Duration
 	mailRetentionTTL time.Duration
-	lastRun          time.Time
+	// mailRetentionExempt lists recipients whose read mail the retention purge
+	// never deletes (plasma-city: [mail] retention_exempt_recipients, default
+	// "human"). Set by newWispGCForConfig; nil keeps the upstream behavior.
+	mailRetentionExempt []string
+	lastRun             time.Time
 	// sessionPurgeCursor is where the closed infra session sweep resumes: the
 	// last candidate the previous sweep examined, in (created_at, id) order.
 	// nil starts from the oldest candidate; a sweep that reaches the end of the
@@ -202,7 +206,11 @@ func newWispGCForConfig(cfg *config.City) wispGC {
 	if err != nil {
 		mailRetentionTTL = 0
 	}
-	return newWispGC(cfg.Daemon.WispGCIntervalDuration(), cfg.Daemon.WispTTLDuration(), mailRetentionTTL)
+	wg := newWispGC(cfg.Daemon.WispGCIntervalDuration(), cfg.Daemon.WispTTLDuration(), mailRetentionTTL)
+	if m, ok := wg.(*memoryWispGC); ok {
+		m.mailRetentionExempt = cfg.Mail.RetentionExemptRecipientList()
+	}
+	return wg
 }
 
 func (m *memoryWispGC) shouldRun(now time.Time) bool {
@@ -291,7 +299,7 @@ func (m *memoryWispGC) runGC(graphStore beads.GraphStore, sessionLedger beads.Se
 		// The read-message retention arm is messaging-class: its candidate query
 		// and wisp-tier delete loop live inside the messaging edge (beadmail),
 		// against the messaging store — disjoint from the graph-class purge above.
-		mailPurged, mailErr := beadmail.PurgeReadMessageWisps(mailStore, now.Add(-m.mailRetentionTTL))
+		mailPurged, mailErr := beadmail.PurgeReadMessageWisps(mailStore, now.Add(-m.mailRetentionTTL), m.mailRetentionExempt...)
 		purged += mailPurged
 		if mailErr != nil {
 			deleteErr = errors.Join(deleteErr, mailErr)

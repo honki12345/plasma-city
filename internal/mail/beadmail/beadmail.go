@@ -992,6 +992,45 @@ func readMessagesBefore(store beads.Store, before time.Time, limit int) ([]beads
 	})
 }
 
+// retentionCandidatesBefore is readMessagesBefore minus mail addressed to an
+// exempt recipient (plasma-city: [mail] retention_exempt_recipients, default
+// "human"). With no exemptions it is exactly readMessagesBefore. With
+// exemptions the query runs unbounded and the exempt beads are dropped before
+// the limit applies, so a backlog of exempt operator mail (which this sweep now
+// never closes) cannot starve the limit and stop agent mail from being swept.
+func retentionCandidatesBefore(store beads.Store, before time.Time, limit int, exempt []string) ([]beads.Bead, error) {
+	if len(exempt) == 0 {
+		return readMessagesBefore(store, before, limit)
+	}
+	all, err := readMessagesBefore(store, before, 0)
+	if err != nil {
+		return nil, err
+	}
+	kept := all[:0]
+	for _, b := range all {
+		if !isRetentionExempt(b, exempt) {
+			kept = append(kept, b)
+		}
+	}
+	return kept, nil
+}
+
+// isRetentionExempt reports whether message bead b is addressed to one of the
+// exempt recipients. The recipient is the bead assignee exactly as Send/Reply
+// stored it ("human" for the operator, the same address pc mail uses).
+func isRetentionExempt(b beads.Bead, exempt []string) bool {
+	to := strings.TrimSpace(b.Assignee)
+	if to == "" {
+		return false
+	}
+	for _, r := range exempt {
+		if strings.TrimSpace(r) == to {
+			return true
+		}
+	}
+	return false
+}
+
 // RetentionSweepCloseReason is the canonical close_reason the read-mail
 // retention sweep stamps on a message bead before closing it. It is the marker
 // that tells isRemovedMessageBead a closed message bead is system-aged
@@ -1023,8 +1062,13 @@ const RetentionSweepCloseReason = "mail pc-swept: read mail bead past pc retenti
 // handling: listErr is the fatal candidate-listing failure (no beads were
 // swept), while closeErrs holds the per-bead metadata/close failures that do not
 // abort the sweep. Returns the number of beads closed.
-func SweepReadMessagesBefore(store beads.MailStore, cutoff time.Time, limit int, closeReason string) (closed int, closeErrs []error, listErr error) {
-	candidates, err := readMessagesBefore(store.Store, cutoff, limit)
+//
+// plasma-city: mail addressed to any of exemptRecipients (production passes
+// [mail] retention_exempt_recipients, default "human") is never closed here,
+// read or not — operator mail leaves the open list only when archived.
+// Omitting exemptRecipients keeps the upstream behavior.
+func SweepReadMessagesBefore(store beads.MailStore, cutoff time.Time, limit int, closeReason string, exemptRecipients ...string) (closed int, closeErrs []error, listErr error) {
+	candidates, err := retentionCandidatesBefore(store.Store, cutoff, limit, exemptRecipients)
 	if err != nil {
 		return 0, nil, err
 	}
@@ -1051,9 +1095,9 @@ func SweepReadMessagesBefore(store beads.MailStore, cutoff time.Time, limit int,
 // CountReadMessagesBefore returns how many read message beads SweepReadMessagesBefore
 // would close for the same cutoff and limit, without mutating any bead. It is the
 // dry-run twin of the sweep and shares its candidate query and limit semantics so
-// the two stay in lockstep.
-func CountReadMessagesBefore(store beads.MailStore, cutoff time.Time, limit int) (int, error) {
-	candidates, err := readMessagesBefore(store.Store, cutoff, limit)
+// the two stay in lockstep (including the exemptRecipients skip).
+func CountReadMessagesBefore(store beads.MailStore, cutoff time.Time, limit int, exemptRecipients ...string) (int, error) {
+	candidates, err := retentionCandidatesBefore(store.Store, cutoff, limit, exemptRecipients)
 	if err != nil {
 		return 0, err
 	}
@@ -1079,7 +1123,11 @@ func CountReadMessagesBefore(store beads.MailStore, cutoff time.Time, limit int)
 // retention delete semantics). Beads with a zero or not-yet-past CreatedAt are
 // skipped. Per-bead delete failures are joined and returned without aborting the
 // sweep; returns the number of beads purged.
-func PurgeReadMessageWisps(store beads.MailStore, cutoff time.Time) (int, error) {
+//
+// plasma-city: mail addressed to any of exemptRecipients (production passes
+// [mail] retention_exempt_recipients, default "human") is never deleted here,
+// open or closed. Omitting exemptRecipients keeps the upstream behavior.
+func PurgeReadMessageWisps(store beads.MailStore, cutoff time.Time, exemptRecipients ...string) (int, error) {
 	entries, err := store.List(beads.ListQuery{
 		Type:          messageBeadType,
 		Metadata:      map[string]string{mail.ReadMetadataKey: "true"},
@@ -1096,6 +1144,9 @@ func PurgeReadMessageWisps(store beads.MailStore, cutoff time.Time) (int, error)
 		if entry.CreatedAt.IsZero() || !entry.CreatedAt.Before(cutoff) {
 			continue
 		}
+		if isRetentionExempt(entry, exemptRecipients) {
+			continue
+		}
 		// The candidate list above can answer from the CachingStore's stale
 		// view. A message the user just un-read (or that vanished) inside the
 		// cache window must not be deleted on the strength of that stale
@@ -1110,7 +1161,7 @@ func PurgeReadMessageWisps(store beads.MailStore, cutoff time.Time) (int, error)
 			deleteErr = errors.Join(deleteErr, fmt.Errorf("live re-verify of bead %q before delete: %w", entry.ID, err))
 			continue
 		}
-		if current.Metadata[mail.ReadMetadataKey] != "true" {
+		if current.Metadata[mail.ReadMetadataKey] != "true" || isRetentionExempt(current, exemptRecipients) {
 			continue
 		}
 		if err := deleteMessageWispBead(store.Store, entry.ID); err != nil {

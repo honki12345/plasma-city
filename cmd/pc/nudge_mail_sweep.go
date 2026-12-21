@@ -81,6 +81,29 @@ func nudgeMailSweepMailTTLForCity(cityPath string, fallback time.Duration, stder
 	return nudgeMailSweepMailTTLForConfig(cfg, stderr)
 }
 
+// nudgeMailSweepExemptRecipientsForConfig resolves the recipients whose mail
+// the sweep never closes ([mail] retention_exempt_recipients, default "human").
+// A nil cfg yields the default, so the operator's mail stays exempt even when
+// config cannot be read.
+func nudgeMailSweepExemptRecipientsForConfig(cfg *config.City) []string {
+	if cfg == nil {
+		return config.MailConfig{}.RetentionExemptRecipientList()
+	}
+	return cfg.Mail.RetentionExemptRecipientList()
+}
+
+// nudgeMailSweepExemptRecipientsForCity is the sweep-nudge-mail order command's
+// twin of nudgeMailSweepExemptRecipientsForConfig: it reads cityPath's
+// city.toml and falls back to the default exemption (silently — the TTL loader
+// already reports a broken config) when that config cannot be loaded.
+func nudgeMailSweepExemptRecipientsForCity(cityPath string) []string {
+	cfg, _, err := config.LoadWithIncludes(fsys.OSFS{}, filepath.Join(cityPath, "city.toml"))
+	if err != nil {
+		return nudgeMailSweepExemptRecipientsForConfig(nil)
+	}
+	return nudgeMailSweepExemptRecipientsForConfig(cfg)
+}
+
 // sweepStaleNudgeMail closes stale consumed nudge beads and read mail beads.
 //
 // Nudge candidates are open beads with label pc:nudge created before now-nudgeTTL
@@ -90,7 +113,8 @@ func nudgeMailSweepMailTTLForCity(cityPath string, fallback time.Duration, stder
 //
 // Mail candidates are open message beads with label "read" created before now-mailTTL.
 // mailTTL <= 0 skips the mail-close phase entirely (rather than closing every
-// read mail bead immediately).
+// read mail bead immediately). Mail addressed to any of exemptRecipients is
+// never closed (plasma-city: operator mail stays open until archived).
 //
 // limit caps total closes (nudge + mail combined). Pass 0 for no cap.
 // Per-bead errors do not abort the sweep; they are returned via errors.Join so
@@ -100,7 +124,7 @@ func nudgeMailSweepMailTTLForCity(cityPath string, fallback time.Duration, stder
 // class); the mail phase from the strongly-typed mailStore (the messaging class).
 // Both wrap the same underlying work store until either class relocates, so
 // behavior is unchanged today.
-func sweepStaleNudgeMail(nudgeStore beads.NudgesStore, mailStore beads.MailStore, nudgeState *nudgequeue.State, now time.Time, nudgeTTL, mailTTL time.Duration, limit int) (nudgeMailSweepResult, error) {
+func sweepStaleNudgeMail(nudgeStore beads.NudgesStore, mailStore beads.MailStore, nudgeState *nudgequeue.State, now time.Time, nudgeTTL, mailTTL time.Duration, limit int, exemptRecipients ...string) (nudgeMailSweepResult, error) {
 	var result nudgeMailSweepResult
 	var beadErrs []error
 
@@ -143,7 +167,7 @@ func sweepStaleNudgeMail(nudgeStore beads.NudgesStore, mailStore beads.MailStore
 			if limit == 0 {
 				mailBudget = 0
 			}
-			mailClosed, mailCloseErrs, mailListErr := beadmail.SweepReadMessagesBefore(mailStore, mailCutoff, mailBudget, nudgeMailSweepMailCloseReason)
+			mailClosed, mailCloseErrs, mailListErr := beadmail.SweepReadMessagesBefore(mailStore, mailCutoff, mailBudget, nudgeMailSweepMailCloseReason, exemptRecipients...)
 			if mailListErr != nil {
 				return result, fmt.Errorf("nudge-mail-sweep: listing read mail beads: %w", mailListErr)
 			}
@@ -160,7 +184,7 @@ func sweepStaleNudgeMail(nudgeStore beads.NudgesStore, mailStore beads.MailStore
 // effects. The limit parameter caps the count the same way sweepStaleNudgeMail
 // caps closes; pass 0 for no cap. The nudge phase is counted from the typed
 // nudgeStore (nudges class); the mail phase from the typed mailStore (messaging class).
-func countStaleNudgeMail(nudgeStore beads.NudgesStore, mailStore beads.MailStore, nudgeState *nudgequeue.State, now time.Time, nudgeTTL, mailTTL time.Duration, limit int) (nudgeMailSweepResult, error) {
+func countStaleNudgeMail(nudgeStore beads.NudgesStore, mailStore beads.MailStore, nudgeState *nudgequeue.State, now time.Time, nudgeTTL, mailTTL time.Duration, limit int, exemptRecipients ...string) (nudgeMailSweepResult, error) {
 	var result nudgeMailSweepResult
 
 	liveIDs := liveNudgeIDSet(nudgeState)
@@ -190,7 +214,7 @@ func countStaleNudgeMail(nudgeStore beads.NudgesStore, mailStore beads.MailStore
 			if limit == 0 {
 				mailBudget = 0
 			}
-			mailCount, err := beadmail.CountReadMessagesBefore(mailStore, mailCutoff, mailBudget)
+			mailCount, err := beadmail.CountReadMessagesBefore(mailStore, mailCutoff, mailBudget, exemptRecipients...)
 			if err != nil {
 				return result, fmt.Errorf("nudge-mail-sweep (dry-run): listing read mail beads: %w", err)
 			}
