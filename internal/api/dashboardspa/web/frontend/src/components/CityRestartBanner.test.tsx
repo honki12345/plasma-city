@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CityInfo } from 'gas-city-dashboard-shared/pc-supervisor';
 import { setActiveCity } from '../api/cityBase';
 import { NowProvider } from '../contexts/NowContext';
@@ -13,6 +13,29 @@ import {
 } from './CityRestartBanner';
 
 const listCities = vi.fn();
+
+// jsdom에는 모달 열기·닫기가 없다. 실제 배경 포커스 차단은 브라우저가 맡는다.
+beforeAll(() => {
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = true;
+        this.querySelector('section')?.focus();
+      },
+    },
+    close: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = false;
+      },
+    },
+  });
+});
+afterAll(() => {
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+});
 
 vi.mock('../supervisor/client', () => ({
   supervisorApi: () => ({ listCities }),
@@ -84,6 +107,47 @@ describe('CityRestartBanner', () => {
     await flush(CITY_RECOVERED_SHOW_MS);
     expect(screen.queryByTestId('city-restart-overlay')).toBeNull();
     expect(onRecovered).toHaveBeenCalledTimes(1);
+  });
+
+  it('shields shortcuts through recovery and keeps long errors scrollable', async () => {
+    const error = 'store unavailable\n'.repeat(200).trim();
+    listCities.mockResolvedValue({
+      items: [city({ running: false, status: 'init_failed', error })],
+      total: 1,
+    });
+    render(
+      <NowProvider>
+        <CityRestartBanner onRecovered={vi.fn()} />
+      </NowProvider>,
+    );
+    const shortcut = vi.fn();
+    window.addEventListener('keydown', shortcut, true);
+    try {
+      await flush();
+      const dialog = screen.getByRole('dialog');
+      expect(dialog.hasAttribute('open')).toBe(true);
+      expect(fireEvent(dialog, new Event('cancel', { cancelable: true }))).toBe(false);
+      const panel = screen.getByRole('alert');
+      expect(panel.classList.contains('max-h-full')).toBe(true);
+      expect(panel.classList.contains('overflow-y-auto')).toBe(true);
+      expect(panel.querySelector('pre')?.textContent).toBe(error);
+      for (const name of [FRAME.cityRestartCopyError, FRAME.cityRestartCopyLog]) {
+        const button = screen.getByRole('button', { name });
+        button.focus();
+        expect(document.activeElement).toBe(button);
+        expect(fireEvent.keyDown(button, { key: 'Enter' })).toBe(true);
+      }
+      listCities.mockResolvedValue({ items: [city()], total: 1 });
+      await flush(DOWN_POLL_MS);
+      fireEvent.keyDown(window, { key: 'a' });
+      fireEvent.keyDown(window, { key: 'Enter', metaKey: true });
+      expect(shortcut).not.toHaveBeenCalled();
+      await flush(CITY_RECOVERED_SHOW_MS);
+      fireEvent.keyDown(window, { key: 'a' });
+      expect(shortcut).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener('keydown', shortcut, true);
+    }
   });
 
   it('shows a city that failed to start as a real failure with the error, not as a restart', async () => {

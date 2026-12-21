@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { getActiveCity } from '../api/cityBase';
 import { useNow } from '../contexts/NowContext';
 import {
@@ -42,6 +42,23 @@ export function CityRestartBanner(options: UseCityRestartOptions = {}) {
 
   const state = useCityRestart(getActiveCity(), { onRecovered: handleRecovered });
   if (state.kind !== 'up') lastDownRef.current = state;
+
+  // 메일 메뉴 등 화면별 capture 처리보다 먼저 등록한다. 브라우저의 Tab·버튼 기본 동작은 유지한다.
+  const covered = useRef(false);
+  useLayoutEffect(() => {
+    covered.current = state.kind !== 'up' || recovered !== null;
+  }, [state.kind, recovered]);
+  useLayoutEffect(() => {
+    const shield = (event: KeyboardEvent) => {
+      if (covered.current) event.stopImmediatePropagation();
+    };
+    window.addEventListener('keydown', shield, true);
+    window.addEventListener('keyup', shield, true);
+    return () => {
+      window.removeEventListener('keydown', shield, true);
+      window.removeEventListener('keyup', shield, true);
+    };
+  }, []);
 
   // 「다시 연결됐어요」를 잠깐 보인 뒤 원래 하던 일(기본: 화면 새로 고침)을 한다.
   useEffect(() => {
@@ -192,24 +209,36 @@ function Overlay({
   tone?: 'normal' | 'warn';
   children: ReactNode;
 }) {
+  const overlay = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = overlay.current;
+    if (!dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
   return (
-    <div
+    <dialog
+      ref={overlay}
+      aria-label={FRAME.cityRestartLabel}
+      onCancel={(event) => event.preventDefault()}
       data-testid="city-restart-overlay"
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-fg/55 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-fg/55 p-4 backdrop-blur-[2px] backdrop:bg-transparent"
     >
       <section
+        tabIndex={-1}
         role={role}
         aria-live={role === 'alert' ? 'assertive' : 'polite'}
         aria-label={FRAME.cityRestartLabel}
         data-testid="city-restart-banner"
         data-kind={kind}
-        className={`w-full max-w-sm space-y-3 rounded-md bg-paper px-6 py-6 text-center shadow-xl ${
+        className={`max-h-full w-full min-w-0 max-w-sm space-y-3 overflow-y-auto overscroll-contain rounded-md bg-paper px-6 py-6 text-center shadow-xl ${
           tone === 'warn' ? 'border-2 border-warn' : 'border border-rule'
         }`}
       >
         {children}
       </section>
-    </div>
+    </dialog>
   );
 }
 
