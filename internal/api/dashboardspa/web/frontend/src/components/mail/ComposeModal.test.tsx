@@ -250,6 +250,14 @@ describe('ComposeModal recipients', () => {
     expect(sendMock).not.toHaveBeenCalled();
   });
 
+  it('shows the send shortcut inside the send button without changing its name (ca-e9jtrp)', async () => {
+    renderModal();
+    await waitForMayorPicked();
+    const send = screen.getByRole('button', { name: MAIL_COMPOSE.send });
+    expect(send.querySelector('kbd')?.textContent).toMatch(/^(⌘|Ctrl)↵$/);
+    expect(send.querySelector('kbd')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('sends after the last Hangul syllable is composed when Cmd+Enter is pressed mid-composition', async () => {
     const onSent = renderModal();
     await waitForMayorPicked();

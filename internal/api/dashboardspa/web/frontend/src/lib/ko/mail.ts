@@ -157,6 +157,7 @@ export const MAIL = {
   archivedBadge: '보관됨',
   sidePanel: '열어 본 메일',
   closePanel: '메일 닫기',
+  closePanelTitle: '메일 닫기 · 단축키 Esc',
   actionFailed: (action: MailActionKey): string => ACTION_FAILED[action],
 } as const;
 
