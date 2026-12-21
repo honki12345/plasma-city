@@ -134,7 +134,7 @@ func (s *Server) humaHandleMailThreadAttrsUpdate(_ context.Context, input *MailT
 		RemoveTags: input.Body.RemoveTags,
 	})
 	if err != nil {
-		if errors.Is(err, errInvalidMailPriority) || errors.Is(err, errTooManyMailTags) {
+		if errors.Is(err, errInvalidMailPriority) || errors.Is(err, errTooManyMailTags) || errors.Is(err, errInvalidMailTag) {
 			return nil, apierr.InvalidRequest.Msg(err.Error())
 		}
 		return nil, apierr.Internal.Msg("save mail conversation attributes: " + err.Error())

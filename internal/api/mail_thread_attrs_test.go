@@ -113,6 +113,79 @@ func TestParseMailTagsDropsStageWordsAndReusesExisting(t *testing.T) {
 	}
 }
 
+// ca-fbrw6d: a tag is at most eight characters besides spaces, using only
+// Korean or English letters, digits, spaces and hyphens; anything else is
+// refused, not cut short.
+func TestMailTagRule(t *testing.T) {
+	ok := []string{"배포", "메일 화면", "CI", "GitHub 웹훅", "끝 메일 발송", "warm-up", "Go 빌드 캐시", "#첨부", "\"배포\""}
+	for _, in := range ok {
+		if normalizeMailTag(in) == "" {
+			t.Errorf("%q should be a tag", in)
+		}
+	}
+	bad := []string{
+		`Maybe "루프 표시". I'll go w`, // thinking aloud
+		"진행 탭.대시보드 속도",             // two tags glued with a dot
+		"beads 작업 쪼개기",             // 10 characters
+		"doctor check",
+		"배포!", "메일:화면", "、",
+	}
+	for _, in := range bad {
+		if got := normalizeMailTag(in); got != "" {
+			t.Errorf("%q should be refused, got %q", in, got)
+		}
+	}
+	if got := parseMailTags(`Maybe "루프 표시". I'll go w, 진행 탭.대시보드 속도, 루프 표시`, nil); strings.Join(got, "|") != "루프 표시" {
+		t.Fatalf("automatic tags should keep only rule-following ones: %q", got)
+	}
+	if !strings.Contains(mailTagsPrompt, "2 to 8 characters") {
+		t.Fatal("prompt should ask for 2 to 8 character keywords")
+	}
+}
+
+func TestMailThreadAttrsManualTagRule(t *testing.T) {
+	st := mailThreadAttrsFor(t.TempDir())
+	if _, err := st.Apply("thread-1", MailThreadAttrsPatch{AddTags: []string{"배포", "아주 긴 태그 이름입니다"}}); err != errInvalidMailTag {
+		t.Fatalf("want errInvalidMailTag, got %v", err)
+	}
+	if a, _ := st.Get("thread-1"); len(a.Tags) != 0 {
+		t.Fatalf("a refused request must change nothing: %+v", a)
+	}
+}
+
+func TestMailThreadAttrsDropsSavedInvalidTags(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, ".pc", mailThreadAttrsFile)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	legacy := `{"threads":{
+	 "t1":{"tags":["진행 탭","Maybe \"루프 표시\". I'll go w"],"auto_tags":["진행 탭","Maybe \"루프 표시\". I'll go w"],"auto_tagged":true},
+	 "t2":{"tags":["진행 탭.대시보드 속도"],"auto_tags":["진행 탭.대시보드 속도"],"removed_tags":["beads 작업 쪼개기"],"auto_tagged":true}
+	}}`
+	if err := os.WriteFile(path, []byte(legacy), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	st := &mailThreadAttrStore{path: path, inflight: map[string]bool{}}
+	all, tags, err := st.All()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := all["t1"]; strings.Join(a.Tags, "|") != "진행 탭" || strings.Join(a.AutoTags, "|") != "진행 탭" {
+		t.Fatalf("t1 should keep only the valid tag: %+v", a)
+	}
+	if a := all["t2"]; len(a.Tags) != 0 || len(a.AutoTags) != 0 || len(a.RemovedTags) != 0 || !a.AutoTagged {
+		t.Fatalf("t2 should lose its invalid tags but stay tagged: %+v", a)
+	}
+	if strings.Join(tags, "|") != "진행 탭" {
+		t.Fatalf("tag list: %q", tags)
+	}
+	data, _ := os.ReadFile(path)
+	if strings.Contains(string(data), "Maybe") || strings.Contains(string(data), "대시보드 속도") {
+		t.Fatalf("file should be rewritten without invalid tags: %s", data)
+	}
+}
+
 func TestSuggestMailTagsWithoutProvider(t *testing.T) {
 	if _, err := suggestMailTags(nil, "body", nil, ""); err == nil {
 		t.Fatal("expected an error without a provider")
@@ -160,6 +233,14 @@ func TestMailThreadAttrsHTTP(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("bad priority: %d %s", rec.Code, rec.Body.String())
+	}
+
+	req = newPostRequest(cityURL(state, "/mail/thread-attrs"), strings.NewReader(`{"thread":"thread-1","add_tags":["진행 탭.대시보드 속도"]}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("bad tag: %d %s", rec.Code, rec.Body.String())
 	}
 }
 
