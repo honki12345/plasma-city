@@ -16,7 +16,7 @@ import { sendSupervisorMail } from '../../supervisor/mailWrites';
 import { bodyWithAttachments, type MailAttachment } from '../../lib/mailAttachments';
 import { clearMailDraft, loadMailDraft, saveMailDraft } from '../../lib/mailDrafts';
 import { AttachmentDrop } from './AttachmentDrop';
-import { RecipientPicker } from './RecipientPicker';
+import { RecipientPicker, resolveTyped } from './RecipientPicker';
 import { useSendShortcut, useWindowSendShortcut } from './useSendShortcut';
 import { Button } from '../Button';
 import { Field } from '../Field';
@@ -246,6 +246,15 @@ export function ComposeModal({
     setRestored(false);
   }, [draftKey]);
 
+  // 목록을 아직 못 읽었거나 목록에 없는 이름을 골랐어도 칩 이름을 팩 접두사 없이 보여 준다(mayor가 바로 보이게).
+  const shownRecipients = useMemo<Recipient[]>(() => {
+    const known = new Set(recipients.map((r) => r.template));
+    const extra = [...picked]
+      .filter((t) => !known.has(t))
+      .map((template) => ({ template, label: stripPackPrefix(template, RECIPIENT_PACK) }));
+    return extra.length === 0 ? recipients : [...recipients, ...extra];
+  }, [recipients, picked]);
+
   const onSend = useCallback(async () => {
     // Defense-in-depth: the disabled Send button already blocks this, but a
     // keyboard/programmatic path must never reach a write the server 405s.
@@ -253,7 +262,7 @@ export function ComposeModal({
     setSending(true);
     setError(null);
     const targets = [...picked];
-    const typed = to.trim();
+    const typed = resolveTyped(shownRecipients, to) ?? '';
     if (typed.length > 0 && !targets.includes(typed)) targets.push(typed);
     const failed: string[] = [];
     const sentTo: string[] = [];
@@ -325,20 +334,13 @@ export function ComposeModal({
     picked,
     priority,
     readOnly,
+    shownRecipients,
     subject,
     tags,
     to,
     operatorWireAlias,
   ]);
 
-  // 목록을 아직 못 읽었거나 목록에 없는 이름을 골랐어도 칩 이름을 팩 접두사 없이 보여 준다(mayor가 바로 보이게).
-  const shownRecipients = useMemo<Recipient[]>(() => {
-    const known = new Set(recipients.map((r) => r.template));
-    const extra = [...picked]
-      .filter((t) => !known.has(t))
-      .map((template) => ({ template, label: stripPackPrefix(template, RECIPIENT_PACK) }));
-    return extra.length === 0 ? recipients : [...recipients, ...extra];
-  }, [recipients, picked]);
   const pickedList = useMemo(() => [...picked], [picked]);
   const addRecipient = useCallback((template: string) => {
     touchedRef.current = true;

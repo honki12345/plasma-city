@@ -45,6 +45,13 @@ export function RecipientPicker({
 }) {
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
+  const closeMenu = () => {
+    // 어떤 경로로 닫아도 보이지 않는 받는 사람이 남지 않게 한다.
+    const name = resolveTyped(options, typed);
+    if (name !== null) onAdd(name);
+    onTypedChange('');
+    setOpen(false);
+  };
   const labelOf = useCallback(
     (template: string) => options.find((o) => o.template === template)?.label ?? template,
     [options],
@@ -87,7 +94,8 @@ export function RecipientPicker({
         title={MAIL_COMPOSE.addRecipientTitle}
         onClick={(e) => {
           e.stopPropagation();
-          setOpen((o) => !o);
+          if (open) closeMenu();
+          else setOpen(true);
         }}
         className="inline-flex items-center gap-1 rounded-full border border-dashed border-rule px-2.5 py-0.5 text-label text-fg-muted hover:border-fg-muted hover:text-fg focus-mark"
       >
@@ -107,15 +115,7 @@ export function RecipientPicker({
               setOpen(false);
               btnRef.current?.focus();
             }}
-            onClose={() => {
-              // 친 이름을 남긴 채 닫으면 안 보이는 받는 사람이 생기지 않게 칩으로 붙인다.
-              const name = resolveTyped(options, typed);
-              if (name !== null) {
-                onAdd(name);
-                onTypedChange('');
-              }
-              setOpen(false);
-            }}
+            onClose={closeMenu}
             {...(textKeys !== undefined ? { textKeys } : {})}
           />
         </Floating>

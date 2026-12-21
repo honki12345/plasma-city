@@ -169,6 +169,35 @@ describe('ComposeModal recipients', () => {
     expect(pickedTemplates()).toEqual(['inbox.mayor', 'ops']);
   });
 
+  it('shows typed recipients on toggle close and never sends to a removed chip', async () => {
+    const onSent = renderModal();
+    await waitForMayorPicked();
+    openPicker();
+    fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.toInput), {
+      target: { value: 'inbox.reviewer' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: MAIL_COMPOSE.addRecipient }));
+    expect(screen.queryByLabelText(MAIL_COMPOSE.toInput)).toBeNull();
+    expect(pickedTemplates()).toEqual(['inbox.mayor', 'inbox.reviewer']);
+    unpick('reviewer');
+    fillAndSend();
+    await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
+    expect(sendMock.mock.calls.map(([mail]) => mail.to)).toEqual(['inbox.mayor']);
+  });
+
+  it.each(['metaKey', 'ctrlKey'])('resolves a typed label once on %s+Enter', async (key) => {
+    const onSent = renderModal();
+    await waitForMayorPicked();
+    fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.body), { target: { value: '본문' } });
+    if (key === 'ctrlKey') await pick('reviewer');
+    openPicker();
+    const input = screen.getByLabelText(MAIL_COMPOSE.toInput);
+    fireEvent.change(input, { target: { value: 'Reviewer' } });
+    fireEvent.keyDown(input, { key: 'Enter', [key]: true });
+    await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
+    expect(sendMock.mock.calls.map(([mail]) => mail.to)).toEqual(['inbox.mayor', 'inbox.reviewer']);
+  });
+
   it('sends the same mail once per checked agent', async () => {
     const onSent = renderModal();
 
