@@ -66,9 +66,13 @@ export const MAIL = {
   boxNav: '메일함',
   /** 받은 메일 옆 숫자의 설명. */
   boxUnreadCount: (n: number) => `안 읽음 ${n}개`,
-  /** 목록 위 켜고 끄는 스위치(받은 메일에서만). */
-  unreadOnly: '안 읽은 것만',
+  /** 목록 위 켜고 끄는 스위치(받은 메일에서만). 둘 다 켜면 두 조건에 모두 맞는 메일만 남는다. */
+  unreadOnly: '안 읽은 메일만',
   unreadOnlyTitle: '켜면 안 읽은 메일만 보입니다. 다시 누르면 꺼집니다.',
+  /** 예전 「답할 메일」 기준(ca-zhfyql C안): 안 읽은 메일 중 같은 대화에 아직 답장하지 않은 것. */
+  answerOnly: '답할 메일만',
+  answerOnlyTitle:
+    '켜면 안 읽은 메일 중 같은 대화에 아직 답장하지 않은 메일만 보입니다. 읽음 처리하거나 답장하면 빠집니다. 다시 누르면 꺼집니다.',
 
   // 기간·개수
   window: '기간',
@@ -83,8 +87,13 @@ export const MAIL = {
   colSubject: '제목',
   colWhen: '시각',
   noMatch: '지금 찾기나 거름에 맞는 메일이 없습니다.',
-  /** 「안 읽은 것만」을 켰는데 안 읽은 메일이 없을 때. */
-  noneUnread: '안 읽은 메일이 없습니다. 「안 읽은 것만」을 끄면 받은 메일이 모두 보입니다.',
+  /** 「안 읽은 메일만」을 켰는데 안 읽은 메일이 없을 때. */
+  noneUnread: '안 읽은 메일이 없습니다. 「안 읽은 메일만」을 끄면 받은 메일이 모두 보입니다.',
+  /** 「답할 메일만」을 켰는데 답할 메일이 없을 때(「안 읽은 메일만」을 함께 켰으면 둘 다 끄라고). */
+  noneToAnswer: (bothOn: boolean) =>
+    bothOn
+      ? '답할 메일이 없습니다. 「안 읽은 메일만」·「답할 메일만」을 끄면 받은 메일이 모두 보입니다.'
+      : '답할 메일이 없습니다. 「답할 메일만」을 끄면 받은 메일이 모두 보입니다.',
   /** 보관함 맨 위 안내. */
   archivedNotice: '보관한 메일입니다 — 읽기만 할 수 있고, 보관은 되돌릴 수 없어요.',
   boxEmpty: (box: MailBoxKey, alias: string) =>
@@ -283,8 +292,7 @@ export const MAIL_PRIORITY = {
   appliesTo: (n: number) => `이 대화 ${n}통과 앞으로 올 답장에 같이 적용`,
   scope: (n: number) => `이 대화 ${n}통 · 앞으로 올 답장에도`,
   scopeNote: '갈라진 카드의 메일에는 넘어가지 않습니다',
-  moved: (p: MailPriorityKey, n: number) =>
-    `${PRIORITY_LABEL[p]}으로 바꿨습니다 · 이 대화 ${n}통`,
+  moved: (p: MailPriorityKey, n: number) => `${PRIORITY_LABEL[p]}으로 바꿨습니다 · 이 대화 ${n}통`,
   undo: '되돌리기',
   undone: '되돌렸습니다',
   failed: '긴급도를 바꾸지 못했습니다',

@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { selectOperatorActionableUnread } from 'gas-city-dashboard-shared';
+import { isPoolWorkerSender, selectOperatorActionableUnread } from 'gas-city-dashboard-shared';
 import { formatApiError } from '../api/client';
 import { useCachedData } from '../hooks/useCachedData';
 import { useAttentionModel } from '../attention/context';
@@ -138,7 +138,7 @@ export function newestPerThread(rows: ReadonlyArray<SupervisorMailItem>): Superv
   return [...newest.values()];
 }
 
-// 「안 읽은 것만」 스위치(ca-a8i4rq C안): the one read-state filter left, shown
+// 「안 읽은 메일만」 스위치(ca-a8i4rq C안 · 문구 ca-zhfyql): the read-state filter, shown
 // on 받은 메일 only. It rides useListFilters as a chip so search and grouping
 // keep working the same way; it is off whenever the box changes.
 //
@@ -153,6 +153,16 @@ function unreadChip(keepId: string | null): FilterChip<SupervisorMailItem> {
     label: MAIL.unreadOnly,
     match: (m) => m.id === keepId || !m.read,
   };
+}
+
+// 「답할 메일만」 스위치(ca-zhfyql C안): the old 「답할 메일」 rule as it was before
+// ca-a8i4rq removed it — unread mail minus the pool-worker firehose minus mail
+// the mailbox owner already answered in its thread (answered_ids). It is not a
+// useListFilters chip because chips combine as OR; this one narrows the rows
+// before the chips, so with 「안 읽은 메일만」 also on both must hold (AND).
+// The mail open in the side panel stays until the panel closes (ca-e9jtrp).
+function needsReply(m: SupervisorMailItem, answered: ReadonlySet<string>): boolean {
+  return !m.read && !isPoolWorkerSender(m.from) && !answered.has(m.id);
 }
 
 const MAIL_SEARCH_FIELDS = (m: SupervisorMailItem): ReadonlyArray<string | undefined> => [
@@ -187,7 +197,13 @@ export function MailPage() {
     sessionsUnavailable,
     loadAliases,
   } = useViewingAs();
-  const [box, setBox] = useState<MailBox>('inbox');
+  const [box, setBoxState] = useState<MailBox>('inbox');
+  // 「답할 메일만」(ca-zhfyql): off whenever the box changes, like the chips.
+  const [answerOnlyOn, setAnswerOnlyOn] = useState(false);
+  const setBox = useCallback((next: MailBox) => {
+    setBoxState(next);
+    setAnswerOnlyOn(false);
+  }, []);
   const archivedBox = box === 'archived';
   const [historyLimit, setHistoryLimit] = useState<MailHistoryLimit>(DEFAULT_MAIL_HISTORY_LIMIT);
   const [historyWindow, setHistoryWindow] = useState<MailHistoryWindow>(
@@ -341,7 +357,7 @@ export function MailPage() {
   // stream callback stays the same while mails are opened and closed.
   const threadForRef = useRef<SupervisorMailItem | null>(null);
   threadForRef.current = threadFor;
-  /** 옆 창에 열어 둔 메일 — 읽음 처리해도 창을 닫을 때까지 「안 읽은 것만」 목록에 남긴다(ca-e9jtrp). */
+  /** 옆 창에 열어 둔 메일 — 읽음 처리해도 창을 닫을 때까지 「안 읽은 메일만」·「답할 메일만」 목록에 남긴다(ca-e9jtrp). */
   const openMailId = threadFor?.id ?? null;
 
   const openThread = useCallback(
@@ -816,14 +832,26 @@ export function MailPage() {
     return MAIL.synopsisCount(box, items.length);
   }, [box, items.length, aliasLabel, inboxUnread]);
 
+  // 「답할 메일만」(ca-zhfyql C안): narrows the rows before search and chips (AND).
+  const answerOnly = box === 'inbox' && answerOnlyOn;
+  const answered = useMemo<ReadonlySet<string>>(
+    () => new Set(mailData?.answered_ids ?? []),
+    [mailData],
+  );
+  const answerRows = useMemo(
+    () =>
+      answerOnly ? items.filter((m) => m.id === openMailId || needsReply(m, answered)) : items,
+    [answerOnly, answered, items, openMailId],
+  );
+
   const mailChips = useMemo<ReadonlyArray<FilterChip<SupervisorMailItem>>>(
     () => [unreadChip(openMailId)],
     [openMailId],
   );
 
   // Mail view key includes box so collapsed-project state is independent
-  // between boxes (different mental models). 받은 메일 opens with 「안 읽은 것만」
-  // off; the switch narrows on demand.
+  // between boxes (different mental models). 받은 메일 opens with 「안 읽은 메일만」
+  // and 「답할 메일만」 off; the switches narrow on demand.
   // Search also matches the shown sender / recipient ("reviewer", "나") and
   // the full name behind it ("inbox.reviewer").
   const mailSearchOf = useCallback(
@@ -838,7 +866,7 @@ export function MailPage() {
   );
   const filters = useListFilters<SupervisorMailItem>({
     viewKey: `mail:${box}`,
-    rows: items,
+    rows: answerRows,
     projectOf: mailProject,
     searchOf: mailSearchOf,
     chips: mailChips,
@@ -1234,7 +1262,20 @@ export function MailPage() {
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div className="flex items-center gap-4 flex-wrap">
                   {box === 'inbox' && (
-                    <UnreadOnlySwitch on={unreadOnly} onToggle={() => toggleChip(UNREAD_CHIP_ID)} />
+                    <>
+                      <MailFilterSwitch
+                        on={unreadOnly}
+                        onToggle={() => toggleChip(UNREAD_CHIP_ID)}
+                        label={MAIL.unreadOnly}
+                        title={MAIL.unreadOnlyTitle}
+                      />
+                      <MailFilterSwitch
+                        on={answerOnly}
+                        onToggle={() => setAnswerOnlyOn((on) => !on)}
+                        label={MAIL.answerOnly}
+                        title={MAIL.answerOnlyTitle}
+                      />
+                    </>
                   )}
                   {tagFilterChip}
                 </div>
@@ -1280,11 +1321,13 @@ export function MailPage() {
               onRowClick={(r) => void openThread(r)}
               rowProps={rowProps}
               emptyMessage={
-                unreadOnly && filters.search.length === 0 && tagFilter === null
-                  ? MAIL.noneUnread
-                  : filters.search.length > 0 || unreadOnly || tagFilter !== null
-                    ? MAIL.noMatch
-                    : MAIL.boxEmpty(box, aliasLabel)
+                answerOnly && filters.search.length === 0 && tagFilter === null
+                  ? MAIL.noneToAnswer(unreadOnly)
+                  : unreadOnly && filters.search.length === 0 && tagFilter === null
+                    ? MAIL.noneUnread
+                    : filters.search.length > 0 || unreadOnly || answerOnly || tagFilter !== null
+                      ? MAIL.noMatch
+                      : MAIL.boxEmpty(box, aliasLabel)
               }
               perProjectEmpty={MAIL.perProjectEmpty}
               // 긴급도 묶음은 위에서 정한 종류 → 시간 순서를 그대로 쓴다(정렬 없음).
@@ -1542,15 +1585,25 @@ function BoxNav({
   );
 }
 
-/** 「안 읽은 것만」 켜고 끄는 스위치(받은 메일 목록 위). */
-function UnreadOnlySwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+/** 「안 읽은 메일만」·「답할 메일만」 켜고 끄는 스위치(받은 메일 목록 위 · 같은 모양). */
+function MailFilterSwitch({
+  on,
+  onToggle,
+  label,
+  title,
+}: {
+  on: boolean;
+  onToggle: () => void;
+  label: string;
+  title: string;
+}) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       onClick={onToggle}
-      title={MAIL.unreadOnlyTitle}
+      title={title}
       className="inline-flex items-center gap-2 rounded-sm text-body text-fg-muted hover:text-fg focus-mark"
     >
       <span
@@ -1561,7 +1614,7 @@ function UnreadOnlySwitch({ on, onToggle }: { on: boolean; onToggle: () => void 
           className={`absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full ${on ? 'left-[0.8rem] bg-surface' : 'left-0.5 bg-fg-faint'}`}
         />
       </span>
-      <span className={on ? 'text-fg font-medium' : undefined}>{MAIL.unreadOnly}</span>
+      <span className={on ? 'text-fg font-medium' : undefined}>{label}</span>
     </button>
   );
 }

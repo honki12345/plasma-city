@@ -390,7 +390,8 @@ function stubFetch() {
           remove_tags?: string[];
         };
         const cur = { ...(threadAttrs.get(body.thread) ?? {}) };
-        if (body.priority !== undefined) cur.priority = body.priority === 'normal' ? '' : body.priority;
+        if (body.priority !== undefined)
+          cur.priority = body.priority === 'normal' ? '' : body.priority;
         cur.tags = [
           ...(cur.tags ?? []).filter((t) => !(body.remove_tags ?? []).includes(t)),
           ...(body.add_tags ?? []).filter((t) => !(cur.tags ?? []).includes(t)),
@@ -502,7 +503,8 @@ describe('MailPage supervisor reads', () => {
     // same number sits beside 받은 메일. No person's name.
     expect(screen.getByText('안 읽음 2개.')).toBeTruthy();
     expect(screen.getByLabelText(MAIL.boxUnreadCount(2))).toBeTruthy();
-    expect(screen.queryByText('답할 메일', { exact: false })).toBeNull();
+    // The summary line counts unread, not 「답할 메일 N개」.
+    expect(screen.queryByText(/답할 메일 \d+개/)).toBeNull();
     expect(screen.queryByText(/훈기/)).toBeNull();
   });
 
@@ -554,6 +556,75 @@ describe('MailPage supervisor reads', () => {
     fireEvent.click(toggle);
 
     expect(screen.getByText('already read note')).toBeTruthy();
+  });
+
+  it('narrows 받은 메일 with 「답할 메일만」 — unread, not the firehose, not already answered — and ANDs it with 「안 읽은 메일만」 (ca-zhfyql)', async () => {
+    extraInboxMail.push({
+      id: 'mail-read',
+      from: 'mayor',
+      to: 'human',
+      subject: 'already read note',
+      read: true,
+      created_at: '2026-06-01T09:50:00Z',
+      thread_id: 'thread-read',
+    });
+    renderMailPage();
+
+    await screen.findByText('direct supervisor inbox');
+    // Same switch shape side by side; the old wording is gone.
+    expect(screen.queryByText('안 읽은 것만')).toBeNull();
+    const unread = screen.getByRole('switch', { name: MAIL.unreadOnly });
+    const answer = screen.getByRole('switch', { name: MAIL.answerOnly });
+    expect(unread.textContent).toBe('안 읽은 메일만');
+    expect(answer.textContent).toBe('답할 메일만');
+    expect(answer.getAttribute('title')).toBe(MAIL.answerOnlyTitle);
+    expect(answer.getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText('already answered question')).toBeTruthy();
+    expect(screen.getByText('worker firehose noise')).toBeTruthy();
+
+    fireEvent.click(answer);
+
+    // Only the unread mail nobody answered yet stays.
+    expect(answer.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText('direct supervisor inbox')).toBeTruthy();
+    expect(screen.queryByText('already answered question')).toBeNull();
+    expect(screen.queryByText('worker firehose noise')).toBeNull();
+    expect(screen.queryByText('already read note')).toBeNull();
+
+    // Both on: still the same narrow list (AND, not OR — the answered and
+    // firehose mail are unread but must not come back).
+    fireEvent.click(unread);
+    expect(screen.getByText('direct supervisor inbox')).toBeTruthy();
+    expect(screen.queryByText('already answered question')).toBeNull();
+    expect(screen.queryByText('worker firehose noise')).toBeNull();
+
+    // 「답할 메일만」 off with 「안 읽은 메일만」 on: every unread mail again.
+    fireEvent.click(answer);
+    expect(screen.getByText('already answered question')).toBeTruthy();
+    expect(screen.getByText('worker firehose noise')).toBeTruthy();
+    expect(screen.queryByText('already read note')).toBeNull();
+  });
+
+  it('tells how to see everything when 「답할 메일만」 leaves nothing, and turns it off on another box (ca-zhfyql)', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    await screen.findByRole('button', { name: MAIL.markRead });
+    fireEvent.keyDown(window, { key: 'u', code: 'KeyU' });
+    await screen.findByRole('button', { name: MAIL.markUnread });
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    fireEvent.click(screen.getByRole('switch', { name: MAIL.answerOnly }));
+    expect(await screen.findByText(MAIL.noneToAnswer(false))).toBeTruthy();
+    fireEvent.click(screen.getByRole('switch', { name: MAIL.unreadOnly }));
+    expect(await screen.findByText(MAIL.noneToAnswer(true))).toBeTruthy();
+
+    fireEvent.click(await mailBoxTab(MAIL.boxLabel('sent')));
+    expect(screen.queryByRole('switch', { name: MAIL.answerOnly })).toBeNull();
+    fireEvent.click(await mailBoxTab(MAIL.boxLabel('inbox')));
+    expect(
+      (await screen.findByRole('switch', { name: MAIL.answerOnly })).getAttribute('aria-checked'),
+    ).toBe('false');
   });
 
   it('opens 보관함 read-only: archived mail listed with a notice, no switch, selection, reply or archive (ca-a8i4rq)', async () => {
@@ -712,9 +783,9 @@ describe('MailPage supervisor reads', () => {
     expect(within(rows[1]!).queryByText(MAIL.archivedBadge)).toBeNull();
     // The newest mail is on top and open.
     expect(
-      within(rows[0]!).getByRole('button', { name: MAIL.collapseMessage('나') }).getAttribute(
-        'aria-expanded',
-      ),
+      within(rows[0]!)
+        .getByRole('button', { name: MAIL.collapseMessage('나') })
+        .getAttribute('aria-expanded'),
     ).toBe('true');
 
     // Opening the folded mail shows it whole, archived label included.
@@ -856,9 +927,9 @@ describe('MailPage supervisor reads', () => {
     fireEvent.click(screen.getByRole('button', { name: MAIL_COMPOSE.send }));
 
     await waitFor(() => {
-      expect(fetchCalls.some((c) => c.method === 'POST' && c.url === '/v0/city/test-city/mail')).toBe(
-        true,
-      );
+      expect(
+        fetchCalls.some((c) => c.method === 'POST' && c.url === '/v0/city/test-city/mail'),
+      ).toBe(true);
     });
     // 새 메일 창만 닫히고 뒤에 열어 둔 메일(사이드 패널)은 그대로다.
     await waitFor(() => expect(screen.queryByLabelText(MAIL_COMPOSE.subject)).toBeNull());
@@ -1084,9 +1155,9 @@ describe('MailPage supervisor reads', () => {
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
     fireEvent.click(await screen.findByRole('button', { name: MAIL_FORWARD.button }));
 
-    expect(
-      ((await screen.findByLabelText(MAIL_COMPOSE.subject)) as HTMLInputElement).value,
-    ).toBe('전달: direct supervisor inbox');
+    expect(((await screen.findByLabelText(MAIL_COMPOSE.subject)) as HTMLInputElement).value).toBe(
+      '전달: direct supervisor inbox',
+    );
     const body = (screen.getByLabelText(MAIL_COMPOSE.body) as HTMLTextAreaElement).value;
     expect(body).toContain(MAIL_FORWARD.header);
     expect(body).toContain(MAIL_FORWARD.from('mayor'));
@@ -1116,19 +1187,23 @@ describe('MailPage supervisor reads', () => {
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
     const region = await screen.findByRole('region', { name: MAIL_REPLY_BUTTONS.region });
     const choices = within(region).getByRole('group', { name: MAIL_REPLY_BUTTONS.choices });
-    expect(within(choices).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'A메일 글에서 읽기',
-      `B${MAIL_REPLY_BUTTONS.recommended}선택지를 질문과 함께 저장`,
-    ]);
+    expect(
+      within(choices)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['A메일 글에서 읽기', `B${MAIL_REPLY_BUTTONS.recommended}선택지를 질문과 함께 저장`]);
     const quick = within(region).getByRole('group', { name: MAIL_REPLY_BUTTONS.quick });
-    expect(within(quick).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      '다른 안도 보여 주세요',
-      '보류',
-    ]);
+    expect(
+      within(quick)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['다른 안도 보여 주세요', '보류']);
 
     // 누르기만 해서는 보내지 않는다 — 한 번 확인.
     fireEvent.click(within(choices).getByRole('button', { name: /^B/ }));
-    const confirm = within(region).getByRole('alertdialog', { name: MAIL_REPLY_BUTTONS.confirmRegion });
+    const confirm = within(region).getByRole('alertdialog', {
+      name: MAIL_REPLY_BUTTONS.confirmRegion,
+    });
     expect(confirm.textContent).toContain(MAIL_REPLY_BUTTONS.confirm('B'));
     expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/reply'))).toBe(false);
     // 취소하면 확인 줄이 사라지고 보내지 않는다.
@@ -1716,7 +1791,9 @@ describe('MailPage conversation urgency and topic tags (plasmacity ca-b69dn)', (
   it('changes a conversation urgency from the row menu and offers 되돌리기', async () => {
     renderMailPage();
     await screen.findByText('direct supervisor inbox');
-    fireEvent.click(screen.getAllByRole('button', { name: MAIL_PRIORITY.buttonTitle('normal') })[0]!);
+    fireEvent.click(
+      screen.getAllByRole('button', { name: MAIL_PRIORITY.buttonTitle('normal') })[0]!,
+    );
     const menu = await screen.findByRole('menu', { name: MAIL_PRIORITY.menuLabel });
     expect(within(menu).getByText(MAIL_PRIORITY.appliesTo(1))).toBeTruthy();
     fireEvent.click(within(menu).getByRole('menuitemradio', { name: /긴급/ }));
@@ -1757,7 +1834,9 @@ describe('MailPage conversation urgency and topic tags (plasmacity ca-b69dn)', (
     fireEvent.click(within(picker).getByRole('option', { name: /메일 화면/ }));
     await waitFor(() => expect(threadAttrs.get('thread-direct')?.tags).toContain('메일 화면'));
     // Type a new name → 새 태그 만들기.
-    fireEvent.change(within(picker).getByLabelText(MAIL_TAGS.search), { target: { value: '첨부' } });
+    fireEvent.change(within(picker).getByLabelText(MAIL_TAGS.search), {
+      target: { value: '첨부' },
+    });
     fireEvent.click(within(picker).getByRole('option', { name: MAIL_TAGS.create('첨부') }));
     await waitFor(() => expect(threadAttrs.get('thread-direct')?.tags).toContain('첨부'));
     // × removes.
@@ -1781,7 +1860,9 @@ describe('MailPage conversation urgency and topic tags (plasmacity ca-b69dn)', (
     renderMailPage();
     await screen.findByText('direct supervisor inbox');
     await waitFor(() =>
-      expect(fetchCalls.some((c) => c.url === '/v0/city/test-city/mail/thread-attrs/autotag')).toBe(true),
+      expect(fetchCalls.some((c) => c.url === '/v0/city/test-city/mail/thread-attrs/autotag')).toBe(
+        true,
+      ),
     );
     const call = fetchCalls.find((c) => c.url === '/v0/city/test-city/mail/thread-attrs/autotag');
     expect((call?.body as { threads: string[] }).threads).toContain('thread-direct');
@@ -1802,11 +1883,15 @@ describe('MailPage conversation urgency and topic tags (plasmacity ca-b69dn)', (
     await screen.findByText('direct supervisor inbox');
     fireEvent.click(screen.getByRole('button', { name: MAIL.compose }));
     const area = await screen.findByTestId('compose-thread-attrs');
-    fireEvent.click(within(area).getByRole('button', { name: MAIL_PRIORITY.buttonTitle('normal') }));
+    fireEvent.click(
+      within(area).getByRole('button', { name: MAIL_PRIORITY.buttonTitle('normal') }),
+    );
     fireEvent.click(await screen.findByRole('menuitemradio', { name: /높음/ }));
     fireEvent.click(within(area).getByRole('button', { name: /＋ 태그/ }));
     const picker = await screen.findByRole('dialog', { name: MAIL_TAGS.pickerLabel });
-    fireEvent.change(within(picker).getByLabelText(MAIL_TAGS.search), { target: { value: '배포' } });
+    fireEvent.change(within(picker).getByLabelText(MAIL_TAGS.search), {
+      target: { value: '배포' },
+    });
     fireEvent.click(within(picker).getByRole('option', { name: MAIL_TAGS.create('배포') }));
     fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.to), { target: { value: 'mayor' } });
     fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.body), { target: { value: 'all green' } });
@@ -1821,15 +1906,46 @@ describe('MailPage default order inside an urgency band (ca-q7a44b)', () => {
   beforeEach(() => {
     // Newest first by time: 완료 → 알림 → 조사 결과 → Re: 질문 → 결정(oldest).
     extraInboxMail.push(
-      { id: 'k-done', subject: '[완료] done report', created_at: '2026-06-01T12:05:00Z', thread_id: 'k-done' },
-      { id: 'k-note', subject: '[알림] heads up', created_at: '2026-06-01T12:04:00Z', thread_id: 'k-note' },
-      { id: 'k-find', subject: '[조사 결과] findings', created_at: '2026-06-01T12:03:00Z', thread_id: 'k-find' },
-      { id: 'k-ask', subject: 'Re: [질문] which repo', created_at: '2026-06-01T12:02:00Z', thread_id: 'k-ask' },
-      { id: 'k-dec', subject: '[결정] pick a design', created_at: '2026-06-01T12:01:00Z', thread_id: 'k-dec' },
+      {
+        id: 'k-done',
+        subject: '[완료] done report',
+        created_at: '2026-06-01T12:05:00Z',
+        thread_id: 'k-done',
+      },
+      {
+        id: 'k-note',
+        subject: '[알림] heads up',
+        created_at: '2026-06-01T12:04:00Z',
+        thread_id: 'k-note',
+      },
+      {
+        id: 'k-find',
+        subject: '[조사 결과] findings',
+        created_at: '2026-06-01T12:03:00Z',
+        thread_id: 'k-find',
+      },
+      {
+        id: 'k-ask',
+        subject: 'Re: [질문] which repo',
+        created_at: '2026-06-01T12:02:00Z',
+        thread_id: 'k-ask',
+      },
+      {
+        id: 'k-dec',
+        subject: '[결정] pick a design',
+        created_at: '2026-06-01T12:01:00Z',
+        thread_id: 'k-dec',
+      },
     );
   });
 
-  const order = ['[결정] pick a design', 'Re: [질문] which repo', '[조사 결과] findings', '[알림] heads up', '[완료] done report'];
+  const order = [
+    '[결정] pick a design',
+    'Re: [질문] which repo',
+    '[조사 결과] findings',
+    '[알림] heads up',
+    '[완료] done report',
+  ];
   const rowIndexOf = (subject: string) =>
     screen.getAllByRole('row').findIndex((r) => within(r).queryByText(subject) !== null);
 
