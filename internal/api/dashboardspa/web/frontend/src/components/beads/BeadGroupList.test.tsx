@@ -180,4 +180,105 @@ describe('BeadGroupList', () => {
     expect(await screen.findByRole('group')).toBeTruthy();
     expect(screen.getByText('lonely bead')).toBeTruthy();
   });
+
+  it('a 내 차례 row says why it waits and opens the decision without unfolding (ca-y1mxzx)', () => {
+    const { groups, loose } = groupBeads(listed);
+    const onOpenBead = vi.fn();
+    render(
+      <BeadGroupList
+        groups={groups}
+        loose={loose}
+        graph={buildBeadGraph(listed)}
+        selectedId={null}
+        refreshToken={1}
+        onSelect={vi.fn()}
+        onOpenBead={onOpenBead}
+        mineOf={(key) =>
+          key === 'wf'
+            ? {
+                line: '결정 기다림 3시간째 · 기획(대상·시안·정책·범위)',
+                beadId: 'plan',
+                decision: true,
+                severity: 'attention',
+              }
+            : null
+        }
+        orphans={[
+          {
+            id: 'beads:far:stalled',
+            title: 'far 멈춤',
+            mine: {
+              line: '3시간째 멈춤 · 담당 없음',
+              beadId: 'far',
+              decision: false,
+              severity: 'attention',
+            },
+          },
+        ]}
+      />,
+    );
+
+    const row = screen
+      .getByRole('button', { name: /카드 탭에 비즈 그래프를/ })
+      .closest('li') as HTMLElement;
+    expect(row.getAttribute('data-attention-severity')).toBe('attention');
+    expect(within(row).getByText(BEADS.needsYou)).toBeTruthy();
+    expect(within(row).getByText('결정 기다림 3시간째 · 기획(대상·시안·정책·범위)')).toBeTruthy();
+    fireEvent.click(within(row).getByRole('button', { name: BEADS.openDecision }));
+    expect(onOpenBead).toHaveBeenCalledWith('plan');
+    // The button opens the card; it does not fold the row open.
+    expect(
+      screen.getByRole('button', { name: /카드 탭에 비즈 그래프를/ }).getAttribute('aria-expanded'),
+    ).toBe('false');
+
+    // A 내 차례 whose card is on no row still shows, first, with its own button.
+    const items = within(screen.getByRole('list', { name: BEADS.groupsAria })).getAllByRole(
+      'listitem',
+    );
+    expect(items[0]?.textContent).toContain('far 멈춤');
+    fireEvent.click(within(items[0] as HTMLElement).getByRole('button', { name: BEADS.open }));
+    expect(onOpenBead).toHaveBeenCalledWith('far');
+  });
+
+  it('a request with two runs draws one graph per run, one above the other', async () => {
+    const twoRuns = [
+      bead('req', {
+        title: '이어 붙인 요청',
+        status: 'in_progress',
+        metadata: { 'inbox.workflow': 'wf' },
+      }),
+      bead('req.2', { deps: [['parent-child', 'req']] }),
+      bead('wf2', {
+        title: 'inbox-card',
+        status: 'in_progress',
+        metadata: { 'pc.kind': 'workflow', 'pc.input_convoy_id': 'cv' },
+      }),
+    ];
+    const { groups, loose } = groupBeads(twoRuns, [
+      bead('cv', { issue_type: 'convoy', deps: [['tracks', 'req.2']] }),
+    ]);
+    expect(groups).toHaveLength(1);
+    render(
+      <BeadGroupList
+        groups={groups}
+        loose={loose}
+        graph={buildBeadGraph(twoRuns)}
+        selectedId={null}
+        refreshToken={1}
+        onSelect={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /이어 붙인 요청/ }));
+    expect(await screen.findByText(BEADS.groupRunCaption(1, 'wf'))).toBeTruthy();
+    expect(screen.getByText(BEADS.groupRunCaption(2, 'wf2'))).toBeTruthy();
+    const graphs = await screen.findAllByRole('group');
+    expect(graphs).toHaveLength(2);
+    // Each run reads its own whole workflow.
+    await waitFor(() =>
+      expect(groupReads.map((q) => q.get('metadata')).sort()).toEqual([
+        'pc.root_bead_id=wf',
+        'pc.root_bead_id=wf2',
+      ]),
+    );
+  });
 });

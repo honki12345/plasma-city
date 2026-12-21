@@ -165,6 +165,53 @@ export async function listSupervisorGroupBeads(
   return uniqueById(root === null ? steps : [root, ...steps]);
 }
 
+// Open input convoys (ca-y1mxzx): a run's root names its convoy
+// (`pc.input_convoy_id`) and the convoy tracks the request card it carries.
+// That is the only link from a continued request (`<id>.2`, no
+// `inbox.workflow`) to its run, so the 카드 tab and the 내 차례 count read
+// them to keep one request on one row. The general list drops this type;
+// the open set is small (one per request in flight).
+const CONVOY_FETCH_LIMIT = 1000;
+
+export async function listSupervisorConvoys(
+  options: { city?: string; signal?: AbortSignal } = {},
+): Promise<SupervisorBead[]> {
+  const cityName = options.city ?? activeCityOrThrow('list supervisor convoys');
+  const list = await supervisorApi().listBeads(
+    cityName,
+    { type: 'convoy', status: 'open', limit: CONVOY_FETCH_LIMIT },
+    options.signal,
+  );
+  return (list.items ?? []).filter((bead) => bead.issue_type === 'convoy');
+}
+
+// Finished requests for the 카드 tab's 끝남 view (ca-y1mxzx). The closed
+// window (newest 1000 beads, all=true) is mostly run steps — ~50 per request —
+// so it holds only a handful of closed request cards. Request cards that came
+// in through the inbox window carry `intake.source=입구창`; one filtered read
+// lists those whole. Requests from elsewhere still show when they are inside
+// the closed window.
+const CLOSED_REQUEST_META = 'intake.source=입구창';
+const CLOSED_REQUEST_FETCH_LIMIT = 300;
+
+export async function listSupervisorClosedRequests(
+  options: { rigFilter?: string; signal?: AbortSignal } = {},
+): Promise<SupervisorBead[]> {
+  const cityName = activeCityOrThrow('list supervisor closed requests');
+  const rigFilter = options.rigFilter?.trim() ?? '';
+  const list = await supervisorApi().listBeads(
+    cityName,
+    {
+      status: 'closed',
+      metadata: CLOSED_REQUEST_META,
+      limit: CLOSED_REQUEST_FETCH_LIMIT,
+      ...(rigFilter.length === 0 ? {} : { rig: rigFilter }),
+    },
+    options.signal,
+  );
+  return (list.items ?? []).filter((bead) => bead.status === 'closed' && defaultBeadFilter(bead));
+}
+
 export async function fetchSupervisorBead(id: string): Promise<SupervisorBead> {
   const cityName = activeCityOrThrow('fetch supervisor bead');
   try {

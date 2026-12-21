@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SupervisorBead } from '../supervisor/beadReads';
-import { groupBeads, layoutGroup, mergeBeads } from './beadGroups';
+import { beadsByRun, groupBeads, groupKeyIndex, layoutGroup, mergeBeads } from './beadGroups';
 
 function bead(
   id: string,
@@ -87,13 +87,70 @@ describe('groupBeads', () => {
     expect(loose.map((b) => b.id)).toEqual(['c']);
   });
 
-  it('puts beads with no dependency in the loose list, request cards without a workflow too', () => {
+  it('puts beads with no dependency in the loose list; a request card is always a row', () => {
+    // ca-y1mxzx: the tab lists requests, so a request whose run is not loaded
+    // (closed) still gets its own row (its graph reads the run when opened).
     const { groups, loose } = groupBeads([
       bead('x'),
       bead('y', { metadata: { 'inbox.workflow': 'not-loaded' } }),
     ]);
-    expect(groups).toEqual([]);
-    expect(loose.map((b) => b.id)).toEqual(['x', 'y']);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.request?.id).toBe('y');
+    expect(groups[0]?.rootIds).toEqual(['not-loaded']);
+    expect(groups[0]?.beads).toEqual([]);
+    expect(loose.map((b) => b.id)).toEqual(['x']);
+  });
+
+  it('keeps a continued request (.2) and both of its runs on one row', () => {
+    // Real shape (ca-cwwrhq): the original request names its first (closed)
+    // run; the `.2` continuation is parent-child to it and only the second
+    // run's input convoy says which run carries it.
+    const stepOf = (id: string, root: string, status = 'open') =>
+      bead(id, { status, deps: [['tracks', root]], metadata: { 'pc.root_bead_id': root } });
+    const beads = [
+      bead('req', { status: 'in_progress', metadata: { 'inbox.workflow': 'wf1' } }),
+      bead('req.2', { deps: [['parent-child', 'req']], metadata: { 'pc.waiting_on': '훈기' } }),
+      bead('wf2', {
+        title: 'inbox-card',
+        status: 'in_progress',
+        metadata: { 'pc.kind': 'workflow', 'pc.input_convoy_id': 'cv2' },
+      }),
+      stepOf('plan2', 'wf2', 'in_progress'),
+      stepOf('impl2', 'wf2'),
+    ];
+    const convoys = [bead('cv2', { issue_type: 'convoy', deps: [['tracks', 'req.2']] })];
+
+    const { groups, loose } = groupBeads(beads, convoys);
+    expect(loose).toEqual([]);
+    expect(groups).toHaveLength(1);
+    const [group] = groups;
+    expect(group?.titleId).toBe('req');
+    expect(group?.requests.map((b) => b.id)).toEqual(['req', 'req.2']);
+    // The original run first, the continuation's run below it.
+    expect(group?.rootIds).toEqual(['wf1', 'wf2']);
+    expect(group?.beads.map((b) => b.id).sort()).toEqual(['impl2', 'plan2', 'wf2']);
+    expect(group?.done).toBe(false);
+
+    // Without the convoys the second run cannot be tied to the request.
+    expect(groupBeads(beads).groups).toHaveLength(2);
+  });
+
+  it('marks a request over only when every card of it is closed', () => {
+    const closedReq = groupBeads([
+      bead('r', { status: 'closed', metadata: { 'inbox.workflow': 'w' } }),
+      bead('s', { status: 'closed', metadata: { 'pc.root_bead_id': 'w' } }),
+    ]).groups[0];
+    expect(closedReq?.done).toBe(true);
+    const continued = groupBeads([
+      bead('r', { status: 'closed', metadata: { 'inbox.workflow': 'w' } }),
+      bead('r.2', { status: 'open', deps: [['parent-child', 'r']] }),
+    ]).groups[0];
+    expect(continued?.done).toBe(false);
+    const noRequest = groupBeads([
+      bead('a', { status: 'closed', deps: [['blocks', 'b']] }),
+      bead('b', { status: 'open' }),
+    ]).groups[0];
+    expect(noRequest?.done).toBe(false);
   });
 
   it('lists groups with in-progress work first, then the most recently touched', () => {
@@ -106,6 +163,36 @@ describe('groupBeads', () => {
       bead('c2'),
     ]);
     expect(groups.map((g) => g.key)).toEqual(['c1', 'b1', 'a1']);
+  });
+});
+
+describe('groupKeyIndex', () => {
+  it('finds the row of a card by its id, or by the run root it names', () => {
+    const { groups } = groupBeads(workflow());
+    const keyOf = groupKeyIndex(groups);
+    expect(keyOf({ id: 'req' })).toBe('wf');
+    expect(keyOf({ id: 'impl' })).toBe('wf');
+    // A decision step outside the list still lands on its run's row.
+    expect(keyOf({ id: 'decide', metadata: { 'pc.root_bead_id': 'wf' } })).toBe('wf');
+    expect(keyOf({ id: 'elsewhere' })).toBeNull();
+  });
+});
+
+describe('beadsByRun', () => {
+  it('splits a two-run row per run, leftovers with the first run', () => {
+    const runs = beadsByRun({
+      rootIds: ['wf1', 'wf2'],
+      beads: [
+        bead('wf2', { metadata: { 'pc.kind': 'workflow' } }),
+        bead('a', { metadata: { 'pc.root_bead_id': 'wf1' } }),
+        bead('b', { metadata: { 'pc.root_bead_id': 'wf2' } }),
+        bead('c'),
+      ],
+    });
+    expect(runs.map((r) => [r.rootId, r.beads.map((b) => b.id)])).toEqual([
+      ['wf1', ['a', 'c']],
+      ['wf2', ['wf2', 'b']],
+    ]);
   });
 });
 

@@ -319,7 +319,12 @@ function bead(overrides: Partial<SupervisorBead>): SupervisorBead {
 }
 
 function beadFetches(): FetchCall[] {
-  return fetchCalls.filter((call) => call.path === '/v0/city/test-city/beads');
+  return fetchCalls.filter(
+    (call) =>
+      call.path === '/v0/city/test-city/beads' &&
+      call.query.get('type') !== 'convoy' &&
+      !call.query.has('metadata'),
+  );
 }
 
 function jsonResponse(payload: unknown, init: ResponseInit = {}): Response {

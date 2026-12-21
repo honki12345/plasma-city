@@ -737,6 +737,54 @@ describe('createAttentionContributors', () => {
     ]);
   });
 
+  it('counts one 내 차례 per request: a decision step and its request hold fold into one (ca-y1mxzx)', () => {
+    const model = composeAttention(
+      createAttentionContributors({
+        beads: {
+          decisionLabel: NEEDS_STEPHANIE_LABEL,
+          nowMs: Date.parse('2026-06-03T20:00:00.000Z'),
+          decisions: [
+            bead({
+              id: 'step-plan',
+              title: '기획(대상·시안·정책·범위)',
+              labels: [NEEDS_STEPHANIE_LABEL],
+              updated_at: '2026-06-03T10:00:00.000Z',
+              metadata: { 'pc.root_bead_id': 'wf-1' },
+            }),
+          ],
+          items: [
+            bead({
+              id: 'req-1',
+              title: '두 목록을 합치기',
+              status: 'in_progress',
+              labels: ['hold:external'],
+              updated_at: '2026-06-03T10:00:00.000Z',
+              metadata: { 'inbox.workflow': 'wf-1', 'pc.waiting_on': '훈기' },
+            }),
+            bead({
+              id: 'req-2',
+              title: '다른 요청',
+              status: 'in_progress',
+              labels: ['hold:external'],
+              updated_at: '2026-06-03T10:00:00.000Z',
+              metadata: { 'inbox.workflow': 'wf-2', 'pc.waiting_on': '훈기' },
+            }),
+          ],
+        },
+      }),
+    );
+
+    const items = model.byDomain.beads.items;
+    // Two requests, two entries: req-1's hold folded into its decision.
+    expect(items.map((item) => item.id).sort()).toEqual([
+      'beads:req-2:waiting-human',
+      'beads:step-plan:mayor-decision',
+    ]);
+    const decision = items.find((item) => item.id === 'beads:step-plan:mayor-decision');
+    expect(decision?.relatedIds).toEqual(expect.arrayContaining(['wf-1', 'req-1']));
+    expect(model.byDomain.beads.attention + model.byDomain.beads.watch).toBe(2);
+  });
+
   it('renders a mayor-decision with no decision.decide metadata using the title alone', () => {
     const model = composeAttention(
       createAttentionContributors({

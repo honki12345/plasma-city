@@ -5,9 +5,16 @@ import { formatApiError } from '../api/client';
 import { getActiveCity } from '../api/cityBase';
 import { useAttentionModel } from '../attention/context';
 import { inProgressCardNote } from '../attention/beadsNeedingAttention';
+import type { AttentionItem } from '../attention/compose';
+import { elapsedSince, formatElapsedFine } from '../attention/elapsed';
+import {
+  attentionBeadIds,
+  beadIdFromHref,
+  compareRequestAttention,
+  requestAttentionKind,
+} from '../attention/requestAttention';
 import { resourceAttentionSeverity } from '../attention/routeHighlight';
-import { BeadAttentionPanel } from '../components/beads/BeadAttentionPanel';
-import { BeadGroupList } from '../components/beads/BeadGroupList';
+import { BeadGroupList, type RowMine } from '../components/beads/BeadGroupList';
 import { BeadDetailModal } from '../components/BeadDetailModal';
 import { Button } from '../components/Button';
 import { FilterChips } from '../components/FilterChips';
@@ -18,8 +25,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { useNow } from '../contexts/NowContext';
 import { READ_ONLY_CONTROL_TITLE, ReadOnlyBadge, useReadOnly } from '../contexts/ReadOnlyContext';
 import { buildBeadGraph } from '../lib/beadGraph';
-import { groupBeads } from '../lib/beadGroups';
-import { beadStatusLabel } from '../lib/ko/common';
+import { groupBeads, groupKeyIndex, type BeadGroup } from '../lib/beadGroups';
 import { BEADS } from '../lib/ko/beads';
 import { resolveRigName, rigNameOptions } from '../lib/rigNames';
 import { useCachedData } from '../hooks/useCachedData';
@@ -27,13 +33,24 @@ import { useGcEventRefresh } from '../hooks/useGcEvents';
 import { useListFilters, type FilterChip } from '../hooks/useListFilters';
 import { beadProject } from '../hooks/projectOf';
 import { listSupervisorAgents, type SupervisorAgent } from '../supervisor/agentReads';
-import { listSupervisorBeads, type SupervisorBead } from '../supervisor/beadReads';
+import {
+  listSupervisorBeads,
+  listSupervisorClosedRequests,
+  listSupervisorConvoys,
+  type SupervisorBead,
+} from '../supervisor/beadReads';
 import { listSupervisorRigs } from '../supervisor/rigReads';
 import { closeSupervisorBead, createAndSlingSupervisorBead } from '../supervisor/beadWrites';
 import { listSupervisorSessions } from '../supervisor/sessionReads';
 
 const RIG_FILTER_ALL = '';
-const CLOSED_CHIP_ID = 'closed';
+// ca-y1mxzx: the board filters requests, not beads — a request is either in
+// flight or over (GitHub's Open / Closed). What differs inside 진행 중 (waiting
+// on the operator, on CI, or the city working) is a row tag and the order
+// (내 차례 first), not another chip.
+type RequestStatus = 'active' | 'done';
+const REQUEST_ACTIVE: RequestStatus = 'active';
+const REQUEST_DONE: RequestStatus = 'done';
 // The board's refresh is a full list refetch (~1.3MB on a busy city). A busy
 // city emits bead.* events roughly every few seconds, so the default ~2.5s
 // coalesce window still drives a near-continuous full refetch — wasteful under
@@ -48,16 +65,8 @@ interface ActionMessage {
   text: string;
 }
 
-const BEAD_CHIPS: ReadonlyArray<FilterChip<SupervisorBead>> = [
-  { id: 'open', label: beadStatusLabel('open'), match: (b) => b.status === 'open' },
-  {
-    id: 'in_progress',
-    label: beadStatusLabel('in_progress'),
-    match: (b) => b.status === 'in_progress',
-  },
-  { id: 'blocked', label: beadStatusLabel('blocked'), match: (b) => b.status === 'blocked' },
-  { id: CLOSED_CHIP_ID, label: beadStatusLabel('closed'), match: (b) => b.status === 'closed' },
-];
+// Search only: the status chips act on whole requests (see RequestStatus).
+const NO_BEAD_CHIPS: ReadonlyArray<FilterChip<SupervisorBead>> = [];
 
 const BEAD_SEARCH_FIELDS = (b: SupervisorBead): ReadonlyArray<string | undefined> => [
   b.id,
@@ -87,7 +96,14 @@ export function BeadsPage() {
   // to flip showClosed in addition to the normal client filter, keeping the
   // four status controls reading as one group while `closed` alone widens
   // the data scope.
-  const [showClosed, setShowClosed] = useState(false);
+  // ca-y1mxzx: the controls are now 「진행 중 · 끝남」 over requests; 끝남 (or
+  // neither, which shows both) is what widens the fetch to closed beads.
+  const [requestStatus, setRequestStatus] = useState<ReadonlySet<RequestStatus>>(
+    () => new Set([REQUEST_ACTIVE]),
+  );
+  const showActive = requestStatus.size === 0 || requestStatus.has(REQUEST_ACTIVE);
+  const showDone = requestStatus.size === 0 || requestStatus.has(REQUEST_DONE);
+  const showClosed = showDone;
   const [selectedId, setSelectedId] = useState<string | null>(selectedBeadParam);
   // A bead picked from an expanded group graph may be outside the board list
   // (a closed step); keep the clicked row so the modal opens without a refetch.
@@ -123,6 +139,23 @@ export function BeadsPage() {
   const agents = useCachedData(`agents:${cityCacheKey}`, listSupervisorAgents);
   const agentItems = useMemo(() => agents.data?.items ?? [], [agents.data]);
   const rigs = useCachedData(`rigs:${cityCacheKey}`, listSupervisorRigs);
+  // A continued request (`.2`) reaches its run only through the run's input
+  // convoy; without them it still lists, as two rows.
+  const convoys = useCachedData(`beads:convoys:${cityCacheKey}`, (signal) =>
+    listSupervisorConvoys({ signal }).catch(() => []),
+  );
+  const convoyItems = useMemo(() => convoys.data ?? [], [convoys.data]);
+  // 끝남: finished request cards read whole (the closed window is mostly steps).
+  const closedRequests = useCachedData(
+    `beads:closed-requests:${cityCacheKey}:${rigFilter}:${showClosed ? 'on' : 'off'}`,
+    (signal) =>
+      showClosed
+        ? listSupervisorClosedRequests({
+            signal,
+            ...(rigFilter === RIG_FILTER_ALL ? {} : { rigFilter }),
+          }).catch(() => [])
+        : Promise.resolve([]),
+  );
   const rigItems = useMemo(() => rigs.data?.items ?? [], [rigs.data]);
 
   // The dropdown lists the supervisor's authoritative rig names, never the raw
@@ -160,43 +193,45 @@ export function BeadsPage() {
     }
   }, [dispatchRigOptions, rigFilter]);
 
-  const filteredRows = rows;
+  const filteredRows = useMemo(() => {
+    const extra = closedRequests.data ?? [];
+    if (extra.length === 0) return rows;
+    const seen = new Set(rows.map((bead) => bead.id));
+    return [...rows, ...extra.filter((bead) => !seen.has(bead.id))];
+  }, [rows, closedRequests.data]);
 
   const filters = useListFilters<SupervisorBead>({
     viewKey: 'beads',
     rows: filteredRows,
     projectOf: beadProject,
     searchOf: BEAD_SEARCH_FIELDS,
-    chips: BEAD_CHIPS,
+    chips: NO_BEAD_CHIPS,
   });
 
-  // The `closed` chip is special: besides being a client-side filter (like
-  // open/in_progress/blocked), toggling it flips showClosed, which widens the
-  // fetch to include closed beads. Keeping it inside BEAD_CHIPS means all four
-  // controls render and read as one "Status" group; only this wrapper gives
-  // `closed` its extra data-scope effect.
-  // Destructure the stable toggleChip so the wrapper can depend on it directly
-  // (the `filters` object is a fresh ref each render); keeps toggleStatusChip
-  // stable without depending on the whole object.
-  const { toggleChip } = filters;
-  const toggleStatusChip = useCallback(
-    (id: string) => {
-      if (id === CLOSED_CHIP_ID) setShowClosed((prev) => !prev);
-      toggleChip(id);
-    },
-    [toggleChip],
-  );
+  const toggleRequestStatus = useCallback((id: string) => {
+    if (id !== REQUEST_ACTIVE && id !== REQUEST_DONE) return;
+    setRequestStatus((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
 
   // Re-read the session roster alongside the board. A pool worker that spawns
   // after the page opened claims its card with a bead event; with the roster
   // read only once at mount, that card's assignee resolves to no session and
   // reads "stalled · no live session" although the worker is active.
   const { refresh: refreshSessions } = sessions;
+  const { refresh: refreshConvoys } = convoys;
+  const { refresh: refreshClosedRequests } = closedRequests;
   useGcEventRefresh(
     [PC_EVENT_PREFIX.bead],
     () => {
       void refresh();
       void refreshSessions();
+      void refreshConvoys();
+      void refreshClosedRequests();
     },
     {
       coalesceMs: BOARD_REFRESH_COALESCE_MS,
@@ -295,18 +330,150 @@ export function BeadsPage() {
   // group stays whole under search/status chips; the chips then pick which
   // groups (and loose beads) are listed — a group shows when any of its
   // beads, or its request card, matches.
-  const grouping = useMemo(() => groupBeads(filteredRows), [filteredRows]);
+  const grouping = useMemo(
+    () => groupBeads(filteredRows, convoyItems),
+    [filteredRows, convoyItems],
+  );
+  const nowMs = useNow();
+
+  // 내 차례 per request (ca-y1mxzx). The badge-counting attention items are
+  // placed on the row of the request they belong to — by the card's own id,
+  // or the run root / folded cards the item names — and the best one says why
+  // the row waits. Items on no row (a card outside the list, a read error)
+  // stay as their own lines at the top so nothing the badge counts is lost.
+  const mine = useMemo(() => {
+    const rowsById = new Map(filteredRows.map((bead) => [bead.id, bead]));
+    const keyOfBead = groupKeyIndex(grouping.groups);
+    const best = new Map<string, AttentionItem>();
+    const orphanItems: AttentionItem[] = [];
+    for (const item of attention.byDomain.beads.items) {
+      if (item.severity !== 'attention' && item.severity !== 'watch') continue;
+      const key =
+        requestAttentionKind(item) === null
+          ? null
+          : (attentionBeadIds(item)
+              .map((id) => keyOfBead(rowsById.get(id) ?? { id }))
+              .find((k): k is string => k !== null) ?? null);
+      if (key === null) {
+        orphanItems.push(item);
+        continue;
+      }
+      const current = best.get(key);
+      if (current === undefined || compareRequestAttention(item, current) < 0) best.set(key, item);
+    }
+    const toMine = (item: AttentionItem): RowMine => {
+      const decision = requestAttentionKind(item) === 'decision';
+      const ageMs = elapsedSince(item.updatedAt, nowMs);
+      // Some summaries lead with the card's title (「<title> · 46시간 전에 열림」);
+      // on a row already titled by the request, name the card and reason instead.
+      const beadId = beadIdFromHref(item.href);
+      const beadTitle = beadId === null ? undefined : rowsById.get(beadId)?.title;
+      const summary = item.summary ?? '';
+      const titled =
+        beadTitle !== undefined && summary.startsWith(`${beadTitle} · `)
+          ? `${item.title} · ${summary.slice(beadTitle.length + 3)}`
+          : summary.length > 0
+            ? summary
+            : item.title;
+      // A decision reads 「결정 기다림 2일째 · 기획: <what to decide>」 — the step
+      // name without its (…) detail, then the question without the leading
+      // request id the row already shows.
+      const step = item.title.replace(/\s*\([^)]*\)\s*$/, '');
+      const firstWord = summary.split(' ', 1)[0] ?? '';
+      const question =
+        firstWord.length > 0 && rowsById.has(firstWord)
+          ? summary.slice(firstWord.length + 1)
+          : summary;
+      const what = question.length > 0 ? `${step}: ${question}` : step;
+      const line = decision
+        ? ageMs === null
+          ? BEADS.decisionWaiting(what)
+          : BEADS.decisionWaitingFor(formatElapsedFine(ageMs), what)
+        : titled;
+      return {
+        line,
+        beadId: beadIdFromHref(item.href),
+        decision,
+        severity: item.severity === 'attention' ? 'attention' : 'watch',
+      };
+    };
+    const byKey = new Map<string, { item: AttentionItem; mine: RowMine }>();
+    for (const [key, item] of best) byKey.set(key, { item, mine: toMine(item) });
+    const orphans = orphanItems.map((item) => {
+      const beadId = beadIdFromHref(item.href);
+      return {
+        id: item.id,
+        title:
+          beadId === null || item.title.startsWith(beadId) ? item.title : `${beadId} ${item.title}`,
+        mine: toMine(item),
+      };
+    });
+    return { byKey, orphans };
+  }, [attention.byDomain.beads.items, filteredRows, grouping.groups, nowMs]);
+
   const visibleGroups = useMemo(() => {
     const matchedIds = new Set(matched.map((bead) => bead.id));
-    return {
-      groups: grouping.groups.filter(
-        (group) =>
-          (group.request !== null && matchedIds.has(group.request.id)) ||
-          group.beads.some((bead) => matchedIds.has(bead.id)),
-      ),
-      loose: grouping.loose.filter((bead) => matchedIds.has(bead.id)),
+    const searched = grouping.groups.filter(
+      (group) =>
+        group.requests.some((request) => matchedIds.has(request.id)) ||
+        group.beads.some((bead) => matchedIds.has(bead.id)),
+    );
+    const active = searched.filter((group) => !group.done);
+    const done = searched.filter((group) => group.done);
+    // 내 차례 requests first — a decision before a wait, the longest wait first.
+    const mineFirst = (groups: readonly BeadGroup[]) => {
+      const waiting = groups
+        .filter((group) => mine.byKey.has(group.key))
+        .sort((a, b) => {
+          const ia = mine.byKey.get(a.key)?.item;
+          const ib = mine.byKey.get(b.key)?.item;
+          return ia === undefined || ib === undefined ? 0 : compareRequestAttention(ia, ib);
+        });
+      return [...waiting, ...groups.filter((group) => !mine.byKey.has(group.key))];
     };
-  }, [grouping, matched]);
+    return {
+      groups: [...(showActive ? mineFirst(active) : []), ...(showDone ? done : [])],
+      activeCount: active.length,
+      doneCount: done.length,
+      mineCount: active.filter((group) => mine.byKey.has(group.key)).length,
+      // Beads on no request: one folded line at the bottom of 진행 중, not counted.
+      loose: showActive
+        ? grouping.loose.filter((bead) => bead.status !== 'closed' && matchedIds.has(bead.id))
+        : [],
+    };
+  }, [grouping, matched, mine, showActive, showDone]);
+  const searchText = filters.search.trim().toLowerCase();
+  const visibleOrphans = useMemo(
+    () =>
+      showActive
+        ? mine.orphans.filter(
+            (orphan) =>
+              searchText.length === 0 ||
+              `${orphan.title} ${orphan.mine.line}`.toLowerCase().includes(searchText),
+          )
+        : [],
+    [mine.orphans, searchText, showActive],
+  );
+  const mineOf = useCallback((groupKey: string) => mine.byKey.get(groupKey)?.mine ?? null, [mine]);
+  const requestChips = useMemo(
+    () => [
+      {
+        id: REQUEST_ACTIVE,
+        label: BEADS.requestChip(
+          BEADS.requestActive,
+          hasLoadedBoard ? visibleGroups.activeCount : null,
+        ),
+      },
+      {
+        id: REQUEST_DONE,
+        label: BEADS.requestChip(
+          BEADS.requestDone,
+          hasLoadedBoard && showClosed ? visibleGroups.doneCount : null,
+        ),
+      },
+    ],
+    [hasLoadedBoard, showClosed, visibleGroups.activeCount, visibleGroups.doneCount],
+  );
   const selectedBead = useMemo(
     () =>
       rows.find((bead) => bead.id === selectedId) ??
@@ -335,7 +502,6 @@ export function BeadsPage() {
   // every assigned card "no live session" against an empty roster. The
   // app-level 1s clock keeps ages advancing and lets a quiet card cross the
   // stalled threshold without a data refresh.
-  const nowMs = useNow();
   const sessionsForNotes = useMemo(
     () =>
       sessions.data === undefined || sessions.data.partial === true
@@ -392,8 +558,17 @@ export function BeadsPage() {
 
   const synopsis = useMemo(
     () =>
-      hasLoadedBoard ? buildSynopsis(filteredRows, totalShown, rigFilter) : BEADS.loadingBeads,
-    [filteredRows, hasLoadedBoard, totalShown, rigFilter],
+      hasLoadedBoard
+        ? buildSynopsis(
+            filteredRows,
+            totalShown,
+            rigFilter,
+            showActive
+              ? BEADS.synopsisRequests(visibleGroups.activeCount, visibleGroups.mineCount)
+              : BEADS.synopsisDone(visibleGroups.doneCount),
+          )
+        : BEADS.loadingBeads,
+    [filteredRows, hasLoadedBoard, totalShown, rigFilter, showActive, visibleGroups],
   );
 
   const isTruncated =
@@ -484,8 +659,6 @@ export function BeadsPage() {
         )}
       </div>
 
-      <BeadAttentionPanel items={attention.byDomain.beads.items} onOpen={setSelectedId} />
-
       <div className="mb-6 space-y-3">
         <ListSearchBar
           value={filters.search}
@@ -497,10 +670,10 @@ export function BeadsPage() {
         />
         <div className="flex flex-wrap items-baseline gap-x-8 gap-y-3">
           <FilterChips
-            chips={BEAD_CHIPS}
-            activeIds={filters.activeChipIds}
-            onToggle={toggleStatusChip}
-            legend={BEADS.statusLegend}
+            chips={requestChips}
+            activeIds={requestStatus}
+            onToggle={toggleRequestStatus}
+            legend={BEADS.requestStatusLegend}
           />
           {dispatchRigOptions.length > 1 && (
             <label className="flex items-baseline gap-2 text-label">
@@ -525,16 +698,19 @@ export function BeadsPage() {
 
       {!hasLoadedBoard && loading ? (
         <p className="text-body text-fg-muted italic">{BEADS.loadingBeads}</p>
-      ) : matched.length === 0 ? (
+      ) : visibleGroups.groups.length === 0 &&
+        visibleGroups.loose.length === 0 &&
+        visibleOrphans.length === 0 ? (
         <p className="text-body text-fg-muted italic">
-          {filters.search.length > 0 || filters.activeChipIds.size > 0
-            ? BEADS.noMatch
-            : BEADS.queueEmpty}
+          {filters.search.length > 0 ? BEADS.noMatch : BEADS.queueEmpty}
         </p>
       ) : (
         <BeadGroupList
           groups={visibleGroups.groups}
           loose={visibleGroups.loose}
+          mineOf={mineOf}
+          orphans={visibleOrphans}
+          onOpenBead={setSelectedId}
           graph={graph}
           selectedId={selectedId}
           refreshToken={data}
@@ -723,17 +899,11 @@ function buildSynopsis(
   filtered: ReadonlyArray<SupervisorBead>,
   totalShown: number,
   rigFilter: string,
+  requests: string,
 ): string {
   if (rigFilter !== RIG_FILTER_ALL && filtered.length === 0) return BEADS.noBeadsOnRig(rigFilter);
-  const open = filtered.filter((bead) => bead.status === 'open').length;
-  const inProgress = filtered.filter((bead) => bead.status === 'in_progress').length;
-  const blocked = filtered.filter((bead) => bead.status === 'blocked').length;
-  const parts: string[] = [];
-  if (open > 0) parts.push(BEADS.synopsisCount('open', open));
-  if (inProgress > 0) parts.push(BEADS.synopsisCount('in_progress', inProgress));
-  if (blocked > 0) parts.push(BEADS.synopsisCount('blocked', blocked));
-  if (parts.length === 0) return BEADS.queueEmptyShort;
-  let summary = `${parts.join(', ')}.`;
+  if (filtered.length === 0) return BEADS.queueEmptyShort;
+  let summary = requests;
   if (rigFilter !== RIG_FILTER_ALL) summary = `${rigFilter}: ${summary}`;
   if (totalShown > filtered.length) summary += ` ${BEADS.showingOf(filtered.length, totalShown)}`;
   return summary;

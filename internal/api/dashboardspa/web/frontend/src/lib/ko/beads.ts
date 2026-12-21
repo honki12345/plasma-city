@@ -55,9 +55,22 @@ export const BEADS = {
   formBody: '본문',
   formAgent: COMMON.agent,
 
-  // 살필 것(내 차례)
+  // 살필 것(내 차례) — ca-y1mxzx: 따로 있던 위 목록 대신 요청 줄에 붙는다
   needsYou: '내 차례',
   open: '열기',
+  openDecision: '결정 열기',
+  /** 결정 카드가 기다리는 줄: 「결정 기다림 14시간째 · 기획(…)」 */
+  decisionWaiting: (step: string) => `결정 기다림 · ${step}`,
+  decisionWaitingFor: (age: string, step: string) => `결정 기다림 ${age}째 · ${step}`,
+
+  // 요청 거르기(ca-y1mxzx): 비즈 상태 대신 요청 기준 두 칸
+  requestStatusLegend: '요청 상태',
+  requestActive: '진행 중',
+  requestDone: '끝남',
+  requestChip: (label: string, n: number | null) => (n === null ? label : `${label} ${n}`),
+  synopsisRequests: (active: number, mine: number) =>
+    mine > 0 ? `진행 중 요청 ${active} · 내 차례 ${mine}.` : `진행 중 요청 ${active}.`,
+  synopsisDone: (n: number) => `끝난 요청 ${n}.`,
 
   // 보드
   columns: {
@@ -81,6 +94,10 @@ export const BEADS = {
   groupClosedCount: (n: number) => `끝남 ${n}`,
   groupInProgress: '진행 중',
   groupNoInProgress: '진행 중인 비즈 없음',
+  groupDone: '끝남',
+  /** 이어 붙인 요청(.2)처럼 진행표가 둘 이상인 줄을 펼쳤을 때 그래프마다 다는 제목 */
+  groupRunCaption: (n: number, rootId: string | null) =>
+    rootId === null ? `진행표 ${n}` : `진행표 ${n} · ${rootId}`,
   groupExpand: (title: string) => `${title} 그래프 펼치기`,
   groupCollapse: (title: string) => `${title} 그래프 접기`,
   groupLoading: '묶음 비즈를 모두 불러오는 중 — 지금은 열린 비즈만 그렸습니다.',

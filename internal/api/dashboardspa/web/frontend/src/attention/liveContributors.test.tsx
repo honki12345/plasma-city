@@ -4,7 +4,6 @@ import type { RunSummary, SourceState } from 'gas-city-dashboard-shared';
 import type { Bead } from 'gas-city-dashboard-shared/pc-supervisor';
 import { invalidate } from '../api/cache';
 import { setActiveCity } from '../api/cityBase';
-import { BeadAttentionPanel } from '../components/beads/BeadAttentionPanel';
 import type { OperatorConfig } from '../contexts/OperatorConfigContext';
 import type * as SupervisorClient from '../supervisor/client';
 import { SupervisorApiError } from '../supervisor/client';
@@ -403,6 +402,7 @@ describe('useLiveAttentionContributors', () => {
       'captured-city',
       'captured-city',
       'captured-city',
+      'captured-city',
     ]);
   });
 
@@ -428,7 +428,7 @@ describe('useLiveAttentionContributors', () => {
 
     const pending = fetchBeadsAttention('captured-city', testOperator.decisionLabel);
     await vi.advanceTimersByTimeAsync(749);
-    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(8);
+    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(10);
     await vi.advanceTimersByTimeAsync(1);
     const facts = await pending;
 
@@ -436,7 +436,7 @@ describe('useLiveAttentionContributors', () => {
     expect(facts.error).toBeUndefined();
     expect(facts.decisionsError).toBeUndefined();
     expect(facts.escalationsError).toBeUndefined();
-    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(12);
+    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(15);
   });
 
   it('bounds city-unavailable retries and marks the whole cohort for revalidation', async () => {
@@ -455,7 +455,7 @@ describe('useLiveAttentionContributors', () => {
       decisionsError: CITY_NOT_FOUND_DETAIL,
       escalationsError: CITY_NOT_FOUND_DETAIL,
     });
-    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(20);
+    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(25);
   });
 
   it('uses the typed problem code instead of matching legacy-looking prose', async () => {
@@ -466,7 +466,7 @@ describe('useLiveAttentionContributors', () => {
     const facts = await fetchBeadsAttention('captured-city', testOperator.decisionLabel);
 
     expect(facts.cityUnavailable).toBeUndefined();
-    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(4);
+    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(5);
   });
 
   it('does not retry a non-city-unavailable error', async () => {
@@ -481,7 +481,7 @@ describe('useLiveAttentionContributors', () => {
       decisionsError: 'supervisor unavailable',
       escalationsError: 'supervisor unavailable',
     });
-    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(4);
+    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(5);
   });
 
   // The sessions leg is best-effort: it feeds the stall check only. A failure
@@ -502,7 +502,7 @@ describe('useLiveAttentionContributors', () => {
     expect(facts.escalationsError).toBeUndefined();
     expect(facts.cityUnavailable).toBeUndefined();
     // The three sibling reads still ran and still landed.
-    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(4);
+    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(5);
     expect(facts.items).toBeDefined();
   });
 
@@ -518,7 +518,7 @@ describe('useLiveAttentionContributors', () => {
 
       expect(facts.sessions).toBeUndefined();
       expect(facts.error).toBeUndefined();
-      expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(4);
+      expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(5);
     } finally {
       mockSupervisorApi.listSessions = withoutSessions;
     }
@@ -542,11 +542,11 @@ describe('useLiveAttentionContributors', () => {
       testOperator.decisionLabel,
       controller.signal,
     );
-    await waitFor(() => expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(4));
+    await waitFor(() => expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(5));
 
     controller.abort(new DOMException('obsolete attention read', 'AbortError'));
     const everyReadWasAborted =
-      seenSignals.length === 4 && seenSignals.every((signal) => signal?.aborted === true);
+      seenSignals.length === 5 && seenSignals.every((signal) => signal?.aborted === true);
     if (!everyReadWasAborted) {
       for (const resolve of fallbackResolvers) resolve({ total: 0, items: [] });
     }
@@ -580,7 +580,7 @@ describe('useLiveAttentionContributors', () => {
     });
 
     expect(composeAttention(result.current).byDomain.beads.items).toEqual([]);
-    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(24);
+    expect(mockSupervisorApi.listBeads).toHaveBeenCalledTimes(30);
   });
 
   it('suppresses an obsolete retry when the active city changes', async () => {
@@ -600,7 +600,7 @@ describe('useLiveAttentionContributors', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(callsForCity('captured-city')).toHaveLength(4);
+    expect(callsForCity('captured-city')).toHaveLength(5);
 
     setActiveCity('later-city');
     rerender();
@@ -608,8 +608,8 @@ describe('useLiveAttentionContributors', () => {
       await vi.runAllTimersAsync();
     });
 
-    expect(callsForCity('captured-city')).toHaveLength(4);
-    expect(callsForCity('later-city')).toHaveLength(4);
+    expect(callsForCity('captured-city')).toHaveLength(5);
+    expect(callsForCity('later-city')).toHaveLength(5);
     expect(composeAttention(result.current).byDomain.beads.items).toEqual([]);
   });
 
@@ -627,12 +627,15 @@ describe('useLiveAttentionContributors', () => {
             ? 'decisions'
             : query.label === 'pc:escalation'
               ? 'escalations'
-              : 'all';
+              : query.type === 'convoy'
+                ? 'convoys'
+                : 'all';
         requests.push({ path: `/v0/city/${city}/beads`, queue });
 
         if (city === 'old-city') {
           if (queue === 'decisions') return oldDecisions.promise;
           if (queue === 'escalations') return oldEscalations.promise;
+          if (queue === 'convoys') return Promise.resolve({ total: 0, items: [] });
           return oldAll.promise;
         }
         if (city !== 'new-city') throw new Error(`unexpected city ${city}`);
@@ -654,7 +657,7 @@ describe('useLiveAttentionContributors', () => {
     );
 
     const view = render(<LiveBeadAttentionPanel key="old-city" />);
-    await waitFor(() => expect(requests).toHaveLength(4));
+    await waitFor(() => expect(requests).toHaveLength(5));
 
     setActiveCity('new-city');
     view.rerender(<LiveBeadAttentionPanel key="new-city" />);
@@ -711,10 +714,12 @@ describe('useLiveAttentionContributors', () => {
       { path: '/v0/city/old-city/beads', queue: 'all' },
       { path: '/v0/city/old-city/beads', queue: 'decisions' },
       { path: '/v0/city/old-city/beads', queue: 'escalations' },
+      { path: '/v0/city/old-city/beads', queue: 'convoys' },
       { path: '/v0/city/new-city/beads', queue: 'all' },
       { path: '/v0/city/new-city/beads', queue: 'all' },
       { path: '/v0/city/new-city/beads', queue: 'decisions' },
       { path: '/v0/city/new-city/beads', queue: 'escalations' },
+      { path: '/v0/city/new-city/beads', queue: 'convoys' },
     ]);
     expect(screen.queryByText('Old city decision')).toBeNull();
     expect(screen.queryByText(/Old city ready work/)).toBeNull();
@@ -734,12 +739,12 @@ describe('useLiveAttentionContributors', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(callsForCity('captured-city')).toHaveLength(4);
+    expect(callsForCity('captured-city')).toHaveLength(5);
 
     unmount();
     await vi.runAllTimersAsync();
 
-    expect(callsForCity('captured-city')).toHaveLength(4);
+    expect(callsForCity('captured-city')).toHaveLength(5);
   });
 
   it('projects the shared run-summary source onto the Runs badge facts (plasmacity-dashboard-2j8e.7)', () => {
@@ -769,8 +774,27 @@ describe('useLiveAttentionContributors', () => {
 
   function LiveBeadAttentionPanel() {
     const contributors = useLiveAttentionContributors(testOperator, undefined);
-    const items = composeAttention(contributors).byDomain.beads.items;
-    return <BeadAttentionPanel items={items} onOpen={() => undefined} />;
+    const items = composeAttention(contributors).byDomain.beads.items.filter(
+      (item) => item.severity === 'attention' || item.severity === 'watch',
+    );
+    // The 카드 tab no longer has a separate 내 차례 panel (ca-y1mxzx); render
+    // the same counted items plainly to watch which city they came from.
+    if (items.length === 0) return null;
+    return (
+      <section>
+        <h2>
+          내 차례 <span>({items.length})</span>
+        </h2>
+        <ul>
+          {items.map((item) => (
+            <li key={item.id}>
+              <span>{item.title}</span>
+              {item.summary !== undefined && <p>{item.summary}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
   }
 
   it('keeps the header badge live: a mail event re-reads the mailbox, other bead churn the bead reads only', async () => {
