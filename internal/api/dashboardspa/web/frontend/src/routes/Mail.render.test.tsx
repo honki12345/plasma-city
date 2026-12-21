@@ -50,6 +50,8 @@ const threadAttrs = new Map<string, FakeThreadAttrs>();
 // Extra metadata on thread-direct's card (tc-42) and the workflow steps a request card's report reads (ca-fhac1n).
 let threadCardMeta: Record<string, string> = {};
 let workflowSteps: Record<string, unknown>[] = [];
+// 카드에 안 묶인 대화의 보고서 메일(report.thread · mayor 답 보고서 · ca-nt6s46)
+let threadReportHolders: Record<string, unknown>[] = [];
 // Open human gates the bead list returns for type=gate&status=open (ca-wqgjg1).
 let openGates: Record<string, unknown>[] = [];
 
@@ -365,6 +367,16 @@ function stubFetch() {
       if (url.startsWith('/v0/city/test-city/beads?') && url.includes('pc.root_bead_id')) {
         return jsonResponse({ items: workflowSteps, total: workflowSteps.length });
       }
+      if (
+        url.startsWith('/v0/city/test-city/beads?') &&
+        decodeURIComponent(url).includes('report.thread=')
+      ) {
+        const thread = decodeURIComponent(url).match(/report\.thread=([^&]+)/)?.[1];
+        const items = threadReportHolders.filter(
+          (b) => (b.metadata as Record<string, string>)['report.thread'] === thread,
+        );
+        return jsonResponse({ items, total: items.length });
+      }
       if (url.startsWith('/v0/city/test-city/beads?') && url.includes('metadata=')) {
         const thread = decodeURIComponent(url).match(/inbox\.thread=([^&]+)/)?.[1];
         return jsonResponse({
@@ -478,6 +490,7 @@ beforeEach(() => {
   threadAttrs.clear();
   threadCardMeta = {};
   workflowSteps = [];
+  threadReportHolders = [];
   openGates = [];
   invalidate('mail');
   stubFetch();
@@ -1535,6 +1548,61 @@ describe('MailPage supervisor reads', () => {
     expect(report.querySelector('[data-report-turn]')).toBeNull();
     const reply = within(report).getByRole('region', { name: MAIL_REPORT.replyRegion });
     expect(within(reply).getByLabelText(MAIL.reply)).toBeTruthy();
+  });
+
+  it('reads a mayor thread without a request card as the report mayor wrote: latest page, changed paragraph in blue (ca-nt6s46)', async () => {
+    const v1 = {
+      v: 1,
+      change: '처음 씀',
+      by: 'inbox.mayor',
+      sections: [
+        {
+          name: '물어보신 것',
+          text: 'mayor와 주고받은 메일이 왜 보고서로 안 나오는지 물으셨습니다.',
+        },
+        { name: '답', text: '보고서 화면이 질문이 있는 대화에만 보고서를 띄웠습니다.' },
+      ],
+    };
+    const v2 = {
+      ...v1,
+      v: 2,
+      change: '바뀐 곳: 답',
+      sections: [v1.sections[0], { name: '답', text: '이제 mayor 답도 보고서로 나옵니다.' }],
+    };
+    threadReportHolders = [
+      {
+        id: 'mail-first',
+        title: 'direct supervisor inbox',
+        status: 'open',
+        issue_type: 'message',
+        created_at: '2026-06-01T09:00:00Z',
+        metadata: {
+          'report.thread': 'thread-direct',
+          'report.version': '2',
+          'report.v1': JSON.stringify(v1),
+          'report.v2': JSON.stringify(v2),
+        },
+      },
+    ];
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    const report = await screen.findByRole('article', { name: MAIL_REPORT.region });
+    // 제목은 대화 제목 · 최신 판(2번째로 고쳐 씀) · 바뀐 문단만 파란 줄
+    expect(within(report).getByRole('heading', { level: 2 }).textContent).toBe(
+      'direct supervisor inbox',
+    );
+    expect(report.textContent).toContain(MAIL_REPORT.rewritten(2));
+    expect(within(report).getByRole('region', { name: '물어보신 것' })).toBeTruthy();
+    const changed = [...report.querySelectorAll('[data-report-changed]')].map((e) => e.textContent);
+    expect(changed).toEqual(['이제 mayor 답도 보고서로 나옵니다.']);
+    // 주고받은 메일은 보고서 아래 목록 · 답장 칸도 그대로
+    expect(within(report).getByRole('region', { name: MAIL_REPORT.mailRegion })).toBeTruthy();
+    const reply = within(report).getByRole('region', { name: MAIL_REPORT.replyRegion });
+    expect(within(reply).getByLabelText(MAIL.reply)).toBeTruthy();
+    expect(
+      fetchCalls.some((c) => decodeURIComponent(c.url).includes('report.thread=thread-direct')),
+    ).toBe(true);
   });
 
   it('keeps the plain conversation for a thread whose card is not a request card', async () => {

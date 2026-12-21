@@ -15,7 +15,9 @@
 // 판이 아직 없으면(담당이 고쳐 쓰기 전 요청) 카드에 이미 적힌 기록으로 한 장을 만든다:
 //   요청 = 요청 카드 설명 · 알아본 것 = 조사 evidence.cause · 지금까지 정한 것 = inbox.scope ·
 //   만든 것 = PR·결과 · 지금 정할 것 = 열린 질문(답 버튼의 안 A·B·C … · 질문 메일에 붙은 그림 그대로).
-// 카드에 안 묶인 메일(mayor 답장 등)도 같은 모양(buildMailReport).
+// 카드에 안 묶인 메일(mayor 답장 등)도 같은 모양: mayor 가 답할 때 보고서 글을 직접 써서(2026-12-21 훈기님 B안 · ca-nt6s46 ·
+// plasma-city-rules mail-report.sh) 그 스레드의 보고서 메일(첫 메일) metadata 에 같은 report.v<N> 판과 report.thread=<스레드>를 적는다 →
+// buildThreadReport. 보고서 글이 없고 답할 질문만 있으면 「지금 정할 것」 칸 하나(buildMailReport).
 //
 // 글은 점 목록 대신 문단으로 보이고, 카드 번호는 본문에서 뺀다.
 
@@ -24,6 +26,8 @@ import { splitAttachments } from './mailAttachments';
 
 export const REPORT_VERSION_META_KEY = 'report.version';
 export const REQUEST_WORKFLOW_META_KEY = 'inbox.workflow';
+/** 카드에 안 묶인 대화의 보고서를 둔 메일 — 그 대화(스레드) id(mail-report.sh · ca-nt6s46). */
+export const REPORT_THREAD_META_KEY = 'report.thread';
 
 export interface ReportChoice {
   name: string;
@@ -309,6 +313,39 @@ export function buildMailReport(
     versions: [{ v: 0, at: last.created_at, by: '', change: '', sections: [pendingSection(pending)] }],
     derived: true,
   };
+}
+
+/**
+ * 카드에 안 묶인 대화의 보고서(2026-12-21 훈기님 B안 · ca-nt6s46): mayor 가 답할 때 쓴 판(보고서 메일의 report.v<N>)을
+ * 요청 보고서와 같은 모양으로(최신 판 한 장 · 바뀐 문단 파란 줄). 제목은 대화 제목(Re:·머리말·카드 번호 뗌).
+ * 답할 질문이 열려 있는데 최신 판에 정할 것 칸이 없으면 맨 끝에 「지금 정할 것」을 붙인다(답 칸이 그 아래). 판이 없으면 null.
+ */
+export function buildThreadReport(
+  holder: SupervisorBead,
+  subject: string,
+  pending: PendingQuestion | null = null,
+): RequestReport | null {
+  const versions = parseReportVersions(holder.metadata);
+  const last = versions[versions.length - 1];
+  if (last === undefined) return null;
+  if (pending !== null && pendingSectionIndex(last.sections) < 0) {
+    versions[versions.length - 1] = { ...last, sections: [...last.sections, pendingSection(pending)] };
+  }
+  return { requestId: '', title: pendingQuestion(subject) || '메일 대화', versions, derived: false };
+}
+
+/** 보고서를 둔 메일이 여럿이면(보통 하나) 마지막 판 번호가 가장 큰 것. 없으면 null. */
+export function pickThreadReportHolder(beads: ReadonlyArray<SupervisorBead>): SupervisorBead | null {
+  let best: SupervisorBead | null = null;
+  let bestV = 0;
+  for (const b of beads) {
+    const v = Number(text(b.metadata?.[REPORT_VERSION_META_KEY]));
+    if (Number.isFinite(v) && v > bestV) {
+      best = b;
+      bestV = v;
+    }
+  }
+  return best;
 }
 
 /** 판의 문단 열쇠(칸 이름 + 글) — 앞 판과 견줘 바뀐 곳을 셀 때 쓴다. */

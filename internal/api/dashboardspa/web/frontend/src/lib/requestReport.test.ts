@@ -3,6 +3,7 @@ import type { SupervisorBead } from '../supervisor/beadReads';
 import {
   buildMailReport,
   buildRequestReport,
+  buildThreadReport,
   changedKeys,
   choicesFromBody,
   isQuestionSubject,
@@ -10,6 +11,7 @@ import {
   parseReportVersions,
   pendingQuestion,
   pendingSectionIndex,
+  pickThreadReportHolder,
   sectionName,
   stripCardIds,
   toParagraphs,
@@ -172,6 +174,58 @@ describe('buildMailReport', () => {
 
   it('is null when nothing is waiting for an answer', () => {
     expect(buildMailReport([{ subject: 's', created_at: 't' }], null)).toBeNull();
+  });
+});
+
+describe('buildThreadReport (mayor 답 보고서 · ca-nt6s46)', () => {
+  const mayorV1 = {
+    v: 1,
+    at: '2026-12-21T08:00:00Z',
+    by: 'inbox.mayor',
+    change: '처음 씀',
+    sections: [
+      { name: '물어보신 것', text: '왜 보고서로 안 나오나요?' },
+      { name: '답', text: '질문이 있는 대화에만 보고서를 띄웠습니다.' },
+    ],
+  };
+  const holder = (v: Record<string, string>) =>
+    bead('ca-wisp-m1', { 'report.thread': 'thread-1', ...v }, { issue_type: 'message' });
+
+  it('uses the versions on the holder mail with the thread subject as title', () => {
+    const r = buildThreadReport(
+      holder({ 'report.version': '1', 'report.v1': JSON.stringify(mayorV1) }),
+      'Re: [결정] 시안선택: ca-x 왜 보고서 안 나와',
+    );
+    expect(r?.title).toBe('왜 보고서 안 나와');
+    expect(r?.derived).toBe(false);
+    expect(r?.versions.map((v) => v.v)).toEqual([1]);
+    expect(r?.versions[0]?.sections.map((s) => s.name)).toEqual(['물어보신 것', '답']);
+  });
+
+  it('adds 지금 정할 것 for an open question when the page has none', () => {
+    const r = buildThreadReport(
+      holder({ 'report.version': '1', 'report.v1': JSON.stringify(mayorV1) }),
+      's',
+      { question: '어느 쪽', choices: [{ name: 'A', text: '하나', recommended: true }], images: [] },
+    );
+    const sections = r?.versions[0]?.sections ?? [];
+    expect(sections.map((s) => s.name)).toEqual(['물어보신 것', '답', '지금 정할 것']);
+    expect(pendingSectionIndex(sections)).toBe(2);
+  });
+
+  it('is null without a version and falls back to a plain title', () => {
+    expect(buildThreadReport(holder({}), 's')).toBeNull();
+    expect(
+      buildThreadReport(holder({ 'report.version': '1', 'report.v1': JSON.stringify(mayorV1) }), '')
+        ?.title,
+    ).toBe('메일 대화');
+  });
+
+  it('picks the holder with the newest version', () => {
+    const a = bead('a', { 'report.version': '1' });
+    const b = bead('b', { 'report.version': '3' });
+    expect(pickThreadReportHolder([a, b])?.id).toBe('b');
+    expect(pickThreadReportHolder([bead('c', {})])).toBeNull();
   });
 });
 

@@ -87,6 +87,7 @@ import {
 import {
   fetchSupervisorBead,
   findSupervisorThreadCard,
+  listSupervisorThreadReportHolders,
   listSupervisorWorkflowSteps,
   type SupervisorBead,
 } from '../supervisor/beadReads';
@@ -95,10 +96,12 @@ import { RequestReport } from '../components/mail/RequestReport';
 import {
   buildMailReport,
   buildRequestReport,
+  buildThreadReport,
   choicesFromBody,
   isQuestionSubject,
   isRequestCard,
   pendingQuestion,
+  pickThreadReportHolder,
   REQUEST_WORKFLOW_META_KEY,
   type PendingQuestion,
 } from '../lib/requestReport';
@@ -530,6 +533,31 @@ export function MailPage() {
       });
     return () => ctl.abort();
   }, [reportWorkflow]);
+  // 카드에 안 묶인 대화의 보고서(2026-12-21 훈기님 B안 · ca-nt6s46): mayor 가 답할 때 쓴 보고서는 그 스레드의
+  // 보고서 메일(report.thread=<스레드>)에 판으로 있다. 요청 카드에 묶인 대화는 요청 보고서가 먼저라 읽지 않는다.
+  // 메일이 새로 오면(답장 = 새 판) 다시 읽되, 읽는 동안 앞 판을 지우지 않는다(깜빡임 없음).
+  const [threadReport, setThreadReport] = useState<{
+    threadId: string;
+    holder: SupervisorBead;
+  } | null>(null);
+  const threadMailCount = threadItems.length;
+  useEffect(() => {
+    if (openThreadId === '' || reportCard !== null) {
+      setThreadReport(null);
+      return;
+    }
+    const ctl = new AbortController();
+    listSupervisorThreadReportHolders(openThreadId, ctl.signal)
+      .then((beads) => {
+        if (ctl.signal.aborted) return;
+        const holder = pickThreadReportHolder(beads);
+        setThreadReport(holder === null ? null : { threadId: openThreadId, holder });
+      })
+      .catch(() => {
+        // 못 읽으면 지금 보이는 것을 그대로 둔다(다음 메일 사건에 다시).
+      });
+    return () => ctl.abort();
+  }, [openThreadId, reportCard, threadMailCount]);
   const replyTarget = useMemo<SupervisorMailItem | null>(() => {
     if (threadFor === null) return null;
     for (let i = threadItems.length - 1; i >= 0; i--) {
@@ -595,11 +623,29 @@ export function MailPage() {
   }, [owner, replyButtons, replyTarget, threadItems]);
   // 요청 카드에 딸린 스레드는 그 요청의 보고서 한 장. 카드에 안 묶인 결정·질문 메일(mayor 가 묻는 것 등)도
   // 같은 보고서 모양(지금 정할 것 칸 하나 + 메일 목록) — 답할 것이 없는 메일은 지금처럼 메일 그대로.
+  // mayor 가 쓴 보고서가 있으면 그 대화의 보고서 한 장(카드가 묶였어도 요청 카드가 아니면 · ca-nt6s46).
   const report = useMemo(() => {
     if (reportCard !== null) return buildRequestReport(reportCard, reportSteps, pending);
+    if (threadReport !== null && threadReport.threadId === openThreadId) {
+      const built = buildThreadReport(
+        threadReport.holder,
+        threadItems[0]?.subject ?? threadFor?.subject ?? '',
+        pending,
+      );
+      if (built !== null) return built;
+    }
     if (threadCard !== null) return null;
     return buildMailReport(threadItems, pending);
-  }, [pending, reportCard, reportSteps, threadCard, threadItems]);
+  }, [
+    openThreadId,
+    pending,
+    reportCard,
+    reportSteps,
+    threadCard,
+    threadFor,
+    threadItems,
+    threadReport,
+  ]);
   /** Mail in the open thread still unread in the viewer's mailbox (the opened one included). */
   const unreadInThread = useCallback(
     (message: SupervisorMailItem): SupervisorMailItem[] => {
