@@ -11,7 +11,6 @@ import {
   CITY_BASE,
   CITY_NAME,
   COMPLETED_FORMULA,
-  COMPLETED_PHASE_LABEL,
   COMPLETED_RUN_ID,
   COMPLETED_STEP_APPROVE,
   MAIL_SUBJECT,
@@ -31,14 +30,7 @@ import { BEADS } from '../src/lib/ko/beads';
 import { MAIL } from '../src/lib/ko/mail';
 import { ACTIVITY } from '../src/lib/ko/activity';
 import { HEALTH, supervisorStatusLabel } from '../src/lib/ko/health';
-import {
-  RUNS,
-  RUN_MAP,
-  RUN_DETAIL,
-  RUN_GRAPH,
-  RUN_SESSION,
-  phaseDisplayLabel,
-} from '../src/lib/ko/runs';
+import { RUNS, RUN_LIST, RUN_DETAIL, RUN_GRAPH, RUN_SESSION } from '../src/lib/ko/runs';
 import {
   COMMON,
   NAV,
@@ -266,21 +258,14 @@ test.describe('dashboard render smoke over the seeded corpus', () => {
   // terminal run detail, the closed beads view, and the close-edge activity feed
   // — the render-truth half of Layer A's TestCompletedRunProjection.
 
-  test('runs list history reveals the completed run as terminal', async ({ page }) => {
-    // history=1 reveals the historical section directly; completed runs are
-    // hidden from the default active view by design (routes/Runs.tsx).
-    await gotoCityRoute(page, CITY_BASE, '/runs?history=1');
+  test('runs list leaves the completed run out of 지금 진행', async ({ page }) => {
+    // ca-qsaiha.2: the progress screen lists runs in flight only (no 지난 진행
+    // toggle); a finished request is read from the 카드 tab's 끝남 view.
+    await gotoCityRoute(page, CITY_BASE, '/runs');
     await expect(page.getByRole('heading', { name: RUNS.title, level: 1 })).toBeVisible();
-    // The completed run lives ONLY in the Historical region — scope every
-    // assertion to it so a leak into the active lanes cannot satisfy the spec.
-    const history = page.getByRole('region', { name: RUN_MAP.historicalRegion });
-    // The lane renders the run root id, its formula title, and a terminal phase
-    // label ("complete"); the active anchor run carries none of these here.
-    await expect(history.getByText(COMPLETED_RUN_ID, { exact: true }).first()).toBeVisible();
-    await expect(history.getByText(COMPLETED_FORMULA, { exact: true }).first()).toBeVisible();
-    await expect(
-      history.getByText(phaseDisplayLabel(COMPLETED_PHASE_LABEL), { exact: true }).first(),
-    ).toBeVisible();
+    const list = page.getByRole('region', { name: RUN_LIST.region });
+    await expect(list.getByText(ANCHOR_FORMULA).first()).toBeVisible();
+    await expect(list.getByText(COMPLETED_RUN_ID, { exact: true })).toHaveCount(0);
   });
 
   test('completed run detail renders terminal lanes/nodes', async ({ page }) => {

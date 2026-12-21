@@ -4,11 +4,9 @@
 
 /** 진행 목록(/runs) 화면. */
 export const RUNS = {
-  title: '순서표 진행',
-  phaseGrammar: '단계 흐름: 접수 → 구현 → 리뷰 → 승인 → 마무리.',
+  title: '진행',
   loadingLanes: '진행 줄 불러오는 중.',
   loadingRuns: '순서표 진행 불러오는 중.',
-  activeSynopsis: (n: number) => `supervisor 카드함 전체에서 진행 중인 순서표 ${n}개.`,
   countsUnavailable: (error: string) => `진행 수 불러오지 못함: ${error}.`,
   unavailable: '순서표 진행 불러오지 못함',
   fixtureData: '시험 데이터',
@@ -17,44 +15,17 @@ export const RUNS = {
   staleAgo: (rel: string) => `오래됨 · ${rel} 전`,
   partial: '진행 일부만',
   partialTitle: '일부 저장소의 최근 진행을 불러오지 못해 줄 목록이 빠졌을 수 있습니다',
-  hideHistoryAria: '지난 순서표 진행 숨기기.',
-  noHistoryAria: '지금 범위에 끝난 순서표 진행이 없습니다.',
-  showHistoryAria: (n: number) => `끝난 순서표 진행 ${n}개 보기.`,
-  hideHistory: '지난 진행 숨기기',
-  showHistory: '지난 진행 보기',
-  showHistoryCount: (n: number) => `지난 진행 보기 (${n})`,
-  // 보기 고르기(ca-r5naib): 「지금 진행」(이 화면) + 진행 탭에 들어온 팩 화면의 보기들.
-  viewPicker: '보기',
-  viewNow: '지금 진행',
-  packViewSynopsis: (tab: string) => `「${tab}」 팩 화면 · 도시 원본을 열 때마다 다시 읽습니다.`,
+  // 한 화면(ca-qsaiha.2): 위에 진행 탭에 들어온 팩 화면(판정 표), 밑에 지금 진행 목록.
+  requestsSynopsis: (n: number) => `진행 중인 요청 ${n}개.`,
 } as const;
 
-/** 진행 줄 지도(RunMap)와 줄 한 칸(LaneCard). */
-export const RUN_MAP = {
-  dataUnavailable: (error: string) => `진행 데이터 불러오지 못함: ${error}.`,
-  sourcesPartial: '진행 출처 일부를 불러오지 못해 줄 목록이 빠졌을 수 있습니다.',
-  noActive: '지금 진행 중인 순서표가 없습니다.',
-  completedTrailer: (n: number) => ` (끝난 진행 ${n}개)`,
-  showFewer: '접기',
-  showMoreRuns: (n: number) => `진행 ${n}개 더 보기`,
-  showMore: (n: number) => `${n}개 더 보기`,
-  blockedRegion: '막힌 진행',
-  blockedHeading: (n: number) => `막힘 (${n})`,
-  historicalRegion: '지난 진행',
-  historicalHeading: '지난 진행',
-  noHistorical: '지금 범위에 끝난 진행이 없습니다.',
-  showingRecent: (shown: number, total: number) => `전체 ${total}개 중 최근 ${shown}개 표시`,
-  countActive: '진행 중',
-  countDesign: '설계',
-  countBugfix: '버그 수정',
-  countOther: '기타',
-  countBlocked: '막힘',
-  // LaneCard
-  staleMark: '· 오래됨',
-  noActivitySince: (since: string) => `${since} 이후 활동 없음`,
-  noRecentActivity: '최근 활동 없음',
-  rootBead: '진행 시작 카드',
-  assignedTo: '담당',
+/** 진행 화면 밑 「지금 진행」 목록(요청당 한 줄 · ca-qsaiha.2). */
+export const RUN_LIST = {
+  region: '지금 진행',
+  heading: (n: number) => `지금 진행 ${n}`,
+  empty: '지금 진행 중인 요청이 없습니다.',
+  partial: '일부 진행을 불러오지 못해 목록이 빠졌을 수 있습니다.',
+  unavailable: (error: string) => `지금 진행 불러오지 못함: ${error}.`,
 } as const;
 
 /** 진행 단계 줄(StageLadder) 단계 상태값 → 화면 글자. common.ts runStatusLabel과 같은 말. */
@@ -77,7 +48,7 @@ export const STAGE_LADDER = {
 
 /** 진행 상세(/runs/:runId) 화면. */
 export const RUN_DETAIL = {
-  title: '순서표 진행',
+  title: '진행',
   loadingDetail: '진행 상세 불러오는 중.',
   loadingRun: '순서표 진행 불러오는 중.',
   warmingUnknown:

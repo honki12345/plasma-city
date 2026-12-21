@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import {
   PC_EVENT_PREFIX,
@@ -11,7 +11,8 @@ import { setActiveCity } from '../api/cityBase';
 import { invalidateKey } from '../api/cache';
 import { AttentionProvider } from '../attention/context';
 import type { AttentionContributor } from '../attention/compose';
-import { RUNS, RUN_MAP } from '../lib/ko/runs';
+import { RUNS, RUN_LIST } from '../lib/ko/runs';
+import { listSupervisorBeads, listSupervisorConvoys } from '../supervisor/beadReads';
 import { RunsPage } from './Runs';
 import { RunSummaryProvider } from '../runs/runSummarySubscription';
 import { MemoryRouter } from 'react-router-dom';
@@ -38,6 +39,12 @@ import {
 //     upstream-load protection).
 //   - The SSE callback no-ops when runs.status !== 'fresh' so
 //     fixture-fallback mode isn't hammered (architect H1).
+
+// ca-qsaiha.2: 지금 진행 names a run by its request card, read like the 카드 tab.
+vi.mock('../supervisor/beadReads', () => ({
+  listSupervisorBeads: vi.fn(),
+  listSupervisorConvoys: vi.fn(),
+}));
 
 vi.mock('../supervisor/runSummary', () => ({
   loadSupervisorRunSummaryPreviewSource: vi.fn(),
@@ -66,6 +73,8 @@ const mockLoadRunSummary = loadSupervisorRunSummarySource as Mock;
 // plasmacity-dashboard: SSE-driven refreshes route through the CHEAP active source;
 // only the manual Refresh button + one-time first upgrade use the wide source.
 const mockLoadRunSummaryActive = loadSupervisorRunSummaryActiveSource as Mock;
+const mockListBeads = listSupervisorBeads as Mock;
+const mockListConvoys = listSupervisorConvoys as Mock;
 
 function buildRunSource(
   runsStatus: Exclude<SourceStatus, 'error'> = 'fresh',
@@ -188,6 +197,12 @@ beforeEach(() => {
   lastHookCall.prefixes = null;
   lastHookCall.onMatch = null;
   invalidateKey('runs:summary:racoon-city');
+  invalidateKey('beads:board:racoon-city::open');
+  invalidateKey('beads:convoys:racoon-city');
+  mockListBeads.mockReset();
+  mockListConvoys.mockReset();
+  mockListBeads.mockResolvedValue({ items: [], total: 0 });
+  mockListConvoys.mockResolvedValue([]);
   mockLoadRunSummaryPreview.mockResolvedValue(buildRunSource('fresh'));
   mockLoadRunSummary.mockResolvedValue(buildRunSource('fresh'));
   mockLoadRunSummaryActive.mockResolvedValue(buildRunSource('fresh'));
@@ -353,135 +368,7 @@ describe('RunsPage — SSE wiring (plasmacity-dashboard-bqn)', () => {
     expect(
       await screen.findByText(/진행 수 불러오지 못함: run collector unavailable in test/),
     ).toBeTruthy();
-    expect(screen.queryByText(/진행 중인 순서표 0개/)).toBeNull();
-  });
-
-  // yh5i: completed lanes now land in historicalLanes (toggle-visible),
-  // not the default-visible `lanes`. The test below pins the new contract;
-  // see the toggle tests further down for the ?history=1 reveal path.
-  it('yh5i: hides completed formula runs from default view, shows them under ?history=1', async () => {
-    const source = buildRunSource('fresh');
-    const lane = completedLane();
-    const runs = requireRunData(source);
-    runs.totalActive = 0;
-    runs.totalHistorical = 1;
-    runs.lanes = [];
-    runs.historicalLanes = [lane];
-    runs.census = {
-      status: 'available',
-      data: {
-        byPhase: {
-          intake: 0,
-          implementation: 0,
-          review: 0,
-          approval: 0,
-          finalization: 0,
-          blocked: 0,
-          complete: 1,
-          active: 0,
-        },
-        totalInFlight: 0,
-        unverifiable: 0,
-        knownDenominator: 0,
-        thrashing: 0,
-      },
-    };
-    mockLoadRunSummary.mockResolvedValue(source);
-
-    // Default view (/runs): historical lane is hidden, empty-state
-    // trailer hints at the count.
-    mount();
-    await waitForMount();
-    expect(screen.queryByText('Completed formula run')).toBeNull();
-    expect(
-      await screen.findByText('지금 진행 중인 순서표가 없습니다. (끝난 진행 1개)'),
-    ).toBeTruthy();
-    // The toggle button is enabled (totalHistorical > 0) and labeled
-    // with the count.
-    const toggleDefault = (await screen.findByRole('button', {
-      name: RUNS.showHistoryAria(1),
-    })) as HTMLButtonElement;
-    await waitFor(() => expect(toggleDefault.disabled).toBe(false));
-    expect(toggleDefault.getAttribute('aria-expanded')).toBe('false');
-    cleanup();
-
-    // History view (?history=1): the historical section renders the lane.
-    mount('/runs?history=1');
-    await waitForMount();
-    expect(await screen.findByText('Completed formula run')).toBeTruthy();
-    const toggleHistory = (await screen.findByRole('button', {
-      name: RUNS.hideHistoryAria,
-    })) as HTMLButtonElement;
-    expect(toggleHistory.getAttribute('aria-expanded')).toBe('true');
-    expect(toggleHistory.getAttribute('aria-controls')).toBeTruthy();
-  });
-
-  it('7hek: groups active lanes by rig under section headers and shows each root bead id', async () => {
-    const source = buildRunSource('fresh');
-    const runs = requireRunData(source);
-    const laneA: RunLane = {
-      ...completedLane(),
-      id: 'pc-aaa',
-      phase: 'approval',
-      phaseLabel: 'approval',
-      scope: {
-        status: 'available',
-        kind: 'rig',
-        ref: 'plasmacity',
-        rootStoreRef: 'rig:plasmacity',
-      },
-    };
-    const laneB: RunLane = {
-      ...completedLane(),
-      id: 'pc-bbb',
-      phase: 'approval',
-      phaseLabel: 'approval',
-      scope: {
-        status: 'available',
-        kind: 'rig',
-        ref: 'gascity-packs',
-        rootStoreRef: 'rig:gascity-packs',
-      },
-    };
-    runs.totalActive = 2;
-    runs.lanes = [laneA, laneB];
-    mockLoadRunSummary.mockResolvedValue(source);
-
-    mount();
-    await waitForMount();
-    // Rig section headers (the `rig:` prefix is stripped for display).
-    expect(await screen.findByText('plasmacity')).toBeTruthy();
-    expect(await screen.findByText('gascity-packs')).toBeTruthy();
-    // Each run's root bead id is rendered so same-formula runs are distinguishable.
-    expect(await screen.findByText('pc-aaa')).toBeTruthy();
-    expect(await screen.findByText('pc-bbb')).toBeTruthy();
-  });
-
-  it('yh5i: toggle button is disabled when totalHistorical is 0', async () => {
-    // Default run source has totalHistorical = 0.
-    mount();
-    await waitForMount();
-    const toggle = (await screen.findByRole('button', {
-      name: RUNS.noHistoryAria,
-    })) as HTMLButtonElement;
-    expect(toggle.disabled).toBe(true);
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    // aria-controls must NOT reference a non-existent DOM id when the
-    // historical section is not rendered (WAI-ARIA spec).
-    expect(toggle.getAttribute('aria-controls')).toBeNull();
-  });
-
-  it('yh5i: toggle stays enabled when showHistory=true even if totalHistorical drops to 0', async () => {
-    // Reachable via back-button + SSE refresh: URL has ?history=1 but the
-    // last historical lane has since rolled out. The user must still be
-    // able to dismiss the historical section.
-    mount('/runs?history=1');
-    await waitForMount();
-    const toggle = (await screen.findByRole('button', {
-      name: RUNS.hideHistoryAria,
-    })) as HTMLButtonElement;
-    expect(toggle.disabled).toBe(false);
-    expect(await screen.findByText(RUN_MAP.noHistorical)).toBeTruthy();
+    expect(screen.queryByText(RUNS.requestsSynopsis(0))).toBeNull();
   });
 
   it('manual Refresh button refetches the direct supervisor run summary', async () => {
@@ -602,7 +489,7 @@ describe('RunsPage — partial lane set (plasmacity-dashboard-n6f1)', () => {
   });
 });
 
-describe('RunsPage — blocked lanes are not Active (plasmacity-dashboard-4xcv)', () => {
+describe('RunsPage — 지금 진행 list (ca-qsaiha.2)', () => {
   function blockedLane(): RunLane {
     return activeLane({
       id: 'pc-1920',
@@ -610,85 +497,123 @@ describe('RunsPage — blocked lanes are not Active (plasmacity-dashboard-4xcv)'
       phase: 'blocked',
       phaseLabel: 'blocked',
       statusCounts: { blocked: 1 },
-      health: {
-        status: 'available',
-        data: {
-          phaseConfidence: 'inferred',
-          needsOperator: true,
-          stuckNode: { status: 'unavailable', error: 'run stuck node unavailable' },
-          thrashingDetected: false,
-          session: { status: 'unresolved', error: 'run session unresolved' },
-        },
-      },
     });
   }
 
-  it('renders a blocked lane under the Blocked section, not among active rig groups', async () => {
+  it('lists blocked runs first, one line each, and leaves finished runs out', async () => {
     const source = buildRunSource('fresh');
     const runs = requireRunData(source);
     runs.totalActive = 1;
-    runs.lanes = [
-      activeLane({
-        scope: {
-          status: 'available',
-          kind: 'rig',
-          ref: 'plasmacity',
-          rootStoreRef: 'rig:plasmacity',
-        },
-      }),
-    ];
+    runs.totalHistorical = 1;
+    runs.lanes = [activeLane()];
     runs.blockedLanes = [blockedLane()];
-    runs.runCounts = { ...runs.runCounts, total: 1, visible: 1, blocked: 1 };
+    runs.historicalLanes = [completedLane()];
     mockLoadRunSummary.mockResolvedValue(source);
 
     mount();
     await waitForMount();
 
-    const blockedSection = await screen.findByRole('region', { name: RUN_MAP.blockedRegion });
-    expect(blockedSection.textContent).toContain('mol-focus-review latch');
-    // The active rig group does not contain the blocked lane.
-    const activeGroupHeading = await screen.findByText('plasmacity');
-    expect(activeGroupHeading.parentElement?.textContent).not.toContain('mol-focus-review latch');
+    const list = await screen.findByRole('region', { name: RUN_LIST.region });
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(2));
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows[0]!.textContent).toContain('✕');
+    expect(rows[0]!.textContent).toContain('mol-focus-review latch');
+    expect(rows[0]!.textContent).toContain('pc-1920');
+    expect(rows[1]!.textContent).toContain('Active formula run');
+    expect(list.textContent).not.toContain('Completed formula run');
+    expect(within(list).getByText(RUN_LIST.heading(2))).toBeTruthy();
+    expect(await screen.findByText(RUNS.requestsSynopsis(2))).toBeTruthy();
+    // No 지난 진행 toggle and no old stage-flow grammar line.
+    expect(screen.queryByRole('button', { name: /지난 진행/ })).toBeNull();
+    expect(screen.queryByText(/단계 흐름/)).toBeNull();
   });
 
-  it('omits the Blocked section when nothing is blocked', async () => {
+  it('shows an empty line when nothing is in flight', async () => {
     mount();
     await waitForMount();
-    expect(screen.queryByRole('region', { name: RUN_MAP.blockedRegion })).toBeNull();
+    const list = await screen.findByRole('region', { name: RUN_LIST.region });
+    expect(within(list).getByText(RUN_LIST.empty)).toBeTruthy();
+  });
+
+  it('names a run by the request card it carries instead of the formula name', async () => {
+    const source = buildRunSource('fresh');
+    const runs = requireRunData(source);
+    runs.totalActive = 2;
+    runs.lanes = [
+      activeLane({ id: 'ca-run1', title: 'inbox-card' }),
+      activeLane({ id: 'ca-run2', title: 'inbox-card' }),
+    ];
+    mockLoadRunSummary.mockResolvedValue(source);
+    mockListBeads.mockResolvedValue({
+      items: [
+        {
+          id: 'ca-run1',
+          title: 'inbox-card',
+          status: 'in_progress',
+          issue_type: 'task',
+          metadata: { 'pc.kind': 'workflow', 'pc.input_convoy_id': 'ca-convoy1' },
+        },
+        {
+          id: 'ca-run2',
+          title: 'inbox-card',
+          status: 'in_progress',
+          issue_type: 'task',
+          metadata: { 'pc.kind': 'workflow' },
+        },
+        {
+          id: 'ca-req1.2',
+          title: '진행 탭을 판정표 하나로',
+          status: 'open',
+          issue_type: 'task',
+        },
+        {
+          id: 'ca-req2',
+          title: '메일 답장 스위치',
+          status: 'in_progress',
+          issue_type: 'task',
+          metadata: { 'inbox.workflow': 'ca-run2' },
+        },
+      ],
+      total: 4,
+    });
+    mockListConvoys.mockResolvedValue([
+      {
+        id: 'ca-convoy1',
+        title: 'input convoy for ca-req1.2',
+        status: 'open',
+        issue_type: 'convoy',
+        dependencies: [{ issue_id: 'ca-convoy1', depends_on_id: 'ca-req1.2', type: 'tracks' }],
+      },
+    ]);
+
+    mount();
+    await waitForMount();
+
+    const list = await screen.findByRole('region', { name: RUN_LIST.region });
+    const first = await within(list).findByRole('link', { name: '진행 탭을 판정표 하나로' });
+    expect(first.getAttribute('href')).toContain('/runs/ca-run1');
+    expect(first.closest('li')?.textContent).toContain('ca-req1.2 · ca-run1');
+    expect(within(list).getByRole('link', { name: '메일 답장 스위치' })).toBeTruthy();
+    expect(within(list).queryByRole('link', { name: 'inbox-card' })).toBeNull();
+  });
+
+  it('keeps the run title when the request reads fail', async () => {
+    const source = buildRunSource('fresh');
+    const runs = requireRunData(source);
+    runs.totalActive = 1;
+    runs.lanes = [activeLane({ id: 'ca-run1', title: 'inbox-card' })];
+    mockLoadRunSummary.mockResolvedValue(source);
+    mockListBeads.mockRejectedValue(new Error('beads unavailable'));
+
+    mount();
+    await waitForMount();
+
+    const list = await screen.findByRole('region', { name: RUN_LIST.region });
+    expect(await within(list).findByRole('link', { name: 'inbox-card' })).toBeTruthy();
   });
 });
 
-describe('RunsPage — blocked legibility + partial glyph (plasmacity-dashboard-2j8e.2)', () => {
-  it('shows why-blocked and how-to-unblock per blocked run, headed by the count', async () => {
-    const source = buildRunSource('fresh');
-    const runs = requireRunData(source);
-    runs.blockedLanes = [
-      activeLane({
-        id: 'pc-1920',
-        title: 'mol-focus-review latch',
-        phase: 'blocked',
-        phaseLabel: 'blocked',
-        statusCounts: { blocked: 1 },
-        activeAssignees: [],
-      }),
-    ];
-    runs.runCounts = { ...runs.runCounts, blocked: 1 };
-    mockLoadRunSummary.mockResolvedValue(source);
-
-    mount();
-    await waitForMount();
-
-    const blockedSection = await screen.findByRole('region', { name: RUN_MAP.blockedRegion });
-    // The header count is the same selectBlockedRuns the nav badge counts.
-    expect(blockedSection.textContent).toContain('막힘 (1)');
-    // Why-blocked (the completedLane base resolves the Finalization stage).
-    expect(blockedSection.textContent).toContain('Finalization 단계에서 막힘');
-    // How-to-unblock.
-    expect(blockedSection.textContent).toContain(
-      '맡은 담당이 없습니다. 직접 맡거나 담당에게 맡기세요.',
-    );
-  });
-
+describe('RunsPage — partial glyph (plasmacity-dashboard-2j8e.2)', () => {
   it('pairs the partial indicator with a ◐ glyph (DESIGN.md status = glyph + word)', async () => {
     const source = buildRunSource('fresh');
     requireRunData(source).lanesPartial = true;
@@ -703,38 +628,6 @@ describe('RunsPage — blocked legibility + partial glyph (plasmacity-dashboard-
   });
 });
 
-describe('RunsPage — run scope labels (plasmacity-dashboard-4xcv)', () => {
-  it('groups city-scoped and scope-unavailable lanes under a single "city" header, never "unknown rig"', async () => {
-    const source = buildRunSource('fresh');
-    const runs = requireRunData(source);
-    runs.totalActive = 2;
-    runs.lanes = [
-      activeLane({
-        id: 'pc-city-run',
-        scope: {
-          status: 'available',
-          kind: 'city',
-          ref: 'racoon-city',
-          rootStoreRef: 'city:racoon-city',
-        },
-      }),
-      activeLane({
-        id: 'pc-scopeless-run',
-        scope: { status: 'unavailable', error: 'run scope metadata unavailable' },
-      }),
-    ];
-    mockLoadRunSummary.mockResolvedValue(source);
-
-    mount();
-    await waitForMount();
-
-    expect(await screen.findByText('pc-city-run')).toBeTruthy();
-    expect(await screen.findByText('pc-scopeless-run')).toBeTruthy();
-    expect(screen.getAllByText('도시')).toHaveLength(1);
-    expect(screen.queryByText(/unknown rig/i)).toBeNull();
-  });
-});
-
 describe('RunsPage — degraded first load recovery (plasmacity-dashboard-4xcv)', () => {
   it('renders the partial notice, not the empty state, when a partial fetch yields zero lanes', async () => {
     const source = buildRunSource('fresh');
@@ -744,8 +637,8 @@ describe('RunsPage — degraded first load recovery (plasmacity-dashboard-4xcv)'
     mount();
     await waitForMount();
 
-    expect(await screen.findByText(RUN_MAP.sourcesPartial)).toBeTruthy();
-    expect(screen.queryByText(/지금 진행 중인 순서표가 없습니다/)).toBeNull();
+    expect(await screen.findByText(RUN_LIST.partial)).toBeTruthy();
+    expect(screen.queryByText(RUN_LIST.empty)).toBeNull();
   });
 
   const errorSource = {

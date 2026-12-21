@@ -130,24 +130,26 @@ file.
 
 ### Placing a tab inside the progress screen
 
-Two optional keys move the tab out of the header row and into the progress
-(`/runs`) screen, as views in a picker under its title next to 「지금 진행」:
+Two optional keys move the tab out of the header row and make it the main
+view of the progress (`/runs`) screen, above the 「지금 진행」 list of runs in
+flight (one line per run, named by the request card it carries):
 
 ```toml
 [metadata]
-dashboard_tab_place = "progress"                            # no header tab of its own
-dashboard_tab_views = "map:규칙 지도,table:판정 표,agents:담당"  # id:label, ...
+dashboard_tab_place = "progress"                 # no header tab of its own
+dashboard_tab_views = "table:판정 표,map:규칙 지도"  # id:label, ... — the first is shown
 ```
 
 - `GET .../pack-tabs` returns them as `place` and `views` (`[{id, label}]`;
   a view without a label uses its id, a repeated id keeps the first). A pack
   that sets neither keeps its header tab as before.
-- Choosing a view frames the same document, sandboxed the same way, at
-  `.../document#<id>&embed`, and keeps the choice in `/runs?view=<id>`. The
-  document reads `location.hash` to pick the view; `&embed` means the
-  progress screen is choosing, so the document should hide its own picker.
-- A placed tab without views is one picker entry (its label) that frames the
-  document without a fragment.
+- The screen has no view picker: it frames the same document, sandboxed the
+  same way, at `.../document#<first view id>&embed`. The document reads
+  `location.hash` to pick the view; `&embed` means it sits inside the
+  progress screen, so it should hide its own picker. Old `/runs?view=<id>`
+  links open the same one screen.
+- A placed tab without views frames the document without a fragment. With
+  more than one placed tab, the first one's first view is shown.
 
 ### Script contract
 
