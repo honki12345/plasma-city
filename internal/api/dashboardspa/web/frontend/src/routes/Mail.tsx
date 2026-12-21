@@ -119,9 +119,7 @@ function mailPreview(body: string): string {
  * One list row per conversation (Gmail's conversation list): the newest mail
  * of each thread among the rows the filters kept stands for the thread.
  */
-export function newestPerThread(
-  rows: ReadonlyArray<SupervisorMailItem>,
-): SupervisorMailItem[] {
+export function newestPerThread(rows: ReadonlyArray<SupervisorMailItem>): SupervisorMailItem[] {
   const newest = new Map<string, SupervisorMailItem>();
   for (const m of rows) {
     const key = mailThreadKey(m);
@@ -219,8 +217,7 @@ export function MailPage() {
     [viewingAs.alias, operator],
   );
   const isUnreadForViewer = useCallback(
-    (m: SupervisorMailItem) =>
-      !m.read && m.archived !== true && m.to.toLowerCase() === owner,
+    (m: SupervisorMailItem) => !m.read && m.archived !== true && m.to.toLowerCase() === owner,
     [owner],
   );
   // One list row per thread: how many mails the thread holds, and whether any
@@ -735,7 +732,17 @@ export function MailPage() {
         align: 'right',
       },
     ],
-    [attrsOf, mailParty, now, priorityMenu, readOnly, setPriority, tagFilter, threadCountOf, unreadThreads],
+    [
+      attrsOf,
+      mailParty,
+      now,
+      priorityMenu,
+      readOnly,
+      setPriority,
+      tagFilter,
+      threadCountOf,
+      unreadThreads,
+    ],
   );
 
   const aliasLabel = useMemo(
@@ -1166,84 +1173,82 @@ export function MailPage() {
           onChange={setAlias}
           onReset={resetToOperator}
           isOperator={viewingAs.isOperator}
-        />
+        >
+          {/* 메일함 고르기는 「내 메일함」 아래 같은 칼럼(ca-nakxbw). */}
+          <BoxNav box={box} onChange={setBox} inboxUnread={inboxUnreadCount} />
+        </AgentPanel>
 
         <div className="flex-1 min-w-0 flex flex-col gap-8 lg:flex-row lg:items-start">
-          <div className="flex-1 min-w-0 flex flex-col gap-6 md:flex-row md:items-start">
-            <BoxNav box={box} onChange={setBox} inboxUnread={inboxUnreadCount} />
-            <div className="flex-1 min-w-0">
-              <div className="mb-6 space-y-3">
-                <ListSearchBar
-                  value={filters.search}
-                  onChange={filters.setSearch}
-                  placeholder={MAIL.searchPlaceholder}
-                  matchCount={filters.totalMatches}
-                  totalCount={items.length}
-                  ariaLabel={MAIL.searchAria}
-                />
-                <div className="flex items-center justify-between gap-4 flex-wrap">
-                  <div className="flex items-center gap-4 flex-wrap">
-                    {box === 'inbox' && (
-                      <UnreadOnlySwitch
-                        on={unreadOnly}
-                        onToggle={() => toggleChip(UNREAD_CHIP_ID)}
-                      />
-                    )}
-                    {tagFilterChip}
-                  </div>
-                  <div className="flex items-baseline gap-3 flex-wrap">
-                    {viewSelect}
-                    <MailHistoryControls
-                      limit={historyLimit}
-                      onLimitChange={setHistoryLimit}
-                      onWindowChange={setHistoryWindow}
-                      window={historyWindow}
-                    />
-                  </div>
+          <div className="flex-1 min-w-0">
+            <div className="mb-6 space-y-3">
+              <ListSearchBar
+                variant="box"
+                value={filters.search}
+                onChange={filters.setSearch}
+                placeholder={MAIL.searchPlaceholder}
+                matchCount={filters.totalMatches}
+                totalCount={items.length}
+                ariaLabel={MAIL.searchAria}
+              />
+              <div className="flex items-center justify-between gap-4 flex-wrap">
+                <div className="flex items-center gap-4 flex-wrap">
+                  {box === 'inbox' && (
+                    <UnreadOnlySwitch on={unreadOnly} onToggle={() => toggleChip(UNREAD_CHIP_ID)} />
+                  )}
+                  {tagFilterChip}
                 </div>
-                {archivedBox && (
-                  <p
-                    role="note"
-                    className="rounded-sm border border-rule bg-surface-tint px-3 py-2 text-body text-fg-muted"
-                  >
-                    {MAIL.archivedNotice}
-                  </p>
-                )}
-              </div>
-
-              {selectable && visibleRows.length > 0 && (
-                <div className="mb-6">
-                  <MailSelectionBar
-                    selectedCount={selectedCount}
-                    allSelected={allSelected}
-                    onToggleAll={toggleSelectAll}
-                    onMarkRead={() => void runBulkMark(true)}
-                    onMarkUnread={() => void runBulkMark(false)}
-                    bulkInFlight={bulkInFlight}
-                    readOnly={readOnly}
+                <div className="flex items-baseline gap-3 flex-wrap">
+                  {viewSelect}
+                  <MailHistoryControls
+                    limit={historyLimit}
+                    onLimitChange={setHistoryLimit}
+                    onWindowChange={setHistoryWindow}
+                    window={historyWindow}
                   />
                 </div>
+              </div>
+              {archivedBox && (
+                <p
+                  role="note"
+                  className="rounded-sm border border-rule bg-surface-tint px-3 py-2 text-body text-fg-muted"
+                >
+                  {MAIL.archivedNotice}
+                </p>
               )}
-
-              <GroupedTable
-                groups={threadGroups}
-                columns={tableColumns}
-                rowKey={(r) => r.id}
-                onToggleProject={toggleGroup}
-                onRowClick={(r) => void openThread(r)}
-                rowProps={rowProps}
-                emptyMessage={
-                  unreadOnly && filters.search.length === 0 && tagFilter === null
-                    ? MAIL.noneUnread
-                    : filters.search.length > 0 || unreadOnly || tagFilter !== null
-                      ? MAIL.noMatch
-                      : MAIL.boxEmpty(box, aliasLabel)
-                }
-                perProjectEmpty={MAIL.perProjectEmpty}
-                // 긴급도 묶음은 위에서 정한 종류 → 시간 순서를 그대로 쓴다(정렬 없음).
-                initialSort={viewMode === 'time' ? { key: 'created_at', dir: 'desc' } : null}
-              />
             </div>
+
+            {selectable && visibleRows.length > 0 && (
+              <div className="mb-6">
+                <MailSelectionBar
+                  selectedCount={selectedCount}
+                  allSelected={allSelected}
+                  onToggleAll={toggleSelectAll}
+                  onMarkRead={() => void runBulkMark(true)}
+                  onMarkUnread={() => void runBulkMark(false)}
+                  bulkInFlight={bulkInFlight}
+                  readOnly={readOnly}
+                />
+              </div>
+            )}
+
+            <GroupedTable
+              groups={threadGroups}
+              columns={tableColumns}
+              rowKey={(r) => r.id}
+              onToggleProject={toggleGroup}
+              onRowClick={(r) => void openThread(r)}
+              rowProps={rowProps}
+              emptyMessage={
+                unreadOnly && filters.search.length === 0 && tagFilter === null
+                  ? MAIL.noneUnread
+                  : filters.search.length > 0 || unreadOnly || tagFilter !== null
+                    ? MAIL.noMatch
+                    : MAIL.boxEmpty(box, aliasLabel)
+              }
+              perProjectEmpty={MAIL.perProjectEmpty}
+              // 긴급도 묶음은 위에서 정한 종류 → 시간 순서를 그대로 쓴다(정렬 없음).
+              initialSort={viewMode === 'time' ? { key: 'created_at', dir: 'desc' } : null}
+            />
           </div>
 
           {threadFor !== null && (
@@ -1271,7 +1276,9 @@ export function MailPage() {
                   }
                   tagPickerOpen={tagPickerOpen}
                   onTagPickerOpenChange={setTagPickerOpen}
-                  onToggleTag={(t, on) => void threadAttrs.toggleTag(mailThreadKey(threadFor), t, on)}
+                  onToggleTag={(t, on) =>
+                    void threadAttrs.toggleTag(mailThreadKey(threadFor), t, on)
+                  }
                   onFilterTag={(t) => setTagFilter(t)}
                 />
               }
@@ -1344,7 +1351,10 @@ export function MailPage() {
                   <p className="text-fg-muted italic">{MAIL.loadingThread}</p>
                 ) : threadItems.length === 0 ? (
                   <>
-                    <ThreadMessage message={threadFor} attentionSeverity={mailSeverity(threadFor)} />
+                    <ThreadMessage
+                      message={threadFor}
+                      attentionSeverity={mailSeverity(threadFor)}
+                    />
                     {!archivedBox && replyBox}
                   </>
                 ) : (
@@ -1381,11 +1391,16 @@ export function MailPage() {
           >
             {MAIL_PRIORITY.undo}
           </button>
-          <kbd className="rounded-sm border border-rule px-1 font-sans text-label text-fg-faint">⌘Z</kbd>
+          <kbd className="rounded-sm border border-rule px-1 font-sans text-label text-fg-faint">
+            ⌘Z
+          </kbd>
         </div>
       )}
       {threadAttrs.error !== null && (
-        <p role="alert" className="fixed bottom-6 left-6 z-40 rounded-md border border-rule bg-surface px-4 py-2 text-body text-accent shadow-lg">
+        <p
+          role="alert"
+          className="fixed bottom-6 left-6 z-40 rounded-md border border-rule bg-surface px-4 py-2 text-body text-accent shadow-lg"
+        >
           {threadAttrs.error}
         </p>
       )}
@@ -1419,8 +1434,8 @@ export function MailPage() {
 
 /**
  * 왼쪽 메일함 목록(ca-a8i4rq C안): 받은 메일 · 보관함 · 보낸 메일, one picked.
- * 받은 메일 carries its unread count. Side by side with the list from md up,
- * one row above it below that.
+ * 받은 메일 carries its unread count. Sits under 「내 메일함」 in the left
+ * AgentPanel column (ca-nakxbw): a column from sm up, one row below that.
  */
 function BoxNav({
   box,
@@ -1432,8 +1447,8 @@ function BoxNav({
   inboxUnread: number | null;
 }) {
   return (
-    <nav aria-label={MAIL.boxNav} className="md:w-36 shrink-0">
-      <ul className="flex gap-1 md:flex-col">
+    <nav aria-label={MAIL.boxNav}>
+      <ul className="flex flex-wrap gap-1 sm:flex-col sm:flex-nowrap">
         {MAIL_BOXES.map((b) => {
           const active = box === b;
           const count =
@@ -1821,7 +1836,16 @@ function MailSidePanel({
                 title={MAIL.closePanelTitle}
                 className="inline-flex h-9 w-9 items-center justify-center border border-rule bg-surface text-fg hover:bg-surface-tint focus-mark"
               >
-                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <svg
+                  viewBox="0 0 16 16"
+                  width="16"
+                  height="16"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
                   <path d="M3 3l10 10M13 3L3 13" />
                 </svg>
               </button>

@@ -514,6 +514,14 @@ describe('MailPage supervisor reads', () => {
         .getByRole('button', { name: /받은 메일/ })
         .getAttribute('aria-current'),
     ).toBe('page');
+    // ca-nakxbw: the mailboxes sit in the same left column as 「내 메일함」,
+    // and the search reads as a search bar (bordered box).
+    const column = nav.closest('aside');
+    expect(column).not.toBeNull();
+    expect(within(column as HTMLElement).getByText('내 메일함')).toBeTruthy();
+    expect(
+      screen.getByRole('searchbox', { name: MAIL.searchAria }).closest('[data-variant="box"]'),
+    ).not.toBeNull();
     // The old read-state row and 「답할 메일」 are gone.
     expect(screen.queryByText('읽음 상태')).toBeNull();
 
