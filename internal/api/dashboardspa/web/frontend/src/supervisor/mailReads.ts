@@ -47,6 +47,13 @@ export type SupervisorMailList = Omit<MailListBody, 'items'> & {
    */
   answered_ids?: string[];
   /**
+   * Ids of inbox messages a person still has to answer: the question mail of an
+   * open human gate (gate metadata `wait.mail`). They stay in 「답할 메일만」 even
+   * when marked read, until the gate is resolved (ca-wqgjg1). Only computed for
+   * the inbox box; missing when the gate read failed.
+   */
+  awaiting_ids?: string[];
+  /**
    * Messages per thread among everything this read saw (both directions, every
    * box), so the list can show one row per conversation with its mail count.
    */
@@ -72,9 +79,10 @@ export async function listSupervisorMail(
   // list with status=all, so the read chip, the sent box, and the "already
   // answered" check can see it. That second read is best-effort: when it
   // fails the unread inbox still works as before.
-  const [mailList, history] = await Promise.all([
+  const [mailList, history, awaitingIds] = await Promise.all([
     api.listMail(cityName, { limit }),
     api.listMail(cityName, { limit, status: 'all' }).catch(() => null),
+    box === 'inbox' ? openGateMailIds(cityName) : Promise.resolve(null),
   ]);
   const unreadItems = mailList.items ?? [];
   const historyItems = history?.items ?? [];
@@ -101,8 +109,38 @@ export async function listSupervisorMail(
     upstream_fetched: rawItems.length,
     fetch_limit: limit,
     ...(answeredIds === undefined ? {} : { answered_ids: [...answeredIds] }),
+    ...(awaitingIds === null ? {} : { awaiting_ids: [...awaitingIds] }),
     thread_counts: threadCounts(rawItems),
   };
+}
+
+/** Gate bead metadata key naming the question mail a human gate waits on (card-thread.sh ask). */
+export const GATE_WAIT_MAIL_META_KEY = 'wait.mail';
+const OPEN_GATE_READ_LIMIT = 1000;
+
+/**
+ * Question mails of the open human gates (ca-wqgjg1): one bead read of open
+ * gates, their `wait.mail`. A decision mail that someone (or an agent's
+ * `pc mail read`) marked read is still waiting for the person while its gate is
+ * open. Best-effort: null when the read fails, then the inbox works as before.
+ */
+async function openGateMailIds(cityName: string): Promise<Set<string> | null> {
+  try {
+    const gates = await supervisorApi().listBeads(cityName, {
+      type: 'gate',
+      status: 'open',
+      limit: OPEN_GATE_READ_LIMIT,
+    });
+    const ids = new Set<string>();
+    for (const gate of gates?.items ?? []) {
+      if (gate.status === 'closed') continue;
+      const mailId = gate.metadata?.[GATE_WAIT_MAIL_META_KEY]?.trim() ?? '';
+      if (mailId !== '') ids.add(mailId);
+    }
+    return ids;
+  } catch {
+    return null;
+  }
 }
 
 /**

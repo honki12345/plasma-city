@@ -161,8 +161,16 @@ function unreadChip(keepId: string | null): FilterChip<SupervisorMailItem> {
 // useListFilters chip because chips combine as OR; this one narrows the rows
 // before the chips, so with 「안 읽은 메일만」 also on both must hold (AND).
 // The mail open in the side panel stays until the panel closes (ca-e9jtrp).
-function needsReply(m: SupervisorMailItem, answered: ReadonlySet<string>): boolean {
-  return !m.read && !isPoolWorkerSender(m.from) && !answered.has(m.id);
+// The question mail of an open human gate (awaiting_ids) stays even when it was
+// marked read — an agent's `pc mail read` or a glance must not hide a decision
+// the person still owes (ca-wqgjg1). It leaves once the gate is resolved.
+function needsReply(
+  m: SupervisorMailItem,
+  answered: ReadonlySet<string>,
+  awaiting: ReadonlySet<string>,
+): boolean {
+  if (isPoolWorkerSender(m.from) || answered.has(m.id)) return false;
+  return !m.read || awaiting.has(m.id);
 }
 
 const MAIL_SEARCH_FIELDS = (m: SupervisorMailItem): ReadonlyArray<string | undefined> => [
@@ -558,7 +566,11 @@ export function MailPage() {
     if (report === null || replyTarget === null) return [];
     if (replyButtons !== null) return [pendingQuestion(replyTarget.subject)];
     const newest = threadItems[threadItems.length - 1];
-    if (newest !== undefined && newest.from.toLowerCase() !== owner && isQuestionSubject(newest.subject)) {
+    if (
+      newest !== undefined &&
+      newest.from.toLowerCase() !== owner &&
+      isQuestionSubject(newest.subject)
+    ) {
       return [pendingQuestion(newest.subject)];
     }
     return [];
@@ -838,10 +850,16 @@ export function MailPage() {
     () => new Set(mailData?.answered_ids ?? []),
     [mailData],
   );
+  const awaiting = useMemo<ReadonlySet<string>>(
+    () => new Set(mailData?.awaiting_ids ?? []),
+    [mailData],
+  );
   const answerRows = useMemo(
     () =>
-      answerOnly ? items.filter((m) => m.id === openMailId || needsReply(m, answered)) : items,
-    [answerOnly, answered, items, openMailId],
+      answerOnly
+        ? items.filter((m) => m.id === openMailId || needsReply(m, answered, awaiting))
+        : items,
+    [answerOnly, answered, awaiting, items, openMailId],
   );
 
   const mailChips = useMemo<ReadonlyArray<FilterChip<SupervisorMailItem>>>(
