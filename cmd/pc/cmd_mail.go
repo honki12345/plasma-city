@@ -2580,10 +2580,6 @@ type mailThreadOptions struct {
 	IncludeArchived bool
 }
 
-func cmdMailThreadWithJSON(args []string, jsonOut bool, stdout, stderr io.Writer) int {
-	return cmdMailThreadWithOptions(args, mailThreadOptions{JSON: jsonOut}, stdout, stderr)
-}
-
 func cmdMailThreadWithOptions(args []string, opts mailThreadOptions, stdout, stderr io.Writer) int {
 	mp, code := openCityMailProvider(stderr, "pc mail thread")
 	if mp == nil {
