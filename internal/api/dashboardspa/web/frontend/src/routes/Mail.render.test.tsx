@@ -324,8 +324,9 @@ function stubFetch() {
         markedRead.set(unreadMatch[1], false);
         return jsonResponse({ status: 'ok' });
       }
-      if (url === '/v0/city/test-city/mail/mail-inbox/archive' && method === 'POST') {
-        archived.add('mail-inbox');
+      const archiveMatch = url.match(/\/mail\/([^/]+)\/archive$/);
+      if (archiveMatch?.[1] !== undefined && method === 'POST') {
+        archived.add(archiveMatch[1]);
         return jsonResponse({ status: 'archived' });
       }
       if (url === '/v0/city/test-city/mail/mail-inbox/reply' && method === 'POST') {
@@ -1393,7 +1394,10 @@ describe('MailPage supervisor reads', () => {
         {
           ...v1.sections[1],
           choices: [...(v1.sections[1]?.choices ?? []), { name: 'C', text: '그림 보드' }],
-          images: ['/city/.pc/mail-attachments/plan-a.png', '/city/.pc/mail-attachments/plan-b.png'],
+          images: [
+            '/city/.pc/mail-attachments/plan-a.png',
+            '/city/.pc/mail-attachments/plan-b.png',
+          ],
         },
       ],
     };
@@ -1431,10 +1435,14 @@ describe('MailPage supervisor reads', () => {
     // 정할 것: 안은 글로 A·B·C, 그림은 있는 그대로 두 장, 답 버튼·글 칸이 그 칸 안에
     const pending = within(report).getByRole('region', { name: '지금 정할 것' });
     expect(
-      [...pending.querySelectorAll('[data-report-choice]')].map((e) => e.getAttribute('data-report-choice')),
+      [...pending.querySelectorAll('[data-report-choice]')].map((e) =>
+        e.getAttribute('data-report-choice'),
+      ),
     ).toEqual(['A', 'B', 'C']);
     expect(within(pending).getAllByRole('img')).toHaveLength(2);
-    expect(await within(pending).findByRole('region', { name: MAIL_REPLY_BUTTONS.region })).toBeTruthy();
+    expect(
+      await within(pending).findByRole('region', { name: MAIL_REPLY_BUTTONS.region }),
+    ).toBeTruthy();
     expect(within(pending).getByLabelText(MAIL.reply)).toBeTruthy();
 
     // 주고받은 메일은 접지 않고 목록
@@ -1472,7 +1480,10 @@ describe('MailPage supervisor reads', () => {
     const report = await screen.findByRole('article', { name: MAIL_REPORT.region });
     await within(report).findByText('메일이 줄씩 쌓임');
     const decided = within(report).getByRole('region', { name: '지금까지 정한 것' });
-    expect([...decided.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['문서 한 장', '접기 없앰']);
+    expect([...decided.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
+      '문서 한 장',
+      '접기 없앰',
+    ]);
     // 점 목록이 아니라 문단
     expect(report.querySelector('[data-report-section] li')).toBeNull();
     // 정할 것이 없으면 띠 없이 답장 칸만 아래에
@@ -1866,6 +1877,120 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
     ).toBe(true);
     expect(
       (screen.getByRole('button', { name: MAIL.markUnread }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+});
+
+describe('MailPage 끝 메일만 고르기·묶어서 보관 (ca-9tahz5 B안)', () => {
+  function pushClosingMail() {
+    extraInboxMail.push(
+      {
+        id: 'mail-done',
+        from: 'mayor',
+        to: 'human',
+        subject: '[완료] done report',
+        created_at: '2026-06-01T09:40:00Z',
+        thread_id: 'thread-done',
+      },
+      {
+        id: 'mail-closed',
+        from: 'intake',
+        to: 'human',
+        subject: 'Re: [닫음] duplicate request',
+        created_at: '2026-06-01T09:41:00Z',
+        thread_id: 'thread-closed',
+      },
+      {
+        id: 'mail-notice',
+        from: 'mayor',
+        to: 'human',
+        subject: '[알림] heads up',
+        created_at: '2026-06-01T09:42:00Z',
+        thread_id: 'thread-notice',
+      },
+    );
+  }
+  const checkbox = (subject: string) =>
+    screen.getByRole('checkbox', { name: MAIL.selectMail(subject) }) as HTMLInputElement;
+
+  it('selects only the [완료]·[닫음] rows, replacing the selection', async () => {
+    pushClosingMail();
+    renderMailPage();
+    await screen.findByText('[완료] done report');
+
+    fireEvent.click(checkbox('direct supervisor inbox'));
+    const pick = screen.getByRole('button', { name: MAIL.selectClosingAria });
+    expect(pick.textContent).toBe(MAIL.selectClosing(2));
+    fireEvent.click(pick);
+
+    expect(screen.getByText(MAIL.selected(2))).toBeTruthy();
+    expect(checkbox('[완료] done report').checked).toBe(true);
+    expect(checkbox('Re: [닫음] duplicate request').checked).toBe(true);
+    expect(checkbox('[알림] heads up').checked).toBe(false);
+    expect(checkbox('direct supervisor inbox').checked).toBe(false);
+  });
+
+  it('hides the closing pick when no row is [완료]·[닫음]', async () => {
+    renderMailPage();
+    await screen.findByText('direct supervisor inbox');
+    expect(screen.queryByRole('button', { name: MAIL.selectClosingAria })).toBeNull();
+  });
+
+  it('archives the selected conversations after one more confirm', async () => {
+    pushClosingMail();
+    renderMailPage();
+    await screen.findByText('[완료] done report');
+
+    fireEvent.click(screen.getByRole('button', { name: MAIL.selectClosingAria }));
+    fireEvent.click(screen.getByRole('button', { name: MAIL.bulkArchive }));
+    // Archive cannot be undone: nothing is written before the confirm.
+    expect(screen.getByText(MAIL.bulkArchiveConfirm(2))).toBeTruthy();
+    expect(fetchCalls.some((c) => c.url.endsWith('/archive'))).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: MAIL.bulkArchiveConfirmYes }));
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/mail/mail-done/archive',
+        body: undefined,
+        gcRequest: 'dashboard',
+      });
+    });
+    expect(fetchCalls).toContainEqual({
+      method: 'POST',
+      url: '/v0/city/test-city/mail/mail-closed/archive',
+      body: undefined,
+      gcRequest: 'dashboard',
+    });
+    const archivedUrls = fetchCalls.filter((c) => c.url.endsWith('/archive')).map((c) => c.url);
+    expect(archivedUrls).toHaveLength(2);
+    await waitFor(() => expect(screen.queryByText('[완료] done report')).toBeNull());
+    expect(screen.getByText('[알림] heads up')).toBeTruthy();
+    expect(screen.queryByText(/개 고름/)).toBeNull();
+  });
+
+  it('cancel leaves the mail where it is', async () => {
+    pushClosingMail();
+    renderMailPage();
+    await screen.findByText('[완료] done report');
+
+    fireEvent.click(screen.getByRole('button', { name: MAIL.selectClosingAria }));
+    fireEvent.click(screen.getByRole('button', { name: MAIL.bulkArchive }));
+    fireEvent.click(screen.getByRole('button', { name: MAIL.bulkArchiveCancel }));
+
+    expect(screen.queryByText(MAIL.bulkArchiveConfirm(2))).toBeNull();
+    expect(screen.getByText(MAIL.selected(2))).toBeTruthy();
+    expect(fetchCalls.some((c) => c.url.endsWith('/archive'))).toBe(false);
+  });
+
+  it('disables bulk archive in read-only mode', async () => {
+    pushClosingMail();
+    renderMailPage('/mail', { readOnly: true });
+    await screen.findByText('[완료] done report');
+
+    fireEvent.click(screen.getByRole('button', { name: MAIL.selectClosingAria }));
+    expect(
+      (screen.getByRole('button', { name: MAIL.bulkArchive }) as HTMLButtonElement).disabled,
     ).toBe(true);
   });
 });

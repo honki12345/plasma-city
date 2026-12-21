@@ -22,6 +22,15 @@ export function mailSubjectKind(subject: string): string | null {
   return m?.[1]?.trim() ?? null;
 }
 
+/** 끝 메일 머리말(ca-9tahz5 B안): 할 일이 끝났다는 알림이라 읽지 않고 묶어서 치워도 되는 메일. */
+const CLOSING_KINDS: ReadonlySet<string> = new Set(['완료', '닫음']);
+
+/** 제목 머리말이 [완료]·[닫음]인 끝 메일인가(「Re:」·이모지는 건너뜀). */
+export function isClosingMail(subject: string): boolean {
+  const kind = mailSubjectKind(subject);
+  return kind !== null && CLOSING_KINDS.has(kind);
+}
+
 /** 머리말 종류의 순위: [결정]·[판단 요청] 0 → [질문] 1 → [문제 발견] 2 → [조사 결과] 3 → 그 밖 4 → [완료] 5. */
 export function mailKindRank(subject: string): number {
   const kind = mailSubjectKind(subject);

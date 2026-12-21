@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { compareMailKindThenNewest, mailKindRank, mailSubjectKind } from './mailKind';
+import {
+  compareMailKindThenNewest,
+  isClosingMail,
+  mailKindRank,
+  mailSubjectKind,
+} from './mailKind';
 
 describe('mailSubjectKind', () => {
   it('reads the leading [머리말], skipping Re:/답장: and a leading emoji', () => {
@@ -42,5 +47,17 @@ describe('compareMailKindThenNewest', () => {
       '[진행 중] x',
       '[완료] new',
     ]);
+  });
+});
+
+describe('isClosingMail', () => {
+  it('is true for [완료]·[닫음] only, Re:·emoji included (ca-9tahz5)', () => {
+    expect(isClosingMail('[완료] 보고')).toBe(true);
+    expect(isClosingMail('[닫음] ca-x2k1 중복 요청')).toBe(true);
+    expect(isClosingMail('Re: [완료] 보고')).toBe(true);
+    expect(isClosingMail('📌 [완료] 보고')).toBe(true);
+    expect(isClosingMail('[조사 결과] 원인')).toBe(false);
+    expect(isClosingMail('[알림] 공지')).toBe(false);
+    expect(isClosingMail('완료 보고')).toBe(false);
   });
 });

@@ -62,7 +62,7 @@ import { useListFilters, type FilterChip } from '../hooks/useListFilters';
 import { useGcEventRefresh } from '../hooks/useGcEvents';
 import { isMailEvent, LIVE_COALESCE_MS, MAIL_EVENT_PREFIXES } from '../hooks/liveRefresh';
 import { mailProject } from '../hooks/projectOf';
-import { compareMailKindThenNewest } from '../lib/mailKind';
+import { compareMailKindThenNewest, isClosingMail } from '../lib/mailKind';
 import { formatRelative } from '../hooks/time';
 import { MAIL, MAIL_FORWARD, MAIL_PRIORITY, MAIL_TAGS } from '../lib/ko/mail';
 import {
@@ -192,6 +192,8 @@ const MAIL_SEARCH_FIELDS = (m: SupervisorMailItem): ReadonlyArray<string | undef
 type MailBox = 'inbox' | 'archived' | 'sent';
 const MAIL_BOXES: ReadonlyArray<MailBox> = ['inbox', 'archived', 'sent'];
 type MailAction = 'archive' | 'read' | 'reply' | 'unread';
+/** A write the selection bar runs on the selected conversations. */
+type BulkAction = 'archive' | 'read' | 'unread';
 const DEEP_LINK_MAIL_HISTORY_LIMIT: MailHistoryLimit = 1000;
 
 export function MailPage() {
@@ -365,7 +367,7 @@ export function MailPage() {
   // thread modal uses, then refresh() so the needs-you count — and the nav
   // badge, which reads the same selectOperatorActionableUnread — stay in step.
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
-  const [bulkInFlight, setBulkInFlight] = useState<'read' | 'unread' | null>(null);
+  const [bulkInFlight, setBulkInFlight] = useState<BulkAction | null>(null);
 
   // The opened thread, read by the live re-read below through a ref so the
   // stream callback stays the same while mails are opened and closed.
@@ -994,6 +996,12 @@ export function MailPage() {
     [visibleRows, selectedIds],
   );
   const allSelected = visibleRows.length > 0 && selectedCount === visibleRows.length;
+  // 끝 메일만 고르기(ca-9tahz5 B안): a row stands for its conversation by its
+  // newest kept mail, so a thread counts when that mail is [완료]·[닫음].
+  const closingRows = useMemo(
+    () => visibleRows.filter((r) => isClosingMail(r.subject)),
+    [visibleRows],
+  );
 
   useEffect(() => {
     setSelectedIds(new Set<string>());
@@ -1012,21 +1020,33 @@ export function MailPage() {
     setSelectedIds(allSelected ? new Set<string>() : new Set(visibleRows.map((r) => r.id)));
   }, [allSelected, visibleRows]);
 
+  const selectClosing = useCallback(() => {
+    setSelectedIds(new Set(closingRows.map((r) => r.id)));
+  }, [closingRows]);
+
+  /**
+   * The viewer's mail in the selected conversations: a row is a conversation,
+   * so its other mail in the viewer's mailbox goes with it (never another
+   * mailbox's mail in the same thread).
+   */
+  const selectedThreadMail = useCallback((): SupervisorMailItem[] => {
+    const selectedThreads = new Set(
+      visibleRows.filter((r) => selectedIds.has(r.id)).map((r) => mailThreadKey(r)),
+    );
+    return items.filter(
+      (m) =>
+        selectedThreads.has(mailThreadKey(m)) &&
+        m.archived !== true &&
+        (m.to.toLowerCase() === owner || selectedIds.has(m.id)),
+    );
+  }, [items, owner, selectedIds, visibleRows]);
+
   const runBulkMark = useCallback(
     async (read: boolean) => {
       if (readOnly) return;
-      // A row is a conversation: mark its mail in the viewer's mailbox (never
-      // another mailbox's mail in the same thread). Only write mail whose state
-      // actually changes — never re-mark (DESIGN.md: no second mark).
-      const selectedThreads = new Set(
-        visibleRows.filter((r) => selectedIds.has(r.id)).map((r) => mailThreadKey(r)),
-      );
-      const targets = items.filter(
-        (m) =>
-          selectedThreads.has(mailThreadKey(m)) &&
-          m.read !== read &&
-          (m.to.toLowerCase() === owner || selectedIds.has(m.id)),
-      );
+      // Only write mail whose state actually changes — never re-mark
+      // (DESIGN.md: no second mark).
+      const targets = selectedThreadMail().filter((m) => m.read !== read);
       if (targets.length === 0) return;
       setBulkInFlight(read ? 'read' : 'unread');
       setError(null);
@@ -1044,8 +1064,32 @@ export function MailPage() {
         await refresh();
       }
     },
-    [readOnly, visibleRows, selectedIds, refresh, items, owner],
+    [readOnly, refresh, selectedThreadMail],
   );
+
+  // 묶어서 보관(ca-9tahz5 B안): archive closes mail for good (Gas City mail),
+  // so the bar asks once more before this runs.
+  const runBulkArchive = useCallback(async () => {
+    if (readOnly) return;
+    const targets = selectedThreadMail();
+    if (targets.length === 0) return;
+    setBulkInFlight('archive');
+    setError(null);
+    try {
+      await Promise.all(targets.map((m) => archiveSupervisorMail(m)));
+      setSelectedIds(new Set<string>());
+      // An archived conversation open in the side panel leaves with it.
+      if (threadFor !== null && targets.some((m) => m.id === threadFor.id)) {
+        setThreadFor(null);
+        setThreadItems([]);
+      }
+    } catch (err) {
+      setError(formatApiError(err, MAIL.bulkArchiveFailed));
+    } finally {
+      setBulkInFlight(null);
+      await refresh();
+    }
+  }, [readOnly, refresh, selectedThreadMail, threadFor]);
 
   const selectColumn = useMemo<TableColumn<SupervisorMailItem>>(
     () => ({
@@ -1360,6 +1404,9 @@ export function MailPage() {
                   onToggleAll={toggleSelectAll}
                   onMarkRead={() => void runBulkMark(true)}
                   onMarkUnread={() => void runBulkMark(false)}
+                  closingCount={closingRows.length}
+                  onSelectClosing={selectClosing}
+                  onArchive={() => void runBulkArchive()}
                   bulkInFlight={bulkInFlight}
                   readOnly={readOnly}
                 />
@@ -1677,12 +1724,17 @@ function MailFilterSwitch({
 // and the read-state writes for the selected set, on one hairline-ruled row.
 // Flat page register — no card, no sticky toolbar; words on every action so the
 // row reads in greyscale (DESIGN.md §States).
+// ca-9tahz5 B안: 「[완료]·[닫음]만 고르기」 beside select-all, and 「보관」 beside
+// the read-state marks — archive cannot be undone, so it asks once more in place.
 function MailSelectionBar({
   selectedCount,
   allSelected,
   onToggleAll,
   onMarkRead,
   onMarkUnread,
+  closingCount,
+  onSelectClosing,
+  onArchive,
   bulkInFlight,
   readOnly,
 }: {
@@ -1691,7 +1743,10 @@ function MailSelectionBar({
   onToggleAll: () => void;
   onMarkRead: () => void;
   onMarkUnread: () => void;
-  bulkInFlight: 'read' | 'unread' | null;
+  closingCount: number;
+  onSelectClosing: () => void;
+  onArchive: () => void;
+  bulkInFlight: BulkAction | null;
   readOnly: boolean;
 }) {
   const allRef = useRef<HTMLInputElement>(null);
@@ -1699,6 +1754,11 @@ function MailSelectionBar({
   useEffect(() => {
     if (allRef.current !== null) allRef.current.indeterminate = someSelected && !allSelected;
   }, [someSelected, allSelected]);
+  const [confirmArchive, setConfirmArchive] = useState(false);
+  // A changed selection asks again: the question names how many go.
+  useEffect(() => {
+    setConfirmArchive(false);
+  }, [selectedCount]);
   const busy = bulkInFlight !== null;
   const title = readOnly ? READ_ONLY_CONTROL_TITLE : undefined;
   return (
@@ -1718,7 +1778,39 @@ function MailSelectionBar({
         />
         <span>{someSelected ? MAIL.selected(selectedCount) : MAIL.selectAll}</span>
       </label>
-      {someSelected && (
+      {closingCount > 0 && (
+        <Button
+          size="sm"
+          tone="quiet"
+          onClick={onSelectClosing}
+          title={MAIL.selectClosingTitle}
+          aria-label={MAIL.selectClosingAria}
+        >
+          {MAIL.selectClosing(closingCount)}
+        </Button>
+      )}
+      <span className="flex-1" aria-hidden="true" />
+      {someSelected && confirmArchive && (
+        <div className="flex items-baseline gap-3" role="group" aria-label={MAIL.bulkArchive}>
+          <span className="text-body text-fg">{MAIL.bulkArchiveConfirm(selectedCount)}</span>
+          <Button
+            size="sm"
+            tone="quiet"
+            onClick={() => {
+              setConfirmArchive(false);
+              onArchive();
+            }}
+            disabled={readOnly || busy}
+            title={title}
+          >
+            {MAIL.bulkArchiveConfirmYes}
+          </Button>
+          <Button size="sm" tone="quiet" onClick={() => setConfirmArchive(false)}>
+            {MAIL.bulkArchiveCancel}
+          </Button>
+        </div>
+      )}
+      {someSelected && !confirmArchive && (
         <div className="flex items-baseline gap-3">
           {readOnly && <ReadOnlyBadge />}
           <Button
@@ -1738,6 +1830,15 @@ function MailSelectionBar({
             title={title}
           >
             {bulkInFlight === 'unread' ? MAIL.marking : MAIL.markUnread}
+          </Button>
+          <Button
+            size="sm"
+            tone="quiet"
+            onClick={() => setConfirmArchive(true)}
+            disabled={readOnly || busy}
+            title={title ?? MAIL.bulkArchiveTitle}
+          >
+            {bulkInFlight === 'archive' ? MAIL.bulkArchiving : MAIL.bulkArchive}
           </Button>
         </div>
       )}
