@@ -229,3 +229,63 @@ func TestPackTabUnknownIDIs404(t *testing.T) {
 		t.Fatalf("status = %d, want 404", code)
 	}
 }
+
+func TestPackTabsCarriesPlaceAndViews(t *testing.T) {
+	state := newFakeState(t)
+	state.cfg.FormulaLayers.City = []string{writePackTabPack(t,
+		map[string]string{
+			"card-flow": packTabFormula("card-flow", `dashboard_tab = "../assets/ui/ruleboard.sh"
+dashboard_tab_label = "규칙 지도"
+dashboard_tab_id = "routing-rules"
+dashboard_tab_place = "progress"
+dashboard_tab_views = "map:규칙 지도, table:판정 표,agents,,map:다시,:빈 id"`),
+			"old": packTabFormula("old", `dashboard_tab = "../assets/ui/ruleboard.sh"`),
+		},
+		map[string]string{"ruleboard.sh": "#!/bin/sh\necho '<!doctype html><p>hi</p>'\n"},
+	)}
+
+	var resp PackTabsResponse
+	if code := getPackTabsJSON(t, state, "/pack-tabs", &resp); code != http.StatusOK {
+		t.Fatalf("status = %d", code)
+	}
+	byID := map[string]PackTab{}
+	for _, tab := range resp.Tabs {
+		byID[tab.ID] = tab
+	}
+	rr := byID["routing-rules"]
+	if rr.Place != PackTabPlaceProgress {
+		t.Fatalf("place = %q, want progress", rr.Place)
+	}
+	want := []PackTabView{{"map", "규칙 지도"}, {"table", "판정 표"}, {"agents", "agents"}}
+	if len(rr.Views) != len(want) {
+		t.Fatalf("views = %+v, want %+v", rr.Views, want)
+	}
+	for i := range want {
+		if rr.Views[i] != want[i] {
+			t.Fatalf("views = %+v, want %+v", rr.Views, want)
+		}
+	}
+	old := byID["old"]
+	if old.Place != "" || old.Views != nil {
+		t.Fatalf("old = %+v, want no place and no views (a header tab as before)", old)
+	}
+
+	// An old pack's tab carries neither key on the wire.
+	state2 := newFakeState(t)
+	state2.cfg.FormulaLayers.City = state.cfg.FormulaLayers.City
+	var raw struct {
+		Tabs []map[string]any `json:"tabs"`
+	}
+	getPackTabsJSON(t, state2, "/pack-tabs", &raw)
+	for _, tab := range raw.Tabs {
+		if tab["id"] != "old" {
+			continue
+		}
+		if _, ok := tab["place"]; ok {
+			t.Fatalf("old tab has place on the wire: %v", tab)
+		}
+		if _, ok := tab["views"]; ok {
+			t.Fatalf("old tab has views on the wire: %v", tab)
+		}
+	}
+}

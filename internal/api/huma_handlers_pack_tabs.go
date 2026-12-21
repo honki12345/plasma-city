@@ -31,7 +31,16 @@ const (
 	packTabScriptMetadataKey = "dashboard_tab"
 	packTabLabelMetadataKey  = "dashboard_tab_label"
 	packTabIDMetadataKey     = "dashboard_tab_id"
+	// Where the dashboard puts the tab: empty (a header tab of its own) or
+	// "progress" (a view inside the progress (runs) screen's view picker).
+	packTabPlaceMetadataKey = "dashboard_tab_place"
+	// The document's views, "id:label,id:label". The dashboard opens a view
+	// as <document>#<id>&embed (&embed: the document hides its own picker).
+	packTabViewsMetadataKey = "dashboard_tab_views"
 )
+
+// PackTabPlaceProgress puts a pack tab inside the progress screen.
+const PackTabPlaceProgress = "progress"
 
 // packTabTimeout bounds one render of a pack tab script.
 const packTabTimeout = 10 * time.Second
@@ -46,10 +55,38 @@ type PackTabsInput struct {
 
 // PackTab is one dashboard tab a city formula declares.
 type PackTab struct {
-	ID      string `json:"id" doc:"Tab id (dashboard_tab_id, default the formula name)."`
-	Label   string `json:"label" doc:"Tab label (dashboard_tab_label, default the id)."`
-	Formula string `json:"formula" doc:"Formula that declares the tab."`
-	Script  string `json:"script" doc:"Resolved script path; empty when the declared path does not resolve."`
+	ID      string        `json:"id" doc:"Tab id (dashboard_tab_id, default the formula name)."`
+	Label   string        `json:"label" doc:"Tab label (dashboard_tab_label, default the id)."`
+	Formula string        `json:"formula" doc:"Formula that declares the tab."`
+	Script  string        `json:"script" doc:"Resolved script path; empty when the declared path does not resolve."`
+	Place   string        `json:"place,omitempty" doc:"Where the dashboard shows the tab (dashboard_tab_place): empty for a header tab of its own, progress for a view inside the progress screen."`
+	Views   []PackTabView `json:"views,omitempty" doc:"The document's views (dashboard_tab_views), opened as <document>#<id>&embed."`
+}
+
+// PackTabView is one view of a pack tab document.
+type PackTabView struct {
+	ID    string `json:"id" doc:"View id, the document URL fragment."`
+	Label string `json:"label" doc:"View label (default the id)."`
+}
+
+// parsePackTabViews reads "id:label,id:label". Entries without an id are
+// skipped, a missing label is the id, and a repeated id keeps the first.
+func parsePackTabViews(raw string) []PackTabView {
+	var out []PackTabView
+	seen := map[string]bool{}
+	for _, part := range strings.Split(raw, ",") {
+		id, label, _ := strings.Cut(part, ":")
+		id, label = strings.TrimSpace(id), strings.TrimSpace(label)
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		if label == "" {
+			label = id
+		}
+		out = append(out, PackTabView{ID: id, Label: label})
+	}
+	return out
 }
 
 // PackTabsResponse is the body of GET /v0/city/{cityName}/pack-tabs.
@@ -233,6 +270,8 @@ func (s *Server) packTabDecls() ([]packTabDecl, error) {
 				Label:   label,
 				Formula: f.Formula,
 				Script:  resolveRulesDescribePath(paths, f.Source, script),
+				Place:   metadataString(f.Metadata, packTabPlaceMetadataKey),
+				Views:   parsePackTabViews(metadataString(f.Metadata, packTabViewsMetadataKey)),
 			},
 			raw: script,
 		})

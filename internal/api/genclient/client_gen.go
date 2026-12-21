@@ -3153,8 +3153,14 @@ type PackTab struct {
 	// Label Tab label (dashboard_tab_label, default the id).
 	Label string `json:"label"`
 
+	// Place Where the dashboard shows the tab (dashboard_tab_place): empty for a header tab of its own, progress for a view inside the progress screen.
+	Place *string `json:"place,omitempty"`
+
 	// Script Resolved script path; empty when the declared path does not resolve.
 	Script string `json:"script"`
+
+	// Views The document's views (dashboard_tab_views), opened as <document>#<id>&embed.
+	Views *[]PackTabView `json:"views,omitempty"`
 }
 
 // PackTabResponse defines model for PackTabResponse.
@@ -3165,6 +3171,15 @@ type PackTabResponse struct {
 	// Html The HTML document the script printed; empty on error.
 	Html  string `json:"html"`
 	Id    string `json:"id"`
+	Label string `json:"label"`
+}
+
+// PackTabView defines model for PackTabView.
+type PackTabView struct {
+	// Id View id, the document URL fragment.
+	Id string `json:"id"`
+
+	// Label View label (default the id).
 	Label string `json:"label"`
 }
 

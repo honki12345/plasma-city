@@ -1,18 +1,29 @@
 import { type RunLane, type RunSummary, type SourceState } from 'gas-city-dashboard-shared';
-import { useCallback } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { getActiveCity } from '../api/cityBase';
 import { useAttentionModel } from '../attention/context';
 import { resourceAttentionSeverity } from '../attention/routeHighlight';
 import { Button } from '../components/Button';
+import { LivePackFrame } from '../components/LivePackFrame';
 import { PageHeader } from '../components/PageHeader';
 import { PartialDataNotice } from '../components/PartialDataNotice';
 import { SseIndicator } from '../components/SseIndicator';
+import { ProgressViewPicker } from '../components/run/ProgressViewPicker';
 import { RunMap, RUNS_HISTORICAL_SECTION_ID } from '../components/run/RunMap';
 import { useNow } from '../contexts/NowContext';
 import { formatRelative } from '../hooks/time';
 import { COMMON } from '../lib/ko/common';
 import { RUNS } from '../lib/ko/runs';
+import {
+  PROGRESS_VIEW_PARAM,
+  progressViews,
+  progressViewSrc,
+  usePackTabs,
+} from '../runs/progressViews';
 import { useRunSummary } from '../runs/runSummarySubscription';
+import { supervisorApi } from '../supervisor/client';
+import { PACK_TAB_SANDBOX } from './PackTab';
 
 // /runs route (plasmacity-dashboard-0t6, made live in plasmacity-dashboard-bqn). The
 // fetch, SSE refresh, and degraded-load retry now live in the shared
@@ -20,6 +31,12 @@ import { useRunSummary } from '../runs/runSummarySubscription';
 // too — so the page and the badge render the same source by construction. This
 // component is the source's renderer: it owns only the ?history=1 toggle,
 // freshness label, and lane layout.
+//
+// ca-r5naib: a pack tab the city places in the progress screen
+// (dashboard_tab_place = "progress") is not a header tab; its views join
+// 「지금 진행」 in a picker under the title. Choosing one frames the pack
+// document (sandboxed, as on a pack tab page) at #<view>&embed and keeps the
+// choice in ?view=, so a link or reload opens the same view.
 //
 // The app-level NowProvider refreshes relative-time labels in lane cards; the
 // shared subscription's SSE path drives actual data updates.
@@ -32,12 +49,32 @@ export function RunsPage() {
   const attention = useAttentionModel();
   const { source: data, loading, error, refresh, sseState } = useRunSummary();
   const [searchParams, setSearchParams] = useSearchParams();
+  const packTabs = usePackTabs();
   // plasmacity-dashboard-yh5i: ?history=1 toggles the historical lane
   // section. Pure render-time state — the summary already carries both
   // active + historical arrays, so the toggle does not trigger a fetch
   // and the shared run-summary subscription stays stable across modes.
   const showHistory = searchParams.get(HISTORY_QUERY_PARAM) === HISTORY_QUERY_VALUE;
   const now = useNow();
+  const packViews = useMemo(() => progressViews(packTabs), [packTabs]);
+  const viewParam = searchParams.get(PROGRESS_VIEW_PARAM);
+  const packView = packViews.find((v) => v.key === viewParam) ?? null;
+  const [packReload, setPackReload] = useState(0);
+  const city = getActiveCity();
+  const selectView = useCallback(
+    (key: string | null) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (key === null) next.delete(PROGRESS_VIEW_PARAM);
+          else next.set(PROGRESS_VIEW_PARAM, key);
+          return next;
+        },
+        { replace: false },
+      );
+    },
+    [setSearchParams],
+  );
   const runs = data ?? null;
   const runsData =
     runs?.status === 'fresh' || runs?.status === 'fixture' || runs?.status === 'stale'
@@ -83,6 +120,37 @@ export function RunsPage() {
             ? RUNS.staleAgo(formatRelative(runs.fetchedAt, now))
             : RUNS.stale
     : null;
+
+  if (packView !== null) {
+    const src =
+      city === null
+        ? null
+        : progressViewSrc(supervisorApi().packTabDocumentUrl(city, packView.tabId), packView);
+    return (
+      <section>
+        <PageHeader
+          title={RUNS.title}
+          synopsis={RUNS.packViewSynopsis(packView.tabLabel)}
+          className="md:items-start"
+          meta={
+            <Button size="sm" onClick={() => setPackReload((n) => n + 1)}>
+              {COMMON.refresh}
+            </Button>
+          }
+        />
+        <ProgressViewPicker views={packViews} selected={packView.key} onSelect={selectView} />
+        {src !== null && (
+          <LivePackFrame
+            frameKey={`${packView.key}:${packReload}`}
+            title={packView.label}
+            src={src}
+            sandbox={PACK_TAB_SANDBOX}
+            className="w-full h-[calc(100vh-18rem)] min-h-[32rem] border border-rule bg-white"
+          />
+        )}
+      </section>
+    );
+  }
 
   return (
     <section>
@@ -158,6 +226,10 @@ export function RunsPage() {
           </>
         }
       />
+
+      {packViews.length > 0 && (
+        <ProgressViewPicker views={packViews} selected={null} onSelect={selectView} />
+      )}
 
       {data === undefined || runs === null ? (
         <p className="text-body text-fg-muted italic">{RUNS.loadingRuns}</p>

@@ -2533,9 +2533,17 @@ export type PackTab = {
      */
     label: string;
     /**
+     * Where the dashboard shows the tab (dashboard_tab_place): empty for a header tab of its own, progress for a view inside the progress screen.
+     */
+    place?: string;
+    /**
      * Resolved script path; empty when the declared path does not resolve.
      */
     script: string;
+    /**
+     * The document's views (dashboard_tab_views), opened as <document>#<id>&embed.
+     */
+    views?: Array<PackTabView> | null;
 };
 
 export type PackTabResponse = {
@@ -2548,6 +2556,17 @@ export type PackTabResponse = {
      */
     html: string;
     id: string;
+    label: string;
+};
+
+export type PackTabView = {
+    /**
+     * View id, the document URL fragment.
+     */
+    id: string;
+    /**
+     * View label (default the id).
+     */
     label: string;
 };
 

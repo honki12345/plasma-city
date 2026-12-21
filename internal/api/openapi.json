@@ -6219,9 +6219,23 @@
             "description": "Tab label (dashboard_tab_label, default the id).",
             "type": "string"
           },
+          "place": {
+            "description": "Where the dashboard shows the tab (dashboard_tab_place): empty for a header tab of its own, progress for a view inside the progress screen.",
+            "type": "string"
+          },
           "script": {
             "description": "Resolved script path; empty when the declared path does not resolve.",
             "type": "string"
+          },
+          "views": {
+            "description": "The document's views (dashboard_tab_views), opened as \u003cdocument\u003e#\u003cid\u003e\u0026embed.",
+            "items": {
+              "$ref": "#/components/schemas/PackTabView"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -6254,6 +6268,24 @@
           "id",
           "label",
           "html"
+        ],
+        "type": "object"
+      },
+      "PackTabView": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "View id, the document URL fragment.",
+            "type": "string"
+          },
+          "label": {
+            "description": "View label (default the id).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
         ],
         "type": "object"
       },

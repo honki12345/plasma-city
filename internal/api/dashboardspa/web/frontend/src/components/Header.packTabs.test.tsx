@@ -101,6 +101,20 @@ describe('packTabRoutes', () => {
     expect(routes[0]!.order).toBeLessThan(routes[1]!.order);
   });
 
+  it('leaves out tabs placed in the progress screen (ca-r5naib) and keeps tabs without a place', () => {
+    const routes = packTabRoutes([
+      {
+        id: 'routing-rules',
+        label: '규칙 지도',
+        place: 'progress',
+        views: [{ id: 'map', label: '규칙 지도' }],
+      },
+      { id: 'old', label: 'Old' },
+      { id: 'elsewhere', label: 'Elsewhere', place: 'header' },
+    ]);
+    expect(routes.map((r) => r.to)).toEqual(['/pack-tab/old', '/pack-tab/elsewhere']);
+  });
+
   it('is empty without tabs', () => {
     expect(packTabRoutes(undefined)).toEqual([]);
     expect(packTabRoutes(null)).toEqual([]);
