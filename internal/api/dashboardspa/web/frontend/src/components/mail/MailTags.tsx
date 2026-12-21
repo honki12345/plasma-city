@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MAIL_TAGS } from '../../lib/ko/mail';
+import { cleanMailTag, isValidMailTag } from '../../lib/mailTags';
 import { Floating, usePopoverDismiss } from './MailPriority';
 
 /**
@@ -111,10 +112,15 @@ export function TagPicker({
     () => (q === '' ? all : all.filter((t) => t.toLowerCase().includes(q.toLowerCase()))),
     [all, q],
   );
-  const canCreate = q !== '' && !all.some((t) => t.toLowerCase() === q.toLowerCase());
+  // A new tag must follow the server's rule (공백 빼고 8자 · 글자·숫자·공백·하이픈 ·
+  // ca-fbrw6d); a name that breaks it shows the rule instead of 「새 태그 만들기」.
+  const newName = cleanMailTag(q);
+  const breaksRule = q !== '' && !isValidMailTag(newName);
+  const canCreate =
+    newName !== '' && !breaksRule && !all.some((t) => t.toLowerCase() === newName.toLowerCase());
   const options: Array<{ tag: string; create: boolean }> = [
     ...shown.map((tag) => ({ tag, create: false })),
-    ...(canCreate ? [{ tag: q, create: true }] : []),
+    ...(canCreate ? [{ tag: newName, create: true }] : []),
   ];
   const pick = (i: number) => {
     const o = options[i];
@@ -151,7 +157,6 @@ export function TagPicker({
               pick(active);
             }
           }}
-          maxLength={24}
           placeholder={MAIL_TAGS.search}
           aria-label={MAIL_TAGS.search}
           className="min-w-0 flex-1 bg-transparent text-body text-fg placeholder:text-fg-faint focus:outline-none"
@@ -161,7 +166,7 @@ export function TagPicker({
         </kbd>
       </div>
       <ul role="listbox" aria-multiselectable="true" className="max-h-64 overflow-y-auto py-1">
-        {options.length === 0 && (
+        {options.length === 0 && !breaksRule && (
           <li className="px-3 py-1.5 text-label text-fg-faint italic">{MAIL_TAGS.none}</li>
         )}
         {options.map((o, i) => (
@@ -197,6 +202,11 @@ export function TagPicker({
             </button>
           </li>
         ))}
+        {breaksRule && (
+          <li role="note" className="px-3 py-1.5 text-label text-fg-muted">
+            {MAIL_TAGS.rule}
+          </li>
+        )}
       </ul>
     </div>
   );

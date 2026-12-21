@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatApiError } from '../api/client';
 import { MAIL_PRIORITY, MAIL_TAGS } from '../lib/ko/mail';
+import { isInvalidMailTagError } from '../lib/mailTags';
 import {
   EMPTY_THREAD_ATTRS,
   priorityOf,
@@ -171,7 +172,13 @@ export function useMailThreadAttrs({
       } catch (err) {
         setAttrs((s) => withThreadAttrs(s, thread, before ?? {}));
         const msg = formatApiError(err, MAIL_TAGS.failed);
-        setError(/too many tags/i.test(msg) ? MAIL_TAGS.tooMany : msg);
+        setError(
+          /too many tags/i.test(msg)
+            ? MAIL_TAGS.tooMany
+            : isInvalidMailTagError(msg)
+              ? MAIL_TAGS.rule
+              : msg,
+        );
       }
     },
     [readOnly],

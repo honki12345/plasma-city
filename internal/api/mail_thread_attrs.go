@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/honki12345/plasma-city/internal/config"
@@ -23,7 +24,14 @@ import (
 // untouched. A conversation is keyed the way the dashboard groups rows: the
 // message's thread_id, or "mail:<id>" for a message without one.
 //
-// Tags are topic keywords. When the dashboard first sees a conversation it asks
+// Tags are topic keywords: at most eight characters not counting spaces, made
+// only of Korean or English letters, digits, spaces and hyphens. A longer name
+// or one with any other mark is not cut short but refused (an automatic tag is
+// dropped, a manual one is a bad request), so a model's thinking aloud or two
+// tags glued with a dot never show up as a tag (ca-fbrw6d). Tags already saved
+// that break the rule are dropped when the file is read.
+//
+// When the dashboard first sees a conversation it asks
 // for automatic tags: the city's default provider reads the conversation and
 // names one to three topics, reusing tag names that already exist. A tag the
 // operator removes is remembered and never added back automatically.
@@ -44,7 +52,8 @@ const (
 	MailPriorityNormal = "normal"
 	MailPriorityLow    = "low"
 
-	maxMailTagRunes      = 24
+	// maxMailTagRunes is the longest tag, counting characters other than spaces.
+	maxMailTagRunes      = 8
 	maxMailTagsPerThread = 12
 	maxAutoTagsPerThread = 3
 	// mailAutoTagRetryAfter is how long a failed automatic tagging waits before
@@ -95,17 +104,62 @@ func normalizeMailPriority(p string) (string, bool) {
 	return "", false
 }
 
-// normalizeMailTag trims a tag name to one short line; "" means unusable.
-func normalizeMailTag(t string) string {
+// cleanMailTag folds spaces and strips the marks wrapped around a tag name
+// (「#배포」, 「"배포"」) without judging what is left.
+func cleanMailTag(t string) string {
 	t = strings.Join(strings.Fields(t), " ")
-	t = strings.Trim(t, " #,·「」\"'`[]()")
-	if t == "" {
+	return strings.TrimSpace(strings.Trim(t, " #,·「」\"'`[]()"))
+}
+
+// validMailTag reports whether a cleaned tag follows the tag rule: one to
+// maxMailTagRunes characters besides spaces, and only Korean or English
+// letters, digits, spaces and hyphens.
+func validMailTag(t string) bool {
+	n := 0
+	for _, r := range t {
+		switch {
+		case r == ' ':
+			continue
+		case r == '-', r >= '0' && r <= '9', r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', unicode.Is(unicode.Hangul, r):
+			n++
+		default:
+			return false
+		}
+	}
+	return n > 0 && n <= maxMailTagRunes
+}
+
+// normalizeMailTag cleans a tag name and checks it against the tag rule; ""
+// means unusable (empty, too long, or with a mark the rule does not allow).
+func normalizeMailTag(t string) string {
+	t = cleanMailTag(t)
+	if !validMailTag(t) {
 		return ""
 	}
-	if utf8.RuneCountInString(t) > maxMailTagRunes {
-		t = string([]rune(t)[:maxMailTagRunes])
+	return t
+}
+
+// validMailTags keeps the tags that follow the tag rule; changed is true when
+// one was dropped.
+func validMailTags(list []string) (out []string, changed bool) {
+	for _, t := range list {
+		if validMailTag(t) {
+			out = append(out, t)
+		} else {
+			changed = true
+		}
 	}
-	return strings.TrimSpace(t)
+	return out, changed
+}
+
+// dropInvalidTags removes saved tags that break the tag rule (saved before the
+// rule existed). It reports whether anything was removed.
+func (a *MailThreadAttrs) dropInvalidTags() bool {
+	var c1, c2, c3 bool
+	a.Tags, c1 = validMailTags(a.Tags)
+	a.AutoTags, c2 = validMailTags(a.AutoTags)
+	a.RemovedTags, c3 = validMailTags(a.RemovedTags)
+	return c1 || c2 || c3
 }
 
 func containsFold(list []string, s string) bool {
@@ -185,10 +239,19 @@ func (st *mailThreadAttrStore) loadLocked() error {
 	if err := json.Unmarshal(data, &file); err != nil {
 		return err
 	}
-	if file.Threads != nil {
-		st.threads = file.Threads
+	dirty := false
+	for k, a := range file.Threads {
+		if a.dropInvalidTags() {
+			dirty = true
+		}
+		st.setLocked(k, a)
 	}
 	st.loaded = true
+	if dirty {
+		// Best effort: the cleaned tags are what every read sees; the file is
+		// rewritten again on the next change if this save fails.
+		_ = st.saveLocked()
+	}
 	return nil
 }
 
@@ -276,8 +339,13 @@ func (st *mailThreadAttrStore) Apply(thread string, patch MailThreadAttrsPatch) 
 			a.PriorityAt = nowMailThreadAttrs()
 		}
 	}
+	for _, raw := range patch.AddTags {
+		if !validMailTag(cleanMailTag(raw)) {
+			return MailThreadAttrs{}, errInvalidMailTag
+		}
+	}
 	for _, raw := range patch.RemoveTags {
-		t := normalizeMailTag(raw)
+		t := cleanMailTag(raw)
 		if t == "" || !containsFold(a.Tags, t) {
 			continue
 		}
@@ -464,6 +532,7 @@ func (st *mailThreadAttrStore) runAutoTag(job mailAutoTagJob) {
 var (
 	errInvalidMailPriority = errors.New("priority must be urgent, high, normal, or low")
 	errTooManyMailTags     = errors.New("too many tags on this conversation")
+	errInvalidMailTag      = errors.New("a tag is at most 8 characters besides spaces, using only Korean or English letters, digits, spaces and hyphens")
 	errMailTagsNoProvider  = errors.New("no provider for automatic tags")
 )
 
@@ -487,10 +556,10 @@ func mailThreadText(msgs []mail.Message) string {
 
 const mailTagsTimeout = 60 * time.Second
 
-const mailTagsPrompt = `Name 1 to 3 topic keywords for the mail conversation below, in the same language as the mail (Korean mail → Korean keywords, 2-10 characters each).
+const mailTagsPrompt = `Name 1 to 3 topic keywords for the mail conversation below, in the same language as the mail (Korean mail → Korean keywords). Each keyword is one short word or two of 2 to 8 characters (spaces not counted), using only Korean or English letters, digits, spaces and hyphens — no quotes, periods, or other marks. A longer keyword or one with any other mark is thrown away.
 A keyword names WHAT the conversation is about (a feature, screen, system, or subject such as 배포, 메일 화면, 대시보드 끊김, 첨부, 모델 설정) — never its stage or kind (do not use 결정, 승인, 질문, 알림, 완료, 답장, 요청, 시안선택, 조사 결과).
 When one of these existing tags fits, reuse its exact spelling: %s
-Output ONLY the keywords separated by commas, nothing else.
+Output ONLY the keywords separated by commas, nothing else — no explanation, no thinking aloud.
 Conversation:
 `
 
