@@ -291,3 +291,61 @@ func TestReapSkipTracker_SuppressesQuarantineRepeats(t *testing.T) {
 		t.Errorf("reason = %q, want it to name the quarantine protection", reasons[0])
 	}
 }
+
+func TestReapSupervisorSkipsProtectedBranchLookup(t *testing.T) {
+	city, rig := initReapRig(t)
+	wt := addClosedWorktree(t, rig, city, "builder", "ga-probe01")
+	store := beads.NewMemStoreFrom(1, []beads.Bead{{ID: "ga-probe01", Status: "closed"}}, nil)
+	injectLiveness(t, liveWorktreeState{scanned: true, cwds: []string{canonicalTestPath(wt)}})
+	for _, summary := range []bool{false, true} {
+		trace := filepath.Join(t.TempDir(), "git.log")
+		t.Setenv("GIT_TRACE", trace)
+		detail := reapDetailed
+		if summary {
+			detail = reapSummary
+		}
+		report := reapWorktrees(city, reapTestConfig(rig), map[string]beads.Store{reapTestRigName: store}, nil, nil, false, nil, nil, nil, detail)
+		if len(report.Protected) != 1 || report.Protected[0].Reason == "" {
+			t.Fatalf("protected: %+v", report)
+		}
+		data, err := os.ReadFile(trace)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, branch := 1, "wt-ga-probe01"
+		if summary {
+			want, branch = 0, ""
+		}
+		if got := strings.Count(string(data), "rev-parse --abbrev-ref HEAD"); got != want || report.Protected[0].Branch != branch {
+			t.Fatalf("summary=%v: branch calls=%d, branch=%q; want %d, %q", summary, got, report.Protected[0].Branch, want, branch)
+		}
+	}
+}
+
+func TestReapSupervisorKeepsRemovalProbes(t *testing.T) {
+	city, rig := initReapRig(t)
+	addClosedWorktree(t, rig, city, "builder", "ga-probe02")
+	store := beads.NewMemStoreFrom(1, []beads.Bead{{ID: "ga-probe02", Status: "closed"}}, nil)
+	injectLiveness(t, liveWorktreeState{scanned: true})
+	trace := filepath.Join(t.TempDir(), "git.log")
+	t.Setenv("GIT_TRACE", trace)
+	fake := events.NewFake()
+	report := reapWorktrees(city, reapTestConfig(rig), map[string]beads.Store{reapTestRigName: store}, nil, nil, false, fake, nil, nil, reapSummary)
+	if len(report.Reaped) != 1 || len(fake.Events) != 1 || fake.Events[0].Type != events.BeadWorktreeReaped {
+		t.Fatalf("report=%+v events=%+v", report, fake.Events)
+	}
+	var payload events.BeadWorktreeReapedPayload
+	if err := json.Unmarshal(fake.Events[0].Payload, &payload); err != nil || payload.Branch != "wt-ga-probe02" {
+		t.Fatalf("payload=%+v err=%v", payload, err)
+	}
+	data, err := os.ReadFile(trace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, _, found := strings.Cut(string(data), "worktree remove")
+	for _, command := range []string{"status --porcelain", "log HEAD --oneline", "stash list", "rev-parse --abbrev-ref HEAD"} {
+		if !found || !strings.Contains(before, command) {
+			t.Fatalf("missing %q before removal: %s", command, data)
+		}
+	}
+}

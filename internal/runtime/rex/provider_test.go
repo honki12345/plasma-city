@@ -775,3 +775,89 @@ func TestDismissKnownDialogsAcceptsWorkspaceTrust(t *testing.T) {
 		}
 	}
 }
+
+func TestCleanupLiveProcessReads(t *testing.T) {
+	p, srv := newTestProvider(t)
+	mustStart(t, p, "a", runtime.Config{})
+	mustStart(t, p, "b", runtime.Config{})
+	before := len(srv.callLog())
+	names, sweep, err := p.ListRunningForDeadCheck()
+	if err != nil || len(names) != 2 {
+		t.Fatalf("list: %v %v", names, err)
+	}
+	for _, name := range names {
+		if dead, err := sweep.IsDeadRuntimeSession(name); err != nil || dead {
+			t.Fatalf("dead %s: %t %v", name, dead, err)
+		}
+	}
+	calls := strings.Join(srv.callLog()[before:], " ")
+	if got := strings.Count(calls, "/process"); got != 2 {
+		t.Fatalf("process reads=%d want 2: %s", got, calls)
+	}
+}
+
+func TestCleanupChecksAreOneShotAndFailClosed(t *testing.T) {
+	p, srv := newTestProvider(t)
+	b := mustStart(t, p, "a", runtime.Config{})
+	list := func() runtime.DeadRuntimeSessionChecker {
+		t.Helper()
+		names, check, err := p.ListRunningForDeadCheck()
+		if err != nil || len(names) != 1 {
+			t.Fatalf("list=%v err=%v", names, err)
+		}
+		return check
+	}
+	check := list()
+	if dead, err := check.IsDeadRuntimeSession("a"); dead || err != nil {
+		t.Fatalf("live: %v %v", dead, err)
+	}
+	srv.setDown(true)
+	if dead, err := check.IsDeadRuntimeSession("a"); dead || err == nil {
+		t.Fatalf("second check: %v %v", dead, err)
+	}
+	if _, _, err := p.ListRunningForDeadCheck(); !errors.Is(err, runtime.ErrRuntimeUnavailable) {
+		t.Fatalf("new sweep: %v", err)
+	}
+	srv.setDown(false)
+	check = list()
+	b.ChildPID++
+	if err := p.saveBinding(b); err != nil {
+		t.Fatal(err)
+	}
+	if dead, err := check.IsDeadRuntimeSession("a"); !dead || err != nil {
+		t.Fatalf("new binding: %v %v", dead, err)
+	}
+}
+
+func TestCleanupCheckInvalidatedOnInputAndRestart(t *testing.T) {
+	p, srv := newTestProvider(t)
+	b := mustStart(t, p, "a", runtime.Config{})
+	_, check, err := p.ListRunningForDeadCheck()
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.setStatus(b.SessionID, b.BlockID, "blocked")
+	if err := p.Nudge("a", runtime.TextContent("hello")); !errors.Is(err, runtime.ErrPendingInteraction) {
+		t.Fatalf("permission: %v", err)
+	}
+	srv.setStatus(b.SessionID, b.BlockID, "idle")
+	if err := p.Nudge("a", runtime.TextContent("exit 3")); err != nil {
+		t.Fatal(err)
+	}
+	if dead, err := check.IsDeadRuntimeSession("a"); !dead || err != nil {
+		t.Fatalf("after input: %v %v", dead, err)
+	}
+	mustStart(t, p, "a", runtime.Config{})
+	_, check, err = p.ListRunningForDeadCheck()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Stop("a"); err != nil {
+		t.Fatal(err)
+	}
+	mustStart(t, p, "a", runtime.Config{})
+	srv.setDown(true)
+	if dead, err := check.IsDeadRuntimeSession("a"); dead || err == nil {
+		t.Fatalf("restart: %v %v", dead, err)
+	}
+}
