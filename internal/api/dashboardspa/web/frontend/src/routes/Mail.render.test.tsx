@@ -1489,7 +1489,7 @@ describe('MailPage supervisor reads', () => {
     const changed = [...report.querySelectorAll('[data-report-changed]')].map((e) => e.textContent);
     expect(changed).toEqual(['보고서 한 장으로 하기로 하셨습니다.']);
     // 정할 것: 안은 글로 A·B·C, 그림은 있는 그대로 두 장, 답 버튼·글 칸이 그 칸 안에
-    const pending = within(report).getByRole('region', { name: '지금 정할 것' });
+    const pending = within(report).getByRole('region', { name: '정할 것' });
     expect(
       [...pending.querySelectorAll('[data-report-choice]')].map((e) =>
         e.getAttribute('data-report-choice'),

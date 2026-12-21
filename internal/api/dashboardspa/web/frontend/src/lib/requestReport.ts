@@ -13,7 +13,8 @@
 // 「요청」(정리한 글 · 그대로 보임) · 「원문」(화면이 접어서 보임). 옛 이름 「무엇이 불편했나」는 「요청」으로 읽는다.
 //
 // 판이 아직 없으면(담당이 고쳐 쓰기 전 요청) 카드에 이미 적힌 기록으로 한 장을 만든다:
-//   요청 = 요청 카드 설명 · 알아본 것 = 조사 evidence.cause · 지금까지 정한 것 = inbox.scope ·
+//   요청·알아본 것 = 담당자가 적은 report.request_summary·report.research_summary (없으면 원문만 접어 둠).
+//   요청 원문 = 요청 카드 설명 · 조사 기록 = evidence.cause · 지금까지 정한 것 = inbox.scope ·
 //   만든 것 = PR·결과 · 지금 정할 것 = 열린 질문(답 버튼의 안 A·B·C … · 질문 메일에 붙은 그림 그대로).
 // 카드에 안 묶인 메일(mayor 답장 등)도 같은 모양: mayor 가 답할 때 보고서 글을 직접 써서(2026-12-21 훈기님 B안 · ca-nt6s46 ·
 // plasma-city-rules mail-report.sh) 그 스레드의 보고서 메일(첫 메일) metadata 에 같은 report.v<N> 판과 report.thread=<스레드>를 적는다 →
@@ -70,7 +71,9 @@ export interface PendingQuestion {
   images: string[];
 }
 
-export const PENDING_SECTION = '지금 정할 것';
+export const PENDING_SECTION = '정할 것';
+export const REQUEST_SOURCE = '요청 원문';
+export const RESEARCH_SOURCE = '조사 기록';
 /** 맨 위 핵심 1~3줄 — 다른 칸 순서와 상관없이 제목 바로 아래에 눈에 띄게. */
 export const CORE_SECTION = '핵심';
 /** 정리한 요청 글(그대로 보임). */
@@ -78,7 +81,10 @@ export const REQUEST_SECTION = '요청';
 /** 요청 원문(접어서 보임). */
 export const ORIGINAL_SECTION = '원문';
 /** 옛 칸 이름 → 지금 이름. */
-const LEGACY_SECTION_NAMES: Readonly<Record<string, string>> = { '무엇이 불편했나': REQUEST_SECTION };
+const LEGACY_SECTION_NAMES: Readonly<Record<string, string>> = {
+  '무엇이 불편했나': REQUEST_SECTION,
+  '지금 정할 것': PENDING_SECTION,
+};
 
 /** 칸 이름을 지금 약속대로(옛 「무엇이 불편했나」 → 「요청」). */
 export function sectionName(name: string): string {
@@ -229,14 +235,22 @@ export function derivedReportVersion(
   const ordered = newestFirst(steps);
   const all = [request, ...ordered];
   const sections: ReportSection[] = [];
+  const addSummary = (name: string, key: string) => {
+    const paragraphs = toParagraphs(uniqueMeta(all, key)[0] ?? '')
+      .map((p) => stripCardIds(p, prefix))
+      .filter(Boolean);
+    if (paragraphs.length > 0) sections.push({ name, paragraphs, choices: [], images: [] });
+  };
+  addSummary(REQUEST_SECTION, 'report.request_summary');
   const problem = problemOf(request, prefix);
   if (problem.paragraphs.length > 0 || problem.images.length > 0) {
-    sections.push({ name: REQUEST_SECTION, paragraphs: problem.paragraphs, choices: [], images: problem.images });
+    sections.push({ name: REQUEST_SOURCE, paragraphs: problem.paragraphs, choices: [], images: problem.images });
   }
+  addSummary('알아본 것', 'report.research_summary');
   const research = uniqueMeta(ordered, 'evidence.cause').flatMap((c) =>
     toParagraphs(c).map((p) => stripCardIds(p, prefix)),
   );
-  if (research.length > 0) sections.push({ name: '알아본 것', paragraphs: research, choices: [], images: [] });
+  if (research.length > 0) sections.push({ name: RESEARCH_SOURCE, paragraphs: research, choices: [], images: [] });
   const scope = uniqueMeta(all, 'inbox.scope')[0] ?? '';
   if (scope !== '') {
     // 「… + … + …」로 이어 쓴 범위는 한 덩어리씩 문단으로.
@@ -283,7 +297,7 @@ export function buildRequestReport(
   steps: ReadonlyArray<SupervisorBead>,
   pending: PendingQuestion | null = null,
 ): RequestReport {
-  const versions = parseReportVersions(request.metadata);
+  const versions = versionsWithQuestion(request, pending);
   if (versions.length > 0) {
     return { requestId: request.id, title: request.title, versions, derived: false };
   }
@@ -325,13 +339,18 @@ export function buildThreadReport(
   subject: string,
   pending: PendingQuestion | null = null,
 ): RequestReport | null {
+  const versions = versionsWithQuestion(holder, pending);
+  if (versions.length === 0) return null;
+  return { requestId: '', title: pendingQuestion(subject) || '메일 대화', versions, derived: false };
+}
+
+function versionsWithQuestion(holder: SupervisorBead, pending: PendingQuestion | null): ReportVersion[] {
   const versions = parseReportVersions(holder.metadata);
   const last = versions[versions.length - 1];
-  if (last === undefined) return null;
-  if (pending !== null && pendingSectionIndex(last.sections) < 0) {
-    versions[versions.length - 1] = { ...last, sections: [...last.sections, pendingSection(pending)] };
+  if (last !== undefined && pending !== null && pendingSectionIndex(last.sections) < 0) {
+    last.sections.push(pendingSection(pending));
   }
-  return { requestId: '', title: pendingQuestion(subject) || '메일 대화', versions, derived: false };
+  return versions;
 }
 
 /** 보고서를 둔 메일이 여럿이면(보통 하나) 마지막 판 번호가 가장 큰 것. 없으면 null. */
