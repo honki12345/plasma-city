@@ -33,10 +33,19 @@ export const FRAME = {
   citiesLoadFailedFallback: '도시 목록 불러오기 실패',
   retry: '다시 시도',
 
-  // 관리자가 다시 뜨는 동안의 안내 띠(ca-v9c8g)
-  cityRestartTitle: '도시가 다시 뜨는 중 · 보통 3분',
-  cityRestartBody:
-    '배포 등으로 관리자(supervisor)가 다시 시작됐습니다. 고장이 아닙니다. 다 뜨면 이 화면이 저절로 다시 연결됩니다.',
+  // 관리자가 다시 뜨는 동안 화면을 덮는 안내(ca-v9c8g · 화면 덮개 ca-3t3mww)
+  cityRestartLabel: '도시가 다시 뜨는 중',
+  cityRestartUnreachableSub: '배포 뒤 자동 재시작 · 고장 아님',
+  cityRestartPhaseSub: '보통 3분 · 다 뜨면 저절로 다시 연결',
+  cityRestartSlowTitle: '예상보다 오래 걸려요',
+  cityRestartSlowSub: '관리자 기록을 확인해 보세요',
+  cityRestartLogPath: '~/.pc/supervisor.log',
+  cityRestartCopyLog: '기록 경로 복사',
+  cityRestartCopyError: '오류 복사',
+  cityRestartCopied: '복사됨',
+  cityRestartCopyFailed: '복사 못 함',
+  cityRecoveredTitle: (took: string) => `다시 연결됐어요 · ${took}`,
+  cityRecoveredSub: '덮개가 걷히고 화면을 새로 고칩니다',
   cityRestartPhase: {
     loading_config: '설정 읽는 중',
     starting_bead_store: '카드함 여는 중',
@@ -45,16 +54,13 @@ export const FRAME = {
     starting_agents: '담당 띄우는 중',
   } as Record<string, string>,
   cityRestartPhaseUnknown: '도시 띄우는 중',
-  cityRestartUnreachable: '관리자(supervisor)에 다시 연결하는 중',
-  cityRestartStep: (step: number, total: number) => `(${step}/${total}단계)`,
+  cityRestartUnreachable: '관리자에 다시 연결하는 중',
+  cityRestartStepRing: (step: number, total: number) => `${step}/${total}`,
+  cityRestartStepAria: (step: number, total: number) => `${total}단계 중 ${step}단계`,
   cityRestartElapsed: (text: string) => `${text} 지남`,
-  cityRestartNow: '지금:',
-  cityRestartSlow: '6분이 넘게 걸리면 관리자 기록(~/.pc/supervisor.log)을 확인하세요.',
   // 관리자가 도시를 띄우지 못했을 때(status=init_failed · 진짜 고장 · 리뷰 ca-buph0)
-  cityInitFailedTitle: (error: string | null) =>
-    error !== null ? `도시를 띄우지 못함: ${error}` : '도시를 띄우지 못함',
-  cityInitFailedBody:
-    '기다려도 저절로 뜨지 않습니다. 관리자 기록(~/.pc/supervisor.log)을 확인하세요. 도시가 다시 뜨면 이 화면이 저절로 다시 연결됩니다.',
+  cityInitFailedTitle: '도시를 띄우지 못했어요',
+  cityInitFailedBody: '기다려도 저절로 뜨지 않아요. 관리자 기록을 확인해 보세요.',
   minutesSeconds: (min: number, sec: number) => (min > 0 ? `${min}분 ${sec}초` : `${sec}초`),
 
   // 머리줄
