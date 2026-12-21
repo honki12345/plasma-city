@@ -288,3 +288,25 @@ func TestTitleModelFlagArgs_Empty(t *testing.T) {
 		t.Errorf("TitleModelFlagArgs() = %v, want nil", args)
 	}
 }
+
+func TestGenerateTitle_PassesProviderEnv(t *testing.T) {
+	dir := t.TempDir()
+	script := filepath.Join(dir, "mock-title-env")
+	if err := os.WriteFile(script, []byte("#!/bin/sh\necho \"$PC_TITLE_TEST_ENV\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PC_TITLE_TEST_ENV", "from-controller")
+	provider := &config.ResolvedProvider{
+		Command:   script,
+		PrintArgs: []string{"--print"},
+		Env:       map[string]string{"PC_TITLE_TEST_ENV": "from-provider"},
+	}
+	if got := generateTitle(provider, "fix the login redirect loop", ""); got != "from-provider" {
+		t.Errorf("generateTitle() = %q, want provider env value %q", got, "from-provider")
+	}
+
+	provider.Env = nil
+	if got := generateTitle(provider, "fix the login redirect loop", ""); got != "from-controller" {
+		t.Errorf("generateTitle() without provider env = %q, want inherited %q", got, "from-controller")
+	}
+}
