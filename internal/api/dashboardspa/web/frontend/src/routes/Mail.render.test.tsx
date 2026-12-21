@@ -434,19 +434,30 @@ describe('MailPage supervisor reads', () => {
     expect(screen.queryByText(/훈기/)).toBeNull();
   });
 
-  it('opens the inbox on "to answer": firehose and already-answered mail stay out until the chip is cleared', async () => {
+  it('opens the inbox on 「전체」: every row listed, 「답할 메일」 narrows and 「전체」 clears it (ca-lmf0ir)', async () => {
     renderMailPage();
 
     await screen.findByText('direct supervisor inbox');
+    expect(readStateAllChip().getAttribute('aria-pressed')).toBe('true');
     expect(
       screen.getByRole('button', { name: MAIL.chipNeedsYou }).getAttribute('aria-pressed'),
-    ).toBe('true');
-    expect(screen.queryByText('worker firehose noise')).toBeNull();
-    expect(screen.queryByText('already answered question')).toBeNull();
+    ).toBe('false');
+    expect(screen.getByText('worker firehose noise')).toBeTruthy();
+    expect(screen.getByText('already answered question')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: MAIL.chipNeedsYou }));
 
+    expect(readStateAllChip().getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByText('direct supervisor inbox')).toBeTruthy();
+    expect(screen.queryByText('worker firehose noise')).toBeNull();
+    expect(screen.queryByText('already answered question')).toBeNull();
+
+    fireEvent.click(readStateAllChip());
+
+    expect(readStateAllChip().getAttribute('aria-pressed')).toBe('true');
+    expect(
+      screen.getByRole('button', { name: MAIL.chipNeedsYou }).getAttribute('aria-pressed'),
+    ).toBe('false');
     expect(screen.getByText('worker firehose noise')).toBeTruthy();
     expect(screen.getByText('already answered question')).toBeTruthy();
   });
@@ -463,7 +474,7 @@ describe('MailPage supervisor reads', () => {
   it('keeps answered mail findable in the all box', async () => {
     renderMailPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: MAIL.boxLabel('all') }));
+    fireEvent.click(await mailBoxTab(MAIL.boxLabel('all')));
 
     // One row per conversation: the newest mail stands for the thread, with
     // the thread's mail count beside the sender.
@@ -483,7 +494,6 @@ describe('MailPage supervisor reads', () => {
     await waitFor(() => {
       expect(fetchCalls.map((call) => call.url)).toContain('/v0/city/test-city/mail?limit=1000');
     });
-    showWholeInbox();
 
     expect(await screen.findByText('expanded history item')).toBeTruthy();
     expect(fetchCalls.map((call) => call.url)).toContain('/v0/city/test-city/mail?limit=1000');
@@ -698,7 +708,7 @@ describe('MailPage supervisor reads', () => {
   it('offers an all-traffic mailbox mode without filtering out sent or non-operator mail', async () => {
     renderMailPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: MAIL.boxLabel('all') }));
+    fireEvent.click(await mailBoxTab(MAIL.boxLabel('all')));
 
     await screen.findByText('direct supervisor inbox');
     expect(screen.getByText('operator sent only')).toBeTruthy();
@@ -724,7 +734,7 @@ describe('MailPage supervisor reads', () => {
   it('marks read mail unread through the supervisor API', async () => {
     renderMailPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: MAIL.boxLabel('all') }));
+    fireEvent.click(await mailBoxTab(MAIL.boxLabel('all')));
     fireEvent.click(await screen.findByText('operator sent only'));
     fireEvent.click(await screen.findByRole('button', { name: MAIL.markUnread }));
 
@@ -962,6 +972,9 @@ describe('MailPage supervisor reads', () => {
   it('replies to a thread through the supervisor API as the operator', async () => {
     renderMailPage();
 
+    await screen.findByText('direct supervisor inbox');
+    // Narrow to 「답할 메일」 so the answered mail visibly leaves the list.
+    fireEvent.click(screen.getByRole('button', { name: MAIL.chipNeedsYou }));
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
     fireEvent.change(await screen.findByLabelText(MAIL.reply), {
       target: { value: 'got it' },
@@ -992,7 +1005,7 @@ describe('MailPage supervisor reads', () => {
       });
     });
     expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/archive'))).toBe(false);
-    // …and it leaves the default "to answer" list, and the opened pane closes
+    // …and it leaves the "to answer" list, and the opened pane closes
     // so the operator is back on the mail list after sending.
     await waitFor(() => expect(screen.queryByLabelText(MAIL.reply)).toBeNull());
     await waitFor(() => {
@@ -1171,15 +1184,16 @@ describe('MailPage agent names without the pack prefix', () => {
     renderMailPage('/mail', { agentNames: true });
 
     await screen.findByText('review finished');
-    const sender = await screen.findByText('reviewer');
-    expect(sender.getAttribute('title')).toBe('inbox.reviewer (ca-wisp-6ild0)');
+    const senders = await screen.findAllByText('reviewer');
+    const sender = senders.find((el) => el.getAttribute('title')?.includes('ca-wisp-6ild0'));
+    expect(sender?.getAttribute('title')).toBe('inbox.reviewer (ca-wisp-6ild0)');
     expect(screen.queryByText('ca-wisp-6ild0')).toBeNull();
   });
 
   it('finds mail by the shown sender name', async () => {
     renderMailPage('/mail', { agentNames: true });
 
-    await screen.findByText('reviewer');
+    await screen.findAllByText('reviewer');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'reviewer' } });
     await waitFor(() => expect(screen.queryByText('direct supervisor inbox')).toBeNull());
     expect(screen.getByText('review finished')).toBeTruthy();
@@ -1193,13 +1207,7 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
 
     const selectAll = screen.getByRole('checkbox', { name: MAIL.selectAllAria });
     fireEvent.click(selectAll);
-    // Default "to answer" view: only the mayor escalation is visible.
-    expect(screen.getByText(MAIL.selected(1))).toBeTruthy();
-    fireEvent.click(selectAll);
-
-    showWholeInbox();
-    fireEvent.click(selectAll);
-    // Every inbox row (escalation, polecat firehose, answered) selected.
+    // Default 「전체」 view: every inbox row (escalation, polecat firehose, answered) selected.
     expect(screen.getByText(MAIL.selected(3))).toBeTruthy();
 
     fireEvent.click(selectAll);
@@ -1216,7 +1224,6 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
   it('bulk-marks the selected inbox mail read through the supervisor API', async () => {
     renderMailPage();
     await screen.findByText('direct supervisor inbox');
-    showWholeInbox();
 
     fireEvent.click(screen.getByRole('checkbox', { name: MAIL.selectAllAria }));
     fireEvent.click(screen.getByRole('button', { name: MAIL.markRead }));
@@ -1239,7 +1246,7 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
 
   it('bulk-marks the selected read mail unread, skipping already-unread rows (no second mark)', async () => {
     renderMailPage();
-    fireEvent.click(await screen.findByRole('button', { name: MAIL.boxLabel('all') }));
+    fireEvent.click(await mailBoxTab(MAIL.boxLabel('all')));
     await screen.findByText('operator sent only');
 
     fireEvent.click(screen.getByRole('checkbox', { name: MAIL.selectAllAria }));
@@ -1286,7 +1293,6 @@ describe('MailPage bulk read-state selection (plasmacity-dashboard-mp3g)', () =>
   it('disables the bulk mark actions in read-only mode', async () => {
     renderMailPage('/mail', { readOnly: true });
     await screen.findByText('direct supervisor inbox');
-    showWholeInbox();
 
     fireEvent.click(screen.getByRole('checkbox', { name: MAIL.selectAllAria }));
     expect(
@@ -1304,7 +1310,6 @@ describe('MailPage conversation urgency and topic tags (plasmacity ca-b69dn)', (
     threadAttrs.set('thread-answered', { priority: 'low' });
     renderMailPage();
     await screen.findByText('direct supervisor inbox');
-    showWholeInbox();
     const urgent = await screen.findByRole('button', { name: /긴급\s*1$/ });
     const normal = screen.getByRole('button', { name: /보통\s*\d+$/ });
     expect(urgent.compareDocumentPosition(normal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1371,7 +1376,6 @@ describe('MailPage conversation urgency and topic tags (plasmacity ca-b69dn)', (
     threadAttrs.set('thread-direct', { tags: ['배포'] });
     renderMailPage();
     await screen.findByText('direct supervisor inbox');
-    showWholeInbox();
     await screen.findByText('worker firehose noise');
     fireEvent.click(await screen.findByRole('button', { name: MAIL_TAGS.filterBy('배포') }));
     await waitFor(() => expect(screen.queryByText('worker firehose noise')).toBeNull());
@@ -1420,9 +1424,21 @@ describe('MailPage conversation urgency and topic tags (plasmacity ca-b69dn)', (
   });
 });
 
-/** Clear the default "to answer" chip so every inbox row is listed. */
-function showWholeInbox() {
-  fireEvent.click(screen.getByRole('button', { name: MAIL.chipNeedsYou }));
+/** A mailbox tab — 「전체」 is also a read-state chip, which carries aria-pressed. */
+async function mailBoxTab(name: string): Promise<HTMLElement> {
+  const buttons = await screen.findAllByRole('button', { name });
+  const tab = buttons.find((b) => !b.hasAttribute('aria-pressed'));
+  if (tab === undefined) throw new Error(`mailbox tab ${name} not found`);
+  return tab;
+}
+
+/** The read-state 「전체」 chip (the box tab of the same name has no aria-pressed). */
+function readStateAllChip(): HTMLElement {
+  const chip = screen
+    .getAllByRole('button', { name: MAIL.chipAll })
+    .find((b) => b.hasAttribute('aria-pressed'));
+  if (chip === undefined) throw new Error('read-state 전체 chip not found');
+  return chip;
 }
 
 function renderMailPage(
