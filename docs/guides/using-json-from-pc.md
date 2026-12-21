@@ -22,6 +22,14 @@ pc rig list --json
 pc mail inbox --json
 ```
 
+For local pack scripts that only route by rig, scope the opt-in to one call:
+`PC_RIG_LIST_CONFIG_ONLY=1 pc rig list --json`. This reads resolved local
+configuration without contacting the supervisor or probing sessions. Use only
+`.rigs[]` fields `name`, `path`, `prefix`, `default_branch` (optional), `hq`,
+and `beads`. This projection is not the full result schema; it omits live
+status rather than reporting unknown sessions as stopped. Older binaries ignore
+the variable and supply these fields in the full result. Do not export it.
+
 Most bounded commands emit one JSON value followed by a newline. Ordinary JSON
 parsers can read the whole stdout body:
 

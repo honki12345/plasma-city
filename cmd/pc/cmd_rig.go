@@ -586,6 +586,11 @@ func cmdRigList(args []string, jsonOutput bool, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pc rig list: %v\n", err) //nolint:errcheck // best-effort stderr
 		return 1
 	}
+	// Command-scoped opt-in for pack scripts. Older binaries ignore it and
+	// return the full list. Resolve the local city first (including remote guards).
+	if rigConfigOnly(jsonOutput) {
+		return doRigList(fsys.OSFS{}, cityPath, true, stdout, stderr)
+	}
 	c, reason := rigListAPIClient(cityPath)
 	return routeRigList(cityPath, c, reason, jsonOutput, stdout, stderr)
 }
@@ -809,6 +814,29 @@ type RigListSummary struct {
 	Running   int `json:"running"`
 }
 
+func rigConfigOnly(jsonOutput bool) bool {
+	return jsonOutput && os.Getenv("PC_RIG_LIST_CONFIG_ONLY") == "1"
+}
+
+// renderRigConfig lists only routing metadata. Do not report an unprobed
+// session as stopped, or advertise this projection as the full v1 schema.
+func renderRigConfig(fs fsys.FS, cityPath string, cfg *config.City, stdout, stderr io.Writer) int {
+	type entry struct {
+		Name          string `json:"name"`
+		Path          string `json:"path"`
+		Prefix        string `json:"prefix"`
+		DefaultBranch string `json:"default_branch,omitempty"`
+		HQ            bool   `json:"hq"`
+		Beads         string `json:"beads"`
+	}
+	rigs := []entry{{Name: cfg.EffectiveCityName(), Path: cityPath, Prefix: config.EffectiveHQPrefix(cfg), HQ: true, Beads: rigBeadsStatus(fs, cityPath)}}
+	for _, r := range cfg.Rigs {
+		rigs = append(rigs, entry{Name: r.Name, Path: r.Path, Prefix: r.EffectivePrefix(),
+			DefaultBranch: r.EffectiveDefaultBranch(), Beads: rigListBeadsStatus(fs, r)})
+	}
+	return writeCLIJSONLineOrExit(stdout, stderr, "pc rig list", map[string]any{"rigs": rigs})
+}
+
 // doRigList is the pure logic for "pc rig list". It reads rigs from city.toml
 // and prints each with its prefix and beads status. Accepts an injected FS for
 // testability.
@@ -831,6 +859,9 @@ func doRigList(fs fsys.FS, cityPath string, jsonOutput bool, stdout, stderr io.W
 		return 1
 	}
 	resolveRigPaths(cityPath, cfg.Rigs)
+	if rigConfigOnly(jsonOutput) {
+		return renderRigConfig(fs, cityPath, cfg, stdout, stderr)
+	}
 
 	suspState, _ := loadSuspensionState(fs, cityPath)
 	suspNames := buildEffectiveSuspendedRigNames(cfg, suspState)
