@@ -7,8 +7,14 @@
 #
 # Routing is mechanical: read pc.routed_to from the event, nudge the named
 # session. No LLM judgment needed, so the controller runs it via exec.
+#
+# on_match mirrors the script's own selector (.payload.metadata."pc.routed_to"
+# non-empty): a bead.updated without a routing target cannot produce a nudge,
+# so the controller skips it instead of writing a tracking bead and forking
+# the script for it. Unreadable payloads still fire (fail open).
 [order]
 description = "Nudge the target session when a bead is routed to it"
 trigger = "event"
 on = "bead.updated"
+on_match = ["metadata.pc.routed_to"]
 exec = "$PACK_DIR/assets/scripts/nudge-on-route.sh"

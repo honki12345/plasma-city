@@ -303,6 +303,7 @@ func overridesFromConfig(cfgOverrides []config.OrderOverride) []orders.Override 
 			Schedule:     override.Schedule,
 			Check:        override.Check,
 			On:           override.On,
+			OnMatch:      override.OnMatch,
 			Pool:         override.Pool,
 			Timeout:      override.Timeout,
 			CheckTimeout: override.CheckTimeout,

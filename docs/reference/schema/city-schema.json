@@ -2129,6 +2129,13 @@
           "type": "string",
           "description": "On overrides the event trigger event type."
         },
+        "on_match": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "OnMatch overrides the event trigger's payload filter (see the order\nfile's on_match). An empty list clears a pack-authored filter."
+        },
         "pool": {
           "type": "string",
           "description": "Pool overrides the target session config."

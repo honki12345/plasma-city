@@ -2223,6 +2223,9 @@ type OrderOverride struct {
 	Check *string `toml:"check,omitempty"`
 	// On overrides the event trigger event type.
 	On *string `toml:"on,omitempty"`
+	// OnMatch overrides the event trigger's payload filter (see the order
+	// file's on_match). An empty list clears a pack-authored filter.
+	OnMatch *[]string `toml:"on_match,omitempty"`
 	// Pool overrides the target session config.
 	Pool *string `toml:"pool,omitempty"`
 	// Timeout overrides the per-order timeout. Go duration string.

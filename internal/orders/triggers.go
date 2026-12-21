@@ -24,6 +24,12 @@ type TriggerResult struct {
 	Reason string
 	// LastRun is the last execution time (zero if never run).
 	LastRun time.Time
+	// ScannedSeq is, for an event trigger that is not due, the highest event
+	// seq the check read and judged not to warrant a run (tracking bookkeeping
+	// or an on_match miss). Zero when nothing was read or the trigger is due.
+	// The dispatcher may remember it to start the next scan past events it has
+	// already ruled out, since on_match keeps the persisted cursor from moving.
+	ScannedSeq uint64
 }
 
 // LastRunFunc returns the last run time for a named order.
@@ -48,6 +54,11 @@ type TriggerOptions struct {
 	ConditionDir     string
 	ConditionEnv     []string
 	ConditionTimeout time.Duration
+	// IgnoreEventMatch evaluates an event trigger as if on_match were empty:
+	// any non-bookkeeping event of type On makes it due. The controller sets
+	// it until the order has completed a run successfully in this process, so
+	// a fresh start or a failed run keeps the pre-on_match retry behavior.
+	IgnoreEventMatch bool
 }
 
 var (
@@ -85,7 +96,7 @@ func CheckTriggerWithOptions(a Order, now time.Time, lastRunFn LastRunFunc, ep e
 	case "condition":
 		return checkCondition(a, opts)
 	case "event":
-		return checkEvent(a, ep, cursorFn)
+		return checkEvent(a, ep, cursorFn, opts.IgnoreEventMatch)
 	case "manual":
 		return TriggerResult{Due: false, Reason: "manual trigger — use pc order run"}
 	case "webhook":
@@ -355,7 +366,9 @@ func mergeConditionEnv(environ, extra []string) []string {
 // checkEvent checks if matching events exist after the last cursor position.
 // Events emitted by order-tracking beads (controller bookkeeping) are excluded
 // to prevent event orders from self-firing on their own tracking-bead lifecycle.
-func checkEvent(a Order, ep events.Provider, cursorFn CursorFunc) TriggerResult {
+// When the order declares on_match (and ignoreMatch is false), only events
+// whose payload satisfies a clause count; see matchesEventPayload.
+func checkEvent(a Order, ep events.Provider, cursorFn CursorFunc, ignoreMatch bool) TriggerResult {
 	if ep == nil {
 		return TriggerResult{Due: false, Reason: "event: no events provider"}
 	}
@@ -371,16 +384,36 @@ func checkEvent(a Order, ep events.Provider, cursorFn CursorFunc) TriggerResult 
 	if err != nil {
 		return TriggerResult{Due: false, Reason: fmt.Sprintf("event: read error: %v", err)}
 	}
-	var count int
+	clauses := a.OnMatch
+	if ignoreMatch {
+		clauses = nil
+	}
+	var count, filtered int
+	var scanned uint64
 	for _, e := range matched {
+		if e.Seq > scanned {
+			scanned = e.Seq
+		}
 		// Exclude the dispatcher's own order-tracking bookkeeping beads so an event
 		// order never self-fires on lifecycle events emitted by those beads (#3720).
-		if !payloadHasLabel(e.Payload, labelOrderTracking) {
-			count++
+		if payloadHasLabel(e.Payload, labelOrderTracking) {
+			continue
 		}
+		if !matchesEventPayload(e.Payload, clauses) {
+			filtered++
+			continue
+		}
+		count++
 	}
 	if count == 0 {
-		return TriggerResult{Due: false, Reason: "event: no matching events"}
+		reason := "event: no matching events"
+		if filtered > 0 {
+			reason = fmt.Sprintf("event: no matching events (%d %s event(s) skipped by on_match)", filtered, a.On)
+		}
+		return TriggerResult{Due: false, Reason: reason, ScannedSeq: scanned}
+	}
+	if filtered > 0 {
+		return TriggerResult{Due: true, Reason: fmt.Sprintf("event: %d %s event(s) matching on_match (%d skipped)", count, a.On, filtered)}
 	}
 	return TriggerResult{Due: true, Reason: fmt.Sprintf("event: %d %s event(s)", count, a.On)}
 }

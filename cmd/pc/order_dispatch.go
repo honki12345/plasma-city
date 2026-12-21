@@ -329,6 +329,15 @@ type memoryOrderDispatcher struct {
 	gateBackoffUntil     map[string]time.Time
 	openWorkSuppression  map[string]orderOpenWorkSuppression
 
+	// eventMatchMu guards the on_match state below. dispatchExec and the wisp
+	// arm finish on dispatchOne goroutines, so the tick goroutine is not the
+	// only writer. Both maps are keyed by scoped order name and store the
+	// order's eventMatchSignature so a reload that changes on/on_match never
+	// reuses state judged under a different filter.
+	eventMatchMu     sync.Mutex
+	eventMatchArmedS map[string]string
+	eventScanHints   map[string]orderEventScanHint
+
 	dispatchCtx    context.Context
 	dispatchCancel context.CancelFunc
 
@@ -926,17 +935,33 @@ func (m *memoryOrderDispatcher) fireCandidate(ctx context.Context, cand *orderDi
 		return last, err
 	}
 	cursorFn := orders.CursorAcross(orderFrontDoorsForStores(storesForGate))
+	triggerOpts := cand.triggerOpts
+	// eventFilterArmed: on_match narrows this event order only once it has
+	// completed a run successfully in this process (see eventMatchArmed).
+	var eventFilterArmed bool
+	var eventCursor uint64
 	if a.Trigger == "event" {
 		cursor, err := bdCursorAcrossStores(a.ScopedName(), storesForGate...)
 		if err != nil {
 			logDispatchError(m.stderr, "pc: order dispatch: reading event cursor for %s: %v", a.ScopedName(), err)
 			return false
 		}
+		eventFilterArmed = m.eventMatchArmed(a)
+		if eventFilterArmed {
+			// Start past events an earlier tick already ruled out under the same
+			// filter: on_match keeps the persisted cursor parked at the last run,
+			// so without this every tick would re-read and re-judge them.
+			if hint := m.eventScanHint(a); hint > cursor {
+				cursor = hint
+			}
+		} else {
+			triggerOpts.IgnoreEventMatch = true
+		}
+		eventCursor = cursor
 		cursorFn = func(string) uint64 {
 			return cursor
 		}
 	}
-	triggerOpts := cand.triggerOpts
 	if err := cand.triggerErr; err != nil {
 		redacted := redactOrderEnvError(err, os.Environ())
 		msg := fmt.Sprintf("building trigger env: %s", redacted)
@@ -968,6 +993,9 @@ func (m *memoryOrderDispatcher) fireCandidate(ctx context.Context, cand *orderDi
 	if lastRunErr != nil {
 		logDispatchError(m.stderr, "pc: order dispatch: reading last run for %s: %v", a.ScopedName(), lastRunErr)
 		return false
+	}
+	if !result.Due && eventFilterArmed && result.ScannedSeq > eventCursor {
+		m.rememberEventScanHint(a, result.ScannedSeq)
 	}
 	if !result.Due {
 		// The streak counts consecutive refusals of a DUE order, so an
@@ -1024,6 +1052,11 @@ func (m *memoryOrderDispatcher) fireCandidate(ctx context.Context, cand *orderDi
 	// launched, so it is released immediately to balance the reservation.
 	//
 	// Auto-triggered orders carry no args channel: vars/execEnv are nil.
+	//
+	// Disarm on_match for the run now starting; only its successful completion
+	// re-arms it, so a failed run is retried on the next event of type On
+	// exactly as before on_match existed.
+	m.setEventMatchArmed(a, false)
 	inFlight.Add(1)
 	trackingBead, err := m.launchResolvedDispatch(ctx, store, target, a, cityPath, nil, nil, inFlight.Done)
 	if err != nil {
@@ -1978,6 +2011,7 @@ func (m *memoryOrderDispatcher) dispatchExec(ctx context.Context, front *orders.
 	if declared != nil {
 		recordOrderOutcome(m.rec, m.stderr, scoped, declared)
 	}
+	m.setEventMatchArmed(a, true)
 }
 
 // prepareOrderWispRecipe compiles an order's formula into a recipe and returns
@@ -2453,6 +2487,7 @@ func (m *memoryOrderDispatcher) dispatchWisp(ctx context.Context, store beads.St
 
 	// Label tracking bead with outcome.
 	m.orderFrontDoorFor(store).SetOutcome(trackingID, orders.RunOutcomeWisp) //nolint:errcheck // best-effort
+	m.setEventMatchArmed(a, true)
 }
 
 // orderRigSuspended reports whether the order targets a suspended rig.

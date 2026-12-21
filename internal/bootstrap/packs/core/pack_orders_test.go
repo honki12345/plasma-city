@@ -86,6 +86,31 @@ func TestNudgeOnRouteOrder(t *testing.T) {
 	assertEventExecOrder(t, "nudge-on-route.toml", "bead.updated", "nudge-on-route.sh")
 }
 
+// TestNudgeOnRouteOrderMatchesScriptSelector pins the order's on_match to the
+// field the script selects on, so an update without a routing target no longer
+// costs a tracking bead and a script fork — and the filter can never be
+// narrower than the script (which would silently drop nudges).
+func TestNudgeOnRouteOrderMatchesScriptSelector(t *testing.T) {
+	data, err := fs.ReadFile(PackFS, "orders/nudge-on-route.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	o, err := orders.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(o.OnMatch) != 1 || o.OnMatch[0] != "metadata.pc.routed_to" {
+		t.Fatalf("on_match = %v, want [metadata.pc.routed_to]", o.OnMatch)
+	}
+	script, err := fs.ReadFile(PackFS, "assets/scripts/nudge-on-route.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(script), `.payload.metadata."pc.routed_to"`) {
+		t.Error(`nudge-on-route.sh no longer selects on .payload.metadata."pc.routed_to"; update on_match to match`)
+	}
+}
+
 // TestCascadeNudgeOnBlockerCloseOrder pins the cascade-nudge order's event
 // contract: it wakes on bead.closed — the event the close transition actually
 // emits — and runs the cascade-nudge script.
