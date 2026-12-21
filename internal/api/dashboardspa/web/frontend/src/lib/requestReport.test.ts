@@ -10,6 +10,7 @@ import {
   parseReportVersions,
   pendingQuestion,
   pendingSectionIndex,
+  sectionName,
   stripCardIds,
   toParagraphs,
   type ReportVersion,
@@ -72,7 +73,8 @@ describe('parseReportVersions', () => {
       '결정 메일만 봐서는 고를 수 없었습니다.',
       '메일이 접혀 있었습니다.',
     ]);
-    expect(versions[1]?.sections.map((s) => s.name)).toEqual(['무엇이 불편했나', '지금까지 정한 것', '지금 정할 것']);
+    // 옛 칸 이름 「무엇이 불편했나」는 「요청」으로 읽는다(ca-01zasd).
+    expect(versions[1]?.sections.map((s) => s.name)).toEqual(['요청', '지금까지 정한 것', '지금 정할 것']);
     expect(versions[1]?.sections[2]?.choices.map((c) => c.name)).toEqual(['A', 'B', 'C']);
   });
 });
@@ -123,13 +125,32 @@ describe('buildRequestReport', () => {
     });
     expect(r.derived).toBe(true);
     const s = r.versions[0]?.sections ?? [];
-    expect(s.map((x) => x.name)).toEqual(['무엇이 불편했나', '알아본 것', '지금까지 정한 것', '만든 것', '지금 정할 것']);
+    expect(s.map((x) => x.name)).toEqual(['요청', '알아본 것', '지금까지 정한 것', '만든 것', '지금 정할 것']);
     expect(s[0]?.paragraphs).toEqual(['접어 놓지 마세요 그냥 목록으로']);
     expect(s[0]?.images).toEqual(['/city/.pc/mail-attachments/shot.png']);
     expect(s[2]?.paragraphs).toEqual(['A안 문서 한 장', '접기 없앰(PR #100과 맞춤)', '그림 그대로']);
     expect(s[3]?.paragraphs).toEqual(['https://github.com/o/r/pull/7']);
     expect(s[4]?.pending).toBe(true);
     expect(s[4]?.images).toEqual(['/city/.pc/mail-attachments/plan.png']);
+  });
+});
+
+describe('sectionName', () => {
+  it('reads the old 「무엇이 불편했나」 as 「요청」 and keeps the others (ca-01zasd)', () => {
+    expect(sectionName('무엇이 불편했나')).toBe('요청');
+    expect(sectionName('핵심')).toBe('핵심');
+    expect(sectionName('원문')).toBe('원문');
+    expect(sectionName('지금 정할 것')).toBe('지금 정할 것');
+  });
+
+  it('keeps the changed marks stable when an old page used the old name and the new page the new one', () => {
+    const old = { ...V1, sections: [V1.sections[0]] };
+    const renamed = { ...V1, v: 2, sections: [{ ...V1.sections[0], name: '요청' }] };
+    const versions = parseReportVersions({
+      'report.v1': JSON.stringify(old),
+      'report.v2': JSON.stringify(renamed),
+    });
+    expect(changedKeys(versions[0], versions[1] as ReportVersion).size).toBe(0);
   });
 });
 

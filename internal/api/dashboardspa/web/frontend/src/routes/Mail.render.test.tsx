@@ -1488,10 +1488,12 @@ describe('MailPage supervisor reads', () => {
     ).toBeTruthy();
     expect(within(pending).getByLabelText(MAIL.reply)).toBeTruthy();
 
-    // 주고받은 메일은 접지 않고 목록
+    // 주고받은 메일은 접지 않고 목록 · 「주고받은 메일 N통」 머리 글은 없음(ca-01zasd)
     expect(report.querySelector('details[data-report-mail]')).toBeNull();
     const mailList = within(report).getByRole('region', { name: MAIL_REPORT.mailRegion });
-    expect(mailList.textContent).toContain(MAIL_REPORT.mail(2));
+    expect(within(mailList).getByRole('list', { name: MAIL.threadHistory })).toBeTruthy();
+    expect(mailList.textContent).not.toContain('주고받은 메일 2통');
+    expect(within(mailList).queryByRole('heading')).toBeNull();
 
     // 옛 판 보기는 없음(훈기님 「판 히스토리 남겨둘 필요 없음」)
     expect(within(report).queryByRole('navigation')).toBeNull();

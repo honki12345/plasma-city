@@ -33,7 +33,7 @@ afterEach(cleanup);
 /** The conversation's own rows (not the image lists inside opened mail). */
 function rows(): HTMLElement[] {
   const list = screen.getByRole('list', { name: MAIL.threadHistory });
-  return [...list.querySelectorAll<HTMLElement>(':scope > li:not([data-earlier-heading])')];
+  return [...list.querySelectorAll<HTMLElement>(':scope > li')];
 }
 
 const unreadForHuman = (m: SupervisorMailItem) => !m.read && m.to === 'human';
@@ -185,20 +185,11 @@ describe('ThreadConversation', () => {
     const order = [...list.querySelectorAll<HTMLElement>(':scope > li')].map(
       (li) => li.getAttribute('data-mail-id') ?? li.getAttribute('aria-label') ?? li.textContent,
     );
-    // 답장 칸 밑, 이전 메일 위에 「이전 이력 · N통」 제목(훈기님 B안 ca-8spmt).
-    expect(order).toEqual(['e', MAIL.replySlot, MAIL.earlierHistory(4), 'd', 'c', 'b', 'a']);
-    expect(screen.getByRole('heading', { name: '이전 이력 · 4통' })).toBeTruthy();
-  });
-
-  it('a single mail has no 「이전 이력」 heading', () => {
-    render(
-      <ThreadConversation
-        messages={[thread[0]!]}
-        isUnreadForViewer={unreadForHuman}
-        replySlot={<textarea aria-label="답장 본문" />}
-      />,
-    );
+    // 답장 칸 바로 밑에 이전 메일 — 「이전 이력 · N통」 머리 줄 없이 얇은 줄로만 나눈다(2026-12-21 훈기님 · ca-01zasd).
+    expect(order).toEqual(['e', MAIL.replySlot, 'd', 'c', 'b', 'a']);
+    expect(list.querySelector('[data-earlier-heading]')).toBeNull();
     expect(screen.queryByRole('heading', { name: /이전 이력/ })).toBeNull();
+    expect(list.textContent).not.toContain('이전 이력');
   });
 
   it('「답장」 on an opened mail puts the cursor in the reply box', () => {
