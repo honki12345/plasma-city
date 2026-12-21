@@ -276,6 +276,25 @@ function uniqueNonEmpty(values: readonly string[]): string[] {
 
 /** Card metadata key naming the mail thread the card's human conversation runs in. */
 export const CARD_THREAD_META_KEY = 'inbox.thread';
+/** Mail metadata key: the thread whose report (report.v<N>) this mail holds (mail-report.sh · ca-nt6s46). */
+export const REPORT_THREAD_META_KEY = 'report.thread';
+
+/**
+ * 카드에 안 묶인 대화의 보고서를 둔 메일들(2026-12-21 훈기님 B안 · ca-nt6s46): metadata report.thread=<스레드>.
+ * mayor 가 답할 때(plasma-city-rules mail-report.sh) 스레드 첫 메일에 판을 적는다. 필터를 무시하는 옛 supervisor 를 위해 다시 거른다.
+ */
+export async function listSupervisorThreadReportHolders(
+  threadId: string,
+  signal?: AbortSignal,
+): Promise<SupervisorBead[]> {
+  const cityName = activeCityOrThrow('find thread report');
+  const list = await supervisorApi().listBeads(
+    cityName,
+    { metadata: `${REPORT_THREAD_META_KEY}=${threadId}`, all: true, limit: 20 },
+    signal,
+  );
+  return (list.items ?? []).filter((bead) => bead.metadata?.[REPORT_THREAD_META_KEY] === threadId);
+}
 
 /**
  * The card a mail conversation belongs to: the bead whose `inbox.thread`
