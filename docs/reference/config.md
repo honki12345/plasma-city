@@ -542,6 +542,7 @@ MailConfig holds mail provider settings.
 |-------|------|----------|---------|-------------|
 | `provider` | string |  |  | Provider selects the mail backend: "fake", "fail", "exec:&lt;script&gt;", or "" (default: beadmail). |
 | `retention_ttl` | string |  |  | RetentionTTL has two consumers: it is how long read messages are retained before purge, and how long a read mail bead stays open before the nudge-mail sweep closes it. Empty or "0" disables read-message purge. The sweep distinguishes the two: empty leaves it at its own 60-minute default, while "0" disables its mail-close phase. |
+| `retention_exempt_recipients` | []string |  |  | RetentionExemptRecipients lists mail recipients whose messages the read-mail retention never touches: the nudge-mail sweep does not close them and the read-message purge does not delete them, read or not. They leave the open mail list only when someone archives them. Matching is on the message recipient exactly as stored (the same "human" address pc mail send uses for the operator). Unset keeps the default ["human"]; an explicit empty list exempts nobody (upstream Gas City behavior). |
 
 ## MaintenanceConfig
 

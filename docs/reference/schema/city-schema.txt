@@ -1935,6 +1935,13 @@
         "retention_ttl": {
           "type": "string",
           "description": "RetentionTTL has two consumers: it is how long read messages are\nretained before purge, and how long a read mail bead stays open before\nthe nudge-mail sweep closes it. Empty or \"0\" disables read-message\npurge. The sweep distinguishes the two: empty leaves it at its own\n60-minute default, while \"0\" disables its mail-close phase."
+        },
+        "retention_exempt_recipients": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "RetentionExemptRecipients lists mail recipients whose messages the\nread-mail retention never touches: the nudge-mail sweep does not close\nthem and the read-message purge does not delete them, read or not. They\nleave the open mail list only when someone archives them. Matching is on\nthe message recipient exactly as stored (the same \"human\" address\npc mail send uses for the operator). Unset keeps the default [\"human\"];\nan explicit empty list exempts nobody (upstream Gas City behavior)."
         }
       },
       "additionalProperties": false,

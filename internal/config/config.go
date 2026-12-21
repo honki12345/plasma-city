@@ -1835,6 +1835,36 @@ type MailConfig struct {
 	// purge. The sweep distinguishes the two: empty leaves it at its own
 	// 60-minute default, while "0" disables its mail-close phase.
 	RetentionTTL string `toml:"retention_ttl,omitempty"`
+	// RetentionExemptRecipients lists mail recipients whose messages the
+	// read-mail retention never touches: the nudge-mail sweep does not close
+	// them and the read-message purge does not delete them, read or not. They
+	// leave the open mail list only when someone archives them. Matching is on
+	// the message recipient exactly as stored (the same "human" address
+	// pc mail send uses for the operator). Unset keeps the default ["human"];
+	// an explicit empty list exempts nobody (upstream Gas City behavior).
+	RetentionExemptRecipients []string `toml:"retention_exempt_recipients,omitempty"`
+}
+
+// DefaultMailRetentionExemptRecipients is the recipient list the read-mail
+// retention skips when [mail] retention_exempt_recipients is unset: mail
+// addressed to the operator stays open until the operator archives it.
+var DefaultMailRetentionExemptRecipients = []string{"human"}
+
+// RetentionExemptRecipientList returns the recipients exempt from the read-mail
+// retention close and purge. A nil (unset) list yields
+// DefaultMailRetentionExemptRecipients; an explicit empty list yields none.
+// Blank entries are dropped.
+func (m MailConfig) RetentionExemptRecipientList() []string {
+	if m.RetentionExemptRecipients == nil {
+		return append([]string(nil), DefaultMailRetentionExemptRecipients...)
+	}
+	out := make([]string, 0, len(m.RetentionExemptRecipients))
+	for _, r := range m.RetentionExemptRecipients {
+		if r = strings.TrimSpace(r); r != "" {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // RetentionTTLDuration parses RetentionTTL as a Go time.Duration. Empty or
