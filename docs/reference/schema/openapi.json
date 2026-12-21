@@ -122,11 +122,23 @@
         "additionalProperties": false,
         "properties": {
           "label": {
-            "description": "Human label for the model.",
+            "description": "Human label for the model (without the thinking level).",
+            "type": "string"
+          },
+          "model": {
+            "description": "Model id without the thinking level; set on the choices of a model that offers thinking levels.",
+            "type": "string"
+          },
+          "reasoning": {
+            "description": "The model supports thinking levels.",
+            "type": "boolean"
+          },
+          "thinking": {
+            "description": "Thinking level appended to the model id (off, minimal, low, medium, high, xhigh, max); empty: the provider default.",
             "type": "string"
           },
           "value": {
-            "description": "Model id passed to the provider (e.g. claude-sonnet-5-5).",
+            "description": "Model id passed to the provider (e.g. claude-sonnet-5-5, or gpt-6.3-astra:medium with a thinking level).",
             "type": "string"
           }
         },

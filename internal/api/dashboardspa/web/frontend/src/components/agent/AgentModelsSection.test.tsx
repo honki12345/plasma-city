@@ -4,21 +4,47 @@ import type { SessionResponse } from 'gas-city-dashboard-shared/pc-supervisor';
 import { invalidate } from '../../api/cache';
 import { ReadOnlyProvider } from '../../contexts/ReadOnlyContext';
 import { resetSupervisorApiForTests } from '../../supervisor/client';
-import { AgentModelsSection, shortModelLabel } from './AgentModelsSection';
+import {
+  AgentModelsSection,
+  choiceLabel,
+  groupChoices,
+  shortModelLabel,
+} from './AgentModelsSection';
 
-const CHOICES = [
+interface Choice {
+  value: string;
+  label: string;
+  model?: string;
+  thinking?: string;
+  reasoning?: boolean;
+}
+
+const CHOICES: Choice[] = [
   { value: 'claude-opus-5-5', label: 'Claude Opus 5.5 (하네스)' },
   { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (하네스)' },
   { value: 'gemini-4-neon', label: 'Gemini 4 Neon (하네스)' },
 ];
 
-function item(name: string, model: string) {
+const ASTRA = 'GPT 6.3 Astra (하네스)';
+const THINKING_CHOICES: Choice[] = [
+  { value: 'claude-opus-5-5', label: 'Claude Opus 5.5 (하네스)' },
+  { value: 'gpt-6.3-astra', label: ASTRA, model: 'gpt-6.3-astra', reasoning: true },
+  ...['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'].map((level) => ({
+    value: `gpt-6.3-astra:${level}`,
+    label: ASTRA,
+    model: 'gpt-6.3-astra',
+    thinking: level,
+    reasoning: true,
+  })),
+];
+
+function item(name: string, model: string, choices: Choice[] = CHOICES) {
   return {
     name,
     provider: 'pi',
     model,
     default_model: 'claude-opus-5-5',
-    choices: CHOICES,
+    choices,
   };
 }
 
@@ -149,6 +175,46 @@ describe('AgentModelsSection', () => {
       ),
     );
     expect(screen.getByText('바뀜')).toBeDefined();
+  });
+
+  it('labels thinking levels and groups them per model', () => {
+    expect(choiceLabel(THINKING_CHOICES[0]!)).toBe('Opus 5.5');
+    expect(choiceLabel(THINKING_CHOICES[1]!)).toBe('GPT 6.3 Astra · 기본');
+    expect(choiceLabel(THINKING_CHOICES[5]!)).toBe('GPT 6.3 Astra · 보통');
+    const groups = groupChoices(THINKING_CHOICES);
+    expect(groups.map((g) => [g.label, g.choices.length])).toEqual([
+      [undefined, 1],
+      ['GPT 6.3 Astra', 8],
+    ]);
+  });
+
+  it('picks model and thinking level in one select', async () => {
+    models = [item('inbox.impl', 'gpt-6.3-astra:medium', THINKING_CHOICES)];
+    render(<AgentModelsSection sessions={[]} />);
+    const select = (await screen.findByRole('combobox', {
+      name: '구현 모델',
+    })) as HTMLSelectElement;
+    expect(select.value).toBe('gpt-6.3-astra:medium');
+    expect(select.selectedOptions[0]?.textContent).toBe('GPT 6.3 Astra · 보통');
+    const group = select.querySelector('optgroup');
+    expect(group?.getAttribute('label')).toBe('GPT 6.3 Astra');
+    expect(Array.from(group?.querySelectorAll('option') ?? []).map((o) => o.textContent)).toEqual([
+      'GPT 6.3 Astra · 기본',
+      'GPT 6.3 Astra · 끄기',
+      'GPT 6.3 Astra · 아주 낮게',
+      'GPT 6.3 Astra · 낮게',
+      'GPT 6.3 Astra · 보통',
+      'GPT 6.3 Astra · 높게',
+      'GPT 6.3 Astra · 더 높게',
+      'GPT 6.3 Astra · 최대',
+    ]);
+
+    fireEvent.change(select, { target: { value: 'gpt-6.3-astra:high' } });
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]?.body).toEqual({ name: 'inbox.impl', model: 'gpt-6.3-astra:high' });
+    expect(
+      await screen.findByText('저장함 · 새로 뜨는 구현 세션부터 GPT 6.3 Astra · 높게'),
+    ).toBeDefined();
   });
 
   it('shows the error when saving fails', async () => {

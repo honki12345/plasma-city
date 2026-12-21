@@ -98,14 +98,87 @@ func TestAgentModelItems_CurrentModelAlwaysSelectable(t *testing.T) {
 	t.Fatal("inbox.impl missing")
 }
 
+func reasoningModelCatalog(_ *config.ResolvedProvider, provider string) []AgentModelChoice {
+	if provider != "harness" {
+		return nil
+	}
+	return []AgentModelChoice{
+		{Value: "claude-opus-5-5", Label: "Claude Opus 5.5"},
+		{Value: "gpt-6.3-astra", Label: "GPT 6.3 Astra", Reasoning: true},
+	}
+}
+
+func TestAgentModelItems_ThinkingLevelChoices(t *testing.T) {
+	cfg := agentModelsTestCity()
+	cfg.Agents[1].OptionDefaults = map[string]string{"model": "gpt-6.3-astra:medium"}
+	var impl AgentModelItem
+	for _, it := range agentModelItems(cfg, reasoningModelCatalog) {
+		if it.Name == "inbox.impl" {
+			impl = it
+		}
+	}
+	if impl.Model != "gpt-6.3-astra:medium" || impl.Override != "gpt-6.3-astra:medium" {
+		t.Fatalf("impl = %+v", impl)
+	}
+	values := []string{}
+	for _, c := range impl.Choices {
+		values = append(values, c.Value)
+	}
+	want := "claude-opus-5-5,gpt-6.3-astra,gpt-6.3-astra:off,gpt-6.3-astra:minimal,gpt-6.3-astra:low,gpt-6.3-astra:medium,gpt-6.3-astra:high,gpt-6.3-astra:xhigh,gpt-6.3-astra:max"
+	if got := strings.Join(values, ","); got != want {
+		t.Fatalf("choices = %s\nwant      %s", got, want)
+	}
+	medium := impl.Choices[5]
+	if medium.Label != "GPT 6.3 Astra" || medium.Model != "gpt-6.3-astra" || medium.Thinking != "medium" || !medium.Reasoning {
+		t.Fatalf("medium = %+v", medium)
+	}
+	if plain := impl.Choices[1]; plain.Model != "gpt-6.3-astra" || plain.Thinking != "" || !plain.Reasoning {
+		t.Fatalf("plain = %+v", plain)
+	}
+	if opus := impl.Choices[0]; opus.Model != "" || opus.Thinking != "" || opus.Reasoning {
+		t.Fatalf("opus = %+v", opus)
+	}
+}
+
+func TestAgentModelItems_UnknownModelWithThinkingStaysSelectable(t *testing.T) {
+	cfg := agentModelsTestCity()
+	cfg.Agents[1].OptionDefaults = map[string]string{"model": "custom-x:high"}
+	for _, it := range agentModelItems(cfg, testModelCatalog) {
+		if it.Name != "inbox.impl" {
+			continue
+		}
+		last := it.Choices[len(it.Choices)-1]
+		if last.Value != "custom-x:high" || last.Model != "custom-x" || last.Thinking != "high" || last.Label != "custom-x" {
+			t.Fatalf("last = %+v", last)
+		}
+		return
+	}
+	t.Fatal("inbox.impl missing")
+}
+
+func TestSplitThinking(t *testing.T) {
+	for in, want := range map[string][2]string{
+		"gpt-6.3-astra:medium": {"gpt-6.3-astra", "medium"},
+		"gpt-6.3-astra:off":    {"gpt-6.3-astra", "off"},
+		"gpt-oss:20b":          {"gpt-oss:20b", ""},
+		"claude-opus-5-5":      {"claude-opus-5-5", ""},
+		":high":                {":high", ""},
+	} {
+		m, th := splitThinking(in)
+		if m != want[0] || th != want[1] {
+			t.Errorf("splitThinking(%q) = (%q, %q), want %v", in, m, th, want)
+		}
+	}
+}
+
 func TestReadPiModels(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "models.json")
-	doc := `{"providers":{"harness":{"models":[{"id":"claude-opus-5-5","name":"Claude Opus 5.5 (하네스)"},{"id":""}]},"other":{"models":[{"id":"x"}]}}}`
+	doc := `{"providers":{"harness":{"models":[{"id":"claude-opus-5-5","name":"Claude Opus 5.5 (하네스)"},{"id":"gpt-6.3-astra","name":"GPT 6.3 Astra (하네스)","reasoning":true},{"id":""}]},"other":{"models":[{"id":"x"}]}}}`
 	if err := os.WriteFile(path, []byte(doc), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	got := readPiModels(path, "harness")
-	if len(got) != 1 || got[0].Value != "claude-opus-5-5" || got[0].Label != "Claude Opus 5.5 (하네스)" {
+	if len(got) != 2 || got[0].Value != "claude-opus-5-5" || got[0].Label != "Claude Opus 5.5 (하네스)" || got[0].Reasoning || !got[1].Reasoning {
 		t.Fatalf("got %+v", got)
 	}
 	if readPiModels(path, "missing") != nil || readPiModels(filepath.Join(t.TempDir(), "nope.json"), "harness") != nil {
