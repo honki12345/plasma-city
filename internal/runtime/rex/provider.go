@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/honki12345/plasma-city/internal/execgrace"
@@ -76,7 +77,8 @@ type Provider struct {
 	namesMu sync.Mutex
 	names   map[string]*sync.Mutex // per-session-name lifecycle locks
 
-	act activitySampler
+	act      activitySampler
+	mutation atomic.Uint64 // invalidates in-flight cleanup observations
 }
 
 const defaultSetupTimeout = 10 * time.Second
@@ -213,6 +215,7 @@ func (p *Provider) OwnedSessionID() (string, bool, error) {
 // recorded session ID and never touches the server or any other session.
 // It reports whether a live session was closed.
 func (p *Provider) CloseOwnedSession(ctx context.Context) (bool, error) {
+	defer p.invalidateCleanup()()
 	p.sessMu.Lock()
 	defer p.sessMu.Unlock()
 	rec, ok, err := p.loadSessionRecord()
@@ -265,6 +268,7 @@ func (p *Provider) SessionLabels(ctx context.Context, prefix string) ([]string, 
 // closes the city's own Rex session when no block is left in it, and never
 // touches the Rex server itself or any other session.
 func (p *Provider) TeardownServer() error {
+	defer p.invalidateCleanup()()
 	ctx := context.Background()
 	p.sessMu.Lock()
 	defer p.sessMu.Unlock()
@@ -330,6 +334,7 @@ func (p *Provider) observe(ctx context.Context, name string) (blockState, error)
 
 // Start launches the agent in a new tab of the city's Rex session.
 func (p *Provider) Start(ctx context.Context, name string, cfg runtime.Config) error {
+	defer p.invalidateCleanup()()
 	lock := p.nameLock(name)
 	lock.Lock()
 	defer lock.Unlock()
@@ -521,6 +526,7 @@ func (p *Provider) afterLaunch(ctx context.Context, name string, cfg runtime.Con
 // old block's place in the same window (Rex cannot respawn a block), the old
 // one is closed, and staging, pre_start and metadata are left as they are.
 func (p *Provider) Relaunch(ctx context.Context, name string, cfg runtime.Config) error {
+	defer p.invalidateCleanup()()
 	lock := p.nameLock(name)
 	lock.Lock()
 	defer lock.Unlock()
@@ -553,6 +559,7 @@ func (p *Provider) Relaunch(ctx context.Context, name string, cfg runtime.Config
 // unknown name is a no-op. When Rex is unreachable the binding is kept and the
 // error returned, so a later Stop can still close the block.
 func (p *Provider) Stop(name string) error {
+	defer p.invalidateCleanup()()
 	lock := p.nameLock(name)
 	lock.Lock()
 	defer lock.Unlock()
@@ -574,6 +581,7 @@ func (p *Provider) Stop(name string) error {
 
 // Interrupt sends Ctrl-C to the agent's block.
 func (p *Provider) Interrupt(name string) error {
+	defer p.invalidateCleanup()()
 	ctx := context.Background()
 	b, ok, err := p.loadBinding(name)
 	if err != nil || !ok {
@@ -676,6 +684,7 @@ func (p *Provider) ObserveLiveness(name string, processNames []string) runtime.L
 // runtime.ErrPendingInteraction) while the program reports itself blocked on
 // the user — typing into a permission prompt can pick one of its options.
 func (p *Provider) Nudge(name string, content []runtime.ContentBlock) error {
+	defer p.invalidateCleanup()()
 	ctx := context.Background()
 	st, err := p.observe(ctx, name)
 	if err != nil {
@@ -755,6 +764,54 @@ func tailLines(text string, n int) string {
 // observation fails with runtime.ErrRuntimeUnavailable rather than claiming no
 // sessions exist.
 func (p *Provider) ListRunning(prefix string) ([]string, error) {
+	return p.listRunning(prefix, nil)
+}
+
+// Invalidate both observations predating a mutation and those made during it.
+func (p *Provider) invalidateCleanup() func() {
+	p.mutation.Add(1)
+	return func() { p.mutation.Add(1) }
+}
+
+// ListRunningForDeadCheck provides a one-pass negative filter for corpse
+// cleanup. Only positive running observations are reused. They can veto a
+// stop, never authorize one. All other callers still observe Rex directly.
+func (p *Provider) ListRunningForDeadCheck() ([]string, runtime.DeadRuntimeSessionChecker, error) {
+	check := &cleanupCheck{p: p, generation: p.mutation.Load(), live: make(map[string]binding)}
+	names, err := p.listRunning("", check.live)
+	if err != nil {
+		return nil, p, err
+	}
+	return names, check, nil
+}
+
+type cleanupCheck struct {
+	mu         sync.Mutex
+	p          *Provider
+	generation uint64
+	live       map[string]binding
+}
+
+// IsDeadRuntimeSession consumes a running observation at most once. A new
+// binding (including a different child PID) needs its own process probe.
+func (c *cleanupCheck) IsDeadRuntimeSession(name string) (bool, error) {
+	c.mu.Lock()
+	prior, found := c.live[name]
+	delete(c.live, name)
+	c.mu.Unlock()
+	if found {
+		b, ok, err := c.p.loadBinding(name)
+		if err != nil {
+			return false, err
+		}
+		if ok && b == prior && c.generation == c.p.mutation.Load() {
+			return false, nil
+		}
+	}
+	return c.p.IsDeadRuntimeSession(name)
+}
+
+func (p *Provider) listRunning(prefix string, live map[string]binding) ([]string, error) {
 	bindings, err := p.allBindings()
 	if err != nil {
 		return nil, err
@@ -774,6 +831,9 @@ func (p *Provider) ListRunning(prefix string) ([]string, error) {
 		}
 		if st.running {
 			out = append(out, b.Name)
+			if live != nil {
+				live[b.Name] = st.b
+			}
 		}
 	}
 	return out, nil
@@ -812,6 +872,7 @@ func (p *Provider) GetLastActivity(name string) (time.Time, error) {
 // ClearScrollback clears the block's screen and scrollback (Rex leaves a
 // full-screen program's screen alone).
 func (p *Provider) ClearScrollback(name string) error {
+	defer p.invalidateCleanup()()
 	b, ok, err := p.loadBinding(name)
 	if err != nil || !ok {
 		return nil
@@ -840,6 +901,7 @@ func (p *Provider) CopyTo(name, src, relDst string) error {
 // SendKeys sends tmux-style key names to the block: named keys and chords as
 // key events, anything else as typed text.
 func (p *Provider) SendKeys(name string, keys ...string) error {
+	defer p.invalidateCleanup()()
 	b, ok, err := p.loadBinding(name)
 	if err != nil || !ok {
 		return nil

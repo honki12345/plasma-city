@@ -338,6 +338,7 @@ var (
 // it returns nil. After answering it waits for the dialog to close and
 // reports an error if it does not.
 func (p *Provider) Respond(name string, response runtime.InteractionResponse) error {
+	defer p.invalidateCleanup()()
 	ctx := context.Background()
 	lock := p.nameLock(name)
 	lock.Lock()

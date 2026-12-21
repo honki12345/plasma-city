@@ -109,6 +109,38 @@ func reapClosedBeadWorktrees(
 	skips *reapSkipTracker,
 	stderr io.Writer,
 ) reapReport {
+	return reapWorktrees(cityPath, cfg, rigStores, cityStore, liveSessionDirs, dryRun, rec, skips, stderr, reapDetailed)
+}
+
+type reapDetail bool
+
+const (
+	reapDetailed reapDetail = true
+	reapSummary  reapDetail = false
+)
+
+// The supervisor consumes only counts. Keep branch probes for detailed
+// reports and actual removal events, never as a condition for removal.
+func reapWorktrees(
+	cityPath string,
+	cfg *config.City,
+	rigStores map[string]beads.Store,
+	cityStore beads.Store,
+	liveSessionDirs []string,
+	dryRun bool,
+	rec events.Recorder,
+	skips *reapSkipTracker,
+	stderr io.Writer,
+	detail reapDetail,
+) reapReport {
+	reportBranch := func(path string) string {
+		if detail == reapSummary {
+			return ""
+		}
+		branch, _ := git.New(path).CurrentBranch()
+		return branch
+	}
+
 	report := reapReport{DryRun: dryRun}
 	if stderr == nil {
 		stderr = io.Discard
@@ -237,7 +269,7 @@ func reapClosedBeadWorktrees(
 				reason = fmt.Sprintf("worktree too young to reap (quarantine): min_age=%s", minAge)
 			}
 			if reason != "" {
-				branch, _ := git.New(worktreePath).CurrentBranch()
+				branch := reportBranch(worktreePath)
 				if skips.shouldSurface(worktreePath, reason) {
 					fmt.Fprintf(stderr, //nolint:errcheck
 						"reapClosedBeadWorktrees: protecting %s (bead %s closed but %s)\n",
@@ -266,7 +298,7 @@ func reapClosedBeadWorktrees(
 		if listErr != nil {
 			reason := fmt.Sprintf("borrow-veto scan failed (failing closed): %v", listErr)
 			for _, c := range candidates {
-				branch, _ := git.New(c.worktreePath).CurrentBranch()
+				branch := reportBranch(c.worktreePath)
 				if skips.shouldSurface(c.worktreePath, reason) {
 					fmt.Fprintf(stderr, //nolint:errcheck
 						"reapClosedBeadWorktrees: protecting %s (bead %s closed but %s)\n",
@@ -328,9 +360,8 @@ func reapClosedBeadWorktrees(
 				}
 			}
 
-			branch, _ := git.New(worktreePath).CurrentBranch()
-
 			if reason != "" {
+				branch := reportBranch(worktreePath)
 				if skips.shouldSurface(worktreePath, reason) {
 					fmt.Fprintf(stderr, //nolint:errcheck
 						"reapClosedBeadWorktrees: protecting %s (bead %s closed but %s)\n",
@@ -345,6 +376,7 @@ func reapClosedBeadWorktrees(
 			}
 
 			if dryRun {
+				branch := reportBranch(worktreePath)
 				const whatIf = "dry-run: would reap (closed bead, clean tree, no live process)"
 				if skips.shouldSurface(worktreePath, whatIf) {
 					fmt.Fprintf(stderr, //nolint:errcheck
@@ -359,6 +391,7 @@ func reapClosedBeadWorktrees(
 				continue
 			}
 
+			branch, _ := git.New(worktreePath).CurrentBranch()
 			// Remove the worktree from the OWNING rig repository. git worktree
 			// remove must be run from the main repo root, not from within the
 			// worktree being removed.

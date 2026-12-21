@@ -3191,7 +3191,22 @@ func cleanupDeadRuntimeSessionCorpses(
 	if !ok {
 		return 0
 	}
-	visible, err := sp.ListRunning("")
+	// A provider can reuse proof of life within this sweep only. The
+	// incarnation fence below always uses the original, fresh checker.
+	initialCheck := deadChecker
+	var visible []string
+	var err error
+	if lister, ok := sp.(interface {
+		ListRunningForDeadCheck() ([]string, runtime.DeadRuntimeSessionChecker, error)
+	}); ok {
+		visible, initialCheck, err = lister.ListRunningForDeadCheck()
+		if initialCheck == nil || err != nil {
+			initialCheck = deadChecker
+		}
+	} else {
+		visible, err = sp.ListRunning("")
+	}
+
 	partialList := runtime.IsPartialListError(err)
 	if err != nil && !partialList {
 		fmt.Fprintf(stderr, "session reconciler: listing runtime sessions for dead cleanup: %v\n", err) //nolint:errcheck
@@ -3237,7 +3252,7 @@ func cleanupDeadRuntimeSessionCorpses(
 			continue
 		}
 		seen[name] = true
-		dead, err := deadChecker.IsDeadRuntimeSession(name)
+		dead, err := initialCheck.IsDeadRuntimeSession(name)
 		if err != nil {
 			fmt.Fprintf(stderr, "session reconciler: confirming dead runtime session %s: %v\n", name, err) //nolint:errcheck
 			continue
