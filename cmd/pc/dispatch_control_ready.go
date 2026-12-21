@@ -501,6 +501,7 @@ func controlReadyCachesFor(dir, cityPath string, cfg *config.City) []*beads.Cach
 		cs := beads.NewCachingStore(source, nil)
 		if err := cs.PrimeActive(); err != nil {
 			log.Printf("control-ready cache: pre-prime failed for %s: %v (falling back to a live bd query)", dir, err)
+			controlReadyNativeInvalidateStore(dir, cityPath, source)
 			return nil
 		}
 		caches = append(caches, cs)
@@ -539,6 +540,17 @@ func controlReadyCacheSources(dir, cityPath string, cfg *config.City) (sources, 
 	// nothing here owns it.
 	if binding, relocated := controlGraphBinding(cityPath, dir); relocated {
 		return []beads.Store{binding}, nil, nil
+	}
+	// The scoped leg reads through the native store when the factory selects
+	// it for this scope (dispatch_control_ready_native.go). That handle is
+	// registry-owned and reused across primes, so it is never in owned.
+	if controlReadyNativeScopeEligible(dir, cityPath) {
+		if native, ok := controlReadyNativeSnapshotStore(dir, cityPath, cfg); ok {
+			if binding, federated := controlGraphExtraLeg(cityPath, dir); federated {
+				return []beads.Store{native, binding}, nil, nil
+			}
+			return []beads.Store{native}, nil, nil
+		}
 	}
 	scoped, err := openControlStoreAtForCity(dir, cityPath, cfg)
 	if err != nil {

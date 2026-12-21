@@ -510,6 +510,9 @@ func drainWorkflowServeWork(agentCfg config.Agent, cityPath, storePath, workQuer
 			processedThisCycle = true
 		}
 		if processedThisCycle {
+			// The next scan must see this cycle's own writes, not the
+			// snapshot primed before them.
+			invalidateControlReadyCache(storePath)
 			// Signal workers to skip their poll sleep: new step beads may be ready.
 			writeDispatchWakeFile(cityPath)
 			continue
@@ -741,7 +744,7 @@ func coalesceWorkflowWakeBurst(eventCh <-chan workflowWatchResult) (int, error) 
 func workflowEventRelevant(evt events.Event) bool {
 	switch evt.Type {
 	case events.BeadCreated, events.BeadClosed, events.BeadUpdated:
-		return true
+		return !workflowEventInertTrackingRecord(evt)
 	default:
 		return false
 	}
