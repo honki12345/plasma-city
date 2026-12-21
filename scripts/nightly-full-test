@@ -72,13 +72,11 @@ run() {
   printf '%s\n' "$sha" > "$out/sha"
   printf '%s\n' "$started" > "$out/started"
   set +e
-  (cd "$state/repo" && REMOTE_TEST_SUMMARY_FILE="$out/summary.md" \
+  (cd "$state/repo" && REMOTE_TEST_FULL_LOG="$out/full.log" REMOTE_TEST_SUMMARY_FILE="$out/summary.md" \
     scripts/remote-test --full --host "$host" --rev "$sha") > "$out/output.log" 2>&1
   status=$?
   set -e
   printf '%s\n' "$status" > "$out/status"
-  cp "/tmp/plasma-remote-test-${sha:0:9}-full.log" "$out/full.log" 2>/dev/null || true
-  rm -f "/tmp/plasma-remote-test-${sha:0:9}-full.log"
   [ -s "$out/summary.md" ] || tail -n 80 "$out/output.log" > "$out/summary.md"
   ln -sfn "$out" "$state/latest"
   # Keep two weeks of results.

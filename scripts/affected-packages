@@ -35,7 +35,7 @@ cd "$repo_root"
 module="$(go list -m)"
 
 # Build and harness inputs: a change here can move any test.
-all_exact=" go.mod go.sum go.work go.work.sum Makefile deps.env scripts/affected-packages scripts/remote-test scripts/test-go-test-shard scripts/test-integration-shard scripts/test-local-parallel scripts/go-test-observable scripts/test-gitconfig-path scripts/test-local-job-count "
+all_exact=" go.mod go.sum go.work go.work.sum Makefile deps.env scripts/affected-packages scripts/remote-test scripts/remote-test-flight.py scripts/test-go-test-shard scripts/test-integration-shard scripts/test-local-parallel scripts/go-test-observable scripts/test-gitconfig-path scripts/test-local-job-count "
 all_prefixes=(".github/scripts/" "scripts/lib/")
 
 # Tests that build `pc` and run it (rule 3). Packages that import the
