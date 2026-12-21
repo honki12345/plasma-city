@@ -3,7 +3,9 @@ package api
 import (
 	"bytes"
 	"context"
+	"os"
 	"os/exec"
+	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -83,6 +85,7 @@ func generateTitleWithPrompt(provider *config.ResolvedProvider, prompt, message,
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, provider.Command, args...)
+	cmd.Env = oneShotProviderEnv(provider.Env)
 	if workDir != "" {
 		cmd.Dir = workDir
 	}
@@ -152,4 +155,25 @@ func MaybeGenerateTitleAsync(store beads.SessionStore, beadID, userTitle, messag
 		generateAndSetTitle(store, beadID, provider, message, workDir)
 	}()
 	return done
+}
+
+// oneShotProviderEnv is the environment for a one-shot provider run (session
+// title, mail subject, mail tags): the controller's own environment plus the
+// provider's [providers.<name>].env, so a one-shot run is configured like the
+// provider's sessions (for example a memory plugin switched off there stays
+// off here). Provider keys win; exec keeps the last duplicate.
+func oneShotProviderEnv(providerEnv map[string]string) []string {
+	env := os.Environ()
+	if len(providerEnv) == 0 {
+		return env
+	}
+	keys := make([]string, 0, len(providerEnv))
+	for k := range providerEnv {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		env = append(env, k+"="+providerEnv[k])
+	}
+	return env
 }
