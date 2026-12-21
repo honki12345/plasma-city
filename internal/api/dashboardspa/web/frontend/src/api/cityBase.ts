@@ -19,6 +19,12 @@
 import { CITY_NAME_RE } from 'gas-city-dashboard-shared';
 
 let activeCity: string | null = null;
+let navigation = 0;
+
+/** Distinguish a return to the same city from its previous visit. */
+export function cityVisit(): number {
+  return navigation;
+}
 
 /**
  * Set the active city. Called by the router on navigation. Throws on a value
@@ -29,6 +35,7 @@ export function setActiveCity(cityName: string): void {
   if (!CITY_NAME_RE.test(cityName)) {
     throw new Error(`invalid city name: ${cityName}`);
   }
+  if (activeCity !== cityName) navigation++;
   activeCity = cityName;
 }
 

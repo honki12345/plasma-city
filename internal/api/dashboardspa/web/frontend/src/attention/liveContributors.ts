@@ -111,8 +111,8 @@ export function useLiveAttentionContributors(
   // subscription the /runs page renders (passed in as runsSource), not its own
   // fan-out — one fetch, by-construction parity, and SSE refresh reach the badge.
   const runs = useMemo(() => runsFactsFromSource(runsSource), [runsSource]);
-  const agents = useCachedData<AgentsAttentionFacts>(`attention:agents:${cacheSuffix}`, () =>
-    fetchAgentsAttention(cityName),
+  const agents = useCachedData<AgentsAttentionFacts>(`attention:agents:${cacheSuffix}`, (signal) =>
+    fetchAgentsAttention(cityName, signal),
   );
   const beads = useCachedData<BeadsAttentionFacts>(
     `attention:beads:${cacheSuffix}:${decisionLabel}`,
@@ -227,19 +227,34 @@ export function runsFactsFromSource(
   return { summary: source.data, provenance: source.status, fetchedAt: source.fetchedAt };
 }
 
-async function fetchAgentsAttention(cityName: string | null): Promise<AgentsAttentionFacts> {
+async function fetchAgentsAttention(
+  cityName: string | null,
+  signal: AbortSignal,
+): Promise<AgentsAttentionFacts> {
   if (cityName === null) return {};
   try {
-    const list = await supervisorApi().listAgents(cityName);
+    // Start alongside the bead contributor and route so all three can join
+    // the same in-flight session walk, regardless of agent-list latency.
+    const [agentRead, sessionRead] = await Promise.allSettled([
+      supervisorApi().listAgents(cityName),
+      listCitySessions(cityName),
+    ]);
+    signal.throwIfAborted();
+    if (agentRead.status === 'rejected') throw agentRead.reason;
+    const list = agentRead.value;
     const facts: AgentsAttentionFacts = {
       items: list.items ?? [],
       partial: list.partial === true,
     };
     try {
-      const sessions = await supervisorApi().listSessions(cityName);
+      if (sessionRead.status === 'rejected') throw sessionRead.reason;
+      const sessions = sessionRead.value;
+      if (sessions.partial || sessions.partial_errors?.length) facts.partial = true;
       facts.pendingInteractions = await listAgentPendingInteractions(
         list.items ?? [],
         sessions.items ?? [],
+        cityName,
+        signal,
       );
     } catch (err) {
       facts.pendingError = formatApiError(err, ATTENTION.fallback.agentPending);

@@ -93,7 +93,13 @@ export function useGcEventRefresh(
     }
 
     let cancelled = false;
+    let deferred = false;
     const fireMatch = () => {
+      if (document.hidden) {
+        deferred = true;
+        return;
+      }
+      deferred = false;
       lastFireRef.current = Date.now();
       onMatchRef.current();
     };
@@ -118,6 +124,9 @@ export function useGcEventRefresh(
       }
     };
 
+    const resume = () => {
+      if (!document.hidden && deferred) scheduleMatch();
+    };
     const unsubscribe = subscribeCityEvents(cityName, {
       onState: (next) => {
         if (!cancelled) setState(next);
@@ -133,14 +142,17 @@ export function useGcEventRefresh(
       },
       onResync: () => {
         if (cancelled) return;
+        deferred = false;
         const onResync = onResyncRef.current;
         if (onResync !== undefined) onResync();
         else scheduleMatch();
       },
     });
 
+    document.addEventListener('visibilitychange', resume);
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', resume);
       unsubscribe();
       if (coalesceTimerRef.current) {
         clearTimeout(coalesceTimerRef.current);

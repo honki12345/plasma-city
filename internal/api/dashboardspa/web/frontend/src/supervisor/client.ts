@@ -19,6 +19,7 @@ import {
   getV0CityByCityNameMailThreadAttrs,
   postV0CityByCityNameMailThreadAttrs,
   postV0CityByCityNameMailThreadAttrsAutotag,
+  getV0CityByCityNamePending,
   getV0CityByCityNameRigs,
   getV0CityByCityNameRunsCensus,
   getV0CityByCityNameSessionByIdPending,
@@ -64,6 +65,7 @@ import type {
   GetV0CityByCityNameMailThreadByIdData,
   ListBodyBead,
   ListBodyAgentResponse,
+  ListBodyCityPendingEntry,
   ListBodyRigResponse,
   ListBodyWireEvent,
   MailReplyInputBody,
@@ -96,6 +98,7 @@ import type {
   StreamSessionData,
   WorkflowSnapshotResponse,
 } from 'gas-city-dashboard-shared/pc-supervisor';
+import { cityVisit } from '../api/cityBase';
 import { SupervisorApiError, unwrapSupervisorResult, type SupervisorResult } from './errors';
 import {
   SUPERVISOR_PROXY_BASE_URL,
@@ -200,7 +203,10 @@ export interface SupervisorApi {
    * closed sessions to the open ones (the default lists open sessions only).
    */
   listSessions(cityName: string, state?: string): Promise<ListBodySessionResponse>;
+  cityPending?(cityName: string): Promise<ListBodyCityPendingEntry>;
   sessionPending(cityName: string, sessionId: string): Promise<SessionPendingResponse>;
+  /** Never join a dashboard read when validating a user response. */
+  freshSessionPending?(cityName: string, sessionId: string): Promise<SessionPendingResponse>;
   respondSession(
     cityName: string,
     sessionId: string,
@@ -241,6 +247,21 @@ let defaultSupervisorApi: SupervisorApi | null = null;
 const requestBudgetSupervisorApis = new Map<number, SupervisorApi>();
 
 export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): SupervisorApi {
+  let revision = 0;
+  // Scoped to one client (including origin, transport and timeout). Never retain
+  // settled data or let one consumer's cancellation abort another consumer.
+  function sharedRead<Args extends (string | undefined)[], T>(read: (...args: Args) => Promise<T>) {
+    const flights = new Map<string, Promise<T>>();
+    return (...args: Args): Promise<T> => {
+      const key = JSON.stringify([cityVisit(), revision, ...args]);
+      const existing = flights.get(key);
+      if (existing) return existing;
+      const flight = read(...args).finally(() => flights.delete(key));
+      flights.set(key, flight);
+      return flight;
+    };
+  }
+
   const baseUrl = options.baseUrl ?? resolveSupervisorBaseUrl();
   const clientBaseUrl = resolveClientBaseUrl(baseUrl);
   const clientOptions = {
@@ -258,6 +279,17 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         supervisorTimeoutMs(options.timeoutMs),
       ),
     });
+
+  const readPending = (cityName: string, sessionId: string) => {
+    return unwrapSupervisorResult<SessionPendingResponse>(
+      getV0CityByCityNameSessionByIdPending({
+        client,
+        path: { cityName, id: sessionId },
+        cache: 'no-store',
+      }) as Promise<SupervisorResult<SessionPendingResponse>>,
+      'pc supervisor session pending response was empty',
+    );
+  };
 
   return {
     baseUrl,
@@ -310,7 +342,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         'pc supervisor cities response was empty',
       );
     },
-    listAgents(cityName) {
+    listAgents: sharedRead((cityName: string) => {
       return unwrapSupervisorResult<ListBodyAgentResponse>(
         getV0CityByCityNameAgents({
           client,
@@ -318,7 +350,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         }) as Promise<SupervisorResult<ListBodyAgentResponse>>,
         'pc supervisor agents response was empty',
       );
-    },
+    }),
     agentModels(cityName) {
       return unwrapSupervisorResult<AgentModelsBody>(
         getV0CityByCityNameAgentModels({
@@ -575,7 +607,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         Object.keys(query).length > 0 ? query : undefined,
       );
     },
-    async listSessions(cityName, state) {
+    listSessions: sharedRead(async (cityName: string, state?: string) => {
       // The dashboard session views want every session. Walk the keyset pages
       // until the server stops minting next_cursor and merge them, so a fleet
       // larger than one server-cap page is fully listed instead of silently
@@ -586,6 +618,7 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
       const partialErrors: string[] = [];
       let total = 0;
       let partial = false;
+      const seen = new Set<string>();
       let cursor: string | undefined;
       for (;;) {
         const page = await unwrapSupervisorResult<ListBodySessionResponse>(
@@ -605,26 +638,32 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
         if (page.partial_errors) partialErrors.push(...page.partial_errors);
         total = page.total;
         const next = page.next_cursor;
-        // Stop at the last page. The equal-cursor guard is a safety net against
+        // Stop at the last page. The repeated-cursor guard is a safety net against
         // a server that fails to advance the cursor, so the walk can never spin
         // forever on a degenerate response.
-        if (next === undefined || next === '' || next === cursor) break;
+        if (!next) break;
+        if (seen.has(next)) {
+          partial = true;
+          break;
+        }
+        seen.add(next);
         cursor = next;
       }
       const result: ListBodySessionResponse = { items: merged, total };
       if (partial) result.partial = true;
       if (partialErrors.length > 0) result.partial_errors = partialErrors;
       return result;
-    },
-    sessionPending(cityName, sessionId) {
-      return unwrapSupervisorResult<SessionPendingResponse>(
-        getV0CityByCityNameSessionByIdPending({
-          client,
-          path: { cityName, id: sessionId },
-        }) as Promise<SupervisorResult<SessionPendingResponse>>,
-        'pc supervisor session pending response was empty',
-      );
-    },
+    }),
+    cityPending: sharedRead((cityName: string) =>
+      unwrapSupervisorResult<ListBodyCityPendingEntry>(
+        getV0CityByCityNamePending({ client, path: { cityName } }) as Promise<
+          SupervisorResult<ListBodyCityPendingEntry>
+        >,
+        'pc supervisor city pending response was empty',
+      ),
+    ),
+    sessionPending: sharedRead(readPending),
+    freshSessionPending: readPending,
     respondSession(cityName, sessionId, body) {
       return unwrapSupervisorResult<RespondSessionResponse>(
         postSupervisorSessionRespond({
@@ -634,7 +673,9 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           body,
         }) as Promise<SupervisorResult<RespondSessionResponse>>,
         'pc supervisor session respond response was empty',
-      );
+      ).finally(() => {
+        revision++;
+      });
     },
     sessionTranscript(cityName, sessionId, format) {
       return unwrapSupervisorResult<SessionTranscriptGetResponse>(
