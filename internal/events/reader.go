@@ -267,9 +267,17 @@ func readFilteredTracked(path string, filter Filter) ([]Event, map[eventSeqWindo
 	// Skip the prefix of the active log the cursor already covers. seqLineAt
 	// leaves the descriptor wherever its last probe ended, so seek explicitly
 	// even when the scan starts at 0 (the uncursored case).
+	// A Since filter additionally skips the prefix the timestamp index proves
+	// holds only older events. Both bounds are "nothing matching before here",
+	// so the later one is safe.
 	scanFrom := int64(0)
 	if st, statErr := f.Stat(); statErr == nil {
 		scanFrom = activeScanStart(f, st.Size(), filter.AfterSeq)
+	}
+	// Only an index a tail read already built is used: a one-off full read
+	// does not pay for building one.
+	if cut, ok := sinceScanStart(path, f, filter.Since, false); ok && cut > scanFrom {
+		scanFrom = cut
 	}
 	if _, err := f.Seek(scanFrom, io.SeekStart); err != nil {
 		return result, listed, fmt.Errorf("seeking events: %w", err)
@@ -589,10 +597,44 @@ func ReadFilteredTail(path string, filter Filter, limit int) ([]Event, error) {
 	if err != nil {
 		return nil, fmt.Errorf("stat events tail: %w", err)
 	}
-	return readFilteredTailFromFile(f, info.Size(), filter, limit)
+	return readFilteredTailFromFile(f, info.Size(), &tailFloor{path: path, f: f, since: filter.Since}, filter, limit)
 }
 
-func readFilteredTailFromFile(f *os.File, size int64, filter Filter, limit int) ([]Event, error) {
+// tailFloor lazily resolves the offset below which a backward Since walk can
+// stop (see sinceScanStart). An already-built index is consulted up front; a
+// cold one is built only once the walk has gone sinceTailProbeBytes without
+// filling the page, so dense recent windows never pay for it.
+type tailFloor struct {
+	path   string
+	f      *os.File
+	since  time.Time
+	floor  int64
+	probed bool // consulted the warm index
+	built  bool // built (or tried to build) the index
+}
+
+func (t *tailFloor) at(walked int64) int64 {
+	if t == nil || t.since.IsZero() {
+		return 0
+	}
+	if !t.probed {
+		t.probed = true
+		if cut, ok := sinceScanStart(t.path, t.f, t.since, false); ok {
+			t.floor, t.built = cut, true
+		}
+	}
+	if !t.built && walked >= sinceTailProbeBytes {
+		t.built = true
+		if cut, ok := sinceScanStart(t.path, t.f, t.since, true); ok {
+			t.floor = cut
+		}
+	}
+	return t.floor
+}
+
+// readFilteredTailFromFile walks f backward from size. floor (nil = none)
+// supplies a line boundary below which no event can match.
+func readFilteredTailFromFile(f *os.File, size int64, floor *tailFloor, filter Filter, limit int) ([]Event, error) {
 	if size <= 0 {
 		return nil, nil
 	}
@@ -601,9 +643,14 @@ func readFilteredTailFromFile(f *os.File, size int64, filter Filter, limit int) 
 	var pending []byte
 	end := size
 	for end > 0 && len(reversed) < limit && (filter.MaxScanBytes <= 0 || size-end < filter.MaxScanBytes) {
+		low := floor.at(size - end)
+		if low >= end {
+			// Everything still unread is older than Since.
+			break
+		}
 		n := chunkSize
-		if end < n {
-			n = end
+		if end-low < n {
+			n = end - low
 		}
 		// Clamp the read to what remains of the byte budget so a
 		// MaxScanBytes that is not a chunkSize multiple stops the walk
@@ -626,7 +673,7 @@ func readFilteredTailFromFile(f *os.File, size int64, filter Filter, limit int) 
 		data = append(data, pending...)
 		parts := bytes.Split(data, []byte{'\n'})
 		firstComplete := 0
-		if start > 0 {
+		if start > low {
 			pending = append(pending[:0], parts[0]...)
 			firstComplete = 1
 		} else {
