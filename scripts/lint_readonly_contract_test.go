@@ -68,13 +68,20 @@ func TestQualityGateTargetsUseReadonlyModuleDownloads(t *testing.T) {
 	if !strings.Contains(string(makefile), readonlyGOFlags) {
 		t.Fatalf("Makefile must normalize QUALITY_GATE_GOFLAGS from effective GOFLAGS")
 	}
+	// Test targets layer -trimpath on top of the readonly quality-gate flags so
+	// every checkout shares one Go build cache; they must still carry
+	// QUALITY_GATE_GOFLAGS (and so -mod=readonly) through TEST_GOFLAGS.
+	const testGOFlags = "TEST_GOFLAGS = $(QUALITY_GATE_GOFLAGS) $(GO_TRIMPATH)"
+	if !strings.Contains(string(makefile), testGOFlags) {
+		t.Fatalf("Makefile must build TEST_GOFLAGS from QUALITY_GATE_GOFLAGS")
+	}
 
 	for target, wantGOFLAGS := range map[string]string{
 		"fmt-check":                `GOFLAGS="$(QUALITY_GATE_GOFLAGS)"`,
 		"fmt-check-changed":        `GOFLAGS="$(QUALITY_GATE_GOFLAGS)"`,
 		"vet":                      `GOFLAGS="$(QUALITY_GATE_GOFLAGS)"`,
-		"test":                     `$(TEST_ENV) GOFLAGS="$(QUALITY_GATE_GOFLAGS)"`,
-		"test-fsys-darwin-compile": `$(TEST_ENV) GOFLAGS="$(QUALITY_GATE_GOFLAGS)"`,
+		"test":                     `$(TEST_ENV) GOFLAGS="$(TEST_GOFLAGS)"`,
+		"test-fsys-darwin-compile": `$(TEST_ENV) GOFLAGS="$(TEST_GOFLAGS)"`,
 	} {
 		t.Run(target, func(t *testing.T) {
 			if body := makeTargetBody(t, string(makefile), target); !strings.Contains(body, wantGOFLAGS) {
