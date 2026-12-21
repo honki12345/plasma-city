@@ -23,6 +23,10 @@ export const RUNS = {
   hideHistory: '지난 진행 숨기기',
   showHistory: '지난 진행 보기',
   showHistoryCount: (n: number) => `지난 진행 보기 (${n})`,
+  // 보기 고르기(ca-r5naib): 「지금 진행」(이 화면) + 진행 탭에 들어온 팩 화면의 보기들.
+  viewPicker: '보기',
+  viewNow: '지금 진행',
+  packViewSynopsis: (tab: string) => `「${tab}」 팩 화면 · 도시 원본을 열 때마다 다시 읽습니다.`,
 } as const;
 
 /** 진행 줄 지도(RunMap)와 줄 한 칸(LaneCard). */

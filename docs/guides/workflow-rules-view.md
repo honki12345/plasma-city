@@ -128,6 +128,27 @@ resolves exactly like `rules_describe`: `../assets/...` through the formula
 layers (a higher layer can shadow it), anything else relative to the formula
 file.
 
+### Placing a tab inside the progress screen
+
+Two optional keys move the tab out of the header row and into the progress
+(`/runs`) screen, as views in a picker under its title next to 「지금 진행」:
+
+```toml
+[metadata]
+dashboard_tab_place = "progress"                            # no header tab of its own
+dashboard_tab_views = "map:규칙 지도,table:판정 표,agents:담당"  # id:label, ...
+```
+
+- `GET .../pack-tabs` returns them as `place` and `views` (`[{id, label}]`;
+  a view without a label uses its id, a repeated id keeps the first). A pack
+  that sets neither keeps its header tab as before.
+- Choosing a view frames the same document, sandboxed the same way, at
+  `.../document#<id>&embed`, and keeps the choice in `/runs?view=<id>`. The
+  document reads `location.hash` to pick the view; `&embed` means the
+  progress screen is choosing, so the document should hide its own picker.
+- A placed tab without views is one picker entry (its label) that frames the
+  document without a fragment.
+
 ### Script contract
 
 - Run by the supervisor with the city runtime environment (`PC_CITY`,

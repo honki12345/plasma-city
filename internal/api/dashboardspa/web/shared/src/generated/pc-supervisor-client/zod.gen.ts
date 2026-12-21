@@ -1185,18 +1185,25 @@ export const zPackListBody = z.object({
     packs: z.array(zPackResponse).nullable()
 });
 
-export const zPackTab = z.object({
-    formula: z.string(),
-    id: z.string(),
-    label: z.string(),
-    script: z.string()
-});
-
 export const zPackTabResponse = z.object({
     error: z.string().optional(),
     html: z.string(),
     id: z.string(),
     label: z.string()
+});
+
+export const zPackTabView = z.object({
+    id: z.string(),
+    label: z.string()
+});
+
+export const zPackTab = z.object({
+    formula: z.string(),
+    id: z.string(),
+    label: z.string(),
+    place: z.string().optional(),
+    script: z.string(),
+    views: z.array(zPackTabView).nullish()
 });
 
 export const zPackTabsResponse = z.object({

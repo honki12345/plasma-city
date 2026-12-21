@@ -13,6 +13,7 @@ import { displayLabel } from '../hooks/aliasPriority';
 import { useCachedData } from '../hooks/useCachedData';
 import { COMMON, NAV } from '../lib/ko/common';
 import { FRAME } from '../lib/ko/frame';
+import { isProgressPackTab, type PlacedPackTab } from '../runs/progressViews';
 import { supervisorApi } from '../supervisor/client';
 import { ALL_VIEWS } from '../views/registry';
 import { filterEnabledViews } from '../views/resolve';
@@ -29,16 +30,20 @@ interface NavRoute {
 // Pack tabs sort after every built-in route, in the order the API lists them.
 const PACK_TAB_ORDER_BASE = 1000;
 
-/** Header nav entries for the pack tabs a city declares. */
-export function packTabRoutes(
-  tabs: ReadonlyArray<{ id: string; label: string }> | null | undefined,
-): NavRoute[] {
-  return (tabs ?? []).map((t, i) => ({
-    to: `/pack-tab/${encodeURIComponent(t.id)}`,
-    label: t.label || t.id,
-    order: PACK_TAB_ORDER_BASE + i,
-    pack: true,
-  }));
+/**
+ * Header nav entries for the pack tabs a city declares. A tab placed in the
+ * progress screen (dashboard_tab_place = "progress") is a view there instead
+ * of a header tab; a pack that does not set the place keeps its header tab.
+ */
+export function packTabRoutes(tabs: ReadonlyArray<PlacedPackTab> | null | undefined): NavRoute[] {
+  return (tabs ?? [])
+    .filter((t) => !isProgressPackTab(t))
+    .map((t, i) => ({
+      to: `/pack-tab/${encodeURIComponent(t.id)}`,
+      label: t.label || t.id,
+      order: PACK_TAB_ORDER_BASE + i,
+      pack: true,
+    }));
 }
 
 // Hand-maintained routes for the views that PR-A has NOT yet ported to
