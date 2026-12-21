@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useOperatorConfig } from '../contexts/OperatorConfigContext';
 import { displayLabel, tierLabel, type AliasBucket } from '../hooks/aliasPriority';
 import { AGENT_PANEL } from '../lib/ko/agents';
@@ -17,6 +17,7 @@ export function AgentPanel({
   onChange,
   onReset,
   isOperator,
+  children,
 }: {
   buckets: ReadonlyArray<AliasBucket>;
   loading: boolean;
@@ -25,6 +26,8 @@ export function AgentPanel({
   onChange: (v: string) => void;
   onReset: () => void;
   isOperator: boolean;
+  /** 같은 칼럼 아래에 붙일 것(메일함 고르기 · ca-nakxbw). 접힘·펼침 모두 보인다. */
+  children?: ReactNode;
 }) {
   // Left-side identity panel. Starts collapsed to a thin rail showing only
   // who you're reading as; expands to a searchable, tier-grouped agent
@@ -96,6 +99,7 @@ export function AgentPanel({
             </p>
           </>
         )}
+        {children && <div className="mt-4">{children}</div>}
       </aside>
     );
   }
@@ -220,6 +224,7 @@ export function AgentPanel({
           </p>
         </div>
       )}
+      {children && <div className="mt-4">{children}</div>}
     </aside>
   );
 }
