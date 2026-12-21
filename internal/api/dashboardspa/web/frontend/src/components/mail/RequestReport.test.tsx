@@ -33,6 +33,28 @@ function renderReport(r: Report, question = '') {
 
 // 2026-12-21 훈기님 · ca-01zasd: 핵심 맨 위 · 원문 접기 · 메일 머리 글 없음 · 상세 칸 가독성.
 describe('RequestReport', () => {
+  it.each([true, false])('puts the question and reply before details (core: %s)', (hasCore) => {
+    const sections = [section('요청', ['요약']), section('정할 것', ['결정'])];
+    if (hasCore) sections.push(section('핵심', ['한 줄']));
+    const { container } = renderReport(report(sections), '결정');
+    const order = Array.from(container.querySelectorAll('[data-report-core], [data-report-section]'), (el) =>
+      el.getAttribute('aria-label'),
+    );
+    expect(order).toEqual(hasCore ? ['핵심', '정할 것', '요청'] : ['정할 것', '요청']);
+    expect(within(screen.getByRole('region', { name: '정할 것' })).getByRole('textbox')).toBeTruthy();
+  });
+
+  it.each(['요청 원문', '조사 기록'])('folds %s until opened', (name) => {
+    renderReport(report([section(name, ['긴 기록'])]));
+    const toggle = screen.getByText(`${name} 보기`);
+    const details = toggle.closest('details');
+    expect(details?.open).toBe(false);
+    fireEvent.click(toggle);
+    expect(details?.open).toBe(true);
+    fireEvent.click(toggle);
+    expect(details?.open).toBe(false);
+  });
+
   it('puts the 「핵심」 section right under the title, whatever its order among the sections', () => {
     renderReport(
       report([

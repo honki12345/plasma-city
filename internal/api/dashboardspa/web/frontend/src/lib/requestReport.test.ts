@@ -76,7 +76,7 @@ describe('parseReportVersions', () => {
       '메일이 접혀 있었습니다.',
     ]);
     // 옛 칸 이름 「무엇이 불편했나」는 「요청」으로 읽는다(ca-01zasd).
-    expect(versions[1]?.sections.map((s) => s.name)).toEqual(['요청', '지금까지 정한 것', '지금 정할 것']);
+    expect(versions[1]?.sections.map((s) => s.name)).toEqual(['요청', '지금까지 정한 것', '정할 것']);
     expect(versions[1]?.sections[2]?.choices.map((c) => c.name)).toEqual(['A', 'B', 'C']);
   });
 });
@@ -90,7 +90,7 @@ describe('changedKeys', () => {
     expect(changedKeys(undefined, v1).size).toBe(0);
     expect([...changedKeys(v1, v2)].map((k) => k.replace('\u0000', ' | '))).toEqual([
       '지금까지 정한 것 | p:보고서 한 장으로 하기로 하셨습니다.',
-      '지금 정할 것 | c:C. 그림 보드',
+      '정할 것 | c:C. 그림 보드',
     ]);
   });
 });
@@ -103,6 +103,72 @@ describe('buildRequestReport', () => {
     expect(r.derived).toBe(false);
     expect(r.versions).toHaveLength(1);
     expect(pendingSectionIndex(r.versions[0]?.sections ?? [])).toBe(1);
+  });
+
+  it('keeps the written question and images once when the mail repeats its choices', () => {
+    const req = bead('ca-req', { 'report.v1': JSON.stringify(V1) });
+    const page = buildRequestReport(req, [], {
+      question: '보고서 모양을 골라 주세요.', choices: V1.sections[1]?.choices ?? [], images: [],
+    });
+    const sections = page.versions[0]?.sections ?? [];
+    expect(sections).toHaveLength(2);
+    expect(sections[pendingSectionIndex(sections)]).toMatchObject({
+      pending: true, images: V1.sections[1]?.images, paragraphs: ['보고서 모양을 골라 주세요.'],
+    });
+  });
+
+  it('does not use identical choices as proof that two questions are the same', () => {
+    const choices = [
+      { name: 'A', text: '진행', recommended: true },
+      { name: 'B', text: '보류', recommended: false },
+    ];
+    const old = { name: '정할 것', text: '시안 작업을 시작할까요?', choices, images: ['old.png'] };
+    const req = bead('ca-req', { 'report.v1': JSON.stringify({ sections: [old] }) });
+    const question = '운영 배포를 시작할까요?';
+    const page = buildRequestReport(req, [], { question, choices, images: ['current.png'] });
+    const sections = page.versions[0]?.sections ?? [];
+    expect(sections[pendingSectionIndex(sections)]).toMatchObject({
+      paragraphs: [question], images: ['current.png'], choices, pending: true,
+    });
+    expect(sections[0]).toMatchObject({ name: '이전 질문', paragraphs: [old.text] });
+  });
+
+  it.each([
+    [{ name: '핫픽스 승인', text: '', recommended: false }],
+    [{ name: 'A', text: '승인', recommended: true }, { name: 'B', text: '보류', recommended: false }],
+    [],
+  ].map((choices) => ({ choices })))('separates later approval from old options: $choices', ({ choices }) => {
+    const req = bead('ca-req', { 'report.v1': JSON.stringify(V1) });
+    const page = buildRequestReport(req, [], { question: '병합을 승인할까요?', choices, images: [] });
+    const sections = page.versions[0]?.sections ?? [];
+    expect(sections[1]).toMatchObject({ name: '이전 질문', choices: V1.sections[1]?.choices });
+    expect(sections[pendingSectionIndex(sections)]).toMatchObject({
+      name: '정할 것', paragraphs: ['병합을 승인할까요?'], choices, pending: true,
+    });
+  });
+
+  it('adds an open question to a written request without a decision section', () => {
+    const req = bead('ca-req', {
+      'report.v1': JSON.stringify({ sections: [{ name: '요청', text: '요약' }] }),
+    });
+    const page = buildRequestReport(req, [], { question: '승인할까요?', choices: [], images: [] });
+    expect(page.versions[0]?.sections[1]).toMatchObject({
+      name: '정할 것',
+      paragraphs: ['승인할까요?'],
+      pending: true,
+    });
+  });
+
+  it('keeps staff summaries separate from the original request and investigation', () => {
+    const req = bead('ca-req', { 'report.request_summary': '첫 줄부터 보여 주세요.' }, { description: '긴 요청' });
+    const step = bead('st', { 'report.research_summary': '화면이 먼저 이동합니다.', 'evidence.cause': '기술 기록' });
+    const page = buildRequestReport(req, [step]).versions[0];
+    expect(page?.sections.map((s) => [s.name, ...s.paragraphs])).toEqual([
+      ['요청', '첫 줄부터 보여 주세요.'],
+      ['요청 원문', '긴 요청'],
+      ['알아본 것', '화면이 먼저 이동합니다.'],
+      ['조사 기록', '기술 기록'],
+    ]);
   });
 
   it('derives one page from the records when no version is written yet', () => {
@@ -127,7 +193,7 @@ describe('buildRequestReport', () => {
     });
     expect(r.derived).toBe(true);
     const s = r.versions[0]?.sections ?? [];
-    expect(s.map((x) => x.name)).toEqual(['요청', '알아본 것', '지금까지 정한 것', '만든 것', '지금 정할 것']);
+    expect(s.map((x) => x.name)).toEqual(['요청 원문', '조사 기록', '지금까지 정한 것', '만든 것', '정할 것']);
     expect(s[0]?.paragraphs).toEqual(['접어 놓지 마세요 그냥 목록으로']);
     expect(s[0]?.images).toEqual(['/city/.pc/mail-attachments/shot.png']);
     expect(s[2]?.paragraphs).toEqual(['A안 문서 한 장', '접기 없앰(PR #100과 맞춤)', '그림 그대로']);
@@ -142,7 +208,7 @@ describe('sectionName', () => {
     expect(sectionName('무엇이 불편했나')).toBe('요청');
     expect(sectionName('핵심')).toBe('핵심');
     expect(sectionName('원문')).toBe('원문');
-    expect(sectionName('지금 정할 것')).toBe('지금 정할 것');
+    expect(sectionName('지금 정할 것')).toBe('정할 것');
   });
 
   it('keeps the changed marks stable when an old page used the old name and the new page the new one', () => {
@@ -164,7 +230,7 @@ describe('buildMailReport', () => {
       images: ['/c/.pc/mail-attachments/a.png'],
     });
     expect(r?.title).toBe('탭 여백');
-    expect(r?.versions[0]?.sections.map((s) => s.name)).toEqual(['지금 정할 것']);
+    expect(r?.versions[0]?.sections.map((s) => s.name)).toEqual(['정할 것']);
     expect(r?.versions[0]?.sections[0]?.choices).toEqual([
       { name: 'A', text: '8px', recommended: true },
       { name: 'B', text: '12px', recommended: false },
@@ -209,7 +275,7 @@ describe('buildThreadReport (mayor 답 보고서 · ca-nt6s46)', () => {
       { question: '어느 쪽', choices: [{ name: 'A', text: '하나', recommended: true }], images: [] },
     );
     const sections = r?.versions[0]?.sections ?? [];
-    expect(sections.map((s) => s.name)).toEqual(['물어보신 것', '답', '지금 정할 것']);
+    expect(sections.map((s) => s.name)).toEqual(['물어보신 것', '답', '정할 것']);
     expect(pendingSectionIndex(sections)).toBe(2);
   });
 

@@ -4,6 +4,9 @@ import { MAIL_REPORT as T } from '../../lib/ko/mail';
 import {
   CORE_SECTION,
   ORIGINAL_SECTION,
+  PENDING_SECTION,
+  REQUEST_SOURCE,
+  RESEARCH_SOURCE,
   changedKeys,
   paragraphKeys,
   pendingSectionIndex,
@@ -43,11 +46,15 @@ export function RequestReport({
   const changed = changedKeys(report.versions[latest - 1], version);
   const pendingAt = question !== '' ? pendingSectionIndex(version.sections) : -1;
   const answerInside = pendingAt >= 0 && answerSlot !== undefined;
+  const firstAt = pendingAt >= 0 ? pendingAt : version.sections.findIndex((s) => s.name === PENDING_SECTION);
   // 「핵심」 칸은 맨 위로 뺀다(답 칸이 붙을 칸이면 제자리에 둔다).
   const coreAt = version.sections.findIndex(
     (s, i) => s.name === CORE_SECTION && !(answerInside && i === pendingAt),
   );
   const core = coreAt >= 0 ? version.sections[coreAt] : undefined;
+  // 답변 대상은 저장 순서로 먼저 고르고 표시 순서만 바꾼다.
+  const detailOrder = version.sections.map((_, i) => i).filter((i) => i !== coreAt && i !== firstAt);
+  if (firstAt >= 0 && firstAt !== coreAt) detailOrder.unshift(firstAt);
 
   return (
     <article data-request-report="" aria-label={T.region} className="scroll-mt-4 space-y-6">
@@ -73,16 +80,17 @@ export function RequestReport({
       {core !== undefined && <CoreView section={core} changed={changed} />}
 
       <div className="space-y-8">
-        {version.sections.map((section, i) =>
-          i === coreAt ? null : (
+        {detailOrder.map((i) => {
+          const section = version.sections[i] as ReportSection;
+          return (
             <SectionView
               key={`${i}:${section.name}`}
               section={section}
               changed={changed}
               answer={answerInside && i === pendingAt ? answerSlot : undefined}
             />
-          ),
-        )}
+          );
+        })}
       </div>
 
       {!answerInside && answerSlot !== undefined && (
@@ -140,7 +148,8 @@ function SectionView({
     return url === null ? [] : [{ url, path }];
   });
   const [open, setOpen] = useState<number | null>(null);
-  const folded = section.name === ORIGINAL_SECTION && !pending;
+  const source = section.name === REQUEST_SOURCE || section.name === RESEARCH_SOURCE;
+  const folded = (section.name === ORIGINAL_SECTION || source) && !pending;
 
   const body = (
     <>
@@ -213,7 +222,7 @@ function SectionView({
         // 「원문」은 접어 둔다(기본 닫힘) — 정리한 「요청」 칸을 먼저 읽는다.
         <details data-report-original="" className="space-y-3">
           <summary className="cursor-pointer select-none text-body font-semibold text-fg-muted hover:text-fg focus-mark rounded-sm">
-            {T.originalShow}
+            {source ? `${section.name} 보기` : T.originalShow}
             {anyChanged && <ChangedTag />}
           </summary>
           <div className="space-y-3 pt-3">{body}</div>
