@@ -544,22 +544,23 @@ func controlReadyCacheSources(dir, cityPath string, cfg *config.City) (sources, 
 	// The scoped leg reads through the native store when the factory selects
 	// it for this scope (dispatch_control_ready_native.go). That handle is
 	// registry-owned and reused across primes, so it is never in owned.
+	scoped, scopedOwned := beads.Store(nil), true
 	if controlReadyNativeScopeEligible(dir, cityPath) {
-		if native, ok := controlReadyNativeSnapshotStore(dir, cityPath, cfg); ok {
-			if binding, federated := controlGraphExtraLeg(cityPath, dir); federated {
-				return []beads.Store{native, binding}, nil, nil
-			}
-			return []beads.Store{native}, nil, nil
-		}
+		scoped, scopedOwned = controlReadyNativeSnapshotStore(dir, cityPath, cfg)
+		scopedOwned = !scopedOwned
 	}
-	scoped, err := openControlStoreAtForCity(dir, cityPath, cfg)
-	if err != nil {
-		return nil, nil, err
+	if scopedOwned {
+		opened, err := openControlStoreAtForCity(dir, cityPath, cfg)
+		if err != nil {
+			return nil, nil, err
+		}
+		scoped = opened
+		owned = append(owned, opened)
 	}
 	if binding, federated := controlGraphExtraLeg(cityPath, dir); federated {
-		return []beads.Store{scoped, binding}, []beads.Store{scoped}, nil
+		return []beads.Store{scoped, binding}, owned, nil
 	}
-	return []beads.Store{scoped}, []beads.Store{scoped}, nil
+	return []beads.Store{scoped}, owned, nil
 }
 
 // controlReadyCacheSourcesFn is the test seam for controlReadyCacheSources,
