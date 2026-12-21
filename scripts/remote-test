@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # remote-test — run Plasma City tests on a Linux build host (default:
-# calabii) inside a pinned Go container, then print a summary block
+# first idle of calabii, calabii-02) inside a pinned Go container. Print a summary
 # suitable for pasting into a PR comment.
 #
 # Plasma City does not wait on GitHub Actions. Run this before merging and
@@ -8,6 +8,7 @@
 #
 # Usage:
 #   scripts/remote-test --pr 12            # pre-merge: tests the change affects
+#   scripts/remote-test --fresh            # never join another live run
 #   scripts/remote-test --unit             # the whole unit lane (make test-mac)
 #   scripts/remote-test --full --force-daytime  # unit + cmd/pc process suite +
 #                                          # integration shards (nightly; by
@@ -39,6 +40,11 @@
 # inference, k8s, Docker-in-Docker, mcp_agent_mail, herdr, the live pack
 # registry) are not run here; see AGENTS.md "Testing before merge".
 #
+# Python 3 on the client coordinates clean HEAD affected/unit requests in
+# worktrees of one clone. Only overlapping requests can join a clean PASS;
+# known failures, errors and completed runs are never cached. --fresh always
+# executes the tests. The host probe is advisory, never a reservation.
+#
 # One run per host: the host side takes /tmp/plasma-remote-test.lock (flock)
 # before it starts the container, so a second run (anyone's, including the
 # nightly one) waits for the first, printing who holds the host and for how
@@ -53,14 +59,15 @@
 # What it does:
 #   1. git archive of the commit (HEAD by default; uncommitted changes are
 #      refused so the result always matches a real commit)
-#   2. copies it to ~/plasma-city-test/<sha>-<mode> on the host
+#   2. copies it to ~/plasma-city-test/<sha>-<mode>-<nonce> on the host
 #   3. runs `make build` and the phases in golang:<go.mod version> with
 #      dolt/bd installed from deps.env (SHA-256 verified) and cached Go
 #      module/build volumes, so repeat runs are fast
 #   4. prints a summary (per-phase result and time); with --pr posts it via gh
 set -euo pipefail
 
-host=calabii
+host=""
+fresh=0
 mode=affected
 target=""
 pr=""
@@ -72,7 +79,8 @@ wait_minutes="${REMOTE_TEST_WAIT_MINUTES:-60}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --host) host="$2"; shift 2 ;;
+    --fresh) fresh=1; shift ;;
+    --host) case "$2" in calabii|calabii-02|local) host="$2" ;; *) echo 'remote-test: unsupported host' >&2; exit 2 ;; esac; shift 2 ;;
     --target) target="$2"; mode=target; shift 2 ;;
     --full) mode=full; shift ;;
     --unit) mode=unit; shift ;;
@@ -125,8 +133,7 @@ else
 fi
 go_version=$(git show "${sha}:go.mod" | awk '/^go /{print $2; exit}')
 image="golang:${go_version}-bookworm"
-remote_dir="plasma-city-test/${short}-${mode}"
-log="/tmp/plasma-remote-test-${short}-${mode}.log"
+
 # Who holds the host, shown to runs that wait for it. One word: ssh joins
 # the arguments into one remote command line.
 holder=$(printf '%s' "$(id -un)@$(hostname -s):${branch}@${short}:${mode}${pr:+:PR#${pr}}" | tr -c 'A-Za-z0-9@:._/#+-' '_')
@@ -134,11 +141,28 @@ holder=$(printf '%s' "$(id -un)@$(hostname -s):${branch}@${short}:${mode}${pr:+:
 changed=""
 if [ "$mode" = affected ]; then
   if [ -z "$base" ]; then
-    git fetch -q origin plasma-main 2>/dev/null || true
+    git fetch -q origin plasma-main
     base=$(git merge-base "$sha" origin/plasma-main)
   fi
   base=$(git rev-parse --verify "${base}^{commit}")
   changed=$(git diff --name-only --no-renames "$base" "$sha")
+fi
+
+min_free_gb="${REMOTE_TEST_MIN_FREE_GB:-30}"
+flight="$self_dir/remote-test-flight.py"
+# Only clean HEAD affected/unit invocations can share a live result. Full,
+# target, local, --keep, alternate revisions and --fresh always execute.
+if [ "$fresh" = 0 ] && [ "$keep" = 0 ] && [ "$rev" = HEAD ] && [ "$host" != local ] &&
+   { [ "$mode" = affected ] || [ "$mode" = unit ]; }; then
+  exec python3 "$flight" "$sha" "$base" "$mode" "$host" "$image" "$pr"
+fi
+if [ -z "$host" ]; then host=$(python3 "$flight" choose "$min_free_gb"); fi
+# Copy and cleanup happen outside flock: never share scratch, volumes or logs.
+log=$(mktemp "/tmp/plasma-remote-test-${short}-${mode}.XXXXXXXX")
+remote_dir="plasma-city-test/${short}-${mode}-${log##*.}"
+if [ "$mode" = full ] && [ -n "${REMOTE_TEST_FULL_LOG:-}" ]; then
+  mv -f "$log" "$REMOTE_TEST_FULL_LOG"
+  log=$REMOTE_TEST_FULL_LOG
 fi
 
 # Run a command, or a script on stdin, on the host (or here with --host local).
@@ -159,7 +183,6 @@ start=$(date +%s)
 # /var/tmp volumes under docker's root). On a nearly full shared disk it
 # fails with ENOSPC and crowds out everyone else, so refuse to start below
 # REMOTE_TEST_MIN_FREE_GB (default 30) on either filesystem.
-min_free_gb="${REMOTE_TEST_MIN_FREE_GB:-30}"
 free_gb=$(host_cmd "df -P -BG ~ \$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /) | awk 'NR > 1 {gsub(\"G\", \"\", \$4); print \$4}' | sort -n | head -1")
 if [ -n "$free_gb" ] && [ "$free_gb" -lt "$min_free_gb" ]; then
   echo "remote-test: ${host} has only ${free_gb}G free (< ${min_free_gb}G); use another --host" >&2
@@ -169,7 +192,7 @@ fi
 # The scratch dir holds GOTMPDIR, shard logs and the runner's own helper
 # scripts; 0755 so no ancestor is group-writable (the managed-dolt permission
 # tests refuse such ancestors). /tmp and /var/tmp are per-run docker volumes.
-host_cmd "rm -rf ~/${remote_dir} ~/${remote_dir}.scratch && mkdir -p ~/${remote_dir} ~/${remote_dir}.scratch/gotmp ~/${remote_dir}.scratch/logs ~/${remote_dir}.scratch/bin && chmod 0755 ~/${remote_dir}.scratch ~/${remote_dir}.scratch/gotmp ~/${remote_dir}.scratch/logs ~/${remote_dir}.scratch/bin"
+host_cmd "mkdir -p ~/plasma-city-test && mkdir ~/${remote_dir} ~/${remote_dir}.scratch && mkdir -p ~/${remote_dir}.scratch/gotmp ~/${remote_dir}.scratch/logs ~/${remote_dir}.scratch/bin && chmod 0755 ~/${remote_dir}.scratch ~/${remote_dir}.scratch/gotmp ~/${remote_dir}.scratch/logs ~/${remote_dir}.scratch/bin"
 git archive --format=tar "$sha" | host_cmd "tar -x -C ~/${remote_dir}"
 # The selector comes from this checkout, not the commit under test, so a
 # branch cut before it existed still gets it.
@@ -216,7 +239,8 @@ chmod 0666 "${lock}.holder" 2>/dev/null || true
 # A test container that does not hold the lock (started by an older copy of
 # this script) still shares the cores: wait for it too.
 while :; do
-  others=$(docker ps --filter "name=${container_prefix}" --format '{{.Names}}' 2>/dev/null | grep "^${container_prefix}" || true)
+  running=$(docker ps --filter "name=${container_prefix}" --format '{{.Names}}')
+  others=$(printf '%s\n' "$running" | grep "^${container_prefix}" || true)
   [ -n "$others" ] || break
   now=$(date +%s); note=""
   for c in $others; do
@@ -230,6 +254,7 @@ while :; do
 done
 [ "$waited" -eq 0 ] || echo "remote-test-wait: 차례가 와서 시작 (기다린 지 $(( ($(date +%s) - wait_start) / 60 ))분)"
 # --- host lock end
+echo "remote-test-queue: $(( $(date +%s) - wait_start ))"
 scratch="$HOME/${remote_dir}.scratch"
 # /tmp and /var/tmp: the full suite writes well over 8 GB of temp cities
 # (tmpfs overflowed), and productmetrics/managed-dolt tests accept a
@@ -275,6 +300,8 @@ if ! docker image inspect "$test_image" >/dev/null 2>&1; then
     "RUN groupadd -g $(id -g) plasma 2>/dev/null || true; useradd -m -u $(id -u) -g $(id -g) -s /bin/bash plasma && chmod 1777 /var/tmp" \
     | docker build -q -t "$test_image" - >/dev/null
 fi
+test_image=$(docker image inspect -f '{{.Id}}' "$test_image")
+echo "remote-test-image: $test_image"
 # The container script: phases, the affected selection, failure listing.
 cat > "$scratch/run.sh" <<'INNER'
 set -euo pipefail
@@ -481,13 +508,14 @@ docker run --rm \
   --tmpfs /home/plasma:exec,mode=0755,uid="$(id -u)",gid="$(id -g)" \
   "$test_image" bash /work/scratch/run.sh
 REMOTE
-status=${PIPESTATUS[0]}
+pipeline=("${PIPESTATUS[@]}")
+status=${pipeline[0]}
 set -e
 
 elapsed=$(( $(date +%s) - start ))
 if [ "$keep" -eq 0 ]; then
   # Tests leave read-only dirs (Go module copies) under the scratch temp dirs.
-  host_cmd "chmod -R u+w ~/${remote_dir} ~/${remote_dir}.scratch 2>/dev/null; rm -rf ~/${remote_dir} ~/${remote_dir}.scratch; docker volume rm -f plasma-city-tmp-${short}-${mode} plasma-city-vartmp-${short}-${mode} >/dev/null" || true
+  host_cmd "chmod -R u+w ~/${remote_dir} ~/${remote_dir}.scratch 2>/dev/null; rm -rf ~/${remote_dir} ~/${remote_dir}.scratch; docker volume rm -f plasma-city-tmp-${remote_dir##*/} plasma-city-vartmp-${remote_dir##*/} >/dev/null" || true
 fi
 
 # Gave up waiting for the host: nothing ran, so there is no result to post.
@@ -500,11 +528,34 @@ if timeout_line=$(grep -a -m1 '^remote-test-wait-timeout:' "$log"); then
   exit 4
 fi
 
+queue=$(awk '/^remote-test-queue:/ {print $2; exit}' "$log")
+image_id=$(awk '/^remote-test-image:/ {print $2; exit}' "$log")
+# A clean exit without the complete phase set is not success.
+expected=$phases
+if [ "$mode" = affected ]; then
+  case $(awk '/^remote-test-select:/ {print $2; exit}' "$log") in
+    ALL) expected="unit cmd-pc-unit" ;;
+    NONE) expected=unit ;;
+    SOME)
+      expected=""
+      if grep -a '^remote-test-selected: ' "$log" | grep -avx 'remote-test-selected: cmd/pc' >/dev/null; then expected=unit-affected; fi
+      if grep -aqx 'remote-test-selected: cmd/pc' "$log"; then expected="${expected:+$expected }cmd-pc-unit"; fi ;;
+    *) expected="" ;;
+  esac
+fi
+actual=$(awk '/^remote-test-phase:/ {print $2}' "$log" | paste -sd ' ' -)
+complete=1
+if [ -z "$expected" ] || [ "$actual" != "$expected" ] || [ "${pipeline[1]}" != 0 ]; then
+  complete=0
+  status=1
+elif [ "$status" = 0 ] && awk '/^remote-test-phase:/ && $3 != "0" {bad=1} END {exit !bad}' "$log"; then
+  status=1
+fi
 fails=$(grep -aE -- '^--- FAIL|^FAIL\s|^panic: test timed out' "$log" | sort -u | head -60 || true)
 phase_rows=$(grep -aE '^remote-test-phase:' "$log" | while read -r _ name st secs cmd; do
   res=$([ "$st" -eq 0 ] && echo PASS || echo "FAIL (exit ${st})")
   printf '| %s | `%s` | %s | %dm %ds |\n' "$name" "$cmd" "$res" $((secs / 60)) $((secs % 60))
-done)
+done || true)
 [ -n "$phase_rows" ] || phase_rows="| (none) | setup or \`make build\` failed; see log | FAIL | - |"
 # A run whose only failures are listed in scripts/remote-test-known-failures
 # (failing on plasma-main, tracked separately) passes. Anything else - an
@@ -526,7 +577,7 @@ if [ "$status" -ne 0 ]; then
     awk -v n="$name" '$0 ~ "^=== remote-test phase " n ":" {p=1; next} /^remote-test-phase:/ {p=0} p && /^--- FAIL: Test/ {f=1} END {exit !f}' "$log" ||
       phase_fail_without_test=1
   done < <(grep -aE '^remote-test-phase:' "$log")
-  if [ -n "$failed_top" ] && [ -z "$unknown" ] && [ -z "$hard" ] && [ "$phase_fail_without_test" -eq 0 ]; then
+  if [ "$complete" = 1 ] && [ "$status" = 1 ] && [ -n "$failed_top" ] && [ -z "$unknown" ] && [ -z "$hard" ] && [ "$phase_fail_without_test" -eq 0 ]; then
     known_only=1
     status=0
   fi
@@ -564,6 +615,8 @@ summary=$(cat <<EOF
 |---|---|
 | commit | \`${sha}\` (${branch}) |
 | host | \`${host}\` · \`${image}\` |
+| image ID | \`${image_id:-unknown}\` |
+| execution | reused=no · queue=${queue:-0}s · copy + execution=$((elapsed - ${queue:-0}))s |
 | mode | ${mode} (${phases}) |
 ${selection_row:+${selection_row}
 }| time | $((elapsed / 60))m $((elapsed % 60))s (total, incl. copy and \`make build\`) |

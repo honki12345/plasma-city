@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Exercise the real client, with no network, Docker, Go build or PR writes.
+set -euo pipefail
+root=$(cd "$(dirname "$0")" && pwd)
+d=$(mktemp -d /var/tmp/remote-test.XXXXXXXX)
+trap 'rm -rf "$d"' EXIT
+cd "$d"
+git init -q
+mkdir scripts
+cp "$root"/{remote-test,remote-test-flight.py,affected-packages} scripts/
+echo 'go 1.26.11' > go.mod
+git add .; git -c user.name=test -c user.email=test@example.org commit -qm snapshot
+cat > .git/ssh <<'MOCK'
+#!/usr/bin/env bash
+set -eu
+while [[ $1 == -o ]]; do shift 2; done
+host=$1; shift
+case "$*" in
+  *'probe host'*)
+    if [[ $host == calabii ]]; then echo busy; else echo idle; fi ;;
+  *'image inspect'*) echo "sha256:$(printf '%064d' "${VERSION:-1}")" ;;
+  df*) echo 100 ;;
+  'bash -s -- '*)
+    cat >/dev/null
+    echo "$host" >> .git/runs
+    sleep 1
+    echo "remote-test-image: sha256:$(printf '%064d' "${VERSION:-1}")"
+    echo 'remote-test-queue: 0'
+    echo 'remote-test-select: ALL 0 whole unit lane'
+    echo 'remote-test-phase: unit 0 1 make test-mac'
+    [[ ${RESULT:-} != incomplete ]] || exit 0
+    echo "remote-test-phase: cmd-pc-unit ${RESULT:-0} 1 cmd/pc unit tests"
+    exit "${RESULT:-0}" ;;
+  tar*|cat*) cat >/dev/null ;;
+esac
+MOCK
+chmod +x .git/ssh
+export PATH="$d/.git:$PATH"
+run() { scripts/remote-test --base HEAD "$@"; }
+pair() {
+  : > .git/runs
+  run >.git/one & a=$!
+  run >.git/two & b=$!
+  wait "$a"; wait "$b"
+}
+pair
+[[ $(cat .git/runs) == calabii-02 ]]
+grep -h 'reused=yes' .git/{one,two}
+run --host calabii --fresh >.git/three
+[[ $(tail -1 .git/runs) == calabii ]]
+run >.git/four
+grep 'reused=no' .git/four
+if RESULT=incomplete run --fresh >.git/incomplete; then exit 1; fi
+: > .git/runs
+RESULT=1 run >.git/fail & a=$!
+while [[ ! -s .git/runs ]]; do kill -0 "$a"; sleep .05; done
+run >.git/retry
+if wait "$a"; then exit 1; fi
+[[ $(wc -l <.git/runs) -eq 2 ]]
+grep 'reused=no' .git/retry
+for variant in version fresh dirty; do
+  : > .git/runs
+  run >.git/initial & a=$!
+  while [[ ! -s .git/runs ]]; do kill -0 "$a"; sleep .05; done
+  case $variant in
+    version) VERSION=2 run >.git/other ;;
+    fresh) run --fresh >.git/other ;;
+    dirty) touch untracked; run >.git/other ;;
+  esac
+  wait "$a"
+  [[ $(wc -l <.git/runs) -eq 2 ]]
+  grep 'reused=no' .git/other
+done
+if run --host invalid; then exit 1; fi
+echo 'remote-test mock: PASS'
