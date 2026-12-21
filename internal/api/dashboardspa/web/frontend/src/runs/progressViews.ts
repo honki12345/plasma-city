@@ -5,16 +5,14 @@ import { supervisorApi } from '../supervisor/client';
 // Pack tabs placed in the progress screen (ca-r5naib). A city formula can
 // ask, through [metadata] dashboard_tab_place = "progress", that its pack
 // tab not get a header tab of its own but show up inside the progress
-// (/runs) screen's view picker, next to 「지금 진행」. dashboard_tab_views
-// ("id:label,…") names the views of that one document; the dashboard opens
-// a view as <document>#<id>&embed — &embed tells the document to hide its
-// own picker, since the progress screen's picker chooses instead. A pack
-// that does not know these keys keeps its header tab as before.
+// (/runs) screen. dashboard_tab_views ("id:label,…") names the views of that
+// one document; the dashboard opens a view as <document>#<id>&embed — &embed
+// tells the document to hide its own picker. Since ca-qsaiha.2 the progress
+// screen has no picker: it frames the FIRST view as its main view, above the
+// list of runs in flight. A pack that does not know these keys keeps its
+// header tab as before.
 
 export const PACK_TAB_PLACE_PROGRESS = 'progress';
-
-/** The ?view= query parameter on /runs naming the chosen pack view. */
-export const PROGRESS_VIEW_PARAM = 'view';
 
 /** The /pack-tabs entry fields this module reads. */
 export interface PlacedPackTab {
@@ -24,9 +22,9 @@ export interface PlacedPackTab {
   views?: ReadonlyArray<{ id: string; label: string }> | null;
 }
 
-/** One button of the progress screen's view picker beyond 「지금 진행」. */
+/** One view of a pack tab placed in the progress screen. */
 export interface ProgressView {
-  /** ?view= value. The view id, or <tab>.<view> when two tabs share an id. */
+  /** The view id, or <tab>.<view> when two tabs share an id. */
   key: string;
   label: string;
   tabId: string;
@@ -64,6 +62,13 @@ export function progressViews(
     }
   }
   return out;
+}
+
+/** The progress screen's main view: the first progress pack view, or null. */
+export function mainProgressView(
+  tabs: ReadonlyArray<PlacedPackTab> | null | undefined,
+): ProgressView | null {
+  return progressViews(tabs)[0] ?? null;
 }
 
 /** The framed document URL for a view: <document>#<view>&embed. */
