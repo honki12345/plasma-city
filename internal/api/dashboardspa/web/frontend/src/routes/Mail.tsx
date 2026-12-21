@@ -1571,7 +1571,6 @@ export function MailPage() {
                     report={report}
                     question={pending?.question ?? ''}
                     {...(archivedBox ? {} : { answerSlot: replyBox })}
-                    mailCount={threadItems.length}
                     mail={
                       <ThreadConversation
                         key={threadFor.thread_id ?? threadFor.id}

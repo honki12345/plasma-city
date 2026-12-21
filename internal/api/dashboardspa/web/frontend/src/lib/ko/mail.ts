@@ -166,8 +166,6 @@ export const MAIL = {
   toLine: '받는 사람:',
   /** 맨 위 최신 메일 바로 아래 답장 칸. */
   replySlot: '답장 쓰기',
-  /** 답장 칸 아래, 앞서 주고받은 메일 묶음의 제목(훈기님 B안 ca-8spmt). */
-  earlierHistory: (n: number) => `이전 이력 · ${n}통`,
   /** 「모두 펼치기」 옆 크게 보기 창(세션 화면 대화 기록 크게 보기와 같은 모양). */
   bigView: '크게 보기 ⤢',
   bigViewAria: '메일 스레드 크게 보기',
@@ -287,7 +285,8 @@ export const MAIL_REPORT = {
   imageAlt: (n: number) => `그림 ${n}`,
   replyRegion: '답장',
   mailRegion: '주고받은 메일',
-  mail: (n: number) => `주고받은 메일 ${n}통`,
+  /** 「원문」 칸을 접어 둔 줄(누르면 펼침). */
+  originalShow: '원문 보기',
 } as const;
 
 type MailPriorityKey = 'urgent' | 'high' | 'normal' | 'low';

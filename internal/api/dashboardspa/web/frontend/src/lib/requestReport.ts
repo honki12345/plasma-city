@@ -4,13 +4,16 @@
 // 담당 도구(plasma-city-rules card-thread.sh report · report_doc.py)가 요청 카드 metadata 에 판을 적는다:
 //   report.version  마지막 판 번호
 //   report.v<N>     {"v":N,"at":"…","by":"…","change":"바뀐 곳: …",
-//                    "sections":[{"name":"무엇이 불편했나","text":"문단\n\n문단",
+//                    "sections":[{"name":"요청","text":"문단\n\n문단",
 //                                 "choices":[{"name":"A","text":"…","recommended":true}],"images":["/…/a.png"]}]}
 // 메일함은 최신 판 한 장을 보여 주고, 앞 판에 없던 문단은 파란 줄로 짚는다(「N번째로 고쳐 씀 · 바뀐 곳 N군데」).
 // 옛 판 보기는 없다(훈기님 「판 히스토리 남겨둘 필요 없음」) — 앞 판은 바뀐 곳 짚기에만 쓴다.
 //
+// 칸 이름 약속(2026-12-21 ca-01zasd 기획): 「핵심」(맨 위 1~3줄 · 화면이 제목 바로 아래에 눈에 띄게) ·
+// 「요청」(정리한 글 · 그대로 보임) · 「원문」(화면이 접어서 보임). 옛 이름 「무엇이 불편했나」는 「요청」으로 읽는다.
+//
 // 판이 아직 없으면(담당이 고쳐 쓰기 전 요청) 카드에 이미 적힌 기록으로 한 장을 만든다:
-//   무엇이 불편했나 = 요청 카드 설명 · 알아본 것 = 조사 evidence.cause · 지금까지 정한 것 = inbox.scope ·
+//   요청 = 요청 카드 설명 · 알아본 것 = 조사 evidence.cause · 지금까지 정한 것 = inbox.scope ·
 //   만든 것 = PR·결과 · 지금 정할 것 = 열린 질문(답 버튼의 안 A·B·C … · 질문 메일에 붙은 그림 그대로).
 // 카드에 안 묶인 메일(mayor 답장 등)도 같은 모양(buildMailReport).
 //
@@ -64,6 +67,19 @@ export interface PendingQuestion {
 }
 
 export const PENDING_SECTION = '지금 정할 것';
+/** 맨 위 핵심 1~3줄 — 다른 칸 순서와 상관없이 제목 바로 아래에 눈에 띄게. */
+export const CORE_SECTION = '핵심';
+/** 정리한 요청 글(그대로 보임). */
+export const REQUEST_SECTION = '요청';
+/** 요청 원문(접어서 보임). */
+export const ORIGINAL_SECTION = '원문';
+/** 옛 칸 이름 → 지금 이름. */
+const LEGACY_SECTION_NAMES: Readonly<Record<string, string>> = { '무엇이 불편했나': REQUEST_SECTION };
+
+/** 칸 이름을 지금 약속대로(옛 「무엇이 불편했나」 → 「요청」). */
+export function sectionName(name: string): string {
+  return LEGACY_SECTION_NAMES[name] ?? name;
+}
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
@@ -118,7 +134,7 @@ function parseChoices(value: unknown): ReportChoice[] {
 function parseSection(raw: unknown): ReportSection | null {
   if (raw === null || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
-  const name = text(r.name);
+  const name = sectionName(text(r.name));
   if (name === '') return null;
   const paragraphs = Array.isArray(r.paragraphs)
     ? r.paragraphs.map(text).filter((p) => p !== '')
@@ -211,7 +227,7 @@ export function derivedReportVersion(
   const sections: ReportSection[] = [];
   const problem = problemOf(request, prefix);
   if (problem.paragraphs.length > 0 || problem.images.length > 0) {
-    sections.push({ name: '무엇이 불편했나', paragraphs: problem.paragraphs, choices: [], images: problem.images });
+    sections.push({ name: REQUEST_SECTION, paragraphs: problem.paragraphs, choices: [], images: problem.images });
   }
   const research = uniqueMeta(ordered, 'evidence.cause').flatMap((c) =>
     toParagraphs(c).map((p) => stripCardIds(p, prefix)),
