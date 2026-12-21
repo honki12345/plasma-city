@@ -221,6 +221,35 @@ describe('ComposeModal recipients', () => {
     expect(sendMock.mock.calls[0]?.[0]).toMatchObject({ to: 'inbox.mayor', body: '본문' });
   });
 
+  it('sends with Cmd+Enter when the cursor is outside the text boxes, once per press (ca-0gata1)', async () => {
+    const onSent = renderModal();
+    await waitForMayorPicked();
+    fireEvent.change(screen.getByLabelText(MAIL_COMPOSE.body), { target: { value: '본문' } });
+
+    // 받는 사람 칸을 누른 뒤처럼 커서가 글 칸 밖에 있을 때.
+    fireEvent.keyDown(document.body, { key: 'Enter', metaKey: true });
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(sendMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not send twice when Cmd+Enter is pressed inside the body box', async () => {
+    const onSent = renderModal();
+    await waitForMayorPicked();
+    const body = screen.getByLabelText(MAIL_COMPOSE.body);
+    fireEvent.change(body, { target: { value: '본문' } });
+    fireEvent.keyDown(body, { key: 'Enter', metaKey: true });
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(sendMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores Cmd+Enter outside the boxes while closed', async () => {
+    renderModal(vi.fn(), false);
+    fireEvent.keyDown(document.body, { key: 'Enter', metaKey: true });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
   it('sends after the last Hangul syllable is composed when Cmd+Enter is pressed mid-composition', async () => {
     const onSent = renderModal();
     await waitForMayorPicked();

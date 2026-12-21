@@ -969,6 +969,51 @@ describe('MailPage supervisor reads', () => {
     expect(screen.queryByRole('region', { name: MAIL_REPLY_BUTTONS.region })).toBeNull();
   });
 
+  it('sends the forward with Cmd+Enter even when the cursor is not in a text box (ca-0gata1)', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    fireEvent.click(await screen.findByRole('button', { name: MAIL_FORWARD.button }));
+    await screen.findByLabelText(MAIL_COMPOSE.body);
+    await waitFor(() =>
+      expect(
+        (screen.getByRole('button', { name: MAIL_COMPOSE.send }) as HTMLButtonElement).disabled,
+      ).toBe(false),
+    );
+
+    // 전달 창을 열자마자(커서가 어느 칸에도 없음) Cmd+Enter.
+    fireEvent.keyDown(document.body, { key: 'Enter', metaKey: true });
+    await waitFor(() => {
+      expect(
+        fetchCalls.filter((c) => c.method === 'POST' && c.url === '/v0/city/test-city/mail'),
+      ).toHaveLength(1);
+    });
+    // 뒤에 열린 메일의 답장으로는 보내지 않는다.
+    expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/reply'))).toBe(false);
+  });
+
+  it('sends the written reply with Cmd+Enter when the cursor is outside the reply box (ca-0gata1)', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    // 빈 답장이면 칸 밖에서 눌러도 보내지 않는다.
+    fireEvent.keyDown(document.body, { key: 'Enter', metaKey: true });
+    fireEvent.change(await screen.findByLabelText(MAIL.reply), { target: { value: '확인' } });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/reply'))).toBe(false);
+
+    fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true });
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/mail/mail-inbox/reply',
+        body: { body: '확인', notify: true, from: 'human' },
+        gcRequest: 'dashboard',
+      });
+    });
+    expect(fetchCalls.filter((c) => c.url.endsWith('/mail-inbox/reply'))).toHaveLength(1);
+  });
+
   it('replies to a thread through the supervisor API as the operator', async () => {
     renderMailPage();
 
