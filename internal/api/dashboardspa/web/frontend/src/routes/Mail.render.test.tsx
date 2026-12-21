@@ -1467,9 +1467,10 @@ describe('MailPage supervisor reads', () => {
     expect(within(report).getByRole('heading', { level: 2 }).textContent).toBe('direct card title');
     expect(report.textContent).toContain(MAIL_REPORT.rewritten(2));
     expect(report.textContent).toContain(MAIL_REPORT.changedCount(4));
-    // 훈기님 차례 띠가 맨 위
-    const turn = await within(report).findByText(MAIL_REPORT.turn('direct supervisor inbox'));
-    expect(report.firstElementChild).toBe(turn);
+    // 맨 위 「훈기님 차례 — …」 띠는 없음(ca-jgi5o6) — 제목이 맨 위
+    expect(report.querySelector('[data-report-turn]')).toBeNull();
+    expect(report.textContent).not.toContain('훈기님 차례');
+    expect(report.firstElementChild?.tagName).toBe('HEADER');
 
     // 바뀐 문단만 파란 줄
     const changed = [...report.querySelectorAll('[data-report-changed]')].map((e) => e.textContent);
@@ -1528,7 +1529,7 @@ describe('MailPage supervisor reads', () => {
     ]);
     // 점 목록이 아니라 문단
     expect(report.querySelector('[data-report-section] li')).toBeNull();
-    // 정할 것이 없으면 띠 없이 답장 칸만 아래에
+    // 정할 것이 없으면 답장 칸만 아래에
     expect(report.querySelector('[data-report-turn]')).toBeNull();
     const reply = within(report).getByRole('region', { name: MAIL_REPORT.replyRegion });
     expect(within(reply).getByLabelText(MAIL.reply)).toBeTruthy();
