@@ -14958,7 +14958,7 @@ export type GetV0CityByCityNameMailData = {
          */
         agent?: string;
         /**
-         * Filter by status (unread, all).
+         * Filter by status (unread, all, archived). archived lists mail the recipients archived, each marked archived.
          */
         status?: string;
         /**

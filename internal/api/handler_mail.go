@@ -312,6 +312,17 @@ func mailAllForRecipients(mp mail.Provider, recipients []string) ([]mail.Message
 	return mailMessagesForRecipients(mp.All, recipients)
 }
 
+// mailArchivedForRecipients reads the mail the recipients archived, each marked
+// archived. A provider that cannot list archived mail (mail.ArchivedLister)
+// has none to show, so it contributes an empty list rather than an error.
+func mailArchivedForRecipients(mp mail.Provider, recipients []string) ([]mail.Message, error) {
+	lister, ok := mp.(mail.ArchivedLister)
+	if !ok {
+		return []mail.Message{}, nil
+	}
+	return lister.ArchivedRecipients(uniqueMailRecipients(recipients))
+}
+
 func mailMessagesForRecipients(fetch func(string) ([]mail.Message, error), recipients []string) ([]mail.Message, error) {
 	recipients = uniqueMailRecipients(recipients)
 	var all []mail.Message

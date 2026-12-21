@@ -980,6 +980,43 @@ func (p *Provider) filterMessagesForRecipients(recipients []string, includeRead 
 	return msgs, nil
 }
 
+// ArchivedRecipients returns the mail the recipients archived (closed message
+// beads), each marked Archived, newest first. Retention-swept mail is left out:
+// the system aged it out, nobody archived it. Empty recipients mean every
+// recipient.
+func (p *Provider) ArchivedRecipients(recipients []string) ([]mail.Message, error) {
+	routes := p.recipientRoutesForAll(recipients)
+	query := beads.ListQuery{
+		Type:     messageBeadType,
+		Status:   "closed",
+		TierMode: beads.TierBoth,
+		Live:     p.liveMessageReads(),
+		Sort:     beads.SortCreatedDesc,
+	}
+	if len(routes) > 0 {
+		query.Assignees = routes
+	} else {
+		query.AllowScan = true
+	}
+	bs, err := p.store.List(query)
+	if err != nil {
+		return nil, fmt.Errorf("beadmail: listing archived messages: %w", err)
+	}
+	msgs := make([]mail.Message, 0, len(bs))
+	for _, b := range bs {
+		if !isRemovedMessageBead(b) {
+			continue
+		}
+		if len(routes) > 0 && !matchesRecipientRoute(routes, b.Assignee) {
+			continue
+		}
+		msg := beadToMessage(b)
+		msg.Archived = true
+		msgs = append(msgs, msg)
+	}
+	return msgs, nil
+}
+
 // IsMessageBead reports whether b is a mail message bead. It is the exported
 // form of the message-bead class predicate so a caller that legitimately holds
 // a raw bead from a cross-class graph walk (for example the order single-flight

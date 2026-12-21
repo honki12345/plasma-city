@@ -39000,12 +39000,12 @@
             }
           },
           {
-            "description": "Filter by status (unread, all).",
+            "description": "Filter by status (unread, all, archived). archived lists mail the recipients archived, each marked archived.",
             "explode": false,
             "in": "query",
             "name": "status",
             "schema": {
-              "description": "Filter by status (unread, all).",
+              "description": "Filter by status (unread, all, archived). archived lists mail the recipients archived, each marked archived.",
               "type": "string"
             }
           },

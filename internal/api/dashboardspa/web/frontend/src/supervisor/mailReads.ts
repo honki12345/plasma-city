@@ -28,7 +28,12 @@ const MAIL_WINDOW_MS: Record<Exclude<MailHistoryWindow, 'all'>, number> = {
 };
 
 export type SupervisorMailItem = Message;
-export type SupervisorMailBox = 'inbox' | 'sent' | 'all';
+/**
+ * inbox: mail to the viewed mailbox that is not archived · sent: mail from it ·
+ * archived: mail to it that was archived (read-only — archiving is one-way) ·
+ * all: every open mail of every mailbox (agent detail, alias discovery).
+ */
+export type SupervisorMailBox = 'inbox' | 'sent' | 'archived' | 'all';
 
 export type SupervisorMailList = Omit<MailListBody, 'items'> & {
   items: SupervisorMailItem[];
@@ -61,6 +66,7 @@ export async function listSupervisorMail(
 ): Promise<SupervisorMailList> {
   const cityName = activeCityOrThrow('list supervisor mail');
   const api = supervisorApi();
+  if (box === 'archived') return listArchivedMail(cityName, alias, operator, limit, window, nowMs);
   // The default read returns unread mail only. Read mail (including the
   // operator's own replies once the agent has read them) comes from the same
   // list with status=all, so the read chip, the sent box, and the "already
@@ -95,6 +101,41 @@ export async function listSupervisorMail(
     upstream_fetched: rawItems.length,
     fetch_limit: limit,
     ...(answeredIds === undefined ? {} : { answered_ids: [...answeredIds] }),
+    thread_counts: threadCounts(rawItems),
+  };
+}
+
+/**
+ * The archive box: mail the viewed mailbox archived, read from the server's
+ * status=archived list scoped to that mailbox. Archived mail is read-only, so
+ * there is no unread / answered bookkeeping here.
+ */
+async function listArchivedMail(
+  cityName: string,
+  alias: string,
+  operator: MailOperatorIdentity,
+  limit: MailHistoryLimit,
+  window: MailHistoryWindow,
+  nowMs: number,
+): Promise<SupervisorMailList> {
+  const owner = supervisorMailAlias(alias, operator);
+  const mailList = await supervisorApi().listMail(cityName, {
+    limit,
+    status: 'archived',
+    agent: owner,
+  });
+  const rawItems = dedupeById(mailList.items ?? []).map((m) =>
+    m.archived === true ? m : { ...m, archived: true },
+  );
+  const filtered = filterByClockWindow(rawItems, window, nowMs);
+  filtered.sort(sortNewestFirst);
+  return {
+    ...mailList,
+    items: filtered,
+    total: filtered.length,
+    upstream_total: rawItems.length,
+    upstream_fetched: rawItems.length,
+    fetch_limit: limit,
     thread_counts: threadCounts(rawItems),
   };
 }
@@ -243,7 +284,7 @@ function filterByBox(
   operator: MailOperatorIdentity,
 ): SupervisorMailItem[] {
   const resolvedAlias = supervisorMailAlias(alias, operator);
-  if (box === 'all') return [...items];
+  if (box === 'all' || box === 'archived') return [...items];
   if (box === 'inbox') {
     return items.filter((mail) => mail.to.toLowerCase() === resolvedAlias);
   }

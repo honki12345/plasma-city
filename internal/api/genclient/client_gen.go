@@ -10174,7 +10174,7 @@ type GetV0CityByCityNameMailParams struct {
 	// Agent Filter by agent name.
 	Agent *string `form:"agent,omitempty" json:"agent,omitempty"`
 
-	// Status Filter by status (unread, all).
+	// Status Filter by status (unread, all, archived). archived lists mail the recipients archived, each marked archived.
 	Status *string `form:"status,omitempty" json:"status,omitempty"`
 
 	// Rig Filter by rig name.

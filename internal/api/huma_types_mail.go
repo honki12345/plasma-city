@@ -41,7 +41,7 @@ type MailListInput struct {
 	BlockingParam
 	PaginationParam
 	Agent  string `query:"agent" required:"false" doc:"Filter by agent name."`
-	Status string `query:"status" required:"false" doc:"Filter by status (unread, all)."`
+	Status string `query:"status" required:"false" doc:"Filter by status (unread, all, archived). archived lists mail the recipients archived, each marked archived."`
 	Rig    string `query:"rig" required:"false" doc:"Filter by rig name."`
 }
 

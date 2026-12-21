@@ -4,22 +4,22 @@
 import { stripMailSubjectPrefixes } from '../mailSubject';
 import { COMMON, NAV } from './common';
 
-type MailBoxKey = 'inbox' | 'sent' | 'all';
+type MailBoxKey = 'inbox' | 'archived' | 'sent';
 type MailWindowKey = '24h' | '7d' | 'all';
 type MailActionKey = 'archive' | 'read' | 'reply' | 'unread';
 
-/** 메일함 이름(탭). */
+/** 메일함 이름(왼쪽 메일함 목록). 받은 메일 = 보관하지 않은 받은 메일 전부(Gmail 받은편지함과 같은 뜻). */
 const BOX_LABEL: Record<MailBoxKey, string> = {
   inbox: '받은 메일',
+  archived: '보관함',
   sent: '보낸 메일',
-  all: '전체',
 };
 
 /** 요약 줄에서 쓰는 메일함 이름. */
 const BOX_NOUN: Record<MailBoxKey, string> = {
   inbox: '받은 메일',
+  archived: '보관함',
   sent: '보낸 메일',
-  all: '전체 메일',
 };
 
 const WINDOW_LABEL: Record<MailWindowKey, string> = {
@@ -62,11 +62,13 @@ export const MAIL = {
   // 찾기·거름
   searchPlaceholder: '보낸 사람, 제목, 저장소로 메일 찾기',
   searchAria: '메일 찾기',
-  readStateLegend: '읽음 상태',
-  chipAll: '전체',
-  chipUnread: '안 읽음',
-  chipRead: '읽음',
-  chipNeedsYou: '답할 메일',
+  /** 메일함 고르기(왼쪽 목록)의 이름. */
+  boxNav: '메일함',
+  /** 받은 메일 옆 숫자의 설명. */
+  boxUnreadCount: (n: number) => `안 읽음 ${n}개`,
+  /** 목록 위 켜고 끄는 스위치(받은 메일에서만). */
+  unreadOnly: '안 읽은 것만',
+  unreadOnlyTitle: '켜면 안 읽은 메일만 보입니다. 다시 누르면 꺼집니다.',
 
   // 기간·개수
   window: '기간',
@@ -81,9 +83,10 @@ export const MAIL = {
   colSubject: '제목',
   colWhen: '시각',
   noMatch: '지금 찾기나 거름에 맞는 메일이 없습니다.',
-  /** 받은 메일 기본 보기(답할 메일)가 비었을 때. */
-  noneToAnswer:
-    '답할 메일이 없습니다. 읽은 메일과 답한 메일은 「읽음」·「안 읽음」이나 「전체」에서 볼 수 있습니다.',
+  /** 「안 읽은 것만」을 켰는데 안 읽은 메일이 없을 때. */
+  noneUnread: '안 읽은 메일이 없습니다. 「안 읽은 것만」을 끄면 받은 메일이 모두 보입니다.',
+  /** 보관함 맨 위 안내. */
+  archivedNotice: '보관한 메일입니다 — 읽기만 할 수 있고, 보관은 되돌릴 수 없어요.',
   boxEmpty: (box: MailBoxKey, alias: string) =>
     `${ownerOf(alias)} ${BOX_NOUN[box]}이 비어 있습니다.`,
   perProjectEmpty: '이 저장소에는 메일이 없습니다.',
@@ -91,10 +94,9 @@ export const MAIL = {
   // 요약 줄
   synopsisEmpty: (box: MailBoxKey, alias: string) =>
     `${ownerOf(alias)} ${BOX_NOUN[box]}이 비어 있습니다.`,
-  synopsisInboxNeedsYou: (needsYou: number) => `답할 메일 ${needsYou}개.`,
-  synopsisInboxNoneNeedYou: '답할 메일 없음.',
-  synopsisUnread: (box: MailBoxKey, total: number, unread: number) =>
-    `${BOX_NOUN[box]} ${total}개, 안 읽음 ${unread}개.`,
+  /** 받은 메일의 요약 줄 = 위 메뉴 「메일」 숫자와 같은 안 읽음 개수. */
+  synopsisInboxUnread: (unread: number) => `안 읽음 ${unread}개.`,
+  synopsisInboxNoneUnread: '안 읽은 메일 없음.',
   synopsisCount: (box: MailBoxKey, total: number) => `${BOX_NOUN[box]} ${total}개.`,
 
   // 한꺼번에 고르기
@@ -156,6 +158,9 @@ export const MAIL = {
   threadCardOpen: (id: string) => `카드 ${id} 상세 열기`,
   archivedBadge: '보관됨',
   sidePanel: '열어 본 메일',
+  /** 목록과 열어 본 메일 사이 구분선(끌어서 폭 조절). */
+  panelResize: '열어 본 메일 폭 조절',
+  panelResizeTitle: '끌어서 폭 조절 · 두 번 누르면 처음 폭 · ←→ 키로도 조절',
   closePanel: '메일 닫기',
   closePanelTitle: '메일 닫기 · 단축키 Esc',
   actionFailed: (action: MailActionKey): string => ACTION_FAILED[action],

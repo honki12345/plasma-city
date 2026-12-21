@@ -1,12 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { isPoolWorkerSender, selectOperatorActionableUnread } from 'gas-city-dashboard-shared';
+import { selectOperatorActionableUnread } from 'gas-city-dashboard-shared';
 import { formatApiError } from '../api/client';
 import { useCachedData } from '../hooks/useCachedData';
 import { useAttentionModel } from '../attention/context';
 import { attentionDataProps, resourceAttentionSeverity } from '../attention/routeHighlight';
 import { Button } from '../components/Button';
-import { FilterChips } from '../components/FilterChips';
 import { GroupedTable } from '../components/GroupedTable';
 import { ListSearchBar } from '../components/ListSearchBar';
 import { PageHeader } from '../components/PageHeader';
@@ -28,7 +37,11 @@ import {
 import { PriorityButton, PriorityIcon } from '../components/mail/MailPriority';
 import { AddTagButton, TagChip } from '../components/mail/MailTags';
 import { useMailThreadAttrs } from '../hooks/useMailThreadAttrs';
-import { readBrowserStorage, writeBrowserStorage } from '../lib/browserStorage';
+import {
+  readBrowserStorage,
+  removeBrowserStorage,
+  writeBrowserStorage,
+} from '../lib/browserStorage';
 import {
   MAIL_PRIORITIES,
   priorityOf,
@@ -118,45 +131,20 @@ export function newestPerThread(
   return [...newest.values()];
 }
 
-// Mail chips operate on read-state. "Sent" box has no unread concept;
-// the chips still render but their match predicates are box-aware.
-const MAIL_CHIPS: ReadonlyArray<FilterChip<SupervisorMailItem>> = [
-  { id: 'unread', label: MAIL.chipUnread, match: (m) => !m.read },
-  { id: 'read', label: MAIL.chipRead, match: (m) => m.read },
-];
-
-// plasmacity-dashboard-2j8e.5: the operator's "to answer" filter — unread mail
-// minus the pool-worker firehose (the same predicate selectOperatorActionableUnread
-// applies) minus mail the operator already answered in its thread, so the chip
-// surfaces exactly the set the nav badge counts. Operator-only (it is the
-// operator's signal); composed ahead of the read-state chips. Off by default —
-// the inbox opens on 「전체」 (ca-lmf0ir).
-const NEEDS_YOU_CHIP_ID = 'needs-you';
-
-// 「전체」: the no-filter state shown as its own chip, first in the row. It is
-// lit while no other chip is, and pressing it clears the others. It never goes
-// into useListFilters (no chip active already means every row).
-const ALL_CHIP_ID = 'all';
-const ALL_CHIP = { id: ALL_CHIP_ID, label: MAIL.chipAll };
-
-function needsReply(m: SupervisorMailItem, answered: ReadonlySet<string>): boolean {
-  return !m.read && !isPoolWorkerSender(m.from) && !answered.has(m.id);
-}
-
-/**
- * `keepId`: the mail open in the side panel. Marking it read (U or the button)
- * must not pull its row out of the "to answer" list while it is open — the rows
- * below would jump up and read as a scroll (ca-e9jtrp). It leaves the list once
- * the panel closes.
- */
-function needsYouChip(
-  answered: ReadonlySet<string>,
-  keepId: string | null,
-): FilterChip<SupervisorMailItem> {
+// 「안 읽은 것만」 스위치(ca-a8i4rq C안): the one read-state filter left, shown
+// on 받은 메일 only. It rides useListFilters as a chip so search and grouping
+// keep working the same way; it is off whenever the box changes.
+//
+// `keepId`: the mail open in the side panel. Marking it read (U or the button)
+// must not pull its row out of the unread-only list while it is open — the rows
+// below would jump up and read as a scroll (ca-e9jtrp). It leaves the list once
+// the panel closes.
+const UNREAD_CHIP_ID = 'unread';
+function unreadChip(keepId: string | null): FilterChip<SupervisorMailItem> {
   return {
-    id: NEEDS_YOU_CHIP_ID,
-    label: MAIL.chipNeedsYou,
-    match: (m) => m.id === keepId || needsReply(m, answered),
+    id: UNREAD_CHIP_ID,
+    label: MAIL.unreadOnly,
+    match: (m) => m.id === keepId || !m.read,
   };
 }
 
@@ -171,7 +159,9 @@ const MAIL_SEARCH_FIELDS = (m: SupervisorMailItem): ReadonlyArray<string | undef
   m.body.split('\n')[0],
 ];
 
-type MailBox = 'inbox' | 'sent' | 'all';
+/** 왼쪽 메일함(ca-a8i4rq C안): 받은 메일(보관 뺀 전부) · 보관함(읽기만) · 보낸 메일. */
+type MailBox = 'inbox' | 'archived' | 'sent';
+const MAIL_BOXES: ReadonlyArray<MailBox> = ['inbox', 'archived', 'sent'];
 type MailAction = 'archive' | 'read' | 'reply' | 'unread';
 const DEEP_LINK_MAIL_HISTORY_LIMIT: MailHistoryLimit = 1000;
 
@@ -190,10 +180,9 @@ export function MailPage() {
     sessionsUnavailable,
     loadAliases,
   } = useViewingAs();
-  const [box, setBox] = useState<MailBox>(() => (selectedMessageParam === null ? 'inbox' : 'all'));
-  const [historyLimit, setHistoryLimit] = useState<MailHistoryLimit>(() =>
-    selectedMessageParam === null ? DEFAULT_MAIL_HISTORY_LIMIT : DEEP_LINK_MAIL_HISTORY_LIMIT,
-  );
+  const [box, setBox] = useState<MailBox>('inbox');
+  const archivedBox = box === 'archived';
+  const [historyLimit, setHistoryLimit] = useState<MailHistoryLimit>(DEFAULT_MAIL_HISTORY_LIMIT);
   const [historyWindow, setHistoryWindow] = useState<MailHistoryWindow>(
     DEFAULT_MAIL_HISTORY_WINDOW,
   );
@@ -223,10 +212,6 @@ export function MailPage() {
     [items],
   );
   const { party: mailParty } = useAgentNames(mailIdentities);
-  const answered = useMemo<ReadonlySet<string>>(
-    () => new Set(mailData?.answered_ids ?? []),
-    [mailData],
-  );
   // The mailbox this view reads (wire alias), for "unread for me" and the
   // conversation's reply target.
   const owner = useMemo(
@@ -246,8 +231,8 @@ export function MailPage() {
   );
   const unreadThreads = useMemo(() => {
     const keys = new Set<string>();
-    if (box === 'sent') return keys;
-    for (const m of items) if (isUnreadForViewer(m) || (box === 'all' && !m.read)) keys.add(mailThreadKey(m));
+    if (box !== 'inbox') return keys;
+    for (const m of items) if (isUnreadForViewer(m)) keys.add(mailThreadKey(m));
     return keys;
   }, [box, isUnreadForViewer, items]);
   // Conversation urgency and topic tags (plasmacity ca-b69dn · 시안4).
@@ -271,6 +256,16 @@ export function MailPage() {
   const setViewMode = useCallback((mode: MailViewMode) => {
     setViewModeState(mode);
     writeBrowserStorage('localStorage', MAIL_VIEW_STORAGE_KEY, mode, 'MailPage');
+  }, []);
+  // 열어 본 메일 폭(ca-a8i4rq): the divider drags it, this browser keeps it, so
+  // the list always shrinks to the same place when a mail opens. null = the
+  // default width that grows with the window.
+  const [panelWidth, setPanelWidth] = useState<number | null>(readMailPanelWidth);
+  const changePanelWidth = useCallback((width: number | null, commit: boolean) => {
+    setPanelWidth(width);
+    if (!commit) return;
+    if (width === null) removeBrowserStorage('localStorage', MAIL_PANEL_WIDTH_KEY, 'MailPage');
+    else writeBrowserStorage('localStorage', MAIL_PANEL_WIDTH_KEY, String(width), 'MailPage');
   }, []);
   const [collapsedBands, setCollapsedBands] = useState<ReadonlySet<MailPriority>>(
     () => new Set<MailPriority>(['low']),
@@ -340,7 +335,7 @@ export function MailPage() {
   // stream callback stays the same while mails are opened and closed.
   const threadForRef = useRef<SupervisorMailItem | null>(null);
   threadForRef.current = threadFor;
-  /** 옆 창에 열어 둔 메일 — 읽음 처리해도 창을 닫을 때까지 「답할 메일」 목록에 남긴다(ca-e9jtrp). */
+  /** 옆 창에 열어 둔 메일 — 읽음 처리해도 창을 닫을 때까지 「안 읽은 것만」 목록에 남긴다(ca-e9jtrp). */
   const openMailId = threadFor?.id ?? null;
 
   const openThread = useCallback(
@@ -374,17 +369,48 @@ export function MailPage() {
     [historyLimit, viewingAs.alias, operator],
   );
 
+  // A ?message= link opens that mail beside 받은 메일. Mail that is not in this
+  // box (sent mail, another mailbox's mail, archived mail) is looked up once
+  // across every mailbox, then the archive, and opened the same way.
+  const deepLinkLookup = useRef<string | null>(null);
   useEffect(() => {
     if (selectedMessageParam === null) {
       openedMessageParam.current = null;
+      deepLinkLookup.current = null;
       return;
     }
     if (openedMessageParam.current === selectedMessageParam) return;
     const selectedMessage = items.find((mail) => mail.id === selectedMessageParam);
-    if (selectedMessage === undefined) return;
-    openedMessageParam.current = selectedMessageParam;
-    void openThread(selectedMessage);
-  }, [items, openThread, selectedMessageParam]);
+    if (selectedMessage !== undefined) {
+      openedMessageParam.current = selectedMessageParam;
+      void openThread(selectedMessage);
+      return;
+    }
+    if (loading || mailData === undefined || deepLinkLookup.current === selectedMessageParam)
+      return;
+    const wanted = selectedMessageParam;
+    deepLinkLookup.current = wanted;
+    void (async () => {
+      for (const where of ['all', 'archived'] as const) {
+        try {
+          const list = await listSupervisorMail(
+            where,
+            viewingAs.alias,
+            operator,
+            DEEP_LINK_MAIL_HISTORY_LIMIT,
+          );
+          const found = list.items.find((mail) => mail.id === wanted);
+          if (found === undefined) continue;
+          if (openedMessageParam.current === wanted) return;
+          openedMessageParam.current = wanted;
+          void openThread(found);
+          return;
+        } catch {
+          // Try the next place; a link that resolves nowhere just leaves the list.
+        }
+      }
+    })();
+  }, [items, loading, mailData, openThread, operator, selectedMessageParam, viewingAs.alias]);
 
   // Live: a mail.* event (sent, replied, read, archived, deleted) or a bead.*
   // event on a message bead re-reads the list — and with it the needs-you
@@ -635,8 +661,9 @@ export function MailPage() {
         render: (r) => {
           const n = threadCountOf(r);
           return (
-            <span className="whitespace-nowrap">
-              <MailPartyName raw={r.from} className="text-fg-muted" />
+            // 긴 담당 이름은 말줄임(마우스를 올리면 전체 이름) — 폭을 좁혀도 제목 칸이 남게(ca-a8i4rq).
+            <span className="flex max-w-[10rem] items-baseline whitespace-nowrap">
+              <MailPartyName raw={r.from} className="min-w-0 truncate text-fg-muted" />
               {n > 1 && (
                 <span
                   className="ml-1.5 tnum text-label text-fg-faint"
@@ -663,8 +690,13 @@ export function MailPage() {
         render: (r) => (
           <div className="min-w-0">
             <p
-              className={`line-clamp-2 [overflow-wrap:anywhere] ${unreadThreads.has(mailThreadKey(r)) || !r.read ? 'text-fg font-medium' : 'text-fg-muted'}`}
+              className={`line-clamp-2 [overflow-wrap:anywhere] ${unreadThreads.has(mailThreadKey(r)) ? 'text-fg font-medium' : 'text-fg-muted'}`}
             >
+              {r.archived === true && (
+                <span className="mr-2 inline-block rounded-sm border border-rule px-1 text-label text-fg-faint">
+                  {MAIL.archivedBadge}
+                </span>
+              )}
               {r.subject}
             </p>
             <p className="text-label text-fg-faint mt-1 line-clamp-2 [overflow-wrap:anywhere]">
@@ -711,42 +743,39 @@ export function MailPage() {
     [viewingAs.alias, operator.operatorAlias],
   );
 
-  // plasmacity-dashboard-2j8e.5: the operator inbox's needs-you count — the same
-  // selectOperatorActionableUnread the Mail nav badge reads, so the count and
-  // the badge agree on the default operator inbox (the badge's canonical
-  // source). Only meaningful on the operator's own inbox — it is their signal.
-  const needsYou = useMemo(
-    () =>
-      box === 'inbox' && viewingAs.isOperator
-        ? selectOperatorActionableUnread(items).filter((m) => !answered.has(m.id)).length
-        : 0,
-    [answered, box, items, viewingAs.isOperator],
-  );
+  // 받은 메일의 안 읽음 개수(ca-a8i4rq): the operator's is the same
+  // selectOperatorActionableUnread the Mail nav badge counts over the same
+  // inbox, so the summary line, the 받은 메일 number and the badge agree.
+  const inboxUnread = useMemo(() => {
+    if (box !== 'inbox') return 0;
+    return viewingAs.isOperator
+      ? selectOperatorActionableUnread(items).length
+      : items.filter((m) => !m.read).length;
+  }, [box, items, viewingAs.isOperator]);
+  // The number beside 받은 메일 in the box list. While another box is open the
+  // operator's still comes from the badge; another mailbox's is only known on
+  // 받은 메일.
+  const inboxUnreadCount = useMemo<number | null>(() => {
+    if (box === 'inbox') return inboxUnread;
+    return viewingAs.isOperator ? new Set(badgeMailIds).size : null;
+  }, [badgeMailIds, box, inboxUnread, viewingAs.isOperator]);
 
   const synopsis = useMemo(() => {
     if (items.length === 0) return MAIL.synopsisEmpty(box, aliasLabel);
-    const unread = box === 'sent' ? 0 : items.filter((m) => !m.read).length;
-    if (box === 'inbox' && viewingAs.isOperator) {
-      // Only the to-answer count: the same number the nav badge shows.
-      return needsYou > 0 ? MAIL.synopsisInboxNeedsYou(needsYou) : MAIL.synopsisInboxNoneNeedYou;
+    if (box === 'inbox') {
+      return inboxUnread > 0 ? MAIL.synopsisInboxUnread(inboxUnread) : MAIL.synopsisInboxNoneUnread;
     }
-    if (unread > 0) return MAIL.synopsisUnread(box, items.length, unread);
     return MAIL.synopsisCount(box, items.length);
-  }, [box, items, aliasLabel, needsYou, viewingAs.isOperator]);
+  }, [box, items.length, aliasLabel, inboxUnread]);
 
-  // The operator gets the to-answer chip ahead of the read-state chips; other
-  // aliases see read-state only (to-answer is the operator's signal).
   const mailChips = useMemo<ReadonlyArray<FilterChip<SupervisorMailItem>>>(
-    () =>
-      viewingAs.isOperator
-        ? [needsYouChip(answered, openMailId), ...MAIL_CHIPS]
-        : MAIL_CHIPS,
-    [answered, openMailId, viewingAs.isOperator],
+    () => [unreadChip(openMailId)],
+    [openMailId],
   );
 
   // Mail view key includes box so collapsed-project state is independent
-  // between inbox and sent (different mental models). Every box opens on
-  // 「전체」 (no chip active); 「답할 메일」 narrows on demand.
+  // between boxes (different mental models). 받은 메일 opens with 「안 읽은 것만」
+  // off; the switch narrows on demand.
   // Search also matches the shown sender / recipient ("reviewer", "나") and
   // the full name behind it ("inbox.reviewer").
   const mailSearchOf = useCallback(
@@ -767,20 +796,7 @@ export function MailPage() {
     chips: mailChips,
   });
   const { activeChipIds, toggleChip } = filters;
-  const shownActiveChipIds = useMemo<ReadonlySet<string>>(
-    () => (activeChipIds.size === 0 ? new Set([ALL_CHIP_ID]) : activeChipIds),
-    [activeChipIds],
-  );
-  const toggleMailChip = useCallback(
-    (id: string) => {
-      if (id !== ALL_CHIP_ID) {
-        toggleChip(id);
-        return;
-      }
-      for (const active of activeChipIds) toggleChip(active);
-    },
-    [activeChipIds, toggleChip],
-  );
+  const unreadOnly = box === 'inbox' && activeChipIds.has(UNREAD_CHIP_ID);
 
   // One row per conversation: the newest kept mail of each thread stands for it.
   // A tag filter keeps the conversations carrying that tag.
@@ -840,9 +856,9 @@ export function MailPage() {
     [filters],
   );
 
-  // Sent mail has no read-state to manage, so bulk selection is offered only on
-  // inbox / all — the same boxes that surface the read-state chips.
-  const selectable = box !== 'sent';
+  // Bulk read-state marks are offered on 받은 메일 only: sent mail has no
+  // read-state to manage and the archive is read-only.
+  const selectable = box === 'inbox';
   const visibleRows = useMemo(() => threadGroups.flatMap((g) => g.rows), [threadGroups]);
   const selectedCount = useMemo(
     () => visibleRows.reduce((n, r) => (selectedIds.has(r.id) ? n + 1 : n), 0),
@@ -943,8 +959,6 @@ export function MailPage() {
     [attention],
   );
 
-  // Sent box has no unread concept; suppress those chips there.
-  const visibleChips = box === 'sent' ? [] : [ALL_CHIP, ...mailChips];
   const replyDisabled =
     readOnly ||
     threadFor === null ||
@@ -968,7 +982,8 @@ export function MailPage() {
   // 단축키 U: 열어 둔 메일을 읽음 ↔ 안 읽음(Linear처럼 · ca-ksryp). 「읽음 표시」 버튼과 같은 일을 한다.
   // 글을 쓰는 칸 안이거나 새 메일 창이 열려 있거나 이미 처리 중이면 하지 않는다.
   useEffect(() => {
-    if (threadFor === null || composing || readOnly || actionInFlight !== null) return;
+    if (threadFor === null || composing || readOnly || archivedBox || actionInFlight !== null)
+      return;
     const action: MailAction = threadFor.read ? 'unread' : 'read';
     const onKey = (e: KeyboardEvent) => {
       if (!isMarkReadShortcut(e)) return;
@@ -977,7 +992,7 @@ export function MailPage() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [threadFor, composing, readOnly, actionInFlight, runMailAction]);
+  }, [threadFor, composing, readOnly, archivedBox, actionInFlight, runMailAction]);
 
   const replySendKeys = useSendShortcut(() => {
     if (!replyDisabled) void runMailAction('reply');
@@ -1154,29 +1169,26 @@ export function MailPage() {
         />
 
         <div className="flex-1 min-w-0 flex flex-col gap-8 lg:flex-row lg:items-start">
-          <div className="flex-1 min-w-0">
-            <div className="mb-6">
-              <BoxTabs box={box} onChange={setBox} />
-            </div>
-
-            <div className="mb-6 space-y-3">
-              <ListSearchBar
-                value={filters.search}
-                onChange={filters.setSearch}
-                placeholder={MAIL.searchPlaceholder}
-                matchCount={filters.totalMatches}
-                totalCount={items.length}
-                ariaLabel={MAIL.searchAria}
-              />
-              {visibleChips.length > 0 && (
-                <div className="flex items-baseline justify-between gap-4 flex-wrap">
-                  <div className="flex items-baseline gap-4 flex-wrap">
-                    <FilterChips
-                      chips={visibleChips}
-                      activeIds={shownActiveChipIds}
-                      onToggle={toggleMailChip}
-                      legend={MAIL.readStateLegend}
-                    />
+          <div className="flex-1 min-w-0 flex flex-col gap-6 md:flex-row md:items-start">
+            <BoxNav box={box} onChange={setBox} inboxUnread={inboxUnreadCount} />
+            <div className="flex-1 min-w-0">
+              <div className="mb-6 space-y-3">
+                <ListSearchBar
+                  value={filters.search}
+                  onChange={filters.setSearch}
+                  placeholder={MAIL.searchPlaceholder}
+                  matchCount={filters.totalMatches}
+                  totalCount={items.length}
+                  ariaLabel={MAIL.searchAria}
+                />
+                <div className="flex items-center justify-between gap-4 flex-wrap">
+                  <div className="flex items-center gap-4 flex-wrap">
+                    {box === 'inbox' && (
+                      <UnreadOnlySwitch
+                        on={unreadOnly}
+                        onToggle={() => toggleChip(UNREAD_CHIP_ID)}
+                      />
+                    )}
                     {tagFilterChip}
                   </div>
                   <div className="flex items-baseline gap-3 flex-wrap">
@@ -1189,56 +1201,49 @@ export function MailPage() {
                     />
                   </div>
                 </div>
-              )}
-              {visibleChips.length === 0 && (
-                <div className="flex items-baseline justify-end gap-3 flex-wrap">
-                  {tagFilterChip}
-                  {viewSelect}
-                  <MailHistoryControls
-                    limit={historyLimit}
-                    onLimitChange={setHistoryLimit}
-                    onWindowChange={setHistoryWindow}
-                    window={historyWindow}
+                {archivedBox && (
+                  <p
+                    role="note"
+                    className="rounded-sm border border-rule bg-surface-tint px-3 py-2 text-body text-fg-muted"
+                  >
+                    {MAIL.archivedNotice}
+                  </p>
+                )}
+              </div>
+
+              {selectable && visibleRows.length > 0 && (
+                <div className="mb-6">
+                  <MailSelectionBar
+                    selectedCount={selectedCount}
+                    allSelected={allSelected}
+                    onToggleAll={toggleSelectAll}
+                    onMarkRead={() => void runBulkMark(true)}
+                    onMarkUnread={() => void runBulkMark(false)}
+                    bulkInFlight={bulkInFlight}
+                    readOnly={readOnly}
                   />
                 </div>
               )}
+
+              <GroupedTable
+                groups={threadGroups}
+                columns={tableColumns}
+                rowKey={(r) => r.id}
+                onToggleProject={toggleGroup}
+                onRowClick={(r) => void openThread(r)}
+                rowProps={rowProps}
+                emptyMessage={
+                  unreadOnly && filters.search.length === 0 && tagFilter === null
+                    ? MAIL.noneUnread
+                    : filters.search.length > 0 || unreadOnly || tagFilter !== null
+                      ? MAIL.noMatch
+                      : MAIL.boxEmpty(box, aliasLabel)
+                }
+                perProjectEmpty={MAIL.perProjectEmpty}
+                // 긴급도 묶음은 위에서 정한 종류 → 시간 순서를 그대로 쓴다(정렬 없음).
+                initialSort={viewMode === 'time' ? { key: 'created_at', dir: 'desc' } : null}
+              />
             </div>
-
-            {selectable && visibleRows.length > 0 && (
-              <div className="mb-6">
-                <MailSelectionBar
-                  selectedCount={selectedCount}
-                  allSelected={allSelected}
-                  onToggleAll={toggleSelectAll}
-                  onMarkRead={() => void runBulkMark(true)}
-                  onMarkUnread={() => void runBulkMark(false)}
-                  bulkInFlight={bulkInFlight}
-                  readOnly={readOnly}
-                />
-              </div>
-            )}
-
-            <GroupedTable
-              groups={threadGroups}
-              columns={tableColumns}
-              rowKey={(r) => r.id}
-              onToggleProject={toggleGroup}
-              onRowClick={(r) => void openThread(r)}
-              rowProps={rowProps}
-              emptyMessage={
-                filters.search.length === 0 &&
-                tagFilter === null &&
-                filters.activeChipIds.size === 1 &&
-                filters.activeChipIds.has(NEEDS_YOU_CHIP_ID)
-                  ? MAIL.noneToAnswer
-                  : filters.search.length > 0 || filters.activeChipIds.size > 0 || tagFilter !== null
-                    ? MAIL.noMatch
-                    : MAIL.boxEmpty(box, aliasLabel)
-              }
-              perProjectEmpty={MAIL.perProjectEmpty}
-              // 긴급도 묶음은 위에서 정한 종류 → 시간 순서를 그대로 쓴다(정렬 없음).
-              initialSort={viewMode === 'time' ? { key: 'created_at', dir: 'desc' } : null}
-            />
           </div>
 
           {threadFor !== null && (
@@ -1270,25 +1275,29 @@ export function MailPage() {
                   onFilterTag={(t) => setTagFilter(t)}
                 />
               }
+              width={panelWidth}
+              onWidthChange={changePanelWidth}
               actions={
                 <>
-                  <Button
-                    tone="quiet"
-                    size="sm"
-                    title={
-                      readOnly
-                        ? READ_ONLY_CONTROL_TITLE
-                        : threadFor.read
-                          ? MAIL.markUnreadTitle
-                          : MAIL.markReadTitle
-                    }
-                    aria-keyshortcuts="U"
-                    disabled={readOnly || actionInFlight !== null}
-                    onClick={() => void runMailAction(threadFor.read ? 'unread' : 'read')}
-                  >
-                    {threadFor.read ? MAIL.markUnread : MAIL.markRead}
-                    <ShortcutKey keys="U" />
-                  </Button>
+                  {!archivedBox && (
+                    <Button
+                      tone="quiet"
+                      size="sm"
+                      title={
+                        readOnly
+                          ? READ_ONLY_CONTROL_TITLE
+                          : threadFor.read
+                            ? MAIL.markUnreadTitle
+                            : MAIL.markReadTitle
+                      }
+                      aria-keyshortcuts="U"
+                      disabled={readOnly || actionInFlight !== null}
+                      onClick={() => void runMailAction(threadFor.read ? 'unread' : 'read')}
+                    >
+                      {threadFor.read ? MAIL.markUnread : MAIL.markRead}
+                      <ShortcutKey keys="U" />
+                    </Button>
+                  )}
                   <Button
                     tone="quiet"
                     size="sm"
@@ -1301,15 +1310,17 @@ export function MailPage() {
                   >
                     {MAIL_FORWARD.button}
                   </Button>
-                  <Button
-                    tone="quiet"
-                    size="sm"
-                    title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
-                    disabled={readOnly || actionInFlight !== null}
-                    onClick={() => void runMailAction('archive')}
-                  >
-                    {actionInFlight === 'archive' ? MAIL.archiving : MAIL.archive}
-                  </Button>
+                  {!archivedBox && (
+                    <Button
+                      tone="quiet"
+                      size="sm"
+                      title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                      disabled={readOnly || actionInFlight !== null}
+                      onClick={() => void runMailAction('archive')}
+                    >
+                      {actionInFlight === 'archive' ? MAIL.archiving : MAIL.archive}
+                    </Button>
+                  )}
                 </>
               }
             >
@@ -1334,7 +1345,7 @@ export function MailPage() {
                 ) : threadItems.length === 0 ? (
                   <>
                     <ThreadMessage message={threadFor} attentionSeverity={mailSeverity(threadFor)} />
-                    {replyBox}
+                    {!archivedBox && replyBox}
                   </>
                 ) : (
                   // Gmail식: 맨 위 최신 메일(펼침) → 그 밑 답장 칸 → 아래로 이전 메일(접힘, 최신→오래된 순).
@@ -1343,7 +1354,8 @@ export function MailPage() {
                     messages={threadItems}
                     isUnreadForViewer={isUnreadForViewer}
                     severityOf={mailSeverity}
-                    replySlot={replyBox}
+                    // 보관함은 읽기만: 답장 칸을 두지 않는다.
+                    {...(archivedBox ? {} : { replySlot: replyBox })}
                     title={threadFor.subject}
                   />
                 )}
@@ -1405,22 +1417,79 @@ export function MailPage() {
   );
 }
 
-function BoxTabs({ box, onChange }: { box: MailBox; onChange: (b: MailBox) => void }) {
+/**
+ * 왼쪽 메일함 목록(ca-a8i4rq C안): 받은 메일 · 보관함 · 보낸 메일, one picked.
+ * 받은 메일 carries its unread count. Side by side with the list from md up,
+ * one row above it below that.
+ */
+function BoxNav({
+  box,
+  onChange,
+  inboxUnread,
+}: {
+  box: MailBox;
+  onChange: (b: MailBox) => void;
+  inboxUnread: number | null;
+}) {
   return (
-    <div className="flex items-baseline gap-6">
-      {(['inbox', 'sent', 'all'] as MailBox[]).map((b) => (
-        <button
-          key={b}
-          type="button"
-          onClick={() => onChange(b)}
-          className={`text-title transition-colors duration-150 ease-out-quart focus-mark rounded-sm ${
-            box === b ? 'text-fg font-semibold' : 'text-fg-muted hover:text-fg'
-          }`}
-        >
-          {MAIL.boxLabel(b)}
-        </button>
-      ))}
-    </div>
+    <nav aria-label={MAIL.boxNav} className="md:w-36 shrink-0">
+      <ul className="flex gap-1 md:flex-col">
+        {MAIL_BOXES.map((b) => {
+          const active = box === b;
+          const count =
+            b === 'inbox' && inboxUnread !== null && inboxUnread > 0 ? inboxUnread : null;
+          return (
+            <li key={b}>
+              <button
+                type="button"
+                onClick={() => onChange(b)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex w-full items-center justify-between gap-2 rounded-sm px-3 py-1.5 text-left text-body focus-mark ${
+                  active
+                    ? 'bg-fg text-surface font-semibold'
+                    : 'text-fg-muted hover:bg-surface-tint hover:text-fg'
+                }`}
+              >
+                <span>{MAIL.boxLabel(b)}</span>
+                {count !== null && (
+                  <span
+                    className={`tnum rounded-full px-1.5 text-label ${active ? 'bg-surface text-fg' : 'bg-accent text-surface'}`}
+                    title={MAIL.boxUnreadCount(count)}
+                    aria-label={MAIL.boxUnreadCount(count)}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/** 「안 읽은 것만」 켜고 끄는 스위치(받은 메일 목록 위). */
+function UnreadOnlySwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={onToggle}
+      title={MAIL.unreadOnlyTitle}
+      className="inline-flex items-center gap-2 rounded-sm text-body text-fg-muted hover:text-fg focus-mark"
+    >
+      <span
+        aria-hidden="true"
+        className={`relative inline-block h-4 w-7 rounded-full border ${on ? 'border-fg bg-fg' : 'border-rule bg-surface-tint'}`}
+      >
+        <span
+          className={`absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full ${on ? 'left-[0.8rem] bg-surface' : 'left-0.5 bg-fg-faint'}`}
+        />
+      </span>
+      <span className={on ? 'text-fg font-medium' : undefined}>{MAIL.unreadOnly}</span>
+    </button>
   );
 }
 
@@ -1565,9 +1634,52 @@ function normalizeSelectedMessageParam(value: string | null): string | null {
   return clean && clean.length > 0 ? clean : null;
 }
 
+/** 열어 본 메일 폭을 이 브라우저에 기억하는 자리(ca-a8i4rq). */
+const MAIL_PANEL_WIDTH_KEY = 'mail:side-panel-width';
+/** 가장 좁은 폭: 제목·버튼 한 줄이 들어가는 정도. */
+export const MAIL_PANEL_MIN_WIDTH = 420;
+/** 가장 넓은 폭(아주 넓은 창에서도). */
+export const MAIL_PANEL_MAX_WIDTH = 1400;
+/**
+ * 패널을 넓혀도 메일 목록 쪽(왼쪽 메일함 목록 포함)에 남기는 폭 — 보낸 사람·제목·시각이
+ * 한 줄에 읽히는 정도. 아래 lg:max-w-[calc(100%-42rem)](= 640px + 사이 2rem)과 같은 값.
+ */
+export const MAIL_LIST_MIN_WIDTH = 640;
+/** ←→ 키 한 번에 바뀌는 폭. */
+const MAIL_PANEL_KEY_STEP = 32;
+
+/**
+ * The panel width kept inside its bounds: at least MAIL_PANEL_MIN_WIDTH, at
+ * most MAIL_PANEL_MAX_WIDTH and never so wide that the list beside it drops
+ * under MAIL_LIST_MIN_WIDTH (`room` = the width the list and panel share; 0 =
+ * unknown, only the fixed bounds apply).
+ */
+export function clampMailPanelWidth(width: number, room: number): number {
+  const roomMax = room > 0 ? room - MAIL_LIST_MIN_WIDTH : MAIL_PANEL_MAX_WIDTH;
+  const max = Math.max(MAIL_PANEL_MIN_WIDTH, Math.min(MAIL_PANEL_MAX_WIDTH, roomMax));
+  return Math.round(Math.min(max, Math.max(MAIL_PANEL_MIN_WIDTH, width)));
+}
+
+function readMailPanelWidth(): number | null {
+  const got = readBrowserStorage('localStorage', MAIL_PANEL_WIDTH_KEY, 'MailPage');
+  if (got.status !== 'found' || got.value === null) return null;
+  const width = Number(got.value);
+  return Number.isFinite(width) && width > 0 ? clampMailPanelWidth(width, 0) : null;
+}
+
+/** The width the list and the panel share (the row minus its gap). */
+function mailPanelRoom(panel: HTMLElement | null): number {
+  const row = panel?.parentElement;
+  if (row === null || row === undefined) return 0;
+  const gap = Number.parseFloat(getComputedStyle(row).columnGap);
+  return row.clientWidth - (Number.isFinite(gap) ? gap : 0);
+}
+
 /**
  * The opened thread, beside the list instead of over it: the list stays
- * visible (and clickable) while the operator reads and answers.
+ * visible (and clickable) while the operator reads and answers. Opening
+ * another mail swaps the content in place — no open/close motion — and from lg
+ * up the divider on its left edge drags its width (kept by the page).
  */
 function MailSidePanel({
   message,
@@ -1575,6 +1687,8 @@ function MailSidePanel({
   onClose,
   actions,
   attrs,
+  width,
+  onWidthChange,
   children,
 }: {
   message: SupervisorMailItem;
@@ -1583,6 +1697,10 @@ function MailSidePanel({
   actions: ReactNode;
   /** Urgency and tags of the conversation, right under the subject (시안4 ⑤). */
   attrs?: ReactNode;
+  /** Dragged width in px (lg and up), or null for the default width. */
+  width: number | null;
+  /** A new width; `commit` once the drag (or key press) is done, to remember it. */
+  onWidthChange: (width: number | null, commit: boolean) => void;
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -1594,54 +1712,127 @@ function MailSidePanel({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   // Stacked (narrow) layout: bring the opened mail into view.
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (el === null || typeof window.matchMedia !== 'function') return;
     if (window.matchMedia('(min-width: 1024px)').matches) return;
     el.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
   }, [message.id]);
+
+  const [dragging, setDragging] = useState(false);
+  const currentWidth = () => {
+    const shown = ref.current?.getBoundingClientRect().width ?? 0;
+    return shown > 0 ? shown : (width ?? 0);
+  };
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = currentWidth();
+    const room = mailPanelRoom(ref.current);
+    let last = clampMailPanelWidth(startWidth, room);
+    setDragging(true);
+    const prevCursor = document.body.style.cursor;
+    const prevSelect = document.body.style.userSelect;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    // The divider is on the panel's left edge: dragging left widens it.
+    const onMove = (ev: PointerEvent) => {
+      last = clampMailPanelWidth(startWidth + (startX - ev.clientX), room);
+      onWidthChange(last, false);
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      document.body.style.cursor = prevCursor;
+      document.body.style.userSelect = prevSelect;
+      setDragging(false);
+      onWidthChange(last, true);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const step = e.key === 'ArrowLeft' ? MAIL_PANEL_KEY_STEP : -MAIL_PANEL_KEY_STEP;
+    onWidthChange(clampMailPanelWidth(currentWidth() + step, mailPanelRoom(ref.current)), true);
+  };
+
+  const sized = width !== null;
   return (
-    <aside
+    <div
       ref={ref}
-      aria-label={MAIL.sidePanel}
-      className="order-first w-full min-w-0 shrink-0 border-b border-rule pb-6 lg:order-none lg:w-[24rem] xl:w-[clamp(28rem,42%,64rem)] lg:border-b-0 lg:border-l lg:pb-0 lg:pl-6 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+      data-testid="mail-side-panel"
+      style={sized ? ({ '--mail-panel-w': `${width}px` } as CSSProperties) : undefined}
+      className={`relative order-first w-full min-w-0 shrink-0 lg:order-none lg:sticky lg:top-6 ${
+        sized
+          ? 'lg:w-[var(--mail-panel-w)] lg:max-w-[calc(100%-42rem)]'
+          : 'lg:w-[24rem] xl:w-[clamp(28rem,42%,64rem)]'
+      }`}
     >
-      {/* Head (subject · caption · actions · close) stays pinned while the
-          thread scrolls beneath it inside the panel. */}
       <div
-        data-testid="mail-side-panel-head"
-        className="lg:sticky lg:top-0 lg:z-10 bg-surface pb-4 mb-4 border-b border-rule"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={MAIL.panelResize}
+        title={MAIL.panelResizeTitle}
+        aria-valuemin={MAIL_PANEL_MIN_WIDTH}
+        aria-valuemax={MAIL_PANEL_MAX_WIDTH}
+        {...(width !== null ? { 'aria-valuenow': width } : {})}
+        tabIndex={0}
+        onPointerDown={onPointerDown}
+        onKeyDown={onKeyDown}
+        onDoubleClick={() => onWidthChange(null, true)}
+        className="group absolute inset-y-0 left-0 z-20 hidden w-3 -translate-x-1/2 cursor-col-resize justify-center focus-mark lg:flex"
       >
-        <header className="flex items-start justify-between gap-3 mb-3">
-          <div className="min-w-0">
-            <h2 className="text-headline font-semibold text-fg [overflow-wrap:anywhere]">
-              {message.subject}
-            </h2>
-            <p className="text-label text-fg-faint mt-1">{caption}</p>
-            {attrs}
-          </div>
-          {/* 글자 없는 닫기(✕) 버튼은 단축키 Esc를 버튼 밑에 붙인다(ca-e9jtrp 시안 A). */}
-          <div className="shrink-0 flex flex-col items-center gap-1 text-fg-muted">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={MAIL.closePanel}
-              aria-keyshortcuts="Escape"
-              title={MAIL.closePanelTitle}
-              className="inline-flex h-9 w-9 items-center justify-center border border-rule bg-surface text-fg hover:bg-surface-tint focus-mark"
-            >
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M3 3l10 10M13 3L3 13" />
-              </svg>
-            </button>
-            <ShortcutKey keys="Esc" />
-          </div>
-        </header>
-        <div className="flex items-baseline gap-2">{actions}</div>
+        <span
+          aria-hidden="true"
+          className={`h-full w-0.5 ${dragging ? 'bg-accent' : 'bg-transparent group-hover:bg-accent/60 group-focus-visible:bg-accent'}`}
+        />
       </div>
-      {children}
-    </aside>
+      <aside
+        aria-label={MAIL.sidePanel}
+        className="w-full min-w-0 border-b border-rule pb-6 lg:border-b-0 lg:border-l lg:pb-0 lg:pl-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+      >
+        {/* Head (subject · caption · actions · close) stays pinned while the
+            thread scrolls beneath it inside the panel. */}
+        <div
+          data-testid="mail-side-panel-head"
+          className="lg:sticky lg:top-0 lg:z-10 bg-surface pb-4 mb-4 border-b border-rule"
+        >
+          <header className="flex items-start justify-between gap-3 mb-3">
+            <div className="min-w-0">
+              <h2 className="text-headline font-semibold text-fg [overflow-wrap:anywhere]">
+                {message.subject}
+              </h2>
+              <p className="text-label text-fg-faint mt-1">{caption}</p>
+              {attrs}
+            </div>
+            {/* 글자 없는 닫기(✕) 버튼은 단축키 Esc를 버튼 밑에 붙인다(ca-e9jtrp 시안 A). */}
+            <div className="shrink-0 flex flex-col items-center gap-1 text-fg-muted">
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={MAIL.closePanel}
+                aria-keyshortcuts="Escape"
+                title={MAIL.closePanelTitle}
+                className="inline-flex h-9 w-9 items-center justify-center border border-rule bg-surface text-fg hover:bg-surface-tint focus-mark"
+              >
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M3 3l10 10M13 3L3 13" />
+                </svg>
+              </button>
+              <ShortcutKey keys="Esc" />
+            </div>
+          </header>
+          <div className="flex items-baseline gap-2">{actions}</div>
+        </div>
+        {children}
+      </aside>
+    </div>
   );
 }
 
