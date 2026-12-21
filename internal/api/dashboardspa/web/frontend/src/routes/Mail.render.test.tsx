@@ -1459,7 +1459,7 @@ describe('MailPage supervisor reads', () => {
         { name: '무엇이 불편했나', text: '결정 메일만 봐서는 고를 수 없었습니다.' },
         {
           name: '지금 정할 것',
-          text: '보고서 모양을 골라 주세요.',
+          text: 'direct supervisor inbox', // 현재 질문 메일의 제목과 같은 물음
           choices: [
             { name: 'A', text: '문서 한 장', recommended: true },
             { name: 'B', text: '판마다 쌓기' },

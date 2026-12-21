@@ -350,14 +350,15 @@ function versionsWithQuestion(holder: SupervisorBead, pending: PendingQuestion |
   const last = versions[versions.length - 1];
   if (last === undefined || pending === null) return versions;
 
-  // 메일 제목은 보고서의 물음과 다를 수 있다. A/B 같은 글자만으로는 같은 안인지 알 수 없다.
+  // 진행/보류 등 같은 안을 다른 질문에도 쓴다. 물음이 다르면 현재 메일을 별도 칸에 보여 준다.
   const current = last.sections.find((section) => {
     if (!section.name.includes('정할 것') && section.choices.length === 0) return false;
-    const sameQuestion = pending.question !== '' && section.paragraphs.includes(pending.question);
-    if (pending.choices.length === 0) return sameQuestion;
-    return section.choices.length === pending.choices.length && pending.choices.every((choice, i) => {
+    if (pending.question === '' || !section.paragraphs.includes(pending.question)) return false;
+    if (pending.choices.length === 0) return true;
+    if (section.choices.length !== pending.choices.length) return false;
+    return pending.choices.every((choice, i) => {
       const saved = section.choices[i];
-      return saved?.name === choice.name && (choice.text === '' ? sameQuestion : saved.text === choice.text);
+      return saved?.name === choice.name && (choice.text === '' || saved.text === choice.text);
     });
   });
   for (const section of last.sections) {

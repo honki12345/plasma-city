@@ -108,13 +108,29 @@ describe('buildRequestReport', () => {
   it('keeps the written question and images once when the mail repeats its choices', () => {
     const req = bead('ca-req', { 'report.v1': JSON.stringify(V1) });
     const page = buildRequestReport(req, [], {
-      question: '보고서 모양 고르기', choices: V1.sections[1]?.choices ?? [], images: [],
+      question: '보고서 모양을 골라 주세요.', choices: V1.sections[1]?.choices ?? [], images: [],
     });
     const sections = page.versions[0]?.sections ?? [];
     expect(sections).toHaveLength(2);
     expect(sections[pendingSectionIndex(sections)]).toMatchObject({
       pending: true, images: V1.sections[1]?.images, paragraphs: ['보고서 모양을 골라 주세요.'],
     });
+  });
+
+  it('does not use identical choices as proof that two questions are the same', () => {
+    const choices = [
+      { name: 'A', text: '진행', recommended: true },
+      { name: 'B', text: '보류', recommended: false },
+    ];
+    const old = { name: '정할 것', text: '시안 작업을 시작할까요?', choices, images: ['old.png'] };
+    const req = bead('ca-req', { 'report.v1': JSON.stringify({ sections: [old] }) });
+    const question = '운영 배포를 시작할까요?';
+    const page = buildRequestReport(req, [], { question, choices, images: ['current.png'] });
+    const sections = page.versions[0]?.sections ?? [];
+    expect(sections[pendingSectionIndex(sections)]).toMatchObject({
+      paragraphs: [question], images: ['current.png'], choices, pending: true,
+    });
+    expect(sections[0]).toMatchObject({ name: '이전 질문', paragraphs: [old.text] });
   });
 
   it.each([
