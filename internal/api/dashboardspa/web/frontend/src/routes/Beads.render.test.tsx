@@ -159,6 +159,35 @@ describe('BeadsPage supervisor reads', () => {
   });
 });
 
+describe('BeadsPage 내 차례 on a bead with no request (ca-y1mxzx)', () => {
+  it('marks the folded loose line instead of a second line for the same card', async () => {
+    renderPage('/beads', [
+      contributor('beads', [
+        {
+          id: 'beads:td-loose-1:ready-unclaimed',
+          domain: 'beads',
+          severity: 'watch',
+          title: 'td-loose-1 맡은 담당 없음',
+          href: '/beads?bead=td-loose-1',
+        },
+      ]),
+    ]);
+
+    const looseToggle = await screen.findByRole('button', {
+      name: new RegExp(BEADS.looseTitle),
+    });
+    // The card is shown once — inside the folded line — and that line says so.
+    expect(within(looseToggle).getByText(BEADS.looseNeedsYou(1))).toBeTruthy();
+    expect(screen.queryByText(/td-loose-1 맡은 담당 없음/)).toBeNull();
+    expect(screen.queryAllByText(BEADS.needsYou)).toHaveLength(0);
+    // The header counts it like the menu badge does.
+    expect(screen.getByText(/내 차례 1\./)).toBeTruthy();
+    fireEvent.click(looseToggle);
+    const box = (await screen.findByTitle(BEADS.selectTitle('td-loose-1'))).closest('li');
+    expect(box?.getAttribute('data-attention-severity')).toBe('watch');
+  });
+});
+
 function renderPage(
   path = '/beads',
   contributors: readonly AttentionContributor[] = [],
@@ -285,8 +314,9 @@ function beadListForQuery(type: string | null): { items: SupervisorBead[]; total
           status: 'open',
           issue_type: 'bug',
         }),
+        bead({ id: 'td-loose-1', title: 'loose bead on no request' }),
       ],
-      total: 3,
+      total: 4,
     };
   }
   if (type === 'bug') {
@@ -319,7 +349,12 @@ function bead(overrides: Partial<SupervisorBead>): SupervisorBead {
 }
 
 function beadFetches(): FetchCall[] {
-  return fetchCalls.filter((call) => call.path === '/v0/city/test-city/beads');
+  return fetchCalls.filter(
+    (call) =>
+      call.path === '/v0/city/test-city/beads' &&
+      call.query.get('type') !== 'convoy' &&
+      !call.query.has('metadata'),
+  );
 }
 
 function jsonResponse(payload: unknown, init: ResponseInit = {}): Response {

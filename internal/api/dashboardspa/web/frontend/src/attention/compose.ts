@@ -26,6 +26,12 @@ export interface AttentionItem {
   actionable?: boolean;
   updatedAt?: string;
   /**
+   * Other bead ids this item stands for besides the one in `href` — the run
+   * root of a decision step, or the cards of the same request whose items were
+   * folded into this one (ca-y1mxzx: one request, one 내 차례 entry).
+   */
+  relatedIds?: readonly string[];
+  /**
    * Freshness of the source this item was derived from, mirroring
    * AlertItem.provenance. Carried on `unavailable` items so a badge fed from a
    * stale cache read can be marked stale rather than rendered as live truth.

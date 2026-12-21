@@ -14,7 +14,7 @@ import {
 import { supervisorEventSignal } from '../supervisor/eventSignals';
 import type { TypedEventStreamEnvelope } from 'gas-city-dashboard-shared/pc-supervisor';
 import { listAgentPendingInteractions } from '../supervisor/agentPending';
-import { listSupervisorBeads } from '../supervisor/beadReads';
+import { listSupervisorBeads, listSupervisorConvoys } from '../supervisor/beadReads';
 import {
   SupervisorApiError,
   supervisorApi,
@@ -256,7 +256,7 @@ export async function fetchBeadsAttention(
   signal?: AbortSignal,
 ): Promise<BeadsAttentionFacts> {
   if (cityName === null) return { decisionLabel };
-  // Four independent reads: the general bead list (capped), two dedicated
+  // Five independent reads: the general bead list (capped), two dedicated
   // label+status-filtered queues — the mayor-decision queue and the escalation
   // queue — and the session list for the stalled-in-progress check (gp-6xd).
   // The queues bypass the general list's pc:-label filter and are always
@@ -273,6 +273,7 @@ export async function fetchBeadsAttention(
       listDecisionBeads(cityName, decisionLabel, signal),
       listEscalationBeads(cityName, signal),
       listCitySessions(cityName),
+      listSupervisorConvoys({ city: cityName, ...(signal === undefined ? {} : { signal }) }),
     ] as const);
   throwIfAborted(signal);
   let reads = await read();
@@ -284,7 +285,7 @@ export async function fetchBeadsAttention(
     reads = await read();
     throwIfAborted(signal);
   }
-  const [list, decisions, escalations, sessions] = reads;
+  const [list, decisions, escalations, sessions, convoys] = reads;
   const facts: BeadsAttentionFacts = { nowMs: Date.now(), decisionLabel };
   const cityUnavailable = reads.find(isCityUnavailableRead);
   if (cityUnavailable !== undefined && cityUnavailable.status === 'rejected') {
@@ -319,6 +320,11 @@ export async function fetchBeadsAttention(
   // rather than raising false stalled alerts or a fourth error identity.
   if (sessions.status === 'fulfilled' && sessions.value.partial !== true) {
     facts.sessions = sessions.value.items ?? [];
+  }
+  // Convoys only tie a continued request to its run (one 내 차례 per request);
+  // a failed read just leaves that request counted per run.
+  if (convoys.status === 'fulfilled') {
+    facts.convoys = convoys.value;
   }
   return facts;
 }

@@ -13,6 +13,8 @@ import { FakeEventSource, fakeEventSources } from '../test/fakeEventSource';
 
 const PROJECT = 'plasmacity';
 const beadQueries: URLSearchParams[] = [];
+const convoyQueries: URLSearchParams[] = [];
+const closedRequestQueries: URLSearchParams[] = [];
 const supervisorWrites: Array<{
   method: string;
   path: string;
@@ -29,6 +31,8 @@ let sampleOverrides: Partial<SupervisorBead> = {};
 beforeEach(() => {
   setActiveCity('test-city');
   beadQueries.length = 0;
+  convoyQueries.length = 0;
+  closedRequestQueries.length = 0;
   agentFixture = null;
   sessionFixture = null;
   sessionReads = 0;
@@ -44,7 +48,11 @@ beforeEach(() => {
       const url = parsedUrl(input);
       const method = requestMethod(input, init);
       if (url.pathname === '/v0/city/test-city/beads' && method === 'GET') {
-        beadQueries.push(url.searchParams);
+        // The convoy read (ca-y1mxzx) is its own small query; keep the board
+        // reads separate so their counts stay exact.
+        if (url.searchParams.get('type') === 'convoy') convoyQueries.push(url.searchParams);
+        else if (url.searchParams.has('metadata')) closedRequestQueries.push(url.searchParams);
+        else beadQueries.push(url.searchParams);
         return jsonResponse(beadListPayload(url.searchParams.has('type') ? [] : [sampleBead()]));
       }
       if (url.pathname === '/v0/city/test-city/beads' && method === 'POST') {
@@ -176,6 +184,28 @@ describe('BeadsPage', () => {
     expect(inProgressLeg?.has('type')).toBe(false);
   });
 
+  it('reads the open input convoys once to tie a continued request to its run', async () => {
+    renderPage();
+
+    await showSampleBead();
+    await waitFor(() => expect(convoyQueries.length).toBe(1));
+    expect(convoyQueries[0]?.get('status')).toBe('open');
+    expect(convoyQueries[0]?.has('all')).toBe(false);
+  });
+
+  it('offers request-level 진행 중 · 끝남 controls instead of bead statuses', async () => {
+    renderPage();
+
+    await showSampleBead();
+    const active = screen.getByRole('button', { name: /^진행 중/ });
+    expect(active.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: /^끝남/ }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+    expect(screen.queryByRole('button', { name: beadStatusLabel('blocked') })).toBeNull();
+    expect(screen.queryByRole('button', { name: beadStatusLabel('open') })).toBeNull();
+  });
+
   it('refetches with all=true when the operator activates the closed status control', async () => {
     renderPage();
 
@@ -185,7 +215,7 @@ describe('BeadsPage', () => {
       expect(query.has('all')).toBe(false);
     }
 
-    fireEvent.click(screen.getByRole('button', { name: beadStatusLabel('closed') }));
+    fireEvent.click(screen.getByRole('button', { name: /^끝남/ }));
 
     // Activating `closed` flips the data scope, forcing exactly one fresh
     // read (window + in-progress leg) whose window now carries all=true
@@ -194,13 +224,18 @@ describe('BeadsPage', () => {
     await waitFor(() => expect(beadQueries.length).toBe(4));
     const closedQuery = beadQueries.at(-2);
     expect(closedQuery?.get('all')).toBe('true');
+    // 끝남 also reads the finished request cards whole (ca-y1mxzx): the
+    // closed window is mostly run steps.
+    await waitFor(() => expect(closedRequestQueries.length).toBe(1));
+    expect(closedRequestQueries[0]?.get('status')).toBe('closed');
+    expect(closedRequestQueries[0]?.get('metadata')).toBe('intake.source=입구창');
     expect(closedQuery?.has('type')).toBe(false);
     expect(beadQueries.at(-1)?.has('all')).toBe(false);
 
     // Deactivating `closed` must revert to an open-only fetch — otherwise the
     // chip would read inactive while the board silently keeps scanning closed
     // history (the showClosed/chip desync this dual-state wiring must avoid).
-    fireEvent.click(screen.getByRole('button', { name: beadStatusLabel('closed') }));
+    fireEvent.click(screen.getByRole('button', { name: /^끝남/ }));
     await waitFor(() => expect(beadQueries.length).toBe(6));
     const reopenedQuery = beadQueries.at(-2);
     expect(reopenedQuery?.has('all')).toBe(false);

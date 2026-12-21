@@ -16,6 +16,8 @@ import {
   type BeadAttentionSession,
 } from './beadsNeedingAttention';
 import { elapsedSince, formatElapsed } from './elapsed';
+import { collapseByRequest } from './requestAttention';
+import { groupBeads, groupKeyIndex } from '../lib/beadGroups';
 import { runDetailHref } from '../supervisor/runHref';
 import { agentNeedsYouReasonLabel } from './agentNeedsYou';
 import { ATTENTION } from '../lib/ko/attention';
@@ -78,6 +80,12 @@ export interface AgentsAttentionFacts {
 
 export interface BeadsAttentionFacts {
   items?: readonly Bead[];
+  /**
+   * Open `convoy` beads (ca-y1mxzx). A continued request (`<id>.2`) is tied to
+   * its run only through the run's input convoy, so these let the badge count
+   * the request once. Optional: without them a continued request may count twice.
+   */
+  convoys?: readonly Bead[];
   /** Internal marker: the shared city-readiness boundary rejected this cohort. */
   cityUnavailable?: boolean;
   /**
@@ -423,8 +431,9 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
       }),
     );
   }
+  const beadItems: AttentionItem[] = [];
   for (const decision of facts.decisions ?? []) {
-    items.push(mayorDecisionAttention(decision));
+    beadItems.push(mayorDecisionAttention(decision));
   }
   const nowMs = facts.nowMs ?? Date.now();
   // plasmacity-dashboard-2j8e.3: the Beads badge counts exactly the ready-unclaimed
@@ -446,7 +455,7 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
     nowMs,
   )) {
     const builder = row.severity === 'attention' ? domainAttention : domainWatch;
-    items.push(
+    beadItems.push(
       builder('beads', {
         id: `beads:${row.beadId}:${row.reason}`,
         title: `${row.beadId} ${beadAttentionWord(row.reason)}`,
@@ -456,6 +465,15 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
       }),
     );
   }
+  // ca-y1mxzx: one request, one entry — the decision on a step card and the
+  // hold on its request card are the same 내 차례, so the badge counts requests
+  // (the 카드 tab lists one row per request too).
+  const known = new Map<string, Bead>();
+  for (const bead of [...(facts.items ?? []), ...(facts.decisions ?? [])]) known.set(bead.id, bead);
+  const keyOfBead = groupKeyIndex(groupBeads(facts.items ?? [], facts.convoys ?? []).groups);
+  items.push(
+    ...collapseByRequest(beadItems, (beadId) => keyOfBead(known.get(beadId) ?? { id: beadId })),
+  );
   return items;
 }
 
@@ -490,12 +508,15 @@ function isMayorDecision(bead: Bead, decisionLabel: string): boolean {
  */
 function mayorDecisionAttention(bead: Bead): AttentionItem {
   const decide = bead.metadata?.[DECISION_DECIDE_META_KEY];
+  // The run root lets a page place a decision step that is outside its list.
+  const root = bead.metadata?.['pc.root_bead_id']?.trim() ?? '';
   return domainAttention('beads', {
     id: `beads:${bead.id}:mayor-decision`,
     title: bead.title,
     href: beadHref(bead.id),
     updatedAt: bead.updated_at ?? bead.created_at,
     ...(decide !== undefined && decide.trim().length > 0 ? { summary: decide } : {}),
+    ...(root.length > 0 && root !== bead.id ? { relatedIds: [root] } : {}),
   });
 }
 
