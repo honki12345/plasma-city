@@ -48,7 +48,7 @@ func (c *runTargetRoutedToBackfillCheck) collect() (targets []backfillTarget, sk
 	scopes := []struct{ label, path string }{{"city", c.cityPath}}
 	if c.cfg != nil {
 		for _, rig := range c.cfg.Rigs {
-			if rig.Suspended || strings.TrimSpace(rig.Path) == "" {
+			if rig.Suspended || !rigOwnsBeadStore(rig) {
 				continue
 			}
 			scopes = append(scopes, struct{ label, path string }{"rig " + rig.Name, rig.Path})

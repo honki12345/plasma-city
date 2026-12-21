@@ -809,6 +809,14 @@ func planMigrateProxiedScopes(cityPath string, selected []string) ([]migrateProx
 		if len(want) > 0 && !want[rig.Name] {
 			continue
 		}
+		if !rigOwnsBeadStore(rig) {
+			// beads = "city": no store of its own; its beads move with the
+			// city scope above.
+			if want[rig.Name] {
+				return nil, fmt.Errorf("rig %s keeps its beads in the city store (beads = \"city\"); migrate the city instead", rig.Name)
+			}
+			continue
+		}
 		matched[rig.Name] = true
 		scope := migrateProxiedScope{
 			Label:  "rig:" + rig.Name,
