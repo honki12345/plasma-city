@@ -123,6 +123,18 @@ export const MAIL = {
   markReadTitle: '읽음 표시 · 단축키 U',
   markUnreadTitle: '안 읽음 표시 · 단축키 U',
   bulkFailed: (read: boolean) => (read ? '한꺼번에 읽음 표시 실패' : '한꺼번에 안 읽음 표시 실패'),
+  /** 「모두 고르기」 옆: 끝 메일만 고르기(ca-9tahz5 B안). 대화 한 줄은 맨 끝 메일 머리말로 본다. */
+  selectClosing: (n: number) => `[완료]·[닫음]만 고르기 ${n}`,
+  selectClosingAria: '[완료]·[닫음] 메일만 고르기',
+  selectClosingTitle: '끝난 메일([완료]·[닫음])만 고릅니다 · 대화는 맨 끝 메일의 머리말로 봅니다',
+  /** 「읽음 표시」 옆: 고른 메일 묶어서 보관. 보관은 되돌릴 수 없어 한 번 더 확인한다. */
+  bulkArchive: '보관',
+  bulkArchiveTitle: '고른 메일을 보관함으로 옮깁니다 · 되돌릴 수 없어 한 번 더 확인합니다',
+  bulkArchiveConfirm: (n: number) => `고른 ${n}개를 보관할까요? 되돌릴 수 없어요.`,
+  bulkArchiveConfirmYes: '보관 확인',
+  bulkArchiveCancel: '취소',
+  bulkArchiving: '보관하는 중',
+  bulkArchiveFailed: '한꺼번에 보관 실패',
 
   // 대화 창
   threadTitle: '대화',
