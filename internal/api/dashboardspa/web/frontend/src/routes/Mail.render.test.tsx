@@ -1469,6 +1469,45 @@ describe('MailPage conversation urgency and topic tags (plasmacity ca-b69dn)', (
   });
 });
 
+describe('MailPage default order inside an urgency band (ca-q7a44b)', () => {
+  beforeEach(() => {
+    // Newest first by time: 완료 → 알림 → 조사 결과 → Re: 질문 → 결정(oldest).
+    extraInboxMail.push(
+      { id: 'k-done', subject: '[완료] done report', created_at: '2026-06-01T12:05:00Z', thread_id: 'k-done' },
+      { id: 'k-note', subject: '[알림] heads up', created_at: '2026-06-01T12:04:00Z', thread_id: 'k-note' },
+      { id: 'k-find', subject: '[조사 결과] findings', created_at: '2026-06-01T12:03:00Z', thread_id: 'k-find' },
+      { id: 'k-ask', subject: 'Re: [질문] which repo', created_at: '2026-06-01T12:02:00Z', thread_id: 'k-ask' },
+      { id: 'k-dec', subject: '[결정] pick a design', created_at: '2026-06-01T12:01:00Z', thread_id: 'k-dec' },
+    );
+  });
+
+  const order = ['[결정] pick a design', 'Re: [질문] which repo', '[조사 결과] findings', '[알림] heads up', '[완료] done report'];
+  const rowIndexOf = (subject: string) =>
+    screen.getAllByRole('row').findIndex((r) => within(r).queryByText(subject) !== null);
+
+  it('puts 결정 on top and 완료 at the bottom of the band; 「시간」 header switches to newest first', async () => {
+    renderMailPage();
+    await screen.findByText('[완료] done report');
+    const kindOrder = order.map(rowIndexOf);
+    expect(kindOrder.every((i) => i >= 0)).toBe(true);
+    expect([...kindOrder].sort((a, b) => a - b)).toEqual(kindOrder);
+    // 완료 sits below every other row of the band (fixture mail without a kind too).
+    expect(rowIndexOf('[완료] done report')).toBe(screen.getAllByRole('row').length - 1);
+
+    fireEvent.click(screen.getByRole('button', { name: MAIL.colWhen }));
+    const timeOrder = [...order].reverse().map(rowIndexOf);
+    expect([...timeOrder].sort((a, b) => a - b)).toEqual(timeOrder);
+  });
+
+  it('시간순 view stays newest first', async () => {
+    window.localStorage.setItem('mail:view-mode', 'time');
+    renderMailPage();
+    await screen.findByText('[완료] done report');
+    const timeOrder = [...order].reverse().map(rowIndexOf);
+    expect([...timeOrder].sort((a, b) => a - b)).toEqual(timeOrder);
+  });
+});
+
 /** A mailbox tab — 「전체」 is also a read-state chip, which carries aria-pressed. */
 async function mailBoxTab(name: string): Promise<HTMLElement> {
   const buttons = await screen.findAllByRole('button', { name });

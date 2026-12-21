@@ -49,6 +49,7 @@ import { useListFilters, type FilterChip } from '../hooks/useListFilters';
 import { useGcEventRefresh } from '../hooks/useGcEvents';
 import { isMailEvent, LIVE_COALESCE_MS, MAIL_EVENT_PREFIXES } from '../hooks/liveRefresh';
 import { mailProject } from '../hooks/projectOf';
+import { compareMailKindThenNewest } from '../lib/mailKind';
 import { formatRelative } from '../hooks/time';
 import { MAIL, MAIL_FORWARD, MAIL_PRIORITY, MAIL_TAGS } from '../lib/ko/mail';
 import {
@@ -681,6 +682,8 @@ export function MailPage() {
         label: MAIL.colWhen,
         sortable: true,
         sortValue: (r) => r.created_at,
+        // 「시간」 머리를 처음 누르면 최신이 위인 순수 시간순(머리말 종류 순서를 끔).
+        firstSortDir: 'desc',
         render: (r) => (
           <span className="tnum text-fg-muted">{formatRelative(r.created_at, now)}</span>
         ),
@@ -784,11 +787,16 @@ export function MailPage() {
   );
   // 긴급도로 묶기(default): one band per level, top to bottom, empty bands hidden,
   // 낮음 folded at first. 시간순 keeps the plain list.
+  // Inside a band the default order is subject kind → time (ca-q7a44b A안):
+  // [결정]·[판단 요청] → [질문] → [문제 발견] → [조사 결과] → 그 밖 → [완료], newest first
+  // within a kind. Clicking a column header (「시간」 etc.) replaces it with that sort.
   const threadGroups = useMemo(() => {
     if (viewMode === 'time') return projectGroups;
     const rows = projectGroups.flatMap((g) => g.rows);
     return MAIL_PRIORITIES.map((p) => {
-      const bandRows = rows.filter((r) => priorityOf(attrsOf(r)) === p);
+      const bandRows = rows
+        .filter((r) => priorityOf(attrsOf(r)) === p)
+        .sort(compareMailKindThenNewest);
       return {
         project: MAIL_PRIORITY.band(p),
         projectKey: `priority:${p}`,
@@ -1211,7 +1219,8 @@ export function MailPage() {
                     : MAIL.boxEmpty(box, aliasLabel)
               }
               perProjectEmpty={MAIL.perProjectEmpty}
-              initialSort={{ key: 'created_at', dir: 'desc' }}
+              // 긴급도 묶음은 위에서 정한 종류 → 시간 순서를 그대로 쓴다(정렬 없음).
+              initialSort={viewMode === 'time' ? { key: 'created_at', dir: 'desc' } : null}
             />
           </div>
 
