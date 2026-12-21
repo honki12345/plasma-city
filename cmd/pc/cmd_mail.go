@@ -1709,20 +1709,25 @@ deleted in a single batch round-trip.`,
 }
 
 func newMailThreadCmd(stdout, stderr io.Writer) *cobra.Command {
-	var jsonOut bool
+	var jsonOut, includeArchived bool
 	cmd := &cobra.Command{
 		Use:   "thread <id>",
 		Short: "List all messages in a thread",
-		Long:  `Show all messages sharing a thread ID or message ID, ordered by time.`,
-		Args:  cobra.ArbitraryArgs,
+		Long: `Show all messages sharing a thread ID or message ID, ordered by time.
+
+By default only open (not archived) messages are listed. With --all, archived
+messages are kept too and marked (JSON "archived": true), so a reader sees the
+whole conversation — including replies the recipient already archived.`,
+		Args: cobra.ArbitraryArgs,
 		RunE: func(_ *cobra.Command, args []string) error {
-			if cmdMailThreadWithJSON(args, jsonOut, stdout, stderr) != 0 {
+			if cmdMailThreadWithOptions(args, mailThreadOptions{JSON: jsonOut, IncludeArchived: includeArchived}, stdout, stderr) != 0 {
 				return errExit
 			}
 			return nil
 		},
 	}
 	cmd.Flags().BoolVar(&jsonOut, "json", false, "emit JSON result")
+	cmd.Flags().BoolVarP(&includeArchived, "all", "a", false, "include archived messages (marked archived)")
 	return cmd
 }
 
@@ -2567,12 +2572,20 @@ func doMailDeleteManyJSON(mp mail.Provider, rec events.Recorder, ids []string, j
 	return exit
 }
 
-func cmdMailThreadWithJSON(args []string, jsonOut bool, stdout, stderr io.Writer) int {
+// mailThreadOptions controls pc mail thread output.
+type mailThreadOptions struct {
+	JSON bool
+	// IncludeArchived keeps archived (closed) messages when the provider can
+	// (mail.ArchivedThreader), each marked Archived.
+	IncludeArchived bool
+}
+
+func cmdMailThreadWithOptions(args []string, opts mailThreadOptions, stdout, stderr io.Writer) int {
 	mp, code := openCityMailProvider(stderr, "pc mail thread")
 	if mp == nil {
 		return code
 	}
-	return doMailThreadWithJSON(mp, args, jsonOut, stdout, stderr)
+	return doMailThreadWithOptions(mp, args, opts, stdout, stderr)
 }
 
 // doMailThread shows all messages in a thread.
@@ -2581,6 +2594,11 @@ func doMailThread(mp mail.Provider, args []string, stdout, stderr io.Writer) int
 }
 
 func doMailThreadWithJSON(mp mail.Provider, args []string, jsonOut bool, stdout, stderr io.Writer) int {
+	return doMailThreadWithOptions(mp, args, mailThreadOptions{JSON: jsonOut}, stdout, stderr)
+}
+
+func doMailThreadWithOptions(mp mail.Provider, args []string, opts mailThreadOptions, stdout, stderr io.Writer) int {
+	jsonOut := opts.JSON
 	if len(args) < 1 {
 		fmt.Fprintln(stderr, "pc mail thread: missing thread or message ID") //nolint:errcheck // best-effort stderr
 		return 1
@@ -2591,7 +2609,15 @@ func doMailThreadWithJSON(mp mail.Provider, args []string, jsonOut bool, stdout,
 		return 1
 	}
 
-	msgs, err := mp.Thread(id)
+	var (
+		msgs []mail.Message
+		err  error
+	)
+	if at, ok := mp.(mail.ArchivedThreader); ok && opts.IncludeArchived {
+		msgs, err = at.ThreadWithArchived(id)
+	} else {
+		msgs, err = mp.Thread(id)
+	}
 	if err != nil {
 		fmt.Fprintf(stderr, "pc mail thread: %v\n", err) //nolint:errcheck // best-effort stderr
 		return 1
@@ -2623,6 +2649,9 @@ func doMailThreadWithJSON(mp mail.Provider, args []string, jsonOut bool, stdout,
 		readStr := " "
 		if m.Read {
 			readStr = "✓"
+		}
+		if m.Archived {
+			readStr += " (archived)"
 		}
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", m.ID, m.From, m.To, m.Subject, //nolint:errcheck // best-effort stdout
 			m.CreatedAt.Format("2006-01-02 15:04"), readStr)
