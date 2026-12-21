@@ -1919,9 +1919,11 @@ describe('MailPage 끝 메일만 고르기·묶어서 보관 (ca-9tahz5 B안)', 
     await screen.findByText('[완료] done report');
 
     fireEvent.click(checkbox('direct supervisor inbox'));
-    const pick = screen.getByRole('button', { name: MAIL.selectClosingAria });
-    expect(pick.textContent).toBe(MAIL.selectClosing(2));
+    const pick = screen.getByRole('checkbox', { name: MAIL.selectClosingAria }) as HTMLInputElement;
+    expect(pick.closest('label')?.textContent).toBe(MAIL.selectClosing(2));
+    expect(pick.checked).toBe(false);
     fireEvent.click(pick);
+    expect(pick.checked).toBe(true);
 
     expect(screen.getByText(MAIL.selected(2))).toBeTruthy();
     expect(checkbox('[완료] done report').checked).toBe(true);
@@ -1930,10 +1932,32 @@ describe('MailPage 끝 메일만 고르기·묶어서 보관 (ca-9tahz5 B안)', 
     expect(checkbox('direct supervisor inbox').checked).toBe(false);
   });
 
+  it('is a checkbox like 모두 고르기: unticking clears, changing the pick unticks it (ca-cg84hm)', async () => {
+    pushClosingMail();
+    renderMailPage();
+    await screen.findByText('[완료] done report');
+
+    const pick = screen.getByRole('checkbox', { name: MAIL.selectClosingAria }) as HTMLInputElement;
+    fireEvent.click(pick);
+    expect(pick.checked).toBe(true);
+
+    // Adding another row makes the selection more than the closing mail: no tick.
+    fireEvent.click(checkbox('[알림] heads up'));
+    expect(pick.checked).toBe(false);
+    fireEvent.click(checkbox('[알림] heads up'));
+    expect(pick.checked).toBe(true);
+
+    fireEvent.click(pick);
+    expect(pick.checked).toBe(false);
+    expect(checkbox('[완료] done report').checked).toBe(false);
+    expect(checkbox('Re: [닫음] duplicate request').checked).toBe(false);
+    expect(screen.queryByText(/개 고름/)).toBeNull();
+  });
+
   it('hides the closing pick when no row is [완료]·[닫음]', async () => {
     renderMailPage();
     await screen.findByText('direct supervisor inbox');
-    expect(screen.queryByRole('button', { name: MAIL.selectClosingAria })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: MAIL.selectClosingAria })).toBeNull();
   });
 
   it('archives the selected conversations after one more confirm', async () => {
@@ -1941,7 +1965,7 @@ describe('MailPage 끝 메일만 고르기·묶어서 보관 (ca-9tahz5 B안)', 
     renderMailPage();
     await screen.findByText('[완료] done report');
 
-    fireEvent.click(screen.getByRole('button', { name: MAIL.selectClosingAria }));
+    fireEvent.click(screen.getByRole('checkbox', { name: MAIL.selectClosingAria }));
     fireEvent.click(screen.getByRole('button', { name: MAIL.bulkArchive }));
     // Archive cannot be undone: nothing is written before the confirm.
     expect(screen.getByText(MAIL.bulkArchiveConfirm(2))).toBeTruthy();
@@ -1974,7 +1998,7 @@ describe('MailPage 끝 메일만 고르기·묶어서 보관 (ca-9tahz5 B안)', 
     renderMailPage();
     await screen.findByText('[완료] done report');
 
-    fireEvent.click(screen.getByRole('button', { name: MAIL.selectClosingAria }));
+    fireEvent.click(screen.getByRole('checkbox', { name: MAIL.selectClosingAria }));
     fireEvent.click(screen.getByRole('button', { name: MAIL.bulkArchive }));
     fireEvent.click(screen.getByRole('button', { name: MAIL.bulkArchiveCancel }));
 
@@ -1988,7 +2012,7 @@ describe('MailPage 끝 메일만 고르기·묶어서 보관 (ca-9tahz5 B안)', 
     renderMailPage('/mail', { readOnly: true });
     await screen.findByText('[완료] done report');
 
-    fireEvent.click(screen.getByRole('button', { name: MAIL.selectClosingAria }));
+    fireEvent.click(screen.getByRole('checkbox', { name: MAIL.selectClosingAria }));
     expect(
       (screen.getByRole('button', { name: MAIL.bulkArchive }) as HTMLButtonElement).disabled,
     ).toBe(true);
