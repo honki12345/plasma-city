@@ -23,7 +23,8 @@ import (
 // formula declares, in its [metadata], a script that prints one complete
 // HTML document; the dashboard adds a header tab per declaration and shows
 // the document in a sandboxed iframe. The supervisor never interprets the
-// HTML — it only finds the declarations and runs the script on request.
+// HTML — it only finds the declarations and runs the script on request,
+// keeping the last good document until a bead changes (pack_tab_cache.go).
 // The contract is documented in docs/guides/workflow-rules-view.md.
 
 // Formula-level [metadata] keys declaring a pack tab.
@@ -158,6 +159,9 @@ func (s *Server) humaHandlePackTabs(_ context.Context, _ *PackTabsInput) (*struc
 	for _, d := range decls {
 		resp.Tabs = append(resp.Tabs, d.PackTab)
 	}
+	// The dashboard lists the tabs on every load: build their documents now
+	// so opening one does not wait for its script.
+	s.prewarmPackTabs(decls)
 	return &struct {
 		Body PackTabsResponse
 	}{Body: resp}, nil
@@ -200,9 +204,11 @@ func (s *Server) humaHandlePackTabDocument(ctx context.Context, input *PackTabIn
 	}, nil
 }
 
-// renderPackTab runs the tab's script. Script problems land in Error; only
-// an unknown id (or missing config) is an error return.
-func (s *Server) renderPackTab(ctx context.Context, rawID string) (PackTabResponse, error) {
+// renderPackTab returns the tab's document — the kept copy when no bead
+// changed since it was built, else the script's fresh output (see
+// pack_tab_cache.go). Script problems land in Error; only an unknown id (or
+// missing config) is an error return.
+func (s *Server) renderPackTab(_ context.Context, rawID string) (PackTabResponse, error) {
 	decls, err := s.packTabDecls()
 	if err != nil {
 		return PackTabResponse{}, err
@@ -212,15 +218,7 @@ func (s *Server) renderPackTab(ctx context.Context, rawID string) (PackTabRespon
 		if d.ID != id {
 			continue
 		}
-		resp := PackTabResponse{ID: d.ID, Label: d.Label}
-		if d.Script == "" {
-			resp.Error = packTabScriptMetadataKey + " " + d.raw + ": not found in any formula layer"
-		} else if out, err := s.runPackScript(ctx, d.Script, packTabTimeout, packTabMaxBytes); err != nil {
-			resp.Error = packTabScriptMetadataKey + " failed: " + err.Error()
-		} else {
-			resp.HTML = string(out)
-		}
-		return resp, nil
+		return s.packTabDocument(d), nil
 	}
 	return PackTabResponse{}, apierr.FormulaNotFound.Msg("pack tab " + id + " not found")
 }

@@ -159,9 +159,18 @@ dashboard_tab_views = "table:판정 표,map:규칙 지도"  # id:label, ... — 
 - 10 second timeout, 2 MiB output cap. Past either, or on a non-zero exit,
   the tab shows the reason (`error`, including the first part of stderr)
   instead of the document.
-- Run each time the tab is opened and on its 새로고침 (refresh) button. The
-  dashboard does not poll, so a script that reads its rules from disk shows
-  edits on the next open without restarting the city.
+- The supervisor keeps the last good document per tab and does not re-run
+  the script while nothing changed: it re-runs it after a bead is created,
+  updated, closed or deleted (session beads excepted — their liveness churn
+  is not work), and at least every 5 minutes, so a script that reads its
+  rules from disk shows edits without restarting the city. After a change
+  the kept document is still served at once and the new one is built in the
+  background for the next read (background builds of one tab at most every
+  10 seconds); a kept document older than 2 minutes is not served after a
+  change — that read waits for the script. Listing the tabs
+  (`GET .../pack-tabs`, every dashboard load) builds missing or out-of-date
+  documents ahead of time. A failed run is not kept: the next read runs the
+  script again.
 - The dashboard frames `GET .../pack-tabs/{id}/document` in
   `<iframe sandbox="allow-scripts">` (no `allow-same-origin`), and that
   response carries its own policy: `Content-Security-Policy: sandbox
@@ -178,7 +187,7 @@ dashboard_tab_views = "table:판정 표,map:규칙 지도"  # id:label, ... — 
   `script` is the resolved path (empty when the declared path does not
   resolve). Always a list, empty when no formula declares a tab.
 - `GET /v0/city/{cityName}/pack-tabs/{id}` → `{"id","label","html","error"}`
-  — runs the script. A script failure is still `200` with `error` set and
+  — the document (kept or freshly run, see above). A script failure is still `200` with `error` set and
   `html` empty; an unknown id is `404`.
 - `GET /v0/city/{cityName}/pack-tabs/{id}/document` → the document itself
   (`text/html`, with the sandbox policy above). On a script failure, a short

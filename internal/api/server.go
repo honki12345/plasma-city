@@ -108,6 +108,10 @@ type Server struct {
 	// beginResponseRefresh / endResponseRefresh in response_cache.go.
 	responseRefreshing map[string]bool
 
+	// packTabs keeps the last good document of each pack tab and rebuilds
+	// it only after a bead change (pack_tab_cache.go).
+	packTabs packTabCache
+
 	// storeHealth caches the on-disk size walk and maintenance-log read
 	// for /v0/status's StoreHealth block. Refreshed on expiry; missing
 	// store directories produce a zero-value entry so repeated requests
