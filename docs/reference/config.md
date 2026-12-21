@@ -612,6 +612,7 @@ OrderOverride modifies a scanned order's scheduling fields and exec env.
 | `schedule` | string |  |  | Schedule overrides the cron expression. |
 | `check` | string |  |  | Check overrides the condition trigger check command. |
 | `on` | string |  |  | On overrides the event trigger event type. |
+| `on_match` | []string |  |  | OnMatch overrides the event trigger's payload filter (see the order file's on_match). An empty list clears a pack-authored filter. |
 | `pool` | string |  |  | Pool overrides the target session config. |
 | `timeout` | string |  |  | Timeout overrides the per-order timeout. Go duration string. |
 | `check_timeout` | string |  |  | CheckTimeout overrides the condition trigger's check-command deadline. Go duration string. Lets a deployment tune check_timeout for a scanned shared-pack order (e.g. a slow-store queue check) without editing the pack source. |

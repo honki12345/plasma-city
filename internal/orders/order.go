@@ -51,6 +51,14 @@ type Order struct {
 	Check string `toml:"check,omitempty"`
 	// On is the event type to match (for event triggers). E.g., "bead.closed".
 	On string `toml:"on,omitempty"`
+	// OnMatch optionally narrows an event trigger to events whose payload
+	// satisfies at least one clause, so an exec order whose script only acts on
+	// a few events of a busy type (a gate among every bead.created, a routed
+	// bead among every bead.updated) no longer writes a tracking bead and forks
+	// its script for every unrelated event. Empty keeps the historical "every
+	// event of type On" behavior. See EventMatchClause for the clause grammar
+	// and matchesEventPayload for the fail-open rules.
+	OnMatch []string `toml:"on_match,omitempty"`
 	// Pool is the target agent/pool for dispatching the wisp.
 	Pool string `toml:"pool,omitempty"`
 	// Timeout is the per-order timeout. Go duration string (e.g., "90s").
@@ -151,6 +159,7 @@ type orderDecode struct {
 	TZ               string                `toml:"tz,omitempty"`
 	Check            string                `toml:"check,omitempty"`
 	On               string                `toml:"on,omitempty"`
+	OnMatch          []string              `toml:"on_match,omitempty"`
 	Pool             string                `toml:"pool,omitempty"`
 	Timeout          string                `toml:"timeout,omitempty"`
 	CheckTimeout     string                `toml:"check_timeout,omitempty"`
@@ -179,6 +188,7 @@ func (d orderDecode) normalized() Order {
 		TZ:               d.TZ,
 		Check:            d.Check,
 		On:               d.On,
+		OnMatch:          d.OnMatch,
 		Pool:             d.Pool,
 		Timeout:          d.Timeout,
 		CheckTimeout:     d.CheckTimeout,
@@ -323,6 +333,11 @@ func Validate(a Order) error {
 			return fmt.Errorf("order %q: invalid tz %q: %w", a.Name, a.TZ, err)
 		}
 	}
+	// on_match narrows an event stream; on any other trigger it would be a
+	// silent no-op, so a misplaced filter fails at load instead.
+	if len(a.OnMatch) > 0 && a.Trigger != "event" {
+		return fmt.Errorf("order %q: on_match is supported only for event triggers", a.Name)
+	}
 	switch a.Trigger {
 	case "cooldown":
 		if a.Interval == "" {
@@ -348,6 +363,11 @@ func Validate(a Order) error {
 	case "event":
 		if a.On == "" {
 			return fmt.Errorf("order %q: event trigger requires on (event type)", a.Name)
+		}
+		for i, clause := range a.OnMatch {
+			if _, err := ParseEventMatchClause(clause); err != nil {
+				return fmt.Errorf("order %q: invalid on_match[%d] %q: %w", a.Name, i, clause, err)
+			}
 		}
 	case "manual":
 		// No additional fields required.

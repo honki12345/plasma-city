@@ -191,6 +191,12 @@ Notes per trigger:
 - **`event`** — fires whenever the named event appears on the bus. Cursor-based
   tracking advances a sequence marker per firing, so the same event isn't
   processed twice.
+  Add `on_match` to fire only for events whose payload a clause matches —
+  `on_match = ["issue_type=gate"]` or `on_match = ["metadata.pc.routed_to"]`
+  (field present and non-empty). Clauses are OR'd; a field is a top-level
+  payload key or `metadata.<key>`. Events whose payload can't be read still
+  fire, and after a controller start or a failed run the order fires on any
+  event of the type until a run succeeds, so a filter never strands a retry.
 - **`manual`** — shows up in `pc order list` and `pc order check` (always DUE
   `no`, reason `manual trigger — use pc order run`), but auto-fires never.
 

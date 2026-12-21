@@ -1558,6 +1558,9 @@ func mergeOrderOverride(dst *config.OrderOverride, src config.OrderOverride) {
 	if src.On != nil {
 		dst.On = src.On
 	}
+	if src.OnMatch != nil {
+		dst.OnMatch = src.OnMatch
+	}
 	if src.Pool != nil {
 		dst.Pool = src.Pool
 	}

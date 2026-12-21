@@ -26,6 +26,7 @@ type Override struct {
 	Schedule     *string
 	Check        *string
 	On           *string
+	OnMatch      *[]string
 	Pool         *string
 	Timeout      *string
 	CheckTimeout *string
@@ -146,6 +147,9 @@ func applyOverride(a *Order, ov *Override) {
 	}
 	if ov.On != nil {
 		a.On = *ov.On
+	}
+	if ov.OnMatch != nil {
+		a.OnMatch = append([]string(nil), (*ov.OnMatch)...)
 	}
 	if ov.Pool != nil {
 		a.Pool = *ov.Pool
