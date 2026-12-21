@@ -1173,6 +1173,20 @@ export function MailPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [threadFor, composing, readOnly, archivedBox, actionInFlight, runMailAction]);
 
+  // 단축키 A: 열어 둔 메일을 보관(ca-qtnkng). 「보관」 버튼과 같은 일을 한다 — 버튼처럼 묻지 않고 바로 보관한다.
+  // U와 같은 때에만 듣는다: 글을 쓰는 칸 안 · 새 메일 창 · 보관함 · 읽기 전용 · 처리 중이면 하지 않는다.
+  useEffect(() => {
+    if (threadFor === null || composing || readOnly || archivedBox || actionInFlight !== null)
+      return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!isArchiveShortcut(e)) return;
+      e.preventDefault();
+      void runMailAction('archive');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [threadFor, composing, readOnly, archivedBox, actionInFlight, runMailAction]);
+
   const replySendKeys = useSendShortcut(() => {
     if (!replyDisabled) void runMailAction('reply');
   });
@@ -1512,11 +1526,13 @@ export function MailPage() {
                     <Button
                       tone="quiet"
                       size="sm"
-                      title={readOnly ? READ_ONLY_CONTROL_TITLE : undefined}
+                      title={readOnly ? READ_ONLY_CONTROL_TITLE : MAIL.archiveTitle}
+                      aria-keyshortcuts="A"
                       disabled={readOnly || actionInFlight !== null}
                       onClick={() => void runMailAction('archive')}
                     >
                       {actionInFlight === 'archive' ? MAIL.archiving : MAIL.archive}
+                      <ShortcutKey keys="A" />
                     </Button>
                   )}
                 </>
@@ -2151,6 +2167,17 @@ export function isMarkReadShortcut(e: KeyboardEvent): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
   if (isTypingTarget(e.target)) return false;
   return e.code === 'KeyU' || e.key === 'u' || e.key === 'U';
+}
+
+/**
+ * 보관 단축키 A(열어 둔 메일을 보관 · ca-qtnkng). 다른 키와 함께 누르면 아니다(⌘A 모두 고르기는 그대로).
+ * 한글 자판에서도 같은 자리 키(ㅁ)로 되게 글자 대신 키 자리(KeyA)도 본다.
+ */
+export function isArchiveShortcut(e: KeyboardEvent): boolean {
+  if (e.defaultPrevented || e.repeat || e.isComposing) return false;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
+  if (isTypingTarget(e.target)) return false;
+  return e.code === 'KeyA' || e.key === 'a' || e.key === 'A';
 }
 
 /**
