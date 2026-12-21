@@ -15,6 +15,7 @@ import { listSupervisorAgents } from '../../supervisor/agentReads';
 import { sendSupervisorMail } from '../../supervisor/mailWrites';
 import { bodyWithAttachments, type MailAttachment } from '../../lib/mailAttachments';
 import { clearMailDraft, loadMailDraft, saveMailDraft } from '../../lib/mailDrafts';
+import { isValidMailTag } from '../../lib/mailTags';
 import { AttachmentDrop } from './AttachmentDrop';
 import { useSendShortcut, useWindowSendShortcut } from './useSendShortcut';
 import { Button } from '../Button';
@@ -269,16 +270,20 @@ export function ComposeModal({
           if (sent?.id) {
             // The mail went out; its urgency / tags are best-effort on top.
             const key = mailThreadKey(sent);
+            // The server 400s the whole patch for a tag that breaks the tag rule
+            // (ca-fbrw6d), so only rule-following tags go out, and the urgency is
+            // saved on its own so a bad tag can never take it down with it.
+            const okTags = tags.filter(isValidMailTag);
             try {
-              if (priority !== 'normal' || tags.length > 0) {
-                await updateMailThreadAttrs(key, {
-                  ...(priority !== 'normal' ? { priority } : {}),
-                  addTags: tags,
-                });
-              }
+              if (priority !== 'normal') await updateMailThreadAttrs(key, { priority });
+            } catch {
+              // 긴급도는 나중에 메일을 열어 다시 달 수 있다.
+            }
+            try {
+              if (okTags.length > 0) await updateMailThreadAttrs(key, { addTags: okTags });
               await requestMailAutoTags([key]);
             } catch {
-              // 태그·긴급도는 나중에 메일을 열어 다시 달 수 있다.
+              // 태그는 나중에 메일을 열어 다시 달 수 있다.
             }
           }
         } catch (err) {
