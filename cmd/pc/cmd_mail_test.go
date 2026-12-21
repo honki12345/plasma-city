@@ -2745,6 +2745,69 @@ func TestMailThreadJSONResolvesMessageIDToThreadID(t *testing.T) {
 	validateJSONResultSchema(t, []string{"mail", "thread"}, stdout.Bytes())
 }
 
+// TestMailThreadAllKeepsArchivedReplies: an agent reading a thread must see the
+// replies the human already archived (ca-kgih6g). Without --all the archived
+// reply is hidden (live mail only); with --all it is listed and marked.
+func TestMailThreadAllKeepsArchivedReplies(t *testing.T) {
+	store := beads.NewMemStore()
+	mp := beadmail.New(store)
+	q, _ := mp.Send("human", "inbox.intake", "Question", "first") //nolint:errcheck
+	a, err := mp.Reply(q.ID, "inbox.intake", "RE: Question", "answer")
+	if err != nil {
+		t.Fatalf("reply: %v", err)
+	}
+	if err := mp.Archive(a.ID); err != nil {
+		t.Fatalf("archive: %v", err)
+	}
+
+	read := func(opts mailThreadOptions) mailThreadJSONResult {
+		t.Helper()
+		var stdout, stderr bytes.Buffer
+		if code := doMailThreadWithOptions(mp, []string{q.ThreadID}, opts, &stdout, &stderr); code != 0 {
+			t.Fatalf("doMailThreadWithOptions = %d; stderr: %s", code, stderr.String())
+		}
+		validateJSONResultSchema(t, []string{"mail", "thread"}, stdout.Bytes())
+		var got mailThreadJSONResult
+		if err := json.Unmarshal(bytes.TrimSpace(stdout.Bytes()), &got); err != nil {
+			t.Fatalf("unmarshal: %v; output=%s", err, stdout.String())
+		}
+		return got
+	}
+
+	if got := read(mailThreadOptions{JSON: true}); len(got.Messages) != 1 || got.Messages[0].ID != q.ID {
+		t.Fatalf("default thread = %+v, want only the open question", got.Messages)
+	}
+	got := read(mailThreadOptions{JSON: true, IncludeArchived: true})
+	if len(got.Messages) != 2 {
+		t.Fatalf("--all thread = %+v, want question and archived answer", got.Messages)
+	}
+	if got.Messages[0].ID != q.ID || got.Messages[0].Archived {
+		t.Fatalf("first = %+v, want open question", got.Messages[0])
+	}
+	if got.Messages[1].ID != a.ID || !got.Messages[1].Archived {
+		t.Fatalf("second = %+v, want archived answer marked archived", got.Messages[1])
+	}
+
+	var stdout bytes.Buffer
+	if code := doMailThreadWithOptions(mp, []string{q.ThreadID}, mailThreadOptions{IncludeArchived: true}, &stdout, &bytes.Buffer{}); code != 0 {
+		t.Fatalf("text --all = %d", code)
+	}
+	if !strings.Contains(stdout.String(), a.ID) || !strings.Contains(stdout.String(), "(archived)") {
+		t.Fatalf("text --all output missing archived answer:\n%s", stdout.String())
+	}
+}
+
+// TestMailThreadAllFallsBackWithoutArchivedThreader: providers without archived
+// history still answer --all with the open thread.
+func TestMailThreadAllFallsBackWithoutArchivedThreader(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	code := doMailThreadWithOptions(threadOnlyMailProvider{}, []string{"empty-thread"}, mailThreadOptions{JSON: true, IncludeArchived: true}, &stdout, &stderr)
+	if code != 0 {
+		t.Fatalf("doMailThreadWithOptions = %d; stderr: %s", code, stderr.String())
+	}
+	validateJSONResultSchema(t, []string{"mail", "thread"}, stdout.Bytes())
+}
+
 func TestMailThreadJSONEmptyMessagesConformsToSchema(t *testing.T) {
 	mp := threadOnlyMailProvider{}
 

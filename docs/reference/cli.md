@@ -2706,12 +2706,17 @@ pc mail send worker -s "disk warning" --dedup "disk-warn:hq"
 
 Show all messages sharing a thread ID or message ID, ordered by time.
 
+By default only open (not archived) messages are listed. With --all, archived
+messages are kept too and marked (JSON "archived": true), so a reader sees the
+whole conversation — including replies the recipient already archived.
+
 ```
 pc mail thread <id> [flags]
 ```
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
+| `-a`, `--all` | bool |  | include archived messages (marked archived) |
 | `--json` | bool |  | emit JSON result |
 
 ## pc maintenance
