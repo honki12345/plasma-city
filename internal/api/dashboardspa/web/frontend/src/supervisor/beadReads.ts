@@ -296,5 +296,27 @@ export async function findSupervisorThreadCard(
   const matches = (list.items ?? []).filter(
     (bead) => bead.metadata?.[CARD_THREAD_META_KEY] === threadId,
   );
-  return matches.find((bead) => bead.status !== 'closed') ?? matches[0] ?? null;
+  // 단계 카드(pc.step_id)도 같은 inbox.thread 를 적는다 — 요청 카드를 먼저 고른다(ca-fhac1n).
+  const requests = matches.filter((bead) => !bead.metadata?.['pc.step_id']);
+  return (
+    requests.find((bead) => bead.status !== 'closed') ??
+    requests[0] ??
+    matches.find((bead) => bead.status !== 'closed') ??
+    matches[0] ??
+    null
+  );
+}
+
+/** 한 순서표(inbox.workflow)의 단계 카드들 — 요청 보고서의 조사·결정·결과물을 채운다(ca-fhac1n). */
+export async function listSupervisorWorkflowSteps(
+  workflowId: string,
+  signal?: AbortSignal,
+): Promise<SupervisorBead[]> {
+  const cityName = activeCityOrThrow('list workflow steps');
+  const list = await supervisorApi().listBeads(
+    cityName,
+    { metadata: `pc.root_bead_id=${workflowId}`, all: true, limit: 200 },
+    signal,
+  );
+  return (list.items ?? []).filter((bead) => bead.metadata?.['pc.root_bead_id'] === workflowId);
 }

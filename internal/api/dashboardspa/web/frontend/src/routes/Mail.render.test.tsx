@@ -8,7 +8,15 @@ import { AgentNamesProvider } from '../contexts/AgentNamesContext';
 import { NowProvider } from '../contexts/NowContext';
 import { buildAgentNameBook } from '../lib/agentNames';
 import { READ_ONLY_CONTROL_TITLE, ReadOnlyProvider } from '../contexts/ReadOnlyContext';
-import { MAIL, MAIL_COMPOSE, MAIL_FORWARD, MAIL_PRIORITY, MAIL_REPLY_BUTTONS, MAIL_TAGS } from '../lib/ko/mail';
+import {
+  MAIL,
+  MAIL_COMPOSE,
+  MAIL_FORWARD,
+  MAIL_PRIORITY,
+  MAIL_REPLY_BUTTONS,
+  MAIL_REPORT,
+  MAIL_TAGS,
+} from '../lib/ko/mail';
 import { MailPage } from './Mail';
 
 interface FetchCall {
@@ -39,6 +47,9 @@ interface FakeThreadAttrs {
   auto_tagged?: boolean;
 }
 const threadAttrs = new Map<string, FakeThreadAttrs>();
+// Extra metadata on thread-direct's card (tc-42) and the workflow steps a request card's report reads (ca-fhac1n).
+let threadCardMeta: Record<string, string> = {};
+let workflowSteps: Record<string, unknown>[] = [];
 
 function applyReadState(item: Record<string, unknown>): Record<string, unknown> {
   const id = item.id as string;
@@ -345,6 +356,9 @@ function stubFetch() {
         });
       }
       // The open thread's card: the bead whose inbox.thread names it.
+      if (url.startsWith('/v0/city/test-city/beads?') && url.includes('pc.root_bead_id')) {
+        return jsonResponse({ items: workflowSteps, total: workflowSteps.length });
+      }
       if (url.startsWith('/v0/city/test-city/beads?') && url.includes('metadata=')) {
         const thread = decodeURIComponent(url).match(/inbox\.thread=([^&]+)/)?.[1];
         return jsonResponse({
@@ -357,7 +371,7 @@ function stubFetch() {
                     status: 'open',
                     issue_type: 'task',
                     created_at: '2026-06-01T09:00:00Z',
-                    metadata: { 'inbox.thread': 'thread-direct' },
+                    metadata: { 'inbox.thread': 'thread-direct', ...threadCardMeta },
                   },
                 ]
               : [],
@@ -455,6 +469,8 @@ beforeEach(() => {
   archived.clear();
   beadById.clear();
   threadAttrs.clear();
+  threadCardMeta = {};
+  workflowSteps = [];
   invalidate('mail');
   stubFetch();
 });
@@ -1180,6 +1196,125 @@ describe('MailPage supervisor reads', () => {
       expect(fetchCalls.some((c) => c.url === '/v0/city/test-city/bead/gate-closed')).toBe(true),
     );
     expect(screen.queryByRole('region', { name: MAIL_REPLY_BUTTONS.region })).toBeNull();
+  });
+
+  it('reads a request thread as one report: 정할 것 on top, cards with 조사·결정·결과물, mail folded (ca-fhac1n)', async () => {
+    threadCardMeta = {
+      'inbox.workflow': 'wf-1',
+      'report.cards': JSON.stringify([
+        {
+          title: '메일함 화면 배치 바꾸기',
+          state: 'folded',
+          note: '다른 방향으로',
+          research: '지금 메일함은 일마다 메일 한 통',
+          decision: 'A·B·C 세 안 모두 쓰지 않음',
+        },
+        {
+          title: '요청마다 보고서 한 편으로 받기',
+          research: 'ChatGPT Pulse·Linear Pulse는 요약 한 편을 줌',
+          decision: '요청마다 보고서 한 편 · 칸 이름은 명사로 · 다른 방향은 아래에 새 카드',
+          artifacts: [{ label: '시안 그림 5차', href: 'https://example.com/plan.png' }],
+        },
+      ]),
+    };
+    beadById.set('mail-inbox', {
+      metadata: {
+        'reply.buttons': JSON.stringify({
+          choices: [{ label: '승인', reply: '승인', recommended: true }],
+          quick: [{ label: '보류', reply: '보류' }],
+        }),
+        'reply.gate': 'gate-1',
+      },
+    });
+    beadById.set('gate-1', { issue_type: 'gate', status: 'open' });
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    const report = await screen.findByRole('article', { name: MAIL_REPORT.region });
+    await waitFor(() =>
+      expect(fetchCalls.some((c) => decodeURIComponent(c.url).includes('pc.root_bead_id=wf-1'))).toBe(true),
+    );
+
+    // 정할 것은 보고서 맨 위 — 카드보다 앞, 답 버튼·글 칸이 그 안에.
+    const pending = await within(report).findByRole('region', { name: MAIL_REPORT.pendingRegion });
+    expect(pending.textContent).toContain('direct supervisor inbox');
+    expect(await within(pending).findByRole('region', { name: MAIL_REPLY_BUTTONS.region })).toBeTruthy();
+    expect(within(pending).getByLabelText(MAIL.reply)).toBeTruthy();
+    const cards = within(report).getByRole('list', { name: MAIL_REPORT.cardsRegion });
+    expect(pending.compareDocumentPosition(cards) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // 카드: 멈춘 카드 위, 새 방향 카드 아래. 결정이 여럿이면 줄바꿈 목록.
+    const items = cards.querySelectorAll('[data-report-card]');
+    expect(items).toHaveLength(2);
+    expect(items[0]?.getAttribute('data-folded')).toBe('true');
+    expect(items[0]?.textContent).toContain(MAIL_REPORT.foldedWith('다른 방향으로'));
+    expect(items[0]?.textContent).toContain('A·B·C 세 안 모두 쓰지 않음');
+    const second = items[1] as HTMLElement;
+    expect(second.getAttribute('data-folded')).toBe('false');
+    expect(within(second).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '요청마다 보고서 한 편',
+      '칸 이름은 명사로',
+      '다른 방향은 아래에 새 카드',
+      '시안 그림 5차',
+    ]);
+    expect(within(second).getByRole('link', { name: '시안 그림 5차' }).getAttribute('href')).toBe(
+      'https://example.com/plan.png',
+    );
+
+    // 메일 원문은 맨 아래 「주고받은 메일」에 접힘.
+    const mailFold = report.querySelector('details[data-report-mail]') as HTMLDetailsElement;
+    expect(mailFold.open).toBe(false);
+    expect(mailFold.querySelector('summary')?.textContent).toBe(MAIL_REPORT.mail(2));
+
+    // 버튼은 고른 뒤 한 번 더 눌러 보낸다.
+    fireEvent.click(within(pending).getByRole('button', { name: /^승인/ }));
+    expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/reply'))).toBe(false);
+    fireEvent.click(within(pending).getByRole('button', { name: MAIL_REPLY_BUTTONS.send }));
+    await waitFor(() => {
+      expect(fetchCalls).toContainEqual({
+        method: 'POST',
+        url: '/v0/city/test-city/mail/mail-inbox/reply',
+        body: { body: '승인', notify: true, from: 'human' },
+        gcRequest: 'dashboard',
+      });
+    });
+  });
+
+  it('fills the report card from the workflow steps when the agents wrote no cards, reply box below', async () => {
+    threadCardMeta = { 'inbox.workflow': 'wf-1', 'inbox.scope': '안 2 · 칸은 「조사 · 결정 · 결과물」' };
+    workflowSteps = [
+      {
+        id: 'st-inv',
+        title: '조사',
+        status: 'closed',
+        issue_type: 'task',
+        created_at: '2026-06-01T09:00:00Z',
+        metadata: { 'pc.root_bead_id': 'wf-1', 'pc.step_id': 'investigate-work', 'evidence.cause': '메일이 줄씩 쌓임' },
+      },
+    ];
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    const report = await screen.findByRole('article', { name: MAIL_REPORT.region });
+    await within(report).findByText('메일이 줄씩 쌓임');
+    const card = report.querySelector('[data-report-card]') as HTMLElement;
+    expect(within(card).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '안 2',
+      '칸은 「조사 · 결정 · 결과물」',
+    ]);
+    // 정할 것이 없으면 맨 위 상자 없이 답장 칸만 카드 아래에.
+    expect(within(report).queryByRole('region', { name: MAIL_REPORT.pendingRegion })).toBeNull();
+    const reply = within(report).getByRole('region', { name: MAIL_REPORT.replyRegion });
+    expect(within(reply).getByLabelText(MAIL.reply)).toBeTruthy();
+  });
+
+  it('keeps the plain conversation for a thread whose card is not a request card', async () => {
+    renderMailPage();
+
+    fireEvent.click(await screen.findByText('direct supervisor inbox'));
+    await screen.findByRole('link', { name: /tc-42 direct card title/ });
+    expect(screen.queryByRole('article', { name: MAIL_REPORT.region })).toBeNull();
+    expect(screen.getByRole('list', { name: MAIL.threadHistory })).toBeTruthy();
   });
 
   it('sends the forward with Cmd+Enter even when the cursor is not in a text box (ca-0gata1)', async () => {
