@@ -379,8 +379,10 @@ export function MailPage() {
   /** 옆 창에 열어 둔 메일 — 읽음 처리해도 창을 닫을 때까지 「안 읽은 메일만」·「답할 메일만」 목록에 남긴다(ca-e9jtrp). */
   const openMailId = threadFor?.id ?? null;
 
+  const openSequence = useRef(0);
   const openThread = useCallback(
     async (mail: SupervisorMailItem) => {
+      const sequence = ++openSequence.current;
       setThreadFor(mail);
       setThreadItems([]);
       setTagPickerOpen(false);
@@ -391,8 +393,8 @@ export function MailPage() {
       setReplyAttachments(draft?.attachments ?? []);
       setReplyDraftFor(mail.id);
       setError(null);
+      setThreadLoading(Boolean(mail.thread_id));
       if (!mail.thread_id) return;
-      setThreadLoading(true);
       try {
         const data = await fetchSupervisorMailThread(
           mail.thread_id,
@@ -400,11 +402,12 @@ export function MailPage() {
           operator,
           historyLimit,
         );
-        setThreadItems(data.items);
+        if (sequence === openSequence.current) setThreadItems(data.items);
       } catch (err) {
-        setError(err instanceof Error ? err.message : MAIL.threadFailed);
+        if (sequence === openSequence.current)
+          setError(err instanceof Error ? err.message : MAIL.threadFailed);
       } finally {
-        setThreadLoading(false);
+        if (sequence === openSequence.current) setThreadLoading(false);
       }
     },
     [historyLimit, viewingAs.alias, operator],
@@ -1505,6 +1508,7 @@ export function MailPage() {
           {threadFor !== null && (
             <MailSidePanel
               message={threadFor}
+              reportVisible={!threadLoading && threadItems.length > 0 && report !== null}
               caption={MAIL.threadCaption(aliasLabel, threadItems.length)}
               onClose={() => setThreadFor(null)}
               attrs={
@@ -1611,7 +1615,7 @@ export function MailPage() {
                     {!archivedBox && replyBox}
                   </>
                 ) : report !== null ? (
-                  // 요청마다 보고서 한 장(A안 · ca-brxoax): 늘 최신 판 → 답 칸 → 주고받은 메일(접지 않고 목록).
+                  // 요청마다 보고서 한 장(A안 · ca-brxoax): 늘 최신 판 → 답 칸 → 주고받은 메일(본문은 기본 접힘).
                   <RequestReport
                     key={report.requestId || (threadFor.thread_id ?? threadFor.id)}
                     report={report}
@@ -1619,6 +1623,7 @@ export function MailPage() {
                     {...(archivedBox ? {} : { answerSlot: replyBox })}
                     mail={
                       <ThreadConversation
+                        startFolded
                         key={threadFor.thread_id ?? threadFor.id}
                         messages={threadItems}
                         isUnreadForViewer={isUnreadForViewer}
@@ -2038,6 +2043,7 @@ function mailPanelRoom(panel: HTMLElement | null): number {
  */
 function MailSidePanel({
   message,
+  reportVisible,
   caption,
   onClose,
   actions,
@@ -2047,6 +2053,7 @@ function MailSidePanel({
   children,
 }: {
   message: SupervisorMailItem;
+  reportVisible: boolean;
   caption: string;
   onClose: () => void;
   actions: ReactNode;
@@ -2072,8 +2079,17 @@ function MailSidePanel({
     const el = ref.current;
     if (el === null || typeof window.matchMedia !== 'function') return;
     if (window.matchMedia('(min-width: 1024px)').matches) return;
-    el.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-  }, [message.id]);
+    // 보고서가 늦게 나타나면 로딩 중 시작한 패널 이동을 끝내고 제목에 맞춘다.
+    // 같은 보고서의 내용 갱신·메일 펼침은 읽던 위치를 바꾸지 않는다.
+    if (reportVisible) {
+      el.querySelector('[data-request-report]')?.scrollIntoView?.({
+        block: 'start',
+        behavior: 'instant',
+      });
+    } else {
+      el.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    }
+  }, [message.id, reportVisible]);
 
   const [dragging, setDragging] = useState(false);
   const currentWidth = () => {

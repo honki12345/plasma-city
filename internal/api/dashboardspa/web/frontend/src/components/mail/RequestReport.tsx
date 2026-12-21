@@ -18,7 +18,7 @@ import { MailLinkedText } from './MailLinkedText';
  * 요청마다 보고서 한 장 — 늘 최신인 문서(2026-12-21 훈기님 A안 · ca-brxoax).
  * 위에서 아래로: 제목 · 「N번째로 고쳐 씀 · 바뀐 곳 N군데」 →
  * 칸마다 문단(이번에 바뀐 문단은 파란 줄) · 지금 정할 것은 고를 안 A·B·C …를 글로 · 그림은 있는 그대로(누르면 크게) →
- * 답 칸 → 주고받은 메일(접지 않고 목록 · 「주고받은 메일 N통」 머리 글은 뺀다 — 2026-12-21 훈기님 · ca-01zasd).
+ * 답 칸 → 주고받은 메일(목록은 보이고 각 메일은 접힘 · 「주고받은 메일 N통」 머리 글은 뺀다 — 2026-12-21 훈기님 · ca-01zasd).
  * 「핵심」 칸은 다른 칸 순서와 상관없이 제목 바로 아래 맨 위에 눈에 띄게(굵은 큰 글씨 · 옅은 바탕 상자),
  * 「원문」 칸은 접어 둔다(「원문 보기」 · 기본 닫힘). 칸 제목은 본문보다 크게, 본문은 넓은 줄 간격으로 약 70자 폭.
  * 옛 판 보기는 없다(2026-12-21 훈기님 「판 히스토리 남겨둘 필요 없음」) — 앞 판은 바뀐 곳 짚기에만 쓴다.
@@ -35,7 +35,7 @@ export function RequestReport({
   question: string;
   /** 답 버튼 · 글 칸 · 보내기. */
   answerSlot?: ReactNode;
-  /** 주고받은 메일(접지 않음). */
+  /** 주고받은 메일 목록. */
   mail: ReactNode;
 }) {
   const latest = report.versions.length - 1;
@@ -50,7 +50,7 @@ export function RequestReport({
   const core = coreAt >= 0 ? version.sections[coreAt] : undefined;
 
   return (
-    <article aria-label={T.region} className="space-y-6">
+    <article data-request-report="" aria-label={T.region} className="scroll-mt-4 space-y-6">
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <h2 className="text-title font-semibold text-fg [overflow-wrap:anywhere]">{report.title}</h2>

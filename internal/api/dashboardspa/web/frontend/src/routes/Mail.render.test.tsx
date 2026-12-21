@@ -1501,16 +1501,41 @@ describe('MailPage supervisor reads', () => {
     ).toBeTruthy();
     expect(within(pending).getByLabelText(MAIL.reply)).toBeTruthy();
 
-    // 주고받은 메일은 접지 않고 목록 · 「주고받은 메일 N통」 머리 글은 없음(ca-01zasd)
+    // 목록은 보이되 각 본문은 접는다. 「주고받은 메일 N통」 머리 글은 없음(ca-01zasd)
     expect(report.querySelector('details[data-report-mail]')).toBeNull();
     const mailList = within(report).getByRole('region', { name: MAIL_REPORT.mailRegion });
     expect(within(mailList).getByRole('list', { name: MAIL.threadHistory })).toBeTruthy();
+    expect(within(mailList).getAllByRole('button', { expanded: false })).toHaveLength(2);
     expect(mailList.textContent).not.toContain('주고받은 메일 2통');
     expect(within(mailList).queryByRole('heading')).toBeNull();
 
     // 옛 판 보기는 없음(훈기님 「판 히스토리 남겨둘 필요 없음」)
     expect(within(report).queryByRole('navigation')).toBeNull();
     expect(within(report).queryByRole('button', { name: /^판 \d+$/ })).toBeNull();
+  });
+
+  it.each([false, true])('aligns on mobile reopen (PC=%s)', async (desktop) => {
+    threadCardMeta = { 'inbox.workflow': 'wf-1' };
+    vi.stubGlobal('matchMedia', () => ({ matches: desktop }));
+    const previous = HTMLElement.prototype.scrollIntoView;
+    const targets: HTMLElement[] = [];
+    HTMLElement.prototype.scrollIntoView = function () {
+      targets.push(this);
+    };
+    try {
+      renderMailPage();
+      for (let i = 0; i < 2; i++) {
+        fireEvent.click(await screen.findByText('direct supervisor inbox'));
+        const report = await screen.findByRole('article', { name: MAIL_REPORT.region });
+        if (!desktop) await waitFor(() => expect(targets.at(-1)).toBe(report));
+        const history = within(report).getByRole('list', { name: MAIL.threadHistory });
+        fireEvent.click(within(history).getAllByRole('button', { expanded: false })[0]!);
+        expect(targets.filter((el) => el === report)).toHaveLength(desktop ? 0 : 1);
+        fireEvent.click(screen.getByRole('button', { name: MAIL.closePanel }));
+      }
+    } finally {
+      HTMLElement.prototype.scrollIntoView = previous;
+    }
   });
 
   it('builds the page from the records when no version is written: request text, scope as paragraphs, reply box below', async () => {

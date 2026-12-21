@@ -73,7 +73,10 @@ export function ThreadConversation({
   severityOf,
   replySlot,
   title,
+  startFolded = false,
 }: {
+  /** 보고서 아래에서는 새 메일도 직접 열기 전까지 접어 둔다. */
+  startFolded?: boolean;
   /** The thread, oldest first. */
   messages: ReadonlyArray<SupervisorMailItem>;
   isUnreadForViewer: (m: SupervisorMailItem) => boolean;
@@ -84,13 +87,14 @@ export function ThreadConversation({
   title?: string;
 }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() =>
-    defaultExpandedIds(messages, isUnreadForViewer),
+    startFolded ? new Set<string>() : defaultExpandedIds(messages, isUnreadForViewer),
   );
   // Mail that arrives while the thread is open (a live re-read) opens like the
   // newest mail does — except a reminder, which stays folded; what the reader
   // folded or opened stays as it is.
   const seen = useRef<Set<string>>(new Set(messages.map((m) => m.id)));
   useEffect(() => {
+    if (startFolded) return;
     const fresh = messages.filter((m) => !seen.current.has(m.id));
     if (fresh.length === 0) return;
     for (const m of fresh) seen.current.add(m.id);
@@ -103,7 +107,7 @@ export function ThreadConversation({
       }
       return next;
     });
-  }, [isUnreadForViewer, messages]);
+  }, [isUnreadForViewer, messages, startFolded]);
 
   const toggle = useCallback((id: string) => {
     setExpanded((prev) => {
@@ -170,7 +174,7 @@ export function ThreadConversation({
               message={m}
               attentionSeverity={severityOf?.(m) ?? null}
               showSubject={threadSubjectKey(m.subject) !== rootSubject}
-              {...(many
+              {...(many || startFolded
                 ? { onCollapse: () => toggle(m.id), collapseLabel: MAIL.collapseMessage(sender) }
                 : {})}
               {...(replySlot !== undefined

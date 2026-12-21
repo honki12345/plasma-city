@@ -106,6 +106,23 @@ describe('ThreadConversation', () => {
     expect(within(list).getAllByRole('button', { expanded: false })).toHaveLength(5);
   });
 
+  it('folds report history including new mail without undoing manual changes', () => {
+    const view = (messages: SupervisorMailItem[]) => (
+      <ThreadConversation messages={messages} isUnreadForViewer={unreadForHuman} startFolded />
+    );
+    const { rerender } = render(view([thread[0]!]));
+    const toggle = (expanded: boolean) =>
+      fireEvent.click(within(rows()[0]!).getByRole('button', { expanded }));
+    toggle(false);
+    toggle(true);
+    toggle(false);
+    rerender(view(thread));
+    for (const row of rows().slice(0, -1)) {
+      expect(within(row).getByRole('button', { expanded: false })).toBeTruthy();
+    }
+    expect(within(rows().at(-1)!).getByRole('button', { expanded: true })).toBeTruthy();
+  });
+
   it('opens a mail that arrives while the thread is open', () => {
     const { rerender } = render(
       <ThreadConversation messages={thread} isUnreadForViewer={unreadForHuman} />,
