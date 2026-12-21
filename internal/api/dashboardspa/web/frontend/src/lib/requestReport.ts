@@ -1,166 +1,173 @@
-// 요청마다 보고서 한 편(2026-12-21 훈기님 안 2 세 번째 정리본 · ca-fhac1n).
+// 요청마다 보고서 한 장 — 늘 최신인 문서(2026-12-21 훈기님 A안 · ca-brxoax).
 //
-// 메일 스레드가 요청 카드(inbox.workflow 가 있는 카드)에 딸려 있으면, 메일을 한 통씩 읽는 대신
-// 그 요청의 보고서 한 편을 위에서 아래로 읽는다:
-//   맨 위   정할 것(질문 · 답 버튼 · 글 칸) — 정할 것이 여럿이면 줄바꿈 목록
-//   가운데 카드 — 한 방향의 일은 카드 한 장. 칸은 「조사 · 결정 · 결과물」, 칸마다 요약 한두 줄.
-//           방향이 바뀐 답장이면 앞 카드는 접히고(멈춤) 아래에 새 카드가 붙는다.
-//   맨 아래 주고받은 메일(접힘)
+// 메일을 쌓아 읽는 대신, 요청마다 보고서 한 장을 담당이 묻거나 답할 때마다 고쳐 쓴다.
+// 담당 도구(plasma-city-rules card-thread.sh report · report_doc.py)가 요청 카드 metadata 에 판을 적는다:
+//   report.version  마지막 판 번호
+//   report.v<N>     {"v":N,"at":"…","by":"…","change":"바뀐 곳: …",
+//                    "sections":[{"name":"무엇이 불편했나","text":"문단\n\n문단",
+//                                 "choices":[{"name":"A","text":"…","recommended":true}],"images":["/…/a.png"]}]}
+// 메일함은 최신 판 한 장을 보여 주고, 앞 판에 없던 문단은 파란 줄로 짚는다(「N번째로 고쳐 씀 · 바뀐 곳 N군데」).
+// 옛 판은 「판 1 · 판 2 …」로 통째로 본다.
 //
-// 카드는 묻고 답하는 담당이 요청 카드 metadata `report.cards`(JSON 배열)에 적는다 — 같은 방향인지
-// 다른 방향인지는 답장을 받은 담당이 정한다(대시보드가 메일 글에서 짐작하지 않는다):
-//   [{"title":"메일함 화면 배치 바꾸기","state":"folded","note":"다른 방향으로",
-//     "research":["지금 메일함은 일마다 메일 한 통"],"decision":["A·B·C 세 안 모두 쓰지 않음"],
-//     "artifacts":[{"label":"시안 그림 4장","href":"/path/a.png"}]}, …]
-// `report.cards`가 없으면 지금 카드에 이미 적힌 기록으로 카드 한 장을 그린다:
-//   조사 = 단계 카드 evidence.cause · 결정 = inbox.scope · 결과물 = 시안 그림(evidence.design)·PR·inbox.result.
+// 판이 아직 없으면(담당이 고쳐 쓰기 전 요청) 카드에 이미 적힌 기록으로 한 장을 만든다:
+//   무엇이 불편했나 = 요청 카드 설명 · 알아본 것 = 조사 evidence.cause · 지금까지 정한 것 = inbox.scope ·
+//   만든 것 = PR·결과 · 지금 정할 것 = 열린 질문(답 버튼의 안 A·B·C … · 질문 메일에 붙은 그림 그대로).
+// 카드에 안 묶인 메일(mayor 답장 등)도 같은 모양(buildMailReport).
+//
+// 글은 점 목록 대신 문단으로 보이고, 카드 번호는 본문에서 뺀다.
 
 import type { SupervisorBead } from '../supervisor/beadReads';
+import { splitAttachments } from './mailAttachments';
 
-export const REPORT_CARDS_META_KEY = 'report.cards';
+export const REPORT_VERSION_META_KEY = 'report.version';
 export const REQUEST_WORKFLOW_META_KEY = 'inbox.workflow';
 
-export interface ReportArtifact {
-  label: string;
-  /** 누르면 여는 주소·파일 경로(없으면 글만). */
-  href: string;
+export interface ReportChoice {
+  name: string;
+  text: string;
+  recommended: boolean;
 }
 
-export interface ReportCard {
-  title: string;
-  /** 멈춘(다른 방향으로 넘어간) 카드 — 흐리게, 칸은 그대로 보인다. */
-  folded: boolean;
-  /** 멈춘 까닭 한 마디(「다른 방향으로」). */
-  note: string;
-  research: string[];
-  decision: string[];
-  artifacts: ReportArtifact[];
+export interface ReportSection {
+  name: string;
+  /** 문단(점 목록이 아니라 두세 문장씩). */
+  paragraphs: string[];
+  /** 고를 안 A·B·C …(글로 · 안마다 그림을 따로 두지 않는다). */
+  choices: ReportChoice[];
+  /** 그림 — 메일 첨부 경로(또는 주소). 한 장이든 여러 장이든 그대로. */
+  images: string[];
+  /** 이 칸이 지금 정할 것(답 칸이 이 칸 아래에 붙는다). */
+  pending?: boolean;
+}
+
+export interface ReportVersion {
+  v: number;
+  at: string;
+  by: string;
+  change: string;
+  sections: ReportSection[];
 }
 
 export interface RequestReport {
   requestId: string;
   title: string;
-  updatedAt: string;
-  cards: ReportCard[];
+  /** 판 1 → 마지막 판. 담당이 쓴 판이 없으면 지금 기록으로 만든 한 장(derived). */
+  versions: ReportVersion[];
+  derived: boolean;
 }
 
-const OPEN_BRACKETS = '「『(（[【<〈';
-const CLOSE_BRACKETS = '」』)）]】>〉';
-
-/**
- * 한 칸에 이어 쓴 여러 항목을 줄마다 하나로 나눈다(2026-12-21 훈기님: 결정·정할 것이 여러 개면
- * 한 줄에 「·」로 잇지 말고 줄바꿈 목록). 줄바꿈과 괄호 밖의 「 · 」에서 나누고, 「조사 · 결정」처럼
- * 괄호 안의 「·」는 그대로 둔다. 앞의 「- 」·「• 」 목록 표시는 뗀다.
- */
-export function splitReportItems(text: string): string[] {
-  const out: string[] = [];
-  for (const rawLine of text.split('\n')) {
-    let depth = 0;
-    let cur = '';
-    const line = rawLine;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i] ?? '';
-      if (OPEN_BRACKETS.includes(ch)) depth++;
-      else if (CLOSE_BRACKETS.includes(ch) && depth > 0) depth--;
-      if (depth === 0 && ch === '·' && line[i - 1] === ' ' && line[i + 1] === ' ') {
-        out.push(cur);
-        cur = '';
-        continue;
-      }
-      cur += ch;
-    }
-    out.push(cur);
-  }
-  return out
-    .map((s) => s.trim().replace(/^[-•*]\s+/, '').trim())
-    .filter((s) => s.length > 0);
+/** 지금 열린 질문(답 버튼 · 질문 메일) — 보고서 「지금 정할 것」 칸을 채운다. */
+export interface PendingQuestion {
+  question: string;
+  choices: ReportChoice[];
+  images: string[];
 }
+
+export const PENDING_SECTION = '지금 정할 것';
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function items(value: unknown): string[] {
-  if (Array.isArray(value)) return value.flatMap((v) => splitReportItems(text(v)));
-  return splitReportItems(text(value));
+/** 글 → 문단: 빈 줄로 나누고, 한 문단 안의 줄바꿈과 앞의 「- 」·「• 」 목록 표시는 이어 쓴다. */
+export function toParagraphs(body: string): string[] {
+  return body
+    .replace(/\r\n/g, '\n')
+    .split(/\n\s*\n/)
+    .map((p) =>
+      p
+        .split('\n')
+        .map((l) => l.trim().replace(/^[-•*]\s+/, ''))
+        .filter((l) => l !== '')
+        .join(' ')
+        .trim(),
+    )
+    .filter((p) => p !== '');
 }
 
-function artifactLabel(href: string): string {
-  if (/\/pull\/\d+/.test(href)) return `PR #${href.match(/\/pull\/(\d+)/)?.[1] ?? ''}`;
-  if (/\.(png|jpe?g|gif|webp)$/i.test(href)) return '시안 그림';
-  return href;
+/** 본문에서 카드 번호(ca-xxxx · ca-wisp-xxxx)를 뺀다 — 빈 괄호·겹친 「·」도 치운다. */
+export function stripCardIds(s: string, prefix = 'ca'): string {
+  if (prefix === '') return s;
+  const id = new RegExp(`\\b${prefix}-(?:wisp-)?[a-z0-9]{4,8}(?:\\.\\d+)?\\b`, 'g');
+  return s
+    .replace(id, '\u0001')
+    .replace(/\u0001\s*[·,]\s*/g, '')
+    .replace(/\s*[·,]\s*\u0001/g, '')
+    .replace(/\u0001/g, '')
+    .replace(/([(（])\s+/g, '$1')
+    .replace(/\s*[(（]\s*[)）]/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+([,.)）])/g, '$1')
+    .trim();
 }
 
-function artifacts(value: unknown): ReportArtifact[] {
-  const list = Array.isArray(value) ? value : value === undefined ? [] : [value];
-  const out: ReportArtifact[] = [];
-  for (const raw of list) {
-    if (typeof raw === 'string') {
-      for (const item of splitReportItems(raw)) {
-        const looksLikeLink = /^(https?:\/\/|\/)/.test(item);
-        out.push({ label: looksLikeLink ? artifactLabel(item) : item, href: looksLikeLink ? item : '' });
-      }
-      continue;
-    }
+function parseChoices(value: unknown): ReportChoice[] {
+  if (!Array.isArray(value)) return [];
+  const out: ReportChoice[] = [];
+  for (const raw of value) {
     if (raw === null || typeof raw !== 'object') continue;
     const r = raw as Record<string, unknown>;
-    const href = text(r.href) || text(r.url);
-    const label = text(r.label) || (href === '' ? '' : artifactLabel(href));
-    if (label !== '') out.push({ label, href });
+    const name = text(r.name) || text(r.label);
+    const t = text(r.text) || text(r.note);
+    if (name === '' && t === '') continue;
+    out.push({ name, text: t, recommended: r.recommended === true });
   }
   return out;
 }
 
-/** 요청 카드 `report.cards`를 읽는다. 없거나 모양이 틀리면 null(지금 기록으로 한 장). */
-export function parseReportCards(
-  metadata: Readonly<Record<string, string>> | undefined | null,
-): ReportCard[] | null {
-  const raw = metadata?.[REPORT_CARDS_META_KEY];
-  if (typeof raw !== 'string' || raw.trim() === '') return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(parsed)) return null;
-  const cards: ReportCard[] = [];
-  for (const entry of parsed) {
-    if (entry === null || typeof entry !== 'object') continue;
-    const e = entry as Record<string, unknown>;
-    const title = text(e.title);
-    if (title === '') continue;
-    const state = text(e.state);
-    cards.push({
-      title,
-      folded: state === 'folded' || state === '멈춤',
-      note: text(e.note),
-      research: items(e.research),
-      decision: items(e.decision),
-      artifacts: artifacts(e.artifacts),
-    });
-  }
-  return cards.length > 0 ? cards : null;
+function parseSection(raw: unknown): ReportSection | null {
+  if (raw === null || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const name = text(r.name);
+  if (name === '') return null;
+  const paragraphs = Array.isArray(r.paragraphs)
+    ? r.paragraphs.map(text).filter((p) => p !== '')
+    : toParagraphs(text(r.text));
+  const images = Array.isArray(r.images) ? r.images.map(text).filter((p) => p !== '') : [];
+  const section: ReportSection = { name, paragraphs, choices: parseChoices(r.choices), images };
+  if (paragraphs.length === 0 && section.choices.length === 0 && images.length === 0) return null;
+  return section;
 }
 
-/** 요청 카드인지(인박스 순서표가 딸린 카드이거나 담당이 보고서 카드를 적은 카드). */
+/** 요청 카드 report.v1 … report.v<N> 을 판 순서대로. 모양이 틀린 판은 건너뛴다. */
+export function parseReportVersions(
+  metadata: Readonly<Record<string, string>> | undefined | null,
+): ReportVersion[] {
+  if (metadata == null) return [];
+  const nums = new Set<number>();
+  for (const key of Object.keys(metadata)) {
+    const m = key.match(/^report\.v(\d+)$/);
+    if (m?.[1] !== undefined) nums.add(Number(m[1]));
+  }
+  const out: ReportVersion[] = [];
+  for (const n of [...nums].sort((a, b) => a - b)) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(metadata[`report.v${n}`] ?? '');
+    } catch {
+      continue;
+    }
+    if (parsed === null || typeof parsed !== 'object') continue;
+    const p = parsed as Record<string, unknown>;
+    const sections = Array.isArray(p.sections)
+      ? p.sections.map(parseSection).filter((s): s is ReportSection => s !== null)
+      : [];
+    if (sections.length === 0) continue;
+    out.push({ v: n, at: text(p.at), by: text(p.by), change: text(p.change), sections });
+  }
+  return out;
+}
+
+/** 요청 카드인지(인박스 순서표가 딸린 카드이거나 담당이 보고서를 쓴 카드). */
 export function isRequestCard(card: SupervisorBead | null | undefined): card is SupervisorBead {
   const meta = card?.metadata;
   if (meta === undefined) return false;
-  return text(meta[REQUEST_WORKFLOW_META_KEY]) !== '' || text(meta[REPORT_CARDS_META_KEY]) !== '';
+  return text(meta[REQUEST_WORKFLOW_META_KEY]) !== '' || text(meta[REPORT_VERSION_META_KEY]) !== '';
 }
 
 function newestFirst(steps: ReadonlyArray<SupervisorBead>): SupervisorBead[] {
   const at = (b: SupervisorBead) => b.updated_at ?? b.created_at;
   return [...steps].sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : 0));
-}
-
-function firstMeta(beads: ReadonlyArray<SupervisorBead>, key: string): string {
-  for (const b of beads) {
-    const v = text(b.metadata?.[key]);
-    if (v !== '') return v;
-  }
-  return '';
 }
 
 function uniqueMeta(beads: ReadonlyArray<SupervisorBead>, key: string): string[] {
@@ -175,47 +182,159 @@ function uniqueMeta(beads: ReadonlyArray<SupervisorBead>, key: string): string[]
   return out;
 }
 
-/** `report.cards`가 없을 때: 요청 카드와 단계 카드에 이미 적힌 기록으로 카드 한 장. */
-export function derivedReportCard(
+function idPrefix(id: string): string {
+  const i = id.indexOf('-');
+  return i > 0 ? id.slice(0, i) : '';
+}
+
+/** 요청 원문: 첫 「메일: …」 머리 줄과 뒤의 괄호 주석(앞 카드 …)은 빼고 문단으로. 그림은 따로. */
+function problemOf(request: SupervisorBead, prefix: string): { paragraphs: string[]; images: string[] } {
+  const { text: body, images } = splitAttachments(request.description ?? '');
+  const lines = body.split('\n');
+  if (/^(메일|슬랙|Slack)\s*[:：]/.test(lines[0]?.trim() ?? '')) lines.shift();
+  const paragraphs = toParagraphs(lines.join('\n'))
+    .filter((p) => !/^첨부\s*[:：]/.test(p))
+    .map((p) => stripCardIds(p, prefix))
+    .filter((p) => p !== '' && p !== '()');
+  return { paragraphs, images: images.map((i) => i.path) };
+}
+
+/** 담당이 쓴 판이 없을 때: 카드에 이미 적힌 기록으로 보고서 한 장. */
+export function derivedReportVersion(
   request: SupervisorBead,
   steps: ReadonlyArray<SupervisorBead>,
-): ReportCard {
+  pending: PendingQuestion | null,
+): ReportVersion {
+  const prefix = idPrefix(request.id);
   const ordered = newestFirst(steps);
   const all = [request, ...ordered];
-  const title =
-    text(request.metadata?.['inbox.result_title']) ||
-    firstMeta(ordered, 'ask.what') ||
-    request.title;
-  const research = uniqueMeta(ordered, 'evidence.cause').flatMap(splitReportItems);
-  const decision = splitReportItems(firstMeta(all, 'inbox.scope'));
-  const found: ReportArtifact[] = [];
-  const seen = new Set<string>();
-  const add = (label: string, href: string) => {
-    const key = href || label;
-    if (key === '' || seen.has(key)) return;
-    seen.add(key);
-    found.push({ label, href });
-  };
-  for (const design of uniqueMeta(all, 'evidence.design')) add('시안 그림', design);
-  const prs = [...uniqueMeta(all, 'evidence.pr'), text(request.external_ref)].filter((v) =>
-    /^https?:\/\//.test(v),
+  const sections: ReportSection[] = [];
+  const problem = problemOf(request, prefix);
+  if (problem.paragraphs.length > 0 || problem.images.length > 0) {
+    sections.push({ name: '무엇이 불편했나', paragraphs: problem.paragraphs, choices: [], images: problem.images });
+  }
+  const research = uniqueMeta(ordered, 'evidence.cause').flatMap((c) =>
+    toParagraphs(c).map((p) => stripCardIds(p, prefix)),
   );
-  for (const pr of prs) add(artifactLabel(pr), pr);
-  for (const result of splitReportItems(text(request.metadata?.['inbox.result']))) add(result, '');
-  return { title, folded: false, note: '', research, decision, artifacts: found };
+  if (research.length > 0) sections.push({ name: '알아본 것', paragraphs: research, choices: [], images: [] });
+  const scope = uniqueMeta(all, 'inbox.scope')[0] ?? '';
+  if (scope !== '') {
+    // 「… + … + …」로 이어 쓴 범위는 한 덩어리씩 문단으로.
+    const decided = scope
+      .split(/\s\+\s/)
+      .map((p) => stripCardIds(p.trim(), prefix))
+      .filter((p) => p !== '');
+    sections.push({ name: '지금까지 정한 것', paragraphs: decided, choices: [], images: [] });
+  }
+  const made: string[] = [];
+  const designs = uniqueMeta(all, 'evidence.design');
+  for (const pr of [...uniqueMeta(all, 'evidence.pr'), text(request.external_ref)]) {
+    if (/^https?:\/\//.test(pr) && !made.includes(pr)) made.push(pr);
+  }
+  const result = text(request.metadata?.['inbox.result']);
+  if (result !== '') made.push(stripCardIds(result, prefix));
+  if (made.length > 0 || designs.length > 0) {
+    sections.push({ name: '만든 것', paragraphs: made, choices: [], images: designs });
+  }
+  if (pending !== null) sections.push(pendingSection(pending));
+  return { v: 0, at: request.updated_at ?? request.created_at, by: '', change: '', sections };
+}
+
+function pendingSection(pending: PendingQuestion): ReportSection {
+  return {
+    name: PENDING_SECTION,
+    paragraphs: pending.question === '' ? [] : [pending.question],
+    choices: pending.choices,
+    images: pending.images,
+    pending: true,
+  };
+}
+
+/** 답 칸이 붙을 칸: 「pending」 표시, 없으면 고를 안이 있는 마지막 칸, 없으면 이름에 「정할 것」이 든 칸. */
+export function pendingSectionIndex(sections: ReadonlyArray<ReportSection>): number {
+  const marked = sections.findIndex((s) => s.pending === true);
+  if (marked >= 0) return marked;
+  for (let i = sections.length - 1; i >= 0; i--) if ((sections[i]?.choices.length ?? 0) > 0) return i;
+  return sections.findIndex((s) => s.name.includes('정할 것'));
 }
 
 export function buildRequestReport(
   request: SupervisorBead,
   steps: ReadonlyArray<SupervisorBead>,
+  pending: PendingQuestion | null = null,
 ): RequestReport {
-  const cards = parseReportCards(request.metadata) ?? [derivedReportCard(request, steps)];
+  const versions = parseReportVersions(request.metadata);
+  if (versions.length > 0) {
+    return { requestId: request.id, title: request.title, versions, derived: false };
+  }
   return {
     requestId: request.id,
-    title: text(request.metadata?.['inbox.result_title']) || cards[cards.length - 1]?.title || request.title,
-    updatedAt: request.updated_at ?? request.created_at,
-    cards,
+    title: request.title,
+    versions: [derivedReportVersion(request, steps, pending)],
+    derived: true,
   };
+}
+
+/**
+ * 카드에 안 묶인 결정·질문 메일(mayor 가 묻는 것 등)도 같은 보고서 모양: 제목은 스레드 제목(머리말·카드 번호 뗌),
+ * 「지금 정할 것」 칸 하나(물음 · 고를 안 A·B·C … · 그림 그대로) — 메일 글 전체는 바로 아래 주고받은 메일에 그대로 있으니
+ * 보고서에 다시 옮겨 쓰지 않는다. 열린 질문이 없으면 null(메일 그대로 읽는다).
+ */
+export function buildMailReport(
+  messages: ReadonlyArray<{ subject: string; created_at: string }>,
+  pending: PendingQuestion | null,
+): RequestReport | null {
+  const first = messages[0];
+  if (first === undefined || pending === null) return null;
+  const last = messages[messages.length - 1] ?? first;
+  return {
+    requestId: '',
+    title: pendingQuestion(first.subject),
+    versions: [{ v: 0, at: last.created_at, by: '', change: '', sections: [pendingSection(pending)] }],
+    derived: true,
+  };
+}
+
+/** 판의 문단 열쇠(칸 이름 + 글) — 앞 판과 견줘 바뀐 곳을 셀 때 쓴다. */
+export function paragraphKeys(section: ReportSection): string[] {
+  return [
+    ...section.paragraphs.map((p) => `p:${p}`),
+    ...section.choices.map((c) => `c:${c.name}. ${c.text}${c.recommended ? ' ★' : ''}`),
+    ...section.images.map((i) => `i:${i}`),
+  ];
+}
+
+/** 이 판에서 앞 판에 없던 문단(칸 이름 + 열쇠). 첫 판은 비어 있다(처음 쓴 판은 짚지 않는다). */
+export function changedKeys(prev: ReportVersion | undefined, cur: ReportVersion): Set<string> {
+  const out = new Set<string>();
+  if (prev === undefined) return out;
+  const before = new Map(prev.sections.map((s) => [s.name, new Set(paragraphKeys(s))]));
+  for (const s of cur.sections) {
+    const old = before.get(s.name);
+    for (const k of paragraphKeys(s)) if (old === undefined || !old.has(k)) out.add(`${s.name}\u0000${k}`);
+  }
+  return out;
+}
+
+/**
+ * 고를 안을 메일 글에서 읽는다(답 버튼이 없는 옛 질문): 「A. …」·「B) …」로 시작하는 줄.
+ * 안 이름 뒤 첫 문장만(「— 좋은 점 …」 앞까지) · ★ 는 추천.
+ */
+export function choicesFromBody(body: string): ReportChoice[] {
+  const out: ReportChoice[] = [];
+  const seen = new Set<string>();
+  for (const line of splitAttachments(body).text.split('\n')) {
+    const m = line.match(/^\s*(?:■\s*)?([A-Z])\s*[.)．]\s*(.+)$/);
+    if (m?.[1] === undefined || m[2] === undefined || seen.has(m[1])) continue;
+    seen.add(m[1]);
+    const rec = m[2].includes('★');
+    const t = m[2]
+      .replace(/\s*★\s*(추천)?/g, ' ')
+      .split(/\s[—–-]\s(?:좋은 점|아쉬운 점)/)[0]
+      ?.trim() ?? '';
+    out.push({ name: m[1], text: t, recommended: rec });
+  }
+  return out;
 }
 
 /**
@@ -231,7 +350,7 @@ export function pendingQuestion(subject: string): string {
   }
   const m = s.match(/^\[(결정|질문)\]\s*[^:：]{1,20}[:：]\s*(?:[a-z]{2,4}-[a-z0-9]+\s+)?(.+)$/i);
   if (m?.[2] !== undefined) return m[2].trim();
-  return s.replace(/^\[(결정|질문)\]\s*/, '').trim();
+  return s.replace(/^\[(결정|질문|알림|답장)\]\s*/, '').trim();
 }
 
 /** 묻는 메일(제목이 [결정]·[질문])인지. */

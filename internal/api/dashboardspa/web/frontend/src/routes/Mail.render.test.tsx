@@ -1320,29 +1320,45 @@ describe('MailPage supervisor reads', () => {
     expect(screen.queryByRole('region', { name: MAIL_REPLY_BUTTONS.region })).toBeNull();
   });
 
-  it('reads a request thread as one report: 정할 것 on top, cards with 조사·결정·결과물, mail folded (ca-fhac1n)', async () => {
+  it('reads a request thread as the latest report page: turn bar, changed paragraphs in blue, choices as text, mail listed (ca-brxoax)', async () => {
+    const v1 = {
+      v: 1,
+      change: '처음 씀',
+      sections: [
+        { name: '무엇이 불편했나', text: '결정 메일만 봐서는 고를 수 없었습니다.' },
+        {
+          name: '지금 정할 것',
+          text: '보고서 모양을 골라 주세요.',
+          choices: [
+            { name: 'A', text: '문서 한 장', recommended: true },
+            { name: 'B', text: '판마다 쌓기' },
+          ],
+        },
+      ],
+    };
+    const v2 = {
+      ...v1,
+      v: 2,
+      sections: [
+        v1.sections[0],
+        { name: '지금까지 정한 것', text: '보고서 한 장으로 하기로 하셨습니다.' },
+        {
+          ...v1.sections[1],
+          choices: [...(v1.sections[1]?.choices ?? []), { name: 'C', text: '그림 보드' }],
+          images: ['/city/.pc/mail-attachments/plan-a.png', '/city/.pc/mail-attachments/plan-b.png'],
+        },
+      ],
+    };
     threadCardMeta = {
       'inbox.workflow': 'wf-1',
-      'report.cards': JSON.stringify([
-        {
-          title: '메일함 화면 배치 바꾸기',
-          state: 'folded',
-          note: '다른 방향으로',
-          research: '지금 메일함은 일마다 메일 한 통',
-          decision: 'A·B·C 세 안 모두 쓰지 않음',
-        },
-        {
-          title: '요청마다 보고서 한 편으로 받기',
-          research: 'ChatGPT Pulse·Linear Pulse는 요약 한 편을 줌',
-          decision: '요청마다 보고서 한 편 · 칸 이름은 명사로 · 다른 방향은 아래에 새 카드',
-          artifacts: [{ label: '시안 그림 5차', href: 'https://example.com/plan.png' }],
-        },
-      ]),
+      'report.version': '2',
+      'report.v1': JSON.stringify(v1),
+      'report.v2': JSON.stringify(v2),
     };
     beadById.set('mail-inbox', {
       metadata: {
         'reply.buttons': JSON.stringify({
-          choices: [{ label: '승인', reply: '승인', recommended: true }],
+          choices: [{ label: 'A', reply: 'A', recommended: true }],
           quick: [{ label: '보류', reply: '보류' }],
         }),
         'reply.gate': 'gate-1',
@@ -1353,67 +1369,43 @@ describe('MailPage supervisor reads', () => {
 
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
     const report = await screen.findByRole('article', { name: MAIL_REPORT.region });
-    await waitFor(() =>
-      expect(
-        fetchCalls.some((c) => decodeURIComponent(c.url).includes('pc.root_bead_id=wf-1')),
-      ).toBe(true),
-    );
+    // 제목은 요청 카드 제목 · 「2번째로 고쳐 씀 · 바뀐 곳 4군데」(새 칸 문단 1 + 안 C 1 + 그림 2)
+    expect(within(report).getByRole('heading', { level: 2 }).textContent).toBe('direct card title');
+    expect(report.textContent).toContain(MAIL_REPORT.rewritten(2));
+    expect(report.textContent).toContain(MAIL_REPORT.changedCount(4));
+    // 훈기님 차례 띠가 맨 위
+    const turn = await within(report).findByText(MAIL_REPORT.turn('direct supervisor inbox'));
+    expect(report.firstElementChild).toBe(turn);
 
-    // 정할 것은 보고서 맨 위 — 카드보다 앞, 답 버튼·글 칸이 그 안에.
-    const pending = await within(report).findByRole('region', { name: MAIL_REPORT.pendingRegion });
-    expect(pending.textContent).toContain('direct supervisor inbox');
+    // 바뀐 문단만 파란 줄
+    const changed = [...report.querySelectorAll('[data-report-changed]')].map((e) => e.textContent);
+    expect(changed).toEqual(['보고서 한 장으로 하기로 하셨습니다.']);
+    // 정할 것: 안은 글로 A·B·C, 그림은 있는 그대로 두 장, 답 버튼·글 칸이 그 칸 안에
+    const pending = within(report).getByRole('region', { name: '지금 정할 것' });
     expect(
-      await within(pending).findByRole('region', { name: MAIL_REPLY_BUTTONS.region }),
-    ).toBeTruthy();
+      [...pending.querySelectorAll('[data-report-choice]')].map((e) => e.getAttribute('data-report-choice')),
+    ).toEqual(['A', 'B', 'C']);
+    expect(within(pending).getAllByRole('img')).toHaveLength(2);
+    expect(await within(pending).findByRole('region', { name: MAIL_REPLY_BUTTONS.region })).toBeTruthy();
     expect(within(pending).getByLabelText(MAIL.reply)).toBeTruthy();
-    const cards = within(report).getByRole('list', { name: MAIL_REPORT.cardsRegion });
-    expect(pending.compareDocumentPosition(cards) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    // 카드: 멈춘 카드 위, 새 방향 카드 아래. 결정이 여럿이면 줄바꿈 목록.
-    const items = cards.querySelectorAll('[data-report-card]');
-    expect(items).toHaveLength(2);
-    expect(items[0]?.getAttribute('data-folded')).toBe('true');
-    expect(items[0]?.textContent).toContain(MAIL_REPORT.foldedWith('다른 방향으로'));
-    expect(items[0]?.textContent).toContain('A·B·C 세 안 모두 쓰지 않음');
-    const second = items[1] as HTMLElement;
-    expect(second.getAttribute('data-folded')).toBe('false');
-    expect(
-      within(second)
-        .getAllByRole('listitem')
-        .map((li) => li.textContent),
-    ).toEqual([
-      '요청마다 보고서 한 편',
-      '칸 이름은 명사로',
-      '다른 방향은 아래에 새 카드',
-      '시안 그림 5차',
-    ]);
-    expect(within(second).getByRole('link', { name: '시안 그림 5차' }).getAttribute('href')).toBe(
-      'https://example.com/plan.png',
-    );
+    // 주고받은 메일은 접지 않고 목록
+    expect(report.querySelector('details[data-report-mail]')).toBeNull();
+    const mailList = within(report).getByRole('region', { name: MAIL_REPORT.mailRegion });
+    expect(mailList.textContent).toContain(MAIL_REPORT.mail(2));
 
-    // 메일 원문은 맨 아래 「주고받은 메일」에 접힘.
-    const mailFold = report.querySelector('details[data-report-mail]') as HTMLDetailsElement;
-    expect(mailFold.open).toBe(false);
-    expect(mailFold.querySelector('summary')?.textContent).toBe(MAIL_REPORT.mail(2));
-
-    // 버튼은 고른 뒤 한 번 더 눌러 보낸다.
-    fireEvent.click(within(pending).getByRole('button', { name: /^승인/ }));
-    expect(fetchCalls.some((c) => c.url.endsWith('/mail-inbox/reply'))).toBe(false);
-    fireEvent.click(within(pending).getByRole('button', { name: MAIL_REPLY_BUTTONS.send }));
-    await waitFor(() => {
-      expect(fetchCalls).toContainEqual({
-        method: 'POST',
-        url: '/v0/city/test-city/mail/mail-inbox/reply',
-        body: { body: '승인', notify: true, from: 'human' },
-        gcRequest: 'dashboard',
-      });
-    });
+    // 옛 판은 통째로: 판 1 을 누르면 그때 보고서(정한 것 칸 없음) · 답 칸 없음 · 「지금 판으로」
+    fireEvent.click(within(report).getByRole('button', { name: MAIL_REPORT.version(1) }));
+    expect(within(report).queryByRole('region', { name: '지금까지 정한 것' })).toBeNull();
+    expect(within(report).queryByLabelText(MAIL.reply)).toBeNull();
+    fireEvent.click(within(report).getByRole('button', { name: MAIL_REPORT.backToLatest }));
+    expect(within(report).getByRole('region', { name: '지금까지 정한 것' })).toBeTruthy();
   });
 
-  it('fills the report card from the workflow steps when the agents wrote no cards, reply box below', async () => {
+  it('builds the page from the records when no version is written: request text, scope as paragraphs, reply box below', async () => {
     threadCardMeta = {
       'inbox.workflow': 'wf-1',
-      'inbox.scope': '안 2 · 칸은 「조사 · 결정 · 결과물」',
+      'inbox.scope': '문서 한 장 + 접기 없앰',
     };
     workflowSteps = [
       {
@@ -1434,14 +1426,12 @@ describe('MailPage supervisor reads', () => {
     fireEvent.click(await screen.findByText('direct supervisor inbox'));
     const report = await screen.findByRole('article', { name: MAIL_REPORT.region });
     await within(report).findByText('메일이 줄씩 쌓임');
-    const card = report.querySelector('[data-report-card]') as HTMLElement;
-    expect(
-      within(card)
-        .getAllByRole('listitem')
-        .map((li) => li.textContent),
-    ).toEqual(['안 2', '칸은 「조사 · 결정 · 결과물」']);
-    // 정할 것이 없으면 맨 위 상자 없이 답장 칸만 카드 아래에.
-    expect(within(report).queryByRole('region', { name: MAIL_REPORT.pendingRegion })).toBeNull();
+    const decided = within(report).getByRole('region', { name: '지금까지 정한 것' });
+    expect([...decided.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['문서 한 장', '접기 없앰']);
+    // 점 목록이 아니라 문단
+    expect(report.querySelector('[data-report-section] li')).toBeNull();
+    // 정할 것이 없으면 띠 없이 답장 칸만 아래에
+    expect(report.querySelector('[data-report-turn]')).toBeNull();
     const reply = within(report).getByRole('region', { name: MAIL_REPORT.replyRegion });
     expect(within(reply).getByLabelText(MAIL.reply)).toBeTruthy();
   });

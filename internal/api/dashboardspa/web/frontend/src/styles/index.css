@@ -38,6 +38,7 @@
     --accent: 40% 0.13 25; /* Maroon Mark */
     --ok: 50% 0.085 150; /* Healthy Sage */
     --warn: 60% 0.14 60; /* Caution Ochre */
+    --changed: 50% 0.17 255; /* Changed Blue — 보고서에서 이번에 바뀐 곳(빨강·초록 대신 파랑) */
 
     color-scheme: light;
     accent-color: oklch(var(--accent));
@@ -54,6 +55,7 @@
     --accent: 72% 0.12 25;
     --ok: 70% 0.085 150;
     --warn: 76% 0.14 60;
+    --changed: 74% 0.12 255;
 
     color-scheme: dark;
   }
@@ -70,6 +72,7 @@
       --accent: 72% 0.12 25;
       --ok: 70% 0.085 150;
       --warn: 76% 0.14 60;
+      --changed: 74% 0.12 255;
 
       color-scheme: dark;
     }
