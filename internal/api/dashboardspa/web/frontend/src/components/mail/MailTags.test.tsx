@@ -34,6 +34,17 @@ describe('TagPicker new tag rule', () => {
     expect(onToggle).not.toHaveBeenCalled();
   });
 
+  it.each(['가 나 다 라 마 바 사 아 자', '###'])('rejects the full input %s without truncation', (query) => {
+    const { getByLabelText, getByText, queryByRole, onToggle } = open(query);
+    const input = getByLabelText(MAIL_TAGS.search);
+    // fireEvent.change bypasses the browser's native maxlength enforcement.
+    expect(input.hasAttribute('maxlength')).toBe(false);
+    expect(getByText(MAIL_TAGS.rule)).toBeTruthy();
+    expect(queryByRole('option')).toBeNull();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
   it('shows the rule for a name with a period', () => {
     const { queryByText, getByText } = open('진행 탭.속도');
     expect(queryByText(MAIL_TAGS.create('진행 탭.속도'))).toBeNull();

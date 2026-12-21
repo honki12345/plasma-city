@@ -115,10 +115,9 @@ export function TagPicker({
   // A new tag must follow the server's rule (공백 빼고 8자 · 글자·숫자·공백·하이픈 ·
   // ca-fbrw6d); a name that breaks it shows the rule instead of 「새 태그 만들기」.
   const newName = cleanMailTag(q);
-  const isNew =
-    newName !== '' && !all.some((t) => t.toLowerCase() === newName.toLowerCase());
-  const canCreate = isNew && isValidMailTag(newName);
-  const breaksRule = isNew && !canCreate;
+  const breaksRule = q !== '' && !isValidMailTag(newName);
+  const canCreate =
+    newName !== '' && !breaksRule && !all.some((t) => t.toLowerCase() === newName.toLowerCase());
   const options: Array<{ tag: string; create: boolean }> = [
     ...shown.map((tag) => ({ tag, create: false })),
     ...(canCreate ? [{ tag: newName, create: true }] : []),
@@ -158,7 +157,6 @@ export function TagPicker({
               pick(active);
             }
           }}
-          maxLength={16}
           placeholder={MAIL_TAGS.search}
           aria-label={MAIL_TAGS.search}
           className="min-w-0 flex-1 bg-transparent text-body text-fg placeholder:text-fg-faint focus:outline-none"
