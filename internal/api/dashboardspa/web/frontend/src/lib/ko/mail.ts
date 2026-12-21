@@ -62,6 +62,7 @@ export const MAIL = {
   searchPlaceholder: '보낸 사람, 제목, 저장소로 메일 찾기',
   searchAria: '메일 찾기',
   readStateLegend: '읽음 상태',
+  chipAll: '전체',
   chipUnread: '안 읽음',
   chipRead: '읽음',
   chipNeedsYou: '답할 메일',

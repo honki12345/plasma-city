@@ -122,9 +122,15 @@ const MAIL_CHIPS: ReadonlyArray<FilterChip<SupervisorMailItem>> = [
 // minus the pool-worker firehose (the same predicate selectOperatorActionableUnread
 // applies) minus mail the operator already answered in its thread, so the chip
 // surfaces exactly the set the nav badge counts. Operator-only (it is the
-// operator's signal); composed ahead of the read-state chips and on by default
-// in the operator inbox.
+// operator's signal); composed ahead of the read-state chips. Off by default —
+// the inbox opens on 「전체」 (ca-lmf0ir).
 const NEEDS_YOU_CHIP_ID = 'needs-you';
+
+// 「전체」: the no-filter state shown as its own chip, first in the row. It is
+// lit while no other chip is, and pressing it clears the others. It never goes
+// into useListFilters (no chip active already means every row).
+const ALL_CHIP_ID = 'all';
+const ALL_CHIP = { id: ALL_CHIP_ID, label: MAIL.chipAll };
 
 function needsReply(m: SupervisorMailItem, answered: ReadonlySet<string>): boolean {
   return !m.read && !isPoolWorkerSender(m.from) && !answered.has(m.id);
@@ -716,9 +722,8 @@ export function MailPage() {
   );
 
   // Mail view key includes box so collapsed-project state is independent
-  // between inbox and sent (different mental models). The operator inbox
-  // opens on "to answer" only; the all box and the read chip still show
-  // answered mail.
+  // between inbox and sent (different mental models). Every box opens on
+  // 「전체」 (no chip active); 「답할 메일」 narrows on demand.
   // Search also matches the shown sender / recipient ("reviewer", "나") and
   // the full name behind it ("inbox.reviewer").
   const mailSearchOf = useCallback(
@@ -737,8 +742,22 @@ export function MailPage() {
     projectOf: mailProject,
     searchOf: mailSearchOf,
     chips: mailChips,
-    initialActiveChipIds: box === 'inbox' && viewingAs.isOperator ? [NEEDS_YOU_CHIP_ID] : [],
   });
+  const { activeChipIds, toggleChip } = filters;
+  const shownActiveChipIds = useMemo<ReadonlySet<string>>(
+    () => (activeChipIds.size === 0 ? new Set([ALL_CHIP_ID]) : activeChipIds),
+    [activeChipIds],
+  );
+  const toggleMailChip = useCallback(
+    (id: string) => {
+      if (id !== ALL_CHIP_ID) {
+        toggleChip(id);
+        return;
+      }
+      for (const active of activeChipIds) toggleChip(active);
+    },
+    [activeChipIds, toggleChip],
+  );
 
   // One row per conversation: the newest kept mail of each thread stands for it.
   // A tag filter keeps the conversations carrying that tag.
@@ -897,7 +916,7 @@ export function MailPage() {
   );
 
   // Sent box has no unread concept; suppress those chips there.
-  const visibleChips = box === 'sent' ? [] : mailChips;
+  const visibleChips = box === 'sent' ? [] : [ALL_CHIP, ...mailChips];
   const replyDisabled =
     readOnly ||
     threadFor === null ||
@@ -1119,8 +1138,8 @@ export function MailPage() {
                   <div className="flex items-baseline gap-4 flex-wrap">
                     <FilterChips
                       chips={visibleChips}
-                      activeIds={filters.activeChipIds}
-                      onToggle={filters.toggleChip}
+                      activeIds={shownActiveChipIds}
+                      onToggle={toggleMailChip}
                       legend={MAIL.readStateLegend}
                     />
                     {tagFilterChip}
