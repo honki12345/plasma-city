@@ -208,6 +208,16 @@ func TestMailThreadAttrsHTTP(t *testing.T) {
 		t.Fatalf("update: %d %s", rec.Code, rec.Body.String())
 	}
 
+	// A tag that cleans to nothing must reject the entire update.
+	req = newPostRequest(cityURL(state, "/mail/thread-attrs"),
+		strings.NewReader(`{"thread":"thread-1","priority":"low","add_tags":["점검","###"]}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("empty cleaned tag: %d %s", rec.Code, rec.Body.String())
+	}
+
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", cityURL(state, "/mail/thread-attrs"), nil))
 	if rec.Code != http.StatusOK {
@@ -220,7 +230,9 @@ func TestMailThreadAttrsHTTP(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if body.Threads["thread-1"].Priority != MailPriorityUrgent || len(body.Tags) != 1 || body.Tags[0] != "배포" {
+	thread := body.Threads["thread-1"]
+	if thread.Priority != MailPriorityUrgent || len(thread.Tags) != 1 || thread.Tags[0] != "배포" ||
+		len(body.Tags) != 1 || body.Tags[0] != "배포" {
 		t.Fatalf("got %s", rec.Body.String())
 	}
 	if _, err := os.Stat(filepath.Join(state.CityPath(), ".pc", mailThreadAttrsFile)); err != nil {

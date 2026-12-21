@@ -340,7 +340,7 @@ func (st *mailThreadAttrStore) Apply(thread string, patch MailThreadAttrsPatch) 
 		}
 	}
 	for _, raw := range patch.AddTags {
-		if t := cleanMailTag(raw); t != "" && !validMailTag(t) {
+		if !validMailTag(cleanMailTag(raw)) {
 			return MailThreadAttrs{}, errInvalidMailTag
 		}
 	}
