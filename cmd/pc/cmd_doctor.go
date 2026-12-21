@@ -509,7 +509,7 @@ func buildDoctorChecks(cityPath string, cfg *config.City, cfgErr error, opts bui
 	if storeOK {
 		coverageCfg := cfg
 		if cfgErr == nil && cfg != nil {
-			coverageCfg = &config.City{Rigs: activeRigs}
+			coverageCfg = &config.City{Rigs: storeOwningRigs(activeRigs)}
 		}
 		if c := doctor.NewProxiedBackupCoverageCheckForConfig(cityPath, coverageCfg, cfgErr, func(scopeRoot string) string {
 			return doctorScopeBdBinary(cityPath, scopeRoot)
@@ -566,6 +566,14 @@ func buildDoctorChecks(cityPath string, cfg *config.City, cfgErr error, opts bui
 			register(doctor.NewRigGitCheck(rig))
 			register(doctor.NewRigRootBranchCheck(rig))
 			register(doctor.NewRigSSHKeepaliveCheck(rig))
+			if !rigOwnsBeadStore(rig) {
+				// beads = "city": the repository is registered for worktrees
+				// only and its work lives in the city store, which the city
+				// checks above already cover. Opening a store at the repository
+				// finds no .beads, so every store check below would only report
+				// a missing database (and log native_store_unavailable).
+				continue
+			}
 			register(doctor.NewRigBDSplitStoreCheck(cityPath, rig))
 			rigScope := []string{rig.Path}
 			rigLabel := []string{rig.Name}

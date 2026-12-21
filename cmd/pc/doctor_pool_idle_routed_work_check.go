@@ -93,7 +93,7 @@ func (c *poolIdleRoutedWorkCheck) collect() (findings []poolIdleRoutedWorkFindin
 	scopes := []struct{ label, path string }{{"city", c.cityPath}}
 	suspState, _ := loadSuspensionState(fsys.OSFS{}, c.cityPath)
 	for _, rig := range c.cfg.Rigs {
-		if suspensionstate.EffectiveRigSuspended(suspState, rig.Name, rig.EffectiveSuspendedOnStart()) || strings.TrimSpace(rig.Path) == "" {
+		if suspensionstate.EffectiveRigSuspended(suspState, rig.Name, rig.EffectiveSuspendedOnStart()) || !rigOwnsBeadStore(rig) {
 			continue
 		}
 		scopes = append(scopes, struct{ label, path string }{"rig " + rig.Name, rig.Path})
