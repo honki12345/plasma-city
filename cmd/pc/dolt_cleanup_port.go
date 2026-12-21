@@ -39,6 +39,10 @@ type resolverRig struct {
 	Name string
 	Path string
 	HQ   bool
+	// CityBeads is set for rigs registered with beads = "city": they share
+	// the city bead store and own neither .beads/metadata.json nor a dolt
+	// database, so rig protection skips them instead of failing closed.
+	CityBeads bool
 }
 
 // PortResolution describes the outcome of the dolt port discovery chain.
