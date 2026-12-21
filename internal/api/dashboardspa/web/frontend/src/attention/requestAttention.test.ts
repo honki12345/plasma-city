@@ -5,6 +5,7 @@ import {
   beadIdFromHref,
   collapseByRequest,
   compareRequestAttention,
+  onLooseBeadOnly,
   requestAttentionKind,
 } from './requestAttention';
 
@@ -73,5 +74,30 @@ describe('collapseByRequest', () => {
     // Strongest severity of the folded set; every folded card stays findable.
     expect(out[0]?.severity).toBe('attention');
     expect(attentionBeadIds(out[0] as AttentionItem)).toEqual(['step', 'wf', 'req']);
+  });
+});
+
+describe('onLooseBeadOnly', () => {
+  const keyOf = (id: string) => (id === 'req' || id === 'wf' ? 'R' : null);
+  const loose = new Set(['work-1']);
+
+  it('is true for an item on a listed bead that belongs to no request', () => {
+    expect(onLooseBeadOnly(item('work-1', 'ready-unclaimed'), loose, keyOf)).toBe(true);
+  });
+
+  it('is false when the item also names a request', () => {
+    const decision = item('work-1', 'mayor-decision', { relatedIds: ['wf'] });
+    expect(onLooseBeadOnly(decision, loose, keyOf)).toBe(false);
+  });
+
+  it('is false for a card outside the list and for status items', () => {
+    expect(onLooseBeadOnly(item('gone', 'stalled'), loose, keyOf)).toBe(false);
+    const status: AttentionItem = {
+      id: 'beads:partial',
+      domain: 'beads',
+      severity: 'watch',
+      title: 'list incomplete',
+    };
+    expect(onLooseBeadOnly(status, loose, keyOf)).toBe(false);
   });
 });

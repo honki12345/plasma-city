@@ -11,6 +11,7 @@ import {
   attentionBeadIds,
   beadIdFromHref,
   compareRequestAttention,
+  onLooseBeadOnly,
   requestAttentionKind,
 } from '../attention/requestAttention';
 import { resourceAttentionSeverity } from '../attention/routeHighlight';
@@ -339,20 +340,31 @@ export function BeadsPage() {
   // 내 차례 per request (ca-y1mxzx). The badge-counting attention items are
   // placed on the row of the request they belong to — by the card's own id,
   // or the run root / folded cards the item names — and the best one says why
-  // the row waits. Items on no row (a card outside the list, a read error)
-  // stay as their own lines at the top so nothing the badge counts is lost.
+  // the row waits. An item on a bead with no request stays inside the folded
+  // 「따로 있는 비즈」 line (marked on that bead, not counted) — the same card
+  // is never shown twice. Only items whose card is not listed at all (a card
+  // outside the list, a read error) get their own line at the top.
   const mine = useMemo(() => {
     const rowsById = new Map(filteredRows.map((bead) => [bead.id, bead]));
     const keyOfBead = groupKeyIndex(grouping.groups);
+    const keyOf = (id: string) => keyOfBead(rowsById.get(id) ?? { id });
+    const looseIds = new Set(grouping.loose.map((bead) => bead.id));
     const best = new Map<string, AttentionItem>();
     const orphanItems: AttentionItem[] = [];
+    // Loose beads that wait on the operator: marked inside the folded line.
+    const looseMine = new Set<string>();
     for (const item of attention.byDomain.beads.items) {
       if (item.severity !== 'attention' && item.severity !== 'watch') continue;
+      if (onLooseBeadOnly(item, looseIds, keyOf)) {
+        const id = attentionBeadIds(item).find((beadId) => looseIds.has(beadId));
+        if (id !== undefined) looseMine.add(id);
+        continue;
+      }
       const key =
         requestAttentionKind(item) === null
           ? null
           : (attentionBeadIds(item)
-              .map((id) => keyOfBead(rowsById.get(id) ?? { id }))
+              .map(keyOf)
               .find((k): k is string => k !== null) ?? null);
       if (key === null) {
         orphanItems.push(item);
@@ -408,8 +420,8 @@ export function BeadsPage() {
         mine: toMine(item),
       };
     });
-    return { byKey, orphans };
-  }, [attention.byDomain.beads.items, filteredRows, grouping.groups, nowMs]);
+    return { byKey, orphans, looseMine };
+  }, [attention.byDomain.beads.items, filteredRows, grouping.groups, grouping.loose, nowMs]);
 
   const visibleGroups = useMemo(() => {
     const matchedIds = new Set(matched.map((bead) => bead.id));
@@ -431,15 +443,18 @@ export function BeadsPage() {
         });
       return [...waiting, ...groups.filter((group) => !mine.byKey.has(group.key))];
     };
+    // Beads on no request: one folded line at the bottom of 진행 중, not counted
+    // as requests. Those waiting on the operator mark that line (내 차례 N).
+    const loose = showActive
+      ? grouping.loose.filter((bead) => bead.status !== 'closed' && matchedIds.has(bead.id))
+      : [];
     return {
       groups: [...(showActive ? mineFirst(active) : []), ...(showDone ? done : [])],
       activeCount: active.length,
       doneCount: done.length,
       mineCount: active.filter((group) => mine.byKey.has(group.key)).length,
-      // Beads on no request: one folded line at the bottom of 진행 중, not counted.
-      loose: showActive
-        ? grouping.loose.filter((bead) => bead.status !== 'closed' && matchedIds.has(bead.id))
-        : [],
+      loose,
+      looseMineCount: loose.filter((bead) => mine.looseMine.has(bead.id)).length,
     };
   }, [grouping, matched, mine, showActive, showDone]);
   const searchText = filters.search.trim().toLowerCase();
@@ -564,11 +579,16 @@ export function BeadsPage() {
             totalShown,
             rigFilter,
             showActive
-              ? BEADS.synopsisRequests(visibleGroups.activeCount, visibleGroups.mineCount)
+              ? BEADS.synopsisRequests(
+                  visibleGroups.activeCount,
+                  // 내 차례 on the page, counted like the menu badge: request rows,
+                  // unlisted-card lines and loose beads marked in the folded line.
+                  visibleGroups.mineCount + visibleOrphans.length + visibleGroups.looseMineCount,
+                )
               : BEADS.synopsisDone(visibleGroups.doneCount),
           )
         : BEADS.loadingBeads,
-    [filteredRows, hasLoadedBoard, totalShown, rigFilter, showActive, visibleGroups],
+    [filteredRows, hasLoadedBoard, totalShown, rigFilter, showActive, visibleGroups, visibleOrphans.length],
   );
 
   const isTruncated =
@@ -708,6 +728,7 @@ export function BeadsPage() {
         <BeadGroupList
           groups={visibleGroups.groups}
           loose={visibleGroups.loose}
+          looseMineCount={visibleGroups.looseMineCount}
           mineOf={mineOf}
           orphans={visibleOrphans}
           onOpenBead={setSelectedId}

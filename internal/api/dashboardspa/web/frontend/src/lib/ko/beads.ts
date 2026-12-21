@@ -114,6 +114,7 @@ export const BEADS = {
   graphHoverOpen: '누르면 상세 창',
   looseTitle: '따로 있는 비즈',
   looseHint: '의존성으로 이어진 비즈가 없는 비즈',
+  looseNeedsYou: (n: number) => `내 차례 ${n}`,
   requestTag: '요청',
 
   // 연결

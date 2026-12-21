@@ -59,6 +59,24 @@ export function attentionBeadIds(item: AttentionItem): string[] {
 }
 
 /**
+ * True when a bead-attention item belongs to no request but its card is a
+ * listed bead on no request (the 카드 tab's folded 「따로 있는 비즈」 line).
+ * Such items are not a 내 차례 of their own: the tab marks the bead inside
+ * that line and neither the tab nor the badge counts it (ca-y1mxzx). Items
+ * whose cards are not listed at all are not loose — they stay visible.
+ */
+export function onLooseBeadOnly(
+  item: AttentionItem,
+  looseIds: ReadonlySet<string>,
+  keyOf: (beadId: string) => string | null,
+): boolean {
+  if (requestAttentionKind(item) === null) return false;
+  const ids = attentionBeadIds(item);
+  if (ids.some((id) => keyOf(id) !== null)) return false;
+  return ids.some((id) => looseIds.has(id));
+}
+
+/**
  * Keep one bead-attention item per request. `keyOf` names the request a bead
  * id belongs to (null when unknown — the item then stands alone). The kept
  * item is the best-ranked one; its `relatedIds` gain the dropped items' beads

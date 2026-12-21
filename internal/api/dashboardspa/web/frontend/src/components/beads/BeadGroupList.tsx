@@ -49,7 +49,9 @@ interface BeadGroupListProps {
   onSelect: (bead: SupervisorBead) => void;
   /** 내 차례 per row (group key), when the request waits on the operator. */
   mineOf?: (groupKey: string) => RowMine | null;
-  /** 내 차례 entries whose card is on no row (shown first, one line each). */
+  /** Loose beads waiting on the operator (marks the folded line 「내 차례 N」). */
+  looseMineCount?: number;
+  /** 내 차례 entries whose card is not listed at all (shown first, one line each). */
   orphans?: ReadonlyArray<{ id: string; title: string; mine: RowMine }>;
   /** Open a card's detail by id (the 「결정 열기」 button). */
   onOpenBead?: (beadId: string) => void;
@@ -68,6 +70,7 @@ export function BeadGroupList({
   onSelect,
   mineOf,
   orphans = [],
+  looseMineCount = 0,
   onOpenBead,
 }: BeadGroupListProps) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
@@ -139,6 +142,9 @@ export function BeadGroupList({
             </span>
             <span className="text-title text-fg">{BEADS.looseTitle}</span>
             <span className="text-label tnum text-fg-muted">{BEADS.groupCount(loose.length)}</span>
+            {looseMineCount > 0 && (
+              <StatusBadge tone="warn" label={BEADS.looseNeedsYou(looseMineCount)} />
+            )}
           </button>
           {expanded.has(LOOSE_KEY) && (
             <ul className="space-y-1 px-3 pb-3">
