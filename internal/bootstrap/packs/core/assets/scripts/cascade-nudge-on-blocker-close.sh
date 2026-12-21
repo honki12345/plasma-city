@@ -63,7 +63,7 @@ duration_to_seconds() {
 # prefix_rig below (no associative arrays, for bash 3.2 portability).
 # Best-effort: a single-rig city resolves nothing here and simply runs the
 # bd/pc calls in their default scope.
-RIGS_JSON="$(pc rig list --json 2>/dev/null || true)"
+RIGS_JSON="$(PC_RIG_LIST_CONFIG_ONLY=1 pc rig list --json 2>/dev/null || true)"
 
 # Resolve a bead id's rig into RIG_ARG1/RIG_ARG2 ("--rig" "<name>"), or
 # leave them empty when the prefix is unknown. Callers expand them with

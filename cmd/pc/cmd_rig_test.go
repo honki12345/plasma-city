@@ -3459,3 +3459,73 @@ func TestRigAddRollbackRestoresThroughCityTomlSymlink(t *testing.T) {
 	}
 	assertCityTomlSymlinkRestored(t, link, target, symlinkedCityTomlOriginal)
 }
+
+type rigCountingProvider struct {
+	fakeAdoptionProvider
+	calls int
+}
+
+func (p *rigCountingProvider) IsRunning(string) bool { p.calls++; return true }
+
+func (p *rigCountingProvider) ListRunning(string) ([]string, error) { p.calls++; return nil, nil }
+
+func TestRigListConfigOnly(t *testing.T) {
+	city := t.TempDir()
+	t.Setenv("PC_CITY", city)
+	t.Setenv("PC_CITY_URL", "")
+	t.Setenv("PC_CITY_CONTEXT", "")
+	path := filepath.Join(city, "city.toml")
+	if err := os.WriteFile(path, []byte(`[workspace]
+name="sample"
+[[rigs]]
+name="project"
+path="project"
+prefix="pj"
+default_branch="develop"
+beads="city"
+[[agent]]
+name="worker"
+dir="project"
+`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	oldAPI, oldProvider := rigListAPIClient, rigListSessionProvider
+	t.Cleanup(func() { rigListAPIClient, rigListSessionProvider = oldAPI, oldProvider })
+	var apiCalls, providers int
+	probe := &rigCountingProvider{}
+	rigListAPIClient = func(string) (*api.Client, string) { apiCalls++; return nil, "" }
+	rigListSessionProvider = func() (runtime.Provider, error) { providers++; return probe, nil }
+	var out, errs bytes.Buffer
+	for _, mode := range []string{"", "1"} {
+		t.Setenv("PC_RIG_LIST_CONFIG_ONLY", mode)
+		apiCalls, providers, probe.calls = 0, 0, 0
+		out.Reset()
+		errs.Reset()
+		if code := cmdRigList(nil, true, &out, &errs); code != 0 {
+			t.Fatalf("%s: %s %s", mode, out.String(), errs.String())
+		}
+		t.Logf("mode=%q API lookups=%d provider constructions=%d sessionProbes=%d", mode, apiCalls, providers, probe.calls)
+		want := 1
+		if mode == "1" {
+			want = 0
+		}
+		if apiCalls != want || providers != want || (probe.calls > 0) != (want == 1) || bytes.Contains(out.Bytes(), []byte(`"running"`)) != (mode == "") {
+			t.Fatalf("unexpected probes or running fields: %s", out.String())
+		}
+		var got RigListJSON
+		if err := json.Unmarshal(out.Bytes(), &got); err != nil || len(got.Rigs) != 2 || !got.Rigs[0].HQ {
+			t.Fatalf("bad list: %s", out.String())
+		}
+		if r := got.Rigs[1]; r.Name != "project" || r.Path != filepath.Join(city, "project") || r.DefaultBranch != "develop" || r.Prefix != "pj" || r.Beads != "city" || r.HQ {
+			t.Fatalf("bad rig: %+v", r)
+		}
+	}
+	if err := os.WriteFile(path, []byte("[broken"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	errs.Reset()
+	if cmdRigList(nil, true, &out, &errs) == 0 || !strings.Contains(out.String()+errs.String(), "config_load_failed") {
+		t.Fatalf("bad config did not fail: %s %s", out.String(), errs.String())
+	}
+}

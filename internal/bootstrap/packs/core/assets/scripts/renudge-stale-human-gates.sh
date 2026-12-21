@@ -134,7 +134,7 @@ NOW_ISO="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 SCOPES_FILE="$(mktemp "$PACK_STATE_DIR/.renudge-scopes.XXXXXX")"
 trap 'rm -f "$SCOPES_FILE"' EXIT
 printf '\n' > "$SCOPES_FILE" # HQ scope: an empty line
-RIGS_JSON="$(pc rig list --json 2>/dev/null || true)"
+RIGS_JSON="$(PC_RIG_LIST_CONFIG_ONLY=1 pc rig list --json 2>/dev/null || true)"
 if [ -n "$RIGS_JSON" ]; then
     printf '%s' "$RIGS_JSON" \
         | jq -r '(.rigs // [])[] | select(.hq != true) | select((.beads // "") != "city") | .name' 2>/dev/null \

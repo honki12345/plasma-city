@@ -34,7 +34,7 @@ SCOPE_NOT_BD=0
 # were not visited.
 core_rig_names() {
     local raw
-    if ! raw=$(cd "$CITY_ABS" && pc rig list --json 2>/dev/null); then
+    if ! raw=$(cd "$CITY_ABS" && PC_RIG_LIST_CONFIG_ONLY=1 pc rig list --json 2>/dev/null); then
         return 1
     fi
     printf '%s\n' "$raw" | jq -r '.rigs[]? | select((.hq // false) == false) | select((.beads // "") != "city") | .name // empty' 2>/dev/null

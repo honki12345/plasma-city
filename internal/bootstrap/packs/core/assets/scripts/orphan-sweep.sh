@@ -58,7 +58,7 @@ SESSION_TMP=$(mktemp) || {
 trap 'rm -f "$TMP" "$SESSION_TMP"' EXIT
 
 RIG_NAMES=""
-RIG_LIST=$(pc rig list --json 2>/dev/null) || RIG_LIST=""
+RIG_LIST=$(PC_RIG_LIST_CONFIG_ONLY=1 pc rig list --json 2>/dev/null) || RIG_LIST=""
 if [ -n "$RIG_LIST" ]; then
     RIG_NAMES=$(echo "$RIG_LIST" | jq -r '.rigs[] | select(.hq == false) | select((.beads // "") != "city") | .name' 2>/dev/null) || RIG_NAMES=""
 fi
