@@ -205,7 +205,16 @@ export const MAIL_COMPOSE = {
     `${operator} (다른 담당 메일함을 보고 있어도 보낸 사람은 그대로)`,
   to: '받는 사람',
   recipients: '받을 담당',
-  toPlaceholder: '목록에 없으면 직접 입력',
+  /** 「받는 사람」 칸 끝의 버튼 — 누르면 담당 목록이 작게 펼쳐진다(ca-oh1ip3 A안). */
+  addRecipient: '＋ 담당 추가',
+  addRecipientTitle: '받을 담당 더 고르기 · 목록에 없는 이름도 여기서 입력',
+  removeRecipient: (name: string) => `받는 사람에서 빼기: ${name}`,
+  recipientPicker: '받을 담당 고르기',
+  recipientOptions: '고를 수 있는 담당',
+  allPicked: '모든 담당을 골랐습니다',
+  noMatch: '맞는 담당이 없습니다 · 엔터로 친 이름 그대로 추가',
+  toInput: '목록에 없는 이름 직접 입력',
+  toPlaceholder: '목록에 없으면 이름 입력 · 엔터로 추가',
   /** 일부에게만 갔을 때 어디로 갔고 어디가 실패했는지. */
   partialResult: (sent: ReadonlyArray<string>, failed: ReadonlyArray<string>) =>
     ` · 보냄: ${sent.length > 0 ? sent.join(', ') : '없음'} · 실패: ${failed.join(', ')}`,

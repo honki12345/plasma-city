@@ -16,6 +16,7 @@ import { sendSupervisorMail } from '../../supervisor/mailWrites';
 import { bodyWithAttachments, type MailAttachment } from '../../lib/mailAttachments';
 import { clearMailDraft, loadMailDraft, saveMailDraft } from '../../lib/mailDrafts';
 import { AttachmentDrop } from './AttachmentDrop';
+import { RecipientPicker } from './RecipientPicker';
 import { useSendShortcut, useWindowSendShortcut } from './useSendShortcut';
 import { Button } from '../Button';
 import { Field } from '../Field';
@@ -32,7 +33,7 @@ import {
 } from '../../supervisor/mailThreadAttrs';
 import { ShortcutKey, sendShortcutLabel } from './ShortcutKey';
 
-/** 체크박스에 올리는 담당: 규칙 팩(inbox)의 담당만. 도시 안쪽 담당(core.*)은 메일 받는 곳이 아니다. */
+/** 「담당 추가」 목록에 올리는 담당: 규칙 팩(inbox)의 담당만. 도시 안쪽 담당(core.*)은 메일 받는 곳이 아니다. */
 const RECIPIENT_PACK = 'inbox';
 /** 새 메일·전달을 열면 처음에 골라 두는 담당(늘 떠 있어 바로 읽는 입구 · 훈기님 요청 ca-0fpck · 전달도 같게 ca-nm3ng). */
 const DEFAULT_RECIPIENT_LABEL = 'mayor';
@@ -178,8 +179,14 @@ export function ComposeModal({
     // (목록 응답을 기다리지 않는다 — 기억해 둔 목록이 있으면 그 값, 없으면 inbox.mayor).
     const cached = getCached<Recipient[]>(recipientCacheKey());
     if (cached !== undefined) setRecipients(cached);
-    if (draftHasPicked) setPicked(new Set(draft?.picked));
-    else {
+    // 옛 쓰던 내용의 직접 입력(to)은 이제 칩으로 보인다 — 안 보이는 받는 사람이 없게.
+    const draftTyped = (draft?.to ?? '').trim();
+    if (draftTyped !== '') setTo('');
+    if (draftHasPicked || draftTyped !== '') {
+      const restoredPicked = new Set(draft?.picked ?? []);
+      if (draftTyped !== '') restoredPicked.add(draftTyped);
+      setPicked(restoredPicked);
+    } else {
       const first = defaultRecipient(cached);
       setPicked(first === null ? new Set() : new Set([first]));
     }
@@ -195,7 +202,7 @@ export function ComposeModal({
         if (!alive) return;
         setRecipients(list);
         // 사람이 이미 고쳐 골랐거나 쓰던 내용의 선택이면 덮지 않는다. 아니면 새 목록의 mayor로 맞춘다.
-        if (draftHasPicked || touchedRef.current) return;
+        if (draftHasPicked || draftTyped !== '' || touchedRef.current) return;
         const first = defaultRecipient(list);
         setPicked(first === null ? new Set() : new Set([first]));
       })
@@ -324,7 +331,7 @@ export function ComposeModal({
     operatorWireAlias,
   ]);
 
-  // 목록을 아직 못 읽었으면 고른 담당만이라도 칸으로 보여 준다(mayor가 바로 보이게 · 안 보이는 받는 사람이 없게).
+  // 목록을 아직 못 읽었거나 목록에 없는 이름을 골랐어도 칩 이름을 팩 접두사 없이 보여 준다(mayor가 바로 보이게).
   const shownRecipients = useMemo<Recipient[]>(() => {
     const known = new Set(recipients.map((r) => r.template));
     const extra = [...picked]
@@ -332,6 +339,19 @@ export function ComposeModal({
       .map((template) => ({ template, label: stripPackPrefix(template, RECIPIENT_PACK) }));
     return extra.length === 0 ? recipients : [...recipients, ...extra];
   }, [recipients, picked]);
+  const pickedList = useMemo(() => [...picked], [picked]);
+  const addRecipient = useCallback((template: string) => {
+    touchedRef.current = true;
+    setPicked((prev) => new Set(prev).add(template));
+  }, []);
+  const removeRecipient = useCallback((template: string) => {
+    touchedRef.current = true;
+    setPicked((prev) => {
+      const next = new Set(prev);
+      next.delete(template);
+      return next;
+    });
+  }, []);
 
   const canSend =
     !readOnly &&
@@ -394,60 +414,21 @@ export function ComposeModal({
             className="w-full bg-transparent border-0 border-b border-rule pb-1 text-body text-fg-muted italic"
           />
         </Field>
-        <Field label={MAIL_COMPOSE.to} variant="form">
-          <div className="space-y-2">
-            {shownRecipients.length > 0 && (
-              <ul
-                className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-                aria-label={MAIL_COMPOSE.recipients}
-              >
-                {shownRecipients.map((r) => {
-                  const on = picked.has(r.template);
-                  return (
-                    <li key={r.template}>
-                      <label
-                        title={r.template}
-                        className={`flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-md border px-3 text-body transition-colors select-none focus-within:ring-2 focus-within:ring-accent/40 ${
-                          on
-                            ? 'border-accent bg-accent/10 font-semibold text-accent'
-                            : 'border-rule bg-surface text-fg hover:border-fg-muted'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          className="sr-only"
-                          checked={on}
-                          onChange={(e) => {
-                            touchedRef.current = true;
-                            setPicked((prev) => {
-                              const next = new Set(prev);
-                              if (e.target.checked) next.add(r.template);
-                              else next.delete(r.template);
-                              return next;
-                            });
-                          }}
-                        />
-                        <span aria-hidden="true" className="w-3 text-center">
-                          {on ? '✓' : ''}
-                        </span>
-                        <span className="truncate">{r.label}</span>
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <input
-              type="text"
-              aria-label={MAIL_COMPOSE.to}
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              {...sendKeys}
-              placeholder={MAIL_COMPOSE.toPlaceholder}
-              className="w-full bg-transparent border-0 border-b border-rule pb-1 text-body text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none transition-colors"
-            />
-          </div>
-        </Field>
+        {/* Field(label)로 감싸지 않는다 — label 안의 버튼은 이름 글자를 눌러도 눌려 × 가 mayor를 뺀다. */}
+        <div className="space-y-1.5">
+          <span className="block text-label uppercase tracking-wider text-fg-muted">
+            {MAIL_COMPOSE.to}
+          </span>
+          <RecipientPicker
+            options={shownRecipients}
+            picked={pickedList}
+            onAdd={addRecipient}
+            onRemove={removeRecipient}
+            typed={to}
+            onTypedChange={setTo}
+            textKeys={sendKeys}
+          />
+        </div>
         <Field label={MAIL_COMPOSE.subject} variant="form">
           <input
             type="text"
